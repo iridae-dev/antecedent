@@ -282,6 +282,9 @@ fn cpdag_ate_envelope_numeric_pin() {
                 assert_cpdag_envelope_diagnostic(result, &pin);
             }
             assert_prepared_reuse(&fresh, &click, &refreshed, freq_ate, freq_tol);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             for result in [&fresh, &click, &refreshed] {
                 // Joint-IF SE of the frozen-weight mixture on shared rows, pinned
                 // against the independent numpy reference (reference.py).
@@ -337,6 +340,9 @@ fn cpdag_ate_envelope_numeric_pin() {
             let bayes_ate = 0.461_605_123_227_517_9;
             let bayes_tol = 1e-9;
             assert_prepared_reuse(&fresh, &click, &refreshed, bayes_ate, bayes_tol);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             // The pin above is a regression value of this library. The independent truth is
             // the closed-form mixture of the two completion effects (0.40 adjusted, 0.52
             // crude, read off the table by the sibling closed-form test); the posterior mean

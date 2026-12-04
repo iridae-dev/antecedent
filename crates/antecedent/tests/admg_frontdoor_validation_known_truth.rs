@@ -233,6 +233,9 @@ fn admg_graph_posterior_average_effect_matches_the_frontdoor_formula_under_cheap
                     (ate - truth).abs() < tolerance,
                     "{label}: ate {ate} vs front-door {truth}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let mixture = result.structural_response.as_ref().expect("ADMG posterior mixture");
                 assert!(
                     (mixture.unidentified_mass - 0.2).abs() < 1e-12,
@@ -271,6 +274,9 @@ fn admg_intervention_response_matches_the_frontdoor_formula_under_cheap_and_full
                     .unwrap();
                 let got = response_values(&result)[0];
                 assert!((got - truth).abs() < tolerance, "{label}: {got} vs front-door {truth}");
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(!result.refutations.is_empty(), "{label}: refuters ran");
 
                 for accepted in [false, true] {
@@ -297,6 +303,9 @@ fn admg_intervention_response_matches_the_frontdoor_formula_under_cheap_and_full
                         (got - truth).abs() < tolerance,
                         "{label}: {got} vs front-door {truth}"
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert!(!result.refutations.is_empty(), "{label}: refuters ran");
                 }
             }

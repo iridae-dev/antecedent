@@ -315,6 +315,9 @@ fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: R
     let tight = tolerance.min(1e-4);
     assert_close("dbn bayes mean", post.summaries.mean[eq], effect_truth, tight);
     assert_close("dbn click ate", click.estimate().as_effect().unwrap().ate, effect_truth, tight);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     if suite != RefuteSuite::None {
         assert!(!click.refutations.is_empty());
         assert!(!click.predictive_checks.is_empty());
@@ -382,6 +385,9 @@ fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
             pin["expected_effect_given_identified"].as_f64().unwrap(),
             1e-9,
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert!(result.refutations.is_empty(), "{policy:?}: none runs no refuter");
         assert!(result.estimate().as_effect().unwrap().se_bootstrap().is_some());
         assert_eq!(
@@ -485,6 +491,9 @@ fn manufacturing_dbn_posterior_frequentist_cheap_and_full_mix_atom_refuters() {
             pin["expected_effect_given_identified"].as_f64().unwrap(),
             1e-9,
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }
 
@@ -661,6 +670,9 @@ fn assert_dbn_mediation_known_truth_mixture(suite: RefuteSuite) {
     assert!((post.unidentified_mass - unidentified_truth).abs() < 1e-12);
     let eq = post.effect_column().unwrap();
     assert_close("med bayes mean", post.summaries.mean[eq], effect_truth, tolerance.min(0.012));
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert!(
         fresh
             .diagnostics
@@ -895,6 +907,9 @@ fn manufacturing_dbn_posterior_frequentist_mediation_cheap_and_full_mix_atom_ref
             effect_truth,
             tolerance.min(0.015),
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }
 
@@ -1039,6 +1054,9 @@ fn dbn_posterior_response_curve_matches_identified_atom() {
         assert!((got - want).abs() < 1e-8, "GP mix {got} != identified atom {want}");
     }
     assert!((response_values(&click)[0] - mixed[0]).abs() < 1e-12);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 
     let bayes = Study::series(series)
         .graph_posterior(known_truth_dbn_posterior(temporal, &weights, &q))
@@ -1064,6 +1082,9 @@ fn dbn_posterior_response_curve_matches_identified_atom() {
     assert_eq!(bayes_curve.len(), 2);
     assert_close("bayes curve at 0", bayes_curve[0], 0.0, 1e-3);
     assert_close("bayes curve at 1", bayes_curve[1], 0.9, 1e-3);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = bayes.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Independent check previously cited by the claim of matrix
@@ -1119,6 +1140,9 @@ fn dbn_posterior_intervention_response_matches_identified_atom() {
         // Independent truth: do(pressure = 1) at lag one gives defect = 0.9.
         assert_eq!(mixed.len(), 1);
         assert_close("ir truth", mixed[0], 0.9, tol);
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert_eq!(mixed.len(), atom.len());
         for (got, want) in mixed.iter().zip(atom.iter()) {
             assert!((got - want).abs() < 1e-6, "IR mix {got} != identified atom {want}");
@@ -1465,6 +1489,9 @@ fn dose_horizon_pulse_and_sustained_none_all_structures() {
                 "{key} accepted={accepted}: ate={} truth={truth}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached"),
                 "{key} accepted={accepted}: the prepared click must reuse identification"

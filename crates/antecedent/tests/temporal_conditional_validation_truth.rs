@@ -171,6 +171,9 @@ fn assert_moderated(result: &StudyResult, truth: &Truth, label: &str) {
          {} (a no-interaction fit gives {NO_INTERACTION_EFFECT})",
         truth.effect
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 fn dag() -> TemporalDag {
@@ -286,6 +289,9 @@ fn assert_cell(
         "{label}: effect [{low}, {high}] vs marginal conditional effect {}",
         truth.effect
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     if suite == RefuteSuite::None {
         assert!(result.refutations.is_empty(), "{label}");
         return;

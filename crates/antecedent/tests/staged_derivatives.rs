@@ -137,6 +137,9 @@ fn staged_derivatives_known_truth() {
                     "{key}: {got} != {want}"
                 );
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }

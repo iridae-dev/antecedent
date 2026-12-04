@@ -202,6 +202,9 @@ fn temporal_dag_derivatives_publish_the_linear_slope() {
                         "{key} accepted={accepted} bayesian={bayesian}: {got} != {want}"
                     );
                 }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     result
                         .diagnostics

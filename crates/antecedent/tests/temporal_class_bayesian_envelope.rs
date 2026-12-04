@@ -180,6 +180,9 @@ fn temporal_class_bayesian_pulse_with_class_prior_mixes() {
                 "{case}: mixed pulse effect {} vs known truth {effect}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let structural = result.structural_response.as_ref().expect("structural envelope");
             assert_eq!(
                 structural.weight_basis,
@@ -213,6 +216,9 @@ fn temporal_class_bayesian_pulse_with_class_prior_mixes() {
         "prepared click {}",
         click.estimate().as_effect().unwrap().ate
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = click.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Every supported Bayesian `TemporalCpdag` multi-step Sustained coordinate
@@ -254,6 +260,9 @@ fn temporal_class_multi_step_is_not_last_step_collapse() {
                 "{case}: multi-step {} vs window {full}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             if suite == RefuteSuite::None {
                 assert!(result.refutations.is_empty(), "{case}: none runs no refuter");
             } else {
@@ -460,6 +469,9 @@ fn temporal_class_bayesian_response_is_identified_set() {
                     assert!((envelope.upper[at] - hi).abs() < 1e-12, "{label} upper[{at}]");
                 }
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let expected_h1: std::collections::BTreeSet<Vec<(usize, i32)>> = if *class == "cpdag" {
                 [vec![], vec![(2, -1)]].into_iter().collect()
             } else {
@@ -662,6 +674,9 @@ fn temporal_pag_bayesian_pulse_and_sustained_all_structures_and_suites() {
                     "{case}: effect {} vs known truth {effect}",
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let structural = result.structural_response.as_ref().expect("structural envelope");
                 assert!((structural.identified_mass - identified_mass).abs() < 1e-9, "{case}");
                 assert!((structural.unidentified_mass - unidentified_mass).abs() < 1e-9, "{case}");

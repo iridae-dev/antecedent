@@ -346,6 +346,9 @@ fn class_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
                             "{label}: published {value} vs fixture {truth}"
                         );
                     }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     if key == "point" || key == "average" {
                         assert!((values[0] - confounded).abs() > 0.3, "{label}");
                     }
@@ -435,6 +438,9 @@ fn class_graph_posterior_derivative_planted_off_support_point_is_detected() {
                     report(&clean_result, "derivative.support").is_some_and(|r| r.passed),
                     "{label}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean_result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 match run(&planted) {
                     Ok(result) => {
                         let support =

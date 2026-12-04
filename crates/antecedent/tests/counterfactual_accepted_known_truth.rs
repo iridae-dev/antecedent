@@ -81,6 +81,9 @@ fn accepted_counterfactual_matches_the_closed_form_mean_effect() {
             "accepted {mode}: mean effect {} vs closed form {truth}",
             cf.mean_ite
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert_eq!(cf.unit_effects.len(), 500);
         assert_eq!(result.logical_plan.estimator.as_deref(), Some("gcm.fit"));
     }

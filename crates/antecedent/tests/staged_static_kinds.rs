@@ -82,6 +82,9 @@ fn static_kinds_known_truth() {
                     "{key}: {:?}",
                     result.estimate()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached")
                 );
@@ -112,6 +115,9 @@ fn static_kinds_known_truth() {
     let result = prepared.estimate(&data, &ctx).unwrap();
     let cf = result.counterfactual().unwrap();
     assert!((cf.mean_ite - pin["counterfactual_mean"].as_f64().unwrap()).abs() < 0.03);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert_eq!(cf.unit_effects.len(), 500);
     assert_eq!(result.logical_plan.estimator.as_deref(), Some("gcm.fit"));
     assert!(result.physical_plan.kernels.iter().any(|(name, _)| name.as_ref() == "gcm.aap"));

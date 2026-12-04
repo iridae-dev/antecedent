@@ -392,6 +392,9 @@ fn assert_same_estimand_scalar() {
                     "{kind:?} {:?}: effect {conditional} vs OLS slope {reference}",
                     query.policy
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
             assert!(
                 result.diagnostics.iter().any(|d| {
@@ -491,6 +494,9 @@ fn temporal_class_graph_posterior_numeric_pins() {
                     query.policy,
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let mixture = result.structural_response.as_ref().expect("mixture");
                 assert!(
                     (mixture.unidentified_mass - unidentified_truth).abs() < 1e-12,
@@ -620,6 +626,9 @@ fn temporal_class_graph_posterior_mediation_envelope() {
         "mediated {} vs truth {effect_truth}",
         result.estimate().as_effect().unwrap().ate
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
     assert!(has_policy(&result, StructuralAggregationPolicy::SameEstimandWeightedMean));
     let structural = result.structural_response.as_ref().expect("structural mixture");
@@ -649,6 +658,9 @@ fn temporal_class_graph_posterior_mediation_envelope() {
         "Bayesian mediated {} vs truth {effect_truth}",
         bayesian.estimate().as_effect().unwrap().ate
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = bayesian.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert_eq!(bayesian.identification.status, IdentificationStatus::GraphDependent);
     let structural = bayesian.structural_response.as_ref().expect("Bayesian structural mixture");
     assert!((structural.unidentified_mass - unidentified_truth).abs() < 1e-12);
@@ -802,6 +814,9 @@ fn temporal_class_graph_posterior_response_mixes() {
                     &format!("{kind:?}/{query_kind}/{draws:?}"),
                     draws,
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(result.response().is_some(), "{kind:?}");
                 let mixture = result.structural_response.as_ref().expect("class response mixture");
                 assert_eq!(mixture.weight_basis, StructuralWeightBasis::PosteriorProbability);
@@ -850,6 +865,9 @@ fn temporal_class_graph_posterior_intervention_response_cheap_and_full_mix_atom_
                     &format!("{kind:?}/set/{draws:?}/{suite:?}"),
                     draws,
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 // A single identified atom mixes as one estimand, so the suite must run: the
                 // skip diagnostic of graph-dependent atoms alone is not a run. Each report is a
                 // run of a Pulse-native refuter on one completion of an evaluated atom, against

@@ -136,6 +136,9 @@ fn temporal_dag_cross_world_points_match_the_linear_mechanism() {
                     "{key} accepted={accepted} bayesian={bayesian} ate={}",
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     result
                         .diagnostics

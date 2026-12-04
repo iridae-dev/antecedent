@@ -277,6 +277,9 @@ fn assert_cell(
         "{label}: effect [{low}, {high}] vs structural coefficient {}",
         truth.beta
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     if suite == RefuteSuite::None {
         assert!(result.refutations.is_empty(), "{label}");
         return;

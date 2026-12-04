@@ -233,6 +233,9 @@ fn admg_frontdoor_functional_effect_numeric_pin() {
                 assert!(result.posterior.is_none());
             }
             assert_prepared_reuse(&fresh, &click, &refreshed, expected, tolerance);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = fresh.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
@@ -291,6 +294,9 @@ fn admg_frontdoor_response_pins_against_distribution() {
         .run(&ctx)
         .unwrap();
     assert!((ate.estimate().as_effect().unwrap().ate - expected_ate).abs() < tolerance);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = ate.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 
     let mut dist_means = Vec::new();
     let mut ir_means = Vec::new();
@@ -310,6 +316,9 @@ fn admg_frontdoor_response_pins_against_distribution() {
             .unwrap();
         let dist_mean = dist.distribution().expect("distribution").mean;
         dist_means.push(dist_mean);
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = dist.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
 
         let ir = ResponseQuery::new(ResponseFunctional::InterventionResponse {
             outcome: y,
@@ -357,6 +366,9 @@ fn admg_frontdoor_response_pins_against_distribution() {
                         (mean - dist_mean).abs() < bound,
                         "IR mean {mean} != dist {dist_mean} at do(T={level}) accepted={accepted} bayesian={bayesian}"
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                 }
                 if !bayesian && !accepted {
                     ir_means.push(response_mean(&fresh));
@@ -412,6 +424,9 @@ fn admg_frontdoor_response_pins_against_distribution() {
                     (mean - dist_mean).abs() < bound,
                     "curve mean {mean} != dist {dist_mean} accepted={accepted} bayesian={bayesian}"
                 );
+            }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = curve_result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
             }
         }
     }

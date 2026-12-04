@@ -236,6 +236,9 @@ fn checked_temporal_class_mediation_lifecycle_covers_all_class_envelope_coordina
                     "{case}: mediated {} vs structural {MEDIATED_TRUTH}",
                     first.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = first.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert_eq!(
                     first.logical_plan.estimator.as_deref(),
                     Some(expected_estimator.as_str()),
@@ -480,6 +483,9 @@ fn checked_temporal_class_mediation_lifecycle_covers_all_graph_posterior_coordin
                     first.estimate().as_effect().unwrap().ate,
                     pin.effect
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = first.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert_eq!(
                     first.logical_plan.estimator.as_deref(),
                     Some(expected_estimator.as_str()),

@@ -384,6 +384,9 @@ fn temporal_class_response_returns_completion_identified_set() {
                         assert!((envelope.lower[at] - lo).abs() < 1e-8, "{label} lower[{at}]");
                         assert!((envelope.upper[at] - hi).abs() < 1e-8, "{label} upper[{at}]");
                     }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                 }
                 if *class == "cpdag" && kind != "shift" {
                     // The adjust / do-not-adjust completions genuinely disagree at h=1.
@@ -544,6 +547,9 @@ fn temporal_pag_identified_multi_completion_pulse_and_sustained() {
                         "{tag}: mixture {} vs numpy reference {expected}",
                         result.estimate().as_effect().unwrap().ate
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     let shared_block = result.diagnostics.iter().any(|d| {
                         d.code.as_ref() == "estimate.temporal_class.frequentist.shared_block"
                     });
@@ -623,6 +629,9 @@ fn temporal_cpdag_frequentist_pulse_and_sustained_all_structures_and_suites() {
                     "{case}: ate {} vs {expected}",
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 if suite == RefuteSuite::None {
                     assert!(result.refutations.is_empty(), "{case}: none runs no refuter");
                 } else {

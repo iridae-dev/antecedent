@@ -661,6 +661,9 @@ fn verify_payload(case: &Case<'_>, result: &StudyResult) {
         verify_change(case, result);
     }
     verify_mixture(case, result);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 fn verify_anomaly(case: &Case<'_>, result: &StudyResult) {
@@ -1331,6 +1334,9 @@ fn refuter_states(names: &[&str]) {
                         planted_subset.original_ate,
                         planted_subset.refuted_ate
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_eq!(
                         clean
                             .refutations
