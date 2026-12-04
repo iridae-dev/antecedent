@@ -163,7 +163,10 @@ fn query() -> TransportQuery {
     )
 }
 
-fn has_member(report: &DiscoveredTransportReport, edges: &[(u32, u32)]) -> Option<&MemberVerdict> {
+fn has_member<'a>(
+    report: &'a DiscoveredTransportReport,
+    edges: &[(u32, u32)],
+) -> Option<&'a MemberVerdict> {
     let want: Vec<(VariableId, VariableId)> = edges.iter().map(|&(p, c)| (v(p), v(c))).collect();
     report
         .envelope()

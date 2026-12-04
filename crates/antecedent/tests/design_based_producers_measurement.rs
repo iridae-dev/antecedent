@@ -41,7 +41,7 @@ use antecedent::analysis::sequential_policy_reliability::{
 use antecedent::Study;
 use antecedent::StudyBuilder;
 use antecedent_core::{CalibrationBasis, ExecutionContext, VariableId};
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_design::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, FiniteSequentialModel,
     HistoryKey, PolicySpec, RolloutConfig,
