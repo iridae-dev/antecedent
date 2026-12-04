@@ -5203,6 +5203,20 @@ why = "The design effect of clusters of 20 at intraclass correlation 0.05 is 1.9
 
 [[test]]
 evidence_test = "crates/antecedent/tests/planning_known_truth.rs"
+evidence_assertion = "compiled_choice_study_ranking_matches_the_hand_beta_binomial_preposterior"
+basis = ["declares"]
+fixtures = []
+why = "The compiled choice study ranking under the pooled Dirichlet(2, 1) share posterior with option values (1, 1.5) returns EVSI 1/12 for one more choice and 7/60 for three, and ranks the free single choice (net 1/12) above the three-choice study costing 0.05 (net 7/60 - 0.05 = 1/15), against the beta-binomial preposterior written out by hand, to 1e-12 (the ranker sums every outcome exactly; only log-gamma rounding remains)."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/planning_known_truth.rs"
+evidence_assertion = "compiled_z_transport_plan_ranks_the_target_measurements_and_its_formula_recovers_the_truth"
+basis = ["declares"]
+fixtures = []
+why = "On the planted unconfounded-by-latents model Z -> X -> Y, W -> X, W -> Y (W observed), the compiled z-transport evidence plan ranks exactly the two target joint measurements, cheaper first, and rejects the same measurement in the source: the hand enumeration of which declared study supplies the target observational law P*(W, Z, X, Y, V) the recursive formula cites, ordered by declared cost. The top proposal's formula, bound to the arrived target joint of the planted model, evaluates to P*(Y = 1 | do(X = x)) = 0.1 + 0.3 x + 0.5 * 0.3 (0.25 and 0.55), the back-door truth read off the structural equations, to 1e-12 (exact discrete sums)."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/planning_known_truth.rs"
 evidence_assertion = "power_at_a_given_size_matches_the_noncentral_t_value"
 basis = ["declares", "returns"]
 fixtures = []
