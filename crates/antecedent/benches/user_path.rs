@@ -16,6 +16,12 @@
 //!   change attribution under Bayesian row weights and under bootstrap counts.
 //! * `compiler_overhead/*`: the same propensity-weighting bootstrap fit through the raw
 //!   estimator and through each stage of the compiled path.
+//! * `user_path_refutation/<route>/<full|cheap>/n_<rows>/threads_<t>`: one analysis per route at
+//!   library defaults (default inference configuration, default replicate counts) with the Full
+//!   and the Cheap refutation suite, at the base row count of the route's measurement test. A
+//!   route's latency to the user includes its refutation, so the `user_path_*` jobs above, which
+//!   skip refutation, do not bound it. `scripts/record_user_path_refutation.py` re-records the
+//!   baseline of this group. Under `--test` the row count is capped at a toy size.
 //!
 //! A `hot_paths.md` row, not a merge blocker; `gate_release.sh` smokes it with the other bench
 //! targets. `--test` uses toy sizes. Build with `--features development`: a release build
@@ -36,20 +42,23 @@ use antecedent::support::{
     SupportValidation, axis_product, classify, construction_units, recipe, supported_cells,
 };
 use antecedent::{
-    AssociationQuery, BayesianConfig, CompiledExecution, InferenceMode, RefuteSuite, Study,
+    AssociationQuery, BayesianConfig, CompiledExecution, InferenceMode, InterferenceSpec,
+    RefuteSuite, Study,
 };
 use antecedent_core::{
-    AssociationFunctional, AssociationOutcome, AssumptionSet, AttributeQuery, AttributeTarget,
-    AverageEffectQuery, CausalQuery, ChangeAttributionQuery, ChangeEstimator, ChangeMeasure,
-    ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag, MediationContrast,
-    MediationQuery, PopulationSelector, ResponseFunctional, ResponseQuery, TemporalEffectQuery,
-    TemporalPolicy, Value, VariableId,
+    AssignmentDesign, AssociationFunctional, AssociationOutcome, AssumptionSet, AttributeQuery,
+    AttributeTarget, AverageEffectQuery, CausalQuery, ChangeAttributionQuery, ChangeEstimator,
+    ChangeMeasure, ContinuousDomain, CounterfactualQuery, DerivativeWeighting, ExecutionContext,
+    ExposureLevel, ExposureMapping, GridSpec, InterferenceFunctional, InterferenceQuery,
+    Intervention, Lag, MediationContrast, MediationQuery, PathSpecificEffectQuery,
+    PopulationSelector, ResponseFunctional, ResponseQuery, TemporalEffectQuery, TemporalPolicy,
+    Value, VariableId,
 };
-use antecedent_data::{TabularData, TimeSeriesData};
+use antecedent_data::{NetworkData, NetworkEdge, TabularData, TimeSeriesData};
 use antecedent_discovery::set_edge;
 use antecedent_estimate::{PropensityEstimationWorkspace, PropensityWeighting};
 use antecedent_expr::{ExprId, IdentifiedEstimand};
-use antecedent_graph::{Dag, DenseNodeId, TemporalDag, ensure_lagged};
+use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, TemporalDag, ensure_lagged};
 use antecedent_prob::InferenceDiagnostics;
 use criterion::{Bencher, Criterion, Throughput, black_box, criterion_group, criterion_main};
 
@@ -870,12 +879,593 @@ fn bench_compiler_overhead(c: &mut Criterion) {
     );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Analyses at library defaults, with refutation
+// ---------------------------------------------------------------------------------------------
+
+/// Rows of a `--test` smoke of a refutation job: the build is exercised, not the cost.
+const REFUTATION_SMOKE_ROWS: usize = 1000;
+
+/// Rows dropped from the head of a simulated series, so its lagged terms are populated.
+const SERIES_BURN: usize = 10;
+
+fn smoke_run() -> bool {
+    std::env::args().any(|arg| arg == "--test")
+}
+
+/// Row count of a refutation job: the base grid point of the route's measurement test, or a toy
+/// size under `--test`.
+fn refutation_rows(base: usize) -> usize {
+    if smoke_run() { base.min(REFUTATION_SMOKE_ROWS) } else { base }
+}
+
+/// `n` standard-normal draws of the stream keyed by `seed`. The seed is scrambled first: the
+/// stream state is `seed | 1`, so consecutive integers would replay one stream.
+fn normals(seed: u64, n: usize) -> Vec<f64> {
+    let mut stream = Stream(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+    (0..n).map(|_| stream.normal()).collect()
+}
+
+fn coin(stream: &mut Stream, p: f64) -> f64 {
+    if stream.uniform() < p { 1.0 } else { 0.0 }
+}
+
+fn table_of(columns: &[(&str, &[f64])]) -> TabularData {
+    TabularData::from_f64_columns(columns.iter().copied()).unwrap()
+}
+
+fn dag_of(nodes: u32, edges: &[(u32, u32)]) -> Dag {
+    let mut graph = Dag::with_variables(nodes);
+    for &(from, to) in edges {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    graph
+}
+
+/// The default Bayesian configuration of the facade (Python `Bayesian()`).
+fn default_bayesian() -> InferenceMode {
+    InferenceMode::Bayesian(BayesianConfig::laplace())
+}
+
+fn response(functional: ResponseFunctional) -> CausalQuery {
+    CausalQuery::Response(ResponseQuery::new(functional))
+}
+
+/// Columns `a`, `x`, `y`: `X ~ N(0,1)`, `A = 0.5 X + N(0,1)`, `Y = 5 + 2 sin A + X + N(0,1)`.
+fn average_derivative_study(n: usize, suite: RefuteSuite) -> Study {
+    let (ex, ea, ey) = (normals(1, n), normals(2, n), normals(3, n));
+    let a: Vec<f64> = (0..n).map(|i| 0.5 * ex[i] + ea[i]).collect();
+    let y: Vec<f64> = (0..n).map(|i| 5.0 + 2.0 * a[i].sin() + ex[i] + ey[i]).collect();
+    Study::tabular(table_of(&[("a", &a), ("x", &ex), ("y", &y)]))
+        .graph(dag_of(3, &[(1, 0), (1, 2), (0, 2)]))
+        .query(response(ResponseFunctional::AverageDerivative {
+            outcome: v(2),
+            treatment: v(0),
+            weighting: DerivativeWeighting::Observed,
+        }))
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// Columns `a1, a2, x, y1, y2`, `x` confounding both treatments; the derivative of
+/// `(y1, y2)` along `(1, 2)` at `(0.5, 0)`.
+fn directional_derivative_study(n: usize, suite: RefuteSuite) -> Study {
+    let (ex, e1, e2, n1, n2) =
+        (normals(11, n), normals(12, n), normals(13, n), normals(14, n), normals(15, n));
+    let a1: Vec<f64> = (0..n).map(|i| 0.5 * ex[i] + e1[i]).collect();
+    let a2: Vec<f64> = (0..n).map(|i| 0.3 * ex[i] + e2[i]).collect();
+    let y1: Vec<f64> = (0..n)
+        .map(|i| 1.0 + 1.5 * a1[i] + 0.5 * a1[i] * a1[i] - 0.5 * a2[i] + ex[i] + n1[i])
+        .collect();
+    let y2: Vec<f64> = (0..n).map(|i| 0.25 * a1[i] + 1.5 * a2[i] + 0.5 * ex[i] + n2[i]).collect();
+    Study::tabular(table_of(&[("a1", &a1), ("a2", &a2), ("x", &ex), ("y1", &y1), ("y2", &y2)]))
+        .graph(dag_of(5, &[(2, 0), (2, 1), (2, 3), (2, 4), (0, 3), (0, 4), (1, 3), (1, 4)]))
+        .query(response(ResponseFunctional::DirectionalDerivative {
+            outcomes: Arc::from([v(3), v(4)]),
+            treatments: Arc::from([v(0), v(1)]),
+            at: Arc::from([0.5, 0.0]),
+            direction: Arc::from([1.0, 2.0]),
+        }))
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// `rows + burn` iid normal draws of stream `stream`, and `values` `k` steps before row `s`.
+fn lagged(values: &[f64], s: usize, k: usize) -> f64 {
+    s.checked_sub(k).map_or(0.0, |i| values[i])
+}
+
+fn trimmed_series(columns: &[(&str, &[f64])]) -> TimeSeriesData {
+    let trimmed: Vec<(&str, &[f64])> =
+        columns.iter().map(|(name, values)| (*name, &values[SERIES_BURN..])).collect();
+    TimeSeriesData::from_f64_columns(trimmed, 1).unwrap()
+}
+
+/// A temporal graph from `((variable, lag), (variable, lag))` edges.
+fn temporal_dag_of(edges: &[((u32, u32), (u32, u32))]) -> TemporalDag {
+    let mut graph = TemporalDag::empty();
+    for &((from, from_lag), (to, to_lag)) in edges {
+        let a = ensure_lagged(&mut graph, v(from), Lag::from_raw(from_lag)).unwrap();
+        let b = ensure_lagged(&mut graph, v(to), Lag::from_raw(to_lag)).unwrap();
+        graph.insert_directed(a, b).unwrap();
+    }
+    graph
+}
+
+/// Columns `t, y, z, w`: `z = e`, `w = .4 z + e`, `t = .5 z + .4 w + e`,
+/// `y(t) = 1 + 2 t(t-1) + .8 z(t-1) + e`; the lag-1 pulse.
+fn pulse_window_study(n: usize, suite: RefuteSuite) -> Study {
+    let rows = n + SERIES_BURN;
+    let (z, ew, et, ey) =
+        (normals(21, rows), normals(22, rows), normals(23, rows), normals(24, rows));
+    let w: Vec<f64> = (0..rows).map(|s| 0.4 * z[s] + ew[s]).collect();
+    let t: Vec<f64> = (0..rows).map(|s| 0.5 * z[s] + 0.4 * w[s] + et[s]).collect();
+    let y: Vec<f64> =
+        (0..rows).map(|s| 1.0 + 2.0 * lagged(&t, s, 1) + 0.8 * lagged(&z, s, 1) + ey[s]).collect();
+    let pulse = TemporalEffectQuery::pulse(v(0), v(1), 1.0)
+        .with_policy(TemporalPolicy::pulse(-1))
+        .with_horizon_steps(1)
+        .with_max_history_lag(Some(1));
+    Study::series(trimmed_series(&[("t", &t), ("y", &y), ("z", &z), ("w", &w)]))
+        .graph(temporal_dag_of(&[
+            ((2, 1), (0, 1)),
+            ((3, 1), (0, 1)),
+            ((0, 1), (1, 0)),
+            ((2, 1), (1, 0)),
+        ]))
+        .query(CausalQuery::TemporalEffect(pulse))
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// Columns `t, m, y`: `m(t) = .8 t(t-1) + .4 e`, `y(t) = .25 t(t-1) + .55 m(t) + .4 e`; the
+/// mediated contrast at horizon 1.
+fn temporal_mediation_study(n: usize, suite: RefuteSuite) -> Study {
+    let rows = n + SERIES_BURN;
+    let (t, em, ey) = (normals(31, rows), normals(32, rows), normals(33, rows));
+    let m: Vec<f64> = (0..rows).map(|s| 0.8 * lagged(&t, s, 1) + 0.4 * em[s]).collect();
+    let y: Vec<f64> =
+        (0..rows).map(|s| 0.25 * lagged(&t, s, 1) + 0.55 * m[s] + 0.4 * ey[s]).collect();
+    let query = MediationQuery::binary(v(0), v(2), [v(1)], MediationContrast::Mediated)
+        .with_horizons(vec![1])
+        .unwrap();
+    Study::series(trimmed_series(&[("t", &t), ("m", &m), ("y", &y)]))
+        .graph(temporal_dag_of(&[((0, 1), (1, 0)), ((0, 1), (2, 0)), ((1, 0), (2, 0))]))
+        .query(CausalQuery::Mediation(query))
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// Columns `z, a, b, y`: `y = 0.8 a + 0.5 b + 0.6 a b + z + e`; `do(a = 1)` against `do(a = 0)`.
+fn counterfactual_data(n: usize) -> TabularData {
+    let mut stream = Stream(0x51F1_5EED);
+    let (mut z, mut a, mut b, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        z[i] = stream.normal();
+        a[i] = coin(&mut stream, 1.0 / (1.0 + (-0.5 * z[i]).exp()));
+        b[i] = coin(&mut stream, 0.5);
+        y[i] = 0.8 * a[i] + 0.5 * b[i] + 0.6 * a[i] * b[i] + z[i] + stream.normal();
+    }
+    table_of(&[("z", &z), ("a", &a), ("b", &b), ("y", &y)])
+}
+
+fn counterfactual_query() -> CausalQuery {
+    CausalQuery::Counterfactual(
+        CounterfactualQuery::new(v(3), Arc::from([Intervention::set(v(1), Value::f64(1.0))]))
+            .with_control_level(0.0),
+    )
+}
+
+const COUNTERFACTUAL_EDGES: [(u32, u32); 4] = [(0, 1), (0, 3), (1, 3), (2, 3)];
+
+fn counterfactual_study(n: usize, suite: RefuteSuite) -> Study {
+    Study::tabular(counterfactual_data(n))
+        .graph(dag_of(4, &COUNTERFACTUAL_EDGES))
+        .query(counterfactual_query())
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// The same law on a fully oriented CPDAG (one completion), the class route of the query.
+fn counterfactual_class_study(n: usize, suite: RefuteSuite) -> Study {
+    let mut graph = Cpdag::with_variables(4);
+    for (from, to) in COUNTERFACTUAL_EDGES {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    Study::tabular(counterfactual_data(n))
+        .graph(graph)
+        .query(counterfactual_query())
+        .inference(default_bayesian())
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+fn exposure_contrast(from: (f64, f64), to: (f64, f64)) -> InterferenceFunctional {
+    InterferenceFunctional::ExposureContrast {
+        outcome: v(0),
+        from: ExposureLevel { own: from.0, neighbors: from.1 },
+        to: ExposureLevel { own: to.0, neighbors: to.1 },
+    }
+}
+
+fn interference_study(
+    units: TabularData,
+    query: InterferenceQuery,
+    edges: Vec<NetworkEdge>,
+    assignment: Vec<bool>,
+    suite: RefuteSuite,
+) -> Study {
+    let network = NetworkData::try_new(units.clone(), edges).unwrap();
+    Study::tabular(units)
+        .graph(Dag::with_variables(1))
+        .query(CausalQuery::Interference(query))
+        .interference(InterferenceSpec { network, assignment: Arc::from(assignment) })
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// Bernoulli(1/2) assignment on a ring of `n` units, fixed potential outcomes
+/// `y(own, k) = alpha + 2 own + 0.5 k`: the Horvitz-Thompson and Hajek exposure contrast.
+fn interference_ring_study(n: usize, suite: RefuteSuite) -> Study {
+    let mut stream = Stream(0x1F7E_A1FA);
+    let alpha: Vec<f64> =
+        (0..n).map(|i| 1.0 + 0.5 * (i as f64).sin() + 0.5 * stream.normal()).collect();
+    let assignment: Vec<bool> = (0..n).map(|_| stream.uniform() < 0.5).collect();
+    let y: Vec<f64> = (0..n)
+        .map(|i| {
+            let k = usize::from(assignment[(i + 1) % n]) + usize::from(assignment[(i + n - 1) % n]);
+            alpha[i] + 2.0 * f64::from(u8::from(assignment[i])) + 0.5 * k as f64
+        })
+        .collect();
+    let edges = (0..n as u64)
+        .flat_map(|i| {
+            let n = n as u64;
+            [NetworkEdge::new((i + 1) % n, i, 1.0), NetworkEdge::new((i + n - 1) % n, i, 1.0)]
+        })
+        .collect();
+    let query = InterferenceQuery::new(
+        AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) },
+        ExposureMapping::NeighborCount,
+        exposure_contrast((0.0, 0.0), (1.0, 0.0)),
+    );
+    interference_study(table_of(&[("y", &y)]), query, edges, assignment, suite)
+}
+
+/// Complete randomization of `n` two-unit clusters, effect 3: the cluster Neyman total effect.
+fn interference_cluster_study(clusters: usize, suite: RefuteSuite) -> Study {
+    let mut stream = Stream(0xC1A5_7E25);
+    let mut order: Vec<usize> = (0..clusters).collect();
+    for i in (1..clusters).rev() {
+        let j = ((stream.uniform() * (i + 1) as f64) as usize).min(i);
+        order.swap(i, j);
+    }
+    let mut treated = vec![false; clusters];
+    for &cluster in &order[..clusters / 2] {
+        treated[cluster] = true;
+    }
+    let (mut y, mut assignment) = (Vec::new(), Vec::new());
+    for &arm in &treated {
+        let alpha = stream.normal();
+        for _ in 0..2 {
+            y.push(alpha + 0.5 * stream.normal() + 3.0 * f64::from(u8::from(arm)));
+            assignment.push(arm);
+        }
+    }
+    let labels: Vec<u32> = (0..2 * clusters).map(|unit| (unit / 2) as u32).collect();
+    let edges = (0..clusters as u64)
+        .flat_map(|c| {
+            [NetworkEdge::new(2 * c, 2 * c + 1, 1.0), NetworkEdge::new(2 * c + 1, 2 * c, 1.0)]
+        })
+        .collect();
+    let query = InterferenceQuery::new(
+        AssignmentDesign::ClusterRandomization {
+            clusters: Arc::from(labels),
+            treated_clusters: clusters / 2,
+        },
+        ExposureMapping::NeighborFraction,
+        exposure_contrast((0.0, 0.0), (1.0, 1.0)),
+    );
+    interference_study(table_of(&[("y", &y)]), query, edges, assignment, suite)
+}
+
+/// Columns `t, m, y` with a latent `u`: `t ~ Bern(.3 + .4 u)`, `m ~ Bern(.2 + .6 t)`,
+/// `y ~ Bern(.1 + .4 m + .3 u)`; the front-door ADMG `t -> m -> y`, `t <-> y`.
+fn front_door_table(n: usize) -> TabularData {
+    let mut stream = Stream(0xF20D_0001);
+    let (mut t, mut m, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        let latent = coin(&mut stream, 0.5);
+        t[i] = coin(&mut stream, 0.3 + 0.4 * latent);
+        m[i] = coin(&mut stream, 0.2 + 0.6 * t[i]);
+        y[i] = coin(&mut stream, 0.1 + 0.4 * m[i] + 0.3 * latent);
+    }
+    table_of(&[("t", &t), ("m", &m), ("y", &y)])
+}
+
+fn front_door_admg() -> Admg {
+    let mut graph = Admg::with_variables(3);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+    graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+    graph
+}
+
+fn front_door_curve_study(inference: InferenceMode, n: usize, suite: RefuteSuite) -> Study {
+    Study::tabular(front_door_table(n))
+        .graph(front_door_admg())
+        .query(response(ResponseFunctional::MeanCurve {
+            outcome: v(2),
+            treatment: ContinuousDomain::new(v(0), GridSpec::Values(vec![0.0, 1.0].into())),
+        }))
+        .inference(inference)
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// The average effect of `t` on `y` over the front-door ADMG: the general identification
+/// functional.
+fn admg_functional_study(inference: InferenceMode, n: usize, suite: RefuteSuite) -> Study {
+    Study::tabular(front_door_table(n))
+        .graph(front_door_admg())
+        .query(CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v(0), v(2))))
+        .inference(inference)
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// Columns `t, m, y` binary on `t -> m -> y`, `t -> y`: the effect of `t` on `y` along the path
+/// through `m`.
+fn path_specific_study(inference: InferenceMode, n: usize, suite: RefuteSuite) -> Study {
+    let mut stream = Stream(0x9A7E_0001);
+    let (mut t, mut m, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        t[i] = coin(&mut stream, 0.5);
+        m[i] = coin(&mut stream, 0.3 + 0.4 * t[i]);
+        y[i] = coin(&mut stream, 0.2 + 0.3 * t[i] + 0.3 * m[i]);
+    }
+    Study::tabular(table_of(&[("t", &t), ("m", &m), ("y", &y)]))
+        .graph(dag_of(3, &[(0, 1), (0, 2), (1, 2)]))
+        .query(CausalQuery::PathSpecific(
+            PathSpecificEffectQuery::binary(v(0), v(2)).with_path_nodes(vec![v(1)]),
+        ))
+        .inference(inference)
+        .refute(suite)
+        .build()
+        .unwrap()
+}
+
+/// One analysis at library defaults per route; `rows` is the base grid point of the route's
+/// measurement test (`n` for tabular and series data, clusters for the cluster design).
+struct RefutationRoute {
+    name: &'static str,
+    rows: usize,
+    build: fn(usize, RefuteSuite) -> Study,
+    /// Exposure-probability work ceiling, for the interference routes whose Full suite quotes
+    /// more than the default ceiling at their measurement size (as the measurement tests do).
+    work_limit: Option<u64>,
+}
+
+impl RefutationRoute {
+    fn context(&self) -> ExecutionContext {
+        let base = ctx();
+        self.work_limit
+            .map_or_else(|| base.clone(), |limit| base.with_exposure_probability_work_limit(limit))
+    }
+}
+
+const EXPOSURE_WORK: u64 = 64_000_000_000;
+
+fn refutation_routes() -> Vec<RefutationRoute> {
+    vec![
+        RefutationRoute {
+            name: "average_derivative_bayesian",
+            rows: 1000,
+            build: average_derivative_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "directional_derivative_bayesian",
+            rows: 1000,
+            build: directional_derivative_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "pulse_window_bayesian",
+            rows: 160,
+            build: pulse_window_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "temporal_mediation_bayesian",
+            rows: 800,
+            build: temporal_mediation_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "counterfactual_bayesian",
+            rows: 2500,
+            build: counterfactual_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "counterfactual_class_bayesian",
+            rows: 2500,
+            build: counterfactual_class_study,
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "interference_ht_hajek",
+            rows: 400,
+            build: interference_ring_study,
+            work_limit: Some(EXPOSURE_WORK),
+        },
+        RefutationRoute {
+            name: "interference_cluster_neyman",
+            rows: 200,
+            build: interference_cluster_study,
+            work_limit: Some(EXPOSURE_WORK),
+        },
+        RefutationRoute {
+            name: "front_door_curve_bayesian",
+            rows: 1400,
+            build: |n, suite| front_door_curve_study(default_bayesian(), n, suite),
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "front_door_curve_frequentist",
+            rows: 1400,
+            build: |n, suite| front_door_curve_study(InferenceMode::Frequentist, n, suite),
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "admg_functional_bayesian",
+            rows: 1000,
+            build: |n, suite| admg_functional_study(default_bayesian(), n, suite),
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "admg_functional_frequentist",
+            rows: 1000,
+            build: |n, suite| admg_functional_study(InferenceMode::Frequentist, n, suite),
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "path_specific_bayesian",
+            rows: 15_000,
+            build: |n, suite| path_specific_study(default_bayesian(), n, suite),
+            work_limit: None,
+        },
+        RefutationRoute {
+            name: "path_specific_frequentist",
+            rows: 15_000,
+            build: |n, suite| path_specific_study(InferenceMode::Frequentist, n, suite),
+            work_limit: None,
+        },
+    ]
+}
+
+/// Build and run one refutation job on a large-stack thread, returning its wall time in
+/// nanoseconds and the number of refutation reports, or the failure.
+fn try_refutation_run(
+    route: &RefutationRoute,
+    rows: usize,
+    suite: RefuteSuite,
+) -> Result<(Option<u64>, usize), String> {
+    std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(STACK_BYTES)
+            .spawn_scoped(scope, || {
+                let study = (route.build)(rows, suite);
+                let result = study.run(&route.context()).map_err(|error| error.to_string())?;
+                Ok((result.performance.wall_time_ns, result.refutations.len()))
+            })
+            .unwrap()
+            .join()
+            .unwrap_or_else(|panic| {
+                let text = panic
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()));
+                Err(text.unwrap_or_else(|| "panicked".to_owned()))
+            })
+    })
+}
+
+const GROUP: &str = "user_path_refutation";
+
+/// Whether the command-line filter selects the job `id`. Criterion reads the one positional
+/// argument as a regular expression; an alternation such as `user_path_refutation/(a|b)` selects
+/// the jobs whose id contains one of its alternatives. No filter selects everything.
+fn selected(id: &str) -> bool {
+    let Some(filter) = std::env::args().skip(1).find(|arg| !arg.starts_with('-')) else {
+        return true;
+    };
+    let inner = filter.rsplit_once('/').map_or(filter.as_str(), |(_, tail)| tail);
+    inner
+        .trim_matches(|c| c == '(' || c == ')')
+        .split('|')
+        .any(|alternative| id.contains(alternative))
+}
+
+fn bench_user_path_refutation(c: &mut Criterion) {
+    let report_ctx = ctx();
+    let threads = report_ctx.parallelism.max_threads.get();
+    let routes = refutation_routes();
+    // One untimed run of every job first: every failure is listed together, and the cost of the
+    // job at its defaults is printed beside the refutation count the suite produced.
+    let mut failures = Vec::new();
+    for route in &routes {
+        let rows = refutation_rows(route.rows);
+        for (label, suite) in [("full", RefuteSuite::Full), ("cheap", RefuteSuite::Cheap)] {
+            let id = format!("{GROUP}/{}/{label}", route.name);
+            if !selected(&id) {
+                continue;
+            }
+            match try_refutation_run(route, rows, suite) {
+                Ok((wall_ns, refutations)) => eprintln!(
+                    "user_path_refutation {}/{label}: n={rows} threads={threads} wall_ns={wall_ns:?} refutations={refutations}",
+                    route.name
+                ),
+                Err(error) => {
+                    eprintln!(
+                        "user_path_refutation {}/{label}: n={rows} FAILED {error}",
+                        route.name
+                    );
+                    failures.push(format!("{}/{label}: {error}", route.name));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "refutation jobs failed:\n{}", failures.join("\n"));
+    let mut group = c.benchmark_group("user_path_refutation");
+    group.sample_size(10);
+    group.warm_up_time(std::time::Duration::from_millis(500));
+    group.measurement_time(std::time::Duration::from_secs(5));
+    for route in routes {
+        let rows = refutation_rows(route.rows);
+        let build = route.build;
+        let route_ctx = route.context();
+        for (label, suite) in [("full", RefuteSuite::Full), ("cheap", RefuteSuite::Cheap)] {
+            let id = format!("{}/{label}/n_{rows}/threads_{threads}", route.name);
+            let route_ctx = &route_ctx;
+            group.bench_function(&id, |b| {
+                b.iter_custom(|iters| {
+                    on_large_stack(|| {
+                        let study = build(rows, suite);
+                        let started = Instant::now();
+                        for _ in 0..iters {
+                            black_box(study.run(route_ctx).unwrap().performance.wall_time_ns);
+                        }
+                        started.elapsed()
+                    })
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     bench_user_path,
     bench_recipe_resolution,
     bench_route_families,
     bench_replicate_loops,
-    bench_compiler_overhead
+    bench_compiler_overhead,
+    bench_user_path_refutation
 );
 criterion_main!(benches);

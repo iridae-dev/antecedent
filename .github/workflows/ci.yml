@@ -452,14 +452,18 @@ jobs:
             "antecedent-graph dseparation"
             "antecedent-identify adjustment"
             "antecedent-discovery pcmci"
+            "antecedent user_path user_path_refutation development"
           )
+          # An entry is `<package> <bench> [<filter> [<features>]]`; the filter selects the
+          # Criterion groups of the bench, the features build it (a release build refuses a
+          # route without a current verification record).
           run_benches() {
             local flag="$1"
             local entry
             for entry in "${BENCHES[@]}"; do
-              read -r package bench <<<"$entry"
-              cargo bench -p "$package" --bench "$bench" -- \
-                "$flag" base --warm-up-time 1 --measurement-time 3
+              read -r package bench filter features <<<"$entry"
+              cargo bench -p "$package" ${features:+--features "$features"} --bench "$bench" -- \
+                ${filter:+"$filter"} "$flag" base --warm-up-time 1 --measurement-time 3
             done
           }
           git checkout --quiet "$BASE_SHA"
