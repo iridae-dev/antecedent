@@ -664,9 +664,24 @@ class Outcome(Generic[T]):
         """
         return tuple(
             name
-            for name in self.inspect().operations
+            for name in self._operations()
             if name not in {"refresh", "explore"} or self.study is not None
         )
+
+    def _operations(self) -> tuple[str, ...]:
+        # A family whose own inspect() returns a plain mapping still has the operations the
+        # shared result base derives from the object (export, as_mean_source).
+        report = self.inspect()
+        operations = getattr(report, "operations", None)
+        if operations is not None:
+            return tuple(operations)
+        if isinstance(report, Mapping) and isinstance(report.get("operations"), (list, tuple)):
+            return tuple(str(name) for name in report["operations"])
+        from ._scientific import ScientificResult
+
+        if isinstance(self.value, ScientificResult):
+            return tuple(ScientificResult.inspect(self.value).operations)
+        return ("inspect",)
 
     @property
     def study(self) -> PreparedAnalysis | PreparedBatch | None:
