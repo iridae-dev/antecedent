@@ -589,10 +589,13 @@ class Outcome(Generic[T]):
 
         A :class:`~antecedent.citations.MethodProvenance` with the sources, documented
         deviations, review scope limits, id and digest of each record; empty for a refusal.
-        Descriptive only; distinct from :attr:`provenance`.
+        Descriptive only; distinct from :attr:`provenance`. Deprecated: use
+        :meth:`citations`.
         """
+        from ._deprecation import accessor_deprecated
         from .citations import provenance_of
 
+        accessor_deprecated("method_provenance", "citations()")
         return provenance_of(self)
 
     def citations(self) -> tuple[Any, ...]:
@@ -600,7 +603,22 @@ class Outcome(Generic[T]):
 
         :func:`antecedent.citations.bibliography` de-duplicates across a study's outcomes.
         """
-        return self.method_provenance.citations()
+        from .citations import provenance_of
+
+        return provenance_of(self).citations()
+
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records say about the products of this outcome's result.
+
+        A :class:`~antecedent.measurement.Measurement`; a refusal was decided under no evidence
+        unit and says so.
+        """
+        from .measurement import measurement_of
+
+        value = getattr(self, "value", None)
+        carried = getattr(value, "measurement", None)
+        return measurement_of(carried if carried is not None else value)
 
     @property
     def identities(self) -> Mapping[str, Any]:

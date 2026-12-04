@@ -37,11 +37,13 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._deprecation import accessor_deprecated
 from ._freeze import freeze, thaw
 from ._native import _ArrayFit as _NativeArrayFit
 from ._native import consume_array_fit_artifact as _consume
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution
+from .measurement import Measurement, measurement_of
 from .outcomes import Answer, Outcome, capture_outcome
 from .results._report import InspectionReport, SlotModel
 
@@ -290,7 +292,17 @@ class NuisanceScoreProduct:
 
     @property
     def calibration(self) -> str:
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("NuisanceScoreProduct.calibration", "measurement")
+        return self._calibration_slot()
+
+    def _calibration_slot(self) -> str:
         return str(self._metadata["calibration"])
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about this product: it runs under no evidence unit."""
+        return measurement_of(self._metadata.get("measurement"))
 
     @property
     def request_digest(self) -> str:
@@ -348,7 +360,7 @@ class NuisanceScoreProduct:
                 available=False,
                 reason=self.support,
                 summary=self.support,
-                payload={"support": self.support, "calibration": self.calibration},
+                payload={"support": self.support, "calibration": self._calibration_slot()},
             ),
             uncertainty=SlotModel(
                 available=posterior,
@@ -365,7 +377,7 @@ class NuisanceScoreProduct:
             diagnostics=self.diagnostics,
             contract={"provenance": self.provenance},
             target={"kind": self.target},
-            calibration=self.calibration,
+            calibration=self._calibration_slot(),
             family="nuisance_scores",
             stage="consumed" if self._metadata["consumed"] else "executed",
             details={
@@ -384,7 +396,7 @@ class NuisanceScoreProduct:
                 "target": self.target,
                 "uncertainty": self.uncertainty,
                 "support": self.support,
-                "calibration": self.calibration,
+                "calibration": self._calibration_slot(),
                 "values": dict(self.values.items()),
                 "assumptions": self.assumptions,
                 "diagnostics": self.diagnostics,
@@ -409,7 +421,8 @@ class NuisanceScoreProduct:
 
     @property
     def calibration_measured(self) -> bool:
-        """Always ``False``: repeated-sampling calibration is not_measured."""
+        """Deprecated: read ``measurement.is_measured``."""
+        accessor_deprecated("NuisanceScoreProduct.calibration_measured", "measurement.is_measured")
         return False
 
     def __getitem__(self, name: str) -> float:
@@ -433,7 +446,7 @@ class NuisanceScoreProduct:
         """What the product is, and what it is not."""
         return (
             f"{self.estimator_id}: {self.target}, {self.uncertainty}; {self.support}, "
-            f"calibration {self.calibration}. A posterior of a nuisance, not of an effect."
+            f"calibration {self._calibration_slot()}. A posterior of a nuisance, not of an effect."
         )
 
 

@@ -188,12 +188,19 @@ class LoadedResult(ResultAPI):
         the identifier and estimator its contract declares: sources, documented deviations,
         review scope limits, and each record's id and digest, as the producer's table had them
         at export. Empty when the artifact carries no such section. Descriptive: it takes no
-        part in loading or replay.
+        part in loading or replay. Deprecated: use :meth:`citations`.
         """
-        from .citations import MethodProvenance, method_provenance
+        from ._deprecation import accessor_deprecated
+
+        accessor_deprecated("result.method_provenance", "result.citations()")
+        return self._provenance_records()
+
+    def _provenance_records(self) -> Any:
+        """The provenance section the artifact carries: the data behind :meth:`citations`."""
+        from .citations import MethodProvenance, _provenance
 
         if self._method_provenance is None:
-            return method_provenance()
+            return _provenance(None, None)
         return MethodProvenance._parse(self._method_provenance)
 
     @property
@@ -208,6 +215,13 @@ class LoadedResult(ResultAPI):
 
     @property
     def calibration(self) -> CalibrationInfo:
+        """The recorded claim's calibration slot. Deprecated: use :attr:`measurement`."""
+        from ._deprecation import accessor_deprecated
+
+        accessor_deprecated("result.calibration", "result.measurement")
+        return self._calibration_slot()
+
+    def _calibration_slot(self) -> CalibrationInfo:
         return CalibrationInfo.from_contract(self.decoded_artifact.contract)
 
     @property
@@ -261,7 +275,7 @@ class LoadedResult(ResultAPI):
                 replace(
                     ReasoningSlots.from_contract({}),
                     answer=self.answer,
-                    calibration=self.calibration,
+                    calibration=self._calibration_slot(),
                 ),
                 **overrides,
             )
@@ -270,7 +284,7 @@ class LoadedResult(ResultAPI):
                 self.decoded_artifact.contract,
                 self.decoded_artifact.payload,
                 answer=self.answer,
-                calibration=self.calibration,
+                calibration=self._calibration_slot(),
             ),
             **overrides,
         )

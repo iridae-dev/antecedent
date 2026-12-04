@@ -15,7 +15,7 @@ from __future__ import annotations
 import functools
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -61,6 +61,7 @@ from ._unit_support import read_unit_support
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution
 from .intervention_programs import Expr
+from .measurement import Measurement, measurement_of
 from .missing import ImputationSpec
 from .outcomes import outcome_operation, require_success
 
@@ -1310,8 +1311,9 @@ class JointResponseLaw:
     ``covariance`` (``uncertainty == "sampling_covariance"``) or the aligned posterior draws
     (``"aligned_posterior"``) carry the cross-world dependence; marginal intervals are never
     subtracted. ``identified_claim`` is false when conditional joint-world support is not
-    established, and ``calibration`` is ``"not_measured"``: a numerical result grants neither
-    causal nor calibration support.
+    established. ``measurement`` is what the measurement records of the joint-response unit say
+    about its products; ``calibration`` is deprecated (read ``measurement``) and always
+    ``"not_measured"``. A numerical result grants no causal support.
     """
 
     world_ids: tuple[int, ...]
@@ -1327,6 +1329,12 @@ class JointResponseLaw:
     source_digest: str
     calibration: str
     _handle: Any
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the joint-response unit say about its products."""
+        return measurement_of(self._measurement)
 
     @classmethod
     def _from_handle(cls, handle: Any) -> JointResponseLaw:
@@ -1346,6 +1354,7 @@ class JointResponseLaw:
             source_digest=raw["source_digest"],
             calibration=raw["calibration"],
             _handle=handle,
+            _measurement=raw.get("measurement"),
         )
 
     @artifact_export

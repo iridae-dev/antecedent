@@ -20,7 +20,7 @@ from statistics import NormalDist
 import antecedent as ant
 import numpy as np
 from antecedent import decision, design, repair
-from antecedent.citations import bibliography, capability_provenance
+from antecedent.citations import bibliography, capability_provenance, provenance_of
 from antecedent.design import planning
 from antecedent.evidence_ledger import EvidenceLedger, Lineage, SourceDeclaration
 from antecedent.experiment import (
@@ -53,7 +53,7 @@ def snapshot(record):
 
 def methods_of(outcome):
     """The provenance records behind one result's executed route: id and digest."""
-    provenance = outcome.method_provenance
+    provenance = provenance_of(outcome)
     assert provenance.records and not provenance.unlinked
     return [{"record": record.id, "digest": record.digest} for record in provenance.records]
 
@@ -542,7 +542,7 @@ references = bibliography(analyses, capability_provenance("planning.choice_study
 assert len(references) == len({citation.reference for citation in references})
 cited = {record for citation in references for record, _ in citation.records}
 for outcome in analyses:
-    assert {r.id for r in outcome.method_provenance.records if r.sources} <= cited
+    assert {r.id for r in provenance_of(outcome).records if r.sources} <= cited
 methods = [
     {
         "reference": citation.reference,

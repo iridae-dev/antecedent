@@ -127,6 +127,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "inference.MeasuredInference": {
         "route",
+        "measurement",
         "calibration",
         "expected_identity",
         "scalars",
@@ -149,6 +150,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "inference.MeasuredScalar": {
         "name",
+        "measurement",
         "point",
         "interval",
         "level",
@@ -166,6 +168,7 @@ SNAPSHOT: dict[str, set[str]] = {
     "transport.JointTransportTarget": {"data", "identity", "population"},
     "transport.JointTransportPosterior": {
         "citations",
+        "measurement",
         "method_provenance",
         "calibration",
         "diagnostics",
@@ -187,6 +190,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "transport.TemporalIntervalCandidate": {
         "citations",
+        "measurement",
         "method_provenance",
         "calibration",
         "claim",
@@ -223,6 +227,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "transport.NestedMarkovPosteriorCandidate": {
         "citations",
+        "measurement",
         "method_provenance",
         "prior",
         "coordinate_order",
@@ -246,6 +251,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "transport.NestedFisherCandidate": {
         "citations",
+        "measurement",
         "method_provenance",
         "calibration",
         "covariance",
@@ -265,6 +271,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "transport.SampledRecoveryCandidate": {
         "citations",
+        "measurement",
         "method_provenance",
         "calibration",
         "effect",
@@ -296,6 +303,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "antecedent": {
         "build_flavor",
+        "measurement",
         "citations",
         "propagation_chain",
         "data_diagnostics",
@@ -515,6 +523,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "AnalysisResult": {
         "would_refuse",
+        "measurement",
         "performance_assays",
         "performance_evidence",
         "citations",
@@ -649,6 +658,7 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "LoadedResult": {
         "fitted_model_from_source",
+        "measurement",
         "citations",
         "method_provenance",
         "decoded_artifact",

@@ -484,6 +484,7 @@ class AteAnalysisResult:
     evidence_status: str | None
     performance_evidence: str
     performance_assays: dict[str, str]
+    measurement_json: str
     would_refuse: list[tuple[str, str, list[str]]]
     def multi_arm_means_json(
         self, population: str, units_json: str, regimes_json: str
@@ -5667,7 +5668,15 @@ def capture_direct_publication(
     factory: Any, args: tuple[Any, ...], kwargs: dict[str, Any] | None = None
 ) -> tuple[
     Any,
-    tuple[str, str, bool, str, Literal["current", "flagged", "owed", "not_applicable", "assay_specific"], list[str], dict[str, str]]
+    tuple[
+        str,
+        str,
+        bool,
+        str,
+        Literal["current", "flagged", "owed", "not_applicable", "assay_specific"],
+        list[str],
+        dict[str, str],
+    ]
     | None,
 ]: ...
 def default_user_threads() -> int:
@@ -8765,6 +8774,9 @@ def evaluate_observational_policy(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
+def unit_measurement_json(unit: str) -> str: ...
+def route_measurement_json(route: str) -> str: ...
+def no_unit_measurement_json() -> str: ...
 def method_provenance_json(identifier: str | None = None, estimator: str | None = None) -> str: ...
 def capability_provenance_json(capability: str) -> str: ...
 def bibliography_json(provenances: list[str]) -> str: ...
@@ -14774,6 +14786,7 @@ class LongitudinalJointSensitivityResultHandle:
     program_identity: str
     calibration_status: str
     def calibration_json(self) -> str: ...
+    def measurement_json(self) -> str: ...
     def report_json(self) -> str: ...
     def export(self) -> bytes: ...
 

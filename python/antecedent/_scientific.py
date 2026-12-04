@@ -34,14 +34,29 @@ class ScientificResult:
 
     @property
     def method_provenance(self) -> Any:
-        """Method records carried by this scientific result."""
+        """Method records carried by this scientific result. Deprecated: use :meth:`citations`."""
+        from ._deprecation import accessor_deprecated
         from .citations import provenance_of
 
+        accessor_deprecated("method_provenance", "citations()")
         return provenance_of(self)
 
     def citations(self) -> tuple[Any, ...]:
         """Published sources behind this result, with their caveats."""
-        return self.method_provenance.citations()
+        from .citations import provenance_of
+
+        return provenance_of(self).citations()
+
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records say about this result's published products.
+
+        A :class:`~antecedent.measurement.Measurement` from the records of the unit the result
+        ran under, or one stating why nothing is measured.
+        """
+        from .measurement import measurement_of
+
+        return measurement_of(self)
 
     def to_dict(self) -> dict[str, Any]:
         if is_dataclass(self):

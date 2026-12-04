@@ -50,6 +50,7 @@ from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
 from ..graph import Admg
 from ..learners import Linear, Logistic, _learner_wire
+from ..measurement import measurement_of
 from ..outcomes import Outcome, capture_outcome
 from ._controls import call_native
 from ._impl import SelectionDiagram
@@ -571,12 +572,16 @@ class PreparedSmoothedDose(ScientificResult):
 
         The mapping holds ``doses``, ``intervals`` (a ``[lower, upper]`` pair per dose, or
         ``None`` for every dose when a replicate failed), ``reason`` (why none was produced,
-        else ``None``) and ``calibration`` (the slot; calibration annotates and never gates).
+        else ``None``), ``measurement`` (a :class:`~antecedent.measurement.Measurement` of the
+        unit the interval ran under) and ``calibration`` (deprecated: the slot; read
+        ``measurement``).
         """
 
         def read() -> dict[str, Any]:
             raw = self._execution._call(self._native.interval)
-            return dict(json.loads(raw))
+            body = dict(json.loads(raw))
+            body["measurement"] = measurement_of(body.get("measurement"))
+            return body
 
         return capture_outcome(read)
 

@@ -16,6 +16,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import coerce_fields
+from ._deprecation import accessor_deprecated
 from ._transport_results import _freeze as freeze
 from ._transport_results import _thaw as detached
 from .errors import (
@@ -25,6 +26,7 @@ from .errors import (
     CausalValueError,
 )
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
 
@@ -146,14 +148,23 @@ class MeasuredScalar:
 
     @property
     def calibration(self) -> CalibrationStatus:
-        """Calibration status annotating this interval; it never withholds the interval."""
+        """Calibration status annotating this interval. Deprecated: use :attr:`measurement`."""
+        accessor_deprecated("MeasuredScalar.calibration", "MeasuredScalar.measurement")
         return cast(CalibrationStatus, self._body["calibration"]["status"])
 
     @property
     def calibration_reason(self) -> str | None:
-        """Reason code when the interval is not ``calibrated``."""
+        """Reason code when the interval is not ``calibrated``. Deprecated: use
+        :attr:`measurement`, whose ``reason`` states why nothing is measured."""
+        accessor_deprecated("MeasuredScalar.calibration_reason", "MeasuredScalar.measurement")
         reason = self._body["calibration"].get("reason")
         return None if reason is None else str(reason)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about the products of the unit that publishes
+        this route."""
+        return measurement_of(self._authority)
 
     @property
     def record_id(self) -> str | None:
@@ -163,7 +174,9 @@ class MeasuredScalar:
 
     @property
     def calibration_sha(self) -> str | None:
-        """Git commit of the governing measurement; this is not a content checksum."""
+        """Git commit of the governing measurement; this is not a content checksum.
+        Deprecated: use ``measurement.products[i].measured_at``."""
+        accessor_deprecated("MeasuredScalar.calibration_sha", "MeasuredScalar.measurement")
         value = self._body["calibration"].get("calibration_sha")
         return None if value is None else str(value)
 
@@ -234,8 +247,16 @@ class MeasuredInference:
 
     @property
     def calibration(self) -> CalibrationStatus:
-        """``calibrated`` only when every scalar is; otherwise the most severe status."""
+        """``calibrated`` only when every scalar is; otherwise the most severe status.
+        Deprecated: use :attr:`measurement`."""
+        accessor_deprecated("MeasuredInference.calibration", "MeasuredInference.measurement")
         return cast(CalibrationStatus, self._body["calibration"])
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about the products of the unit that publishes
+        this route."""
+        return measurement_of(self._native)
 
     @property
     def expected_identity(self) -> MeasuredInferenceIdentity:

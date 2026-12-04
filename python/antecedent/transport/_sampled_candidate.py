@@ -17,9 +17,11 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import accessor_deprecated
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
+from ..measurement import Measurement
 from ._candidate_data import detached, freeze
 from ._controls import call_native
 
@@ -80,7 +82,14 @@ class SampledRecoveryCandidate(ScientificResult):
 
     @property
     def calibration(self) -> str:
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("SampledRecoveryCandidate.calibration", "measurement")
         return "not_measured"
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the sampled-recovery unit say about its products."""
+        return Measurement.of_route("sampled_recovery")
 
     @property
     def interval_method(self) -> Literal["bootstrap_bca"]:

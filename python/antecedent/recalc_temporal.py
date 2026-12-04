@@ -25,11 +25,13 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import coerce_fields
+from ._deprecation import accessor_deprecated
 from ._measured_inference import MeasuredInference
 from ._recalc_bounds import _admit, _check_resources
 from ._refusal import raise_refusal
 from .errors import CausalSerializationError, CausalTypeError, CausalValueError
 from .execution import Execution
+from .measurement import Measurement
 from .outcomes import outcome_operation
 from .recalc import (
     Decision,
@@ -543,7 +545,14 @@ class CheckedTemporalIntervalCandidate:
 
     @property
     def calibration(self) -> Literal["not_measured"]:
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("CheckedTemporalIntervalCandidate.calibration", "measurement")
         return "not_measured"
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the temporal recalculation unit say about it."""
+        return Measurement.of_unit("capability:propagation_chain.recalculation_temporal")
 
     @property
     def expected_identity(self) -> CheckedTemporalIntervalIdentity:
