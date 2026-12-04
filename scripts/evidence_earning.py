@@ -250,6 +250,8 @@ class Preparation:
         self._relative: dict[Path, str] = {}
         self._tables: dict[tuple, dict] = {}
         self._recipes: dict[tuple, dict | None] = {}
+        self._graphs: dict[int, tuple[dict, str]] = {}
+        self._files: dict[str, bool] = {}
 
     def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
@@ -274,6 +276,7 @@ class Preparation:
             # Another checkout state: nothing read from the previous one is reused.
             self._state, self._checker = state, None
             self._resolved.clear()
+            self._files.clear()
         self._open = (nix_build, policy)
         try:
             yield
@@ -309,6 +312,12 @@ class Preparation:
             self._resolved[path] = path.resolve()
         return self._resolved[path]
 
+    def is_file(self, rel: str) -> bool:
+        """`(root / rel).is_file()`, once per checkout state."""
+        if rel not in self._files:
+            self._files[rel] = (self.root / rel).is_file()
+        return self._files[rel]
+
     def relative(self, path: Path) -> str:
         """`path.relative_to(root).as_posix()`, a function of the two paths alone."""
         if path not in self._relative:
@@ -324,6 +333,14 @@ class Preparation:
         if signature not in self._tables:
             self._tables[signature] = load_toml(path)
         return self._tables[signature]
+
+    def graph_digest(self, graph: dict) -> str:
+        """`digest(canonical(graph))`, once per target: every row of a build shares its graph,
+        which no snapshot changes."""
+        held = self._graphs.get(id(graph))
+        if held is None or held[0] is not graph:
+            held = self._graphs[id(graph)] = (graph, digest(canonical(graph)))
+        return held[1]
 
     def recipe(self, rel: str, data: bytes, recipes: list[str]) -> dict | None:
         """`evidence_recipes.entry`, once per path, content and recipe set."""
@@ -539,7 +556,8 @@ class Snapshot:
             if (root / rel).is_dir() and row['evidence_test'].endswith('.py'):
                 dirs.add(rel)
         file_rels = sorted(relative(path) for path in files)
-        stray = untracked(root, sorted(dirs) + [rel for rel in file_rels if (root / rel).exists()],
+        # A path that does not exist selects no untracked file: none is filtered out first.
+        stray = untracked(root, sorted(dirs) + file_rels,
                           status=prepared.status if prepared is not None else None)
         if stray:
             raise RuntimeError('untracked files among the evidence inputs; add or ignore them: '
@@ -556,7 +574,7 @@ class Snapshot:
                 if recipe is not None:
                     return recipe
             # A Rust source bound whole is bound as code, so a comment edit never owes it.
-            if rel.endswith('.rs') and (root / rel).is_file():
+            if rel.endswith('.rs') and (prepared.is_file(rel) if prepared is not None else (root / rel).is_file()):
                 return dict(kind='evidence_file', path=rel, digest=checker.rust_text(rel), text='rust', role='external')
             return dict(kind='evidence_file', path=rel, digest=checker.input_digest('evidence_file', rel), role='external')
         inputs = [bound(rel) for rel in file_rels]
@@ -584,7 +602,9 @@ class Snapshot:
                 'schema': 'nix-build-v1', 'execution': 'exact-binary',
                 'source': nix_build['source'], 'artifact': nix_build['artifact'],
                 'tools': nix_build['tools'], 'policy': self.nix_policy,
-                'compiler_graph_sha256': digest(canonical(nix_build['compiler_graph'])),
+                'compiler_graph_sha256': (prepared.graph_digest(nix_build['compiler_graph'])
+                                          if prepared is not None
+                                          else digest(canonical(nix_build['compiler_graph']))),
             }
             if 'release' in nix_build:
                 # The replicates ran on the uninstrumented binary of the same source; the
@@ -592,18 +612,22 @@ class Snapshot:
                 self.manifest['nix_build']['release'] = {
                     k: nix_build['release'][k] for k in ('binary', 'binary_sha256', 'recipe_sha256')}
 
-    def mark_nix_executed(self, binary: str) -> None:
+    def mark_nix_executed(self, binary: str, *, checkout_checked: bool = False) -> None:
         """Bind a successful exact capture to the verified Nix-built executable."""
         from nix_artifact_identity import target_binary
         if self.nix_build is None or binary != str(target_binary(self.nix_build['artifact'])):
             raise RuntimeError('captured binary does not match the Nix evidence build')
-        if not self.unchanged():
+        if not self.unchanged(checkout_checked=checkout_checked):
             raise RuntimeError('Nix evidence inputs changed during execution')
         self.nix_executed = True
 
-    def unchanged(self) -> bool:
+    def unchanged(self, *, checkout_checked: bool = False) -> bool:
+        """Whether every input still has its snapshot digest. `checkout_checked`: the caller
+        has checked the build's artifact and policy for this target and checks the checkout
+        clean at the build's commit before anything is written (`Recording`), so the
+        checkout, artifact and policy checks are not repeated for each row."""
         require_compile_environment(self.root)
-        if self.nix_build is not None:
+        if self.nix_build is not None and not checkout_checked:
             from nix_artifact_identity import recheck_artifact
             from nix_evidence_source import _clean_head
             if _clean_head(self.root, self.allowed_outputs)[0] != self.nix_build['source']['commit']:
@@ -646,10 +670,12 @@ class Snapshot:
         if any(path in changed for path in files):
             raise RuntimeError('measurement inputs differ from the measured commit')
 
-    def publish(self) -> str:
+    def publish(self, *, checkout_checked: bool = False, stage: bool = False) -> str:
+        """Store the manifest; its address. `stage` computes everything but writes nothing:
+        `write_staged` then writes it, while the caller holds the checkout still."""
         if self.nix_build is not None and not self.nix_executed:
             raise RuntimeError('Nix evidence cannot be published before exact execution')
-        if not self.unchanged():
+        if not self.unchanged(checkout_checked=checkout_checked):
             raise RuntimeError('evidence inputs changed during execution; pass not recorded')
         # Share complete source-tree digests across records.
         checker = Checker(self.root)
@@ -666,22 +692,30 @@ class Snapshot:
             self.manifest['inputs'].append(dict(kind='tree', path=prefix,
                                                 digest=self.source_trees[prefix], role='compile'))
         # Item tables and inputs are stored once by content; an entry names its file's table.
-        import evidence_objects
         stored, objects = stored_form(self.manifest)
         ref = manifest_id(stored)
         objects.update(self.item_tables)
         record = self.manifest.get("record") or {}
         kind, key = record.get("kind"), record.get("key")
-        if kind in ("verification", "measurement", "probe") and isinstance(key, str) and key:
+        standing = kind in ("verification", "measurement", "probe") and isinstance(key, str) and key
+        if not standing:
+            objects[ref] = canonical(stored)
+        self._staged = (objects, (kind, key) if standing else None)
+        if not stage:
+            self.write_staged()
+        return ref
+
+    def write_staged(self) -> list[str]:
+        """Write what `publish` staged; the paths written (also `self.outputs`)."""
+        import evidence_objects
+        objects, standing = self.__dict__.pop('_staged')
+        self.outputs = evidence_objects.write(self.root, objects)
+        if standing is not None:
             # The standing copy. A later run updates this file; the content address is only
             # the Nix output check.
             from claim_passes import pass_ref, write_pass
-            self.outputs = evidence_objects.write(self.root, objects)
-            self.outputs.append(write_pass(self.root, pass_ref(kind, key), self.manifest))
-        else:
-            objects[ref] = canonical(stored)
-            self.outputs = evidence_objects.write(self.root, objects)
-        return ref
+            self.outputs.append(write_pass(self.root, pass_ref(*standing), self.manifest))
+        return self.outputs
 
 
 def build_analyzer(root: Path, output: Path) -> Path | None:
@@ -717,13 +751,15 @@ def _validated_build(root: Path, nix_build: dict) -> dict:
     return _POLICIES[key]
 
 
-def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tuple[int, int]]]) -> str:
+def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tuple[int, int]]], *,
+                     checkout_checked: bool = False, stage: bool = False) -> str:
     """Publish an evidence record that ran the Nix-built executable of `built`: bind it to
     that executable, keep only the items its run executed and what they depend on
     (`coverage`), and store its manifest. Shared by verification assertions and measurement
-    measurements; returns the manifest's address."""
+    measurements; returns the manifest's address. `checkout_checked` and `stage` are
+    `Snapshot.publish`'s."""
     from nix_artifact_identity import target_binary
-    snapshot.mark_nix_executed(str(target_binary(built["artifact"])))
+    snapshot.mark_nix_executed(str(target_binary(built["artifact"])), checkout_checked=checkout_checked)
     sliced = "release" in built
     if sliced:
         from nix_evidence_build import release_binary
@@ -734,7 +770,7 @@ def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tu
                  source_root=Path(built["source"]["store_path"]), callee_bodies=sliced)
     if isinstance(built.get("compiler_graph"), dict):
         bind_locked_packages(snapshot, built["compiler_graph"])
-    return snapshot.publish()
+    return snapshot.publish(checkout_checked=checkout_checked, stage=stage)
 
 
 def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:
@@ -742,17 +778,31 @@ def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:
     in place of the whole Cargo.lock: a dependency bump then owes only the records whose
     binaries build that package. A graph with a package the lock cannot pin by checksum
     keeps the whole lock bound."""
+    from evidence_manifests import _stat_signature
     from nix_evidence_policy import locked_packages
-    packages = locked_packages(snapshot.root, graph)
-    if packages is None:
+    # Every row of a target binds the same packages: once per graph and lock file state.
+    key = (str(snapshot.root), id(graph), _stat_signature(snapshot.root / 'Cargo.lock'))
+    held = _LOCKED.get(key)
+    if held is None or held[0] is not graph:
+        packages = locked_packages(snapshot.root, graph)
+        checker = Checker(snapshot.root)
+        bound = None if packages is None else [
+            dict(kind='locked_package', name=name, digest=checker.input_digest('locked_package', name),
+                 role='compile') for name in packages]
+        _LOCKED.clear()
+        held = _LOCKED[key] = (graph, bound)
+    if held[1] is None:
         return
-    checker = Checker(snapshot.root)
     inputs = [i for i in snapshot.manifest['inputs']
               if not (i['kind'] == 'evidence_file' and i.get('path') == 'Cargo.lock')
               and i['kind'] != 'locked_package']
-    inputs.extend(dict(kind='locked_package', name=name, digest=checker.input_digest('locked_package', name),
-                       role='compile') for name in packages)
+    inputs.extend(dict(entry) for entry in held[1])
     snapshot.manifest['inputs'] = inputs
+
+
+_LOCKED: dict[tuple, tuple[dict, list[dict] | None]] = {}
+# Resolved input paths of a pinned checkout, by (pin, path).
+_RESOLVED: dict[tuple, Path] = {}
 
 
 def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tuple[int, int]]],
@@ -808,21 +858,48 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
     selection.settle()
     entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir)
 
+    spans: dict[Path, list[tuple[int, int]] | bool] = {}
+    decided: dict[tuple[Path, int], bool] = {}
+
+    def file_spans(source: Path) -> list[tuple[int, int]] | bool:
+        """The selected spans of a source file, or whether all of it is selected."""
+        if source not in spans:
+            if not source.is_relative_to(root):
+                spans[source] = True
+            else:
+                rel = source.relative_to(root).as_posix()
+                file = selection.file(rel) if rel in selection.parts and rel not in selection.whole else None
+                if rel in selection.whole:
+                    spans[source] = True
+                elif file is None or '\r' in file.text:
+                    spans[source] = file is not None
+                else:
+                    spans[source] = [
+                        (node.start, node.end if 'full' in parts else node.head_end)
+                        for locator, parts in selection.parts[rel].items()
+                        if (node := file.by_locator.get(locator)) is not None]
+        return spans[source]
+
     def selected(source: Path, position: int) -> bool:
         """Whether a data read is written inside an item the assertion depends on."""
-        if not source.is_relative_to(root):
-            return True
-        rel = source.relative_to(root).as_posix()
-        if rel in selection.whole:
-            return True
-        file = selection.file(rel) if rel in selection.parts else None
-        if file is None or '\r' in file.text:
-            return file is not None
-        for locator, parts in selection.parts[rel].items():
-            node = file.by_locator.get(locator)
-            if node is not None and node.start <= position < (node.end if 'full' in parts else node.head_end):
-                return True
-        return False
+        key = (source, position)
+        if key not in decided:
+            found = file_spans(source)
+            decided[key] = found if isinstance(found, bool) else any(
+                start <= position < end for start, end in found)
+        return decided[key]
+
+    from evidence_manifests import pin_key
+    pin = pin_key(root)
+
+    def resolved(rel: str) -> Path:
+        """`(root / rel).resolve()`; once per pinned checkout, where no input is a link."""
+        if pin is None:
+            return (root / rel).resolve()
+        key = (pin, rel)
+        if key not in _RESOLVED:
+            _RESOLVED[key] = (root / rel).resolve()
+        return _RESOLVED[key]
 
     def unread(entry: dict) -> bool:
         """A data file or directory listing read only by code the assertion never runs:
@@ -830,7 +907,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
         another crate's test code that this target does not even compile."""
         if entry['kind'] not in ('evidence_file', 'membership'):
             return False
-        target = (root / entry['path']).resolve()
+        target = resolved(entry['path'])
         if (target in getattr(snapshot, 'required_inputs', snapshot.fixed_files) or target.name == 'Cargo.toml'
                 or target.suffix == '.rs'):
             return False
@@ -853,7 +930,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
                                   for d in snapshot.crate_dirs):
             return True
         return (not any(rel.startswith(f'{d}/src/') for d in snapshot.crate_dirs)
-                and (root / rel).resolve() not in snapshot.source_consumers)
+                and resolved(rel) not in snapshot.source_consumers)
 
     rust_trees = {f'{d}/{sub}' for d in snapshot.crate_dirs for sub in ('src', 'tests')}
     kept = [i for i in snapshot.manifest['inputs']

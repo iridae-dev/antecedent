@@ -158,7 +158,9 @@ class Store:
         written = []
         (self.root / OBJECTS).mkdir(parents=True, exist_ok=True)
         for prefix, wanted in sorted(by_prefix.items()):
-            if all(self.has(address) for address in wanted):
+            # Read through the shard's current state: another writer may have compacted it.
+            present = self._objects(prefix)
+            if all(address in present for address in wanted):
                 continue
             with self._locked_shard(prefix, "ab", create=True) as handle:
                 stored = self._objects(prefix, handle)
@@ -344,8 +346,16 @@ def locked(root: Path):
 
 def write(root: Path, objects: dict[str, bytes]) -> list[str]:
     """Store `objects` under `root`; the shards written. Callers reach it through this module,
-    so a run that defers its writes can replace it."""
-    return Store(root).put(objects)
+    so a run that defers its writes can replace it. One store per root reads each shard once
+    and then only what was appended to it."""
+    key = str(root)
+    store = _WRITERS.get(key)
+    if store is None:
+        store = _WRITERS[key] = Store(root)
+    return store.put(objects)
+
+
+_WRITERS: dict[str, Store] = {}
 
 
 def appended_only(root: Path, name: str) -> bool:

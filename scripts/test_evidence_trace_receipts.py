@@ -46,6 +46,36 @@ class SourceTests(Fixture):
         self.write("crates/top/tests/t.rs", "#[test] fn check_new() {}")
         self.assertNotEqual(key(), other)
 
+    def test_a_path_helper_binds_only_the_directories_its_callers_name(self):
+        self.write("crates/leaf/src/lib.rs",
+                   "use std::path::{Path, PathBuf};\n"
+                   "pub fn conformance_dir(relative: &str) -> PathBuf {\n"
+                   '    Path::new(env!("CARGO_MANIFEST_DIR"))\n'
+                   '        .join("../../assurance/verification/conformance")\n'
+                   "        .join(relative)\n}\n")
+        self.write("crates/top/tests/t.rs",
+                   "use leaf::{conformance_dir};\n"
+                   '#[test]\nfn check_top() { let _ = conformance_dir("a").join("expected.json"); }\n')
+        src = self.root / "crates/top/tests/t.rs"
+
+        def key():
+            with patch("evidence_fingerprint.load_metadata", return_value=self.metadata):
+                inputs = TraceInputs(self.root)
+            return inputs.target_key("top", src, (), [], [], {})
+
+        original = key()
+        self.write("assurance/verification/conformance/b/expected.json", '{"x": 3}')
+        self.assertEqual(key(), original)
+        self.write("assurance/verification/conformance/a/expected.json", '{"x": 4}')
+        self.assertNotEqual(key(), original)
+        # Any use other than a literal call binds the whole directory.
+        self.write("crates/top/tests/t.rs",
+                   "use leaf::conformance_dir;\n"
+                   '#[test]\nfn check_top() { let _ = conformance_dir(&format!("{}", "a")); }\n')
+        dynamic = key()
+        self.write("assurance/verification/conformance/b/expected.json", '{"x": 5}')
+        self.assertNotEqual(key(), dynamic)
+
 
 class ReceiptTests(unittest.TestCase):
     def test_standalone_return_supplies_only_the_exact_unit_witness(self):

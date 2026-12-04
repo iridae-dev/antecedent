@@ -29,6 +29,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import argparse
+import contextlib
 import functools
 import hashlib
 import json
@@ -472,6 +473,76 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict], *, 
         raise InvalidManifest("invalid Nix build provenance") from None
 
 
+# The evidence outputs an earning run writes into the checkout: object shards, the pass
+# index and the ledger. Everything else stays as committed while a checkout is pinned.
+_RUN_OUTPUT = re.compile(r"assurance/evidence_objects/[0-9a-f]{2}\.txt|assurance/passes\.json"
+                         r"|assurance/verification/records\.toml")
+# Pinned checkouts: root -> (the pin's key, its listing without run outputs).
+_PINNED: dict[str, tuple[tuple, list[str]]] = {}
+_PINS = [0]
+# Listings of the whole work tree (`git ls-files`) made here, for tests that bound them.
+LISTINGS = [0]
+
+
+@contextlib.contextmanager
+def pinned_checkout(root: Path, commit: str):
+    """Within this block the caller holds `root` at `commit` but for this run's evidence
+    outputs: it checks the checkout clean at `commit` (`nix_evidence_source._clean_head`)
+    before writing anything, so whatever is read here from any other file is written only
+    if the checkout still holds it. The work tree is listed once for the block, not once
+    per checker; run outputs are listed from the directory each time."""
+    key = str(root.resolve())
+    if key in _PINNED:
+        raise RuntimeError("the checkout is already pinned")
+    listing = tracked_files(root)
+    _PINS[0] += 1
+    _PINNED[key] = ((key, commit, _PINS[0]), [p for p in listing or () if not _RUN_OUTPUT.fullmatch(p)])
+    try:
+        yield
+    finally:
+        _PINNED.pop(key, None)
+        _PINNED_READS.clear()
+
+
+# What checkers of a pinned checkout read from files that are not run outputs, shared by
+# every checker of the pin: (pin, kind, key) -> digest or listing.
+_PINNED_READS: dict[tuple, object] = {}
+_OUTPUT_PATHS = ("assurance/evidence_objects", "assurance/passes.json", "assurance/verification/records.toml")
+
+
+def _pinned_cache(root: Path, kind: str, key: str) -> tuple | None:
+    """The shared cache key for `kind`/`key` while `root` is pinned, or `None` when the input
+    is not pinned or may cover a run output (it is then read by each checker)."""
+    pinned = _PINNED.get(str(root))
+    if pinned is None or kind == "glob":
+        return None
+    if kind not in ("env", "build_env", "locked_package"):
+        rel = key.rstrip("/")
+        if rel in ("", ".") or any(o == rel or o.startswith(rel + "/") or rel.startswith(o + "/")
+                                   for o in _OUTPUT_PATHS):
+            return None
+    return pinned[0], kind, key
+
+
+def pin_key(root: Path) -> tuple | None:
+    """A key naming the open pin of `root` (its commit, and which pin), or `None`: what is
+    read from the checkout's non-output files may be kept under it."""
+    pinned = _PINNED.get(str(root))
+    return pinned[0] if pinned else None
+
+
+def _pinned_listing(root: Path, base: list[str]) -> list[str]:
+    outputs = [rel for rel in ("assurance/passes.json", "assurance/verification/records.toml")
+               if (root / rel).is_file()]
+    try:
+        shards = os.listdir(root / OBJECTS)
+    except FileNotFoundError:
+        shards = []
+    outputs += [f"{OBJECTS}/{name}" for name in shards
+                if _RUN_OUTPUT.fullmatch(f"{OBJECTS}/{name}") and (root / OBJECTS / name).is_file()]
+    return sorted(base + outputs)
+
+
 def tracked_files(root: Path) -> list[str] | None:
     """Files git does not ignore (tracked, and untracked but not ignored) present in the work
     tree, or `None` outside a git work tree. Ignored build products and host files are never
@@ -479,6 +550,10 @@ def tracked_files(root: Path) -> list[str] | None:
     inputs, so a manifest only ever records tracked files."""
     if not (root / ".git").exists():
         return None
+    pinned = _PINNED.get(str(root))
+    if pinned is not None:
+        return _pinned_listing(root, pinned[1])
+    LISTINGS[0] += 1
     listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                             cwd=root, capture_output=True, check=True).stdout.decode("utf-8")
     return sorted(p for p in set(listed.split("\0")) if p and (root / p).is_file())
@@ -561,6 +636,11 @@ class Checker:
         """Files under a directory: those git does not ignore in a git work tree, else every file.
 
         A checker reads one state of the tree, so each directory is listed once."""
+        shared = _pinned_cache(self.root, "members", rel)
+        if shared is not None:
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._members_uncached(rel)
+            return list(_PINNED_READS[shared])
         cache = self.__dict__.setdefault("_members", {})
         if rel not in cache:
             cache[rel] = self._members_uncached(rel)
@@ -617,6 +697,14 @@ class Checker:
 
     def rust_text(self, key: str) -> str:
         """`rust_text_digest` of a checkout file ("missing-input" when absent)."""
+        shared = _pinned_cache(self.root, "rust_text", key)
+        if shared is not None:
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._rust_text(key)
+            return _PINNED_READS[shared]
+        return self._rust_text(key)
+
+    def _rust_text(self, key: str) -> str:
         path = self.path(key)
         signature = _stat_signature(path)
         if signature is None:
@@ -727,6 +815,17 @@ class Checker:
         cache_key = kind, key
         if cache_key in self.cache:
             return self.cache[cache_key]
+        shared = _pinned_cache(self.root, kind, key)
+        if shared is not None:
+            # Every checker of a pinned checkout reads the same non-output files.
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._input_digest(kind, key)
+            self.cache[cache_key] = _PINNED_READS[shared]
+            return self.cache[cache_key]
+        return self._input_digest(kind, key)
+
+    def _input_digest(self, kind: str, key: str) -> str:
+        cache_key = kind, key
         start = time.perf_counter()
         if kind == "env":
             value = env_digest(self.environ, key)

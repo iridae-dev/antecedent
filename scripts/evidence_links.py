@@ -59,12 +59,13 @@ from contextlib import contextmanager
 import tomllib
 from pathlib import Path
 
+import derived_outputs
 from evidence_trace_receipts import TraceInputs, digest, observations
 from _repo import test_target
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-OUT = ROOT / "assurance" / "evidence_links.json"
+OUT = ROOT / derived_outputs.EVIDENCE_LINKS
 TRACES = ROOT / "target" / "evidence-trace"
 FACADE = "antecedent"
 MANIFEST = ROOT / "crates" / FACADE / "Cargo.toml"
@@ -272,9 +273,9 @@ def clean_env() -> dict[str, str]:
 
 
 SNAPSHOT_PATHS = (
-    "crates/antecedent/data/support_matrix.json",
-    "crates/antecedent-io-core/data/unit_support_status.json",
-    "crates/antecedent-io-core/data/coverage_records.json",
+    derived_outputs.SUPPORT_SNAPSHOT,
+    derived_outputs.UNIT_STATUS_SNAPSHOT,
+    derived_outputs.COVERAGE_SNAPSHOT,
 )
 
 

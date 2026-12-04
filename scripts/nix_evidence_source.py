@@ -24,8 +24,7 @@ import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from claim_passes import PASS_INDEX, index_only_adds_stored
-from evidence_objects import appended_only
+from claim_passes import PASS_INDEX
 
 
 def _git(root: Path, *args: str) -> bytes:
@@ -53,44 +52,138 @@ def _signature(path: Path) -> tuple | None:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-# Whether a dirty evidence output verifies itself, by (root, path, HEAD, file states it was
-# read in). Each check is a function of the file's bytes and its committed blob; a run checks
-# the checkout before and after every target, and rereading every shard each time made every
-# check cost one `git cat-file` per shard written so far.
-_SELF_VERIFIED: dict[tuple, bool] = {}
+# The committed bytes of every evidence output a run may append to, by (root, commit): read
+# in one `git cat-file --batch` the first time a commit is checked, not once per shard.
+_COMMITTED: dict[tuple[str, str], dict[str, bytes]] = {}
+# The longest prefix of each dirty shard already found to be its committed bytes plus whole,
+# valid lines, by (root, name, commit), with the file state it was read in. A shard only
+# grows, so a later check compares that prefix and parses only the lines after it.
+_VERIFIED: dict[tuple[str, str, str], tuple[tuple | None, bytes]] = {}
+
+
+def _self_verifying_paths() -> list[str]:
+    from evidence_objects import OBJECTS
+    return [f"{OBJECTS}/{prefix:02x}.txt" for prefix in range(256)] + [PASS_INDEX]
+
+
+def _committed(root: Path, commit: str, name: str) -> bytes:
+    """`name`'s bytes at `commit` (empty when absent), for the run's evidence outputs."""
+    key = (str(root), commit)
+    if key not in _COMMITTED:
+        names = _self_verifying_paths()
+        out = subprocess.run(["git", "cat-file", "--batch"], cwd=root, check=True, capture_output=True,
+                             input="".join(f"{commit}:{n}\n" for n in names).encode(),
+                             env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}).stdout
+        blobs: dict[str, bytes] = {}
+        at = 0
+        for n in names:
+            end = out.index(b"\n", at)
+            header = out[at:end].split(b" ")
+            at = end + 1
+            if header[-1] == b"missing":
+                blobs[n] = b""
+                continue
+            size = int(header[2])
+            blobs[n] = out[at:at + size]
+            at += size + 1
+        _COMMITTED[key] = blobs
+    return _COMMITTED[key].get(name, b"")
+
+
+def _appended_only(root: Path, name: str, commit: str) -> bool:
+    """`evidence_objects.appended_only` against `commit`, rereading only lines added since the
+    last passing check of this shard."""
+    from evidence_objects import SHARD, CorruptObject, parse
+    if not SHARD.fullmatch(name):
+        return False
+    path = root / name
+    if path.is_symlink() or not path.is_file() or path.resolve() != path:
+        return False
+    key = (str(root), name, commit)
+    state, verified = _VERIFIED.get(key, (None, b""))
+    if state is not None and state == _signature(path):
+        return True
+    data = path.read_bytes()
+    if not verified:
+        verified = _committed(root, commit, name)
+    if not data.startswith(verified):
+        return False
+    # An address names the hash of its body, so lines parsed apart can never disagree.
+    try:
+        parse(data[len(verified):], name)
+    except CorruptObject:
+        return False
+    _VERIFIED[key] = (_signature(path), data)
+    return True
+
+
+_STORES: dict[str, object] = {}
+
+
+def _index_only_adds_stored(root: Path, commit: str) -> bool:
+    """`claim_passes.index_only_adds_stored` against `commit`, with one object store per
+    checkout that reads each shard's appends once."""
+    import json
+
+    from claim_passes import read_index, render_index
+    from evidence_objects import Store
+    try:
+        committed = _committed(root, commit, PASS_INDEX)
+        before = json.loads(committed) if committed else {}
+        after = read_index(root)
+    except ValueError:
+        return False
+    store = _STORES.setdefault(str(root), Store(root))
+    return (set(before) <= set(after)
+            and (root / PASS_INDEX).read_text(encoding="utf-8") == render_index(after)
+            and all(store.has(a) for ref, a in after.items() if before.get(ref) != a))
 
 
 def _self_verified(root: Path, name: str, head: str) -> bool:
-    if name == PASS_INDEX:
-        # The index check also asks the object store for each repointed pass.
-        from evidence_objects import OBJECTS
-        store = root / OBJECTS
-        states = (_signature(root / name), _signature(store),
-                  tuple(sorted((p.name, _signature(p)) for p in store.glob("*.txt"))))
-    else:
-        states = (_signature(root / name),)
-    key = (str(root), name, head, states)
-    if key not in _SELF_VERIFIED:
-        _SELF_VERIFIED[key] = appended_only(root, name) or (
-            name == PASS_INDEX and index_only_adds_stored(root))
-    return _SELF_VERIFIED[key]
+    return _appended_only(root, name, head) or (
+        name == PASS_INDEX and _index_only_adds_stored(root, head))
+
+
+# Counts of `_clean_head` checks, for tests that bound how often a run checks the checkout.
+CLEAN_CHECKS = [0]
 
 
 def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tuple[str, str]:
-    """Reject edits except exact, content-verified evidence outputs written by this run."""
+    """Reject edits except exact, content-verified evidence outputs written by this run.
+
+    One `git status` reports the commit it compared the work tree with and every change from
+    it; dirty evidence outputs are checked against that same commit's bytes."""
+    CLEAN_CHECKS[0] += 1
     allowed = allowed_outputs or {}
-    # The commit the dirty outputs are compared with; the HEAD returned is read again after.
-    before = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-    for entry in _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split(b"\0"):
-        if not entry:
+    entries = _git(root, "status", "--porcelain=v2", "--branch", "--no-ahead-behind", "-z",
+                   "--untracked-files=all").split(b"\0")
+    head = next((e[len(b"# branch.oid "):].decode() for e in entries if e.startswith(b"# branch.oid ")), "")
+    if len(head) == 40:
+        algorithm = "sha1"
+    elif len(head) == 64:
+        algorithm = "sha256"
+    else:
+        raise ValueError("source checkout has no commit")
+    if not re.fullmatch(r"[0-9a-f]+", head):
+        raise ValueError("source checkout has no commit")
+    # The committed evidence outputs, read once per commit by its first check (a run's
+    # first, while nothing is dirty): every later check then runs `git status` alone.
+    _committed(root, head, PASS_INDEX)
+    for entry in entries:
+        if not entry or entry.startswith(b"# "):
             continue
-        status, name = entry[:2], os.fsdecode(entry[3:])
-        # A rename/copy produces an additional path and is never a run output.
-        if b"R" in status or b"C" in status:
+        kind = entry[:2]
+        if kind == b"1 ":
+            name = os.fsdecode(entry.split(b" ", 8)[8])
+        elif kind == b"? ":
+            name = os.fsdecode(entry[2:])
+        else:
+            # A rename or copy (and its extra path), an unmerged path or an ignored file
+            # listed here is never a run output.
             raise ValueError("source checkout must have no tracked or untracked changes")
         # Evidence outputs verify themselves: an object shard is its committed bytes plus lines
         # that hash to their address, and the pass index only points passes at stored objects.
-        if _self_verified(root, name, before):
+        if _self_verified(root, name, head):
             continue
         is_output = name == "assurance/verification/records.toml"
         path = root / name
@@ -100,12 +193,6 @@ def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tu
                 or path.is_symlink() or not path.is_file()
                 or path.resolve() != path or _output_hash(path) != expected):
             raise ValueError("source checkout must have no tracked or untracked changes")
-    head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-    if head != before:
-        raise ValueError("checkout HEAD changed while checking the checkout")
-    algorithm = _git(root, "rev-parse", "--show-object-format").decode().strip()
-    if algorithm not in ("sha1", "sha256"):
-        raise ValueError("unsupported Git object format")
     return head, algorithm
 
 

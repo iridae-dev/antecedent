@@ -486,19 +486,29 @@ def _remember_nix_output(root: Path, allowed: dict[str, str], relative: str) -> 
     allowed[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# A run writes its accumulated records once this many targets, or this many seconds, have
+# finished since the last write, and once at the end; passes are written as each target ends.
+RECORD_FLUSH_TARGETS = 20
+RECORD_FLUSH_SECONDS = 60.0
+
+
 def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                   scientific_targets: list[tuple[str, str, str]] | None = None,
                   check_reproducible: bool = False, previous: dict[str, dict] | None = None,
                   allowed_outputs: dict[str, str] | None = None) -> int:
     """Build every owed target in one audited Nix derivation, then capture and record each."""
-    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import contextlib
+    import time
+    from concurrent.futures import as_completed
 
     from evidence_earning import (Preparation, Snapshot, _validated_build, binding, publish_executed,
                                   require_compile_environment)
     from evidence_platforms import earning_platform
     from nix_artifact_identity import target_binary
     from nix_evidence_build import build_committed_targets
-    from nix_evidence_capture import CHECKOUT_LOCK, capture_built_target, verify_run_snapshots
+    from evidence_manifests import pinned_checkout
+    from nix_evidence_capture import (CHECKOUT_LOCK, _checkout_at, finish_built_target, prepare_built_target,
+                                      submit_rows, verify_run_snapshots)
     from nix_evidence_source import _clean_head
 
     root = root.resolve()
@@ -557,21 +567,28 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     # once before the target's snapshots and once after; its rows share one checker of
     # the checkout state those checks hold fixed.
     preparation = Preparation(root, allowed)
-    for (crate, target), todo in sorted(groups.items()):
-        built = builds[cargo_target(crate, target)]
-        # Audit and builder policy must be checked before withdrawing or running: once per
-        # unchanged daemon configuration, audit and unit graph, which every target of one
-        # derivation shares. `preparation.target` checks the checkout before and after.
-        _validated_build(root, built)
-        with preparation.target(built):
-            snapshots = {
-                info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
-                                           nix_build=built, allowed_outputs=allowed, prepared=preparation)
-                for row, info in todo
-            }
-        prepared.append((crate, target, todo, built, snapshots))
-        if len(prepared) % 10 == 0 or len(prepared) == len(groups):
-            print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
+    commits = {built["source"]["commit"] for built in builds.values()}
+    if len(commits) != 1:
+        raise RuntimeError("one earning run records one source commit")
+    commit = commits.pop()
+    # The rows of every target read one checkout, which `preparation.target` checks clean
+    # at `commit` before and after each target's snapshots: its files are read once.
+    with pinned_checkout(root, commit):
+        for (crate, target), todo in sorted(groups.items()):
+            built = builds[cargo_target(crate, target)]
+            # Audit and builder policy must be checked before withdrawing or running: once per
+            # unchanged daemon configuration, audit and unit graph, which every target of one
+            # derivation shares. `preparation.target` checks the checkout before and after.
+            _validated_build(root, built)
+            with preparation.target(built):
+                snapshots = {
+                    info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
+                                               nix_build=built, allowed_outputs=allowed, prepared=preparation)
+                    for row, info in todo
+                }
+            prepared.append((crate, target, todo, built, snapshots))
+            if len(prepared) % 10 == 0 or len(prepared) == len(groups):
+                print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
     # Every build is validated and every snapshot taken before any pass is withdrawn,
     # and the ledger is rewritten once rather than once per target.
     _clean_head(root, allowed)
@@ -580,71 +597,120 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     withdraw_records(root, selections)
     if (root / ledger).is_file():
         _remember_nix_output(root, allowed, ledger)
-    # Longest first, by the last recorded wall times: targets by their slowest assertion,
-    # assertions within a target by their own, so a long one never starts last.
+    # Every row of every target is queued at once, longest first by the last recorded wall
+    # times, so one long assertion never starts last and the capture slots never wait on
+    # recording. A test runs a store executable: its execution takes no checkout lock.
     from evidence_capture import last_durations, longest_first
     from nix_evidence_capture import VERIFICATION_TIMINGS
     seconds = last_durations(root / VERIFICATION_TIMINGS)
-    prepared = [(crate, target, longest_first(todo, lambda pair: seconds.get(pair[1]["selector"])), built, snapshots)
-                for crate, target, todo, built, snapshots in prepared]
-    prepared = longest_first(prepared, lambda item: max(
-        (seconds[info["selector"]] for _, info in item[2] if info["selector"] in seconds), default=None))
-    # Every target's tests run at once within the shared capture slots, so one slow
-    # assertion no longer holds back the targets after it. Results are recorded here as
-    # each target completes, under the lock the capture threads' checkout checks take.
-    with ThreadPoolExecutor(max_workers=len(prepared)) as pool:
-        futures = {
-            pool.submit(capture_built_target, root, [row for row, _ in todo], built, run,
-                        continue_on_failure=True, allowed_outputs=allowed): (crate, target, todo, built, snapshots)
-            for crate, target, todo, built, snapshots in prepared
-        }
-        for future in as_completed(futures):
-            crate, target, todo, built, snapshots = futures[future]
-            result = future.result()
-            with CHECKOUT_LOCK:
-                failed += len(result["failures"])
-                earned = []
-                # Once per target: inside the lock, only this loop writes, and every path it
-                # writes is allowed as it is written; the checkout is checked again below
-                # before any record is written.
-                _clean_head(root, allowed)
-                for row, info in todo:
-                    selector = info["selector"]
-                    if selector not in result["coverage"]:
-                        continue
-                    output = output_digest(root, info)
-                    if output:
-                        snapshots[selector].manifest["output_digest"] = output
-                    try:
-                        if info["crate"] == FACADE:
-                            snapshots[selector].manifest["verification_publication"] = publication_observations(
-                                root, info, target_binary(built["artifact"]),
-                            )
-                        ref = publish_executed(snapshots[selector], built, result["coverage"][selector])
-                    except (OSError, ValueError, RuntimeError) as error:
-                        print(f"FAIL: {selector}: {error}")
-                        failed += 1
-                        continue
-                    # The pass and the objects it names are this run's own outputs.
-                    for path in snapshots[selector].outputs:
-                        _remember_nix_output(root, allowed, path)
-                    from claim_passes import pass_ref, read_stored_pass
-                    from evidence_manifests import manifest_id
-                    if manifest_id(read_stored_pass(root, pass_ref("verification", selector))) != ref:
-                        raise RuntimeError("published evidence pass does not match its content address")
-                    earned.append({**row, "selector": selector,
-                                   "dependency_manifest": pass_ref("verification", selector),
-                                   "fingerprint": snapshots[selector].manifest["record"]["fingerprint"],
-                                   "output_digest": output})
-                source_commit, _ = _clean_head(root, allowed)
-                if source_commit != built["source"]["commit"]:
-                    raise RuntimeError("checkout commit differs from Nix build source")
-                recorded += record_passes(root, earned, source_state=(source_commit, False),
-                                          previous=previous)
-                if (root / ledger).is_file():
-                    _remember_nix_output(root, allowed, ledger)
-                _clean_head(root, allowed)
-                print(f"  {crate} {' '.join(target)}: {len(earned)}/{len(todo)} earned", flush=True)
+    targets = []
+    for crate, target, todo, built, snapshots in prepared:
+        captured = prepare_built_target(root, [row for row, _ in todo], built, allowed_outputs=allowed)
+        targets.append({"crate": crate, "target": target, "todo": todo, "built": built,
+                        "snapshots": snapshots, "captured": captured, "futures": [None] * len(todo)})
+    queue = longest_first([(t, i) for t in targets for i in range(len(t["todo"]))],
+                          lambda pair: seconds.get(pair[0]["todo"][pair[1]][1]["selector"]))
+    owner = {}
+    for t, i in queue:
+        future, = submit_rows(t["captured"], [t["captured"]["infos"][i]], run)
+        t["futures"][i] = future
+        owner[future] = t
+    remaining = {id(t): len(t["todo"]) for t in targets}
+    earned: list[dict] = []
+    flushed = time.monotonic()
+    targets_since_flush = 0
+
+    def flush() -> int:
+        """Write the accumulated records; called under the lock right after a checkout check."""
+        nonlocal earned, flushed, targets_since_flush
+        count = record_passes(root, earned, source_state=(commit, False), previous=previous)
+        if count and (root / ledger).is_file():
+            _remember_nix_output(root, allowed, ledger)
+        earned, flushed, targets_since_flush = [], time.monotonic(), 0
+        return count
+
+    def record(t: dict) -> None:
+        """Publish one finished target. Everything read and digested here runs outside the
+        lock; the lock covers one checkout check, the writes, and the allowing of what was
+        written, so a check never sees an output not yet allowed."""
+        nonlocal failed, recorded, targets_since_flush
+        built, snapshots = t["built"], t["snapshots"]
+        result = finish_built_target(t["captured"], [f.result() for f in t["futures"]],
+                                     continue_on_failure=True)
+        failed += len(result["failures"])
+        # The per-row checks of the build's policy and artifact, once for the target: the
+        # artifact was rechecked as its rows finished, and the checkout is checked below
+        # before anything is written.
+        require_compile_environment(root)
+        policy = _validated_build(root, built)
+        staged = []
+        for row, info in t["todo"]:
+            selector = info["selector"]
+            if selector not in result["coverage"]:
+                continue
+            snapshot = snapshots[selector]
+            output = output_digest(root, info)
+            if output:
+                snapshot.manifest["output_digest"] = output
+            try:
+                if snapshot.nix_policy != policy:
+                    raise RuntimeError("Nix evidence build policy changed during execution")
+                if info["crate"] == FACADE:
+                    snapshot.manifest["verification_publication"] = publication_observations(
+                        root, info, target_binary(built["artifact"]),
+                    )
+                ref = publish_executed(snapshot, built, result["coverage"][selector],
+                                       checkout_checked=True, stage=True)
+            except (OSError, ValueError, RuntimeError) as error:
+                print(f"FAIL: {selector}: {error}")
+                failed += 1
+                continue
+            staged.append((row, info, ref, output))
+        from claim_passes import pass_ref, read_stored_pass
+        from evidence_manifests import manifest_id
+        with CHECKOUT_LOCK:
+            # The only checkout check per target, and the only Git call under the lock.
+            _checkout_at(root, commit, allowed)
+            for row, info, ref, output in staged:
+                selector = info["selector"]
+                snapshot = snapshots[selector]
+                # The pass and the objects it names are this run's own outputs.
+                for path in snapshot.write_staged():
+                    _remember_nix_output(root, allowed, path)
+                if manifest_id(read_stored_pass(root, pass_ref("verification", selector))) != ref:
+                    raise RuntimeError("published evidence pass does not match its content address")
+                earned.append({**row, "selector": selector,
+                               "dependency_manifest": pass_ref("verification", selector),
+                               "fingerprint": snapshot.manifest["record"]["fingerprint"],
+                               "output_digest": output})
+            targets_since_flush += 1
+            if earned and (targets_since_flush >= RECORD_FLUSH_TARGETS
+                           or time.monotonic() - flushed >= RECORD_FLUSH_SECONDS):
+                recorded += flush()
+        print(f"  {t['crate']} {' '.join(t['target'])}: {len(staged)}/{len(t['todo'])} earned", flush=True)
+
+    try:
+        # Read once for the run, not once per checker: the checkout stays at `commit`
+        # but for this run's outputs, which every write checks first.
+        with pinned_checkout(root, commit):
+            for future in as_completed(owner):
+                t = owner[future]
+                remaining[id(t)] -= 1
+                if not remaining[id(t)]:
+                    record(t)
+    except BaseException:
+        for future in owner:
+            future.cancel()
+        if earned:
+            # Passes already written keep their records, unless the checkout changed.
+            with contextlib.suppress(Exception), CHECKOUT_LOCK:
+                _checkout_at(root, commit, allowed)
+                recorded += flush()
+        raise
+    if earned:
+        with CHECKOUT_LOCK:
+            _checkout_at(root, commit, allowed)
+            recorded += flush()
     # The snapshots each target checked the checkout against, checked in full once.
     verify_run_snapshots(root, allowed)
     print(f"verification records: earned {recorded} Rust pass(es); {failed} failed")
