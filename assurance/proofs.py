@@ -307,14 +307,70 @@ def check(root: Path = REPO_ROOT) -> int:
     return 1 if failed else 0
 
 
-def _invoke(command: list[str], cwd: Path) -> str:
-    print("+", " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=cwd, env=formal_receipts.clean_environment(),
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    if result.returncode:
-        print(result.stdout, file=sys.stderr)
-        result.check_returncode()
-    return result.stdout
+HEARTBEAT_SECONDS = 60
+TAIL_LINES = 40
+
+
+class PhaseFailed(Exception):
+    """A phase of the earning run failed; `tail` is the end of its output."""
+
+    def __init__(self, message: str, tail: str = ""):
+        super().__init__(message)
+        self.tail = tail
+
+
+def _tail(text: str, lines: int = TAIL_LINES) -> str:
+    return "\n".join(text.rstrip().splitlines()[-lines:])
+
+
+def _invoke(command: list[str], cwd: Path, *, label: str | None = None) -> str:
+    """Run a command, capturing its output, with a heartbeat while it runs."""
+    import threading
+    import time
+
+    name = label or " ".join(command)
+    print(f"+ {' '.join(command)}", flush=True)
+    process = subprocess.Popen(command, cwd=cwd, env=formal_receipts.clean_environment(),
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    chunks: list[str] = []
+    reader = threading.Thread(target=lambda: chunks.extend(process.stdout), daemon=True)
+    reader.start()
+    started = time.monotonic()
+    while True:
+        try:
+            process.wait(timeout=HEARTBEAT_SECONDS)
+            break
+        except subprocess.TimeoutExpired:
+            print(f"  ... {name}: still running after {time.monotonic() - started:.0f}s", flush=True)
+    reader.join()
+    process.stdout.close()
+    output = "".join(chunks)
+    if process.returncode:
+        raise PhaseFailed(f"{name} exited with status {process.returncode}", _tail(output))
+    return output
+
+
+def _timed(label: str, action):
+    """Run `action()`, announcing the start and the outcome with elapsed time."""
+    import time
+
+    print(f"[start] {label}", flush=True)
+    started = time.monotonic()
+    try:
+        result = action()
+    except (PhaseFailed, ValueError, OSError) as error:
+        print(f"[FAIL]  {label} after {time.monotonic() - started:.0f}s: {error}", flush=True)
+        raise
+    print(f"[done]  {label} in {time.monotonic() - started:.0f}s", flush=True)
+    return result
+
+
+def kani_jobs() -> int:
+    """Parallel Kani harness processes: a quarter of the cores unless ANTECEDENT_KANI_JOBS says."""
+    configured = os.environ.get("ANTECEDENT_KANI_JOBS")
+    if configured:
+        return max(1, int(configured))
+    return max(1, (os.cpu_count() or 1) // 4)
 
 
 def _translation(directory: Path) -> dict[str, bytes]:
@@ -348,12 +404,82 @@ def _audit_axioms(package: Path, module: str, theorems: set[str]) -> None:
             raise ValueError(f"{theorem}: unapproved axioms {sorted(extra)}")
 
 
-def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
+def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: list[dict],
+                toolchain: dict) -> str:
     import hashlib
     import shutil
 
+    package = source / relative
+    version = _invoke(["lake", "env", "lean", "--version"], package).strip()
+    if f"version {toolchain['lean'].split(':v')[-1]}," not in version:
+        raise ValueError(f"unexpected Lean toolchain: {version}")
+    if kind == "verified_implementation":
+        aeneas = os.environ.get("AENEAS_DIR")
+        if not aeneas or not Path(aeneas).is_absolute():
+            raise ValueError("set AENEAS_DIR to the absolute path of the pinned Aeneas release")
+        directory = package / "AntecedentRust/Extracted"
+        expected = _translation(directory)
+        release = _invoke([str(Path(aeneas) / "aeneas"), "-version"], source).strip()
+        if release != f"aeneas {toolchain['aeneas']}":
+            raise ValueError(f"unexpected Aeneas toolchain: {release}")
+        shutil.rmtree(directory)
+        relative_model = "Framing/FunsExternal.lean"
+        model = directory / relative_model
+        model.parent.mkdir(parents=True, exist_ok=True)
+        model.write_bytes(expected[relative_model])
+        _invoke(["bash", "assurance/proofs/rust/extract.sh"], source)
+        actual = _translation(directory)
+        differences = sorted(path for path in expected.keys() | actual.keys()
+                             if expected.get(path) != actual.get(path))
+        if differences:
+            raise ValueError(f"translation differs from committed output: {differences}")
+        binaries = ("aeneas", "charon", "charon-driver")
+        version += " " + " ".join(
+            f"{name}:{hashlib.sha256((Path(aeneas) / name).read_bytes()).hexdigest()}"
+            for name in binaries)
+        _invoke(["lake", "exe", "cache", "get"], package)
+    _invoke(["lake", "build"], package)
+    _audit_axioms(package, module, {name for check in selected for name in check["theorems"]})
+    return version
+
+
+def _kani_phase(source: Path, harnesses: list[str], toolchain: dict,
+                failures: dict[str, str]) -> str:
+    from concurrent.futures import ThreadPoolExecutor
+
+    package = source / "assurance/proofs/kani"
+    version = _invoke(["cargo", "kani", "--version"], package).strip()
+    if f"Kani Rust Verifier {toolchain['kani']}" not in version:
+        raise ValueError(f"unexpected Kani toolchain: {version}")
+
+    def one(harness: str) -> None:
+        try:
+            _timed(f"kani harness {harness}",
+                   lambda: _invoke(["cargo", "kani", "--harness", harness], package,
+                                   label=f"kani harness {harness}"))
+        except (PhaseFailed, ValueError, OSError) as error:
+            failures[harness] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
+
+    jobs = kani_jobs()
+    print(f"kani: {len(harnesses)} harness(es), up to {jobs} at a time", flush=True)
+    # The first harness builds the shared package alone; the rest reuse that build.
+    first, rest = harnesses[:1], harnesses[1:]
+    for harness in first:
+        one(harness)
+    if rest:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(one, rest))
+    return version
+
+
+def _earn(source: Path, records: list[dict], toolchain: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Run every phase; return the tool versions of the phases that passed and the failures.
+
+    A failure is keyed by the tool (`lean`, `lean+aeneas`) or, for Kani, by the harness
+    (`kani:<name>`), and holds the tail of the output."""
     checks = [check for record in records for check in record["checks"]]
-    execution = {}
+    execution: dict[str, str] = {}
+    failures: dict[str, str] = {}
     for kind, relative, module in (
         ("machine_checked_proof", "assurance/proofs", "Antecedent"),
         ("verified_implementation", "assurance/proofs/rust", "AntecedentRust"),
@@ -361,49 +487,37 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
         selected = [check for check in checks if check["kind"] == kind]
         if not selected:
             continue
-        package = source / relative
-        version = _invoke(["lake", "env", "lean", "--version"], package).strip()
-        if f"version {toolchain['lean'].split(':v')[-1]}," not in version:
-            raise ValueError(f"unexpected Lean toolchain: {version}")
-        if kind == "verified_implementation":
-            aeneas = os.environ.get("AENEAS_DIR")
-            if not aeneas or not Path(aeneas).is_absolute():
-                raise ValueError("set AENEAS_DIR to the absolute path of the pinned Aeneas release")
-            directory = package / "AntecedentRust/Extracted"
-            expected = _translation(directory)
-            release = _invoke([str(Path(aeneas) / "aeneas"), "-version"], source).strip()
-            if release != f"aeneas {toolchain['aeneas']}":
-                raise ValueError(f"unexpected Aeneas toolchain: {release}")
-            shutil.rmtree(directory)
-            relative_model = "Framing/FunsExternal.lean"
-            model = directory / relative_model
-            model.parent.mkdir(parents=True, exist_ok=True)
-            model.write_bytes(expected[relative_model])
-            _invoke(["bash", "assurance/proofs/rust/extract.sh"], source)
-            actual = _translation(directory)
-            differences = sorted(path for path in expected.keys() | actual.keys()
-                                 if expected.get(path) != actual.get(path))
-            if differences:
-                raise ValueError(f"translation differs from committed output: {differences}")
-            binaries = ("aeneas", "charon", "charon-driver")
-            version += " " + " ".join(
-                f"{name}:{hashlib.sha256((Path(aeneas) / name).read_bytes()).hexdigest()}"
-                for name in binaries)
-            _invoke(["lake", "exe", "cache", "get"], package)
-        _invoke(["lake", "build"], package)
-        _audit_axioms(package, module, {name for check in selected for name in check["theorems"]})
-        execution[formal_receipts.TOOLS[kind]] = version
+        tool = formal_receipts.TOOLS[kind]
+        try:
+            execution[tool] = _timed(f"{tool} ({len(selected)} check(s))", lambda: _lean_phase(
+                source, kind, relative, module, selected, toolchain))
+        except (PhaseFailed, ValueError, OSError) as error:
+            failures[tool] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
     harnesses = sorted({harness["name"] for check in checks
                         for harness in check.get("harnesses", [])})
     if harnesses:
-        package = source / "assurance/proofs/kani"
-        version = _invoke(["cargo", "kani", "--version"], package).strip()
-        if f"Kani Rust Verifier {toolchain['kani']}" not in version:
-            raise ValueError(f"unexpected Kani toolchain: {version}")
-        for harness in harnesses:
-            _invoke(["cargo", "kani", "--harness", harness], package)
-        execution["kani"] = version
-    return execution
+        harness_failures: dict[str, str] = {}
+        try:
+            execution["kani"] = _timed("kani", lambda: _kani_phase(
+                source, harnesses, toolchain, harness_failures))
+        except (PhaseFailed, ValueError, OSError) as error:
+            failures["kani"] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
+        for harness, tail in harness_failures.items():
+            failures[f"kani:{harness}"] = tail
+    return execution, failures
+
+
+def _record_failures(record: dict, execution: dict[str, str], failures: dict[str, str]) -> list[str]:
+    """The failed phases a record depends on; empty when every check of it passed."""
+    reasons = []
+    for check in record["checks"]:
+        tool = formal_receipts.TOOLS[check["kind"]]
+        if tool not in execution or tool in failures:
+            reasons.append(tool)
+        for harness in check.get("harnesses", []):
+            if f"kani:{harness['name']}" in failures:
+                reasons.append(f"kani:{harness['name']}")
+    return sorted(set(reasons))
 
 
 def run(ids: list[str], root: Path = REPO_ROOT) -> int:
@@ -419,17 +533,32 @@ def run(ids: list[str], root: Path = REPO_ROOT) -> int:
                 raise ValueError("\n".join(errors))
             checker = formal_receipts.evidence.Checker(source)
             receipts = [formal_receipts.manifest(record, head, {}, checker) for record in chosen]
-            execution = _earn(source, chosen, toolchain)
+            execution, failures = _earn(source, chosen, toolchain)
+            earned, failed = [], {}
             for record, receipt in zip(chosen, receipts, strict=True):
+                reasons = _record_failures(record, execution, failures)
+                if reasons:
+                    failed[record["id"]] = reasons
+                    continue
                 receipt["formal_execution"] = {
                     formal_receipts.TOOLS[check["kind"]]: execution[formal_receipts.TOOLS[check["kind"]]]
                     for check in record["checks"]
                 }
-        formal_receipts.publish(root, receipts)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                earned.append(receipt)
+        if earned:
+            formal_receipts.publish(root, earned)
+    except (OSError, ValueError, PhaseFailed, subprocess.CalledProcessError) as error:
         print(f"assurance: {error}", file=sys.stderr)
         return 1
-    print(f"assurance: {len(receipts)} evidence pass(es) earned at {head[:12]}")
+    if earned:
+        print(f"assurance: {len(earned)} evidence pass(es) earned at {head[:12]}")
+    if failed:
+        print(f"assurance: {len(failed)} record(s) not earned", file=sys.stderr)
+        for record_id, reasons in sorted(failed.items()):
+            print(f"  {record_id}: failed {', '.join(reasons)}", file=sys.stderr)
+        for key, tail in sorted(failures.items()):
+            print(f"--- {key} (output tail) ---\n{tail}", file=sys.stderr)
+        return 1
     return 0
 
 

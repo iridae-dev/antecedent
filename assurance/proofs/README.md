@@ -32,6 +32,13 @@ AENEAS_DIR=/path/to/aeneas python3 assurance/proofs.py run
 python3 assurance/proofs.py check
 ```
 
+`run` prints when each tool phase and each Kani harness starts and finishes, with elapsed time,
+and a line every 60 seconds while one is still running. A record is published once every check
+of it passed; a record with a failed check is not written, the others still are, and the failures
+are listed with the tail of their output (exit status 1). Kani harnesses run in parallel after
+the first one has built the package, `max(1, cpus // 4)` at a time; set `ANTECEDENT_KANI_JOBS`
+to change it.
+
 `python3 assurance/proofs.py check` is the one entry point for the formal group. It checks the
 assurance records and their receipts, the identity and standing site inventories
 (`assurance/identity/`), the operation records, the adversarial campaign declaration and its

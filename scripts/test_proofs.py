@@ -11,7 +11,11 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import copy
+import os
+import sys
+import threading
 import unittest
+from unittest import mock
 
 import formal_receipts
 import proofs
@@ -71,6 +75,91 @@ class ProofRecordsTest(unittest.TestCase):
     def test_a_record_without_a_receipt_is_owed(self):
         owing = formal_receipts.owed(self.root, [{"id": "no.such.record", "checks": [{"kind": "machine_checked_proof"}]}])
         self.assertIn("no.such.record", owing)
+
+
+class EarningRunTest(unittest.TestCase):
+    TOOLCHAIN = {"lean": "leanprover/lean4:v4.1.0", "aeneas": "1", "kani": "0.68.0"}
+
+    def records(self):
+        kani = lambda *names: {"kind": "bounded_model_check", "harnesses": [{"name": n} for n in names]}
+        return [{"id": "r.a", "checks": [kani("h1", "h2")]},
+                {"id": "r.b", "checks": [kani("h3")]},
+                {"id": "r.c", "checks": [{"kind": "machine_checked_proof", "theorems": ["T"]}]}]
+
+    def fake(self, failing=(), log=None, lock=threading.Lock()):
+        def invoke(command, cwd, *, label=None):
+            with lock:
+                if log is not None:
+                    log.append(command)
+            if command[:3] == ["cargo", "kani", "--version"]:
+                return "Kani Rust Verifier 0.68.0"
+            if command[:3] == ["lake", "env", "lean"] and command[3] == "--version":
+                return "Lean (version 4.1.0, x)"
+            if command[:3] == ["lake", "env", "lean"]:
+                return "'T' does not depend on any axioms"
+            if command[-1] in failing:
+                raise proofs.PhaseFailed("boom", "tail of " + command[-1])
+            return ""
+        return invoke
+
+    def test_passing_records_are_kept_when_another_fails(self):
+        with mock.patch.object(proofs, "_invoke", self.fake(failing={"h3"})):
+            execution, failures = proofs._earn(REPO_ROOT, self.records(), self.TOOLCHAIN)
+        self.assertEqual(set(failures), {"kani:h3"})
+        self.assertIn("tail of h3", failures["kani:h3"])
+        by_id = {r["id"]: proofs._record_failures(r, execution, failures) for r in self.records()}
+        self.assertEqual(by_id, {"r.a": [], "r.b": ["kani:h3"], "r.c": []})
+
+    def test_a_failed_tool_fails_only_its_records(self):
+        with mock.patch.object(proofs, "_invoke", self.fake(failing={"build"})):
+            execution, failures = proofs._earn(REPO_ROOT, self.records(), self.TOOLCHAIN)
+        by_id = {r["id"]: proofs._record_failures(r, execution, failures) for r in self.records()}
+        self.assertEqual(by_id, {"r.a": [], "r.b": [], "r.c": ["lean"]})
+
+    def test_every_harness_runs_once_and_the_first_builds_alone(self):
+        log = []
+        with mock.patch.object(proofs, "_invoke", self.fake(log=log)), \
+                mock.patch.dict(os.environ, {"ANTECEDENT_KANI_JOBS": "3"}):
+            proofs._earn(REPO_ROOT, self.records()[:2], self.TOOLCHAIN)
+        harness_runs = [c[-1] for c in log if "--harness" in c]
+        self.assertEqual(harness_runs[0], "h1")
+        self.assertEqual(sorted(harness_runs), ["h1", "h2", "h3"])
+
+    def test_kani_parallelism_defaults_leave_cores_free_and_can_be_overridden(self):
+        with mock.patch.dict(os.environ, {}, clear=False), mock.patch.object(os, "cpu_count", return_value=16):
+            os.environ.pop("ANTECEDENT_KANI_JOBS", None)
+            self.assertEqual(proofs.kani_jobs(), 4)
+        with mock.patch.object(os, "cpu_count", return_value=2), \
+                mock.patch.dict(os.environ, {"ANTECEDENT_KANI_JOBS": ""}):
+            self.assertEqual(proofs.kani_jobs(), 1)
+        with mock.patch.dict(os.environ, {"ANTECEDENT_KANI_JOBS": "6"}):
+            self.assertEqual(proofs.kani_jobs(), 6)
+
+    def test_invoke_heartbeats_and_reports_the_failure_tail(self):
+        with mock.patch.object(proofs, "HEARTBEAT_SECONDS", 0.2), mock.patch("builtins.print") as shown:
+            proofs._invoke([sys.executable, "-c", "import time; time.sleep(0.7)"], REPO_ROOT, label="slow")
+        self.assertTrue(any("still running" in str(c.args[0]) for c in shown.call_args_list))
+        with self.assertRaises(proofs.PhaseFailed) as caught, mock.patch("builtins.print"):
+            proofs._invoke([sys.executable, "-c", "print('a'); raise SystemExit(3)"], REPO_ROOT)
+        self.assertIn("a", caught.exception.tail)
+
+    def test_run_publishes_only_the_records_that_passed(self):
+        records = self.records()
+        published = []
+        source = mock.MagicMock()
+        source.__enter__.return_value = (REPO_ROOT, "f" * 40)
+        with mock.patch.object(formal_receipts, "committed_source", return_value=source), \
+                mock.patch.object(proofs, "load_records", return_value={"records": records}), \
+                mock.patch.object(proofs, "load_toml", return_value=self.TOOLCHAIN), \
+                mock.patch.object(proofs, "validate", return_value=[]), \
+                mock.patch.object(formal_receipts.evidence, "Checker"), \
+                mock.patch.object(formal_receipts, "manifest", side_effect=lambda r, *a: {"record": r["id"]}), \
+                mock.patch.object(formal_receipts, "publish", side_effect=lambda root, m: published.extend(m)), \
+                mock.patch.object(proofs, "_invoke", self.fake(failing={"h3"})), \
+                mock.patch("builtins.print"):
+            status = proofs.run([])
+        self.assertEqual(status, 1)
+        self.assertEqual(sorted(m["record"] for m in published), ["r.a", "r.c"])
 
 
 if __name__ == "__main__":
