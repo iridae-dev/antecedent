@@ -109,6 +109,28 @@ printf 'group 1: alpha\ngroup 2: beta\ngrid 2\n'
         with self.assertRaisesRegex(ValueError, "slot 2 cannot change"):
             family._preserve_published_source_slots(previous, changed)
 
+    def test_only_a_reviewed_grid_slot_may_run_once_and_never_the_reverse(self):
+        reviewed = next(iter(family.GRID_TO_ONCE_REVIEW))
+        unreviewed = max(family.GRID_TO_ONCE_REVIEW) + 1
+        previous = {"source_groups_sha256": "x", "groups": [
+            {"index": reviewed, "label": "a_measurement: fixture", "grid": True},
+            {"index": unreviewed, "label": "b_measurement: sampled", "grid": True},
+        ]}
+        current = copy.deepcopy(previous)
+        current["groups"][0]["grid"] = False
+        family._preserve_published_source_slots(previous, current)
+        changed = copy.deepcopy(current)
+        changed["groups"][1]["grid"] = False
+        with self.assertRaisesRegex(ValueError, f"slot {unreviewed} cannot change"):
+            family._preserve_published_source_slots(previous, changed)
+        changed = copy.deepcopy(current)
+        changed["groups"][0]["label"] = "a_measurement: other"
+        with self.assertRaisesRegex(ValueError, f"slot {reviewed} cannot change"):
+            family._preserve_published_source_slots(previous, changed)
+        once = {"source_groups_sha256": "x", "groups": current["groups"]}
+        with self.assertRaisesRegex(ValueError, f"slot {reviewed} cannot change"):
+            family._preserve_published_source_slots(once, previous)
+
     def test_a_historical_family_reads_its_files_under_their_earlier_names(self):
         for path in (family.MANIFEST_PATH, family.AUDIT_PATH, family.GATE_PATH, family.ACCEPTANCE_PATH):
             data = family.read_source(family.ROOT, path, family.allocations.ORIGINAL_SOURCE)
