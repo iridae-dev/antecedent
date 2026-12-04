@@ -697,6 +697,152 @@ fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverag
     tally.assert();
 }
 
+/// The unit the compiled static class transport runs under, and the product its estimate
+/// stage publishes.
+const CLASS_UNIT: &str = "design_based.discovered_class_transport";
+const CLASS_PRODUCT: &str =
+    "transport.cpdag_class_envelope.static_five_variable_complete_procedure";
+
+/// `P(y = 1 | x, z)` of the causally sufficient model `x -> y <- z <- {c, d}`.
+fn p_y_sufficient(x: f64, z: f64) -> f64 {
+    0.1 + 0.3 * x + 0.25 * z + 0.15 * x * z
+}
+
+/// Rows of one population of the sufficient model over `x0 y1 z2 c3 d4`. Both colliders are
+/// unshielded, so every edge of the class is compelled; `z`'s mechanism differs between the
+/// populations (`p_z`) and is the declared selection target. The treatment is randomized.
+fn sufficient_study(rows: usize, target: bool, seed: u64) -> TabularData {
+    let mut columns: Vec<Vec<f64>> = (0..5).map(|_| Vec::with_capacity(rows)).collect();
+    for i in 0..rows as u64 {
+        let draw = |k: u64| stream_seed(seed, i * 8 + k);
+        let (x, c, d) = (bern(draw(0), 0.5), bern(draw(1), 0.5), bern(draw(2), 0.5));
+        let z = bern(draw(3), p_z(c, d, target));
+        let y = bern(draw(4), p_y_sufficient(x, z));
+        for (column, value) in columns.iter_mut().zip([x, y, z, c, d]) {
+            column.push(value);
+        }
+    }
+    let names: Vec<String> = (0..5).map(|i| format!("v{i}")).collect();
+    TabularData::from_f64_columns(
+        names.iter().map(String::as_str).zip(columns.iter().map(Vec::as_slice)),
+    )
+    .unwrap()
+}
+
+/// `E*[y | do(x = a)]` by enumerating the target population of the sufficient model.
+fn sufficient_truth(a: f64) -> f64 {
+    let mut total = 0.0;
+    for c in [0.0, 1.0] {
+        for d in [0.0, 1.0] {
+            let pz = p_z(c, d, true);
+            total += 0.25 * ((1.0 - pz) * p_y_sufficient(a, 0.0) + pz * p_y_sufficient(a, 1.0));
+        }
+    }
+    total
+}
+
+/// One replicate of the whole static procedure through `Study::compile_discovered_class_transport`:
+/// PC with the analytic G-squared test on the source rows, the class it returns, identification
+/// in every member, the estimate over the source and target rows and its percentile interval.
+/// Returns the interval or why the replicate reported none, and whether the run published.
+fn static_class_interval(
+    source: &TabularData,
+    target: &TabularData,
+    seed: u64,
+) -> (Result<(f64, f64), String>, bool) {
+    let ctx = ExecutionContext::for_tests(seed);
+    let contract = StaticDiscoveryContract::new(
+        StaticAlgorithm::Pc,
+        (0..5).map(VariableId::from_raw).collect(),
+        CiTestSpec::declared("gsquared_analytic", Arc::new(GSquared::new())),
+        seed,
+    );
+    let mut evidence = DiscoveredClassEvidence::new(source.clone(), target.clone());
+    evidence.bootstrap_replicates = REPLICATES;
+    evidence.limits.operations = 2_000_000_000;
+    let run = match class_run(
+        &contract,
+        source,
+        &[v(2)],
+        64,
+        DiscoveredClassStage::Estimate { evidence },
+        &ctx,
+    ) {
+        Ok(run) => run,
+        Err(reason) => return (Err(reason), false),
+    };
+    if let Err(error) = &run.transport {
+        return (Err(refusal_label(error)), false);
+    }
+    match run.stage {
+        Some(Ok(DiscoveredClassStageResult::Estimate(estimate))) => {
+            (point_interval(&estimate), true)
+        }
+        Some(Ok(_)) => (Err("stage: another result".to_owned()), false),
+        Some(Err(error)) => (Err(refusal_label(&error)), false),
+        None => (Err("stage: none".to_owned()), false),
+    }
+}
+
+/// Complete-procedure coverage of the static class transport's contrast interval: every
+/// replicate discovers the class from fresh source rows with PC, so the coverage is of the
+/// whole procedure, including the rate at which discovery returns the compelled class and the
+/// estimate reports a point.
+#[doc = "antecedent-measurement-group 2502 grid"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_class_transport transport.cpdag_class_envelope.static_five_variable_complete_procedure cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.discovered_static_class_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.pc_gsquared_analytic_v1"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn discovered_static_class_transport_contrast_complete_procedure_coverage() {
+    let n = grid_n(2000);
+    let effect = sufficient_truth(1.0) - sufficient_truth(0.0);
+    let mut non_reports = NonReports::default();
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "discovered_static_class_transport_contrast_complete_procedure_coverage",
+            dgp: "compelled_collider_class_selection_on_z",
+            interval: "percentile_bootstrap",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled("pc_gsquared_analytic_v1")
+    .measures("capability", CLASS_UNIT)
+    .for_product(CLASS_PRODUCT);
+    for (outcome, published) in map_replicates(n_sim(), |rep| {
+        let seed = rep.wrapping_mul(1_000_003);
+        let source = sufficient_study(n, false, seed);
+        let target = sufficient_study(n, true, seed ^ 0x5eed);
+        static_class_interval(&source, &target, validation_seed(rep))
+    }) {
+        let outcome = non_reports.interval(outcome);
+        if published {
+            tally.bind_validation(
+                &Construction {
+                    graph_class: "Cpdag".into(),
+                    interval_method: "percentile_bootstrap".into(),
+                    se_kind: "percentile".into(),
+                    functional: "target_interventional_contrast.pc_gsquared_analytic.v1".into(),
+                    unit: Some(format!("capability\t{CLASS_UNIT}")),
+                    ..construction()
+                },
+                ScopeFacts {
+                    row_count: n as u64,
+                    replicates_ok: Some(REPLICATES),
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+        }
+        tally.record(outcome, effect);
+    }
+    non_reports.print(
+        "discovered_static_class_transport_contrast_complete_procedure_coverage",
+        effect,
+        false,
+    );
+    tally.assert();
+}
+
 const TRIAL_ACCURACY_ROWS: usize = 200;
 const TRIAL_ACCURACY_LEVEL: f64 = 0.99;
 
