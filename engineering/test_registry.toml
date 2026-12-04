@@ -47,6 +47,13 @@ path = "crates/antecedent/tests/chain_decision_units_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "antecedent-chain-posterior-interval-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_posterior_interval_measurement"
+path = "crates/antecedent/tests/chain_posterior_interval_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-chain-source-inverse-measurement-calibration"
 crate = "antecedent"
 cargo_target = "chain_source_inverse_measurement"
