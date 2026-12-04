@@ -1,6 +1,7 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn antecedent_kernels::gram::solve_square(a_in: &[f64], n: usize, b: &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
 #[non_exhaustive] pub enum antecedent_kernels::ViewError
 impl antecedent_core::measurement_record::ResourceProbe for antecedent_kernels::native_probe::NativeProbe
 impl core::alloc::global::GlobalAlloc for antecedent_kernels::native_probe::CountingAllocator
@@ -466,6 +467,7 @@ pub use antecedent_kernels::shuffled_fold_assignment = antecedent_kernels::rng::
 pub use antecedent_kernels::sigmoid = antecedent_kernels::numeric::sigmoid
 pub use antecedent_kernels::softmax_in_place = antecedent_kernels::numeric::softmax_in_place
 pub use antecedent_kernels::softplus = antecedent_kernels::numeric::softplus
+pub use antecedent_kernels::solve_square = antecedent_kernels::gram::solve_square
 pub use antecedent_kernels::special::GaussianDensityError = antecedent_kernels::GaussianDensityError
 pub use antecedent_kernels::special::NORMAL_Q975 = antecedent_kernels::NORMAL_Q975
 pub use antecedent_kernels::special::erf = antecedent_kernels::erf

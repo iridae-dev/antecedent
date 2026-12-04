@@ -1,11 +1,14 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::const fn shared_design_least_squares<'a>(&self, x_colmajor: &'a [f64], nrows: usize, ncols: usize) -> antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
+#[doc(hidden)] pub fn <antecedent_stats::faer_backend::SharedDesignLeastSquares<'_>>::fn coefficients(&mut self, y: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn antecedent_stats::survival::bootstrap_support_count(draws: usize, requested: u32, minimum: u32, overflow_error: &'static str, support_error: &'static str) -> core::result::Result<u32, &'static str>
 #[doc(hidden)] pub fn antecedent_stats::survival::for_each_resampled_subject(arms: &[alloc::vec::Vec<usize>; 2], rng: &mut u64, visit: impl core::ops::function::FnMut(usize, bool))
 #[doc(hidden)] pub fn antecedent_stats::survival::percentile_95(draws: &mut [f64]) -> [f64; 2]
 #[doc(hidden)] pub fn antecedent_stats::survival::randomized_survival_bootstrap_intervals_controlled(rows: &antecedent_stats::survival::SurvivalRows<'_>, known_censoring: core::option::Option<&antecedent_stats::survival::KnownCensoring<'_>>, tau: f64, endpoint: antecedent_stats::survival::SurvivalEndpoint, replicates: u32, seed: u64, cancelled: impl core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::survival::SurvivalBootstrapIntervals, &'static str>
 #[doc(hidden)] pub fn antecedent_stats::survival::survival_event_code(value: f64) -> core::option::Option<i64>
+#[doc(hidden)] pub struct antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
 #[non_exhaustive] pub enum antecedent_stats::BasisKind
 #[non_exhaustive] pub enum antecedent_stats::ChainError
 #[non_exhaustive] pub enum antecedent_stats::IdentifiedSetIntervalMethod
@@ -6023,6 +6026,7 @@ pub struct antecedent_stats::faer_backend::ResampledLeastSquares
 pub struct antecedent_stats::faer_backend::ResampledLeastSquares has private fields
 pub struct antecedent_stats::faer_backend::ResampledLeastSquaresWorkspace
 pub struct antecedent_stats::faer_backend::ResampledLeastSquaresWorkspace has private fields
+pub struct antecedent_stats::faer_backend::SharedDesignLeastSquares has private fields
 pub struct antecedent_stats::faer_backend::SolverTraffic
 pub struct antecedent_stats::faer_scope::FaerScope
 pub struct antecedent_stats::faer_scope::FaerScope has private fields
@@ -6117,6 +6121,7 @@ pub trait fn fn antecedent_stats::ConditionalIndependence::test(&self, prepared:
 pub trait fn fn antecedent_stats::ConditionalIndependence::test_batch(&self, prepared: &antecedent_stats::PreparedCiTest, request: &antecedent_stats::CiBatchRequest<'_>, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiBatchResult, antecedent_stats::StatsError>
 pub trait fn fn antecedent_stats::ConditionalIndependence::test_batch_adhoc(&self, request: &antecedent_stats::CiBatchRequest<'_>, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiBatchResult, antecedent_stats::StatsError> {default}
 pub trait fn fn antecedent_stats::DenseLinearAlgebra::least_squares(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError>
+pub trait fn fn antecedent_stats::DenseLinearAlgebra::row_scaled_coefficients(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, row_scale: &[f64], y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError> {default}
 pub trait fn fn antecedent_stats::DenseLinearAlgebra::row_scaled_least_squares(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, row_scale: &[f64], y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError> {default}
 pub use antecedent_stats::ConditionalIndependenceTest = antecedent_stats::ConditionalIndependence
 pub use antecedent_stats::NORMAL_Q975 = special::NORMAL_Q975
