@@ -24,8 +24,8 @@ let
   };
   valid = t: (t.kind == "lib" && t.name == "") || (t.kind == "test" && t.name != "");
   discover = import ../evidence-discovery.nix { inherit pkgs common targets; };
-  # Unoptimized orchestration crates, as in ../evidence-target.nix.
-  orchestration = [ "antecedent" "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
+  # Unoptimized artifact I/O, design and contract crates, as in ../evidence-target.nix.
+  orchestration = [ "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
   orchestrationProfile = lib.concatMapStrings (p: ''
     printf '[profile.test.package.%s]\nopt-level = 0\n' ${p} >> "$CARGO_HOME/config.toml"
   '') orchestration;

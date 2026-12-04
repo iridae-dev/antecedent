@@ -23,14 +23,14 @@ let
   };
   valid = t: (t.kind == "lib" && t.name == "") || (t.kind == "test" && t.name != "");
   discover = import ./evidence-discovery.nix { inherit pkgs common targets; };
-  # The orchestration crates (the facade, its artifact I/O, design and contract) are
-  # large and do little arithmetic. At opt-level 2 under coverage instrumentation they
-  # were most of this build's compile time; unoptimized, as the engineering lane builds
-  # them, they compile several times faster, while the numerical crates that carry the
-  # tests' run time keep opt-level 2. Instrumentation precedes optimization, so the
-  # coverage mapping is unchanged. Workspace units only: the cached third-party units
-  # of evidence-deps.nix stay fresh, and the release build does not read this.
-  orchestration = [ "antecedent" "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
+  # The facade's artifact I/O, design and contract crates are large and do little
+  # arithmetic, and io-core and io sit on the path to the facade. Unoptimized, as the
+  # engineering lane builds them, they compile several times faster. The facade keeps
+  # opt-level 2: its own code carries the run time of the heaviest assertions. The
+  # numerical crates keep opt-level 2 too. Instrumentation precedes optimization, so
+  # the coverage mapping is unchanged. Workspace units only: the cached third-party
+  # units of evidence-deps.nix stay fresh, and the release build does not read this.
+  orchestration = [ "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
   orchestrationProfile = lib.concatMapStrings (p: ''
     printf '[profile.test.package.%s]\nopt-level = 0\n' ${p} >> "$CARGO_HOME/config.toml"
   '') orchestration;
