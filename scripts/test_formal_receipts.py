@@ -27,7 +27,8 @@ class FormalReceiptsTest(unittest.TestCase):
                 "tools/evidence-analyzer/pin.toml": 'release = "test"\ncommit = "test"\n',
                 "crates/library/src/helper.rs": "fn helper() {}\n",
                 "assurance/proofs/rust/ImportedModel.lean": "def modeled := true\n",
-                "python/Cargo.toml": "python build input",
+                "crates/library/Cargo.toml": '[package]\nname = "library"\n',
+                "crates/library/src/lib.rs": "mod helper;\n",
                 ".cargo/config.toml": "cargo options",
             }
             for relative in (*formal_receipts.RUST_FILES, *formal_receipts.RECIPE_FILES,
@@ -35,12 +36,14 @@ class FormalReceiptsTest(unittest.TestCase):
                              "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
                              "assurance/proofs/lake-manifest.json", "assurance/proofs/Antecedent/Proof.lean"):
                 contents[relative] = "build input"
+            contents["Cargo.toml"] = '[workspace]\nmembers = ["crates/library"]\n'
             for relative, body in contents.items():
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(body, encoding="utf-8")
             record = {"id": "test", "trusted": ["reviewed model"],
-                      "checks": [{"kind": "verified_implementation"}]}
+                      "checks": [{"kind": "verified_implementation",
+                                   "rust_items": [{"file": "crates/library/src/lib.rs", "items": ["x"]}]}]}
             checker = formal_receipts.evidence.Checker(root)
             manifest = formal_receipts.manifest(record, "a" * 40, {"lean+aeneas": "test"}, checker)
             (root / "parity").mkdir(exist_ok=True)
@@ -48,7 +51,9 @@ class FormalReceiptsTest(unittest.TestCase):
             self.assertEqual(formal_receipts.check(root, [record]), [])
             (root / "README.md").write_text("unrelated", encoding="utf-8")
             self.assertEqual(formal_receipts.check(root, [record]), [])
-            for relative, diagnostic in (("crates/library/src/helper.rs", "tree:crates"),
+            for relative, diagnostic in (("crates/library/src/helper.rs", "tree:crates/library/src"),
+                                         ("crates/library/Cargo.toml", "file:crates/library/Cargo.toml"),
+                                         (".cargo/config.toml", "tree:.cargo"),
                                          ("assurance/proofs/rust/ImportedModel.lean", "tree:assurance/proofs/rust")):
                 with self.subTest(relative=relative):
                     path = root / relative
