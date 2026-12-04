@@ -20,6 +20,9 @@
 //!   the frozen exact-rational reference `typed_bridges_reference.txt` read by
 //!   `rogan_gladen_inversion_and_forward_map_match_the_exact_reference_with_rate_variances`, and
 //!   its endpoints are the clipped normal interval around them.
+//! * The discretized linear-Gaussian bridge of a three-variable chain at four equal-probability
+//!   levels against the closed-form quartile grid of each Gaussian marginal, and its compiled
+//!   contrast against the discretized law written out here from normal cell probabilities.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -478,4 +481,207 @@ fn published_correction_intervals_carry_the_exact_reference_value_and_delta_vari
         );
         check_interval(&forward, q, se, num(&f, 10), num(&f, 11), &format!("{name} forward"));
     }
+}
+
+// -- structural.discretized_linear_gaussian_bridge ---------------------------------------------
+
+/// The upper quartile of the standard normal, `z_0.75`.
+const Z_QUARTILE: f64 = 0.674_489_750_196_081_7;
+
+/// Standard normal density.
+fn std_normal_pdf(x: f64) -> f64 {
+    (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
+}
+
+/// Standard normal distribution function by Marsaglia's series
+/// `1/2 + phi(x) (x + x^3/3 + x^5/(3 5) + ...)`, whose terms are all of one sign, so the
+/// absolute error stays at rounding (the series stops once a term is below a unit roundoff of
+/// the sum); beyond nine standard deviations the tail is below 1e-18.
+fn std_normal_cdf(x: f64) -> f64 {
+    if x < -9.0 {
+        return 0.0;
+    }
+    if x > 9.0 {
+        return 1.0;
+    }
+    let (mut sum, mut term, square) = (x, x, x * x);
+    let mut odd = 1.0;
+    loop {
+        odd += 2.0;
+        term *= square / odd;
+        sum += term;
+        if term.abs() <= f64::EPSILON * sum.abs() {
+            break;
+        }
+    }
+    0.5 + sum * std_normal_pdf(x)
+}
+
+/// Interior quartile edges and conditional cell means of `N(mean, sd^2)` at four
+/// equal-probability cells: `mean + sd n (phi(z_j) - phi(z_{j+1}))` with `n = 4`.
+fn quartile_grid(mean: f64, sd: f64) -> ([f64; 3], [f64; 4]) {
+    let edges = [mean - sd * Z_QUARTILE, mean, mean + sd * Z_QUARTILE];
+    let boundary =
+        [0.0, std_normal_pdf(Z_QUARTILE), std_normal_pdf(0.0), std_normal_pdf(Z_QUARTILE), 0.0];
+    let values = [0, 1, 2, 3].map(|j| mean + sd * 4.0 * (boundary[j] - boundary[j + 1]));
+    (edges, values)
+}
+
+/// Probability of each of the four cells cut at `edges` under `N(mean, sigma^2)`.
+fn cell_masses(edges: &[f64; 3], mean: f64, sigma: f64) -> [f64; 4] {
+    let cdf = edges.map(|e| std_normal_cdf((e - mean) / sigma));
+    [cdf[0], cdf[1] - cdf[0], cdf[2] - cdf[1], 1.0 - cdf[2]]
+}
+
+fn chain_descriptor(
+    variable: &str,
+    intercept: f64,
+    sigma: f64,
+    parents: &[(&str, f64)],
+) -> antecedent_model::compose::MechanismDescriptor {
+    use antecedent_model::compose::{
+        Domain, MechanismContext, MechanismDescriptor, MechanismForm, MechanismOrigin,
+        MechanismProvenance, ParentBinding,
+    };
+    MechanismDescriptor {
+        variable: variable.into(),
+        form: MechanismForm::LinearGaussian {
+            intercept,
+            sigma,
+            coefficients: parents
+                .iter()
+                .map(|(name, coefficient)| ((*name).to_owned(), *coefficient))
+                .collect(),
+        },
+        parents: parents
+            .iter()
+            .map(|(name, _)| ParentBinding {
+                variable: (*name).to_owned(),
+                units: "u".into(),
+                transform: "identity".into(),
+                domain: Domain::Real,
+            })
+            .collect(),
+        conditioning_set: parents.iter().map(|(name, _)| (*name).to_owned()).collect(),
+        output_units: "u".into(),
+        output_transform: "identity".into(),
+        output_support: Domain::Real,
+        context: MechanismContext { population: "pop".into(), regime: "observational".into() },
+        provenance: MechanismProvenance {
+            origin: MechanismOrigin::Fitted,
+            artifact_id: format!("fit:{variable}"),
+            evidence_id: format!("data:{variable}"),
+        },
+        latents: Vec::new(),
+        uncertainty: None,
+    }
+}
+
+/// `X = 1 + 2 e`, `M = 0.5 + 2 X + e`, `Y = -1 + 0.5 X + 3 M + 0.5 e`.
+fn gaussian_chain_spec() -> antecedent_model::compose::ComposedModelSpec {
+    use antecedent_model::compose::{ComposedModelSpec, MechanismContext, PosteriorDependence};
+    let mechanisms = vec![
+        chain_descriptor("X", 1.0, 2.0, &[]),
+        chain_descriptor("M", 0.5, 1.0, &[("X", 2.0)]),
+        chain_descriptor("Y", -1.0, 0.5, &[("X", 0.5), ("M", 3.0)]),
+    ];
+    let mut edges = Vec::new();
+    for mechanism in &mechanisms {
+        for parent in &mechanism.parents {
+            edges.push((parent.variable.clone(), mechanism.variable.clone()));
+        }
+    }
+    ComposedModelSpec {
+        target: MechanismContext { population: "pop".into(), regime: "observational".into() },
+        mechanisms,
+        edges,
+        invariances: Vec::new(),
+        selection_diagrams: Vec::new(),
+        dependence: PosteriorDependence::Unknown,
+        admit_declared_mechanisms: false,
+    }
+}
+
+/// The compiled discretized linear-Gaussian bridge of the chain `X = 1 + 2 e`,
+/// `M = 0.5 + 2 X + e`, `Y = -1 + 0.5 X + 3 M + 0.5 e` at four equal-probability levels has,
+/// for every variable, the interior edges `mu + sd (-z, 0, z)` (`z` the upper normal quartile)
+/// and cell values `mu + 4 sd (phi(z_j) - phi(z_{j+1}))` of its closed-form marginal
+/// (`N(1, 4)`, `N(2.5, 17)`, `N(7, 178.25)`), to 1e-11. Its compiled top-minus-bottom contrast
+/// `E[Y | do(X = x_3)] - E[Y | do(X = x_0)]` and both arm means equal, to 1e-10, the discretized
+/// law written out here: `M`'s row `N(0.5 + 2 x_j, 1)` and `Y`'s row
+/// `N(-1 + 0.5 x_j + 3 m_k, 0.25)` integrated over the cells by a series normal distribution
+/// function independent of the library's, then summed against the cell values. The closed form
+/// `0.5 + 6.5 x_j` and the computed error bound covering the discretization error are checked
+/// alongside.
+#[test]
+fn the_compiled_discretized_bridge_equals_the_closed_form_gaussian_cell_law() {
+    use antecedent::Study;
+    use antecedent::analysis::discretized_composition::{
+        DiscreteArm, DiscreteContrast, DiscretizationMethod, DiscretizationPlan,
+    };
+    let ctx = ExecutionContext::for_tests(1);
+    let spec = gaussian_chain_spec();
+    let variables = vec!["X".to_owned(), "M".to_owned(), "Y".to_owned()];
+    let levels =
+        DiscretizationPlan::uniform(DiscretizationMethod::EqualProbabilityQuantile, &variables, 4);
+    let bridge = Study::compile_discretized_linear_gaussian_from_spec(&spec, &levels, &ctx)
+        .expect("the bridge compiles")
+        .execute(&ctx)
+        .expect("the discretized bridge");
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_bridge");
+
+    // Observational marginals of the chain: Y = 0.5 + 6.5 X + 3 e_M + 0.5 e_Y.
+    let marginals = [("X", 1.0, 2.0), ("M", 2.5, 17.0_f64.sqrt()), ("Y", 7.0, 178.25_f64.sqrt())];
+    let mut grids = Vec::new();
+    for (variable, mean, sd) in marginals {
+        let (edges, values) = quartile_grid(mean, sd);
+        let got_edges = bridge.cell_edges(variable).expect("edges");
+        let got_values = bridge.level_values(variable).expect("values");
+        assert_eq!(got_edges.len(), 3);
+        assert_eq!(got_values.len(), 4);
+        for (got, want) in got_edges.iter().zip(&edges).chain(got_values.iter().zip(&values)) {
+            assert!((got - want).abs() <= 1e-11, "{variable}: {got} vs {want}");
+        }
+        grids.push((edges, values));
+    }
+    let (x_values, (m_edges, m_values), (y_edges, y_values)) = (grids[0].1, grids[1], grids[2]);
+
+    // E[Y | do(X = x_j)] in the discretized law.
+    let arm_mean = |j: usize| -> f64 {
+        let x = x_values[j];
+        let m_masses = cell_masses(&m_edges, 0.5 + 2.0 * x, 1.0);
+        m_masses
+            .iter()
+            .zip(&m_values)
+            .map(|(p_m, m)| {
+                let y_masses = cell_masses(&y_edges, -1.0 + 0.5 * x + 3.0 * m, 0.5);
+                p_m * y_masses.iter().zip(&y_values).map(|(p_y, y)| p_y * y).sum::<f64>()
+            })
+            .sum()
+    };
+    let contrast = DiscreteContrast {
+        outcome: "Y".into(),
+        arms: vec![
+            DiscreteArm { weight: 1.0, interventions: vec![("X".into(), 3)] },
+            DiscreteArm { weight: -1.0, interventions: vec![("X".into(), 0)] },
+        ],
+    };
+    let published = Study::compile_discretized_mean_contrast(&bridge, &contrast, &ctx)
+        .expect("the contrast compiles")
+        .execute(&ctx)
+        .expect("the discretized contrast");
+    let (top, bottom) = (arm_mean(3), arm_mean(0));
+    assert_eq!(published.arms.len(), 2);
+    for (arm, (j, hand)) in published.arms.iter().zip([(3, top), (0, bottom)]) {
+        assert!((arm.discretized_mean - hand).abs() <= 1e-10, "{} vs {hand}", arm.discretized_mean);
+        assert!((arm.closed_form_mean - (0.5 + 6.5 * x_values[j])).abs() <= 1e-10);
+    }
+    assert!(
+        (published.value - (top - bottom)).abs() <= 1e-10,
+        "{} vs {}",
+        published.value,
+        top - bottom
+    );
+    assert!((published.closed_form - 6.5 * (x_values[3] - x_values[0])).abs() <= 1e-10);
+    assert!((top - bottom - published.closed_form).abs() <= published.error_bound + 1e-10);
 }

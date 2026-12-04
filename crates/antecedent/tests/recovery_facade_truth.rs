@@ -7,7 +7,8 @@
 //! The ordered-response chain SCM is written out here as in
 //! `ordered_response_recovery_chain_truth.rs`. The sampled recovery is compared with the
 //! every-row delete-one reference, the independent effect formula and the Simpson/bisection
-//! normal of `recovery_sampled.rs`. The Bayesian routes are fed the exact Dirichlet preimage of
+//! normal of `recovery_sampled.rs`; its measured replay's point is compared with the same
+//! independent effect formula. The Bayesian routes are fed the exact Dirichlet preimage of
 //! the observed law, so the posterior mean is the law itself and the route must return the
 //! enumerated truth.
 //!
@@ -40,6 +41,10 @@ use antecedent_graph::{Admg, DenseNodeId, NodeRef};
 use antecedent_identify::{
     ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery,
     RecoveredEffectQuery, RecoveryLimits, decide_chain_recovery,
+};
+use antecedent_io::sampled_recovery_artifact::{
+    SampledRecoveryArtifactInput, SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits,
+    SampledRecoveryExpectation,
 };
 use recovery_scm::{MModel, Rng, SNAPSHOT, v};
 
@@ -567,4 +572,84 @@ fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference(
         let actual = if i == 0 { result.interval.lower } else { result.interval.upper };
         assert!((actual - endpoint).abs() < 1e-7);
     }
+}
+
+// -- structural.measured_sampled_observation_recovery --------------------------------------------
+
+/// The compiled measured replay of a sampled-recovery source publishes one scalar,
+/// `recovered_effect`, whose point equals to 1e-12 the effect of X0 on X1 recomputed here from
+/// the row counts alone (`independent_effect`: the delete-one normalized complete-case table
+/// standardized over the fully observed O), on the enumerated m-graph SCM's 2000 seeded rows. Its
+/// interval is the source's BCa interval (which the sampled-recovery truth test checks against
+/// the every-row delete-one reference) and brackets the point; with weighted rows declared the
+/// replay reports calibration `not_measured`.
+#[test]
+fn the_measured_sampled_replay_publishes_the_effect_recomputed_from_the_row_counts() {
+    let model = sampled_model();
+    let catalog = model.catalog();
+    let effect = effect_query(&model);
+    let derivation = derive_sampled_recovery(
+        &model.graph,
+        &model.query(),
+        &catalog,
+        &effect,
+        RecoveryLimits::default(),
+        &ctx(),
+    )
+    .expect("a sampled recovery derivation");
+    let data = SampledObservationInput {
+        snapshot_id: SNAPSHOT.to_string(),
+        rows: seeded_rows(2000, 8123),
+    };
+    let source = Study::compile_sampled_observation_recovery(
+        (*derivation).clone(),
+        data.clone(),
+        SampledRecoveryConfig::bca(7142),
+        &ctx(),
+    )
+    .expect("the sampled recovery compiles")
+    .estimate(&ctx())
+    .expect("the source estimate");
+
+    // The source artifact with the weighted row binding of `sampled_recovery_artifact.rs`.
+    let mut weighted = catalog.clone();
+    Arc::make_mut(&mut weighted.bindings)[0].weights =
+        Some(antecedent_core::SupportedWeights { snapshot_identity: Arc::from(SNAPSHOT) });
+    let wire = SampledRecoveryArtifactWire::checked(&SampledRecoveryArtifactInput {
+        graph: &model.graph,
+        effect: &effect,
+        derivation: &derivation,
+        catalog: &weighted,
+        input: &data,
+        result: &source,
+        variable_names: &[],
+    })
+    .expect("a checked source artifact");
+    let bytes = wire.export().expect("the source bytes");
+    let expected = SampledRecoveryExpectation {
+        premises_digest: Some(wire.premises_digest.clone()),
+        data_digest: Some(wire.data_digest.clone()),
+    };
+    let compiled = Study::compile_measured_sampled_observation_recovery(
+        &bytes,
+        expected,
+        SampledRecoveryConsumeLimits::default(),
+        &ctx(),
+    )
+    .expect("the measured replay compiles");
+    assert_unit(&compiled.plan_view(), "structural.measured_sampled_observation_recovery");
+    let measured = compiled.measure(&ctx()).expect("the measured replay");
+    antecedent::evidence_unit!("capability", "structural.measured_sampled_observation_recovery");
+
+    let report = measured.report();
+    assert_eq!(report.scalars.len(), 1);
+    let scalar = &report.scalars[0];
+    assert_eq!(scalar.name, "recovered_effect");
+    let truth = independent_effect(&data.rows);
+    assert!((scalar.point - truth).abs() < 1e-12, "{} vs hand {truth}", scalar.point);
+    assert_eq!(scalar.level, 0.95);
+    assert_eq!(scalar.lower.to_bits(), source.interval.lower.to_bits());
+    assert_eq!(scalar.upper.to_bits(), source.interval.upper.to_bits());
+    assert!(scalar.lower < scalar.point && scalar.point < scalar.upper);
+    assert_eq!(report.calibration, "not_measured");
 }

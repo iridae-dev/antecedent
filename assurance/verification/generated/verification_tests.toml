@@ -2838,6 +2838,13 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/estimate_facade_truth.rs"
+evidence_assertion = "compiled_split_effect_publishes_the_hand_least_squares_fit_on_the_analysis_half"
+basis = ["declares"]
+fixtures = []
+why = "The compiled sample-split effect (`Study::compile_split_effect_source`, measured replay) on the planted collider SCM (1200 rows, split seed 17, discovery seed 4242) adjusts for the treatment's true parents `{z1, w}` and publishes the treatment coefficient of the ordinary least-squares fit of `y` on `(1, x, z1, w)` over the analysis half, solved here by the normal equations with Gaussian elimination (agreement to 1e-10 relative: Householder QR against normal equations on a well-conditioned design). The interval half-width is the hand standard error `sqrt(RSS / (n - 4) * (X'X)^-1[x, x])` times the Student 0.975 quantile on `n - 4` degrees of freedom from the four-term Cornish-Fisher expansion (truncation below 1e-11 at 596 degrees of freedom), to 1e-8 relative (room for the route's bisected quantile; one degree of freedom moves the quantile by 3e-6 relative). The analysis rows are the seeded permutation the source declares."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/estimate_facade_truth.rs"
 evidence_assertion = "descriptive_transform_program_publishes_the_hand_log_risk_ratio_and_delta_variance"
 basis = ["declares", "returns"]
 fixtures = []
@@ -3157,9 +3164,23 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
+evidence_assertion = "published_arrow_strengths_equal_the_closed_form_cut_edge_divergence"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms"]
+why = "`structural.fitted_model_attribution`: the arrow strengths published by `PreparedStudy::model_operation(ArrowStrengths)` on a declared (never refitted) linear-Gaussian SCM equal the closed form of the cut-edge divergence. With `x0 = e0` (`Var 1`), `x1 = 1 + 2 x0 + e1` (`sigma^2 = 0.25`, so `Var(x1) = 4 + 0.25 = 4.25`) and `x2 = -0.5 + 0.5 x0 + 3 x1 + e2` (`sigma^2 = 1`), each edge contributes `beta^2 Var(parent)` to its child: `x0 -> x1` gives `4`, `x0 -> x2` gives `0.25`, `x1 -> x2` gives `9 * 4.25 = 38.25`; the strength is `1/2 ln(1 + beta^2 Var(parent) / sigma_child^2)`, i.e. `ln(17) / 2`, `ln(1.25) / 2` and `ln(39.25) / 2`, and the published coefficient is the declared `beta`. Every value is dyadic or one logarithm, so the tolerance is `1e-12`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
 evidence_assertion = "published_graph_falsification_matches_the_exact_reference"
 basis = ["declares", "returns"]
 fixtures = ["crates/antecedent-model/tests/oracle_data/graph_falsification_reference.json"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
+evidence_assertion = "published_interventional_sample_obeys_the_planted_structural_equations"
+basis = ["declares"]
+fixtures = []
+why = "`structural.gcm_simulate_dag`: the interventional sample published by a compiled `Study` with a `Simulate` `InterventionalSample` target on a declared SCM obeys the planted structural equations under the intervention. In `declared_chain(0)` the outcome `x2 = -0.5 + 0.5 x0 + 3 x1` carries no noise, so under `do(x1 = 0.25)` every draw has `x1 = 0.25` exactly (the arrow `x0 -> x1` is cut) and `x2 = -0.5 + 0.5 x0 + 0.75 = 0.25 + 0.5 x0` up to rounding (tolerance `1e-12 (1 + |x0|)`, a few ulps of the three-term sum). The root keeps its law `N(0, 1)`: over 2000 draws its mean lies within `5 / sqrt(2000)` of `0` and its variance within `0.2` of `1` (five standard errors of the sample variance, `sqrt(2 / 2000) ~ 0.032`)."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
@@ -4728,6 +4749,20 @@ fixtures = ["assurance/verification/conformance/composition/dirichlet_conditioni
 
 [[test]]
 evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
+evidence_assertion = "declared_observation_laws_equal_the_enumerated_scm"
+basis = ["declares"]
+fixtures = []
+why = "The declared observation queries on a confounded binary SCM: `P(Y = 1 | S = s)`, the evidence probability `P(S = s)` and `P(Y = 1 | do(S = s))` for both levels of `S` equal, to 1e-12, the ratio of joint sums and the truncated factorization enumerated here over every `(Z, S, Y)` configuration of the declared tables."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
+evidence_assertion = "dependent_measured_observation_equals_the_enumerated_joint_error_table"
+basis = ["declares"]
+fixtures = []
+why = "The compiled dependent measured observation with the declared joint misclassification table `P(a, b | C)` (construct 0: 0.7, 0.1, 0.1, 0.1; construct 1: 0.05, 0.05, 0.05, 0.85 over `(a, b)` = 00, 01, 10, 11) publishes, for every one of the four recorded pairs, `P(Y = 1 | a, b)` equal to 1e-12 to the enumeration over `C` of `P(c) P(a, b | c) P(Y = 1 | c)` normalized by the evidence, read from the same table written here as a nested array."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
 evidence_assertion = "facade_binary_signal_counts_match_exact_arithmetic"
 basis = ["declares", "returns"]
 fixtures = ["crates/antecedent-model/tests/oracle_data/evidence_requirement_reference.json"]
@@ -4755,6 +4790,13 @@ evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
 evidence_assertion = "facade_required_bayes_factors_equal_the_exact_odds_ratio"
 basis = ["declares", "returns"]
 fixtures = ["crates/antecedent-model/tests/oracle_data/evidence_requirement_reference.json"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
+evidence_assertion = "joint_measured_observation_equals_the_enumerated_two_indicator_posterior"
+basis = ["declares"]
+fixtures = []
+why = "The compiled joint measured observation over two indicators conditionally independent given the construct (sensitivities 0.9 and 0.7, specificity 0.8 each) publishes, for every one of the four recorded pairs, `P(Y = 1 | both records)` equal to 1e-12 to the enumeration over `C` of `P(c) P(a | c) P(b | c) P(Y = 1 | c)` normalized by the evidence."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/observation_structural_support.rs"
@@ -5942,6 +5984,13 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recovery_facade_truth.rs"
+evidence_assertion = "the_measured_sampled_replay_publishes_the_effect_recomputed_from_the_row_counts"
+basis = ["declares"]
+fixtures = []
+why = "The compiled measured replay of a sampled-recovery source publishes one scalar, `recovered_effect`, whose point equals to 1e-12 the effect of X0 on X1 recomputed here from the row counts alone (`independent_effect`: the delete-one normalized complete-case table standardized over the fully observed O), on the enumerated m-graph SCM's 2000 seeded rows. Its interval is the source's BCa interval (which the sampled-recovery truth test checks against the every-row delete-one reference) and brackets the point; with weighted rows declared the replay reports calibration `not_measured`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recovery_facade_truth.rs"
 evidence_assertion = "the_published_binary_posterior_mean_recovers_the_enumerated_truth"
 basis = ["declares"]
 fixtures = []
@@ -6223,6 +6272,13 @@ evidence_test = "crates/antecedent/tests/scientific_bridge_facade_truth.rs"
 evidence_assertion = "published_correction_intervals_carry_the_exact_reference_value_and_delta_variance"
 basis = ["declares", "returns"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scientific_bridge_facade_truth.rs"
+evidence_assertion = "the_compiled_discretized_bridge_equals_the_closed_form_gaussian_cell_law"
+basis = ["declares"]
+fixtures = []
+why = "The compiled discretized linear-Gaussian bridge of the chain `X = 1 + 2 e`, `M = 0.5 + 2 X + e`, `Y = -1 + 0.5 X + 3 M + 0.5 e` at four equal-probability levels has, for every variable, the interior edges `mu + sd (-z, 0, z)` (`z` the upper normal quartile) and cell values `mu + 4 sd (phi(z_j) - phi(z_{j+1}))` of its closed-form marginal (`N(1, 4)`, `N(2.5, 17)`, `N(7, 178.25)`), to 1e-11. Its compiled top-minus-bottom contrast `E[Y | do(X = x_3)] - E[Y | do(X = x_0)]` and both arm means equal, to 1e-10, the discretized law written out here: `M`'s row `N(0.5 + 2 x_j, 1)` and `Y`'s row `N(-1 + 0.5 x_j + 3 m_k, 0.25)` integrated over the cells by a series normal distribution function independent of the library's, then summed against the cell values. The closed form `0.5 + 6.5 x_j` and the computed error bound covering the discretization error are checked alongside."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/sensitivity_facade_truth.rs"
@@ -7498,6 +7554,20 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
+evidence_assertion = "the_compiled_cohort_transport_is_the_hand_standardization_of_the_planted_contrast"
+basis = ["declares"]
+fixtures = []
+why = "`structural.transported_cohort_effect`: the compiled `TransportedCohortEffect` program (`Study::compile_transported_cohort`) on the DR-learner fit of the planted contrast `tau(z) = 2 + 0.5 z` publishes the hand standardization over a target cohort with a covariate law of its own. The cohort `z = (-1, 0, 0.5, 1)` carries the raw weights `(1, 2, 1, 4)`, normalized by hand to `(1/8, 1/4, 1/8, 1/2)`; each row's contrast is the planted `2 + 0.5 z = (1.5, 2, 2.25, 2.5)` and the transported mean is the weighted sum `1.5/8 + 2/4 + 2.25/8 + 2.5/2 = 2.21875`, which equals `2 + 0.5 E_target[z]` with `E_target[z] = 0.4375` (the source's `E[z] = 0` would give `2`). The fit is a least-squares solve on noiseless rows, so the tolerance is `1e-8`, as in the kernel check."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
+evidence_assertion = "the_compiled_measurement_transport_is_the_hand_inverse_of_the_misclassification_matrix"
+basis = ["declares"]
+fixtures = []
+why = "`structural.measurement_model_transport`: a misclassification model established in `clinic_a` (sensitivity `0.85`, specificity `0.95`), carried to `clinic_b` under a declared invariance of both rates by the compiled `MeasurementModelTransport` program (`Study::compile_measurement_transport`), corrects `300` positives in `1000` to the true prevalence the inverse misclassification matrix gives by hand. The observed law is `(q, 1 - q) = M (pi, 1 - pi)` with `M = [[se, 1 - sp], [1 - se, sp]]`; inverting `M` (determinant `se + sp - 1 = 0.8`) gives `pi = (sp q - (1 - sp)(1 - q)) / 0.8 = (0.285 - 0.035) / 0.8 = 0.3125`. The arithmetic is a few roundings of dyadic-adjacent decimals, so the tolerance is `1e-12`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
 evidence_assertion = "the_declared_scenario_covariance_is_the_multinomial_closed_form"
 basis = ["declares", "returns"]
 fixtures = []
@@ -7553,6 +7623,13 @@ evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
 evidence_assertion = "the_published_covariance_posterior_is_the_hand_value_of_the_two_row_enumeration"
 basis = ["declares", "returns"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
+evidence_assertion = "the_published_envelope_is_the_hand_class_with_s_admissibility_verdicts"
+basis = ["declares"]
+fixtures = []
+why = "`structural.discovered_transport_envelope`: the envelope `transport_discovered_structure_with_context` publishes over the class that the compiled static search (`Study::compile_discovered_class_transport`, PC with a d-separation oracle of the planted chain `v0 -> v1 -> v2`) returns, for `E[v2 | do(v0)]` with a selection node on `v1`. Its members are exactly the brute-force Markov equivalence class of the chain (three orientations, no v-structure; the enumeration is complete and both skeleton edges stay unresolved); every member is a Markovian DAG, so the query is identified in each; and a member gets the direct (source-equals-target) formula exactly when the hand d-separation check `S _||_ v2` in the selection diagram with the arrows into `v0` cut holds (only `v0 <- v1 <- v2`), so the formulas disagree across the class."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"

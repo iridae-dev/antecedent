@@ -43,13 +43,14 @@ use antecedent::gcm::{
     WeightingDoSampler, fit_gcm_with,
 };
 use antecedent::{
-    AttributionOutcome, CompiledExecution, InferenceMode, MechanismProgram, RefuteSuite, Study,
+    AttributionOutcome, CompiledExecution, InferenceMode, MechanismProgram, RefuteSuite,
+    SimulationOutcome, Study,
 };
 use antecedent_core::{
-    AttributeQuery, AttributeTarget, AverageEffectQuery, CausalQuery, CausalRng, DoSamplerMethod,
-    DoSamplerTarget, ExecutionContext, InfluenceAllocation, Intervention, IntrinsicInfluenceTarget,
-    ModelOperation, NoiseDeclaration, SimulateQuery, SimulationTarget, TargetPopulation, Value,
-    VariableId,
+    ArrowStrengthsTarget, AttributeQuery, AttributeTarget, AverageEffectQuery, CausalQuery,
+    CausalRng, DoSamplerMethod, DoSamplerTarget, ExecutionContext, InfluenceAllocation,
+    Intervention, IntrinsicInfluenceTarget, ModelOperation, NoiseDeclaration, SimulateQuery,
+    SimulationTarget, TargetPopulation, Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
@@ -727,5 +728,159 @@ fn published_prepared_policy_value_equals_the_hand_value_of_a_set_outcome() {
             "downstream mean {}",
             downstream.policy_mean
         );
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Arrow strengths of a declared linear-Gaussian model
+// ---------------------------------------------------------------------------
+
+/// `x0 -> x1 -> x2`, `x0 -> x2`, linear Gaussian with the declared coefficients and noise scales:
+/// `x0 = e0` (`sigma 1`), `x1 = 1 + 2 x0 + e1` (`sigma 0.5`), `x2 = -0.5 + 0.5 x0 + 3 x1 + e2`
+/// (`sigma_2`). Variables and dense nodes are `0, 1, 2`.
+fn declared_chain(sigma_2: f64) -> (CompiledCausalModel, Dag) {
+    let graph = dag(3, &[(0, 1), (1, 2), (0, 2)]);
+    let base = CompiledCausalModel::compile(graph.clone()).unwrap();
+    let into_x2: Vec<f64> = base
+        .gather_for(node(2))
+        .unwrap()
+        .parents
+        .iter()
+        .map(|parent| if parent.as_usize() == 0 { 0.5 } else { 3.0 })
+        .collect();
+    let slots = vec![
+        linear_slot(0.0, &[], 1.0),
+        linear_slot(1.0, &[2.0], 0.5),
+        linear_slot(-0.5, &into_x2, sigma_2),
+    ];
+    (base.with_mechanisms(CompiledMechanismStore { slots: Arc::from(slots) }), graph)
+}
+
+/// `structural.fitted_model_attribution`: the arrow strengths published by
+/// `PreparedStudy::model_operation(ArrowStrengths)` on a declared (never refitted) linear-Gaussian
+/// SCM equal the closed form of the cut-edge divergence. With `x0 = e0` (`Var 1`),
+/// `x1 = 1 + 2 x0 + e1` (`sigma^2 = 0.25`, so `Var(x1) = 4 + 0.25 = 4.25`) and
+/// `x2 = -0.5 + 0.5 x0 + 3 x1 + e2` (`sigma^2 = 1`), each edge contributes
+/// `beta^2 Var(parent)` to its child: `x0 -> x1` gives `4`, `x0 -> x2` gives `0.25`,
+/// `x1 -> x2` gives `9 * 4.25 = 38.25`; the strength is `1/2 ln(1 + beta^2 Var(parent) /
+/// sigma_child^2)`, i.e. `ln(17) / 2`, `ln(1.25) / 2` and `ln(39.25) / 2`, and the published
+/// coefficient is the declared `beta`. Every value is dyadic or one logarithm, so the tolerance is
+/// `1e-12`.
+#[test]
+fn published_arrow_strengths_equal_the_closed_form_cut_edge_divergence() {
+    on_large_stack(|| {
+        let (model, graph) = declared_chain(1.0);
+        let names: Vec<String> = (0..3).map(|i| format!("v{i}")).collect();
+        let rows = carrier_table(&names, 40);
+        let program = declared_program(model, &rows, &names);
+        let ctx = ExecutionContext::for_tests(17);
+        // The study's own question is not read by the operation.
+        let carrier =
+            CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::InterventionalSample {
+                interventions: Arc::from([]),
+                draws: 1,
+                seed: 0,
+            }));
+        let prepared = Study::tabular(rows.clone())
+            .graph(graph)
+            .query(carrier)
+            .mechanisms(program)
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap();
+        let compiled = prepared
+            .model_operation(&ModelOperation::ArrowStrengths(ArrowStrengthsTarget), &ctx)
+            .unwrap();
+        assert_eq!(compiled.lowered().route(), "FittedModelAttribution");
+        antecedent::evidence_unit!("capability", "structural.fitted_model_attribution");
+        let ModelOperationAnswer::ArrowStrengths(strengths) = compiled.into_answer() else {
+            panic!("an arrow-strengths operation returns the strengths");
+        };
+        assert_eq!(strengths.len(), 3, "one strength per edge");
+        // (parent, child, beta, beta^2 Var(parent), sigma_child^2)
+        let truth = [(0, 1, 2.0, 4.0, 0.25), (0, 2, 0.5, 0.25, 1.0), (1, 2, 3.0, 38.25, 1.0)];
+        for (parent, child, beta, contribution, noise) in truth {
+            let edge = strengths
+                .iter()
+                .find(|s| s.parent == v(parent) && s.child == v(child))
+                .unwrap_or_else(|| panic!("edge {parent} -> {child} is published"));
+            let strength = 0.5 * (1.0 + contribution / noise).ln();
+            assert!((edge.coefficient - beta).abs() < 1e-12, "{parent}->{child}: {edge:?}");
+            assert!(
+                (edge.variance_contribution - contribution).abs() < 1e-12,
+                "{parent}->{child}: {edge:?}"
+            );
+            assert!(
+                (edge.strength - strength).abs() < 1e-12,
+                "{parent}->{child}: {} vs {strength}",
+                edge.strength
+            );
+        }
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Interventional sampling of a declared model
+// ---------------------------------------------------------------------------
+
+/// `structural.gcm_simulate_dag`: the interventional sample published by a compiled `Study` with a
+/// `Simulate` `InterventionalSample` target on a declared SCM obeys the planted structural
+/// equations under the intervention. In `declared_chain(0)` the outcome `x2 = -0.5 + 0.5 x0 + 3
+/// x1` carries no noise, so under `do(x1 = 0.25)` every draw has `x1 = 0.25` exactly (the arrow
+/// `x0 -> x1` is cut) and `x2 = -0.5 + 0.5 x0 + 0.75 = 0.25 + 0.5 x0` up to rounding (tolerance
+/// `1e-12 (1 + |x0|)`, a few ulps of the three-term sum). The root keeps its law `N(0, 1)`: over
+/// 2000 draws its mean lies within `5 / sqrt(2000)` of `0` and its variance within `0.2` of `1`
+/// (five standard errors of the sample variance, `sqrt(2 / 2000) ~ 0.032`).
+#[test]
+fn published_interventional_sample_obeys_the_planted_structural_equations() {
+    on_large_stack(|| {
+        const DRAWS: usize = 2000;
+        let (model, graph) = declared_chain(0.0);
+        let names: Vec<String> = (0..3).map(|i| format!("v{i}")).collect();
+        let rows = carrier_table(&names, 40);
+        let program = declared_program(model, &rows, &names);
+        let ctx = ExecutionContext::for_tests(23);
+        let query =
+            CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::InterventionalSample {
+                interventions: Arc::from([Intervention::set(v(1), Value::f64(0.25))]),
+                draws: DRAWS,
+                seed: 29,
+            }));
+        let study = Study::tabular(rows.clone())
+            .graph(graph)
+            .query(query)
+            .mechanisms(program)
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap();
+        let execution = CompiledExecution::run(&study, &ctx).unwrap();
+        antecedent::evidence_unit!("capability", "structural.gcm_simulate_dag");
+        let payload = execution.result().simulation().expect("a simulation payload");
+        let SimulationOutcome::Sample(batch) = &payload.outcome else {
+            panic!("an interventional sample returns its draws: {:?}", payload.outcome);
+        };
+        assert_eq!(batch.n_rows, DRAWS);
+        let (x0, x1, x2) =
+            (batch.column(0).unwrap(), batch.column(1).unwrap(), batch.column(2).unwrap());
+        for r in 0..DRAWS {
+            assert_eq!(x1[r], 0.25, "draw {r}: the intervened node holds its set value");
+            let want = 0.25 + 0.5 * x0[r];
+            assert!(
+                (x2[r] - want).abs() <= 1e-12 * (1.0 + x0[r].abs()),
+                "draw {r}: x2 {} vs {want}",
+                x2[r]
+            );
+        }
+        let n = DRAWS as f64;
+        let mean = x0.iter().sum::<f64>() / n;
+        let var = x0.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0);
+        assert!(mean.abs() < 5.0 / n.sqrt(), "root mean {mean}");
+        assert!((var - 1.0).abs() < 0.2, "root variance {var}");
     });
 }
