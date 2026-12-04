@@ -168,6 +168,9 @@ impl PreparedLearnedContinuousNative {
         let inner = self.inner.clone();
         crate::detach_catch(py, move || {
             let run = inner.bootstrap_interval(&ctx).map_err(error)?;
+            // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+            #[allow(deprecated)]
+            let calibration = run.calibration();
             Ok(serde_json::json!({
                 "scope": SCOPE,
                 "estimate": run.point().estimate,
@@ -175,7 +178,8 @@ impl PreparedLearnedContinuousNative {
                 "reason": run.uncertainty_reason(),
                 "replicates_ok": run.replicates().len(),
                 "failures": run.point().failures,
-                "calibration": run.calibration(),
+                "calibration": calibration,
+                "measurement": crate::measurement_api::measurement_value(&run.measurement()),
             })
             .to_string())
         })

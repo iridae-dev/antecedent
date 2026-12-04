@@ -62,6 +62,14 @@ impl NativeMeasuredInference {
     fn payload(&self) -> &str {
         &self.payload
     }
+    /// What the measurement records say about the products of the unit that publishes this
+    /// route, as JSON.
+    fn measurement_json(&self) -> String {
+        crate::measurement_api::measurement_json(&match &self.authority {
+            NativeAuthority::Io(value) => value.measurement(),
+            NativeAuthority::Checked(value) => value.measurement(),
+        })
+    }
     fn export<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, self.authority.export())
     }

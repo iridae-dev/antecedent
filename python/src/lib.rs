@@ -161,6 +161,7 @@ mod longitudinal_joint_sensitivity_api;
 mod matched_case_control_api;
 mod measured_exposure_api;
 mod measured_inference_api;
+mod measurement_api;
 mod measurement_exposure_api;
 mod measurement_model_api;
 mod mechanism_composition_api;
@@ -838,6 +839,10 @@ pub(crate) struct AteAnalysisResult {
     /// Each measurement keeps its own Rust publisher and assay identity.
     #[pyo3(get)]
     performance_assays: std::collections::BTreeMap<String, &'static str>,
+    /// What the measurement records say about the products of the unit the result ran under,
+    /// as the JSON `antecedent.Measurement` reads (ADR 0045).
+    #[pyo3(get)]
+    measurement_json: String,
     /// What a development build ran although a release build would have refused it, as
     /// `(code, detail, missing)`; always empty in a release build.
     #[pyo3(get)]
@@ -1557,7 +1562,7 @@ pub(crate) fn shared_study_sections(
     let posterior = shared_posterior_section(result)?;
     let validation = ValidationSection::from_reports(refutations.clone(), &result.diagnostics);
     let performance = PerformanceSection {
-        method_provenance: result.method_provenance(),
+        method_provenance: result.method_records(),
         native_execution: result.performance.native_execution.clone(),
         plan_id: plan_id.clone(),
         modality: modality.clone(),

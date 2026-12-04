@@ -431,7 +431,21 @@ impl PyNativeJointDesignResult {
     }
     fn report(&self, py: Python<'_>) -> PyResult<String> {
         crate::detach_catch(py, || {
-            serde_json::to_string(&serde_json::json!({"identification":self.inner.prepared().identification(),"law":self.inner.law(),"dependency":self.inner.dependency_identity().to_hex(),"source_dependency":self.inner.prepared().dependency().to_hex(),"support":self.inner.support(),"calibration":self.inner.calibration()})).map_err(|e|crate::value_err(e.to_string()))
+            // The deprecated `support` and `calibration` keys stay until 4.0. Support is the
+            // prepared design's (`unit_support` on its plan view); `measurement` replaces
+            // `calibration`.
+            #[allow(deprecated)]
+            let (support, calibration) = (self.inner.support(), self.inner.calibration());
+            serde_json::to_string(&serde_json::json!({
+                "identification": self.inner.prepared().identification(),
+                "law": self.inner.law(),
+                "dependency": self.inner.dependency_identity().to_hex(),
+                "source_dependency": self.inner.prepared().dependency().to_hex(),
+                "support": support,
+                "calibration": calibration,
+                "measurement": crate::measurement_api::measurement_value(&self.inner.measurement()),
+            }))
+            .map_err(|e| crate::value_err(e.to_string()))
         })
     }
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {

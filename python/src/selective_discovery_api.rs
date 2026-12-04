@@ -21,7 +21,6 @@ use antecedent::analysis::per_population_discovery::{
 };
 use antecedent::analysis::sample_split_analysis::{
     AnalysisBinding, SplitDiscovery, SplitRule, discover_on_split, split_evidence_sources,
-    whole_method_calibration,
 };
 use antecedent::analysis::sample_split_effect::{SplitEffect, estimate_effect_on_split};
 use antecedent::analysis::sample_split_parent_set_effect::{

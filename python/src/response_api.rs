@@ -189,7 +189,7 @@ impl ResponseAnalysisResult {
         self.authority
             .as_ref()
             .map(|authority| {
-                serde_json::to_string(&authority.result.method_provenance())
+                serde_json::to_string(&authority.result.method_records())
                     .map_err(|error| crate::value_err(error.to_string()))
             })
             .transpose()
