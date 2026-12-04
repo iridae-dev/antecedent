@@ -35,23 +35,23 @@
 
 mod common;
 
-use antecedent::DiscoverySpec;
-use antecedent::GraphRef;
-use antecedent::Study;
 use antecedent::analysis::compiled_per_population_discovery::PerPopulationSearchRequest;
 use antecedent::analysis::discovery_validation::{DiscoveryCheck, DiscoveryCheckReport};
 use antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest;
-use antecedent::analysis::sample_split_analysis::{SplitRule, discover_on_split};
+use antecedent::analysis::sample_split_analysis::{discover_on_split, SplitRule};
 use antecedent::discovery::{BackgroundKnowledge, DiscoverParams, MultiDatasetConstraints};
-use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, resolve_ci};
+use antecedent::discovery_defaults::{resolve_ci, DEFAULT_MAX_COND_SIZE};
+use antecedent::DiscoverySpec;
+use antecedent::GraphRef;
+use antecedent::Study;
 use antecedent_core::{CausalRng, ExecutionContext, VariableId};
 use antecedent_data::{SamplingRegularity, TabularData, TimeIndex, TimeSeriesData};
 use antecedent_discovery::selective::{CiTestSpec, Mark, StaticAlgorithm, StaticDiscoveryContract};
 use antecedent_graph::{Endpoint, NodeRef, TemporalCpdag};
 
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_salt, map_replicates, n_sim,
-    stream_seed,
+    grid_n, grid_salt, map_replicates, n_sim, stream_seed, Construction, CoverageTally, RecordKey,
+    ScopeFacts,
 };
 
 const LEVEL: f64 = 0.95;

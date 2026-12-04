@@ -32,14 +32,14 @@ mod common;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use antecedent::Study;
-use antecedent::StudyBuilder;
 use antecedent::analysis::compiled_joint_cells_learners::JointCellsLearnersRequest;
 use antecedent::analysis::declared_learners::LearnerFactories;
 use antecedent::analysis::sample_split_effect::estimate_effect_on_split;
 use antecedent::analysis::sequential_policy_reliability::{
-    SequentialReliabilityMode, compile_sequential_policy_reliability,
+    compile_sequential_policy_reliability, SequentialReliabilityMode,
 };
+use antecedent::Study;
+use antecedent::StudyBuilder;
 use antecedent_core::{CalibrationBasis, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_design::sequential_evaluation::{
@@ -47,15 +47,15 @@ use antecedent_design::sequential_evaluation::{
     HistoryKey, PolicySpec, RolloutConfig,
 };
 use antecedent_estimate::{
-    CellStatus, FactorizedJointConfig, LearnerSpec, LinearSpec, LogisticSpec, RidgeTuning,
-    orderings_for,
+    orderings_for, CellStatus, FactorizedJointConfig, LearnerSpec, LinearSpec, LogisticSpec,
+    RidgeTuning,
 };
 use antecedent_io::measured_inference::split_effect::FUNCTIONAL;
-use antecedent_learn::{LearnerFactory, PredictionTask, resolve_for};
-use common::measured_exposure_dgp::{Scenario, analyse, plant, request};
+use antecedent_learn::{resolve_for, LearnerFactory, PredictionTask};
+use common::measured_exposure_dgp::{analyse, plant, request, Scenario};
 use common::measurement::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
-    grid_seed, map_replicates, n_sim, stream_seed, uniform,
+    gaussian, grid_n, grid_seed, map_replicates, n_sim, stream_seed, uniform, Construction,
+    CoverageTally, RecordKey, ScopeFacts, REPORTED_LEVEL,
 };
 
 const LEVEL: f64 = 0.95;
@@ -424,39 +424,75 @@ fn sequential_design() -> (FiniteSequentialModel, Vec<PolicySpec>, String) {
 }
 
 /// Known-law rollouts of the two fixed policies. The leading policy's utility is 2 or 0 with
-/// probability 1/2 each: mean 1 and unit variance, so the standard error of `n` rollouts is
-/// `1 / sqrt(n)`. The value is compared within four of those standard errors and the standard
-/// error within 5% of the hand value (the sample variance of a fair two-point law departs
-/// from 1 only at order `1 / n`).
+/// probability 1/2 each, so its expected utility is exactly 1. The route publishes the mean
+/// of `n` rollouts with the standard error of that mean (the sample-variance standard error of
+/// record `decision_reliability.monte_carlo_error.1`), which claims to be the standard
+/// deviation of the published value. The producer scores what that claim implies: over
+/// independent rollout seeds, the Wald interval `value +- z standard_error` at the normal 95%
+/// level contains the known mean 1. A refused run is a miss.
 #[doc = "antecedent-measurement-group 2513 grid"]
-#[doc = "antecedent-measurement-assay capability:design_based.sequential_policy_reliability decision_reliability.monte_carlo_error.1 cov.sequential_policy_reliability.not_applicable.frequentist.none.l95.sequential_rollout_error_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.sequential_policy_reliability decision_reliability.monte_carlo_error.1 cov.sequential_policy_reliability.not_applicable.frequentist.analytic_se.l95.sequential_rollout_standard_error_covers_the_known_mean.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn sequential_rollout_error_matches_the_hand_value() {
+fn sequential_rollout_standard_error_covers_the_known_mean() {
+    const Z_975: f64 = 1.959_963_984_540_054;
     let unit = "design_based.sequential_policy_reliability";
     antecedent::evidence_unit!("capability", "design_based.sequential_policy_reliability");
+    let test = "sequential_rollout_standard_error_covers_the_known_mean";
     let n = grid_n(400);
-    let (model, policies, best_id) = sequential_design();
-    let plan = compile_sequential_policy_reliability(
-        model,
-        policies,
-        "utility".into(),
-        SequentialReliabilityMode::Rollout(RolloutConfig { seed: 0x5E91_8001, rollouts: n as u64 }),
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "fair_two_point_utility", interval: "analytic_se" },
+        LEVEL,
     )
-    .expect("compiled sequential reliability");
-    let result = plan.execute(&ExecutionContext::for_tests(0x5E91_8001)).expect("rollout report");
-    assert_eq!(result.report.decided_id, best_id);
-    let decision = &result.report.monte_carlo_error.decision;
-    let se = 1.0 / (n as f64).sqrt();
-    score_exact(
-        "sequential_rollout_error_matches_the_hand_value",
-        unit,
-        "decision_reliability.monte_carlo_error.1",
-        "SequentialPolicyReliability",
-        n as u64,
-        &[decision.value, decision.standard_error, decision.n_draws as f64],
-        &[(1.0, 4.0 * se), (se, 0.05 * se), (n as f64, 0.0)],
-    );
+    .measures("capability", unit)
+    .for_product("decision_reliability.monte_carlo_error.1");
+    let construction = Construction {
+        query: "SequentialPolicyReliability".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "analytic_se".into(),
+        se_kind: "sample_variance".into(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(rep.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5E91_8001);
+        let (model, policies, best_id) = sequential_design();
+        let plan = compile_sequential_policy_reliability(
+            model,
+            policies,
+            "utility".into(),
+            SequentialReliabilityMode::Rollout(RolloutConfig { seed, rollouts: n as u64 }),
+        )
+        .ok()?;
+        let result = plan.execute(&ExecutionContext::for_tests(seed)).ok()?;
+        (result.report.decided_id == best_id).then(|| {
+            let decision = &result.report.monte_carlo_error.decision;
+            (decision.value, decision.standard_error)
+        })
+    });
+    for run in runs {
+        tally.bind_validation(
+            &construction,
+            ScopeFacts {
+                row_count: n as u64,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        let interval = run.map(|(value, se)| (value - Z_975 * se, value + Z_975 * se));
+        tally.record(interval, 1.0);
+    }
+    tally.assert();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -603,7 +639,11 @@ fn draw_edges(seed: u64, shape: Layout) -> Edges {
     let mut next = uniform(seed, 0x57_17);
     let mut signed = move |low: f64, high: f64| {
         let magnitude = low + (high - low) * next();
-        if next() < 0.5 { -magnitude } else { magnitude }
+        if next() < 0.5 {
+            -magnitude
+        } else {
+            magnitude
+        }
     };
     loop {
         // The confounder's direct effect on the outcome opposes its path through the treatment

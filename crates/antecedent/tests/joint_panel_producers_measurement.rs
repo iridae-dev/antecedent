@@ -1,21 +1,24 @@
 //! Measurement producers of the joint-panel routes, each scored against a truth written here.
 //!
 //! The lag-zero reference panel is simulated from a retained generating truth
-//! (`joint_panel_fixture::lag_zero_truth`): twelve groups of 48 periods, no carryover and no
-//! serial error, `y = c + b_a s(a) + b_b s(b) + b_ab s(a) s(b) + g z + season + u_group + e`
-//! with `s(x) = x / (x + 3)`. At dose 4 held on a channel `s(4) = 4/7`, so the terminal
-//! contrasts against the reference world are planted: `b_a s(4)`, `b_b s(4)`, their joint
-//! `b_a s(4) + b_b s(4) + b_ab s(4)^2` and the interaction `b_ab s(4)^2`; the group
-//! intercept, confounder and season cancel. The score is the distance of each published
-//! contrast from that truth in units of its ordinary-least-squares standard error with the
-//! true half-saturation and group dummies, computed here from the panel's own regressors,
-//! never the fitted model's covariance.
+//! (`joint_panel_fixture::lag_zero_truth`): groups of 48 periods, no carryover and no serial
+//! error, `y = c + b_a s(a) + b_b s(b) + b_ab s(a) s(b) + g z + season + u_group + e` with
+//! `s(x) = x / (x + 3)`. At dose 4 held on a channel `s(4) = 4/7`, so the terminal interaction
+//! contrast of the four worlds is planted: `b_ab s(4)^2 = 24/49`; the group intercept,
+//! confounder and season cancel. Each producer repeats the whole procedure on 400 independent
+//! panels per grid point (nine, twelve and twenty-four groups).
 //!
-//! * `JointPanelResponse`, `JointPanelTimeVarying`: the fitted point response.
-//! * `JointPanelImputation`: the pooled response of imputed completed tables of the same
-//!   panel with one confounder cell in twenty removed.
-//! * `JointPanelProgramSearch`: the objective values the finite search publishes for its
-//!   candidate programs against the same curve.
+//! * `JointPanelResponse`, `JointPanelTimeVarying`: the route publishes the fitted point and
+//!   requested draws of the worlds' responses, whose stated meaning is a local Gaussian
+//!   parameter approximation (`PanelInference::Frequentist`), so the producer scores the
+//!   equal-tailed 95% interval of the interaction contrast over the published draws against
+//!   the planted value. A replicate without draws is a miss.
+//! * `JointPanelImputation`: Rubin's rules over three completed tables of a panel with one
+//!   confounder cell in twenty removed; the pooled total covariance of the published response
+//!   gives the interaction contrast's `t` interval (Rubin 1987 degrees of freedom).
+//! * `JointPanelProgramSearch`: the search publishes values and the programs tied for best
+//!   under the fitted law and no interval; the producer scores the decision, whether the
+//!   selected program attains the planted maximum of the terminal response curve.
 //! * `JointPanelProgramSelection`: a balanced randomized design with constant outcomes per
 //!   arm, whose Horvitz-Thompson means are the constants, so the selected program and its
 //!   held-out value are read off the arm outcomes.
@@ -43,11 +46,11 @@ mod fixture;
 
 use std::sync::Arc;
 
-use antecedent::Study;
 use antecedent::analysis::joint_panel::selection::{
     PreparedRandomizedSelection, RandomizedCandidateGeneration, RandomizedSelectionPolicy,
 };
 use antecedent::analysis::joint_panel::*;
+use antecedent::Study;
 use antecedent_contract::bridge::*;
 use antecedent_contract::evidence_ledger::*;
 use antecedent_core::{ExecutionContext, TargetForm, VariableId};
@@ -61,7 +64,10 @@ use antecedent_estimate::joint_panel::time_varying::{PanelMeanParameter, Tempora
 use antecedent_estimate::joint_panel::{PanelInference, PanelPrior};
 use antecedent_estimate::multiple_imputation::PooledVectorEstimate;
 
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
+use common::measurement::{
+    grid_n, grid_seed, map_replicates, n_sim, quantile_interval, Construction, CoverageTally,
+    RecordKey, ScopeFacts,
+};
 
 const LEVEL: f64 = 0.95;
 const PRODUCT: &str = "joint_response.interval_readings.values.1";
@@ -118,140 +124,29 @@ fn exact(
 
 // ============================================================ the planted lag-zero truth
 
-/// Number of standard errors a published contrast may lie from its planted truth.
-const BAND: f64 = 6.0;
-
-/// The `3 x 3` block of `(X'X)^-1` of the regressors `s(a)`, `s(b)`, `s(a) s(b)` in the
-/// regression with the confounder, the season dummies and one dummy per group.
-struct Planted {
-    inverse: [[f64; 3]; 3],
-    sigma: f64,
-    rows: u64,
-}
+const DRAW_COUNT: usize = 200;
+const DRAW_INTERVAL: &str = "gaussian_draws_percentile";
+const RUBIN_INTERVAL: &str = "rubin_t";
 
 fn saturate(dose: f64) -> f64 {
     dose / (dose + fixture::lag_zero_truth().half_saturation)
 }
 
-fn planted(data: &PanelData) -> Planted {
-    use antecedent_data::TableView as _;
+/// Planted terminal response curve of the doses held in the last program period.
+fn planted_curve(a: f64, b: f64) -> f64 {
     let truth = fixture::lag_zero_truth();
-    let groups = data.units().len();
-    let p = 7 + groups;
-    let mut gram = vec![vec![0.0; p]; p];
-    let mut rows = 0_u64;
-    for (g, unit) in data.units().iter().enumerate() {
-        let a = unit.series.float64_cow(VariableId::from_raw(0)).unwrap();
-        let b = unit.series.float64_cow(VariableId::from_raw(1)).unwrap();
-        let z = unit.series.float64_cow(VariableId::from_raw(3)).unwrap();
-        let season = unit.series.float64_cow(VariableId::from_raw(4)).unwrap();
-        for t in 0..a.len() {
-            let mut row = vec![0.0; p];
-            row[0] = saturate(a[t]);
-            row[1] = saturate(b[t]);
-            row[2] = row[0] * row[1];
-            row[3] = z[t];
-            let level = season[t] as usize;
-            if level > 0 {
-                row[3 + level] = 1.0;
-            }
-            row[7 + g] = 1.0;
-            for i in 0..p {
-                for j in 0..p {
-                    gram[i][j] += row[i] * row[j];
-                }
-            }
-            rows += 1;
-        }
-    }
-    // Gauss-Jordan inverse with partial pivoting.
-    let mut aug: Vec<Vec<f64>> = (0..p)
-        .map(|i| {
-            let mut row = gram[i].clone();
-            row.extend((0..p).map(|j| f64::from(u8::from(i == j))));
-            row
-        })
-        .collect();
-    for col in 0..p {
-        let pivot =
-            (col..p).max_by(|&x, &y| aug[x][col].abs().total_cmp(&aug[y][col].abs())).unwrap();
-        aug.swap(col, pivot);
-        let scale = aug[col][col];
-        for value in &mut aug[col] {
-            *value /= scale;
-        }
-        for r in 0..p {
-            if r != col {
-                let factor = aug[r][col];
-                if factor != 0.0 {
-                    let pivot_row = aug[col].clone();
-                    for (value, pivot_value) in aug[r].iter_mut().zip(&pivot_row) {
-                        *value -= factor * pivot_value;
-                    }
-                }
-            }
-        }
-    }
-    let mut inverse = [[0.0; 3]; 3];
-    for i in 0..3 {
-        for j in 0..3 {
-            inverse[i][j] = aug[i][p + j];
-        }
-    }
-    Planted { inverse, sigma: truth.innovation_sd, rows }
+    let (sa, sb) = (saturate(a), saturate(b));
+    truth.coefficients[0] * sa + truth.coefficients[1] * sb + truth.interaction * sa * sb
 }
 
-/// Regressor coefficients of a contrast between two programs holding constant doses.
-fn regressors(a: f64, b: f64) -> [f64; 3] {
-    [saturate(a), saturate(b), saturate(a) * saturate(b)]
+/// Terminal interaction of the four worlds (reference, a, b, joint) at dose 4: planted.
+fn planted_interaction() -> f64 {
+    planted_curve(4.0, 4.0) - planted_curve(4.0, 0.0) - planted_curve(0.0, 4.0)
+        + planted_curve(0.0, 0.0)
 }
 
-fn difference(left: [f64; 3], right: [f64; 3]) -> [f64; 3] {
-    [left[0] - right[0], left[1] - right[1], left[2] - right[2]]
-}
-
-impl Planted {
-    /// The planted value and the allowed distance of the contrast with regressors `c`.
-    fn truth_and_band(&self, c: [f64; 3]) -> (f64, f64) {
-        let truth = fixture::lag_zero_truth();
-        let value =
-            truth.coefficients[0] * c[0] + truth.coefficients[1] * c[1] + truth.interaction * c[2];
-        let mut variance = 0.0;
-        for i in 0..3 {
-            for j in 0..3 {
-                variance += c[i] * self.inverse[i][j] * c[j];
-            }
-        }
-        (value, BAND * self.sigma * variance.sqrt())
-    }
-
-    /// Whether every estimate is within its band of the planted contrast `cs`.
-    fn recovers(&self, estimates: &[f64], cs: &[[f64; 3]], widen: f64) -> bool {
-        estimates.len() == cs.len()
-            && estimates.iter().zip(cs).all(|(estimate, c)| {
-                let (truth, band) = self.truth_and_band(*c);
-                (estimate - truth).abs() <= widen * band
-            })
-    }
-}
-
-/// The four terminal contrasts of the reference world set: a, b, joint against the
-/// reference, and the interaction, as regressor coefficients.
-fn world_contrasts() -> [[f64; 3]; 4] {
-    let a = regressors(4.0, 0.0);
-    let b = regressors(0.0, 4.0);
-    let joint = regressors(4.0, 4.0);
-    [a, b, joint, difference(difference(joint, a), b)]
-}
-
-/// The four contrasts of terminal world means ordered reference, a, b, joint.
-fn terminal_contrasts(terminal: &[f64]) -> Vec<f64> {
-    vec![
-        terminal[1] - terminal[0],
-        terminal[2] - terminal[0],
-        terminal[3] - terminal[0],
-        terminal[3] - terminal[1] - terminal[2] + terminal[0],
-    ]
+fn interaction_of(terminal: &[f64]) -> f64 {
+    terminal[3] - terminal[1] - terminal[2] + terminal[0]
 }
 
 fn terminal_means(point: &[antecedent_estimate::joint_panel::PanelResponse]) -> Vec<f64> {
@@ -264,72 +159,175 @@ fn context(seed: u64) -> ExecutionContext {
     ctx
 }
 
+/// `SplitMix64` stream and its Box-Muller normals, as the fixture's own generator.
+struct Stream(u64);
+
+impl Stream {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    fn uniform(&mut self) -> f64 {
+        ((self.next_u64() >> 11) as f64 + 0.5) / (1_u64 << 53) as f64
+    }
+    fn normal(&mut self) -> f64 {
+        let (u, v) = (self.uniform(), self.uniform());
+        (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
+    }
+}
+
+/// A lag-zero panel of `groups` groups of 48 periods from the retained truth and `seed`.
+fn lag_zero_panel(groups: usize, seed: u64) -> PanelData {
+    let truth = fixture::lag_zero_truth();
+    let mut stream = Stream(seed);
+    let units: Vec<_> = (0..groups)
+        .map(|group| {
+            let intercept = truth.group_sd * stream.normal();
+            let dose = |stream: &mut Stream| {
+                if stream.uniform() < 0.25 {
+                    0.0
+                } else {
+                    10.0 * stream.uniform()
+                }
+            };
+            let a: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();
+            let b: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();
+            let z: Vec<f64> = (0..48).map(|_| stream.normal()).collect();
+            let season: Vec<f64> = (0..48).map(|t| (t % 4) as f64).collect();
+            let y: Vec<f64> = (0..48)
+                .map(|t| {
+                    let (sa, sb) = (saturate(a[t]), saturate(b[t]));
+                    truth.intercept
+                        + truth.coefficients[0] * sa
+                        + truth.coefficients[1] * sb
+                        + truth.interaction * sa * sb
+                        + truth.confounder * z[t]
+                        + truth.season_effects[t % 4]
+                        + intercept
+                        + truth.innovation_sd * stream.normal()
+                })
+                .collect();
+            let series = TimeSeriesData::from_f64_columns(
+                ["channel_a", "channel_b", "outcome", "z", "season"]
+                    .into_iter()
+                    .zip([&a, &b, &y, &z, &season].map(std::vec::Vec::as_slice)),
+                604_800_000_000_000,
+            )
+            .unwrap();
+            PanelUnit { unit_id: u32::try_from(group).unwrap(), series }
+        })
+        .collect();
+    PanelData::try_new(Arc::from(units)).unwrap()
+}
+
+fn replicate_seed(rep: u64) -> u64 {
+    grid_seed(rep.wrapping_mul(0xD1B5_4A32_D192_ED02) ^ 0x2026_1204)
+}
+
+fn groups() -> usize {
+    grid_n(12)
+}
+
+fn interval_construction(query: &str, interval: &str, se_kind: &str, unit: &str) -> Construction {
+    Construction {
+        interval_method: interval.into(),
+        se_kind: se_kind.into(),
+        ..construction(query, "Frequentist", unit)
+    }
+}
+
+fn scope(rows: usize) -> ScopeFacts {
+    ScopeFacts {
+        row_count: rows as u64,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    }
+}
+
+/// The 95% interval of the interaction contrast over a published draw set, or none.
+fn draw_interval(result: &JointPanelResult) -> Option<(f64, f64)> {
+    let values: Vec<f64> =
+        result.draws.iter().flatten().map(|draw| interaction_of(&terminal_means(draw))).collect();
+    quantile_interval(&values, LEVEL)
+}
+
+/// Score the draw interval of a panel route over independent panels.
+fn score_draw_coverage(
+    unit: &'static str,
+    test: &'static str,
+    query: &str,
+    temporal: Option<TemporalPanelSpec>,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "lag_zero_saturating_panel", interval: DRAW_INTERVAL },
+        LEVEL,
+    )
+    .labelled("interaction_contrast")
+    .measures("capability", unit)
+    .for_product(PRODUCT);
+    let construction = interval_construction(query, DRAW_INTERVAL, "local_gaussian_draws", unit);
+    let g = groups();
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = replicate_seed(rep);
+        let ctx = context(seed);
+        let data = lag_zero_panel(g, seed);
+        let mut request =
+            fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: DRAW_COUNT });
+        request.temporal = temporal.clone();
+        let result = Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
+        draw_interval(&result)
+    });
+    let truth = planted_interaction();
+    for interval in runs {
+        tally.bind_validation(&construction, scope(g * 48), "not_applicable");
+        tally.record(interval, truth);
+    }
+    tally.assert();
+}
+
 // ============================================================ JointPanelResponse
 
-#[doc = "antecedent-measurement-group 2527 once"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_response joint_response.interval_readings.values.1 cov.joint_panel_response.not_applicable.frequentist.none.l95.joint_panel_response_recovers_the_planted_contrasts.v2_validation_not_applicable.planted_contrasts"]
+#[doc = "antecedent-measurement-group 2527 grid"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_response joint_response.interval_readings.values.1 cov.joint_panel_response.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_response_draw_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn joint_panel_response_recovers_the_planted_contrasts() {
+fn joint_panel_response_draw_interval_covers_the_planted_interaction() {
     antecedent::evidence_unit!("capability", "joint_panel.joint_panel_response");
-    let ctx = context(20_261_204);
-    let data = fixture::source_lag_zero();
-    let truth = planted(&data);
-    let request = fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: 0 });
-    let result = Study::prepare_joint_panel(data, request, &ctx).unwrap().estimate(&ctx).unwrap();
-    let got = terminal_contrasts(&terminal_means(&result.point));
-    let passed = truth.recovers(&got, &world_contrasts(), 1.0);
-    exact(
+    score_draw_coverage(
         "joint_panel.joint_panel_response",
-        "joint_panel_response_recovers_the_planted_contrasts",
-        "planted_contrasts",
+        "joint_panel_response_draw_interval_covers_the_planted_interaction",
         "JointPanelResponse",
-        "Frequentist",
-        truth.rows,
-        &got,
-        passed,
+        None,
     );
 }
 
 // ============================================================ JointPanelTimeVarying
 
-#[doc = "antecedent-measurement-group 2528 once"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_time_varying joint_response.interval_readings.values.1 cov.joint_panel_time_varying.not_applicable.frequentist.none.l95.joint_panel_time_varying_recovers_the_planted_contrasts.v2_validation_not_applicable.planted_contrasts"]
+#[doc = "antecedent-measurement-group 2528 grid"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_time_varying joint_response.interval_readings.values.1 cov.joint_panel_time_varying.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_time_varying_draw_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn joint_panel_time_varying_recovers_the_planted_contrasts() {
+fn joint_panel_time_varying_draw_interval_covers_the_planted_interaction() {
     antecedent::evidence_unit!("capability", "joint_panel.joint_panel_time_varying");
-    let ctx = context(20_261_205);
-    let data = fixture::source_lag_zero();
-    let truth = planted(&data);
-    let mut request = fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: 0 });
-    // The true interaction does not vary: whichever of no change, a piecewise change or the
-    // smooth path the procedure selects, the terminal contrasts keep their planted values,
-    // estimated from the segment around the terminal period, so the band widens by the root
-    // of the ratio of all rows to the shortest candidate segment (24 of 48 periods) at most.
-    request.temporal = Some(TemporalPanelSpec {
-        varying: vec![PanelMeanParameter::Interaction { id: "ab".into() }],
-        change_points: vec![12, 24, 36],
-        minimum_segment: 4,
-        weak_change_gap: 4.0,
-        smooth_knots: vec![0, 16, 32, 47],
-        smoothing: vec![1.0],
-        path_prior_sd: 1.0,
-    });
-    let prepared = Study::prepare_joint_panel(data, request, &ctx).unwrap();
-    assert_eq!(prepared.plan_view().route(), antecedent::planner::PlanRoute::JointPanelTimeVarying);
-    let result = prepared.estimate(&ctx).unwrap();
-    let got = terminal_contrasts(&terminal_means(&result.point));
-    let passed = truth.recovers(&got, &world_contrasts(), 2.0_f64.sqrt());
-    exact(
+    // The true interaction does not vary, so whichever of no change, a piecewise change or
+    // the smooth path the procedure selects, the planted terminal interaction is the target.
+    score_draw_coverage(
         "joint_panel.joint_panel_time_varying",
-        "joint_panel_time_varying_recovers_the_planted_contrasts",
-        "planted_contrasts",
+        "joint_panel_time_varying_draw_interval_covers_the_planted_interaction",
         "JointPanelTimeVarying",
-        "Frequentist",
-        truth.rows,
-        &got,
-        passed,
+        Some(TemporalPanelSpec {
+            varying: vec![PanelMeanParameter::Interaction { id: "ab".into() }],
+            change_points: vec![12, 24, 36],
+            minimum_segment: 4,
+            weak_change_gap: 4.0,
+            smooth_knots: vec![0, 16, 32, 47],
+            smoothing: vec![1.0],
+            path_prior_sd: 1.0,
+        }),
     );
 }
 
@@ -364,125 +362,163 @@ fn with_missing_confounder(data: &PanelData) -> PanelData {
     PanelData::try_new(Arc::from(units)).unwrap()
 }
 
-#[doc = "antecedent-measurement-group 2524 once"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_imputation joint_response.interval_readings.values.1 cov.joint_panel_imputation.not_applicable.frequentist.none.l95.joint_panel_imputation_pools_to_the_planted_contrasts.v2_validation_not_applicable.planted_contrasts"]
+#[doc = "antecedent-measurement-group 2524 grid"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_imputation joint_response.interval_readings.values.1 cov.joint_panel_imputation.not_applicable.frequentist.rubin_t.l95.joint_panel_imputation_rubin_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn joint_panel_imputation_pools_to_the_planted_contrasts() {
+fn joint_panel_imputation_rubin_interval_covers_the_planted_interaction() {
+    let unit = "joint_panel.joint_panel_imputation";
     antecedent::evidence_unit!("capability", "joint_panel.joint_panel_imputation");
-    let ctx = context(20_261_206);
-    let complete = fixture::source_lag_zero();
-    let truth = planted(&complete);
-    let request = fixture::request_lag_zero(&complete, PanelInference::Frequentist { draws: 8 });
-    let incomplete = with_missing_confounder(&complete);
-    let spec = ImputationSpec::new().with_imputations(3).with_iterations(2).with_seed(11);
+    let test = "joint_panel_imputation_rubin_interval_covers_the_planted_interaction";
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "lag_zero_saturating_panel", interval: RUBIN_INTERVAL },
+        LEVEL,
+    )
+    .labelled("interaction_contrast")
+    .measures("capability", unit)
+    .for_product(PRODUCT);
+    let construction =
+        interval_construction("JointPanelImputation", RUBIN_INTERVAL, "rubin_total", unit);
+    let g = groups();
     let domains = [(Arc::<str>::from("confounder"), ImputationDomain::Continuous)];
-    let prepared =
-        Study::prepare_joint_panel_imputed_with_domains(incomplete, request, spec, &domains, &ctx)
-            .unwrap_or_else(|error| panic!("{error}"));
-    assert_eq!(prepared.plan_view().route(), antecedent::planner::PlanRoute::JointPanelImputation);
-    let result = prepared.estimate(&ctx).unwrap();
-    let PooledVectorEstimate::Rubin(pooled) = &result.pooled else {
-        panic!("frequentist fits are pooled by Rubin's rules")
-    };
-    let mut start = 0;
-    let mut terminal = Vec::new();
-    for horizon in &result.horizons {
-        terminal.push(pooled.point[start + horizon - 1]);
-        start += horizon;
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = replicate_seed(rep);
+        let ctx = context(seed);
+        let complete = lag_zero_panel(g, seed);
+        let request =
+            fixture::request_lag_zero(&complete, PanelInference::Frequentist { draws: 0 });
+        let incomplete = with_missing_confounder(&complete);
+        let spec = ImputationSpec::new().with_imputations(3).with_iterations(2).with_seed(seed);
+        let result = Study::prepare_joint_panel_imputed_with_domains(
+            incomplete, request, spec, &domains, &ctx,
+        )
+        .ok()?
+        .estimate(&ctx)
+        .ok()?;
+        let PooledVectorEstimate::Rubin(pooled) = &result.pooled else { return None };
+        // Coefficients of the interaction contrast on the pooled coordinates: the terminal
+        // period of each world, +1 joint, -1 a, -1 b, +1 reference.
+        let mut weights = vec![0.0; pooled.dim];
+        let mut start = 0;
+        for (world, horizon) in result.horizons.iter().enumerate() {
+            weights[start + horizon - 1] = [1.0, -1.0, -1.0, 1.0][world];
+            start += horizon;
+        }
+        let quad = |matrix: &[f64]| -> f64 {
+            (0..pooled.dim)
+                .map(|i| {
+                    (0..pooled.dim)
+                        .map(|j| weights[i] * matrix[i * pooled.dim + j] * weights[j])
+                        .sum::<f64>()
+                })
+                .sum()
+        };
+        let estimate: f64 = weights.iter().zip(&pooled.point).map(|(w, q)| w * q).sum();
+        let (within, between, total) =
+            (quad(&pooled.within), quad(&pooled.between), quad(&pooled.total));
+        let m = pooled.imputations as f64;
+        let relative = (1.0 + 1.0 / m) * between / within;
+        let df =
+            if relative > 0.0 { Some((m - 1.0) * (1.0 + 1.0 / relative).powi(2)) } else { None };
+        let radius = antecedent_stats::power::student_t_upper_quantile(0.025, df) * total.sqrt();
+        Some((estimate - radius, estimate + radius))
+    });
+    let truth = planted_interaction();
+    for interval in runs {
+        tally.bind_validation(&construction, scope(g * 48), "not_applicable");
+        tally.record(interval, truth);
     }
-    let got = terminal_contrasts(&terminal);
-    // One confounder cell in twenty is imputed, and the confounder is nearly orthogonal to
-    // the saturated doses, so the loss of information in the contrasts is small; the band is
-    // widened by a quarter for the imputation variance.
-    let passed = truth.recovers(&got, &world_contrasts(), 1.25);
-    exact(
-        "joint_panel.joint_panel_imputation",
-        "joint_panel_imputation_pools_to_the_planted_contrasts",
-        "planted_contrasts",
-        "JointPanelImputation",
-        "Frequentist",
-        truth.rows,
-        &got,
-        passed,
-    );
+    tally.assert();
 }
 
 // ============================================================ JointPanelProgramSearch
 
-#[doc = "antecedent-measurement-group 2525 once"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_search joint_response.interval_readings.values.1 cov.joint_panel_program_search.not_applicable.frequentist.none.l95.joint_panel_program_search_values_follow_the_planted_curve.v2_validation_not_applicable.planted_contrasts"]
+#[doc = "antecedent-measurement-group 2525 grid"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_search joint_response.interval_readings.values.1 cov.joint_panel_program_search.not_applicable.frequentist.none.l95.joint_panel_program_search_selects_a_planted_optimum.v2_validation_not_applicable.planted_optimum"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn joint_panel_program_search_values_follow_the_planted_curve() {
+fn joint_panel_program_search_selects_a_planted_optimum() {
+    let unit = "joint_panel.joint_panel_program_search";
     antecedent::evidence_unit!("capability", "joint_panel.joint_panel_program_search");
-    let ctx = context(20_261_207);
-    let data = fixture::source_lag_zero();
-    let truth = planted(&data);
-    let request = fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: 0 });
-    let fitted = Study::prepare_joint_panel(data, request, &ctx).unwrap().estimate(&ctx).unwrap();
-    let horizon = fitted.request().worlds[0].horizon();
-    let channels = fitted.request().columns.channels.len();
-    let controls = (0..horizon)
-        .flat_map(|offset| {
-            fitted.request().columns.channels.iter().map(move |&channel| ProgramControl {
-                variable: channel,
-                offset: i32::try_from(offset).unwrap(),
-                lower: 0.0,
-                upper: 4.0,
-                unit_cost: 0.0,
+    let test = "joint_panel_program_search_selects_a_planted_optimum";
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "lag_zero_saturating_panel", interval: "none" },
+        LEVEL,
+    )
+    .labelled("planted_optimum")
+    .measures("capability", unit)
+    .for_product(PRODUCT);
+    let construction = construction("JointPanelProgramSearch", "Frequentist", unit);
+    let g = groups();
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = replicate_seed(rep);
+        let ctx = context(seed);
+        let data = lag_zero_panel(g, seed);
+        let request = fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: 0 });
+        let fitted = Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
+        let horizon = fitted.request().worlds[0].horizon();
+        let channels = fitted.request().columns.channels.len();
+        let controls = (0..horizon)
+            .flat_map(|offset| {
+                fitted.request().columns.channels.iter().map(move |&channel| ProgramControl {
+                    variable: channel,
+                    offset: i32::try_from(offset).unwrap(),
+                    lower: 0.0,
+                    upper: 4.0,
+                    unit_cost: 0.0,
+                })
             })
-        })
-        .collect();
-    let search_request = JointPanelSearchRequest {
-        scope: JointPanelScientificScope::ModelConditional,
-        functional: JointPanelResponseFunctional::TerminalMean,
-        uncertainty: JointPanelSearchUncertainty::PointMeans,
-        contract: ProgramSearchContract {
-            space: ProgramSearchSpace {
-                id: "panel_response".into(),
-                variables: vec!["response".into()],
+            .collect();
+        let search_request = JointPanelSearchRequest {
+            scope: JointPanelScientificScope::ModelConditional,
+            functional: JointPanelResponseFunctional::TerminalMean,
+            uncertainty: JointPanelSearchUncertainty::PointMeans,
+            contract: ProgramSearchContract {
+                space: ProgramSearchSpace {
+                    id: "panel_response".into(),
+                    variables: vec!["response".into()],
+                },
+                objective: ProgramObjective::ExpectedUtility(UtilityExpr::Input(0)),
+                constraints: vec![],
             },
-            objective: ProgramObjective::ExpectedUtility(UtilityExpr::Input(0)),
-            constraints: vec![],
-        },
-        domain: FiniteProgramDomain { controls, budget: None, restrictions: vec![] },
-        utility_units: "response".into(),
-        max_candidates: 8,
-    };
-    let search = fitted.compile_search(&search_request, &ctx).unwrap();
-    assert_eq!(search.plan_view().route(), antecedent::planner::PlanRoute::JointPanelProgramSearch);
-    let routed = search.execute(&ctx).unwrap();
-    // Each candidate's terminal doses are read from its own controls; the contrast against
-    // the candidate with no dose on either channel is the planted curve at those doses.
-    let doses = |controls: &[f64]| {
-        let periods = controls.len() / channels;
-        (controls[(periods - 1) * channels], controls[(periods - 1) * channels + 1])
-    };
-    let rows: Vec<_> = routed
-        .result
-        .rows
-        .iter()
-        .map(|row| (doses(&row.controls), row.value.expect("a feasible candidate has a value")))
-        .collect();
-    let origin = rows
-        .iter()
-        .find(|((a, b), _)| *a == 0.0 && *b == 0.0)
-        .expect("the zero program is a candidate")
-        .1;
-    let got: Vec<f64> = rows.iter().map(|(_, value)| value - origin).collect();
-    let cs: Vec<[f64; 3]> = rows.iter().map(|((a, b), _)| regressors(*a, *b)).collect();
-    let passed = rows.len() >= 2 && truth.recovers(&got, &cs, 1.0);
-    exact(
-        "joint_panel.joint_panel_program_search",
-        "joint_panel_program_search_values_follow_the_planted_curve",
-        "planted_contrasts",
-        "JointPanelProgramSearch",
-        "Frequentist",
-        truth.rows,
-        &got,
-        passed,
-    );
+            domain: FiniteProgramDomain { controls, budget: None, restrictions: vec![] },
+            utility_units: "response".into(),
+            max_candidates: 8,
+        };
+        let routed = fitted.compile_search(&search_request, &ctx).ok()?.execute(&ctx).ok()?;
+        // Each candidate's planted value is the curve at its own terminal doses; the search
+        // succeeds when every program it names best attains the planted maximum.
+        let planted_value = |controls: &[f64]| {
+            let periods = controls.len() / channels;
+            planted_curve(
+                controls[(periods - 1) * channels],
+                controls[(periods - 1) * channels + 1],
+            )
+        };
+        let best_planted = routed
+            .result
+            .rows
+            .iter()
+            .map(|row| planted_value(&row.controls))
+            .fold(f64::NEG_INFINITY, f64::max);
+        let chosen = &routed.result.best;
+        Some(
+            !chosen.is_empty()
+                && chosen.iter().all(|id| {
+                    routed
+                        .result
+                        .rows
+                        .iter()
+                        .find(|row| &row.id == id)
+                        .is_some_and(|row| planted_value(&row.controls) >= best_planted - 1e-9)
+                }),
+        )
+    });
+    for success in runs {
+        tally.bind_validation(&construction, scope(g * 48), "not_applicable");
+        tally.record_performance(&success, success == Some(true));
+    }
+    tally.assert_performance("selects_a_program_attaining_the_planted_maximum");
 }
 
 // ============================================================ JointPanelProgramSelection

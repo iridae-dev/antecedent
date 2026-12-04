@@ -32,7 +32,7 @@ use antecedent::analysis::conditional_study_ranking::{
     ConditionalBranch, ConditionalCandidate, ConditionalStudyPolicy, ConditionalStudyRanking,
 };
 use antecedent::analysis::design_planning_programs::{
-    ChoicePosterior, compile_choice_study_ranking,
+    compile_choice_study_ranking, ChoicePosterior,
 };
 use antecedent::analysis::evidence_plan::{EvidencePlanRequest, STUDY_POPULATION};
 use antecedent::analysis::fallback::{FallbackOutcome, FallbackRequest, RankedPlan};
@@ -40,7 +40,7 @@ use antecedent::analysis::recalc_composite::*;
 use antecedent::analysis::recalc_external::{CallbackPolicy, ExternalMeanProvider};
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::recalc_static::{
-    StaticResponseRequest, StaticResponseSession, execute_static_response_with_receipt,
+    execute_static_response_with_receipt, StaticResponseRequest, StaticResponseSession,
 };
 use antecedent::{RefuteSuite, Study};
 use antecedent_contract::{ExternalProgramClaim, ProgramBinding};
@@ -179,8 +179,8 @@ fn choice_study_ranking_matches_the_dirichlet_enumeration() {
 
 // --- conditional study ranking ---------------------------------------------------------------
 
-fn conditional_fixture()
--> (CompositeSession, CompositeRequest, reference::Provider, reference::Provider) {
+fn conditional_fixture(
+) -> (CompositeSession, CompositeRequest, reference::Provider, reference::Provider) {
     let ctx = ExecutionContext::for_tests(7);
     let mut columns: Vec<(String, Vec<f64>)> =
         ["t", "m", "y"].iter().map(|name| ((*name).into(), Vec::new())).collect();

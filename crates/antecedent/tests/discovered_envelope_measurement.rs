@@ -15,11 +15,14 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::Study;
 use antecedent::analysis::compiled_discovered_transport::{
     DiscoveredClassStage, DiscoveredClassTransportRequest,
 };
-use antecedent::analysis::discovered_transport::{EnvelopeStatus, MemberVerdict, formula_kind};
+use antecedent::analysis::discovered_transport::{
+    formula_kind, transport_discovered_structure_with_context, DiscoveredTransportReport,
+    EnvelopeStatus, MemberVerdict,
+};
+use antecedent::Study;
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,
@@ -36,6 +39,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 const SEED: u64 = 4_417;
 const UNIT: &str = "structural.discovered_transport_envelope";
+const CLASS_UNIT: &str = "design_based.discovered_class_transport";
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -159,30 +163,7 @@ fn query() -> TransportQuery {
     )
 }
 
-/// The compiled envelope stage of the class the oracle contract's search returns.
-fn envelope(
-    contract: StaticDiscoveryContract,
-) -> antecedent::analysis::discovered_transport::DiscoveredTransportReport {
-    let request = DiscoveredClassTransportRequest::new(
-        contract,
-        rows(3, 60),
-        vec![v(1)],
-        query(),
-        DiscoveredClassStage::Envelope,
-    )
-    .with_member_bound(64);
-    Study::compile_discovered_class_transport(request, &ctx())
-        .unwrap()
-        .execute(&ctx())
-        .unwrap()
-        .transport
-        .unwrap()
-}
-
-fn has_member(
-    report: &antecedent::analysis::discovered_transport::DiscoveredTransportReport,
-    edges: &[(u32, u32)],
-) -> Option<&MemberVerdict> {
+fn has_member(report: &DiscoveredTransportReport, edges: &[(u32, u32)]) -> Option<&MemberVerdict> {
     let want: Vec<(VariableId, VariableId)> = edges.iter().map(|&(p, c)| (v(p), v(c))).collect();
     report
         .envelope()
@@ -199,62 +180,64 @@ fn identified_kind(verdict: Option<&MemberVerdict>) -> &'static str {
     }
 }
 
-#[doc = "antecedent-measurement-group 2565 once"]
-#[doc = "antecedent-measurement-assay capability:structural.discovered_transport_envelope transport.cpdag_class_envelope.members.1 cov.class_envelope.cpdag.frequentist.none.l95.compiled_class_envelope_is_the_enumerated_markov_class.v2_validation_not_applicable.hand_value"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn compiled_class_envelope_is_the_enumerated_markov_class() {
-    antecedent::evidence_unit!("capability", "structural.discovered_transport_envelope");
-    let handle = antecedent::support::caller_thread()
-        .stack_size(32 * 1024 * 1024)
-        .spawn(|| {
-            let chain = envelope(contract("dsep:chain3", vec![vec![], vec![0], vec![1]]));
-            let collider = envelope(contract("dsep:collider3", vec![vec![], vec![], vec![0, 1]]));
-            let chain_env = chain.envelope();
-            let collider_env = collider.envelope();
-            // Hand enumeration. Chain: skeleton 0-1, 1-2, no collider at 1, so the orientations
-            // of the two edges are the four pairs minus the collider 0 -> 1 <- 2: three DAGs.
-            // The compelled collider has one member.
-            let got = vec![
-                chain_env.members().len() as f64,
-                f64::from(u8::from(has_member(&chain, &[(0, 1), (1, 2)]).is_some())),
-                f64::from(u8::from(has_member(&chain, &[(1, 0), (1, 2)]).is_some())),
-                f64::from(u8::from(has_member(&chain, &[(1, 0), (2, 1)]).is_some())),
-                f64::from(u8::from(has_member(&chain, &[(0, 1), (2, 1)]).is_some())),
-                f64::from(u8::from(chain_env.enumeration_complete())),
-                f64::from(u8::from(chain_env.status() == EnvelopeStatus::IdentifiedInEveryMember)),
-                f64::from(u8::from(chain_env.formulas_agree())),
-                f64::from(u8::from(
-                    identified_kind(has_member(&chain, &[(0, 1), (1, 2)]))
-                        == "recursive_factorization",
-                )),
-                f64::from(u8::from(
-                    identified_kind(has_member(&chain, &[(1, 0), (2, 1)])) == "direct",
-                )),
-                collider_env.members().len() as f64,
-                f64::from(u8::from(has_member(&collider, &[(0, 2), (1, 2)]).is_some())),
-                f64::from(u8::from(collider_env.formulas_agree())),
-                f64::from(u8::from(
-                    identified_kind(has_member(&collider, &[(0, 2), (1, 2)])) == "standardize",
-                )),
-            ];
-            let want = vec![3.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
-            (got, want)
-        })
-        .unwrap();
-    let (got, want) = handle.join().unwrap();
-    assert_eq!(got, want, "the class envelope departs from the enumerated class");
-    let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "compiled_class_envelope_is_the_enumerated_markov_class",
-            dgp: "hand_value",
-            interval: "none",
-        },
-        LEVEL,
-    )
-    .labelled("hand_value")
-    .measures("capability", UNIT)
-    .for_product("transport.cpdag_class_envelope.members.1");
+/// The indicator vector of the class envelope's facts against the hand enumeration.
+fn class_facts(
+    chain: &DiscoveredTransportReport,
+    collider: &DiscoveredTransportReport,
+) -> (Vec<f64>, Vec<f64>) {
+    let chain_env = chain.envelope();
+    let collider_env = collider.envelope();
+    // Hand enumeration. Chain: skeleton 0-1, 1-2, no collider at 1, so the orientations of the
+    // two edges are the four pairs minus the collider 0 -> 1 <- 2: three DAGs. The compelled
+    // collider has one member.
+    let flag = |value: bool| f64::from(u8::from(value));
+    let got = vec![
+        chain_env.members().len() as f64,
+        flag(has_member(chain, &[(0, 1), (1, 2)]).is_some()),
+        flag(has_member(chain, &[(1, 0), (1, 2)]).is_some()),
+        flag(has_member(chain, &[(1, 0), (2, 1)]).is_some()),
+        flag(has_member(chain, &[(0, 1), (2, 1)]).is_some()),
+        flag(chain_env.enumeration_complete()),
+        flag(chain_env.status() == EnvelopeStatus::IdentifiedInEveryMember),
+        flag(chain_env.formulas_agree()),
+        flag(identified_kind(has_member(chain, &[(0, 1), (1, 2)])) == "recursive_factorization"),
+        flag(identified_kind(has_member(chain, &[(1, 0), (2, 1)])) == "direct"),
+        collider_env.members().len() as f64,
+        flag(has_member(collider, &[(0, 2), (1, 2)]).is_some()),
+        flag(collider_env.formulas_agree()),
+        flag(identified_kind(has_member(collider, &[(0, 2), (1, 2)])) == "standardize"),
+    ];
+    let want = vec![3.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+    (got, want)
+}
+
+/// The two oracle classes, each as the report of `read`.
+fn read_both(
+    read: impl Fn(&antecedent_discovery::selective::DiscoveryOutcome) -> DiscoveredTransportReport,
+) -> (Vec<f64>, Vec<f64>) {
+    let outcome = |contract: StaticDiscoveryContract| {
+        let request = DiscoveredClassTransportRequest::new(
+            contract,
+            rows(3, 60),
+            vec![v(1)],
+            query(),
+            DiscoveredClassStage::Envelope,
+        )
+        .with_member_bound(64);
+        Study::compile_discovered_class_transport(request, &ctx()).unwrap().execute(&ctx()).unwrap()
+    };
+    let chain = outcome(contract("dsep:chain3", vec![vec![], vec![0], vec![1]]));
+    let collider = outcome(contract("dsep:collider3", vec![vec![], vec![], vec![0, 1]]));
+    class_facts(&read(&chain.outcome), &read(&collider.outcome))
+}
+
+fn score(unit: &'static str, test: &'static str, got: &[f64], want: &[f64]) {
+    assert_eq!(got, want, "{test}: the class envelope departs from the enumerated class");
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: "hand_value", interval: "none" }, LEVEL)
+            .labelled("hand_value")
+            .measures("capability", unit)
+            .for_product("transport.cpdag_class_envelope.members.1");
     tally.bind_validation(
         &Construction {
             query: "ClassEnvelope".into(),
@@ -270,7 +253,7 @@ fn compiled_class_envelope_is_the_enumerated_markov_class() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some(format!("capability\t{UNIT}")),
+            unit: Some(format!("capability\t{unit}")),
         },
         ScopeFacts {
             row_count: 60,
@@ -280,6 +263,64 @@ fn compiled_class_envelope_is_the_enumerated_markov_class() {
         },
         "not_applicable",
     );
-    tally.record_exact_fixture(&got, got == want);
+    tally.record_exact_fixture(&got.to_vec(), got == want);
     tally.assert_exact_fixture("equals_the_enumerated_class");
+}
+
+/// The compiled `DiscoveredClassTransport` route's envelope stage: its transport report holds
+/// the enumerated class.
+#[doc = "antecedent-measurement-group 2573 once"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_class_transport transport.cpdag_class_envelope.members.1 cov.class_envelope.cpdag.frequentist.none.l95.compiled_class_route_envelope_is_the_enumerated_markov_class.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn compiled_class_route_envelope_is_the_enumerated_markov_class() {
+    antecedent::evidence_unit!("capability", "design_based.discovered_class_transport");
+    let handle = antecedent::support::caller_thread()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(|| {
+            let outcome = |contract: StaticDiscoveryContract| {
+                let request = DiscoveredClassTransportRequest::new(
+                    contract,
+                    rows(3, 60),
+                    vec![v(1)],
+                    query(),
+                    DiscoveredClassStage::Envelope,
+                )
+                .with_member_bound(64);
+                Study::compile_discovered_class_transport(request, &ctx())
+                    .unwrap()
+                    .execute(&ctx())
+                    .unwrap()
+                    .transport
+                    .unwrap()
+            };
+            let chain = outcome(contract("dsep:chain3", vec![vec![], vec![0], vec![1]]));
+            let collider = outcome(contract("dsep:collider3", vec![vec![], vec![], vec![0, 1]]));
+            class_facts(&chain, &collider)
+        })
+        .unwrap();
+    let (got, want) = handle.join().unwrap();
+    score(CLASS_UNIT, "compiled_class_route_envelope_is_the_enumerated_markov_class", &got, &want);
+}
+
+/// The envelope route's own entry, `transport_discovered_structure_with_context`, read on the
+/// discovery outcome a compiled search returned; outside a dispatch it enters the envelope
+/// family as its own program.
+#[doc = "antecedent-measurement-group 2565 once"]
+#[doc = "antecedent-measurement-assay capability:structural.discovered_transport_envelope transport.cpdag_class_envelope.members.1 cov.class_envelope.cpdag.frequentist.none.l95.compiled_class_envelope_is_the_enumerated_markov_class.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn compiled_class_envelope_is_the_enumerated_markov_class() {
+    antecedent::evidence_unit!("capability", "structural.discovered_transport_envelope");
+    let handle = antecedent::support::caller_thread()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(|| {
+            read_both(|outcome| {
+                transport_discovered_structure_with_context(outcome, &[v(1)], &query(), 64, &ctx())
+                    .unwrap()
+            })
+        })
+        .unwrap();
+    let (got, want) = handle.join().unwrap();
+    score(UNIT, "compiled_class_envelope_is_the_enumerated_markov_class", &got, &want);
 }
