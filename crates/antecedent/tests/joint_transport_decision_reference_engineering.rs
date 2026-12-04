@@ -253,8 +253,12 @@ fn assert_support_is_reported_and_consulted(
     assert_eq!(view.unit(), unit);
     assert_eq!(view.supported(), view.status().as_str() == "supported");
     assert_eq!(view.supported(), view.missing_evidence().is_empty());
-    if view.supported() && release_supports(unit) {
-        assert!(refused.is_empty(), "{refused:?}");
+    // The route's own entry is recorded exactly while a release build would refuse its unit;
+    // entries the run records for other units it consults (the propagation chain) are theirs.
+    let route = plan_view.route().as_str();
+    let own = refused.iter().filter(|entry| entry.detail == route).count();
+    if view.supported() {
+        assert_eq!(own == 0, release_supports(unit), "{refused:?}");
     }
     assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
 }
@@ -292,7 +296,10 @@ fn a_decision_off_the_effect_coordinate_and_an_impossible_correlation_refuse() {
 
 /// Whether a release build supports the capability `unit`: no evidence missing. A development
 /// build supports a unit on its admitted compile recipe and records what a release build lacks.
+/// Whether a release build runs `unit`: it lacks no evidence, and its measurement and surface
+/// records are current.
 fn release_supports(unit: &str) -> bool {
     antecedent_io_core::unit_support::capability_status(unit)
         .is_some_and(|(_, missing)| missing.is_empty())
+        && antecedent_io_core::unit_support::unit_release_refusals("capability", unit).is_empty()
 }

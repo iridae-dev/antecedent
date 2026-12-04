@@ -2350,11 +2350,13 @@ mod reference_tests {
         );
     }
 
-    /// Whether a release build lacks evidence for `unit`: a development build supports such a
-    /// unit on its admitted compile recipe and records the would-refuse entry.
+    /// Whether a release build lacks evidence for `unit`, or its measurement or surface records:
+    /// a development build supports such a unit on its admitted compile recipe and records the
+    /// would-refuse entry.
     fn release_lacks(unit: &'static str) -> bool {
-        use crate::support::unit::{SupportKey, UnitId, decide};
-        !decide(&SupportKey::Unit(UnitId::new(unit))).missing_evidence.is_empty()
+        use crate::support::unit::{SupportKey, UnitId, decide, release_record_refusals};
+        let decision = decide(&SupportKey::Unit(UnitId::new(unit)));
+        !decision.missing_evidence.is_empty() || !release_record_refusals(&decision.unit).is_empty()
     }
 
     fn query_of(lowered: &LoweredProgram) -> [u8; 32] {

@@ -1113,8 +1113,10 @@ mod support_tests {
 
         let should_refuse = decision.status == CellStatus::NotSupported;
         // A development build also records a unit it supports on its admitted compile recipe
-        // while a release build lacks evidence for it.
-        let recorded = !decision.missing_evidence.is_empty();
+        // while a release build lacks evidence for it, or lacks its measurement or surface
+        // records.
+        let recorded = !decision.missing_evidence.is_empty()
+            || !crate::support::unit::release_record_refusals(&decision.unit).is_empty();
         let check = |run: &dyn Fn(&ExecutionContext) -> Result<(), CyclicArtifactError>| {
             let ctx = ExecutionContext::for_tests(17);
             let result = run(&ctx);

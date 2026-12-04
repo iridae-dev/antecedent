@@ -616,7 +616,15 @@ mod tests {
             }
             let ctx = ExecutionContext::for_tests(4);
             assert!(require_program(&ctx, &SupportKey::Unit(unit), "test.bound").is_ok());
-            assert_eq!(ctx.would_refuse().is_empty(), release, "{}", unit.as_str());
+            // The gate also refuses, in a release build, a unit whose measurement or surface
+            // records are not current; those never decide support.
+            let records = release_record_refusals(&UnitRef::Capability(unit));
+            assert_eq!(
+                ctx.would_refuse().is_empty(),
+                release && records.is_empty(),
+                "{}",
+                unit.as_str()
+            );
             assert!(release || cfg!(feature = "development"), "{}", unit.as_str());
         }
     }
