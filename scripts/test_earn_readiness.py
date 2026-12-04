@@ -232,6 +232,55 @@ class ShardRunTests(unittest.TestCase):
                 er.cmd_dry_run(root, args)
                 self.assertIn("antecedent::x_measurement::cover_a", seen["keys"])
 
+    def test_dry_run_runs_each_probe_at_every_point_the_earn_runs_it_at(self):
+        once = {"package": "antecedent", "target": "o_measurement", "libtest": "once", "features": [],
+                "lane": "measurement", "ignored": True, "group": "o_measurement: once", "grid": False}
+        grid = {**once, "target": "g_measurement", "libtest": "grid", "group": "g_measurement: grid", "grid": True}
+        probes = {er._key(p): p for p in (once, grid)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "out"
+            calls = []
+
+            def fake_run(root_, todo, **kwargs):
+                calls.append((kwargs["env"].get("ANTECEDENT_MEASUREMENT_GRID_POINT"), kwargs["tag"],
+                              sorted(er._key(p) for p in todo)))
+                return 0
+
+            args = argparse.Namespace(out=out, refresh=False, shard=(1, 1), retry_failed=False,
+                                      jobs=2, replicates=4, lock=None)
+            with patch.object(er, "load_inventory", return_value={"probes": probes}), \
+                 patch.object(er, "run_nextest", fake_run), patch.object(er, "git_changes", return_value=set()):
+                self.assertEqual(er.cmd_dry_run(root, args), 0)
+        # The one-run group leaves the grid point unset (the harness's base point); the grid group
+        # runs at 0, 1 and 2, each outcome tagged with its point.
+        self.assertEqual(calls, [
+            (None, {}, [er._key(once)]),
+            ("0", {"point": "0"}, [er._key(grid)]),
+            ("1", {"point": "1"}, [er._key(grid)]),
+            ("2", {"point": "2"}, [er._key(grid)]),
+        ])
+        key = er._key(grid)
+        outcomes = {f"{key}@0": {"status": er.PASS}, f"{key}@1": {"status": er.PASS}}
+        self.assertIsNone(er.probe_outcome(outcomes, key, grid))  # point 2 not run yet
+        outcomes[f"{key}@2"] = {"status": er.FAIL, "reason": "panicked at n=4000"}
+        worst = er.probe_outcome(outcomes, key, grid)
+        self.assertEqual(worst["status"], er.FAIL)
+        self.assertIn("grid point 2", worst["reason"])
+        self.assertIsNone(er.probe_outcome({f"{key}@0": {"status": er.PASS}}, er._key(once), once))
+
+    def test_a_unit_absent_from_the_publisher_inventory_cannot_start(self):
+        plan = {"work": [{**PLAN["work"][2], "publisher_inventory": "absent"}]}
+        inventory = er.build_inventory(Path("."), plan, {})
+        entry = inventory["units"]["measurement\tcapability:x"]
+        self.assertEqual(entry["unpublished"], ["cov.a"])
+        self.assertEqual(inventory["records"]["capability:x\tcov.a"]["publisher_inventory"], "absent")
+        key = entry["probes"][0]
+        passing = {f"{key}@{p}": {"status": er.PASS} for p in "012"}
+        verdict, reason = er.unit_verdict(entry, passing, inventory["probes"])
+        self.assertEqual(verdict, er.CANT_START)
+        self.assertIn("publisher inventory", reason)
+
     def test_guard_fails_when_a_tracked_file_changes(self):
         with patch.object(er, "git_changes", side_effect=[{"a"}, {"a", "assurance/x.toml"}]):
             self.assertEqual(er.guarded(Path("."), lambda: 0), 3)

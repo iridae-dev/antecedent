@@ -196,8 +196,8 @@ def plan(index: dict, assertions: dict, assays: dict, *,
         if exact is not None:
             item["reason"] = "flagged_evidence" if state == "flagged" else "evidence_owed"
             if exact.get("declared_unit") in unpublished:
-                # The collector will reject this tally unless the unit really publishes; the
-                # inventory is static, so this is reported for review rather than refused.
+                # The collector will reject this tally unless the unit really publishes: the
+                # definitions check and the earn readiness report fail on it.
                 item["publisher_inventory"] = "absent"
         elif lane == "verification":
             item["reason"] = (
@@ -289,17 +289,21 @@ def current_plan() -> dict:
 
 
 def check_definitions(document: dict | None = None) -> int:
-    """1 when an owed unit or product lacks an exact runnable definition."""
+    """1 when an owed unit or product lacks an exact runnable definition, or a declared assay
+    names a capability absent from the compiler's publisher inventory (its tally would be
+    rejected by the collector after the measurement was spent)."""
     document = current_plan() if document is None else document
-    for unit, assays in sorted(document["unpublished_assay_units"].items()):
-        print(f"measurement {unit}: absent from the compiler's publisher inventory "
-              f"(review before earning); {len(assays)} declared assay(s), e.g. {assays[0]}")
+    unpublished = document.get("unpublished_assay_units", {})
+    for unit, assays in sorted(unpublished.items()):
+        print(f"measurement {unit}: absent from the compiler's publisher inventory; "
+              f"{len(assays)} declared assay(s), e.g. {assays[0]}")
     missing = [row for row in document["work"] if row["status"] == "missing_definition"]
     for row in missing[:20]:
         print(f"{row['lane']} {row['unit']}: {row['reason']} for "
               f"{row['record'] or row['product'] or 'unit'}")
-    print(f"Earning definitions: {len(missing)} unresolved, {len(document['builds'])} runnable build groups")
-    return int(bool(missing))
+    print(f"Earning definitions: {len(missing)} unresolved, {len(unpublished)} unit(s) absent from the "
+          f"publisher inventory, {len(document['builds'])} runnable build groups")
+    return int(bool(missing or unpublished))
 
 
 def main() -> int:

@@ -24,9 +24,19 @@ cached in the output directory and bound to HEAD.
 for every shard, a resumed run and the pilot, so they share one build) and runs its shard's
 probes in one `cargo nextest run` with the exact filter set (`--ignore-default-filter --run-ignored all`, profile `earn-dry-run` in
 `.config/nextest.toml`). Measurement producers run under the harness's smoke mode
-(`ANTECEDENT_MEASUREMENT_SMOKE=1`, `ANTECEDENT_MEASUREMENT_NSIM=K`, the base grid point, one
-worker thread): the full estimator path at a reduced replicate count and smoke inner budgets,
-measuring nothing. Each probe's outcome is appended to `shard-I-of-N/results.jsonl` as it
+(`ANTECEDENT_MEASUREMENT_SMOKE=1`, `ANTECEDENT_MEASUREMENT_NSIM=K`, one worker thread) at every
+point the earn runs them at: a one-run group with the grid point unset, as the runner leaves it
+(the harness's base point 1), a grid group at points 0, 1 and 2. That is the full estimator path
+at a reduced replicate count and smoke inner budgets, measuring nothing. A unit whose declared
+assay names a capability absent from the compiler's publisher inventory
+(`earning_plan.unpublished_assay_units`) cannot start: the collector would reject its tallies.
+
+The dry run proves each producer starts; it does not check what a run emits. The end-to-end
+check is the measurement preflight (`bash assurance/measurement.sh --owed --preflight`): the real
+runner's smoke run of each selected group at every point, checked with the runner's
+source-assay and publication-trace checks and the collector's own acceptance, for the record ids,
+owners, products and grid points the owed closure expects. A formal run refuses any group that
+has not passed it at HEAD. Each probe's outcome is appended to `shard-I-of-N/results.jsonl` as it
 finishes, so an interrupted shard resumes where it stopped (passed and failed probes are not
 rerun unless `--retry-failed`). The cargo command runs through `--lock` (a build-slot script;
 `ANTECEDENT_BUILD_LOCK` when unset).
@@ -199,6 +209,10 @@ def build_inventory(root: Path, plan: dict, verification_producers: dict) -> dic
         if lane == "measurement":
             row = {"unit": item["unit"], "record": item["record"] or item["product"] or item["unit"],
                    "probe": None, "reason": item["reason"]}
+            if item.get("publisher_inventory") == "absent":
+                # earning_plan flags it; the collector would reject the tally, so it cannot start.
+                row["publisher_inventory"] = "absent"
+                entry.setdefault("unpublished", []).append(row["record"])
             if item["status"] == "runnable":
                 row["probe"] = add_probe(probe_from_selector("measurement", item["selector"]))
                 if row["probe"] not in entry["probes"]:
@@ -367,8 +381,32 @@ def read_results(path: Path) -> dict[str, dict]:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
-        out[row["probe"]] = row
+        out[result_key(row["probe"], row.get("point"))] = row
     return out
+
+
+def probe_points(probe: dict) -> list[str]:
+    """The grid points the earn runs a probe at: `base` (the grid point left unset, as the
+    runner leaves it for a one-run group and as verification runs) or each of 0, 1 and 2."""
+    return ["0", "1", "2"] if probe.get("lane") == "measurement" and probe.get("grid") else ["base"]
+
+
+def result_key(probe: str, point: str | None) -> str:
+    return probe if point in (None, "base") else f"{probe}@{point}"
+
+
+def probe_outcome(outcomes: dict[str, dict], key: str, probe: dict | None) -> dict | None:
+    """A probe's outcome over every point it runs at: the worst, naming its point; None while
+    any point has not run."""
+    points = probe_points(probe) if probe is not None else ["base"]
+    rows = [(point, outcomes.get(result_key(key, point))) for point in points]
+    if any(row is None for _, row in rows):
+        return None
+    rank = [PASS, CANT_START, FAIL]
+    point, worst = max(rows, key=lambda item: rank.index(item[1]["status"]) if item[1]["status"] in rank else 0)
+    if len(points) == 1 or worst["status"] == PASS:
+        return worst
+    return {**worst, "reason": f"grid point {point}: {worst.get('reason', '')}"}
 
 
 def _append(path: Path, row: dict) -> None:
@@ -501,20 +539,41 @@ def cmd_dry_run(root: Path, args: argparse.Namespace) -> int:
     results = directory / "results.jsonl"
     done = read_results(results)
     finished = {PASS} if args.retry_failed else {PASS, FAIL}
-    probes = [p for key, p in sorted(inventory["probes"].items())
-              if in_shard(key, args.shard) and done.get(key, {}).get("status") not in finished]
-    total = sum(1 for key in inventory["probes"] if in_shard(key, args.shard))
-    print(f"earn-readiness: dry run shard {args.shard[0]}/{args.shard[1]}: {len(probes)} of {total} "
-          f"probe(s) to run ({total - len(probes)} already finished)", flush=True)
-    if not probes:
+    # Each probe runs at every point the earn runs it at: a one-run group with the grid point
+    # unset (the runner's base point 1), a grid group at 0, 1 and 2.
+    by_point: dict[str, list[dict]] = defaultdict(list)
+    total = 0
+    for key, probe in sorted(inventory["probes"].items()):
+        if not in_shard(key, args.shard):
+            continue
+        for point in probe_points(probe):
+            total += 1
+            if done.get(result_key(key, point), {}).get("status") not in finished:
+                by_point[point].append(probe)
+    todo = sum(len(probes) for probes in by_point.values())
+    print(f"earn-readiness: dry run shard {args.shard[0]}/{args.shard[1]}: {todo} of {total} "
+          f"probe run(s) to do ({total - todo} already finished)", flush=True)
+    if not todo:
         return 0
-    env = test_env(args.jobs, {
-        "ANTECEDENT_MEASUREMENT_SMOKE": "1", "ANTECEDENT_MEASUREMENT_NSIM": str(args.replicates),
-        "ANTECEDENT_MEASUREMENT_GRID_POINT": "0", "ANTECEDENT_MEASUREMENT_THREADS": "1"})
-    return guarded(root, lambda: run_nextest(
-        root, probes, results=results, log=directory / "nextest.log", profile=DRY_PROFILE,
-        env=env, jobs=args.jobs, lock=lock_prefix(args.lock),
-        scope=list(inventory["probes"].values())))
+    lock = lock_prefix(args.lock)
+
+    def body() -> int:
+        worst = 0
+        for point in sorted(by_point, key=lambda p: (p != "base", p)):
+            extra = {"ANTECEDENT_MEASUREMENT_SMOKE": "1", "ANTECEDENT_MEASUREMENT_NSIM": str(args.replicates),
+                     "ANTECEDENT_MEASUREMENT_THREADS": "1"}
+            if point != "base":
+                extra["ANTECEDENT_MEASUREMENT_GRID_POINT"] = point
+            code = run_nextest(
+                root, by_point[point], results=results, log=directory / "nextest.log", profile=DRY_PROFILE,
+                env=test_env(args.jobs, extra), jobs=args.jobs, lock=lock,
+                tag={} if point == "base" else {"point": point}, scope=list(inventory["probes"].values()))
+            if code == 130:
+                return code
+            worst = worst or code
+        return worst
+
+    return guarded(root, body)
 
 
 def merged_results(out: Path) -> dict[str, dict]:
@@ -524,10 +583,14 @@ def merged_results(out: Path) -> dict[str, dict]:
     return merged
 
 
-def unit_verdict(entry: dict, outcomes: dict[str, dict]) -> tuple[str, str]:
+def unit_verdict(entry: dict, outcomes: dict[str, dict], probes: dict[str, dict] | None = None
+                 ) -> tuple[str, str]:
     """A unit's dry-run verdict and reason. Verification: any producer that passes earns it.
-    Measurement: every owed record's producer must pass."""
-    rows = [(key, outcomes.get(key)) for key in entry["probes"]]
+    Measurement: every owed record's producer must pass at every point it runs at, and a unit
+    whose declared assays name a capability absent from the compiler's publisher inventory
+    cannot start (the collector would reject its tallies)."""
+    probes = probes or {}
+    rows = [(key, probe_outcome(outcomes, key, probes.get(key))) for key in entry["probes"]]
     statuses = [row["status"] if row else PENDING for _, row in rows]
     if entry["lane"] == "verification":
         if PASS in statuses:
@@ -545,6 +608,10 @@ def unit_verdict(entry: dict, outcomes: dict[str, dict]) -> tuple[str, str]:
     if entry.get("missing"):
         worst = CANT_START
         reasons.append(f"{entry['missing']} record(s) without a runnable assay selector")
+    if entry.get("unpublished"):
+        worst = CANT_START
+        reasons.append(f"absent from the compiler's publisher inventory: {len(entry['unpublished'])} "
+                       f"declared assay(s), e.g. {entry['unpublished'][0]}")
     for (key, row), status in zip(rows, statuses, strict=True):
         rank = [PASS, PENDING, CANT_START, FAIL]
         if rank.index(status) > rank.index(worst):
@@ -567,7 +634,7 @@ def cmd_report(root: Path, args: argparse.Namespace) -> int:
     reasons = Counter()
     for _, entry in sorted(inventory["units"].items()):
         entry = {**entry, "missing": missing.get(entry["unit"], 0) if entry["lane"] == "measurement" else 0}
-        verdict, reason = unit_verdict(entry, outcomes)
+        verdict, reason = unit_verdict(entry, outcomes, inventory["probes"])
         verdicts[entry["lane"], verdict] += 1
         if verdict not in (PASS, PENDING):
             reasons[entry["lane"], verdict, re.sub(r"\d+(\.\d+)?", "N", reason)[:160]] += 1
@@ -578,8 +645,10 @@ def cmd_report(root: Path, args: argparse.Namespace) -> int:
     for row in inventory["records"].values():
         if row["probe"] is None:
             verdict, reason = CANT_START, row["reason"]
+        elif row.get("publisher_inventory") == "absent":
+            verdict, reason = CANT_START, "unit absent from the compiler's publisher inventory"
         else:
-            got = outcomes.get(row["probe"])
+            got = probe_outcome(outcomes, row["probe"], inventory["probes"].get(row["probe"]))
             verdict, reason = (got["status"], got.get("reason", "")) if got else (PENDING, "")
         record_verdicts[verdict] += 1
         record_lines.append(f"{row['unit']}\t{row['record']}\t{row['probe']}\t{verdict}\t{reason}")

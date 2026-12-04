@@ -246,5 +246,21 @@ class PublisherInventoryTests(unittest.TestCase):
                          {"capability:absent": ["cov.b"]})
 
 
+    def test_an_unpublished_assay_unit_fails_the_definitions_check(self):
+        import contextlib
+        import io
+
+        from earning_plan import check_definitions
+
+        clean = {"work": [], "builds": [], "unpublished_assay_units": {}}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check_definitions(clean), 0)
+            flagged = {**clean, "unpublished_assay_units": {"capability:absent": ["cov.b"]}}
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(check_definitions(flagged), 1)
+        self.assertIn("capability:absent: absent from the compiler's publisher inventory", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
