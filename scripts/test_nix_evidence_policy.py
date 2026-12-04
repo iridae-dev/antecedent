@@ -123,6 +123,27 @@ class SandboxPolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unreviewed sandbox path"):
                 policy._verify_sandbox()
 
+    def test_a_relaxed_sandbox_is_reported_and_needs_the_closure_checked(self):
+        config = {**self.config(), "sandbox": {"value": "relaxed"}}
+        system = SimpleNamespace(is_symlink=lambda: False, is_file=lambda: True,
+                                 stat=lambda: SimpleNamespace(st_uid=0, st_mode=0o644),
+                                 read_text=lambda **kw: "sandbox = relaxed\nsandbox-fallback = false\n")
+        result = SimpleNamespace(stdout=json.dumps(config))
+        with patch.object(policy, "SYSTEM_CONFIG", system), patch.dict(policy.os.environ, {}, clear=True), \
+             patch.object(policy.subprocess, "run", return_value=result):
+            self.assertEqual(policy._verify_sandbox(), "relaxed")
+            result.stdout = json.dumps(self.config())  # the daemon reports `true`
+            with self.assertRaisesRegex(ValueError, "disagree"):
+                policy._verify_sandbox()
+        with patch.object(policy, "_verify_sandbox", return_value="relaxed"), \
+             self.assertRaisesRegex(ValueError, "__noChroot"):
+            policy.validate_build(Path("/repo"), {"compiler_graph": {}})
+        checked = []
+        with patch.object(policy, "_verify_sandbox", return_value="relaxed"), \
+             patch.object(policy, "validate_units", return_value={"id": policy.POLICY}):
+            policy.validate_build(Path("/repo"), {"compiler_graph": {}}, closure_check=lambda: checked.append(1))
+        self.assertEqual(checked, [1])
+
     def test_caller_nix_config_override_refuses(self):
         with (
             patch.dict(policy.os.environ, {"NIX_CONFIG": "sandbox = false"}, clear=True),

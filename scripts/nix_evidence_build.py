@@ -219,7 +219,7 @@ def build_committed_targets(root: Path, targets: list[tuple[str, str, str]], *,
     # The policy of the host this runs on; a host that cannot earn refuses here,
     # including a daemon sandbox that the later build audit would only see afterwards.
     platform = earning_platform(root, prepare=True)
-    require_sandbox(platform)
+    require_sandbox(root, platform)
     # Such a platform also checks, unasked, that a new recipe or lock reproduces.
     check_reproducible = check_reproducible or platform.prepares
     wanted = sorted(set(targets))

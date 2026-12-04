@@ -57,6 +57,7 @@ from nix_evidence_policy import (
     SYSTEM_CONFIG,
     UNIT_KEYS,
     _canonical,
+    _sandbox_mode,
     _overall,
     _selection_digest,
     _sha,
@@ -79,7 +80,8 @@ class Platform:
     toolchain_pins: str | None  # archive hashes a recipe reads; None when the recipe holds them
     policy_sources: tuple[str, ...]  # policy code a record binds
     # Host paths the daemon may expose inside a build. A build must also be
-    # sandboxed (`sandbox = true`) with no unsandboxed fallback.
+    # sandboxed (`sandbox = true`, or `relaxed` with no `__noChroot` derivation in
+    # the evidence closure) with no unsandboxed fallback.
     sandbox_paths: frozenset[str]
     scope: str  # what the registry review assumes
     # Earning realises the build inputs (`prepare`) and rebuilds a new recipe or lock
@@ -207,6 +209,8 @@ INPUTS_RECIPE = "assurance/nix/evidence-inputs.nix"
 # reproducibility record is: a build that lacks an input fails; nothing trusts this file.
 PREPARED = "target/nix-evidence/prepared.json"
 PREPARE = "python3 scripts/evidence_platforms.py prepare"
+# Recipe sets and locks whose evidence closure has no `__noChroot` derivation; local state.
+CHROOTED = "target/nix-evidence/chrooted.json"
 # The daemon's configuration is root-owned so that no unprivileged process, earning
 # included, can change the sandbox a build ran in; only root can make it comply.
 SANDBOX_REMEDY = ("printf 'sandbox = true\\nsandbox-fallback = false\\n' | sudo tee -a /etc/nix/nix.conf "
@@ -229,20 +233,110 @@ def prepared(root: Path, platform: Platform) -> bool:
         return False
 
 
-def verify_sandbox(platform: Platform) -> None:
-    """Check the local daemon against `platform`'s sandbox rule."""
-    if platform is DARWIN:
-        darwin_policy._verify_sandbox()
-    else:
-        _verify_sandbox(platform)
+def verify_sandbox(root: Path, platform: Platform) -> str:
+    """Check the local daemon against `platform`'s sandbox rule; returns its sandbox mode.
+
+    A `relaxed` daemon sandboxes every derivation but one that sets `__noChroot`, so
+    it passes only when no derivation of the evidence closure does."""
+    mode = darwin_policy._verify_sandbox() if platform is DARWIN else _verify_sandbox(platform)
+    if mode == "relaxed":
+        require_chrooted_closure(root, platform)
+    return mode
 
 
-def require_sandbox(platform: Platform) -> None:
+def require_sandbox(root: Path, platform: Platform) -> None:
     """Refuse before any build when the daemon does not meet this platform's sandbox rule."""
     try:
-        verify_sandbox(platform)
+        verify_sandbox(root, platform)
     except ValueError as error:
         raise UnreviewedPlatform(sandbox_refusal(platform, error)) from error
+
+
+# A placeholder target: which derivations a recipe instantiates does not depend on it.
+_PROBE_TARGETS = json.dumps([{"crate": "antecedent", "kind": "lib", "name": "", "features": []}])
+
+
+def _closure_key(root: Path, platform: Platform) -> str:
+    digest = hashlib.sha256(b"no-chroot\0" + platform.target.encode() + b"\0")
+    for rel in dict.fromkeys((*platform.recipes, *platform.release_recipes, INPUTS_RECIPE, "Cargo.lock")):
+        digest.update(rel.encode() + b"\0" + (root / rel).read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def _no_chroot(env: dict) -> bool:
+    """Whether a derivation's environment asks to build outside the sandbox."""
+    if env.get("__noChroot") not in (None, ""):
+        return True
+    structured = env.get("__json")
+    return bool(structured and json.loads(structured).get("__noChroot"))
+
+
+def _evidence_derivations(root: Path, platform: Platform) -> list[str]:
+    """Instantiate, without building, the inputs recipe and the platform's build and release recipes."""
+    nix = ["--extra-experimental-features", "nix-command flakes"]
+    with tempfile.TemporaryDirectory(prefix="antecedent-closure-") as tmp:
+        src, deps = Path(tmp) / "src", Path(tmp) / "deps"
+        (src / "tools/evidence-analyzer").mkdir(parents=True)
+        deps.mkdir()
+        for directory in (src, deps):
+            shutil.copyfile(root / "Cargo.lock", directory / "Cargo.lock")
+        shutil.copyfile(root / "tools/evidence-analyzer/driver.rs", src / "tools/evidence-analyzer/driver.rs")
+        arguments = ["--arg", "src", str(src), "--argstr", "targetsJson", _PROBE_TARGETS,
+                     "--arg", "depsSrc", str(deps), "--argstr", "depsTargetsJson", _PROBE_TARGETS]
+        found = []
+        for recipe, args in ((INPUTS_RECIPE, []), (platform.build_recipe, arguments),
+                             (platform.release_recipe, arguments)):
+            done = subprocess.run(["nix-instantiate", *nix, str(root / recipe), *args],
+                                  capture_output=True, text=True, check=True, cwd=root)
+            found += [line for line in done.stdout.split() if line.endswith(".drv")]
+    if not found:
+        raise ValueError("the evidence recipes instantiated no derivation")
+    closure = subprocess.run(["nix-store", "--query", "--requisites", *found],
+                             capture_output=True, text=True, check=True)
+    return sorted({line for line in closure.stdout.split() if line.endswith(".drv")})
+
+
+def chroot_exempt(root: Path, platform: Platform) -> list[str]:
+    """The derivations of the evidence build's closure that set `__noChroot`, sorted."""
+    drvs = _evidence_derivations(root, platform)
+    exempt = []
+    for start in range(0, len(drvs), 500):
+        shown = subprocess.run(["nix", "--extra-experimental-features", "nix-command", "derivation", "show",
+                                *(f"{drv}^*" for drv in drvs[start:start + 500])],
+                               capture_output=True, text=True, check=True)
+        for path, definition in json.loads(shown.stdout).items():
+            if _no_chroot(definition["env"]):
+                exempt.append(path)
+    return sorted(exempt)
+
+
+def require_chrooted_closure(root: Path, platform: Platform) -> None:
+    """Refuse when a derivation of the evidence build's closure sets `__noChroot`.
+
+    Under `sandbox = relaxed` such a derivation builds outside the sandbox; with none in
+    the closure every build is sandboxed as under `sandbox = true`. A clean closure is
+    remembered per recipe set and lock, as `prepared` is; local state nothing trusts
+    beyond skipping the same evaluation."""
+    key = _closure_key(root, platform)
+    path = root / CHROOTED
+    try:
+        done = set(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        done = set()
+    if key in done:
+        return
+    try:
+        exempt = chroot_exempt(root, platform)
+    except (OSError, subprocess.CalledProcessError, KeyError, TypeError, ValueError) as error:
+        detail = (getattr(error, "stderr", "") or "").strip().splitlines()[-1:]
+        raise ValueError("cannot check the evidence build's closure for __noChroot"
+                         + (f" ({detail[0]})" if detail else "")) from error
+    if exempt:
+        raise ValueError(f"the daemon's sandbox is relaxed and {len(exempt)} derivation(s) of the evidence "
+                         "build's closure set __noChroot: " + ", ".join(exempt[:5])
+                         + (" …" if len(exempt) > 5 else ""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sorted(done | {key})) + "\n", encoding="utf-8")
 
 
 def sandbox_refusal(platform: Platform, error: ValueError) -> str:
@@ -251,7 +345,8 @@ def sandbox_refusal(platform: Platform, error: ValueError) -> str:
     # Two missing settings are one appended line each; anything else is the host's to undo.
     fix = f":\n  {SANDBOX_REMEDY}\nthen" if "must explicitly set" in str(error) else "; then"
     return (f"evidence cannot be earned on this host: {error}{cause}. /etc/nix/nix.conf must be a root-owned "
-            "file with no include line that sets `sandbox = true` and `sandbox-fallback = false`, and the "
+            "file with no include line that sets `sandbox = true` (or `relaxed`, when no derivation of the "
+            "evidence build's closure sets `__noChroot`) and `sandbox-fallback = false`, and the "
             f"daemon may expose no host path but {', '.join(sorted(platform.sandbox_paths))}. Only root can "
             f"change the daemon's configuration{fix} run `{PREPARE}`.")
 
@@ -285,10 +380,7 @@ def prepare_host(root: Path, *, run=subprocess.run, graphs=None) -> Platform:
     substituters. Nothing here is an input of a record: an evidence build evaluates
     its own derivations offline and validates its own emitted unit graph."""
     platform = earning_platform(root)
-    try:
-        verify_sandbox(platform)
-    except ValueError as error:
-        raise UnreviewedPlatform(sandbox_refusal(platform, error)) from error
+    require_sandbox(root, platform)
     try:
         if graphs is None:
             graphs = _evidence_graphs(root, platform)
@@ -390,8 +482,10 @@ def recipes_named(names: object) -> tuple[str, ...]:
 # --------------------------------------------------------------------------
 
 
-def _verify_sandbox(platform: Platform) -> None:
-    """Check the local daemon builds in a sandbox that exposes only the reviewed host paths."""
+def _verify_sandbox(platform: Platform) -> str:
+    """Check the local daemon builds in a sandbox that exposes only the reviewed host paths.
+
+    Returns the sandbox mode, `"true"` or `"relaxed"`."""
     overrides = sorted(NIX_OVERRIDES.intersection(os.environ))
     if overrides:
         raise ValueError("unreviewed Nix configuration override: " + ", ".join(overrides))
@@ -412,16 +506,17 @@ def _verify_sandbox(platform: Platform) -> None:
             if "=" in line:
                 key, value = line.split("=", 1)
                 settings.setdefault(key.strip(), []).append(value.strip())
-        for key, expected in (("sandbox", "true"), ("sandbox-fallback", "false")):
-            if settings.get(key) != [expected]:
-                raise ValueError(f"Nix daemon configuration must explicitly set {key} = {expected}")
+        mode = _sandbox_mode(settings)
         process = subprocess.run(
             ["nix", "--extra-experimental-features", "nix-command", "config", "show", "--json"],
             capture_output=True, text=True, check=True,
         )
         config = json.loads(process.stdout)
-        # `true` only: `relaxed` lets a derivation opt out of the sandbox.
-        if config["sandbox"]["value"] is not True or config["sandbox-fallback"]["value"] is not False:
+        # `relaxed` lets a derivation opt out of the sandbox with `__noChroot`; the caller
+        # checks the evidence closure for one (`require_chrooted_closure`).
+        reported = config["sandbox"]["value"]
+        if ((reported is not True if mode == "true" else reported != "relaxed")
+                or config["sandbox-fallback"]["value"] is not False):
             raise ValueError("Nix client sandbox settings disagree with the reviewed daemon policy")
         paths = config["sandbox-paths"]["value"]
         if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
@@ -433,6 +528,7 @@ def _verify_sandbox(platform: Platform) -> None:
                 raise ValueError("Nix exposes an unreviewed sandbox path")
     except (OSError, subprocess.CalledProcessError, KeyError, TypeError, json.JSONDecodeError) as error:
         raise ValueError("cannot verify local Nix sandbox configuration") from error
+    return mode
 
 
 def _registry(root: Path, platform: Platform) -> tuple[dict, bytes]:
@@ -533,8 +629,10 @@ def validate_build(root: Path, built: dict) -> dict:
     if built["tools"]["host"] != platform.target:
         raise ValueError(f"the build's compiler host is not this host ({platform.target})")
     if platform is DARWIN:
-        return darwin_policy.validate_build(root, built)
-    _verify_sandbox(platform)
+        return darwin_policy.validate_build(root, built,
+                                            closure_check=lambda: require_chrooted_closure(root, platform))
+    if _verify_sandbox(platform) == "relaxed":
+        require_chrooted_closure(root, platform)
     return validate_units(root, built["compiler_graph"], platform=platform)
 
 
@@ -659,7 +757,8 @@ def _status(root: Path, platform: Platform) -> int:
     for gap in gaps:
         print(f"  tree: {gap}")
     try:
-        verify_sandbox(platform)
+        if verify_sandbox(root, platform) == "relaxed":
+            print("  sandbox = relaxed; no derivation of the evidence build's closure sets __noChroot")
     except ValueError as error:
         gaps.append(str(error))
         print("  " + sandbox_refusal(platform, error).replace("\n", "\n  "))

@@ -506,7 +506,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     # itself realises its build inputs here on first use. The sandbox rule is
     # checked here, before the boundary fixture or the derivation.
     from evidence_platforms import require_sandbox
-    require_sandbox(earning_platform(root, prepare=True))
+    require_sandbox(root, earning_platform(root, prepare=True))
     require_compile_environment(root)
     allowed = {} if allowed_outputs is None else allowed_outputs
     _clean_head(root, allowed)  # Run outputs may be allowed only after starting clean.

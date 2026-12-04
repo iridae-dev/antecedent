@@ -249,13 +249,24 @@ class RegistryTests(unittest.TestCase):
         with patch.object(platforms, "host_target", return_value=MAC), \
              patch.object(darwin_policy, "validate_build", return_value={"id": "mac"}) as mac:
             self.assertEqual(platforms.validate_build(self.root, built), {"id": "mac"})
-        mac.assert_called_once_with(self.root, built)
+        mac.assert_called_once()
+        self.assertEqual(mac.call_args.args, (self.root, built))
+        # A relaxed Apple-silicon daemon is checked through the closure of this host's recipes.
+        with patch.object(platforms, "require_chrooted_closure") as closure:
+            mac.call_args.kwargs["closure_check"]()
+        closure.assert_called_once_with(self.root, platforms.DARWIN)
         self.write(platforms.draft_registry(self.linux, self.lock, [self.graph]))
         with patch.object(platforms, "host_target", return_value=LINUX), \
              patch.object(platforms, "_verify_sandbox") as sandbox:
             policy = platforms.validate_build(self.root, {**built, "tools": {"host": LINUX}})
         sandbox.assert_called_once_with(self.linux)
         self.assertEqual(policy["target"], LINUX)
+        with patch.object(platforms, "host_target", return_value=LINUX), \
+             patch.object(platforms, "_verify_sandbox", return_value="relaxed"), \
+             patch.object(platforms, "require_chrooted_closure", side_effect=ValueError("set __noChroot")) as closure, \
+             self.assertRaisesRegex(ValueError, "__noChroot"):
+            platforms.validate_build(self.root, {**built, "tools": {"host": LINUX}})
+        closure.assert_called_once_with(self.root, self.linux)
 
 
 class LinuxSandboxTests(unittest.TestCase):
@@ -277,19 +288,44 @@ class LinuxSandboxTests(unittest.TestCase):
                  patch.dict(platforms.os.environ, clear=False) as env:
                 for name in platforms.NIX_OVERRIDES:
                     env.pop(name, None)
-                platforms._verify_sandbox(linux)
+                return platforms._verify_sandbox(linux)
 
     def test_the_default_linux_sandbox_passes(self):
-        self.check()
+        self.assertEqual(self.check(), "true")
         self.check(paths=())
+
+    def test_a_relaxed_sandbox_passes_only_with_a_closure_free_of_no_chroot(self):
+        relaxed = {"lines": ("sandbox = relaxed", "sandbox-fallback = false"), "sandbox": "relaxed"}
+        self.assertEqual(self.check(**relaxed), "relaxed")
+        linux = platforms.PLATFORMS[LINUX]
+        root = Path("/repo")
+        with patch.object(platforms, "_verify_sandbox", return_value="relaxed"), \
+             patch.object(platforms, "require_chrooted_closure") as closure:
+            self.assertEqual(platforms.verify_sandbox(root, linux), "relaxed")
+        closure.assert_called_once_with(root, linux)
+        with patch.object(platforms, "_verify_sandbox", return_value="true"), \
+             patch.object(platforms, "require_chrooted_closure") as closure:
+            self.assertEqual(platforms.verify_sandbox(root, linux), "true")
+        closure.assert_not_called()
+        with patch.object(platforms, "_verify_sandbox", return_value="relaxed"), \
+             patch.object(platforms, "require_chrooted_closure", side_effect=ValueError("sets __noChroot")), \
+             self.assertRaises(platforms.UnreviewedPlatform) as refused:
+            platforms.require_sandbox(root, linux)
+        self.assertIn("__noChroot", str(refused.exception))
+        self.assertNotIn(platforms.SANDBOX_REMEDY, str(refused.exception))
 
     def test_a_weakened_sandbox_refuses(self):
         cases = {
             "explicitly set sandbox": {"lines": ("sandbox-fallback = false",)},
             "explicitly set sandbox-fallback": {"lines": ("sandbox = true",)},
             "included": {"lines": ("sandbox = true", "sandbox-fallback = false", "include /etc/extra.conf")},
+            # The file and the daemon must state the same mode.
             "disagree": {"sandbox": "relaxed"},
             "disagree ": {"fallback": True},
+            "disagree  ": {"lines": ("sandbox = relaxed", "sandbox-fallback = false")},
+            "explicitly set sandbox ": {"lines": ("sandbox = false", "sandbox-fallback = false"), "sandbox": False},
+            "explicitly set sandbox-fallback ": {"lines": ("sandbox = relaxed", "sandbox-fallback = true"),
+                                                 "sandbox": "relaxed", "fallback": True},
             "unreviewed sandbox path": {"paths": ("/tmp",)},
             "unreviewed sandbox path ": {"paths": ("/bin/sh=/usr/bin/dash",)},
             "unreviewed sandbox path  ": {"paths": ("/private/tmp",)},
@@ -297,6 +333,62 @@ class LinuxSandboxTests(unittest.TestCase):
         for message, arguments in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message.strip()):
                 self.check(**arguments)
+
+
+class ChrootedClosureTests(unittest.TestCase):
+    """Under `sandbox = relaxed`, a derivation of the evidence closure that sets `__noChroot` refuses."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.linux = platforms.PLATFORMS[LINUX]
+        for rel in (*self.linux.recipes, *self.linux.release_recipes, platforms.INPUTS_RECIPE, "Cargo.lock",
+                    "tools/evidence-analyzer/driver.rs"):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_bytes((REPO / rel).read_bytes())
+
+    def shown(self, envs: dict[str, dict]):
+        """`nix-instantiate`, `nix-store -qR` and `nix derivation show` over a closure of `envs`."""
+        drvs = sorted(envs)
+        def run(command, **kwargs):
+            if command[0] == "nix-instantiate":
+                out = drvs[0] + "\n"
+            elif command[0] == "nix-store":
+                out = "\n".join([*drvs, "/nix/store/" + "b" * 32 + "-source"]) + "\n"
+            else:
+                out = json.dumps({drv.removesuffix("^*"): {"env": envs[drv.removesuffix("^*")]}
+                                  for drv in command if drv.endswith("^*")})
+            return type("Done", (), {"stdout": out})()
+        return patch.object(platforms.subprocess, "run", side_effect=run)
+
+    def drv(self, name: str) -> str:
+        return f"/nix/store/{name[0] * 32}-{name}.drv"
+
+    def test_a_clean_closure_passes_and_is_remembered_per_recipe_and_lock(self):
+        clean = {self.drv("app"): {"out": "x"}, self.drv("dep"): {"__noChroot": ""}}
+        with self.shown(clean) as ran:
+            platforms.require_chrooted_closure(self.root, self.linux)
+            evaluated = ran.call_count
+            self.assertGreater(evaluated, 0)
+            platforms.require_chrooted_closure(self.root, self.linux)
+            self.assertEqual(ran.call_count, evaluated)  # remembered
+            (self.root / "Cargo.lock").write_bytes(b"changed")
+            platforms.require_chrooted_closure(self.root, self.linux)
+            self.assertGreater(ran.call_count, evaluated)  # a new lock is checked again
+
+    def test_a_no_chroot_derivation_refuses(self):
+        for env in ({"__noChroot": "1"}, {"__json": json.dumps({"__noChroot": True})}):
+            with self.subTest(env=env), self.shown({self.drv("app"): {}, self.drv("hole"): env}), \
+                 self.assertRaisesRegex(ValueError, "1 derivation.*__noChroot.*hole"):
+                platforms.require_chrooted_closure(self.root, self.linux)
+        self.assertFalse((self.root / platforms.CHROOTED).exists())
+
+    def test_an_unevaluable_closure_refuses(self):
+        failed = platforms.subprocess.CalledProcessError(1, ["nix-instantiate"], stderr="error: no nixpkgs\n")
+        with patch.object(platforms.subprocess, "run", side_effect=failed), \
+             self.assertRaisesRegex(ValueError, r"cannot check the evidence build's closure.*no nixpkgs"):
+            platforms.require_chrooted_closure(self.root, self.linux)
 
 
 class ReplayTests(unittest.TestCase):

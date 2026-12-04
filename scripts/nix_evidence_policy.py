@@ -53,8 +53,17 @@ def _signature(unit: dict) -> tuple:
         raise ValueError("invalid compiler unit identity") from error
 
 
-def _verify_sandbox() -> None:
-    """Check local trusted daemon configuration; client flags alone are insufficient."""
+# The daemon's `sandbox` setting as the file states it, and as the client reports it.
+# `relaxed` builds like `true` except for a derivation that sets `__noChroot`, so it
+# is accepted only when the caller checks that no derivation of the evidence closure does.
+SANDBOX_MODES = {"true": True, "relaxed": "relaxed"}
+
+
+def _verify_sandbox() -> str:
+    """Check local trusted daemon configuration; client flags alone are insufficient.
+
+    Returns the sandbox mode, `"true"` or `"relaxed"`; a caller accepting `"relaxed"`
+    must check the evidence closure for `__noChroot`."""
     overrides = sorted(NIX_OVERRIDES.intersection(os.environ))
     if overrides:
         raise ValueError("unreviewed Nix configuration override: " + ", ".join(overrides))
@@ -74,30 +83,45 @@ def _verify_sandbox() -> None:
             if "=" in line:
                 key, value = line.split("=", 1)
                 settings.setdefault(key.strip(), []).append(value.strip())
-        for key, expected in (("sandbox", "true"), ("sandbox-fallback", "false")):
-            if settings.get(key) != [expected]:
-                raise ValueError(f"Nix daemon configuration must explicitly set {key} = {expected}")
+        mode = _sandbox_mode(settings)
         process = subprocess.run(
             ["nix", "--extra-experimental-features", "nix-command", "config", "show", "--json"],
             capture_output=True, text=True, check=True,
         )
         config = json.loads(process.stdout)
-        if config["sandbox"]["value"] is not True or config["sandbox-fallback"]["value"] is not False:
+        reported = config["sandbox"]["value"]
+        if ((reported is not True if mode == "true" else reported != "relaxed")
+                or config["sandbox-fallback"]["value"] is not False):
             raise ValueError("Nix client sandbox settings disagree with the reviewed daemon policy")
         paths = config["sandbox-paths"]["value"]
         if not isinstance(paths, list) or any(not isinstance(p, str) or p not in ALLOWED_SANDBOX_PATHS for p in paths):
             raise ValueError("Nix exposes an unreviewed sandbox path")
     except (OSError, subprocess.CalledProcessError, KeyError, TypeError, json.JSONDecodeError) as error:
         raise ValueError("cannot verify local Nix sandbox configuration") from error
+    return mode
 
 
-def validate_build(root: Path, built: dict) -> dict:
+def _sandbox_mode(settings: dict[str, list[str]]) -> str:
+    """The sandbox mode the daemon's configuration file sets, with no unsandboxed fallback."""
+    if settings.get("sandbox") not in [[mode] for mode in SANDBOX_MODES]:
+        raise ValueError("Nix daemon configuration must explicitly set sandbox = true")
+    if settings.get("sandbox-fallback") != ["false"]:
+        raise ValueError("Nix daemon configuration must explicitly set sandbox-fallback = false")
+    return settings["sandbox"][0]
+
+
+def validate_build(root: Path, built: dict, *, closure_check=None) -> dict:
     """Validate actual emitted compiler units against the lock-bound source audit.
 
     This checks the scoped audit and local policy only; callers must independently
     validate the source, target, build/rebuild provenance and executed artifact.
+    A `relaxed` daemon is accepted only through `closure_check`, which refuses an
+    evidence closure with a `__noChroot` derivation.
     """
-    _verify_sandbox()
+    if _verify_sandbox() == "relaxed":
+        if closure_check is None:
+            raise ValueError("a relaxed Nix sandbox needs the evidence closure checked for __noChroot")
+        closure_check()
     return validate_units(root, built["compiler_graph"])
 
 

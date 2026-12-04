@@ -281,6 +281,12 @@ run prepares the host, as `python3 scripts/evidence_platforms.py prepare` does o
   path but `/bin/sh` mapped into the store. NixOS writes this by default. Elsewhere only root can
   change the file, so the refusal prints the command:
   `printf 'sandbox = true\nsandbox-fallback = false\n' | sudo tee -a /etc/nix/nix.conf && sudo systemctl restart nix-daemon`.
+  `sandbox = relaxed` is accepted too when no derivation of the evidence build's closure sets
+  `__noChroot` ([ADR 0046](../adr/0046-relaxed-nix-sandbox-with-a-chrooted-closure.md)): the
+  inputs recipe and the platform's build and release recipes are instantiated without building,
+  and every derivation they require is read. One that sets `__noChroot` refuses. The check runs at
+  `prepare`, before every evidence build and in each build's audit, on Apple silicon as on Linux,
+  and a clean closure is remembered per recipe set and lock in `target/nix-evidence/chrooted.json`.
 - It checks that the reviewed registry licenses every compile-time unit the host's Cargo
   resolves, and names any that it does not.
 - It realises what an evidence build reads besides the source (`assurance/nix/evidence-inputs.nix`: the
