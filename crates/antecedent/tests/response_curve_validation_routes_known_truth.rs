@@ -317,6 +317,9 @@ fn response_curve_validation_temporal_dag_known_truth() {
                 for (value, x) in on_grid(&result, &grid) {
                     assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert_curve_reports(&label, &result, suite);
             }
         }
@@ -410,6 +413,9 @@ fn response_curve_validation_temporal_class_known_truth() {
                     for (value, x) in on_grid(&result, &grid) {
                         let truth = 1.4 * x + 0.6 * mean_z;
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
+                    }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
                     }
                     assert_curve_reports(&label, &result, suite);
                 }
@@ -527,6 +533,9 @@ fn response_curve_validation_temporal_posterior_known_truth() {
             for (value, x) in on_grid(&result, &lag_grid) {
                 assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert_curve_reports(&label, &result, suite);
 
             // Class atoms on a series are the temporal class of their kind.
@@ -550,6 +559,9 @@ fn response_curve_validation_temporal_posterior_known_truth() {
                 assert_curve_owner(&label, &result, (class, "graph_posterior", bayes, suite), None);
                 for (value, x) in on_grid(&result, &class_grid) {
                     assert!((value - (1.4 * x + 0.6 * mean_z)).abs() <= band, "{label}: {value}");
+                }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
                 }
                 assert_curve_reports(&label, &result, suite);
             }
@@ -627,6 +639,9 @@ fn response_curve_validation_dag_posterior_known_truth() {
                 assert_curve_owner(&label, &result, ("Dag", "graph_posterior", bayes, suite), None);
                 for (value, x) in on_grid(&result, &grid) {
                     assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
+                }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
                 }
                 assert_curve_reports(&label, &result, suite);
             }
@@ -899,6 +914,9 @@ fn response_curve_validation_temporal_admg_known_truth() {
                     None,
                 );
                 assert_frontdoor_contrast(&label, &pin, &result, bayes);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 for name in ["curve.support", "curve.placebo_treatment"] {
                     let found = report(&result, name)
                         .unwrap_or_else(|| panic!("{label}: no {name} report"));

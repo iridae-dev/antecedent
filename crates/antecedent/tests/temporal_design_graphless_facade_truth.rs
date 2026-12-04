@@ -18,6 +18,11 @@
 //!   endpoints must sit at the 2.5% and 97.5% points of that law within five binomial standard
 //!   errors of the draw count. This is the two-cluster uniform law of the kernel checks with
 //!   the units replicated to the row's size;
+//! * the misclassification-corrected two-arm routes on binary panels with validation counts:
+//!   the normal interval against the hand ratio and sandwich inverted through the Youden index
+//!   with the delta-method validation terms written out, and the posterior of identical units
+//!   (whose draws vary only through the Beta sensitivity and specificity draws) against the
+//!   moments and distribution function of that law by quadrature;
 //! * the weighted median on two unit types whose median switches at half the mass, so the
 //!   bootstrap and the posterior put all their mass on two known values with known
 //!   probabilities;
@@ -45,26 +50,34 @@ use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
 use antecedent::support::UnitRef;
-use antecedent::{InferenceMode, Study, StudyResult, TemporalDesignEstimate};
+use antecedent::{BayesianConfig, InferenceMode, Study, StudyResult, TemporalDesignEstimate};
 use antecedent_core::{
-    CausalQuery, TemporalAssignment, TemporalDesignFunctional, TemporalDesignQuery,
-    TemporalDoseTarget, VariableId,
+    CausalQuery, OutcomeMisclassification, TemporalAssignment, TemporalDesignFunctional,
+    TemporalDesignQuery, TemporalDoseTarget, VariableId,
 };
 use antecedent_data::TabularData;
 
 /// The 97.5% point of the standard normal law.
 const Z: f64 = 1.959_963_984_540_054;
+/// Posterior draws of every exact-law check.
+const DRAWS: usize = 4000;
 /// Units of the first and second type in the arm and dose panels.
 const FIRST: usize = 80;
 const SECOND: usize = 80;
 
 const RATIO_NORMAL: &str = "cluster_robust_ratio_normal";
+const UNIT_POSTERIOR: &str = "bayesian_bootstrap_over_clusters";
 const NORMAL_CLAIM: &str = "pointwise_95_normal_interval";
+const POSTERIOR_CLAIM: &str = "pointwise_95_posterior_quantiles";
 
 // ------------------------------------------------------------------ the public route
 
 fn labels(values: &[String]) -> Arc<[Arc<str>]> {
     values.iter().map(|value| Arc::<str>::from(value.as_str())).collect::<Vec<_>>().into()
+}
+
+fn bayesian(draws: usize) -> InferenceMode {
+    InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(draws))
 }
 
 fn run(
@@ -174,7 +187,408 @@ fn assert_normal_section(fit: &TemporalDesignEstimate, expected: &[(f64, f64)]) 
     }
 }
 
+/// `I_x(a, b)` for integer `a, b`: `P(Binomial(a + b - 1, x) >= a)`.
+fn beta_cdf(x: f64, a: usize, b: usize) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    if x >= 1.0 {
+        return 1.0;
+    }
+    let m = a + b - 1;
+    let (log_x, log_rest) = (x.ln(), (-x).ln_1p());
+    let mut log_choose = 0.0;
+    let mut total = 0.0;
+    for j in 0..=m {
+        if j > 0 {
+            log_choose += ((m - j + 1) as f64 / j as f64).ln();
+        }
+        if j >= a {
+            total += (log_choose + j as f64 * log_x + (m - j) as f64 * log_rest).exp();
+        }
+    }
+    total.min(1.0)
+}
+
+/// The law of `W first + (1 - W) second` with `W ~ Beta(n_first, n_second)`, per coordinate.
+struct TwoTypeLaw {
+    first: Vec<f64>,
+    second: Vec<f64>,
+    n_first: usize,
+    n_second: usize,
+}
+
+impl TwoTypeLaw {
+    /// From per-cluster sums: every cluster of a type has the same ratio and every cluster the
+    /// same pair count, so the Dirichlet-weighted ratio is the weighted mean of the two.
+    fn from_clusters(sums: &[Vec<f64>], counts: &[f64], first_type: &[bool]) -> Self {
+        let ratio = |g: usize| -> Vec<f64> { sums[g].iter().map(|s| s / counts[g]).collect() };
+        let a = first_type.iter().position(|t| *t).unwrap();
+        let b = first_type.iter().position(|t| !*t).unwrap();
+        let (first, second) = (ratio(a), ratio(b));
+        for (g, is_first) in first_type.iter().enumerate() {
+            assert!((counts[g] - counts[a]).abs() < 1e-12, "equal pairs per cluster");
+            let own = if *is_first { &first } else { &second };
+            for (got, want) in ratio(g).iter().zip(own) {
+                assert!((got - want).abs() <= 1e-12 * want.abs().max(1.0), "one value per type");
+            }
+        }
+        let n_first = first_type.iter().filter(|t| **t).count();
+        Self { first, second, n_first, n_second: first_type.len() - n_first }
+    }
+
+    /// Share of the law at or below `x` in coordinate `j`.
+    fn share_below(&self, j: usize, x: f64) -> f64 {
+        let (a, b) = (self.first[j], self.second[j]);
+        let w = (x - b) / (a - b);
+        let below = beta_cdf(w, self.n_first, self.n_second);
+        if a > b { below } else { 1.0 - below }
+    }
+
+    /// The posterior mean, spread and both endpoints of every coordinate match the law.
+    fn assert_matches(&self, fit: &TemporalDesignEstimate, draws: usize) {
+        assert_eq!(fit.draws, Some(draws as u64));
+        assert_eq!(fit.estimate.len(), self.first.len());
+        let (na, nb) = (self.n_first as f64, self.n_second as f64);
+        let n = na + nb;
+        let d = draws as f64;
+        for j in 0..self.first.len() {
+            let name = &fit.coordinates[j];
+            let (a, b) = (self.first[j], self.second[j]);
+            assert!((a - b).abs() > 1e-6 * a.abs().max(1.0), "{name}: the types differ");
+            let mean = (na * a + nb * b) / n;
+            let sd = (a - b).abs() * (na * nb / (n * n * (n + 1.0))).sqrt();
+            assert!(
+                (fit.estimate[j] - mean).abs() <= 5.0 * sd / d.sqrt(),
+                "{name}: posterior mean {} vs {mean}",
+                fit.estimate[j]
+            );
+            assert!(
+                (fit.standard_error[j] - sd).abs() <= 0.05 * sd,
+                "{name}: posterior sd {} vs {sd}",
+                fit.standard_error[j]
+            );
+            for (endpoint, nominal) in [(fit.lower[j], 0.025), (fit.upper[j], 0.975)] {
+                let share = self.share_below(j, endpoint);
+                let slack = 5.0 * (nominal * (1.0 - nominal) / d).sqrt() + 1.0 / d;
+                assert!(
+                    (share - nominal).abs() <= slack,
+                    "{name}: {endpoint} holds {share} of the law, not {nominal}"
+                );
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------ the arm designs
+
+/// Two-arm panel: 80 + 80 units of ten decisions at probability 0.5, treated at even periods.
+/// First type `y = 1 + 0.1 t + 2 A`, second `y = 2 + 0.3 t + 0.5 A`.
+fn two_arm_panel() -> (Panel, Vec<bool>, Vec<f64>) {
+    let mut panel = Panel::default();
+    let (mut assignment, mut probability) = (Vec::new(), Vec::new());
+    for g in 0..FIRST + SECOND {
+        let first = g < FIRST;
+        panel.first_type.push(first);
+        for t in 0..10_i64 {
+            let a = t % 2 == 0;
+            let (tf, af) = (t as f64, f64::from(u8::from(a)));
+            let y = if first { 1.0 + 0.1 * tf + 2.0 * af } else { 2.0 + 0.3 * tf + 0.5 * af };
+            panel.push(format!("u{g}"), t, y, g);
+            assignment.push(a);
+            probability.push(0.5);
+        }
+    }
+    (panel, assignment, probability)
+}
+
+fn two_arm_query(panel: &Panel, assignment: &[bool], probability: &[f64]) -> TemporalDesignQuery {
+    TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&panel.units),
+        periods: panel.periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::TwoArm {
+            assignment: assignment.into(),
+            probability: probability.into(),
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    }
+}
+
+/// `[effect, treated mean, control mean]` scores `[A Y / p - (1 - A) Y / (1 - p), ...]`.
+fn two_arm_scores(panel: &Panel, assignment: &[bool], probability: &[f64]) -> Vec<Vec<f64>> {
+    panel
+        .outcome
+        .iter()
+        .zip(assignment.iter().zip(probability))
+        .map(|(y, (a, p))| {
+            let treated = if *a { y / p } else { 0.0 };
+            let control = if *a { 0.0 } else { y / (1.0 - p) };
+            vec![treated - control, treated, control]
+        })
+        .collect()
+}
+
+fn assert_two_arm_names(fit: &TemporalDesignEstimate) {
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, ["excursion_effect", "treated_mean", "control_mean"]);
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn two_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    let (panel, assignment, probability) = two_arm_panel();
+    let query = two_arm_query(&panel, &assignment, &probability);
+    let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+    assert_unit(&result, "two_arm", RATIO_NORMAL, NORMAL_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    assert_eq!((fit.clusters, fit.pairs), (160, 1600));
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    assert_normal_section(fit, &ratio_normal(&sums, &counts));
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn two_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    let (panel, assignment, probability) = two_arm_panel();
+    let query = two_arm_query(&panel, &assignment, &probability);
+    let result = run(&panel.data(), query, bayesian(DRAWS), 0);
+    assert_unit(&result, "two_arm", UNIT_POSTERIOR, POSTERIOR_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+}
+
+// ------------------------------------------------------------------ validation-corrected two arm
+
+const CORRECTED_NORMAL: &str = "cluster_robust_ratio_normal_with_validation_delta";
+const CORRECTED_POSTERIOR: &str = "bayesian_bootstrap_with_beta_validation_draws";
+/// Validation counts `(true positive, false negative, true negative, false positive)`:
+/// sensitivity 0.9 and specificity 0.85 on 100 + 100 validated records.
+const VALIDATION: [u64; 4] = [90, 10, 85, 15];
+/// The shift of each two-arm coordinate: the effect is a contrast, the arm means are means.
+const TWO_ARM_OFFSET: [f64; 3] = [0.0, 1.0, 1.0];
+
+fn misclassified(mut query: TemporalDesignQuery) -> TemporalDesignQuery {
+    let [true_positive, false_negative, true_negative, false_positive] = VALIDATION;
+    query.outcome_misclassification = Some(OutcomeMisclassification {
+        true_positive,
+        false_negative,
+        true_negative,
+        false_positive,
+    });
+    query
+}
+
+/// Binary two-arm panel of `units` units of ten decisions at probability 0.5, treated at even
+/// periods. A unit of the first type records a positive at treated periods below
+/// `first.0` and control periods below `first.1`; a unit of the second type likewise with
+/// `second`; the first `first_units` units are of the first type.
+fn binary_two_arm_panel(
+    units: usize,
+    first_units: usize,
+    first: (i64, i64),
+    second: (i64, i64),
+) -> (Panel, Vec<bool>, Vec<f64>) {
+    let mut panel = Panel::default();
+    let (mut assignment, mut probability) = (Vec::new(), Vec::new());
+    for g in 0..units {
+        let is_first = g < first_units;
+        panel.first_type.push(is_first);
+        let (treated_below, control_below) = if is_first { first } else { second };
+        for t in 0..10_i64 {
+            let a = t % 2 == 0;
+            let positive = if a { t < treated_below } else { t < control_below };
+            panel.push(format!("u{g}"), t, f64::from(u8::from(positive)), g);
+            assignment.push(a);
+            probability.push(0.5);
+        }
+    }
+    (panel, assignment, probability)
+}
+
+/// Two-type binary panel with validation counts; published corrected estimates, standard
+/// errors and normal interval against the hand cluster ratio and sandwich of the recorded
+/// outcome, inverted through `(theta* - o (1 - sp)) / J` (`J = se + sp - 1`, `o` one for an arm
+/// mean and zero for the contrast), with the variance written out as the delta method:
+/// `(V_panel + c^2 Var(se) + (o - c)^2 Var(sp)) / J^2`, `Var(se) = se (1 - se) / n_pos` and
+/// `Var(sp) = sp (1 - sp) / n_neg` from the independent validation sample.
+#[test]
+fn validation_corrected_two_arm_interval_equals_the_hand_delta_method() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval"
+    );
+    // 80 units record positives at treated periods 0, 2, 4 and control period 1; 80 at treated
+    // periods 0, 2 and control periods 1, 3, 5. Horvitz-Thompson recorded means: treated
+    // 2 (3 + 2) / 20 = 0.5, control 2 (1 + 3) / 20 = 0.4, contrast 0.1.
+    let (panel, assignment, probability) = binary_two_arm_panel(160, 80, (6, 2), (4, 6));
+    let query = misclassified(two_arm_query(&panel, &assignment, &probability));
+    let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+    assert_unit(&result, "two_arm", CORRECTED_NORMAL, NORMAL_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    assert_eq!((fit.clusters, fit.pairs), (160, 1600));
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    let recorded = ratio_normal(&sums, &counts);
+
+    let [tp, fneg, tn, fpos] = VALIDATION.map(|count| count as f64);
+    let se = tp / (tp + fneg);
+    let sp = tn / (tn + fpos);
+    let (var_se, var_sp) = (se * (1.0 - se) / (tp + fneg), sp * (1.0 - sp) / (tn + fpos));
+    let youden = se + sp - 1.0;
+    // Corrected means (0.5 - 0.15) / 0.75 = 7/15 and (0.4 - 0.15) / 0.75 = 1/3, contrast 2/15.
+    let literal = [2.0 / 15.0, 7.0 / 15.0, 1.0 / 3.0];
+    for (j, ((theta, panel_se), offset)) in recorded.iter().zip(TWO_ARM_OFFSET).enumerate() {
+        let name = &fit.coordinates[j];
+        assert!(*panel_se > 0.0, "{name}: the two unit types differ");
+        let corrected = (theta - offset * (1.0 - sp)) / youden;
+        close(corrected, literal[j], 1e-12, &format!("{name} hand inversion"));
+        let variance = (panel_se * panel_se
+            + corrected * corrected * var_se
+            + (offset - corrected).powi(2) * var_sp)
+            / (youden * youden);
+        let standard_error = variance.sqrt();
+        close(fit.estimate[j], corrected, 1e-10, &format!("{name} estimate"));
+        close(fit.standard_error[j], standard_error, 1e-9, &format!("{name} se"));
+        close(fit.lower[j], corrected - Z * standard_error, 1e-9, &format!("{name} lower"));
+        close(fit.upper[j], corrected + Z * standard_error, 1e-9, &format!("{name} upper"));
+        // The validation terms widen the interval beyond the rescaled panel sandwich.
+        assert!(standard_error > panel_se / youden, "{name}: the validation term is carried");
+    }
+}
+
+/// Beta density at `x` for integer parameters `a, b >= 1`.
+fn beta_density(x: f64, a: usize, b: usize) -> f64 {
+    if x <= 0.0 || x >= 1.0 {
+        return 0.0;
+    }
+    let ln_factorial = |m: usize| (2..=m).map(|i| (i as f64).ln()).sum::<f64>();
+    let ln_norm = ln_factorial(a + b - 1) - ln_factorial(a - 1) - ln_factorial(b - 1);
+    (ln_norm + (a - 1) as f64 * x.ln() + (b - 1) as f64 * (-x).ln_1p()).exp()
+}
+
+/// The law of `(m - o (1 - sp)) / (se + sp - 1)` per coordinate, with `se ~ Beta(tp + 1, fn +
+/// 1)` and `sp ~ Beta(tn + 1, fp + 1)` independent: the posterior of a panel whose clusters are
+/// all identical, so every Dirichlet weighting leaves the recorded estimate `m` fixed.
+struct ValidationLaw {
+    recorded: Vec<f64>,
+    sensitivity: (usize, usize),
+    specificity: (usize, usize),
+}
+
+impl ValidationLaw {
+    fn new(recorded: Vec<f64>) -> Self {
+        let [tp, fneg, tn, fpos] = VALIDATION.map(|count| usize::try_from(count).unwrap());
+        Self { recorded, sensitivity: (tp + 1, fneg + 1), specificity: (tn + 1, fpos + 1) }
+    }
+
+    /// `P(value <= x)` for `x > 0`: given `sp = s`, the value is at most `x` exactly when
+    /// `se >= (m - o (1 - s) + x (1 - s)) / x`, integrated against the specificity density.
+    fn share_below(&self, j: usize, x: f64) -> f64 {
+        assert!(x > 0.0);
+        let (m, o) = (self.recorded[j], TWO_ARM_OFFSET[j]);
+        let (a, b) = self.sensitivity;
+        let (c, d) = self.specificity;
+        simpson(0.0, 1.0, 4000, |s| {
+            let threshold = (m - o * (1.0 - s) + x * (1.0 - s)) / x;
+            beta_density(s, c, d) * (1.0 - beta_cdf(threshold, a, b))
+        })
+    }
+
+    /// `(mass, mean, standard deviation)` of coordinate `j` by product Simpson over
+    /// `[0.55, 1]^2`, where `se + sp - 1 >= 0.1`; both Beta laws put at most about `1e-10` below
+    /// 0.55 (more than eight of their standard deviations below their means).
+    fn moments(&self, j: usize) -> (f64, f64, f64) {
+        let (m, o) = (self.recorded[j], TWO_ARM_OFFSET[j]);
+        let (a, b) = self.sensitivity;
+        let (c, d) = self.specificity;
+        let integral = |power: i32| {
+            simpson(0.55, 1.0, 600, |se| {
+                beta_density(se, a, b)
+                    * simpson(0.55, 1.0, 600, |sp| {
+                        beta_density(sp, c, d)
+                            * ((m - o * (1.0 - sp)) / (se + sp - 1.0)).powi(power)
+                    })
+            })
+        };
+        let mass = integral(0);
+        let mean = integral(1) / mass;
+        let second = integral(2) / mass;
+        (mass, mean, (second - mean * mean).sqrt())
+    }
+}
+
+/// One hundred identical binary units with validation counts: every Dirichlet weighting leaves
+/// the recorded means at 0.6 (treated) and 0.4 (control), so each posterior draw is the
+/// inversion at one Beta(91, 11) sensitivity and Beta(86, 16) specificity draw. Published
+/// posterior mean and spread against the exact law's moments, and the 2.5/97.5 endpoints
+/// against its distribution function, both by quadrature of the two independent Beta laws:
+/// mean within five Monte Carlo standard errors, spread within 5% (about six standard errors of
+/// a sample standard deviation at 4000 draws), endpoints within five binomial standard errors.
+#[test]
+fn validation_corrected_two_arm_posterior_follows_the_exact_beta_validation_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles"
+    );
+    // Positives at treated periods 0, 2, 4 and control periods 1, 3: recorded means
+    // 2 * 3 / 10 = 0.6 and 2 * 2 / 10 = 0.4.
+    let (panel, assignment, probability) = binary_two_arm_panel(100, 100, (6, 4), (6, 4));
+    let query = misclassified(two_arm_query(&panel, &assignment, &probability));
+    let result = run(&panel.data(), query, bayesian(DRAWS), 0);
+    assert_unit(&result, "two_arm", CORRECTED_POSTERIOR, POSTERIOR_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    assert_eq!((fit.clusters, fit.pairs), (100, 1000));
+    assert_eq!(fit.draws, Some(DRAWS as u64));
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    let recorded: Vec<f64> = ratio_normal(&sums, &counts).iter().map(|(theta, _)| *theta).collect();
+    for (got, want) in recorded.iter().zip([0.2, 0.6, 0.4]) {
+        close(*got, want, 1e-12, "recorded mean");
+    }
+    let law = ValidationLaw::new(recorded);
+    let d = DRAWS as f64;
+    for j in 0..3 {
+        let name = &fit.coordinates[j];
+        let (mass, mean, sd) = law.moments(j);
+        assert!((mass - 1.0).abs() < 1e-8, "{name}: quadrature mass {mass}");
+        assert!(sd > 0.01, "{name}: the validation draws spread the posterior");
+        assert!(
+            (fit.estimate[j] - mean).abs() <= 5.0 * sd / d.sqrt(),
+            "{name}: posterior mean {} vs {mean}",
+            fit.estimate[j]
+        );
+        assert!(
+            (fit.standard_error[j] - sd).abs() <= 0.05 * sd,
+            "{name}: posterior sd {} vs {sd}",
+            fit.standard_error[j]
+        );
+        for (endpoint, nominal) in [(fit.lower[j], 0.025), (fit.upper[j], 0.975)] {
+            let share = law.share_below(j, endpoint);
+            let slack = 5.0 * (nominal * (1.0 - nominal) / d).sqrt() + 1.0 / d;
+            assert!(
+                (share - nominal).abs() <= slack,
+                "{name}: {endpoint} holds {share} of the law, not {nominal}"
+            );
+        }
+    }
+}
 
 const ARMS: [&str; 3] = ["low", "mid", "high"];
 const ARM_PROBABILITIES: [f64; 3] = [0.4, 0.3, 0.3];
@@ -243,6 +657,80 @@ fn multi_arm_scores(panel: &Panel, assignment: &[usize], ordered: bool) -> Vec<V
         .collect()
 }
 
+fn assert_multi_arm_names(fit: &TemporalDesignEstimate, ordered: bool) {
+    let mut expected = vec!["contrast:mid-low", "contrast:high-low"];
+    if ordered {
+        expected.push("step:high-mid");
+    }
+    expected.extend(["mean:low", "mean:mid", "mean:high"]);
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, expected);
+}
+
+fn check_multi_arm(categorical: bool, posterior: bool) {
+    let design = if categorical { "categorical" } else { "multi_arm" };
+    let (panel, assignment) = multi_arm_panel();
+    let query = multi_arm_query(&panel, &assignment, categorical);
+    let inference = if posterior { bayesian(DRAWS) } else { InferenceMode::Frequentist };
+    let result = run(&panel.data(), query, inference, 0);
+    let fit = section(&result);
+    assert_eq!(&*fit.design, design);
+    assert_multi_arm_names(fit, categorical);
+    let (sums, counts) = accumulate(&multi_arm_scores(&panel, &assignment, categorical), &panel);
+    if posterior {
+        assert_unit(&result, design, UNIT_POSTERIOR, POSTERIOR_CLAIM);
+        TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+    } else {
+        assert_unit(&result, design, RATIO_NORMAL, NORMAL_CLAIM);
+        assert_eq!((fit.clusters, fit.pairs), (130, 780));
+        assert_normal_section(fit, &ratio_normal(&sums, &counts));
+    }
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn multi_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_multi_arm(false, false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn multi_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_multi_arm(false, true);
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn categorical_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_multi_arm(true, false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn categorical_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_multi_arm(true, true);
+}
+
 /// Two factors each at probability 0.5 (every cell 0.25): 80 + 80 units of five decisions in
 /// cells 00, 10, 01, 11, 00. First type `y = 1 + a + 0.5 b + 0.4 ab + 0.1 t`, second
 /// `y = 2.2 + 0.2 a + 1.5 b - 0.3 ab - 0.1 t`.
@@ -286,6 +774,73 @@ fn factorial_scores(panel: &Panel, first: &[bool], second: &[bool]) -> Vec<Vec<f
             scores
         })
         .collect()
+}
+
+fn check_factorial(posterior: bool) {
+    let (panel, first, second) = factorial_panel();
+    let rows = panel.outcome.len();
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&panel.units),
+        periods: panel.periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::Factorial {
+            first: first.as_slice().into(),
+            first_probability: vec![0.5; rows].into(),
+            second: second.as_slice().into(),
+            second_probability: vec![0.5; rows].into(),
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    };
+    let inference = if posterior { bayesian(DRAWS) } else { InferenceMode::Frequentist };
+    let result = run(&panel.data(), query, inference, 0);
+    let fit = section(&result);
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(
+        names,
+        [
+            "main_effect:first",
+            "main_effect:second",
+            "interaction",
+            "mean:cell:00",
+            "mean:cell:10",
+            "mean:cell:01",
+            "mean:cell:11"
+        ]
+    );
+    let (sums, counts) = accumulate(&factorial_scores(&panel, &first, &second), &panel);
+    if posterior {
+        assert_unit(&result, "factorial", UNIT_POSTERIOR, POSTERIOR_CLAIM);
+        TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+    } else {
+        assert_unit(&result, "factorial", RATIO_NORMAL, NORMAL_CLAIM);
+        assert_eq!((fit.clusters, fit.pairs), (160, 800));
+        assert_normal_section(fit, &ratio_normal(&sums, &counts));
+    }
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn factorial_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_factorial(false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn factorial_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_factorial(true);
 }
 
 /// Interference clusters of two members over four periods, each member assigned with
@@ -333,6 +888,73 @@ fn interference_scores(panel: &Panel, assignment: &[bool]) -> Vec<Vec<f64>> {
             scores
         })
         .collect()
+}
+
+fn check_interference(posterior: bool) {
+    let (panel, assignment, groups) = interference_panel();
+    let rows = panel.outcome.len();
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&panel.units),
+        periods: panel.periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::Interference {
+            assignment: assignment.as_slice().into(),
+            probability: vec![0.5; rows].into(),
+            clusters: labels(&groups),
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    };
+    let inference = if posterior { bayesian(DRAWS) } else { InferenceMode::Frequentist };
+    let result = run(&panel.data(), query, inference, 0);
+    let fit = section(&result);
+    assert_eq!(&*fit.design, "interference");
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(
+        names,
+        [
+            "direct_effect",
+            "spillover_effect",
+            "total_effect",
+            "mean:own0_peers0",
+            "mean:own1_peers0",
+            "mean:own0_peers1",
+            "mean:own1_peers1"
+        ]
+    );
+    let (sums, counts) = accumulate(&interference_scores(&panel, &assignment), &panel);
+    if posterior {
+        assert_unit(&result, "interference", UNIT_POSTERIOR, POSTERIOR_CLAIM);
+        TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+    } else {
+        assert_unit(&result, "interference", RATIO_NORMAL, NORMAL_CLAIM);
+        assert_eq!((fit.clusters, fit.pairs), (160, 1280));
+        assert_normal_section(fit, &ratio_normal(&sums, &counts));
+    }
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn interference_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_interference(false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn interference_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_interference(true);
 }
 
 // ------------------------------------------------------------------ the dose designs
@@ -401,6 +1023,95 @@ fn kernel_scores(panel: &Panel, dose: &[f64], at: &[f64]) -> Vec<Vec<f64>> {
         .collect()
 }
 
+/// `[s(1.2) - s(0.8), s(1.2), s(0.8)]` of the smoothed contrast.
+fn contrast_scores(panel: &Panel, dose: &[f64]) -> Vec<Vec<f64>> {
+    kernel_scores(panel, dose, &[1.2, 0.8])
+        .into_iter()
+        .map(|s| vec![s[0] - s[1], s[0], s[1]])
+        .collect()
+}
+
+fn check_smoothed(curve: bool, posterior: bool) {
+    let design = if curve { "smoothed_dose" } else { "continuous_dose" };
+    let (panel, dose) = dose_panel();
+    let target = if curve {
+        TemporalDoseTarget::SmoothedCurve { grid: Arc::from(GRID) }
+    } else {
+        TemporalDoseTarget::SmoothedContrast { active: 1.2, control: 0.8 }
+    };
+    let inference = if posterior { bayesian(DRAWS) } else { InferenceMode::Frequentist };
+    let result = run(&panel.data(), dose_query(&panel, &dose, target), inference, 0);
+    let fit = section(&result);
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    if curve {
+        assert_eq!(
+            names,
+            ["smoothed_response@0.8", "smoothed_response@1", "smoothed_response@1.2"]
+        );
+    } else {
+        assert_eq!(
+            names,
+            ["smoothed_contrast:1.2-0.8", "smoothed_response@1.2", "smoothed_response@0.8"]
+        );
+    }
+    let scores =
+        if curve { kernel_scores(&panel, &dose, &GRID) } else { contrast_scores(&panel, &dose) };
+    let (sums, counts) = accumulate(&scores, &panel);
+    if posterior {
+        assert_unit(&result, design, UNIT_POSTERIOR, POSTERIOR_CLAIM);
+        TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+    } else {
+        assert_unit(&result, design, RATIO_NORMAL, NORMAL_CLAIM);
+        assert_eq!((fit.clusters, fit.pairs), (160, 1600));
+        assert!(fit.smoothing_bias_bound.is_none());
+        assert_normal_section(fit, &ratio_normal(&sums, &counts));
+    }
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn continuous_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_smoothed(false, false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn continuous_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_smoothed(false, true);
+}
+
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
+#[test]
+fn smoothed_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
+    check_smoothed(true, false);
+}
+
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
+#[test]
+fn smoothed_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
+    check_smoothed(true, true);
+}
+
 fn determinant(a: &[[f64; 3]; 3]) -> f64 {
     a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
         - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
@@ -419,6 +1130,16 @@ fn cramer(m: &[[f64; 3]; 3], rhs: [f64; 3]) -> [f64; 3] {
         *value = determinant(&replaced) / whole;
     }
     solution
+}
+
+/// Inverse-density kernel-weighted least squares of the outcome on `[1, u, u^2]`, `u` the dose
+/// minus `at`: the fitted level and its cluster-robust standard error
+/// `sqrt(G / (G - 1) sum_g (sum_{p in g} l_p r_p)^2)` from the smoother weights `l_p` of the
+/// level and the residuals `r_p`.
+fn hand_local_level(panel: &Panel, dose: &[f64], at: f64) -> (f64, f64) {
+    let (level, residual) = hand_local_fit(panel, dose, at);
+    let g = panel.clusters() as f64;
+    (level, (g / (g - 1.0) * residual.iter().map(|r| r * r).sum::<f64>()).sqrt())
 }
 
 /// [`hand_local_level`]'s fitted level and per-cluster smoother residual sums
@@ -457,9 +1178,428 @@ fn local_quadratic() -> TemporalDoseTarget {
     }
 }
 
+/// Independent weighted least squares with Cramer solve; estimate, SE and interval equal.
+#[test]
+fn dose_grid_level_interval_equals_an_independent_weighted_least_squares() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval"
+    );
+    let (panel, dose) = dose_panel();
+    let query = dose_query(&panel, &dose, local_quadratic());
+    let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+    assert_unit(&result, "dose_grid", "cluster_robust_local_quadratic_bias_aware", NORMAL_CLAIM);
+    let fit = section(&result);
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, ["level@0.8", "level@1", "level@1.2"]);
+    // A zero curvature bound declares no smoothing bias: the interval is the normal interval.
+    assert_eq!(fit.smoothing_bias_bound.as_deref(), Some(&[0.0, 0.0, 0.0][..]));
+    for (j, at) in GRID.iter().enumerate() {
+        let name = &fit.coordinates[j];
+        let (level, se) = hand_local_level(&panel, &dose, *at);
+        assert!(se > 0.0, "{name}");
+        // The pooled fit of the two curves at shared doses is their equal-weight mean.
+        close(level, 0.5 * (quadratic(*at) + other_quadratic(*at)), 1e-9, name);
+        close(fit.estimate[j], level, 1e-8, name);
+        close(fit.standard_error[j], se, 1e-7, name);
+        assert!((fit.lower[j] - (level - Z * se)).abs() <= 1e-5 * se + 1e-8, "{name} lower");
+        assert!((fit.upper[j] - (level + Z * se)).abs() <= 1e-5 * se + 1e-8, "{name} upper");
+    }
+}
+
+/// Two-curve panel; posterior against the exact W q1+(1-W) q2 Beta law.
+#[test]
+fn dose_grid_level_posterior_follows_the_exact_two_curve_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles"
+    );
+    // Each unit's outcomes lie on its type's quadratic at shared doses, so a Dirichlet-weighted
+    // local quadratic returns `W q_1 + (1 - W) q_2` at every grid dose.
+    let (panel, dose) = dose_panel();
+    let query = dose_query(&panel, &dose, local_quadratic());
+    let result = run(&panel.data(), query, bayesian(DRAWS), 0);
+    assert_unit(
+        &result,
+        "dose_grid",
+        "bayesian_bootstrap_local_quadratic_projection",
+        POSTERIOR_CLAIM,
+    );
+    let fit = section(&result);
+    let law = TwoTypeLaw {
+        first: GRID.iter().map(|at| quadratic(*at)).collect(),
+        second: GRID.iter().map(|at| other_quadratic(*at)).collect(),
+        n_first: FIRST,
+        n_second: SECOND,
+    };
+    law.assert_matches(fit, DRAWS);
+}
+
 // ------------------------------------------------------------------ the quantile functional
 
+/// Units of the first and second type of the quantile panel: an odd total, so the first type
+/// holds just over half of the unweighted mass and no resample splits it exactly.
+const QUANTILE_FIRST: usize = 51;
+const QUANTILE_SECOND: usize = 50;
+
+/// 51 + 50 units of six decisions at probability 0.5, treated at even periods. The first type's
+/// treated outcomes are 10 and its control outcomes 1; the second's 20 and 5. Every unit carries
+/// the same treated and control weight, so with `W` the first type's share of the unit weights
+/// the treated median is 10 when `W >= 1/2` and 20 otherwise, and the control median 1 or 5:
+/// the effect is 9 or 15.
+fn quantile_panel() -> (TabularData, TemporalDesignQuery) {
+    let mut panel = Panel::default();
+    let (mut assignment, mut probability) = (Vec::new(), Vec::new());
+    for g in 0..QUANTILE_FIRST + QUANTILE_SECOND {
+        let first = g < QUANTILE_FIRST;
+        panel.first_type.push(first);
+        for t in 0..6_i64 {
+            let a = t % 2 == 0;
+            let y = match (first, a) {
+                (true, true) => 10.0,
+                (true, false) => 1.0,
+                (false, true) => 20.0,
+                (false, false) => 5.0,
+            };
+            panel.push(format!("u{g}"), t, y, g);
+            assignment.push(a);
+            probability.push(0.5);
+        }
+    }
+    let mut query = two_arm_query(&panel, &assignment, &probability);
+    query.functional = TemporalDesignFunctional::Quantile { level: 0.5 };
+    (panel.data(), query)
+}
+
+/// The three coordinates when the first type holds at least half the mass, and otherwise.
+const AT_LEAST_HALF: [f64; 3] = [9.0, 10.0, 1.0];
+const BELOW_HALF: [f64; 3] = [15.0, 20.0, 5.0];
+
+fn exactly(actual: f64, expected: f64) -> bool {
+    (actual - expected).abs() < 1e-9
+}
+
+/// Two-type weighted median; bootstrap interval ends and spread against the exact binomial
+/// resampling law.
+#[test]
+fn quantile_effect_bootstrap_interval_matches_the_exact_two_type_resampling_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval"
+    );
+    let (data, query) = quantile_panel();
+    let result = run(&data, query, InferenceMode::Frequentist, 99);
+    assert_unit(
+        &result,
+        "quantile",
+        "whole_procedure_cluster_bootstrap_percentile",
+        "pointwise_95_percentile_interval",
+    );
+    let fit = section(&result);
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, ["quantile_effect", "treated_quantile", "control_quantile"]);
+    assert_eq!(fit.replicates, Some((99, 0)));
+    // 51 of 101 units: the point holds the first type's values.
+    for (j, want) in AT_LEAST_HALF.iter().enumerate() {
+        assert!(exactly(fit.estimate[j], *want), "{} estimate {}", names[j], fit.estimate[j]);
+    }
+    // A resample draws K ~ Binomial(101, 51/101) first-type units; it keeps the first type's
+    // values when K >= 51. That probability, `P(K >= 51) = I_{51/101}(51, 51)`, is about 0.54,
+    // so each value carries far more than 2.5% of the replicates and the percentile interval is
+    // the two values.
+    let n = QUANTILE_FIRST + QUANTILE_SECOND;
+    let share = QUANTILE_FIRST as f64 / n as f64;
+    let q = beta_cdf(share, QUANTILE_FIRST, n - QUANTILE_FIRST + 1);
+    assert!((0.5..0.6).contains(&q), "{q}");
+    for (j, (low, high)) in AT_LEAST_HALF.iter().zip(BELOW_HALF).enumerate() {
+        assert!(exactly(fit.lower[j], *low), "{} lower {}", names[j], fit.lower[j]);
+        assert!(exactly(fit.upper[j], high), "{} upper {}", names[j], fit.upper[j]);
+        // The exact resampling spread of a two-point law, held to 10% as in the kernel check.
+        let sd = (high - low) * (q * (1.0 - q)).sqrt();
+        let spread = fit.standard_error[j];
+        assert!((spread - sd).abs() <= 0.1 * sd, "{} spread {spread} vs {sd}", names[j]);
+    }
+}
+
+/// Weighted-median posterior against the exact Beta(51,50) switching law.
+#[test]
+fn quantile_effect_posterior_matches_the_exact_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles"
+    );
+    let (data, query) = quantile_panel();
+    let result = run(&data, query, bayesian(DRAWS), 0);
+    assert_unit(
+        &result,
+        "quantile",
+        "bayesian_bootstrap_over_units_weighted_quantile",
+        POSTERIOR_CLAIM,
+    );
+    let fit = section(&result);
+    assert_eq!(fit.draws, Some(DRAWS as u64));
+    // W ~ Beta(51, 50): the first type's values carry P(W >= 1/2).
+    let p = 1.0 - beta_cdf(0.5, QUANTILE_FIRST, QUANTILE_SECOND);
+    assert!((0.5..0.6).contains(&p), "{p}");
+    let d = DRAWS as f64;
+    for (j, (low, high)) in AT_LEAST_HALF.iter().zip(BELOW_HALF).enumerate() {
+        let name = &fit.coordinates[j];
+        let mean = low * p + high * (1.0 - p);
+        let sd = (high - low) * (p * (1.0 - p)).sqrt();
+        assert!((fit.estimate[j] - mean).abs() <= 5.0 * sd / d.sqrt(), "{name} mean");
+        assert!((fit.standard_error[j] - sd).abs() <= 0.05 * sd, "{name} sd");
+        // Each value carries about half the mass: the equal-tailed ends are the two values.
+        assert!(exactly(fit.lower[j], *low), "{name} lower {}", fit.lower[j]);
+        assert!(exactly(fit.upper[j], high), "{name} upper {}", fit.upper[j]);
+    }
+}
+
 // ------------------------------------------------------------------ regime survival
+
+/// The multiprecision g-formula reference's uncensored design (60 subjects, horizon 3) with
+/// every subject replicated `copies` times.
+fn replicated_survival_reference(copies: usize) -> (TabularData, TemporalDesignQuery, Vec<f64>) {
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../antecedent-estimate/tests/oracle_data/temporal_regime_survival_reference.json"
+    ))
+    .unwrap();
+    let case = reference["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == "no_censoring")
+        .expect("the uncensored reference design");
+    assert_eq!(case["horizon"].as_u64(), Some(3));
+    let rows = case["rows"].as_array().unwrap();
+    let (mut units, mut periods) = (Vec::new(), Vec::new());
+    let (mut event, mut treated, mut censored, mut confounder) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let flag =
+        |row: &serde_json::Value, key: &str| f64::from(u8::from(row[key].as_bool().unwrap()));
+    // The row requires every person-period it is given to be analysed; the fit analyses only
+    // the periods before the horizon (the reference's `person_periods`), so the person-periods
+    // past it are left out of the panel. The estimate reads none of them.
+    let horizon = case["horizon"].as_i64().unwrap();
+    for copy in 0..copies {
+        for row in rows.iter().filter(|row| row["period"].as_i64().unwrap() < horizon) {
+            units.push(format!("c{copy}s{}", row["unit"].as_u64().unwrap()));
+            periods.push(row["period"].as_i64().unwrap());
+            event.push(flag(row, "event"));
+            treated.push(flag(row, "treatment"));
+            censored.push(flag(row, "censored"));
+            confounder.push(row["L"].as_f64().unwrap());
+        }
+    }
+    let data = TabularData::from_f64_columns([
+        ("event", event.as_slice()),
+        ("treated", treated.as_slice()),
+        ("censored", censored.as_slice()),
+        ("confounder", confounder.as_slice()),
+    ])
+    .unwrap();
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&units),
+        periods: periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::RegimeSurvival {
+            treatment: VariableId::from_raw(1),
+            censored: VariableId::from_raw(2),
+            confounders: Arc::from([VariableId::from_raw(3)]),
+            horizon: 3,
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: case["floor"].as_f64().unwrap(),
+        outcome_misclassification: None,
+    };
+    let floats = |key: &str| -> Vec<f64> {
+        case[key].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
+    };
+    let mut expected = floats("estimate");
+    expected.extend(floats("monte_carlo_tolerance"));
+    expected.push(case["minimum_regime_probability"].as_f64().unwrap());
+    assert_eq!(case["subjects"].as_u64(), Some(60));
+    assert_eq!(
+        u64::try_from(event.len()).ok(),
+        case["person_periods"].as_u64().map(|per_copy| per_copy * u64::try_from(copies).unwrap())
+    );
+    (data, query, expected)
+}
+
+/// Replicated multiprecision g-formula reference design; published values held to the frozen
+/// reference within its MC tolerance.
+#[test]
+fn regime_survival_bootstrap_interval_matches_the_multiprecision_g_formula_on_replicated_subjects()
+{
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval"
+    );
+    let (data, query, expected) = replicated_survival_reference(10);
+    let result = run(&data, query, InferenceMode::Frequentist, 99);
+    assert_unit(
+        &result,
+        "regime_survival",
+        "whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models",
+        "pointwise_95_percentile_interval",
+    );
+    let fit = section(&result);
+    assert_eq!((fit.clusters, fit.pairs, fit.unpaired), (600, 1550, 0));
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, ["survival_difference", "always_treat_survival", "never_treat_survival"]);
+    // Replication leaves the maximum-likelihood hazard, transition and treatment fits and the
+    // empirical baseline law unchanged; the g-formula average then runs over ten times the
+    // innovation paths, so the reference's Monte Carlo tolerance for 60 subjects still bounds it.
+    for j in 0..3 {
+        let (want, allowed) = (expected[j], expected[3 + j]);
+        assert!(
+            (fit.estimate[j] - want).abs() <= allowed,
+            "{}: {} vs {want} (Monte Carlo tolerance {allowed})",
+            names[j],
+            fit.estimate[j]
+        );
+        assert!(fit.lower[j] <= fit.upper[j] && fit.lower[j] >= -1.0 && fit.upper[j] <= 1.0);
+    }
+    close(fit.minimum_probability, expected[6], 1e-6, "smallest regime probability");
+    let (ok, failed) = fit.replicates.expect("a bootstrap interval");
+    assert_eq!(ok + failed, 99);
+}
+
+/// Posterior draws of the regime survival check.
+const SURVIVAL_DRAWS: usize = 40_000;
+/// Half-width, in standard errors, of every statistical band of the regime survival check.
+const SIGMAS: f64 = 5.0;
+
+/// Reference distribution function at `x`, by linear interpolation of a stored quantile grid.
+fn reference_cdf(levels: &[f64], grid: &[f64], x: f64) -> f64 {
+    if x <= grid[0] {
+        return levels[0];
+    }
+    if x >= grid[grid.len() - 1] {
+        return levels[levels.len() - 1];
+    }
+    let hi = grid.partition_point(|g| *g < x);
+    let (a, b) = (grid[hi - 1], grid[hi]);
+    levels[hi - 1] + (levels[hi] - levels[hi - 1]) * (x - a) / (b - a)
+}
+
+/// The joint-likelihood g-formula posterior on 600 subjects over two periods against
+/// `oracle_data/bayesian_regime_survival_six_hundred_subjects_reference.py` (frozen in the JSON
+/// beside it). The kernel check's designs have 16 to 20 subjects, and replicating them would
+/// change the balance of prior and likelihood, so the script simulates a design of the row's
+/// size and computes the stated posterior from the definition: the 50-digit Laplace hazard law
+/// and conjugate confounder law, the exact posterior mean of each survival (a Gauss-Hermite and
+/// Student-t quadrature, the Dirichlet weights having mean 1/n), and an independent Monte Carlo
+/// of a million whole draws for the spread and the distribution function. As in the kernel
+/// check, the published mean is held to the exact mean, the spread to the reference spread, and
+/// each published endpoint to its nominal tail level under the reference distribution function,
+/// all within five standard errors of the iid sampling of both sides.
+#[test]
+fn regime_survival_posterior_matches_the_exact_g_formula_on_six_hundred_subjects() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles"
+    );
+    let case: serde_json::Value = serde_json::from_str(include_str!(
+        "oracle_data/bayesian_regime_survival_six_hundred_subjects_reference.json"
+    ))
+    .unwrap();
+    let floats = |value: &serde_json::Value| -> Vec<f64> {
+        value.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
+    };
+    let flags = |key: &str| -> Vec<f64> {
+        case[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| f64::from(u8::from(v.as_bool().unwrap())))
+            .collect()
+    };
+    let units: Vec<String> = case["unit"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|unit| format!("s{}", unit.as_u64().unwrap()))
+        .collect();
+    let periods: Vec<i64> =
+        case["period"].as_array().unwrap().iter().map(|p| p.as_i64().unwrap()).collect();
+    let (event, treated, censored) = (flags("event"), flags("treatment"), flags("censored"));
+    let confounder = floats(&case["L"]);
+    let data = TabularData::from_f64_columns([
+        ("event", event.as_slice()),
+        ("treated", treated.as_slice()),
+        ("censored", censored.as_slice()),
+        ("confounder", confounder.as_slice()),
+    ])
+    .unwrap();
+    let horizon = u32::try_from(case["horizon"].as_u64().unwrap()).unwrap();
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&units),
+        periods: periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::RegimeSurvival {
+            treatment: VariableId::from_raw(1),
+            censored: VariableId::from_raw(2),
+            confounders: Arc::from([VariableId::from_raw(3)]),
+            horizon,
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    };
+    let scale = case["prior_scale"].as_f64().unwrap();
+    let inference = InferenceMode::Bayesian(
+        BayesianConfig::conjugate().n_draws(SURVIVAL_DRAWS).prior_scale(scale),
+    );
+    let result = run(&data, query, inference, 0);
+    assert_unit(
+        &result,
+        "regime_survival",
+        "joint_likelihood_parametric_g_formula_posterior",
+        POSTERIOR_CLAIM,
+    );
+    let fit = section(&result);
+    assert_eq!(fit.clusters, case["subjects"].as_u64().unwrap());
+    assert_eq!(fit.pairs, case["person_periods"].as_u64().unwrap());
+    assert_eq!(fit.draws, Some(SURVIVAL_DRAWS as u64));
+    let names: Vec<&str> = fit.coordinates.iter().map(|name| &**name).collect();
+    assert_eq!(names, ["survival_difference", "always_treat_survival", "never_treat_survival"]);
+
+    let mc = &case["mc"];
+    let (n, n_ref) = (SURVIVAL_DRAWS as f64, mc["n"].as_f64().unwrap());
+    let exact = floats(&case["exact_mean"]);
+    let (sd_ref, kurtosis) = (floats(&mc["sd"]), floats(&mc["kurtosis"]));
+    let levels = floats(&mc["cdf_levels"]);
+    for (j, name) in names.iter().enumerate() {
+        // Mean: the product's draws are iid, so its sample mean has standard error sd/sqrt(N);
+        // the exact reference adds 1e-5 of quadrature slack.
+        let band = SIGMAS * sd_ref[j] / n.sqrt() + 1e-5;
+        assert!(
+            (fit.estimate[j] - exact[j]).abs() <= band,
+            "{name} mean {} vs {} (band {band})",
+            fit.estimate[j],
+            exact[j]
+        );
+        // Spread: se(s) = s sqrt((kappa - 1) / (4 N)) on each side, added in quadrature.
+        let se = |count: f64| sd_ref[j] * ((kurtosis[j] - 1.0) / (4.0 * count)).sqrt();
+        let band = SIGMAS * (se(n).powi(2) + se(n_ref).powi(2)).sqrt();
+        assert!(
+            (fit.standard_error[j] - sd_ref[j]).abs() <= band,
+            "{name} sd {} vs {} (band {band})",
+            fit.standard_error[j],
+            sd_ref[j]
+        );
+        // Endpoints: the reference distribution function at each published endpoint is the
+        // nominal tail level within the binomial error of both order statistics.
+        let grid = floats(&mc["cdf_grid"][j]);
+        for (value, tail) in [(fit.lower[j], 0.025), (fit.upper[j], 0.975)] {
+            let cdf = reference_cdf(&levels, &grid, value);
+            let band = SIGMAS * (tail * (1.0 - tail) * (1.0 / n + 1.0 / n_ref)).sqrt() + 5e-4;
+            assert!((cdf - tail).abs() <= band, "{name} endpoint {value}: cdf {cdf} vs {tail}");
+        }
+    }
+}
 
 // ------------------------------------------------------------------ the band and Holm statements
 
@@ -467,10 +1607,14 @@ fn local_quadratic() -> TemporalDoseTarget {
 /// standard errors of that contrast, so the Holm step-down meets one small raw p-value.
 const STATEMENT_SHIFT: f64 = 0.08;
 
-const BAND_CLAIM: &str = "simultaneous_95_sup_t_band";
+const HOLM_CLAIM: &str = "holm_family_wise_error_control";
 
 /// A frequentist design that publishes a simultaneous band and, unless it is a dose design,
 /// Holm-adjusted p-values.
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_design_graphless_facade_truth.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, Debug)]
 enum Statements {
     MultiArm,
@@ -713,6 +1857,93 @@ fn erfc(x: f64) -> f64 {
         (-x * x).exp() / root_pi / tail
     }
 }
+
+fn check_holm(which: Statements) {
+    let fit = statement_fit(which);
+    fit.assert_statement_unit(HOLM_CLAIM);
+    let published = section(&fit.result).holm_adjusted_p.as_deref().expect("Holm p-values");
+    let m = fit.family.len();
+    assert_eq!(published.len(), m);
+    let raw: Vec<f64> = fit
+        .family
+        .iter()
+        .map(|&j| {
+            erfc((fit.estimate[j] / fit.covariance[j][j].sqrt()).abs() / std::f64::consts::SQRT_2)
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|a, b| raw[*a].total_cmp(&raw[*b]));
+    // Holm's adjusted p-value of the contrast ranked i: the largest of min(1, (m - l) p_(l))
+    // over the ranks l up to i.
+    let mut expected = vec![0.0; m];
+    for (rank, &index) in order.iter().enumerate() {
+        expected[index] = order[..=rank]
+            .iter()
+            .enumerate()
+            .map(|(l, &earlier)| ((m - l) as f64 * raw[earlier]).min(1.0))
+            .fold(0.0_f64, f64::max);
+    }
+    assert!(
+        expected.iter().any(|p| *p < 1.0) && raw.iter().all(|p| *p > 1e-12),
+        "{which:?}: the panel exercises the step-down (raw {raw:?})"
+    );
+    for (j, (got, want)) in published.iter().zip(&expected).enumerate() {
+        // The published estimate and standard error equal the hand sums to 1e-9 relative
+        // (summation order); that moves a p-value of these sizes by far less than 1e-7 of it.
+        assert!(
+            (got - want).abs() <= 1e-7 * want + 1e-12,
+            "{which:?} family member {j}: Holm p-value {got} vs {want} (raw {raw:?})"
+        );
+    }
+}
+
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
+#[test]
+fn multi_arm_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
+    check_holm(Statements::MultiArm);
+}
+
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
+#[test]
+fn categorical_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
+    check_holm(Statements::Categorical);
+}
+
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
+#[test]
+fn factorial_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
+    check_holm(Statements::Factorial);
+}
+
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
+#[test]
+fn interference_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
+    check_holm(Statements::Interference);
+}
+
+// ------------------------------------------------------------------ the simultaneous band
+
+const BAND_CLAIM: &str = "simultaneous_95_sup_t_band";
 
 fn normal_cdf(x: f64) -> f64 {
     0.5 * erfc(-x / std::f64::consts::SQRT_2)

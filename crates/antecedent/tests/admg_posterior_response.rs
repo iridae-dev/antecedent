@@ -190,6 +190,12 @@ fn admg_graph_posterior_intervention_response_matches_identified_atom() {
         for (value, want) in got.iter().zip(atom.iter()) {
             assert!((value - want).abs() < 1e-6, "IR mix {value} != atom {want}");
         }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = explicit.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = mixed.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }
 
@@ -239,6 +245,12 @@ fn admg_graph_posterior_response_curve_matches_identified_atom() {
         }
         for (value, want) in got.iter().zip(atom.iter()) {
             assert!((value - want).abs() < 1e-6, "curve mix {value} != atom {want}");
+        }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = explicit.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = mixed.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
         }
     }
 }

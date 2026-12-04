@@ -90,6 +90,75 @@ class DerivationTest(unittest.TestCase):
         self.assertEqual(row["why"], "The route recovers the planted effect.")
         self.assertEqual(row["fixtures"], ["assurance/verification/conformance/estimate/x"])
 
+    def test_engineering_files_and_binaries_hold_no_verification_test(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "crates/p/tests"
+            tests.mkdir(parents=True)
+            (tests / "suite_engineering_01.rs").write_text(
+                '#[path = "folded.rs"]\nmod folded;\n', encoding="utf-8")
+            vt._engineering_suite_files.cache_clear()
+            try:
+                self.assertEqual(vt.lane_bases("crates/p/tests/t_engineering.rs", root), frozenset())
+                self.assertEqual(vt.lane_bases("crates/p/tests/t_engineering/m.rs", root), frozenset())
+                self.assertEqual(vt.lane_bases("crates/p/tests/folded.rs", root), frozenset())
+                self.assertEqual(vt.lane_bases("crates/p/src/a.rs", root), frozenset({"declares"}))
+                self.assertEqual(vt.lane_bases("crates/p/tests/t.rs", root),
+                                 frozenset({"declares", "returns"}))
+            finally:
+                vt._engineering_suite_files.cache_clear()
+
+    def test_an_engineering_test_that_declares_is_not_derived(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "crates/p/tests"
+            tests.mkdir(parents=True)
+            (tests / "t_engineering.rs").write_text(SOURCE, encoding="utf-8")
+            (tests / "t.rs").write_text(SOURCE, encoding="utf-8")
+            vt.crate_functions.cache_clear()
+            vt._engineering_suite_files.cache_clear()
+            try:
+                rows, _ = vt.derive(root)
+            finally:
+                vt.crate_functions.cache_clear()
+                vt._engineering_suite_files.cache_clear()
+        self.assertEqual({r["evidence_test"] for r in rows}, {"crates/p/tests/t.rs"})
+
+    def test_the_returns_basis_reads_the_trace_receipts_without_a_record(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assurance").mkdir()
+            unit = "capability\tsome.unit"
+            receipts = {
+                "t": {"status": "ok", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                    "runs_only": {"executed": [unit]},
+                }},
+                "t_engineering": {"status": "ok", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                }},
+                "failed": {"status": "failed", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                }},
+            }
+            (root / vt.LINKS).write_text(json.dumps({"passes": {}, "receipts": receipts}), encoding="utf-8")
+            self.assertEqual(vt.returning_selectors(root),
+                             ["antecedent::t::returns_alone", "antecedent::t_engineering::returns_alone"])
+            tests = root / "crates/antecedent/tests"
+            tests.mkdir(parents=True)
+            (tests / "t.rs").write_text("#[test]\nfn returns_alone() {}\n", encoding="utf-8")
+            vt.crate_functions.cache_clear()
+            vt._engineering_suite_files.cache_clear()
+            try:
+                rows, unresolved = vt.derive(root)
+            finally:
+                vt.crate_functions.cache_clear()
+                vt._engineering_suite_files.cache_clear()
+        self.assertEqual(unresolved, [])
+        self.assertEqual([(r["evidence_assertion"], r["basis"]) for r in rows], [("returns_alone", ["returns"])])
+
     def test_the_generated_file_is_current(self):
         rows, unresolved = vt.derive(vt.ROOT)
         self.assertEqual(unresolved, [])

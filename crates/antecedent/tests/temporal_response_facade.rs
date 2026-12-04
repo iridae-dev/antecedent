@@ -121,6 +121,9 @@ fn assert_surface(
             "surface[{index}]={actual}, truth={truth}, atol={atol}"
         );
     }
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Independent check previously cited by the claim of matrix
@@ -410,6 +413,9 @@ fn bayesian_temporal_response_and_sustained_window_known_truth() {
                 .abs()
                     < window_tolerance
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert_eq!(result.posterior.is_some(), bayesian);
         }
         let seq_query = ResponseQuery::new(ResponseFunctional::InterventionResponse {

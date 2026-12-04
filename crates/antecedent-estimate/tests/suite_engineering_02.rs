@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "learned_joint_measurement_engineering.rs"]
-mod learned_joint_measurement_engineering;
 #[path = "learned_joint_transport_engineering.rs"]
 mod learned_joint_transport_engineering;
 #[path = "learned_joint_transport_reference.rs"]

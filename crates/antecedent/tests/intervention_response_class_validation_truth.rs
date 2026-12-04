@@ -358,6 +358,9 @@ fn assert_cell(
             truth.adjusted_level
         );
     }
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     let state = if class.temporal() {
         "refute.temporal_response.pulse_witness_state"
     } else {

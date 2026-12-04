@@ -345,6 +345,9 @@ fn class_graph_posterior_average_effect_matches_the_closed_forms_on_every_cell()
             assert_matches_some_atom(&label, &atoms, &[adjusted], tolerance);
             assert_unidentified_mass(&label, &result, unidentified);
             assert_validation_ran(&label, &result, suite);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
 
             let label = format!("Pag {mode} {suite:?}");
             let result = run(
@@ -360,6 +363,9 @@ fn class_graph_posterior_average_effect_matches_the_closed_forms_on_every_cell()
             assert_matches_some_atom(&label, &atoms, &[adjusted], tolerance);
             assert_unidentified_mass(&label, &result, unidentified);
             assert_validation_ran(&label, &result, suite);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
@@ -450,6 +456,9 @@ fn class_graph_posterior_conditional_effect_matches_the_structural_slope_on_ever
                 cpdag_means.push(atoms[0][0]);
                 assert_unidentified_mass(&label, &result, unidentified);
                 assert_validation_ran(&label, &result, suite);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
 
                 let label = format!("Pag {mode} {suite:?} z1_scale={z1_scale}");
                 let result = run(
@@ -471,6 +480,9 @@ fn class_graph_posterior_conditional_effect_matches_the_structural_slope_on_ever
                 pag_means.push(atoms[0][0]);
                 assert_unidentified_mass(&label, &result, unidentified);
                 assert_validation_ran(&label, &result, suite);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
             // The effect moves with the modifier distribution: P(z = 1) is 0.5 then 0.75.
             for (name, means) in [("Cpdag", &cpdag_means), ("Pag", &pag_means)] {
@@ -540,6 +552,9 @@ fn class_graph_posterior_responses_match_the_closed_form_curves() {
                 assert_matches_some_atom(&label, &atoms, &pick(&adjusted), tolerance);
                 assert_unidentified_mass(&label, &result, unidentified);
                 assert_validation_ran(&label, &result, suite);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
 
                 let label = format!("Pag {query_label} {mode} {suite:?}");
                 let result = run(
@@ -555,6 +570,9 @@ fn class_graph_posterior_responses_match_the_closed_form_curves() {
                 assert_matches_some_atom(&label, &atoms, &pick(&adjusted), tolerance);
                 assert_unidentified_mass(&label, &result, unidentified);
                 assert_validation_ran(&label, &result, suite);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
         }
     }
@@ -595,5 +613,8 @@ fn dag_graph_posterior_intervention_response_matches_the_closed_form_levels_unde
             resp["expected_unidentified_mass"].as_f64().unwrap(),
         );
         assert!(!result.refutations.is_empty(), "{label}: refuters must execute");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }

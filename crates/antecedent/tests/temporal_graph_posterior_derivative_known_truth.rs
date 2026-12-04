@@ -348,6 +348,9 @@ fn temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
                             "{label}: mixture {value} vs fixture {truth}"
                         );
                     }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     if suite == RefuteSuite::None {
                         assert!(result.refutations.is_empty(), "{label}");
                         continue;

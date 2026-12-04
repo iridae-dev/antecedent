@@ -168,6 +168,9 @@ fn assert_horizon_one_mediated(result: &antecedent::StudyResult, tol: f64, case:
         set.upper,
         structural_mediated()
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Independent check previously cited by the claim of matrix

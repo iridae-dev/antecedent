@@ -279,6 +279,9 @@ fn unknown_tier_order_average_effects_match_the_scenario_functionals() {
             "scenario {j} joint band [{lo}, {hi}] vs {want}"
         );
     }
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = frequentist.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     let bayesian = Study::tabular(data.clone())
         .tiered_background(unknown_background(&data))
         .unwrap()
@@ -304,6 +307,9 @@ fn unknown_tier_order_average_effects_match_the_scenario_functionals() {
             "{value} vs {want} (interval [{lo}, {hi}])"
         );
         assert!(*lo <= *want && *want <= *hi, "[{lo}, {hi}] vs {want}");
+    }
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = bayesian.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
     }
 }
 

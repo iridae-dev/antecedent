@@ -234,6 +234,9 @@ fn counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope() {
                 assert_eq!(clean.support_status(), Some(CellStatus::Supported), "{coordinate}");
                 let mean = clean.counterfactual().unwrap().mean_ite;
                 assert!((mean - truth).abs() < tolerance, "{coordinate}: {mean} vs {truth}");
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 // The validation never moves the answer.
                 let plain = counterfactual_builder(
                     outcome_table(2.0),
@@ -251,6 +254,9 @@ fn counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope() {
                     (plain.counterfactual().unwrap().mean_ite - mean).abs() < 1e-12,
                     "{coordinate}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = plain.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 // The permuted treatment carries no slope: the refitted effect is centred on zero.
                 let placebo = report(&clean, "target.placebo_treatment");
                 assert!(placebo.passed, "{coordinate}");
@@ -320,6 +326,9 @@ fn nested_dag_validation_refutes_the_structural_direct_effect() {
                 let clean = run(0.0);
                 assert_eq!(clean.support_status(), Some(CellStatus::Supported), "{coordinate}");
                 assert!((nde(&clean) - direct).abs() < tolerance, "{coordinate}: {}", nde(&clean));
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 if suite == RefuteSuite::None {
                     assert!(clean.refutations.is_empty(), "{coordinate}");
                     continue;

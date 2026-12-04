@@ -93,6 +93,9 @@ fn gcomp_matches_the_closed_form() {
                 .unwrap();
             let value = scalar(&result);
             assert!((value - truth).abs() <= tolerance, "{label}: {value} vs {truth}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 result.refutations.iter().any(|r| r.refuter.as_ref().contains("overlap")),
                 "{label}: overlap must run on the intervention level"
@@ -149,6 +152,9 @@ fn cell_aipw_matches_the_analytic_cell_mean() {
                 .unwrap();
             let value = scalar(&result);
             assert!((value - truth).abs() < 0.05, "{label}: cell mean {value} vs {truth}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 result.refutations.iter().any(|r| r.refuter.as_ref() == "sensitivity.evalue"),
                 "{label}: the cell-versus-control contrast is E-valued"

@@ -19,9 +19,11 @@
 
 mod common;
 
-use antecedent::StudyBuilder;
+use antecedent::analysis::kernel_programs::measured_exposure_effect::ImputationColumns;
 use antecedent::measured_exposure::PreparedMeasuredExposure;
+use antecedent::{Study, StudyBuilder};
 use antecedent_core::ExecutionContext;
+use antecedent_estimate::measurement::ExposureMeasurement;
 use common::measured_exposure_dgp::{Planted, Scenario, analyse, plant, request};
 
 const DRAWS: usize = 16;
@@ -104,6 +106,8 @@ fn recovers(scenario: Scenario, n: usize, seed: u64, naive_gap: Option<f64>) {
 #[test]
 fn shared_misclassification_recovers_the_planted_effect() {
     antecedent::evidence_unit!("capability", "design_based.measured_exposure_effect");
+    // `recovers` asserts the pooled effect is Rubin's rules over the per-draw effects.
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_pooling");
     on_large_stack(|| recovers(Scenario::Shared, 3000, 11, Some(0.3)));
 }
 
@@ -142,4 +146,48 @@ fn covariate_dependent_detection_recovers_the_planted_effect() {
 fn repeat_codings_recover_the_planted_effect_of_the_latent_facet() {
     antecedent::evidence_unit!("capability", "design_based.repeat_coded_exposure_draws");
     on_large_stack(|| recovers(Scenario::Repeat, 3000, 61, None));
+}
+
+/// The compiled exposure imputation on a planted fixture whose exposure the data determine: 38
+/// units declare their planted exposure with probability 0 or 1, two declare 0.5 and sit exactly on
+/// the planted outcome mean of their level (outcome 1 + 2 x + 0.5 z, every other unit off it by at
+/// most 0.05). Every unit's posterior probability is its planted exposure to 1e-12 and every one of
+/// the eight draws reproduces the planted exposure column exactly. The truth is the planted column:
+/// the wrong level carries a declared prior of 1e-9 (or 1/2 for the two undeclared units) times an
+/// outcome density ratio below exp(-20) at the fitted residual variance (about 1e-3), so its
+/// posterior mass is below 1e-17.
+#[test]
+fn compiled_imputation_returns_the_planted_exposure_when_the_data_determine_it() {
+    let n = 40_u32;
+    let exposure: Vec<f64> = (0..n).map(|i| f64::from(i % 2)).collect();
+    let covariate: Vec<f64> = (0..n).map(|i| 2.0 * (0.37 * f64::from(i)).sin()).collect();
+    let undeclared = |i: u32| i >= 38;
+    let outcome: Vec<f64> = (0..n)
+        .map(|i| {
+            let k = i as usize;
+            let noise =
+                if undeclared(i) { 0.0 } else { 0.05 * (f64::from((i * 7) % 11) - 5.0) / 5.0 };
+            1.0 + 2.0 * exposure[k] + 0.5 * covariate[k] + noise
+        })
+        .collect();
+    let probability: Vec<f64> =
+        (0..n).map(|i| if undeclared(i) { 0.5 } else { exposure[i as usize] }).collect();
+    let ctx = ctx();
+    let compiled = Study::compile_exposure_imputation(
+        ExposureMeasurement::Soft { probability },
+        ImputationColumns { outcome, covariates: covariate, covariate_count: 1 },
+        8,
+        11,
+        &ctx,
+    )
+    .unwrap();
+    let draws = compiled.impute(&ctx).unwrap();
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_imputation");
+    assert_eq!((draws.levels, draws.rows, draws.draw_count), (2, 40, 8));
+    for (i, (p, x)) in draws.probability.iter().zip(&exposure).enumerate() {
+        assert!((p - x).abs() < 1e-12, "unit {i}: posterior {p} against planted {x}");
+    }
+    for k in 0..draws.draw_count {
+        assert_eq!(draws.column(k), exposure.as_slice(), "draw {k}");
+    }
 }

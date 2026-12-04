@@ -143,6 +143,9 @@ fn temporal_pulse_staged_all_structures_and_suites() {
                 (mean - true_ate).abs() < PULSE_EXACT_TOL,
                 "{label}: noise-free mean={mean} expected={true_ate}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let names: Vec<&str> = result.refutations.iter().map(|r| r.refuter.as_ref()).collect();
             let has_check = |kind| result.predictive_checks.iter().any(|c| c.kind == kind);
             if suite == RefuteSuite::None {

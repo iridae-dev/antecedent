@@ -7,7 +7,7 @@
 # support only. It is never a measurement or a coverage claim.
 #
 # test         exact selector: rust `crate::binary::module::name` (`lib` for the
-#              library target) or python node id relative to python/
+#              library target)
 # roles        evidence roles of the citing claims
 # passed       always true; failures are reported, never recorded
 # commit       HEAD when the pass was recorded
@@ -15,8 +15,879 @@
 # fingerprint  sha256 of the assertion's dependency closure when it passed (identity only)
 # recorded_at  UTC time of the pass
 # dependency_manifest  pass:verification:<selector>, the standing pass file
-# output_digest  digest of the results the assertion's test was handed (facade tests only)
+# output_digest  digest of the typed results bound by the pass receipt (facade tests only)
 # carry        how the pass was carried forward since it was earned, oldest first: kind
 #              output_equivalent (a rerun reproduced output_digest) or judgment
 #              (`verification_records.py justify`), from_fingerprint, to_fingerprint,
 #              reason, author
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::descriptive_reductions_match_frozen_numpy_outputs"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8708397b1b9639575015fa9c829f8e7d99a8309161dae8a615117ef1b0224947"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::descriptive_reductions_match_frozen_numpy_outputs"
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::gam_basis_matches_scipy_oracle_and_fit_matches_self_snapshot"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "0a8060ee4a4a4eea76f8ce6b6e275debd33114c1463425de53bbb18986c686a8"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::gam_basis_matches_scipy_oracle_and_fit_matches_self_snapshot"
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::glm_families_match_frozen_statsmodels_outputs"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "0f083bd6613a666b2f4a29dc9f18d4e420aab9668d21be361221276ee99bedc1"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::glm_families_match_frozen_statsmodels_outputs"
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::least_squares_matches_frozen_statsmodels_outputs"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "48db2c98e0acb260cad1cec1f4111445a34fa0922b30e65b4c23d4e9c57778dc"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::least_squares_matches_frozen_statsmodels_outputs"
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::sandwich_covariances_match_frozen_statsmodels_outputs"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "eb6d093143c3912db72cb5d1d1d7c336c73d40c11c969bad125d7206e6c65d5f"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::sandwich_covariances_match_frozen_statsmodels_outputs"
+
+[[record]]
+test = "antecedent-stats::foundations_oracle::weighted_and_categorical_design_grid_matches_external_points_and_hc3"
+roles = ["software", "verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2edd072eed70eeff88aafb09f8841b96200c9c40dacedb2e47b1968b6e854bef"
+recorded_at = "2026-12-04T19:38:10Z"
+dependency_manifest = "pass:verification:antecedent-stats::foundations_oracle::weighted_and_categorical_design_grid_matches_external_points_and_hc3"
+
+[[record]]
+test = "antecedent::bayesian_intervention_response_refuter_truth::bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the_closed_form_level"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "9ccda18a5e60390d93e3c9490fd0bcd702e62e7fa904ea68ab73412e5d9e0901"
+recorded_at = "2026-12-04T19:43:25Z"
+dependency_manifest = "pass:verification:antecedent::bayesian_intervention_response_refuter_truth::bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the_closed_form_level"
+
+[[record]]
+test = "antecedent::bridge_premise_measurement::the_premise_band_is_the_hand_least_squares_difference_and_wald_error"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8641570867396910550f52e993b4adf550195d5caeab25cac2dede3ca5230c19"
+recorded_at = "2026-12-04T19:44:58Z"
+dependency_manifest = "pass:verification:antecedent::bridge_premise_measurement::the_premise_band_is_the_hand_least_squares_difference_and_wald_error"
+
+[[record]]
+test = "antecedent::categorical_treatment_facade_truth::reported_contrast_intervals_equal_the_conjugate_student_t_quantiles_through_the_facade"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "51b8ff93c2939b092cfdf168278b8d87bbcc3f9bd2675481a6a1a36f17490683"
+recorded_at = "2026-12-04T20:02:07Z"
+dependency_manifest = "pass:verification:antecedent::categorical_treatment_facade_truth::reported_contrast_intervals_equal_the_conjugate_student_t_quantiles_through_the_facade"
+
+[[record]]
+test = "antecedent::checked_bayesian_temporal_class_effect_route_evidence::all_bayesian_temporal_class_effect_coordinates_execute_from_retained_source_proofs"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8299cf218964c37f57d3af026ab597a5f9c1c7b11bd771b9e2209497de28c45f"
+recorded_at = "2026-12-04T19:54:16Z"
+dependency_manifest = "pass:verification:antecedent::checked_bayesian_temporal_class_effect_route_evidence::all_bayesian_temporal_class_effect_coordinates_execute_from_retained_source_proofs"
+
+[[record]]
+test = "antecedent::checked_temporal_class_effect_route_evidence::all_frequentist_temporal_class_effect_coordinates_execute_from_retained_source_proofs"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "12485bb302fcb141000146af488a620aedc1700d4e089fa2008939c0a65fc71b"
+recorded_at = "2026-12-04T19:41:21Z"
+dependency_manifest = "pass:verification:antecedent::checked_temporal_class_effect_route_evidence::all_frequentist_temporal_class_effect_coordinates_execute_from_retained_source_proofs"
+
+[[record]]
+test = "antecedent::checked_temporal_graph_posterior_effect_route_evidence::all_temporal_graph_posterior_effect_coordinates_execute_from_retained_atom_proofs"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "25a221e8e470e8ab9584baba66f6f8464254fd7da66ae39d0678eea1218c039b"
+recorded_at = "2026-12-04T19:45:34Z"
+dependency_manifest = "pass:verification:antecedent::checked_temporal_graph_posterior_effect_route_evidence::all_temporal_graph_posterior_effect_coordinates_execute_from_retained_atom_proofs"
+
+[[record]]
+test = "antecedent::class_derivative_known_truth::class_derivative_routes_and_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2953d029ca14d63e0ca6785dd64251cafbda73ed4f78961e9ec52d446dcbd7be"
+recorded_at = "2026-12-04T20:07:05Z"
+dependency_manifest = "pass:verification:antecedent::class_derivative_known_truth::class_derivative_routes_and_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::codetermined_bayesian_response_truth::codetermined_bayesian_joint_level_matches_the_closed_form_additive_law"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "a61e8072a6d1a9564c32268c0a35c4d4dcf1d2a8d8d4a64619ddc5d9162a6f02"
+recorded_at = "2026-12-04T19:41:56Z"
+dependency_manifest = "pass:verification:antecedent::codetermined_bayesian_response_truth::codetermined_bayesian_joint_level_matches_the_closed_form_additive_law"
+
+[[record]]
+test = "antecedent::compiled_robust_decisions::joint_dependence_and_maximin_match_independent_finite_enumeration"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7d30824d8048111107416536df2f32837f2b984be64187c12ff329affd6d903d"
+recorded_at = "2026-12-04T19:58:10Z"
+dependency_manifest = "pass:verification:antecedent::compiled_robust_decisions::joint_dependence_and_maximin_match_independent_finite_enumeration"
+
+[[record]]
+test = "antecedent::compiled_twins_gcm::standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "1a2246392c60388c3623df056ec53d072e19497c7c94f9202252c8e0020e32af"
+recorded_at = "2026-12-04T19:48:52Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_gcm::standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds"
+
+[[record]]
+test = "antecedent::compiled_twins_gcm_attribution::standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "1bd4e567205396a11dfc4df20c6febb1ab63e04f433398de810cadb9940b8f99"
+recorded_at = "2026-12-04T19:59:53Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_gcm_attribution::standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties"
+
+[[record]]
+test = "antecedent::compiled_twins_trial_joint_learners::the_compiled_joint_cells_with_the_library_learners_recover_the_known_cell_means"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8c129da7d77e754a56bb7a272db5e9ebf3b590a80082fa4f103382896c544c58"
+recorded_at = "2026-12-04T20:07:31Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_trial_joint_learners::the_compiled_joint_cells_with_the_library_learners_recover_the_known_cell_means"
+
+[[record]]
+test = "antecedent::compiled_twins_trial_joint_learners::the_compiled_trial_aipw_with_the_library_learners_recovers_the_known_contrast"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8c129da7d77e754a56bb7a272db5e9ebf3b590a80082fa4f103382896c544c58"
+recorded_at = "2026-12-04T20:07:31Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_trial_joint_learners::the_compiled_trial_aipw_with_the_library_learners_recovers_the_known_contrast"
+
+[[record]]
+test = "antecedent::compiled_twins_z_mechanism_sensitivity::the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "73489615294396598ef6c7ca0b5e1595d1a69ad772561a2b053e618632e99881"
+recorded_at = "2026-12-04T20:00:56Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_z_mechanism_sensitivity::the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor"
+
+[[record]]
+test = "antecedent::composition_chain::the_chain_recovers_the_closed_form_population_effect_and_names_every_stage"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7f2b3a35abaded6bee6f9cf4b22618903cb3104d274d3ac7157c54ce29d9a8b5"
+recorded_at = "2026-12-04T19:56:47Z"
+dependency_manifest = "pass:verification:antecedent::composition_chain::the_chain_recovers_the_closed_form_population_effect_and_names_every_stage"
+
+[[record]]
+test = "antecedent::composition_ledger_decision::inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "9e7b18667c405b5087d32256b9f89dfc0de0e60ddc4ad0baecc01430e203fd57"
+recorded_at = "2026-12-04T19:47:21Z"
+dependency_manifest = "pass:verification:antecedent::composition_ledger_decision::inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range"
+
+[[record]]
+test = "antecedent::conditional_effect_admg_bayesian_interval::conditional_effect_admg_bayesian_cells_execute_with_a_posterior_quantile_interval"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "566152c78e1eb9aa03ce6640666d9ec0ff7e9f0359f8635f05c79347d51ef6a8"
+recorded_at = "2026-12-04T19:42:39Z"
+dependency_manifest = "pass:verification:antecedent::conditional_effect_admg_bayesian_interval::conditional_effect_admg_bayesian_cells_execute_with_a_posterior_quantile_interval"
+
+[[record]]
+test = "antecedent::conditional_effect_admg_validation_truth::conditional_effect_admg_explicit_and_accepted_match_the_stratified_difference"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "e63fe930f7be523a6f6a593d39ae1239f2bb23d199dcccea6a1ce13ee4680332"
+recorded_at = "2026-12-04T20:05:32Z"
+dependency_manifest = "pass:verification:antecedent::conditional_effect_admg_validation_truth::conditional_effect_admg_explicit_and_accepted_match_the_stratified_difference"
+
+[[record]]
+test = "antecedent::conditional_effect_admg_validation_truth::conditional_effect_admg_graph_posterior_states_its_mass_and_matches_the_stratified_difference"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "e63fe930f7be523a6f6a593d39ae1239f2bb23d199dcccea6a1ce13ee4680332"
+recorded_at = "2026-12-04T20:05:32Z"
+dependency_manifest = "pass:verification:antecedent::conditional_effect_admg_validation_truth::conditional_effect_admg_graph_posterior_states_its_mass_and_matches_the_stratified_difference"
+
+[[record]]
+test = "antecedent::conditional_study_ranking_exact::the_selected_action_and_candidate_order_follow_the_hand_derived_utilities"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "15921e085e26d08d81a066f84400699f53d854b120646f76fda2b80e3ebd2b67"
+recorded_at = "2026-12-04T19:55:53Z"
+dependency_manifest = "pass:verification:antecedent::conditional_study_ranking_exact::the_selected_action_and_candidate_order_follow_the_hand_derived_utilities"
+
+[[record]]
+test = "antecedent::continuous_chain_transport_measurement::the_continuous_chain_contrast_is_the_structural_edge_effect"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "d061f9789384e3c2ad220dffca9d3599b26bcead4fde43858b4014bdba6b7d28"
+recorded_at = "2026-12-04T19:54:53Z"
+dependency_manifest = "pass:verification:antecedent::continuous_chain_transport_measurement::the_continuous_chain_contrast_is_the_structural_edge_effect"
+
+[[record]]
+test = "antecedent::counterfactual_accepted_known_truth::accepted_counterfactual_matches_the_closed_form_mean_effect"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "28d16c8d7aebbaa0d55fc64ea52189dd577fd4f19f4f3cc75379e7b23599a632"
+recorded_at = "2026-12-04T19:50:55Z"
+dependency_manifest = "pass:verification:antecedent::counterfactual_accepted_known_truth::accepted_counterfactual_matches_the_closed_form_mean_effect"
+
+[[record]]
+test = "antecedent::cross_world_posterior_truth::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "e551f6e73874af97b7fca2c6cc207da2bb11cbe65671097a74050d80496625c1"
+recorded_at = "2026-12-04T20:04:36Z"
+dependency_manifest = "pass:verification:antecedent::cross_world_posterior_truth::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"
+
+[[record]]
+test = "antecedent::cross_world_posterior_truth::nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "e551f6e73874af97b7fca2c6cc207da2bb11cbe65671097a74050d80496625c1"
+recorded_at = "2026-12-04T20:04:36Z"
+dependency_manifest = "pass:verification:antecedent::cross_world_posterior_truth::nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite"
+
+[[record]]
+test = "antecedent::cyclic_action_world_reference::coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "52ed4431ced1c370310176587b8b5e508495d42731eff1d09af9d1fd3e192c7c"
+recorded_at = "2026-12-04T19:46:18Z"
+dependency_manifest = "pass:verification:antecedent::cyclic_action_world_reference::coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets"
+
+[[record]]
+test = "antecedent::dag_response_validation_known_truth::dag_intervention_response_matches_the_closed_forms_under_cheap_and_full"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "9f1d01b863dc0b95ac787d37c4442021804578d6388ce28f22ef8a1031b36fba"
+recorded_at = "2026-12-04T19:57:50Z"
+dependency_manifest = "pass:verification:antecedent::dag_response_validation_known_truth::dag_intervention_response_matches_the_closed_forms_under_cheap_and_full"
+
+[[record]]
+test = "antecedent::decision_capability_measurement::the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "34d07c4928181ea9e8d0be38367277b721eb87947b75531f3e20c2aaac5a0d58"
+recorded_at = "2026-12-04T20:02:30Z"
+dependency_manifest = "pass:verification:antecedent::decision_capability_measurement::the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel"
+
+[[record]]
+test = "antecedent::derivative_refuter_known_truth::derivative_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "469ee1e18d9222c8b336cf0ac771c46be3b943fa1c80a50dac3fdc89b71c0b7c"
+recorded_at = "2026-12-04T19:50:12Z"
+dependency_manifest = "pass:verification:antecedent::derivative_refuter_known_truth::derivative_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::file_table_capacity::a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6f4a8384e403f7c2b046265fe03f7d90e31b427561587a5c8da0abdde02b54d0"
+recorded_at = "2026-12-04T19:52:38Z"
+dependency_manifest = "pass:verification:antecedent::file_table_capacity::a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary"
+
+[[record]]
+test = "antecedent::graph_falsification_reference_facade::published_falsification_matches_the_exact_reference"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "e32747937143268f5af8d1103627df22683b47386fe34c4add5078ed68ca471c"
+recorded_at = "2026-12-04T19:57:30Z"
+dependency_manifest = "pass:verification:antecedent::graph_falsification_reference_facade::published_falsification_matches_the_exact_reference"
+
+[[record]]
+test = "antecedent::graph_imputation_known_truth::a_two_variable_design_has_the_ridge_posterior_mean_of_the_treatment_coefficient"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "1bf7cf775e20a9ec148b2d016f17d36f49375f82cf6b6be88b3d81cb7f8fe7a2"
+recorded_at = "2026-12-04T19:54:41Z"
+dependency_manifest = "pass:verification:antecedent::graph_imputation_known_truth::a_two_variable_design_has_the_ridge_posterior_mean_of_the_treatment_coefficient"
+
+[[record]]
+test = "antecedent::graph_posterior_derivative_known_truth::graph_posterior_derivative_mixtures_and_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7145cd471d400b4f8dc95359c97da64eea492370fcd2d53643b49c61dcb8fc3b"
+recorded_at = "2026-12-04T19:39:15Z"
+dependency_manifest = "pass:verification:antecedent::graph_posterior_derivative_known_truth::graph_posterior_derivative_mixtures_and_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::horizon_composition::a_linear_composition_interval_equals_the_hand_construction"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "fcb1623d505c15228b9e8a133dcda7459d352a2553d195b4089d455022fef2a3"
+recorded_at = "2026-12-04T19:49:04Z"
+dependency_manifest = "pass:verification:antecedent::horizon_composition::a_linear_composition_interval_equals_the_hand_construction"
+
+[[record]]
+test = "antecedent::interference_estimators_known_truth::cluster_bayesian_bootstrap_of_few_clusters_is_the_student_reference_law_on_every_coordinate"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7508ac534e4040c35b5fbed19b7b8f4b1da2259f424004ac5c593effd35093df"
+recorded_at = "2026-12-04T19:52:20Z"
+dependency_manifest = "pass:verification:antecedent::interference_estimators_known_truth::cluster_bayesian_bootstrap_of_few_clusters_is_the_student_reference_law_on_every_coordinate"
+
+[[record]]
+test = "antecedent::intervention_response_class_validation_truth::intervention_response_class_cheap_and_full_match_each_completions_closed_form"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "bda84d985543882e82ca9375ff6c8d5ebdf8c2498996b1a77d497480f01db171"
+recorded_at = "2026-12-04T19:39:47Z"
+dependency_manifest = "pass:verification:antecedent::intervention_response_class_validation_truth::intervention_response_class_cheap_and_full_match_each_completions_closed_form"
+
+[[record]]
+test = "antecedent::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7bbfb4a9cb8315e0a98ffaa9fde128e080b80448477b4ad74930ed7c330062ec"
+recorded_at = "2026-12-04T20:03:05Z"
+dependency_manifest = "pass:verification:antecedent::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law"
+
+[[record]]
+test = "antecedent::lag_zero_average_effect_truth::lag_zero_average_effect_matches_the_structural_coefficient_on_every_temporal_cell"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6ab9201d8b3036cfd9f0b7b371ec8a414e1973f12f21711378e50ab6d56a1043"
+recorded_at = "2026-12-04T19:53:01Z"
+dependency_manifest = "pass:verification:antecedent::lag_zero_average_effect_truth::lag_zero_average_effect_matches_the_structural_coefficient_on_every_temporal_cell"
+
+[[record]]
+test = "antecedent::learned_continuous_posterior_exact::learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7fb49cc67f9570fbabfb39f589cb9976bd38f66e1d90c441ed15baaa062db3d0"
+recorded_at = "2026-12-04T19:48:17Z"
+dependency_manifest = "pass:verification:antecedent::learned_continuous_posterior_exact::learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores"
+
+[[record]]
+test = "antecedent::likelihood_correction_measurement::the_event_likelihood_is_the_hand_poisson_and_hawkes_log_likelihood"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "10eecd7c1adbe38e8b14f2fbb2663f455b8db96898aaa590809cc76802a5a626"
+recorded_at = "2026-12-04T19:56:21Z"
+dependency_manifest = "pass:verification:antecedent::likelihood_correction_measurement::the_event_likelihood_is_the_hand_poisson_and_hawkes_log_likelihood"
+
+[[record]]
+test = "antecedent::longitudinal_regime_measurement::four_period_sequential_dr_coverage_and_publication"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "45ef6a68e1ef67b68f1339be355eba1bb9f7adae1c0712433f76fbb5f144a65b"
+recorded_at = "2026-12-04T20:04:55Z"
+dependency_manifest = "pass:verification:antecedent::longitudinal_regime_measurement::four_period_sequential_dr_coverage_and_publication"
+
+[[record]]
+test = "antecedent::mechanism_composition_facade_truth::composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "0f64a0942f9b9f51e8bb28330176a544db86b531891d8887756616dfc10b8533"
+recorded_at = "2026-12-04T20:01:37Z"
+dependency_manifest = "pass:verification:antecedent::mechanism_composition_facade_truth::composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm"
+
+[[record]]
+test = "antecedent::mixed_source_lifecycle::estimate_runs_the_retained_plan_after_builder_disposal"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2ae56dccae88902392d5c0aaa9582ee88a964401bfc59f440fb458674d9a857a"
+recorded_at = "2026-12-04T19:48:37Z"
+dependency_manifest = "pass:verification:antecedent::mixed_source_lifecycle::estimate_runs_the_retained_plan_after_builder_disposal"
+
+[[record]]
+test = "antecedent::mnar_fixed_shift_facade_truth::the_measured_interval_matches_the_reference_derivation_across_designs_and_shifts"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "fd39b9b76a8abf2b7c9d1e2acd6560565a04263559cca251ca4d138fb0b4e6e6"
+recorded_at = "2026-12-04T19:55:30Z"
+dependency_manifest = "pass:verification:antecedent::mnar_fixed_shift_facade_truth::the_measured_interval_matches_the_reference_derivation_across_designs_and_shifts"
+
+[[record]]
+test = "antecedent::multilevel_interval_measurement::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "76ea20d7a3de55ad79f00f0bfa1e84d93ccfa38e4e249673f9984a0df262a597"
+recorded_at = "2026-12-04T19:59:26Z"
+dependency_manifest = "pass:verification:antecedent::multilevel_interval_measurement::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld"
+
+[[record]]
+test = "antecedent::native_response_claims_exact::retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probability"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "dddad8b340dc84b09f650b5de37a5dab8c0ecdc5408d608120d695b2c6bdc123"
+recorded_at = "2026-12-04T19:53:59Z"
+dependency_manifest = "pass:verification:antecedent::native_response_claims_exact::retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probability"
+
+[[record]]
+test = "antecedent::nested_markov_pilot_measurement::the_pilot_fit_of_an_exact_law_is_the_latent_sum"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "ab05d9c2415b8d8ded2ad9c336635335bb08598c7e76b2fdb01896931f476283"
+recorded_at = "2026-12-04T19:58:59Z"
+dependency_manifest = "pass:verification:antecedent::nested_markov_pilot_measurement::the_pilot_fit_of_an_exact_law_is_the_latent_sum"
+
+[[record]]
+test = "antecedent::observation_structural_support::fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6c71f9f3a0f9bb8389cb624e26c5802a2f8a36eff950cc1f0c8c6053359b55e5"
+recorded_at = "2026-12-04T20:00:22Z"
+dependency_manifest = "pass:verification:antecedent::observation_structural_support::fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature"
+
+[[record]]
+test = "antecedent::path_specific_admg_route::the_class_band_covers_the_identified_set_bayesian"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "5687358da3d642147129b11f4c6618985651603e81d6a28342dcfa5cd656dc6c"
+recorded_at = "2026-12-04T19:50:31Z"
+dependency_manifest = "pass:verification:antecedent::path_specific_admg_route::the_class_band_covers_the_identified_set_bayesian"
+
+[[record]]
+test = "antecedent::patient_surrogate::equal_trial_and_joint_arm_summaries_allow_opposite_individual_surrogate_answers"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "84d8bfc7ddae40397716c6424ec41da44954cf9bac4e5810f681004ef500ea90"
+recorded_at = "2026-12-04T20:01:25Z"
+dependency_manifest = "pass:verification:antecedent::patient_surrogate::equal_trial_and_joint_arm_summaries_allow_opposite_individual_surrogate_answers"
+
+[[record]]
+test = "antecedent::per_population_discovery_facade::each_population_is_discovered_on_its_own_rows_and_the_edges_are_lined_up"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "9d4fb2db97da71d05e74a760c06a0d5baac79e44f148c749a7633bff4367d49a"
+recorded_at = "2026-12-04T20:02:47Z"
+dependency_manifest = "pass:verification:antecedent::per_population_discovery_facade::each_population_is_discovered_on_its_own_rows_and_the_edges_are_lined_up"
+
+[[record]]
+test = "antecedent::period_refresh_reference::every_period_outcome_matches_the_exact_replay"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8d8567efb34e02b5fac0e2a73dd592191f6d8c8ab3835eab68fc75cf276617fd"
+recorded_at = "2026-12-04T19:51:09Z"
+dependency_manifest = "pass:verification:antecedent::period_refresh_reference::every_period_outcome_matches_the_exact_replay"
+
+[[record]]
+test = "antecedent::prepared_adjusted_retarget::adjusted_retarget_matches_independent_logit_standardization_and_fisher_covariance"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "b5393bb5723f7c028a95bada887567034c0dda16087ae881e17742d4924c70bf"
+recorded_at = "2026-12-04T20:00:41Z"
+dependency_manifest = "pass:verification:antecedent::prepared_adjusted_retarget::adjusted_retarget_matches_independent_logit_standardization_and_fisher_covariance"
+
+[[record]]
+test = "antecedent::proposal_arrival_exact::unequal_arms_are_normalized_within_each_world_and_match_the_generating_model"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6f917254b1e63f22c151039c1cc05dc71554aa6a3a5497eef35089e759fa8e50"
+recorded_at = "2026-12-04T19:57:08Z"
+dependency_manifest = "pass:verification:antecedent::proposal_arrival_exact::unequal_arms_are_normalized_within_each_world_and_match_the_generating_model"
+
+[[record]]
+test = "antecedent::quasi_rollout_routes::a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_design"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "d3c63114fcfdbea2e8d11bb637750f2b8e55cc71e25cc113a8be3e41fc9460d9"
+recorded_at = "2026-12-04T20:06:46Z"
+dependency_manifest = "pass:verification:antecedent::quasi_rollout_routes::a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_design"
+
+[[record]]
+test = "antecedent::quasi_rollout_routes::fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "d3c63114fcfdbea2e8d11bb637750f2b8e55cc71e25cc113a8be3e41fc9460d9"
+recorded_at = "2026-12-04T20:06:46Z"
+dependency_manifest = "pass:verification:antecedent::quasi_rollout_routes::fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect"
+
+[[record]]
+test = "antecedent::recalc_cell_exact_effect::cell_aipw_interaction_equals_the_hand_effect_with_25_first_run_fits_and_none_on_reuse"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "a8149b1975e6c7a975b8daf163f4f69c4990524f666cd556b10e2a0c124a149a"
+recorded_at = "2026-12-04T19:53:46Z"
+dependency_manifest = "pass:verification:antecedent::recalc_cell_exact_effect::cell_aipw_interaction_equals_the_hand_effect_with_25_first_run_fits_and_none_on_reuse"
+
+[[record]]
+test = "antecedent::recalc_composite_hand_utilities::composite_decision_equals_the_hand_utilities_of_the_analytic_front_door_response"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8d55b7859a0297e6e11f817641327d594f8f0989709c4341b0bd19bdb60492fe"
+recorded_at = "2026-12-04T19:51:34Z"
+dependency_manifest = "pass:verification:antecedent::recalc_composite_hand_utilities::composite_decision_equals_the_hand_utilities_of_the_analytic_front_door_response"
+
+[[record]]
+test = "antecedent::recalc_joint_bayesian::actual_checked_joint_posterior_retention_and_independent_replay"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "0fbbc8c13e325aece81557f3e449e7ad03c5f00dd7002fb3f46ddd59538a4291"
+recorded_at = "2026-12-04T19:47:59Z"
+dependency_manifest = "pass:verification:antecedent::recalc_joint_bayesian::actual_checked_joint_posterior_retention_and_independent_replay"
+
+[[record]]
+test = "antecedent::response_curve_posterior_validation_truth::response_curve_graph_posterior_cheap_and_full_match_the_identified_curves"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "b2afc099939715553ff22e4a9a2c14c916616da11cd82d3a3450909adf98d57d"
+recorded_at = "2026-12-04T19:43:59Z"
+dependency_manifest = "pass:verification:antecedent::response_curve_posterior_validation_truth::response_curve_graph_posterior_cheap_and_full_match_the_identified_curves"
+
+[[record]]
+test = "antecedent::scenario_claims_exact::per_scenario_leaders_and_policies_follow_the_hand_derived_utilities"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "c9df5527f12f4f4ed8b1c1729c97c8f27100cdb09dbcdefa4c6824ad4410cb60"
+recorded_at = "2026-12-04T19:49:54Z"
+dependency_manifest = "pass:verification:antecedent::scenario_claims_exact::per_scenario_leaders_and_policies_follow_the_hand_derived_utilities"
+
+[[record]]
+test = "antecedent::sequential_evaluation_facade_truth::compiled_policy_evaluation_publishes_the_hand_derived_inspection_tree_value"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "7700176461dd022023f32502a9d328358212bc2c5f600739834328cbc02eaed4"
+recorded_at = "2026-12-04T19:56:06Z"
+dependency_manifest = "pass:verification:antecedent::sequential_evaluation_facade_truth::compiled_policy_evaluation_publishes_the_hand_derived_inspection_tree_value"
+
+[[record]]
+test = "antecedent::smoothed_dose_posterior_exact::smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "d86a9887e1635cdf7efaf03d71d42c44f584cce407f61c545a9822a4d2ee52e0"
+recorded_at = "2026-12-04T20:00:07Z"
+dependency_manifest = "pass:verification:antecedent::smoothed_dose_posterior_exact::smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores"
+
+[[record]]
+test = "antecedent::source_evidence_exact::the_native_means_and_projected_action_utilities_follow_the_hand_derivation"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "8703dc2d042416c644ed8109494969f7e6b526073adde12fa6d93d3ccdfac26d"
+recorded_at = "2026-12-04T19:51:57Z"
+dependency_manifest = "pass:verification:antecedent::source_evidence_exact::the_native_means_and_projected_action_utilities_follow_the_hand_derivation"
+
+[[record]]
+test = "antecedent::staged_derivatives::staged_derivatives_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "79ab697865be42bf1a7324658049afc5431fa05e07c75396da57e09d2b7f1a02"
+recorded_at = "2026-12-04T19:58:47Z"
+dependency_manifest = "pass:verification:antecedent::staged_derivatives::staged_derivatives_known_truth"
+
+[[record]]
+test = "antecedent::staged_static_kinds::fixed_dag_nested_natural_direct_effect_executes_and_refuses_other_graphs"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "527ecbf9902ae1841016d7cbf5faf24ed2fd55d00f454fbf599a704a2a00375a"
+recorded_at = "2026-12-04T20:03:45Z"
+dependency_manifest = "pass:verification:antecedent::staged_static_kinds::fixed_dag_nested_natural_direct_effect_executes_and_refuses_other_graphs"
+
+[[record]]
+test = "antecedent::staged_static_kinds::static_kinds_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6671a2ef469beb980152a0dad1c1dec79d577b7eeb486fc7b07e9ebb3a3b352e"
+recorded_at = "2026-12-04T20:03:45Z"
+dependency_manifest = "pass:verification:antecedent::staged_static_kinds::static_kinds_known_truth"
+
+[[record]]
+test = "antecedent::structure_stability_measurement::published_frequencies_are_the_hand_counts"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "447578037eda9b388572325fad86fbd15b9bac7e199e9353075f95492ab34a0c"
+recorded_at = "2026-12-04T19:59:10Z"
+dependency_manifest = "pass:verification:antecedent::structure_stability_measurement::published_frequencies_are_the_hand_counts"
+
+[[record]]
+test = "antecedent::study_planning_lifecycle::the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "bcfcfd3ab518916449e66d2b76bb12b8610d367490753a34107909fd0ff6bc95"
+recorded_at = "2026-12-04T19:59:43Z"
+dependency_manifest = "pass:verification:antecedent::study_planning_lifecycle::the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth"
+
+[[record]]
+test = "antecedent::suite_02::checked_temporal_class_mediation_route_evidence::checked_temporal_class_mediation_lifecycle_covers_all_class_envelope_coordinates"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "3a232c9cd01426c852dfa729ed15fc59cd043efcdf1e56be96cad4b8c84ddf26"
+recorded_at = "2026-12-04T20:06:14Z"
+dependency_manifest = "pass:verification:antecedent::suite_02::checked_temporal_class_mediation_route_evidence::checked_temporal_class_mediation_lifecycle_covers_all_class_envelope_coordinates"
+
+[[record]]
+test = "antecedent::suite_02::checked_temporal_class_mediation_route_evidence::checked_temporal_class_mediation_lifecycle_covers_all_graph_posterior_coordinates"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "17c546d2ed274116a86e2b80da62b1ef6263f64452554d12c66557a4a6ec25e4"
+recorded_at = "2026-12-04T20:06:14Z"
+dependency_manifest = "pass:verification:antecedent::suite_02::checked_temporal_class_mediation_route_evidence::checked_temporal_class_mediation_lifecycle_covers_all_graph_posterior_coordinates"
+
+[[record]]
+test = "antecedent::temporal_admg_derivative_known_truth::temporal_admg_derivative_routes_and_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2ff8fbf373dd4614e2e8bc469e56e691609c53d89a2c1bcecfc8a52b319fecc0"
+recorded_at = "2026-12-04T19:40:11Z"
+dependency_manifest = "pass:verification:antecedent::temporal_admg_derivative_known_truth::temporal_admg_derivative_routes_and_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::temporal_class_derivative_known_truth::temporal_class_derivative_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "94cb391dbd7a2275e8254e710481e6d8dcf54aa11597bd5466ec806060deb914"
+recorded_at = "2026-12-04T19:38:39Z"
+dependency_manifest = "pass:verification:antecedent::temporal_class_derivative_known_truth::temporal_class_derivative_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::temporal_derivative_refuter_known_truth::temporal_derivative_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2577e4a43b9ed4308220bcab91504c7b00d3d35b628c4b96d69e183ee8be91a5"
+recorded_at = "2026-12-04T19:37:36Z"
+dependency_manifest = "pass:verification:antecedent::temporal_derivative_refuter_known_truth::temporal_derivative_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::temporal_discovery_facade_truth::compiled_temporal_class_envelope_certifies_the_planted_structure_and_transports_its_response"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "2302f9b616759c7fbe4768ea6cb1b4c957197bd726ffdacbb7ea357ad75bce4a"
+recorded_at = "2026-12-04T19:53:30Z"
+dependency_manifest = "pass:verification:antecedent::temporal_discovery_facade_truth::compiled_temporal_class_envelope_certifies_the_planted_structure_and_transports_its_response"
+
+[[record]]
+test = "antecedent::temporal_graph_posterior_derivative_known_truth::temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "6231f56820f154f3c38c0f78f1ed30ffef289355b333314951db05bf6eaa7a02"
+recorded_at = "2026-12-04T19:40:46Z"
+dependency_manifest = "pass:verification:antecedent::temporal_graph_posterior_derivative_known_truth::temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth"
+
+[[record]]
+test = "antecedent::temporal_pag_mediation::the_bayesian_bootstrap_shares_one_weight_per_block_into_an_identified_set_interval"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "57eb23bd763939e4182eb45a99897d40139eb44264352640837b92dcd84ed84e"
+recorded_at = "2026-12-04T19:49:28Z"
+dependency_manifest = "pass:verification:antecedent::temporal_pag_mediation::the_bayesian_bootstrap_shares_one_weight_per_block_into_an_identified_set_interval"
+
+[[record]]
+test = "antecedent::temporal_path_transport_reference::the_sampled_path_contrast_converges_to_the_enumerated_direct_effect"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "3b4f2c6a38580349ff202d94a76d4876eb1f867caed172198b2d53fcbe4c1a37"
+recorded_at = "2026-12-04T20:01:14Z"
+dependency_manifest = "pass:verification:antecedent::temporal_path_transport_reference::the_sampled_path_contrast_converges_to_the_enumerated_direct_effect"
+
+[[record]]
+test = "antecedent::tier_diagnostics_exact::the_point_evalue_equals_the_hand_derived_value_of_the_exactly_known_effect"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "a3ec494dbaafbf81e1fef104a0dda5c3dddcbca91b060b9441e94c225c774c21"
+recorded_at = "2026-12-04T19:55:18Z"
+dependency_manifest = "pass:verification:antecedent::tier_diagnostics_exact::the_point_evalue_equals_the_hand_derived_value_of_the_exactly_known_effect"
+
+[[record]]
+test = "antecedent::transport_capability_measurement::the_empirical_grid_publishes_the_hand_sample_means_per_world"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "878a1795a4725032ac9dc7e145e5c4331d87464e4c7fe90ea93b4d397e3e241d"
+recorded_at = "2026-12-04T20:04:03Z"
+dependency_manifest = "pass:verification:antecedent::transport_capability_measurement::the_empirical_grid_publishes_the_hand_sample_means_per_world"
+
+[[record]]
+test = "antecedent::transport_exact_measurement::the_exact_transport_publishes_the_analytic_target_law"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "740532185ea155de630af65fb27a1d6774224de2ec68a4c056006f16a487553a"
+recorded_at = "2026-12-04T20:01:53Z"
+dependency_manifest = "pass:verification:antecedent::transport_exact_measurement::the_exact_transport_publishes_the_analytic_target_law"
+
+[[record]]
+test = "antecedent::weighted_target_effect::compiled_weighted_target_returns_its_unit_in_fresh_and_prepared_execution"
+roles = ["verification"]
+passed = true
+commit = "bfca731e1d7c358933c74c0548ceaf67433fd89b"
+dirty = false
+fingerprint = "3ed057673527286bb36cfd57687cfe4564d3fe7c2f7c3ac930c23494c8e7e523"
+recorded_at = "2026-12-04T19:58:29Z"
+dependency_manifest = "pass:verification:antecedent::weighted_target_effect::compiled_weighted_target_returns_its_unit_in_fresh_and_prepared_execution"
+output_digest = "v2:876853cd4035bd99e88394009bd88f9b6ad982bfd99e2a90025ab16b3f96416b"

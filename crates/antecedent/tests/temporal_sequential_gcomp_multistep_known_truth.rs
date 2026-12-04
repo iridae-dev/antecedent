@@ -209,6 +209,9 @@ fn run_case(case: &Case, ctx: &ExecutionContext) -> Option<String> {
     match outcome {
         Ok(result) => {
             let (low, high) = ends(&result, &inference);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             ((low - TRUTH).abs() >= tolerance || (high - TRUTH).abs() >= tolerance)
                 .then(|| format!("{label}: value [{low}, {high}] vs {TRUTH}"))
         }
@@ -335,7 +338,13 @@ fn modifier_run(
     drop(builder);
     built
         .and_then(|study| study.run(ctx))
-        .map(|result| ends(&result, inference).0)
+        .map(|result| {
+            if modified && let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+            {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
+            ends(&result, inference).0
+        })
         .map_err(|error| error.to_string())
 }
 

@@ -100,6 +100,9 @@ fn assert_effect_event_route(query: &TemporalEffectQuery, truth: f64) {
             (estimate - truth).abs() < EFFECT_TOLERANCE,
             "event route {estimate} vs atom-weighted truth {truth}"
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = from_events.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         let reference = effect_point(&from_series, &inference);
         assert!(
             (estimate - reference).abs() < 1e-9,

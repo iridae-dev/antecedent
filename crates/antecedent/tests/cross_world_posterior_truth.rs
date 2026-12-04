@@ -257,6 +257,9 @@ fn nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_e
                         result.effect(),
                         p.expected
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     // The refused atom is unidentified posterior mass, not redistributed.
                     let mixture = result.structural_response.as_ref().expect(&label);
                     assert!((mixture.unidentified_mass - unidentified).abs() < 1e-9, "{label}");
@@ -332,6 +335,9 @@ fn nested_graph_posterior_executes_from_the_retained_plan_without_the_builder() 
                         "{label}: {}",
                         result.effect()
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
                 }
             }

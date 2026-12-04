@@ -219,6 +219,9 @@ fn bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the_closed_form_level(
                 "{label}: level {level} vs closed form {}",
                 contract.level
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let names: Vec<&str> =
                 result.refutations.iter().map(|report| report.refuter.as_ref()).collect();
             assert_eq!(names.len(), expected.len(), "{label}: {names:?}");

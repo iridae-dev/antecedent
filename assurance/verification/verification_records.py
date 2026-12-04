@@ -493,11 +493,12 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     """Build every owed target in one audited Nix derivation, then capture and record each."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    from evidence_earning import Snapshot, binding, publish_executed, require_compile_environment
-    from evidence_platforms import earning_platform, validate_build
+    from evidence_earning import (Preparation, Snapshot, _validated_build, binding, publish_executed,
+                                  require_compile_environment)
+    from evidence_platforms import earning_platform
     from nix_artifact_identity import target_binary
     from nix_evidence_build import build_committed_targets
-    from nix_evidence_capture import CHECKOUT_LOCK, capture_built_target
+    from nix_evidence_capture import CHECKOUT_LOCK, capture_built_target, verify_run_snapshots
     from nix_evidence_source import _clean_head
 
     root = root.resolve()
@@ -552,17 +553,25 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                                      allowed_outputs=allowed, reuse_built_targets=True)
     ledger = "assurance/verification/records.toml"
     prepared = []
+    # The build, artifact and checkout checks every snapshot of a target would repeat run
+    # once before the target's snapshots and once after; its rows share one checker of
+    # the checkout state those checks hold fixed.
+    preparation = Preparation(root, allowed)
     for (crate, target), todo in sorted(groups.items()):
-        _clean_head(root, allowed)
         built = builds[cargo_target(crate, target)]
-        # Audit and builder policy must be checked before withdrawing or running.
-        validate_build(root, built)
-        snapshots = {
-            info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
-                                       nix_build=built, allowed_outputs=allowed)
-            for row, info in todo
-        }
+        # Audit and builder policy must be checked before withdrawing or running: once per
+        # unchanged daemon configuration, audit and unit graph, which every target of one
+        # derivation shares. `preparation.target` checks the checkout before and after.
+        _validated_build(root, built)
+        with preparation.target(built):
+            snapshots = {
+                info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
+                                           nix_build=built, allowed_outputs=allowed, prepared=preparation)
+                for row, info in todo
+            }
         prepared.append((crate, target, todo, built, snapshots))
+        if len(prepared) % 10 == 0 or len(prepared) == len(groups):
+            print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
     # Every build is validated and every snapshot taken before any pass is withdrawn,
     # and the ledger is rewritten once rather than once per target.
     _clean_head(root, allowed)
@@ -595,11 +604,14 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
             with CHECKOUT_LOCK:
                 failed += len(result["failures"])
                 earned = []
+                # Once per target: inside the lock, only this loop writes, and every path it
+                # writes is allowed as it is written; the checkout is checked again below
+                # before any record is written.
+                _clean_head(root, allowed)
                 for row, info in todo:
                     selector = info["selector"]
                     if selector not in result["coverage"]:
                         continue
-                    _clean_head(root, allowed)
                     output = output_digest(root, info)
                     if output:
                         snapshots[selector].manifest["output_digest"] = output
@@ -633,6 +645,8 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                     _remember_nix_output(root, allowed, ledger)
                 _clean_head(root, allowed)
                 print(f"  {crate} {' '.join(target)}: {len(earned)}/{len(todo)} earned", flush=True)
+    # The snapshots each target checked the checkout against, checked in full once.
+    verify_run_snapshots(root, allowed)
     print(f"verification records: earned {recorded} Rust pass(es); {failed} failed")
     return failed
 

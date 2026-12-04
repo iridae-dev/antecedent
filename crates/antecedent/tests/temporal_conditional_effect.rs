@@ -103,6 +103,9 @@ fn temporal_dag_conditional_pulse_and_sustained_publish_the_marginal_point() {
                     "sustained={sustained} accepted={accepted} bayesian={bayesian} ate={}",
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let plan = &result.logical_plan;
                 assert!(
                     result

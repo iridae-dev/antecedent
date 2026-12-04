@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "continuous_program_search_reliability.rs"]
-mod continuous_program_search_reliability;
 #[path = "continuous_treatment_routing.rs"]
 mod continuous_treatment_routing;
 #[path = "cost_expansion_cells_engineering.rs"]
@@ -71,6 +69,8 @@ mod dbn_sustained_validation;
 mod decision_evidence_workflow_engineering;
 #[path = "decision_exit_gate.rs"]
 mod decision_exit_gate;
+#[path = "decision_facade_truth_engineering.rs"]
+mod decision_facade_truth_engineering;
 #[path = "decision_reliability_derived_facade_engineering.rs"]
 mod decision_reliability_derived_facade_engineering;
 #[path = "decision_reliability_facade.rs"]
@@ -111,3 +111,5 @@ mod distribution_route_evidence;
 mod distribution_validation_route_evidence_engineering;
 #[path = "dml_outcome_prior_measurement_engineering.rs"]
 mod dml_outcome_prior_measurement_engineering;
+#[path = "envelope_prior_anchor.rs"]
+mod envelope_prior_anchor;

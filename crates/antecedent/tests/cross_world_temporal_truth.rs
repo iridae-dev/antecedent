@@ -371,6 +371,11 @@ fn temporal_cross_world_cells_match_the_linear_mechanism_under_every_suite() {
                                 "{label}: {} vs {truth}",
                                 effect(&result)
                             );
+                            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) =
+                                result.unit()
+                            {
+                                antecedent::evidence_unit!("matrix", &unit.record_id());
+                            }
                             if structure == Structure::Posterior {
                                 let mixture = result.structural_response.as_ref().expect(&label);
                                 assert!((mixture.identified_mass - 1.0).abs() < 1e-9, "{label}");
@@ -459,6 +464,9 @@ fn temporal_lead_refuters_pass_the_clean_series_at_their_size_and_flag_a_planted
                 pre_trend += u64::from(failed("target.pre_trend"));
                 anticipation_fails += u64::from(failed("target.anticipation"));
                 control += u64::from(failed("target.negative_control_outcome"));
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
             if anticipation == 0.0 {
                 // A 5% test with a block-bootstrap spread that is a little narrow: no more than a
@@ -533,6 +541,11 @@ fn temporal_cross_world_cells_execute_from_the_retained_plan_without_the_builder
                                 "{label}: {}",
                                 effect(&result)
                             );
+                            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) =
+                                result.unit()
+                            {
+                                antecedent::evidence_unit!("matrix", &unit.record_id());
+                            }
                         }
                     }
                 }

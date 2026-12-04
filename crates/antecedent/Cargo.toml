@@ -1992,32 +1992,8 @@ name = "temporal_transport"
 path = "tests/temporal_transport.rs"
 
 [[test]]
-name = "adaptive_inference_facade_truth_engineering"
-path = "tests/adaptive_inference_facade_truth_engineering.rs"
-
-[[test]]
 name = "association_graphless_facade_truth"
 path = "tests/association_graphless_facade_truth.rs"
-
-[[test]]
-name = "bayesian_design_routes"
-path = "tests/bayesian_design_routes.rs"
-
-[[test]]
-name = "bayesian_engineering"
-path = "tests/bayesian_engineering.rs"
-
-[[test]]
-name = "bayesian_iv_rd_staged_engineering"
-path = "tests/bayesian_iv_rd_staged_engineering.rs"
-
-[[test]]
-name = "bayesian_robust_ate"
-path = "tests/bayesian_robust_ate.rs"
-
-[[test]]
-name = "bayesian_temporal_mediation_validation_targets"
-path = "tests/bayesian_temporal_mediation_validation_targets.rs"
 
 [[test]]
 name = "compiled_twins_discovery_validation"
@@ -2052,10 +2028,6 @@ name = "decision_claims"
 path = "tests/decision_claims.rs"
 
 [[test]]
-name = "decision_facade_truth_engineering"
-path = "tests/decision_facade_truth_engineering.rs"
-
-[[test]]
 name = "descriptive_fallback"
 path = "tests/descriptive_fallback.rs"
 
@@ -2066,14 +2038,6 @@ path = "tests/difference_in_differences_graphless_facade_truth.rs"
 [[test]]
 name = "dml_scores_retarget"
 path = "tests/dml_scores_retarget.rs"
-
-[[test]]
-name = "estimate_conformance"
-path = "tests/estimate_conformance.rs"
-
-[[test]]
-name = "estimate_linear_gaussian_ate"
-path = "tests/estimate_linear_gaussian_ate.rs"
 
 [[test]]
 name = "history_match_graphless_facade_truth"
@@ -2112,24 +2076,12 @@ name = "policy_value_graphless_facade_truth"
 path = "tests/policy_value_graphless_facade_truth.rs"
 
 [[test]]
-name = "predictive_assessment_facade_truth_engineering"
-path = "tests/predictive_assessment_facade_truth_engineering.rs"
-
-[[test]]
 name = "randomized_effect_graphless_facade_truth"
 path = "tests/randomized_effect_graphless_facade_truth.rs"
 
 [[test]]
-name = "recovery_facade_truth_engineering"
-path = "tests/recovery_facade_truth_engineering.rs"
-
-[[test]]
 name = "source_evidence"
 path = "tests/source_evidence.rs"
-
-[[test]]
-name = "source_projection"
-path = "tests/source_projection.rs"
 
 [[test]]
 name = "survival_graphless_facade_truth"
@@ -2144,36 +2096,8 @@ name = "target_constructed_refuters"
 path = "tests/target_constructed_refuters.rs"
 
 [[test]]
-name = "temporal_design_graphless_facade_truth_engineering"
-path = "tests/temporal_design_graphless_facade_truth_engineering.rs"
-
-[[test]]
-name = "temporal_facade_truth_engineering"
-path = "tests/temporal_facade_truth_engineering.rs"
-
-[[test]]
-name = "temporal_observation"
-path = "tests/temporal_observation.rs"
-
-[[test]]
-name = "temporal_observed_bayesian"
-path = "tests/temporal_observed_bayesian.rs"
-
-[[test]]
-name = "temporal_prior_transfer"
-path = "tests/temporal_prior_transfer.rs"
-
-[[test]]
-name = "temporal_response_facade_engineering"
-path = "tests/temporal_response_facade_engineering.rs"
-
-[[test]]
 name = "cells_03_joint_panel"
 path = "tests/cells_03_joint_panel.rs"
-
-[[test]]
-name = "joint_sensitivity_measurement_engineering"
-path = "tests/joint_sensitivity_measurement_engineering.rs"
 
 [[test]]
 name = "preference_decision_end_to_end"
@@ -2184,40 +2108,20 @@ name = "preference_decision_several_outcomes"
 path = "tests/preference_decision_several_outcomes.rs"
 
 [[test]]
-name = "quasi_rollout_routes_engineering"
-path = "tests/quasi_rollout_routes_engineering.rs"
-
-[[test]]
-name = "retained_score_precision_engineering"
-path = "tests/retained_score_precision_engineering.rs"
-
-[[test]]
-name = "sensitivity_capability_measurement_engineering"
-path = "tests/sensitivity_capability_measurement_engineering.rs"
-
-[[test]]
-name = "smoothed_dose_lifecycle_engineering"
-path = "tests/smoothed_dose_lifecycle_engineering.rs"
-
-[[test]]
-name = "temporal_admg_route_evidence_engineering"
-path = "tests/temporal_admg_route_evidence_engineering.rs"
-
-[[test]]
 name = "temporal_attribution_block_bootstrap"
 path = "tests/temporal_attribution_block_bootstrap.rs"
-
-[[test]]
-name = "temporal_design_routes_engineering"
-path = "tests/temporal_design_routes_engineering.rs"
 
 [[test]]
 name = "temporal_point_uncertainty"
 path = "tests/temporal_point_uncertainty.rs"
 
 [[test]]
-name = "z_transport_known_truth_engineering"
-path = "tests/z_transport_known_truth_engineering.rs"
+name = "joint_panel_facade_truth"
+path = "tests/joint_panel_facade_truth.rs"
+
+[[test]]
+name = "temporal_discovery_facade_truth"
+path = "tests/temporal_discovery_facade_truth.rs"
 
 [[test]]
 name = "suite_engineering_01"

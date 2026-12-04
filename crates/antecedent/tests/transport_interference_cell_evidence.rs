@@ -484,6 +484,9 @@ fn run_transport_point_cell(
     let result = built.run(ctx).unwrap_or_else(|e| panic!("{label}: {e}"));
     assert_transport_point(&result, bayesian, &label);
     assert_transport_suite(&result, suite, &label);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert_eq!(
         result.identification.status,
         IdentificationStatus::NonparametricallyIdentified,
@@ -655,6 +658,9 @@ fn assert_cpdag_partial_identification(ctx: &ExecutionContext) {
                         );
                     }
                     assert_transport_suite(&result, suite, &label);
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                 }
             }
         }
@@ -870,6 +876,9 @@ fn run_transport_posterior_cells(kind: &str, ctx: &ExecutionContext) {
             }
             assert_posterior_masses(&result, &case, bayesian, &label);
             assert_transport_suite(&result, suite, &label);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             if suite != RefuteSuite::None && !bayesian {
                 let planted = transport_posterior_study(
                     case.posterior.clone(),
@@ -1236,6 +1245,9 @@ fn run_interference_cell(
     let result = built.run(ctx).unwrap_or_else(|e| panic!("{label}: {e}"));
     assert_interference_point(&result, bayesian, &label);
     assert_interference_suite(&result, suite, bayesian, &label);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     if suite != RefuteSuite::None && !bayesian {
         assert_planted_assignment_violation(class, supplied, suite, ctx);
     }
@@ -1394,6 +1406,9 @@ fn run_interference_posterior_cells(kind: GraphPosteriorAtomKind, ctx: &Executio
             }
             if let Some(posterior) = result.posterior.as_ref() {
                 assert!((posterior.unidentified_mass - 0.2).abs() < 1e-9, "{label}");
+            }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
             }
         }
     }

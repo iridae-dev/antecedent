@@ -226,6 +226,7 @@ const MEASUREMENT_OWED: &[MeasurementOwed] = &[
     MeasurementOwed { unit: "capability:propagation_chain.binary_misclassification", missing: "measurement owed: capability:propagation_chain.binary_misclassification has no measurement record" },
     MeasurementOwed { unit: "capability:propagation_chain.bounded_component_posterior_decision", missing: "measurement owed: capability:propagation_chain.bounded_component_posterior_decision has no measurement record" },
     MeasurementOwed { unit: "capability:propagation_chain.bridge_interval_threshold", missing: "measurement owed: capability:propagation_chain.bridge_interval_threshold has no measurement record" },
+    MeasurementOwed { unit: "capability:propagation_chain.bundle_recomputation", missing: "measurement owed: capability:propagation_chain.bundle_recomputation has no measurement record" },
     MeasurementOwed { unit: "capability:propagation_chain.certified_preference_attached_decision", missing: "measurement owed: capability:propagation_chain.certified_preference_attached_decision has no measurement record" },
     MeasurementOwed { unit: "capability:propagation_chain.chain_decision", missing: "measurement owed: capability:propagation_chain.chain_decision has no measurement record" },
     MeasurementOwed { unit: "capability:propagation_chain.chain_robust_decision", missing: "measurement owed: capability:propagation_chain.chain_robust_decision has no measurement record" },

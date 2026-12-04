@@ -17,8 +17,9 @@
 
 use antecedent::Study;
 use antecedent::analysis::cross_world_execution::{
-    ExogenousInference, ExogenousVariable, FactualUnit, FiniteExecutionRequest, FiniteQuantity,
-    FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling, WorldAtom, WorldRoute,
+    CrossWorldExecution, ExogenousInference, ExogenousVariable, FactualUnit,
+    FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling,
+    WorldAtom, WorldRoute,
 };
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
@@ -125,6 +126,44 @@ fn compiled_natural_effects_are_the_enumerated_coupled_world_contrasts() {
     let joint = sealed_value(FiniteQuantity::JointProbability(vec![atom(3, 1), atom(2, 0)]), &ctx);
     assert!((joint - 0.25).abs() < TOL, "joint {joint}");
     assert!((joint - 0.475 * 0.775).abs() > 1e-2);
+}
+
+/// The compiled seal of the natural direct effect, exported, consumed by a fresh executor and
+/// resumed with only the quantity changed: the resumed natural indirect effect
+/// `E[Y_{x0, M_x1}] - E[Y_{x0}] = 0.75 * 0.6 - 0.75 * 0.3 = 0.225` and the coupled joint
+/// probability `P(Y_{x1, M_x0} = 1, Y_{x0} = 0) = P(U_Y = 1) = 0.25` equal the hand enumeration
+/// of the mediation model's exogenous response types, and the resume reuses the sealed
+/// abduction instead of redoing it.
+#[test]
+fn a_resumed_execution_returns_the_enumerated_indirect_effect_and_coupled_joint_law() {
+    let ctx = ExecutionContext::for_tests(11);
+    let contrast = |plus, minus| FiniteQuantity::MeanContrast { plus, minus };
+    let sealed =
+        Study::compile_cross_world_execution((&request(contrast((3, 2), (2, 2)))).into(), &ctx)
+            .unwrap()
+            .seal(&ctx)
+            .unwrap();
+    assert!((sealed.result().value - 0.25).abs() < TOL, "NDE {}", sealed.result().value);
+    let bytes = sealed.to_bytes("natural-direct").unwrap();
+    let mut consumed = CrossWorldExecution::consume(&bytes, Some(sealed.identity()), &ctx).unwrap();
+
+    let nie = consumed.resume(&request(contrast((0, 2), (2, 2))), &ctx).unwrap();
+    antecedent::evidence_unit!("capability", "temporal.cross_world_finite_scm_resume");
+    assert_eq!(nie.work.abductions, 0, "the resume redid the abduction");
+    assert_eq!(nie.work.abductions_reused, 1);
+    // Under do(x0), Y = M_{x1} when U_Y = 0 (0.75) and Y = 0 otherwise; M_{x1} = 1 for the
+    // complier and always types (0.4 + 0.2). E[Y_{x0}] = 0.75 * P(M_{x0} = 1) = 0.75 * 0.3.
+    let truth: f64 = 0.75 * (0.4 + 0.2) - 0.75 * (0.1 + 0.2);
+    assert!((truth - 0.225).abs() < TOL);
+    assert!((nie.value - truth).abs() < TOL, "resumed NIE {} vs {truth}", nie.value);
+
+    // When U_Y = 0 both worlds read Y = M_{x0}, so they cannot differ; when U_Y = 1,
+    // Y_{x1, M_x0} = 1 and Y_{x0} = 0. Hence the joint event has probability P(U_Y = 1).
+    let atom = |world, level| WorldAtom { world, variable: 2, level };
+    let joint = consumed
+        .resume(&request(FiniteQuantity::JointProbability(vec![atom(3, 1), atom(2, 0)])), &ctx)
+        .unwrap();
+    assert!((joint.value - 0.25).abs() < TOL, "resumed joint {}", joint.value);
 }
 
 /// The selective temporal executor through its publishing facade function, on the closed-form

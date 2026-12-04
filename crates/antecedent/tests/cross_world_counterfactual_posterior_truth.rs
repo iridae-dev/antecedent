@@ -305,6 +305,9 @@ fn counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms
                         result.effect(),
                         p.expected
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     // The refused atom is unidentified posterior mass, not redistributed.
                     let mixture = result.structural_response.as_ref().expect(&label);
                     assert!(
@@ -382,6 +385,9 @@ fn counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_bu
                         "{label}: {}",
                         result.effect()
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
                 }
             }

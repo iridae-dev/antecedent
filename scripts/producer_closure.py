@@ -18,16 +18,21 @@ Subjects are derived, never listed:
 
 What each record kind needs, and where its producer is found:
 
-  verification  a runnable test that declares the unit with `evidence_unit!` (scanned in the
-                Rust sources; a constant argument is resolved in its file) or that the evidence
-                trace saw handed the unit's result (`returned`, or `declared`, in the generated
-                trace projection `assurance/evidence_links.json`; a unit that publishes no
-                result is also backed by an execution or citation below the facade). A trace
-                producer counts only while its test still exists in source. A matrix unit is
-                produced by the recipe-driven matrix harness alone (`matrix_harness_*` shard
-                tests): its coverage is derived statically as the fixture keys of
-                `crates/antecedent/tests/matrix_harness/fixtures/mod.rs` times the recipes of the
-                query each shard test runs. Trace links of a matrix unit are corroboration only.
+  verification  a runnable derived verification test (`scripts/verification_tests.py`; never an
+                engineering test) that would credit the unit (`verification_coverage`): it
+                declares the unit with `evidence_unit!` (scanned in the Rust sources; a constant
+                argument is resolved in its file), or an `ok` receipt of the evidence trace
+                (`assurance/evidence_links.json`) saw it handed the unit's result, scoped as
+                `evidence_links.py link` scopes a pass; a unit that publishes no product is also
+                credited by its declaration or execution. Records and the `passes` projection are
+                never read. A matrix unit is produced by the recipe-driven matrix harness
+                (`matrix_harness_*` shard tests): its coverage is derived statically as the
+                fixture keys of `crates/antecedent/tests/matrix_harness/fixtures/mod.rs` times
+                the recipes of the query each shard test runs.
+                `producer_closure.py verification-coverage` fails while any unit of the unit
+                index has none, listing them by kind; check_generated runs it. Every unit owes
+                verification (`unit_index.has_verification_claim`, ADR 0032): there is no
+                exemption.
   measurement   a measurement group declared on a Rust test (`antecedent-measurement-assay`,
                 read by `assurance/measurement/measurement_source_groups.py`) with an assay
                 owned by the unit. Owed by a unit that publishes a product
@@ -653,75 +658,78 @@ def unrunnable(root: Path, rel: str, name: str) -> str | None:
 # -- verification --------------------------------------------------------------------------------
 
 
-@cache
-def _fn_index(root: Path) -> dict[tuple[str, str], list[str]]:
-    """(package, fn or identifier) -> the source files of the package that define it."""
-    out: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for path in rust_sources(root):
-        package = _package_of(path.parents[len(path.relative_to(root).parts) - 3])
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        rel = _rel(root, path)
-        for name in set(re.findall(r"\bfn\s+(\w+)", text)):
-            out[(package, name)].append(rel)
-    return out
+def verification_coverage(root: Path, units: set[tuple[str, str]],
+                          publishes: dict[tuple[str, str], bool]) -> dict[tuple[str, str], list[Producer]]:
+    """Unit -> the verification tests that would credit it, from the sources alone.
 
-
-def resolve_selector(root: Path, selector: str) -> tuple[str, str] | None:
-    """(file, fn) of a traced test selector `<package>::<binary>::<module path>::<fn>`."""
-    parts = selector.split("::")
-    if len(parts) < 3:
-        return None
-    package, binary, name = parts[0], parts[1], parts[-1]
-    modules = set(parts[2:-1]) | {binary}
-    files = [f for f in _fn_index(root).get((package, name), [])
-             if (binary == "lib") == ("/src/" in f)]
-    if not files:
-        return None
-    best = [f for f in files if Path(f).stem in modules or Path(f).parent.name in modules]
-    return (sorted(best or files)[0], name)
-
-
-def trace_producers(root: Path, publishes: dict[tuple[str, str], bool]) -> tuple[
-        dict[tuple[str, str], list[Producer]], list[dict]]:
-    """Unit -> the tests the evidence trace saw handed its result or declaring it, and the trace
-    selectors that no longer name a test in source."""
+    Only the derived verification tests count (`verification_tests.py`: never an engineering
+    test), and only through what a pass of theirs would credit: a unit the test declares with
+    `evidence_unit!` (resolved in source; a matrix cell through the recipe-driven harness), or a
+    unit an `ok` evidence-trace receipt saw it handed, scoped exactly as `evidence_links.py link`
+    scopes a pass (`verification_link`, with the construction checks it cites) and credited as
+    `unit_index.py` credits one: a returned result, or, for a unit that publishes no product, its
+    declaration or execution. Verification records and the `passes` projection are never read."""
     import unit_sources as us
+    import verification_tests as vt
+    from evidence_links import cited_units, verification_link
 
-    path = root / LINKS
-    if not path.is_file():
-        return {}, []
-    links = json.loads(path.read_text(encoding="utf-8"))
-    names = [tuple(u.split("\t", 1)) for u in links.get("units", [])]
+    rows, _ = vt.derive(root)
+    tests = {(row["evidence_test"], row["evidence_assertion"]) for row in rows}
     out: dict[tuple[str, str], list[Producer]] = defaultdict(list)
-    stale = []
-    for selector, entry in sorted(links.get("passes", {}).items()):
-        entry = {k: [names[i] for i in v] if isinstance(v, list) else v for k, v in entry.items()}
-        below = not selector.startswith(FACADE + "::")
-        refused = {tuple(u) for u in entry.get("refused", [])}
-        credited = []
-        for key in us.reached_units(entry):
-            if not us.credits(entry, key):
+    resolved, _ = declarations(root, units)
+    for row in resolved:
+        for test in row["tests"]:
+            if (row["path"], test) not in tests:
                 continue
-            for via in ("returned", "declared", "executed", "cited"):
-                if key in {tuple(u) for u in entry.get(via, [])}:
-                    break
-            if via in ("executed", "cited") and (publishes.get(key, True) or via == "cited" and not below):
-                continue
-            credited.append((key, via))
-        if not credited:
+            why = unrunnable(root, row["path"], test)
+            if why is None and row.get("refusal_only", {}).get(test):
+                why = "asserts only the refusal of the unit it declares"
+            for ident in row["ids"]:
+                out[(row["kind"], ident)].append(Producer(f"{row['path']}::{test}", "declared", why))
+    harness, _ = harness_producers(root, units)
+    for key, producers in harness.items():
+        for producer in producers:
+            if tuple(producer.test.rsplit("::", 1)) in tests:
+                out[key].append(producer)
+    cited = cited_units()
+    for (rel, name), observed in vt.traced_facts(root).items():
+        if (rel, name) not in tests:
             continue
-        located = resolve_selector(root, selector)
-        if located is None:
-            stale.append({"selector": selector, "units": [f"{k}:{i}" for (k, i), _ in credited]})
-            continue
-        rel, name = located
         why = unrunnable(root, rel, name)
-        for key, via in credited:
-            reason = why
-            if reason is None and key in refused:
-                reason = "the trace saw it refuse the unit it is credited with"
-            out[key].append(Producer(f"{rel}::{name}", f"traced:{via}", reason))
-    return dict(out), stale
+        for facts in observed:
+            try:
+                scoped = verification_link(facts, cited.get(f"{rel}::{name}", set()))
+            except ValueError:
+                continue
+            entry = {field: [tuple(u.split("\t", 1)) for u in sorted(values)] for field, values in scoped.items()}
+            returned = set(entry.get("returned", []))
+            decided = set(entry.get("declared", [])) | set(entry.get("executed", []))
+            refused = set(entry.get("refused", []))
+            for key in us.reached_units(entry):
+                if not us.credits(entry, key):
+                    continue
+                if key in returned:
+                    via = "traced:returned"
+                elif key in decided and not publishes.get(key, True):
+                    via = "traced:executed"
+                else:
+                    continue
+                reason = why or ("the trace saw it refuse the unit" if key in refused else None)
+                out[key].append(Producer(f"{rel}::{name}", via, reason))
+    return dict(out)
+
+
+def uncovered_units(root: Path = ROOT) -> dict[str, list[str]]:
+    """Kind -> every unit of the unit index that no runnable verification test would credit."""
+    import derived_units as du
+
+    indexed, publishes = _unit_index(root)
+    coverage = verification_coverage(root, du.units(root) | indexed, publishes)
+    out: dict[str, list[str]] = defaultdict(list)
+    for kind, ident in sorted(indexed):
+        if not any(p.unrunnable is None for p in coverage.get((kind, ident), [])):
+            out[kind].append(ident)
+    return dict(out)
 
 
 def declared_producers(root: Path, units: set[tuple[str, str]] | None = None) -> tuple[
@@ -832,68 +840,6 @@ def harness_producers(root: Path, units: set[tuple[str, str]]) -> tuple[
             if query in queries:
                 out[(kind, ident)].append(Producer(f"{rel}::{name}", "harness", unrunnable(root, rel, name)))
     return dict(out), sorted(set(problems))
-
-
-def construction_check_producers(root: Path, units: set[tuple[str, str]]) -> dict[
-        tuple[str, str], list[Producer]]:
-    """Construction -> the construction checks whose scope holds it (declared on
-    `support::Construction`, generated into construction_units.toml and read by
-    `scripts/unit_index.py`). A
-    check is a producer when its test loops over that scope and declares the constructions it
-    asserts about with `evidence_unit!("construction", ..)` (in its body or a function of its
-    file it reaches)."""
-    import derived_units as du
-    import unit_index as ui
-    from test_evidence import rust_items
-
-    matrix = du.matrix(root)
-    references: dict[str, list[tuple[str, tuple[str, ...], str]]] = defaultdict(list)
-    for key, (test, axes, method) in ui.construction_checks(root).items():
-        references[key].append((test, axes, method))
-    for key, (_, refs) in ui.temporal_modality_references(root).items():
-        # each exact reference checks the part of the construction's scope it names
-        references[key] = [(test, ref, "*") for test, ref in refs]
-
-    def declares(rel: str, name: str) -> bool:
-        path = root / rel
-        if not path.is_file():
-            return False
-        masked, items = rust_items(path)
-        code = masked.code
-        test = next((it for it in items if it.kind == "fn" and it.name == name), None)
-        if test is None:
-            return False
-        reached = {test.name}
-        pending = [test]
-        while pending:
-            body = code[pending.pop().body[0]:]
-            body = body[:body.find("\n}") + 2] if "\n}" in body else body
-            for it in items:
-                if it.kind == "fn" and it.name not in reached and re.search(rf"(?<!\w){re.escape(it.name)}\b", body):
-                    reached.add(it.name)
-                    pending.append(it)
-        return any(re.search(r'evidence_unit!\s*\(\s*"construction"', code[it.body[0]:it.body[1]])
-                   for it in items if it.kind == "fn" and it.name in reached)
-
-    out: dict[tuple[str, str], list[Producer]] = defaultdict(list)
-    for kind, ident in sorted(units):
-        if kind != "construction":
-            continue
-        cell_id, _, key = ident.partition("#")
-        cell = matrix.get(cell_id)
-        if cell is None:
-            continue
-        for check, axes, method in references.get(key, []):
-            if method != "*" and method not in cell.get("estimators", []):
-                continue
-            if not ui.construction_axes_match(cell, axes):
-                continue
-            rel, _, name = check.rpartition("::")
-            why = unrunnable(root, rel, name)
-            if why is None and not declares(rel, name):
-                why = "the construction check declares no construction it asserts about"
-            out[(kind, ident)].append(Producer(check, "construction_check", why))
-    return dict(out)
 
 
 # A known-truth assertion: a numeric comparison within a stated tolerance, or a helper named for one.
@@ -1085,20 +1031,12 @@ def gather(root: Path = ROOT) -> Facts:
     indexed, publishes = _unit_index(root)
     facts = Facts(units=units, indexed=indexed, publishes=publishes)
 
-    declared, unresolved = declared_producers(root, units)
-    traced, stale = trace_producers(root, publishes)
-    harness, facts.harness_problems = harness_producers(root, units)
-    checks = construction_check_producers(root, units)
-    for source in (declared, harness, checks):
-        for key, producers in source.items():
-            facts.verification.setdefault(key, []).extend(producers)
-    for key, producers in traced.items():
-        # A matrix unit's producer is found in source (the harness); its trace links corroborate.
-        target = facts.corroboration if key[0] == "matrix" else facts.verification
-        target.setdefault(key, []).extend(producers)
+    _declared, unresolved = declared_producers(root, units)
+    _harness, facts.harness_problems = harness_producers(root, units)
+    for key, producers in verification_coverage(root, units, publishes).items():
+        facts.verification.setdefault(key, []).extend(producers)
     facts.unresolved_declarations = unresolved
     facts.unhoused_known_truth = unhoused_known_truth(root, facts.verification)
-    facts.stale_trace_producers = stale
 
     for group in _source_groups(root).values():
         for owner, product, assay in group.get("assays", ()):
@@ -1279,7 +1217,18 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report", help="every gap")
     report.add_argument("--json", action="store_true")
     report.add_argument("--out", type=Path, help="write the JSON report here")
+    sub.add_parser("verification-coverage",
+                   help="exit 1 while a unit of the index has no verification test that would credit it")
     args = parser.parse_args(argv)
+    if args.command == "verification-coverage":
+        uncovered = uncovered_units(ROOT)
+        for kind, idents in sorted(uncovered.items()):
+            print(f"{kind}: {len(idents)} unit(s) no verification test would credit")
+            for ident in idents:
+                print(f"  {kind}:{ident}")
+        if not uncovered:
+            print("every indexed unit has a verification test that would credit it")
+        return 1 if uncovered else 0
     data = report_data(gather(ROOT))
     if args.command == "check":
         _print_summary(data, args.limit)

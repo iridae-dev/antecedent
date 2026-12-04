@@ -2546,3 +2546,418 @@ fn the_published_transport_reports_overlap_mass_and_ranges_by_hand() {
     assert_eq!(refusal.detail, antecedent_core::reason_details::transported_effect::OUT_OF_SUPPORT);
     assert!(refusal.subject.ends_with("feature=z rows_outside=1"), "{}", refusal.subject);
 }
+
+/// `structural.transported_cohort_effect`: the compiled `TransportedCohortEffect` program
+/// (`Study::compile_transported_cohort`) on the DR-learner fit of the planted contrast
+/// `tau(z) = 2 + 0.5 z` publishes the hand standardization over a target cohort with a
+/// covariate law of its own. The cohort `z = (-1, 0, 0.5, 1)` carries the raw weights
+/// `(1, 2, 1, 4)`, normalized by hand to `(1/8, 1/4, 1/8, 1/2)`; each row's contrast is the
+/// planted `2 + 0.5 z = (1.5, 2, 2.25, 2.5)` and the transported mean is the weighted sum
+/// `1.5/8 + 2/4 + 2.25/8 + 2.5/2 = 2.21875`, which equals `2 + 0.5 E_target[z]` with
+/// `E_target[z] = 0.4375` (the source's `E[z] = 0` would give `2`). The fit is a least-squares
+/// solve on noiseless rows, so the tolerance is `1e-8`, as in the kernel check.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_compiled_cohort_transport_is_the_hand_standardization_of_the_planted_contrast() {
+    use antecedent::analysis::cohort_decision::{CohortBinding, CohortColumn};
+    use antecedent::analysis::compiled_transported_cohort::TransportedCohortRequest;
+    use antecedent::analysis::transported_cohort::SelectionShiftDeclaration;
+    const UNIT: &str = "structural.transported_cohort_effect";
+    let z = [-1.0, 0.0, 0.5, 1.0];
+    let raw = [1.0, 2.0, 1.0, 4.0];
+    let total: f64 = raw.iter().sum();
+    let weights: Vec<f64> = raw.iter().map(|w| w / total).collect();
+    assert_eq!(weights, vec![0.125, 0.25, 0.125, 0.5]);
+    let cohort = CohortBinding::new(
+        "clinic-b-standardized",
+        "clinic_b",
+        (0..z.len()).map(|i| format!("patient-{i}")).collect(),
+        vec!["z".into()],
+        vec![CohortColumn::Numeric(z.to_vec())],
+        weights.clone(),
+    )
+    .unwrap();
+    let declaration = SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"]);
+    let compiled = Study::compile_transported_cohort(TransportedCohortRequest::new(
+        dr_learner_fit(),
+        "clinic_a",
+        cohort,
+        Some(declaration),
+    ))
+    .unwrap();
+    assert_unit(&compiled.plan_view(), UNIT);
+    let Some(transported) = published(UNIT, compiled.execute(&ctx())) else {
+        return;
+    };
+    antecedent::evidence_unit!("capability", UNIT);
+    let planted: Vec<f64> = z.iter().map(|z| 2.0 + 0.5 * z).collect();
+    assert_eq!(transported.row_contrasts().len(), z.len());
+    for (got, want) in transported.row_contrasts().iter().zip(&planted) {
+        near(*got, *want, 1e-8);
+    }
+    let by_hand: f64 = planted.iter().zip(&weights).map(|(c, w)| c * w).sum();
+    near(by_hand, 2.21875, 1e-15);
+    let target_mean_z: f64 = z.iter().zip(&weights).map(|(z, w)| z * w).sum();
+    near(by_hand, 2.0 + 0.5 * target_mean_z, 1e-15);
+    near(transported.mean_contrast(), by_hand, 1e-8);
+}
+
+// ---------------------------------------------------------------------------
+// Measurement-model transport
+// ---------------------------------------------------------------------------
+
+/// `structural.measurement_model_transport`: a misclassification model established in
+/// `clinic_a` (sensitivity `0.85`, specificity `0.95`), carried to `clinic_b` under a declared
+/// invariance of both rates by the compiled `MeasurementModelTransport` program
+/// (`Study::compile_measurement_transport`), corrects `300` positives in `1000` to the true
+/// prevalence the inverse misclassification matrix gives by hand. The observed law is
+/// `(q, 1 - q) = M (pi, 1 - pi)` with `M = [[se, 1 - sp], [1 - se, sp]]`; inverting `M`
+/// (determinant `se + sp - 1 = 0.8`) gives `pi = (sp q - (1 - sp)(1 - q)) / 0.8 =
+/// (0.285 - 0.035) / 0.8 = 0.3125`. The arithmetic is a few roundings of dyadic-adjacent
+/// decimals, so the tolerance is `1e-12`.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_compiled_measurement_transport_is_the_hand_inverse_of_the_misclassification_matrix() {
+    use antecedent::analysis::compiled_measurement_transport::MeasurementTransportRequest;
+    use antecedent::analysis::transported_measurement::{
+        ErrorParameter, InvarianceDeclaration, PopulationErrorStructure,
+    };
+    use antecedent::{MeasurementAnalysisBinding, MeasurementInput};
+    const UNIT: &str = "structural.measurement_model_transport";
+    let (se, sp) = (0.85, 0.95);
+    let screen = MeasurementModel {
+        model_id: "screen-clinic_a".into(),
+        route: MeasurementRoute::BinaryMisclassification,
+        indicator: MeasurementVariable {
+            id: "schema:flag".into(),
+            kind: MeasurementKind::NoisyMisclassified,
+            units: "binary".into(),
+        },
+        construct: MeasurementVariable {
+            id: "construct:disease".into(),
+            kind: MeasurementKind::LatentScientific,
+            units: "binary".into(),
+        },
+        binding: MeasurementBinding {
+            population_id: "clinic_a".into(),
+            regime_id: "observational".into(),
+            arm: ArmBinding::AllArms,
+        },
+        structure: ErrorStructure::NonDifferential,
+        parameters: MeasurementParameters::Binary {
+            rates: vec![BinaryArmRates {
+                arm_id: None,
+                sensitivity: se,
+                specificity: sp,
+                sensitivity_variance: 1e-4,
+                specificity_variance: 1e-4,
+            }],
+            min_youden: 0.1,
+        },
+        representation: RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 },
+        evidence: ParameterEvidence::ValidationSample {
+            sample_id: "val-clinic_a".into(),
+            units: 500,
+        },
+    };
+    let premise = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+        "clinic_a",
+        "clinic_b",
+        "analyst",
+        &[ErrorParameter::Sensitivity, ErrorParameter::Specificity],
+    ));
+    let binding = MeasurementAnalysisBinding {
+        construct_id: "construct:disease".into(),
+        population_id: "clinic_b".into(),
+        regime_id: "observational".into(),
+        arm_id: None,
+        representation: RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 },
+        representation_mapping: None,
+        assumed_structure: ErrorStructure::NonDifferential,
+    };
+    let compiled = Study::compile_measurement_transport(
+        MeasurementTransportRequest::new(
+            vec![screen],
+            Some(premise),
+            binding,
+            MeasurementInput::BinaryPrevalence { events: 300, total: 1000 },
+        ),
+        &ctx(),
+    )
+    .unwrap();
+    assert_unit(&compiled.plan_view(), UNIT);
+    let Some(estimate) = published(UNIT, compiled.execute(&ctx())) else {
+        return;
+    };
+    antecedent::evidence_unit!("capability", UNIT);
+    // The misclassification matrix and its inverse, written out.
+    let q = 300.0 / 1000.0;
+    let m = [[se, 1.0 - sp], [1.0 - se, sp]];
+    let det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+    near(det, se + sp - 1.0, 1e-15);
+    let inverse = [[m[1][1] / det, -m[0][1] / det], [-m[1][0] / det, m[0][0] / det]];
+    let pi = inverse[0][0] * q + inverse[0][1] * (1.0 - q);
+    let one_minus_pi = inverse[1][0] * q + inverse[1][1] * (1.0 - q);
+    near(pi, 0.3125, 1e-12);
+    near(pi + one_minus_pi, 1.0, 1e-12);
+    near(estimate.point(), pi, 1e-12);
+}
+
+// ---------------------------------------------------------------------------
+// Envelope over a discovered class
+// ---------------------------------------------------------------------------
+
+mod discovered_envelope {
+    use std::sync::Arc;
+
+    use antecedent::Study;
+    use antecedent::analysis::compiled_discovered_transport::{
+        DiscoveredClassStage, DiscoveredClassTransportRequest,
+    };
+    use antecedent::analysis::discovered_transport::{
+        EnvelopeStatus, MemberVerdict, formula_kind, transport_discovered_structure_with_context,
+    };
+    use antecedent_core::{
+        ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
+        TransportQuery, VariableId,
+    };
+    use antecedent_data::TabularData;
+    use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
+    use antecedent_stats::{
+        CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
+        PreparedCiTest, StatsError,
+    };
+
+    use super::{published, v};
+
+    const SEED: u64 = 4_417;
+
+    /// d-separation of `x` and `y` given `z` by moralization of the ancestral set, on parent
+    /// lists (independent of the library's graphs).
+    fn d_separated(parents: &[Vec<usize>], x: usize, y: usize, z: &[usize]) -> bool {
+        let n = parents.len();
+        let mut ancestral = vec![false; n];
+        let mut stack: Vec<usize> = vec![x, y];
+        stack.extend_from_slice(z);
+        for &s in &stack {
+            ancestral[s] = true;
+        }
+        while let Some(node) = stack.pop() {
+            for &p in &parents[node] {
+                if !ancestral[p] {
+                    ancestral[p] = true;
+                    stack.push(p);
+                }
+            }
+        }
+        let mut adj = vec![vec![false; n]; n];
+        for node in 0..n {
+            if !ancestral[node] {
+                continue;
+            }
+            for &p in &parents[node] {
+                adj[node][p] = true;
+                adj[p][node] = true;
+                for &q in &parents[node] {
+                    if p != q {
+                        adj[p][q] = true;
+                        adj[q][p] = true;
+                    }
+                }
+            }
+        }
+        let mut seen = vec![false; n];
+        let mut frontier = vec![x];
+        seen[x] = true;
+        while let Some(node) = frontier.pop() {
+            if node == y {
+                return false;
+            }
+            for u in 0..n {
+                if adj[node][u] && ancestral[u] && !seen[u] && !z.contains(&u) {
+                    seen[u] = true;
+                    frontier.push(u);
+                }
+            }
+        }
+        true
+    }
+
+    /// The conditional-independence test that answers by d-separation in the planted DAG.
+    struct DsepOracle {
+        parents: Vec<Vec<usize>>,
+    }
+
+    impl ConditionalIndependenceTest for DsepOracle {
+        fn test_batch(
+            &self,
+            prepared: &PreparedCiTest,
+            request: &CiBatchRequest<'_>,
+            _workspace: &mut CiWorkspace,
+            _ctx: &ExecutionContext,
+        ) -> Result<CiBatchResult, StatsError> {
+            prepared.ensure_compatible(request)?;
+            let results = request
+                .queries
+                .iter()
+                .map(|q| {
+                    let z = &request.z_flat[q.z_start..q.z_start + q.z_len];
+                    let separated = d_separated(&self.parents, q.x, q.y, z);
+                    CiResult {
+                        statistic: if separated { 0.0 } else { 1.0 },
+                        p_value: if separated { 1.0 } else { 0.0 },
+                        df: 0.0,
+                        ci: None,
+                    }
+                })
+                .collect();
+            Ok(CiBatchResult { results })
+        }
+    }
+
+    /// Three named columns; the oracle ignores the values, so the table fixes only the shape.
+    fn table() -> TabularData {
+        let columns: Vec<(String, Vec<f64>)> = (0..3_u32)
+            .map(|j| {
+                (
+                    format!("v{j}"),
+                    (0..60_u32).map(|i| f64::from((i * (j + 7)) % 13) * 0.25).collect(),
+                )
+            })
+            .collect();
+        TabularData::from_f64_columns(columns.iter().map(|(n, c)| (n.as_str(), c.as_slice())))
+            .unwrap()
+    }
+
+    /// `E[v2 | do(v0)]` from an experiment on `v0`, trial to clinic.
+    fn query() -> TransportQuery {
+        TransportQuery::new(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: v(2),
+                treatment: ContinuousDomain::new(v(0), GridSpec::Values(Arc::from([0.0, 1.0]))),
+            }),
+            "trial",
+            "clinic",
+            [v(0)],
+        )
+    }
+
+    /// The Markov equivalence class of the chain `v0 - v1 - v2` by brute force: every
+    /// orientation of the two skeleton edges that creates no v-structure (`v0` and `v2` are
+    /// not adjacent, so only `v0 -> v1 <- v2` is excluded). Each member is its ascending
+    /// `(parent, child)` edge list.
+    fn chain_class_by_hand() -> Vec<Vec<(u32, u32)>> {
+        let mut class = Vec::new();
+        for forward_01 in [true, false] {
+            for forward_12 in [true, false] {
+                let a = if forward_01 { (0, 1) } else { (1, 0) };
+                let b = if forward_12 { (1, 2) } else { (2, 1) };
+                if a == (0, 1) && b == (2, 1) {
+                    continue;
+                }
+                let mut edges = vec![a, b];
+                edges.sort_unstable();
+                class.push(edges);
+            }
+        }
+        class.sort();
+        class
+    }
+
+    /// Whether the source experiment transports unchanged in `member`: `S _||_ v2` in the
+    /// selection diagram (selection node `S -> v1`) with the arrows into `v0` removed
+    /// (s-admissibility with the empty set).
+    fn s_admissible(member: &[(u32, u32)]) -> bool {
+        const S: usize = 3;
+        let mut parents = vec![Vec::new(); 4];
+        for &(p, c) in member {
+            if c != 0 {
+                parents[c as usize].push(p as usize);
+            }
+        }
+        parents[1].push(S);
+        d_separated(&parents, S, 2, &[])
+    }
+
+    /// `structural.discovered_transport_envelope`: the envelope
+    /// `transport_discovered_structure_with_context` publishes over the class that the
+    /// compiled static search (`Study::compile_discovered_class_transport`, PC with a
+    /// d-separation oracle of the planted chain `v0 -> v1 -> v2`) returns, for `E[v2 | do(v0)]`
+    /// with a selection node on `v1`. Its members are exactly the brute-force Markov
+    /// equivalence class of the chain (three orientations, no v-structure; the enumeration is
+    /// complete and both skeleton edges stay unresolved); every member is a Markovian DAG, so
+    /// the query is identified in each; and a member gets the direct (source-equals-target)
+    /// formula exactly when the hand d-separation check `S _||_ v2` in the selection diagram
+    /// with the arrows into `v0` cut holds (only `v0 <- v1 <- v2`), so the formulas disagree
+    /// across the class.
+    #[test]
+    #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+    fn the_published_envelope_is_the_hand_class_with_s_admissibility_verdicts() {
+        const UNIT: &str = "structural.discovered_transport_envelope";
+        let ctx = ExecutionContext::for_tests(SEED);
+        let mut contract = StaticDiscoveryContract::new(
+            StaticAlgorithm::Pc,
+            (0..3).map(VariableId::from_raw).collect(),
+            CiTestSpec::declared(
+                "dsep:chain3",
+                Arc::new(DsepOracle { parents: vec![vec![], vec![0], vec![1]] }),
+            ),
+            SEED,
+        );
+        contract.fdr = None;
+        let request = DiscoveredClassTransportRequest::new(
+            contract,
+            table(),
+            vec![v(1)],
+            query(),
+            DiscoveredClassStage::Envelope,
+        )
+        .with_member_bound(64);
+        let compiled = Study::compile_discovered_class_transport(request, &ctx).unwrap();
+        let Some(run) =
+            published("design_based.discovered_class_transport", compiled.execute(&ctx))
+        else {
+            return;
+        };
+        let Some(report) = published(
+            UNIT,
+            transport_discovered_structure_with_context(&run.outcome, &[v(1)], &query(), 64, &ctx),
+        ) else {
+            return;
+        };
+        antecedent::evidence_unit!("capability", UNIT);
+        let envelope = report.envelope();
+        assert_eq!(report.selection_targets(), &[v(1)]);
+        assert!(envelope.enumeration_complete());
+        assert_eq!(envelope.unresolved().len(), 2, "both skeleton edges are unoriented");
+
+        let mut published_members: Vec<Vec<(u32, u32)>> = envelope
+            .members()
+            .iter()
+            .map(|m| {
+                assert!(m.bidirected_edges.is_empty() && m.confounded_edges.is_empty());
+                let mut edges: Vec<(u32, u32)> =
+                    m.directed_edges.iter().map(|(p, c)| (p.raw(), c.raw())).collect();
+                edges.sort_unstable();
+                edges
+            })
+            .collect();
+        published_members.sort();
+        assert_eq!(published_members, chain_class_by_hand());
+
+        assert_eq!(envelope.status(), EnvelopeStatus::IdentifiedInEveryMember);
+        let mut direct_members = 0;
+        for member in envelope.members() {
+            let edges: Vec<(u32, u32)> =
+                member.directed_edges.iter().map(|(p, c)| (p.raw(), c.raw())).collect();
+            let MemberVerdict::Identified { formula, .. } = &member.verdict else {
+                panic!("{edges:?}: a Markovian member is identified: {:?}", member.verdict);
+            };
+            let direct = formula_kind(formula) == "direct";
+            assert_eq!(direct, s_admissible(&edges), "{edges:?}: {}", formula_kind(formula));
+            direct_members += usize::from(direct);
+        }
+        assert_eq!(direct_members, 1, "only v0 <- v1 <- v2 is s-admissible");
+        assert!(!envelope.formulas_agree());
+    }
+}

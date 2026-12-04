@@ -370,6 +370,9 @@ fn all_temporal_graph_posterior_response_coordinates_execute_from_retained_atoms
                     );
                     let level = (fixture.level)(query_kind, 0.0);
                     assert_atoms_match_level(&result, &level, fixture.tolerance, draws, &label);
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_atoms_match_level(
                         &one_shot,
                         &level,

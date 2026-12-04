@@ -19,6 +19,9 @@
 //!   the closed-form polynomial level, derivative and contrast; the frequentist additive-GAM
 //!   derivative route (a Study response query) against the frozen exact rational fit and its HC2
 //!   sandwich band.
+//! * The compiled sample-split effect against the least-squares fit on the analysis half of the
+//!   declared split, solved here by the normal equations, with the Student interval from a
+//!   Cornish-Fisher quantile.
 //!
 //! These routes return plain values or a study result that names another unit, so each test
 //! declares the capability unit it asserts about with `evidence_unit!`.
@@ -1821,4 +1824,130 @@ fn categorical_treatment_publishes_the_group_mean_contrasts_and_omnibus() {
     assert!((result.omnibus.statistic - wald).abs() < 1e-9, "{}", result.omnibus.statistic);
     assert_eq!(result.omnibus.degrees_of_freedom, 2);
     assert!((result.omnibus.p_value / (-wald / 2.0).exp() - 1.0).abs() < 1e-9);
+}
+
+// ------------------------------------------------------------ sample-split effect
+
+/// `SplitMix64` uniform and Box-Muller normal stream of `sample_split_effect_facade.rs`.
+struct SplitMix(u64);
+
+impl SplitMix {
+    fn unit(&mut self) -> f64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        (f64::from(u32::try_from(z >> 40).unwrap()) + 0.5) / f64::from(1u32 << 24)
+    }
+
+    fn normal(&mut self) -> f64 {
+        let (u, v) = (self.unit(), self.unit());
+        (-2.0 * u.ln()).sqrt() * (2.0 * std::f64::consts::PI * v).cos()
+    }
+}
+
+/// Linear-Gaussian collider SCM `z1 -> x <- w`, `x -> y <- z3`, `w -> y` with effect 1.2 of x
+/// on y; columns in the order `z1, w, x, y, z3`.
+fn split_collider_columns(seed: u64, rows: usize) -> [Vec<f64>; 5] {
+    let mut rng = SplitMix(seed);
+    let mut columns: [Vec<f64>; 5] = Default::default();
+    for _ in 0..rows {
+        let (a, b, c) = (rng.normal(), rng.normal(), rng.normal());
+        let t = 0.8 * a - 0.6 * b + rng.normal();
+        let o = 1.2 * t + 1.4 * b + 0.8 * c + rng.normal();
+        for (column, value) in columns.iter_mut().zip([a, b, t, o, c]) {
+            column.push(value);
+        }
+    }
+    columns
+}
+
+/// The compiled sample-split effect (`Study::compile_split_effect_source`, measured replay) on
+/// the planted collider SCM (1200 rows, split seed 17, discovery seed 4242) adjusts for the
+/// treatment's true parents `{z1, w}` and publishes the treatment coefficient of the ordinary
+/// least-squares fit of `y` on `(1, x, z1, w)` over the analysis half, solved here by the normal
+/// equations with Gaussian elimination (agreement to 1e-10 relative: Householder QR against
+/// normal equations on a well-conditioned design). The interval half-width is the hand
+/// standard error `sqrt(RSS / (n - 4) * (X'X)^-1[x, x])` times the Student 0.975 quantile on
+/// `n - 4` degrees of freedom from the four-term Cornish-Fisher expansion (truncation below
+/// 1e-11 at 596 degrees of freedom), to 1e-8 relative (room for the route's bisected quantile;
+/// one degree of freedom moves the quantile by 3e-6 relative). The analysis rows are the seeded
+/// permutation the source declares.
+#[test]
+fn compiled_split_effect_publishes_the_hand_least_squares_fit_on_the_analysis_half() {
+    let ctx = ExecutionContext::for_tests(4_242);
+    let (rows, split_seed) = (1_200, 17);
+    let columns = split_collider_columns(4, rows);
+    let names = ["z1", "w", "x", "y", "z3"];
+    let data =
+        TabularData::from_f64_columns(names.iter().copied().zip(columns.iter().map(Vec::as_slice)))
+            .unwrap();
+    let source = antecedent::analysis::sample_split_effect::estimate_effect_on_split(
+        &data,
+        VariableId::from_raw(2),
+        VariableId::from_raw(3),
+        split_seed,
+        &ctx,
+    )
+    .expect("the collider is fully oriented on the discovery half");
+    let compiled = Study::compile_split_effect_source(source.source_artifact(), &ctx)
+        .expect("the split effect compiles");
+    let measured = compiled.measure(&ctx).expect("the measured replay");
+    antecedent::evidence_unit!("capability", "structural.sample_split_effect");
+    let report = measured.report();
+    assert_eq!(report.scalars.len(), 1);
+    let scalar = &report.scalars[0];
+    assert_eq!(scalar.name, "effect");
+
+    // The adjustment set is the planted parents of x: z1 (column 0) and w (column 1).
+    assert_eq!(report.validated_scope["adjustment_set"], serde_json::json!([0, 1]));
+
+    // The analysis half of the declared seeded permutation.
+    let (_, analysis) = antecedent_discovery::selective::reuse::SplitRule::SeededPermutation {
+        seed: split_seed,
+        discovery_fraction: 0.5,
+    }
+    .assign(rows)
+    .expect("a split");
+    assert_eq!(report.validated_scope["analysis_rows"], serde_json::json!(analysis.len()));
+    let (x, y, z1, w) = (&columns[2], &columns[3], &columns[0], &columns[1]);
+    let design: Vec<[f64; 4]> = analysis.iter().map(|&r| [1.0, x[r], z1[r], w[r]]).collect();
+    let response: Vec<f64> = analysis.iter().map(|&r| y[r]).collect();
+    let mut gram = vec![vec![0.0; 4]; 4];
+    let mut moment = vec![0.0; 4];
+    for (row, target) in design.iter().zip(&response) {
+        for i in 0..4 {
+            moment[i] += row[i] * target;
+            for j in 0..4 {
+                gram[i][j] += row[i] * row[j];
+            }
+        }
+    }
+    let beta = solve(gram.clone(), moment);
+    let rss: f64 = design
+        .iter()
+        .zip(&response)
+        .map(|(row, target)| {
+            let fitted: f64 = row.iter().zip(&beta).map(|(a, b)| a * b).sum();
+            (target - fitted).powi(2)
+        })
+        .sum();
+    let df = (analysis.len() - 4) as f64;
+    let se = (rss / df * inverse(&gram)[1][1]).sqrt();
+    assert!(
+        (scalar.point - beta[1]).abs() <= 1e-10 * beta[1].abs(),
+        "{} vs hand {}",
+        scalar.point,
+        beta[1]
+    );
+    let z = Z975;
+    let quantile = z
+        + (z.powi(3) + z) / (4.0 * df)
+        + (5.0 * z.powi(5) + 16.0 * z.powi(3) + 3.0 * z) / (96.0 * df.powi(2))
+        + (3.0 * z.powi(7) + 19.0 * z.powi(5) + 17.0 * z.powi(3) - 15.0 * z) / (384.0 * df.powi(3));
+    let half = quantile * se;
+    assert!(((scalar.upper - scalar.point) - half).abs() <= 1e-8 * half);
+    assert!(((scalar.point - scalar.lower) - half).abs() <= 1e-8 * half);
+    assert_eq!(scalar.level, 0.95);
 }

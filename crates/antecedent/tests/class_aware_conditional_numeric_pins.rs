@@ -291,6 +291,9 @@ fn class_aware_conditional_pins_z_conditional_effect() {
                         (result.estimate().as_effect().unwrap().ate - freq_ate).abs() < freq_tol,
                         "{class_name} freq"
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_validation_presence(result, suite, false);
                 }
 
@@ -319,6 +322,9 @@ fn class_aware_conditional_pins_z_conditional_effect() {
                         (result.estimate().as_effect().unwrap().ate - bayes_ate).abs() < bayes_tol,
                         "{class_name} bayes"
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert_validation_presence(result, suite, true);
                     assert_eq!(cached_count(&click), 1);
                 }

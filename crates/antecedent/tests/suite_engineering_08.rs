@@ -4,10 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "mixture_interval_measurement_engineering.rs"]
-mod mixture_interval_measurement_engineering;
-#[path = "mnar_sensitivity_facade.rs"]
-mod mnar_sensitivity_facade;
 #[path = "msm_sensitivity_decision.rs"]
 mod msm_sensitivity_decision;
 #[path = "multilevel_interval_measurement_engineering.rs"]
@@ -102,9 +98,19 @@ mod practitioner_facade;
 mod practitioner_scale_measurement_engineering;
 #[path = "predictive_assessment_facade_engineering.rs"]
 mod predictive_assessment_facade_engineering;
+#[path = "predictive_assessment_facade_truth_engineering.rs"]
+mod predictive_assessment_facade_truth_engineering;
 #[path = "predictive_score_interval_facade_engineering.rs"]
 mod predictive_score_interval_facade_engineering;
 #[path = "preference_decision_class_weighting_engineering.rs"]
 mod preference_decision_class_weighting_engineering;
 #[path = "preference_decision_compiled.rs"]
 mod preference_decision_compiled;
+#[path = "preference_decision_compiled_atoms.rs"]
+mod preference_decision_compiled_atoms;
+#[path = "preference_decision_compiled_chain_binding_engineering.rs"]
+mod preference_decision_compiled_chain_binding_engineering;
+#[path = "preference_decision_compiled_class_marks.rs"]
+mod preference_decision_compiled_class_marks;
+#[path = "preference_decision_compiled_design_engineering.rs"]
+mod preference_decision_compiled_design_engineering;

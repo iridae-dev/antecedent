@@ -139,6 +139,9 @@ fn functional_bayesian_path_distribution_and_admg() {
                 "path suite={suite:?} ate={}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached"));
             let reports = match suite {
                 RefuteSuite::None => 0,
@@ -221,12 +224,18 @@ fn functional_bayesian_path_distribution_and_admg() {
         "chain g-formula {} vs hand contrast {observed_contrast}",
         freq.estimate().as_effect().unwrap().ate
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = freq.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     // Measured gap between the Dirichlet posterior mean and the frequentist functional is 0.0012.
     assert!(
         (rider.estimate().as_effect().unwrap().ate - freq.estimate().as_effect().unwrap().ate)
             .abs()
             < 0.01
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = rider.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Bayesian front-door ADMG ATE on every supported coordinate: explicit and
@@ -285,6 +294,9 @@ fn admg_frontdoor_bayesian_all_structures_and_validation() {
                 draws.sort_by(f64::total_cmp);
                 let at = |q: f64| draws[((draws.len() - 1) as f64 * q).round() as usize];
                 assert!(at(0.05) <= truth && truth <= at(0.95), "{label}: 90% interval");
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 match suite {
                     RefuteSuite::None => {
                         assert!(result.refutations.is_empty(), "{label}: none runs no refuter");
@@ -345,6 +357,9 @@ fn mediation_and_counterfactual_bayesian_pins() {
             "{key} {}",
             result.estimate().as_effect().unwrap().ate
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert_eq!(result.logical_plan.estimator.as_deref(), Some("mediation.linear"));
     }
 
@@ -368,6 +383,9 @@ fn mediation_and_counterfactual_bayesian_pins() {
     assert!(result.posterior.is_some());
     // Closed-form mean ITE 6.6; the posterior mean is 0.03 away, so 0.08 replaces the old 0.25.
     assert!((cf.mean_ite - pin["counterfactual_mean"].as_f64().unwrap()).abs() < 0.08);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert_eq!(cf.unit_effects.len(), 500);
     let unit_mean = cf.unit_effects.iter().sum::<f64>() / cf.unit_effects.len() as f64;
     assert!(
@@ -394,6 +412,9 @@ fn mediation_and_counterfactual_bayesian_pins() {
         "frequentist mean ITE {}",
         point.mean_ite
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = freq.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     let l1 = cf
         .unit_effects
         .iter()
@@ -559,6 +580,9 @@ fn derivative_bayesian_pins() {
                     upper[j],
                     truth[j]
                 );
+            }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
             }
         }
     }

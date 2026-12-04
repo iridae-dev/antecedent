@@ -2456,12 +2456,20 @@ fn route_cells(identifier: &str, estimator: &str, lowering: &str) -> Vec<anteced
 fn route_completes_the_compiler_path(identifier: &str, estimator: &str, lowering: &str) {
     let cells = route_cells(identifier, estimator, lowering);
     let mut failures = Vec::new();
-    for outcome in parallel_map(&cells, |&cell| cell_setup(cell).and_then(consume_setup)) {
+    for (cell, outcome) in
+        cells.iter().zip(parallel_map(&cells, |&cell| cell_setup(cell).and_then(consume_setup)))
+    {
         match outcome {
             Ok(route)
                 if route.identifier == identifier
                     && route.estimator == estimator
-                    && route.lowering == lowering => {}
+                    && route.lowering == lowering =>
+            {
+                antecedent::evidence_unit!(
+                    "matrix",
+                    &antecedent::support::UnitRef::Matrix(*cell).record_id()
+                );
+            }
             Ok(route) => failures.push(format!(
                 "{}: ran {} / {} / {}; {ROUTES} records {identifier} / {estimator} / {lowering} \
                  (regenerate_supported_routes rewrites it)",
@@ -2879,6 +2887,10 @@ fn route_replays_to_the_published_number(identifier: &str, estimator: &str, lowe
                 continue;
             }
         };
+        antecedent::evidence_unit!(
+            "matrix",
+            &antecedent::support::UnitRef::Matrix(*cell).record_id()
+        );
         if first.effect.to_bits() != second.effect.to_bits() {
             failures
                 .push(format!("{coordinate}: reruns differ {} vs {}", first.effect, second.effect));

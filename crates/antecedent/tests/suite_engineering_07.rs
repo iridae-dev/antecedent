@@ -4,10 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "interference_interval_route.rs"]
-mod interference_interval_route;
-#[path = "intervention_response_class_validation_truth_engineering.rs"]
-mod intervention_response_class_validation_truth_engineering;
 #[path = "interventional_distribution_class_route_evidence_engineering.rs"]
 mod interventional_distribution_class_route_evidence_engineering;
 #[path = "inverse_composition_refusals_facade.rs"]
@@ -26,6 +22,8 @@ mod joint_panel_workflow_engineering;
 mod joint_response_measurement_engineering;
 #[path = "joint_sensitivity_lifecycle_engineering.rs"]
 mod joint_sensitivity_lifecycle_engineering;
+#[path = "joint_sensitivity_measurement_engineering.rs"]
+mod joint_sensitivity_measurement_engineering;
 #[path = "joint_sensitivity_source_exact_engineering.rs"]
 mod joint_sensitivity_source_exact_engineering;
 #[path = "joint_transport_decision_reference_engineering.rs"]
@@ -111,3 +109,7 @@ mod missing_outcome_measurement_engineering;
 mod missing_policy_support;
 #[path = "missing_policy_unmodelled_routes.rs"]
 mod missing_policy_unmodelled_routes;
+#[path = "mixture_interval_measurement_engineering.rs"]
+mod mixture_interval_measurement_engineering;
+#[path = "mnar_sensitivity_facade.rs"]
+mod mnar_sensitivity_facade;

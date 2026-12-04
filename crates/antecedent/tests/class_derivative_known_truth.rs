@@ -340,6 +340,10 @@ fn class_derivative_routes_and_refuter_states_known_truth() {
                                 "{label}: published {value} vs fixture {truth}"
                             );
                         }
+                        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+                        {
+                            antecedent::evidence_unit!("matrix", &unit.record_id());
+                        }
                         // The confounded slope is not what a route publishes.
                         if key == "point" || key == "average" {
                             assert!((values[0] - confounded).abs() > 0.3, "{label}");

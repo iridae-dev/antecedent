@@ -344,6 +344,9 @@ fn every_refuter_re_estimates_the_targeted_effect_under_frequentist_inference() 
     assert_targeted(&result, "data.subset");
     // The placebo treatments centre on zero whatever the population.
     assert!(report(&result, "placebo.treatment").refuted_ate.abs() < 0.3);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Under Bayesian inference the random-common-cause and data-subset refuters re-estimate the
@@ -355,4 +358,7 @@ fn every_refuter_re_estimates_the_targeted_effect_under_bayesian_inference() {
     assert_targeted(&result, "random.common_cause");
     assert_targeted(&result, "data.subset");
     assert!(report(&result, "placebo.treatment").refuted_ate.abs() < 0.3);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }

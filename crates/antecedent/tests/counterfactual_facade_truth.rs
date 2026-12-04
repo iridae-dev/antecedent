@@ -544,3 +544,124 @@ fn compiled_cross_world_edge_contrast_equals_the_exact_linear_truth_for_every_ed
         assert!((got - truth).abs() < 1e-9, "edge set {chosen:?}: {got} vs exact {truth}");
     }
 }
+
+/// `Study::compile_general_temporal_counterfactual` on a three-slice linear additive-noise SCM
+/// (nodes `L0 = 0, A0 = 1, L1 = 2, A1 = 3, L2 = 4, A2 = 5, Y = 6`):
+/// `L0 = 2 + U0`, `L1 = 0.5 + 0.8 L0 + 1.5 A0 + U1`, `L2 = -0.3 + 0.4 L0 + 0.6 L1 - A1 + U2`,
+/// `Y = 1 + 0.7 A0 + 0.5 L1 + 2 L2 + 1.2 A2 + U3`.
+mod general_temporal {
+    use antecedent::Study;
+    use antecedent::analysis::temporal_counterfactual::{
+        GeneralFactualUnitWire, GeneralFitWire, GeneralMechanismWire, GeneralTemporalRequestWire,
+        GeneralWorldWire,
+    };
+    use antecedent_core::ExecutionContext;
+
+    /// Outcomes are of magnitude about ten: abduction then prediction is a few rounding steps.
+    const TOL: f64 = 1e-11;
+
+    fn simulate(noise: [f64; 4], a: [f64; 3]) -> [f64; 7] {
+        let l0 = 2.0 + noise[0];
+        let l1 = 0.5 + 0.8 * l0 + 1.5 * a[0] + noise[1];
+        let l2 = -0.3 + 0.4 * l0 + 0.6 * l1 - a[1] + noise[2];
+        let y = 1.0 + 0.7 * a[0] + 0.5 * l1 + 2.0 * l2 + 1.2 * a[2] + noise[3];
+        [l0, a[0], l1, a[1], l2, a[2], y]
+    }
+
+    const NOISE: [[f64; 4]; 3] =
+        [[0.3, -0.2, 0.5, 0.1], [-0.4, 0.6, -0.1, -0.8], [1.1, -0.7, -0.3, 0.4]];
+    const FACTUAL_ACTIONS: [[f64; 3]; 3] = [[0.0, 1.0, 0.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]];
+    const WORLDS: [(&str, [f64; 3]); 3] =
+        [("always", [1.0, 1.0, 1.0]), ("never", [0.0, 0.0, 0.0]), ("late", [0.0, 1.0, 1.0])];
+
+    /// The total effect of each action on `Y` with every exogenous term held fixed, by the path
+    /// sums of the linear SCM: `A0 -> Y` 0.7, `A0 -> L1 -> Y` 1.5 * 0.5, `A0 -> L1 -> L2 -> Y`
+    /// 1.5 * 0.6 * 2, so 3.25; `A1 -> L2 -> Y` -1 * 2 = -2; `A2 -> Y` 1.2.
+    const GRADIENT: [f64; 3] = [3.25, -2.0, 1.2];
+
+    fn request() -> GeneralTemporalRequestWire {
+        let mechanism =
+            |node: u32, intercept: f64, parents: Vec<(u32, f64)>| GeneralMechanismWire {
+                node,
+                intercept,
+                parent_coefficients: parents,
+                noise_halfwidth: None,
+            };
+        let units: Vec<String> = (0..NOISE.len()).map(|i| format!("u{i}")).collect();
+        GeneralTemporalRequestWire {
+            horizon: 3,
+            latent_confounding: false,
+            fit: GeneralFitWire {
+                fit_id: "three-slice-linear".to_owned(),
+                mechanisms: vec![
+                    mechanism(0, 2.0, vec![]),
+                    mechanism(2, 0.5, vec![(0, 0.8), (1, 1.5)]),
+                    mechanism(4, -0.3, vec![(0, 0.4), (2, 0.6), (3, -1.0)]),
+                    mechanism(6, 1.0, vec![(1, 0.7), (2, 0.5), (4, 2.0), (5, 1.2)]),
+                ],
+            },
+            snapshot: "three-slice-snapshot".to_owned(),
+            factual: units
+                .iter()
+                .enumerate()
+                .map(|(i, unit)| GeneralFactualUnitWire {
+                    unit: unit.clone(),
+                    history: format!("{unit}-history"),
+                    times: vec![0, 1, 2],
+                    values: simulate(NOISE[i], FACTUAL_ACTIONS[i]).to_vec(),
+                })
+                .collect(),
+            worlds: WORLDS
+                .iter()
+                .map(|(name, actions)| GeneralWorldWire {
+                    name: (*name).to_owned(),
+                    times: vec![0, 1, 2],
+                    actions: actions.to_vec(),
+                    units: units.clone(),
+                })
+                .collect(),
+        }
+    }
+
+    /// Each unit's counterfactual outcome under every action history equals the hand
+    /// abduction-action-prediction of the linear SCM: with the unit's exogenous terms fixed by
+    /// its factual history, `Y_a = Y_factual + 3.25 (a0 - f0) - 2 (a1 - f1) + 1.2 (a2 - f2)` (the
+    /// path sums), which also equals re-simulating the planted noise under `a`; the world means
+    /// are their averages and the always-versus-never contrast is `3.25 - 2 + 1.2 = 2.45`.
+    #[test]
+    fn compiled_general_temporal_outcomes_are_the_hand_abduction_action_prediction() {
+        let ctx = ExecutionContext::for_tests(21);
+        let evaluated = Study::compile_general_temporal_counterfactual(request(), &ctx)
+            .unwrap()
+            .evaluate(&ctx)
+            .unwrap();
+        antecedent::evidence_unit!("capability", "temporal.general_temporal_counterfactual");
+        let result = evaluated.result();
+        assert_eq!(result.units.len(), NOISE.len());
+        let mut sums = [0.0; 3];
+        for (i, row) in result.units.iter().enumerate() {
+            assert_eq!(row.unit.as_str(), format!("u{i}"));
+            let factual = simulate(NOISE[i], FACTUAL_ACTIONS[i])[6];
+            assert!((row.factual_outcome - factual).abs() < TOL);
+            assert_eq!(row.outcomes.len(), WORLDS.len());
+            for (w, (_, actions)) in WORLDS.iter().enumerate() {
+                let shift: f64 =
+                    (0..3).map(|k| GRADIENT[k] * (actions[k] - FACTUAL_ACTIONS[i][k])).sum();
+                let truth = factual + shift;
+                assert!((truth - simulate(NOISE[i], *actions)[6]).abs() < TOL);
+                assert!(
+                    (row.outcomes[w] - truth).abs() < TOL,
+                    "unit {i} world {w}: {} vs {truth}",
+                    row.outcomes[w]
+                );
+                sums[w] += truth;
+            }
+        }
+        for (w, sum) in sums.iter().enumerate() {
+            let mean = sum / NOISE.len() as f64;
+            assert!((result.world_means[w] - mean).abs() < TOL, "world {w}");
+        }
+        let contrast = result.mean_contrast(0, 1).expect("both worlds exist");
+        assert!((contrast - 2.45).abs() < TOL, "always vs never {contrast}");
+    }
+}

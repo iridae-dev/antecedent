@@ -214,6 +214,9 @@ fn temporal_admg_average_effect_explicit_and_accepted() {
                     "{coordinate}: {} vs {expected}",
                     result.effect()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 if validation != "none" {
                     assert!(!result.refutations.is_empty(), "{coordinate} ran no refuter");
                 }
@@ -275,6 +278,9 @@ fn temporal_admg_average_effect_graph_posterior() {
                 "{coordinate}: {} vs {expected}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let mixture = result.structural_response.as_ref().expect("mixture");
             assert!((mixture.identified_mass - 0.8).abs() < 1e-12, "{coordinate}");
             assert!((mixture.unidentified_mass - 0.2).abs() < 1e-12, "{coordinate}");
@@ -377,6 +383,9 @@ fn temporal_admg_intervention_response_explicit_and_accepted() {
                         "{coordinate} level {level}: {}",
                         response_value(&result)
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     if validation != "none" {
                         assert!(
                             result
@@ -465,6 +474,9 @@ fn temporal_admg_intervention_response_graph_posterior() {
                 (value - 0.596).abs() < if bayesian { BAYESIAN_BOOTSTRAP_BAND } else { 1e-9 },
                 "{coordinate}: {value}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             if validation != "none" {
                 assert!(!result.refutations.is_empty(), "{coordinate}");
             }
@@ -542,6 +554,9 @@ fn temporal_admg_response_curve_explicit_and_accepted() {
             for (actual, truth) in curve_means(&result).iter().zip(expected) {
                 assert!((actual - truth).abs() < tolerance, "{coordinate}: {actual} vs {truth}");
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let refreshed = rebind_estimate(&mut prepared, data.clone(), &ctx).unwrap();
             let artifact =
                 prepared.encode_contracted_result(&refreshed, &coordinate, &ctx).unwrap();
@@ -591,6 +606,9 @@ fn temporal_admg_response_curve_graph_posterior() {
                 (actual - truth).abs() < if bayesian { BAYESIAN_BOOTSTRAP_BAND } else { 1e-9 },
                 "{coordinate}"
             );
+        }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
         }
         let refreshed = rebind_estimate(&mut prepared, data.clone(), &ctx).unwrap();
         let artifact = prepared.encode_contracted_result(&refreshed, &coordinate, &ctx).unwrap();
@@ -659,6 +677,9 @@ fn temporal_admg_interventional_distribution_explicit_and_accepted() {
                     (mean - p_truth).abs() < if bayesian { BAYESIAN_BOOTSTRAP_BAND } else { 1e-9 },
                     "{coordinate} do(t={level}): {mean} vs {p_truth}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let artifact =
                     prepared.encode_contracted_result(&result, &coordinate, &ctx).unwrap();
                 let consumed = replay_analysis_result(&artifact).unwrap();
@@ -753,6 +774,9 @@ fn temporal_admg_transport_explicit() {
                 "{coordinate}: {}",
                 transported.ipw
             );
+        }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
         }
         let artifact = prepared.encode_contracted_result(&result, &coordinate, &ctx).unwrap();
         let consumed = replay_analysis_result(&artifact).unwrap();

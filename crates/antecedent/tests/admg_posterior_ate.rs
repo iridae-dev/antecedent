@@ -209,6 +209,9 @@ fn admg_posterior_average_effect_none_runs() {
             "identified-atom mixture should recover the front-door pin {expected}, got {}",
             result.estimate().as_effect().unwrap().ate
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert!(
             !result.diagnostics.iter().any(|d| {
                 d.code.as_ref() == "estimate.class_graph_posterior"

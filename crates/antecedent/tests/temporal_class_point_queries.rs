@@ -303,6 +303,10 @@ fn temporal_class_conditional_pulse_and_sustained_publish_the_marginal_point() {
                             "sustained={sustained} pag={pag} posterior={posterior} accepted={accepted} bayesian={bayesian} ate={}",
                             result.estimate().as_effect().unwrap().ate
                         );
+                        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+                        {
+                            antecedent::evidence_unit!("matrix", &unit.record_id());
+                        }
                         assert!(result.diagnostics.iter().any(|d| {
                             d.code.as_ref() == "estimate.temporal.conditional_marginal"
                         }));
@@ -510,6 +514,10 @@ fn temporal_class_derivatives_publish_the_linear_slope() {
                                 "{key} pag={pag} posterior={posterior} accepted={accepted} bayesian={bayesian}: {got} != {want}"
                             );
                         }
+                        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+                        {
+                            antecedent::evidence_unit!("matrix", &unit.record_id());
+                        }
                         assert!(
                             result.diagnostics.iter().any(|d| {
                                 d.code.as_ref() == "estimate.temporal.linear_derivative"
@@ -609,6 +617,10 @@ fn temporal_class_cross_world_points_match_the_linear_mechanism() {
                             "{key} pag={pag} posterior={posterior} accepted={accepted} bayesian={bayesian} ate={}",
                             result.estimate().as_effect().unwrap().ate
                         );
+                        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+                        {
+                            antecedent::evidence_unit!("matrix", &unit.record_id());
+                        }
                         assert!(
                             result
                                 .diagnostics

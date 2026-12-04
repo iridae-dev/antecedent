@@ -92,5 +92,3 @@ mod external_provider_exact;
 mod external_provider_exact_engineering;
 #[path = "graph_entropy_channel_reference.rs"]
 mod graph_entropy_channel_reference;
-#[path = "identity_properties_decision_contract.rs"]
-mod identity_properties_decision_contract;
