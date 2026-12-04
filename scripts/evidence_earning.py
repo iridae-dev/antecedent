@@ -592,18 +592,22 @@ class Snapshot:
                 self.manifest['nix_build']['release'] = {
                     k: nix_build['release'][k] for k in ('binary', 'binary_sha256', 'recipe_sha256')}
 
-    def mark_nix_executed(self, binary: str) -> None:
+    def mark_nix_executed(self, binary: str, *, checkout_checked: bool = False) -> None:
         """Bind a successful exact capture to the verified Nix-built executable."""
         from nix_artifact_identity import target_binary
         if self.nix_build is None or binary != str(target_binary(self.nix_build['artifact'])):
             raise RuntimeError('captured binary does not match the Nix evidence build')
-        if not self.unchanged():
+        if not self.unchanged(checkout_checked=checkout_checked):
             raise RuntimeError('Nix evidence inputs changed during execution')
         self.nix_executed = True
 
-    def unchanged(self) -> bool:
+    def unchanged(self, *, checkout_checked: bool = False) -> bool:
+        """Whether every input still has its snapshot digest. `checkout_checked`: the caller
+        has checked the build's artifact and policy for this target and checks the checkout
+        clean at the build's commit before anything is written (`Recording`), so the
+        checkout, artifact and policy checks are not repeated for each row."""
         require_compile_environment(self.root)
-        if self.nix_build is not None:
+        if self.nix_build is not None and not checkout_checked:
             from nix_artifact_identity import recheck_artifact
             from nix_evidence_source import _clean_head
             if _clean_head(self.root, self.allowed_outputs)[0] != self.nix_build['source']['commit']:
@@ -646,10 +650,12 @@ class Snapshot:
         if any(path in changed for path in files):
             raise RuntimeError('measurement inputs differ from the measured commit')
 
-    def publish(self) -> str:
+    def publish(self, *, checkout_checked: bool = False, stage: bool = False) -> str:
+        """Store the manifest; its address. `stage` computes everything but writes nothing:
+        `write_staged` then writes it, while the caller holds the checkout still."""
         if self.nix_build is not None and not self.nix_executed:
             raise RuntimeError('Nix evidence cannot be published before exact execution')
-        if not self.unchanged():
+        if not self.unchanged(checkout_checked=checkout_checked):
             raise RuntimeError('evidence inputs changed during execution; pass not recorded')
         # Share complete source-tree digests across records.
         checker = Checker(self.root)
@@ -666,22 +672,30 @@ class Snapshot:
             self.manifest['inputs'].append(dict(kind='tree', path=prefix,
                                                 digest=self.source_trees[prefix], role='compile'))
         # Item tables and inputs are stored once by content; an entry names its file's table.
-        import evidence_objects
         stored, objects = stored_form(self.manifest)
         ref = manifest_id(stored)
         objects.update(self.item_tables)
         record = self.manifest.get("record") or {}
         kind, key = record.get("kind"), record.get("key")
-        if kind in ("verification", "measurement", "probe") and isinstance(key, str) and key:
+        standing = kind in ("verification", "measurement", "probe") and isinstance(key, str) and key
+        if not standing:
+            objects[ref] = canonical(stored)
+        self._staged = (objects, (kind, key) if standing else None)
+        if not stage:
+            self.write_staged()
+        return ref
+
+    def write_staged(self) -> list[str]:
+        """Write what `publish` staged; the paths written (also `self.outputs`)."""
+        import evidence_objects
+        objects, standing = self.__dict__.pop('_staged')
+        self.outputs = evidence_objects.write(self.root, objects)
+        if standing is not None:
             # The standing copy. A later run updates this file; the content address is only
             # the Nix output check.
             from claim_passes import pass_ref, write_pass
-            self.outputs = evidence_objects.write(self.root, objects)
-            self.outputs.append(write_pass(self.root, pass_ref(kind, key), self.manifest))
-        else:
-            objects[ref] = canonical(stored)
-            self.outputs = evidence_objects.write(self.root, objects)
-        return ref
+            self.outputs.append(write_pass(self.root, pass_ref(*standing), self.manifest))
+        return self.outputs
 
 
 def build_analyzer(root: Path, output: Path) -> Path | None:
@@ -717,13 +731,15 @@ def _validated_build(root: Path, nix_build: dict) -> dict:
     return _POLICIES[key]
 
 
-def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tuple[int, int]]]) -> str:
+def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tuple[int, int]]], *,
+                     checkout_checked: bool = False, stage: bool = False) -> str:
     """Publish an evidence record that ran the Nix-built executable of `built`: bind it to
     that executable, keep only the items its run executed and what they depend on
     (`coverage`), and store its manifest. Shared by verification assertions and measurement
-    measurements; returns the manifest's address."""
+    measurements; returns the manifest's address. `checkout_checked` and `stage` are
+    `Snapshot.publish`'s."""
     from nix_artifact_identity import target_binary
-    snapshot.mark_nix_executed(str(target_binary(built["artifact"])))
+    snapshot.mark_nix_executed(str(target_binary(built["artifact"])), checkout_checked=checkout_checked)
     sliced = "release" in built
     if sliced:
         from nix_evidence_build import release_binary
@@ -734,7 +750,7 @@ def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tu
                  source_root=Path(built["source"]["store_path"]), callee_bodies=sliced)
     if isinstance(built.get("compiler_graph"), dict):
         bind_locked_packages(snapshot, built["compiler_graph"])
-    return snapshot.publish()
+    return snapshot.publish(checkout_checked=checkout_checked, stage=stage)
 
 
 def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:

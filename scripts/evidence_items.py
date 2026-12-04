@@ -587,10 +587,17 @@ def _rust_files(checker, dirs: list[str]) -> list[str]:
     return sorted(set(files))
 
 
+# Guard trees and indexes of pinned checkouts (`evidence_manifests.pinned_checkout`).
+_PINNED_GUARDS: dict[tuple, object] = {}
+
+
 def guard_tree(checker, dirs: list[str]) -> str:
-    # A checker reads one state of the tree: many records share the same directories.
-    cache = checker.__dict__.setdefault("_guard_trees", {})
-    key = tuple(dirs)
+    # A checker reads one state of the tree: many records share the same directories, and
+    # every checker of a pinned checkout reads the same Rust files (none is a run output).
+    from evidence_manifests import pin_key
+    pin = pin_key(checker.root)
+    cache = checker.__dict__.setdefault("_guard_trees", {}) if pin is None else _PINNED_GUARDS
+    key = tuple(dirs) if pin is None else (pin, "tree", tuple(dirs))
     if key not in cache:
         cache[key] = sha(canonical([[rel, checker.input_digest("file", rel)] for rel in _rust_files(checker, dirs)]))
     return cache[key]
@@ -672,9 +679,12 @@ def _parse_facts(path: Path, digest) -> dict:
 
 
 def _guard_index(root: Path, checker, dirs: list[str]) -> dict:
-    """The facts of every Rust file under `dirs`, indexed by name; once per checker and `dirs`."""
-    cache = checker.__dict__.setdefault("_guard_indexes", {})
-    key = tuple(dirs)
+    """The facts of every Rust file under `dirs`, indexed by name; once per checker and `dirs`,
+    or once per pinned checkout and `dirs` (no Rust file is a run output)."""
+    from evidence_manifests import pin_key
+    pin = pin_key(checker.root)
+    cache = checker.__dict__.setdefault("_guard_indexes", {}) if pin is None else _PINNED_GUARDS
+    key = tuple(dirs) if pin is None else (pin, tuple(dirs))
     if key not in cache:
         index = {"aliases": {}, "unreadable": [], "inherent": {}, "impls": {}, "macros": {}}
         for rel in _rust_files(checker, dirs):

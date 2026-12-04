@@ -50,8 +50,9 @@ def _capture(root: Path, binary: str, info: dict, env: dict[str, str], run,
     return capture_one(root, binary, info, env, run, llvm_tools=tools)
 
 
-# Held while the checkout is read against its committed snapshot, and by a caller while
-# it writes and allows run outputs: a check never sees a written output not yet allowed.
+# Held while the checkout is checked, and by a caller while it writes and allows run
+# outputs: a check never sees a written output not yet allowed. Test execution never
+# takes it: a test runs a store executable, not the checkout.
 CHECKOUT_LOCK = threading.RLock()
 
 # The verified committed snapshot of each commit, materialized and imported once per
@@ -61,8 +62,8 @@ _SNAPSHOTS: dict[tuple[str, str], tuple[tempfile.TemporaryDirectory, Path, str]]
 
 # Full checks of a materialized snapshot made here: the snapshot is this process's own
 # temporary copy of one commit, checked in full when it is made (materializing and importing
-# it check it too) and once more by `verify_run_snapshots` when the run ends. Each target
-# checks only the checkout (`_checkout_at`).
+# it check it too) and once more by `verify_run_snapshots` when the run ends. Between, a run
+# checks only the checkout, before each write (`_checkout_at`).
 SNAPSHOT_VERIFICATIONS = [0]
 
 
@@ -73,7 +74,8 @@ def _verify_snapshot(root: Path, snapshot: Path, commit: str, allowed_outputs: d
 
 def _checkout_at(root: Path, commit: str, allowed_outputs: dict[str, str] | None) -> None:
     """The checkout is clean but for this run's verified outputs, at the snapshot's commit:
-    one `git status`, not a walk of the snapshot. Called under `CHECKOUT_LOCK`."""
+    one `git status`, not a walk of the snapshot. Called under `CHECKOUT_LOCK`, right
+    before a write."""
     if _clean_head(root, allowed_outputs)[0] != commit:
         raise ValueError("checkout HEAD changed since source snapshot")
 
@@ -114,15 +116,15 @@ def _snapshot_locked(root: Path, source: dict, allowed_outputs: dict[str, str] |
     return snapshot, commit
 
 
-def capture_built_target(root: Path, rows: list[dict], built: dict, run=subprocess.run,
-                         *, continue_on_failure: bool = False,
+def prepare_built_target(root: Path, rows: list[dict], built: dict, *,
                          allowed_outputs: dict[str, str] | None = None) -> dict:
-    """Capture a previously built target, rechecking its committed source and executable.
+    """Check a previously built target and resolve its rows, before any of them runs.
 
-    The caller is responsible for creating snapshots before execution and for
-    validating the build's audited policy before publishing any records.
-    """
-    from verification_records import capture_one, exact_test_name, locate
+    A test runs the store executable, not the checkout: nothing here, nor in its
+    execution, takes `CHECKOUT_LOCK`. The checkout is checked against the run's verified
+    snapshot when the snapshot is made, before every write of results, and in full when
+    the run ends (`verify_run_snapshots`)."""
+    from verification_records import exact_test_name, locate
 
     if not rows:
         raise ValueError("at least one Rust assertion is required")
@@ -147,37 +149,56 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     source, artifact = built["source"], built["artifact"]
     if artifact["source"] != source["store_path"] or artifact["source_nar_hash"] != source["nar_hash"]:
         raise ValueError("Nix build source and artifact identity disagree")
+    _verified_snapshot(root, source, allowed_outputs)
+    recheck_artifact(root, artifact)
     output = Path(artifact["output"])
-    tools = {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")}
+    return {"root": root, "built": built, "infos": infos, "binary": str(target_binary(artifact)),
+            "tools": {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")}}
+
+
+def submit_rows(prepared: dict, infos: list[dict], run=subprocess.run) -> list:
+    """Queue `infos` (rows of the prepared target) on the shared capture slots."""
+    from verification_records import capture_one
+    local = run is not subprocess.run or not isinstance(capture_one, types.FunctionType)
+    env = os.environ.copy()
+    return [evidence_capture.submit(_capture, prepared["root"], prepared["binary"], info, env, run,
+                                    prepared["tools"], local=local)
+            for info in infos]
+
+
+def finish_built_target(prepared: dict, captured: list, *, continue_on_failure: bool = False) -> dict:
+    """The coverage of a target whose rows have all run, `captured` in its rows' order.
+    The store artifact is checked again even after a failure: no result is returned if it
+    changed while its rows ran."""
+    built = prepared["built"]
+    recheck_artifact(prepared["root"], built["artifact"])
     results: dict[str, dict[str, set[int]]] = {}
     failures: list[str] = []
-    snapshot, commit = _verified_snapshot(root, source, allowed_outputs)
-    env = os.environ.copy()
-    binary = str(target_binary(artifact))
-    with CHECKOUT_LOCK:
-        _checkout_at(root, commit, allowed_outputs)
-    # The store artifact is not the checkout: its check holds no checkout lock.
-    recheck_artifact(root, artifact)
-    try:
-        # Rows are independent test processes, queued behind every earlier submission
-        # (`evidence_capture`). The source and artifact are checked before and after.
-        from verification_records import capture_one
-        local = run is not subprocess.run or not isinstance(capture_one, types.FunctionType)
-        futures = [evidence_capture.submit(_capture, root, binary, info, env, run, tools, local=local)
-                   for info in infos]
-        captured = [future.result() for future in futures]
-    finally:
-        # Recheck even on a test or coverage failure; no result is returned if
-        # the checkout or artifact changed while the batch ran.
-        recheck_artifact(root, artifact)
-        with CHECKOUT_LOCK:
-            _checkout_at(root, commit, allowed_outputs)
-    for info, coverage in zip(infos, captured, strict=True):
+    for info, coverage in zip(prepared["infos"], captured, strict=True):
         if coverage is None:
             if continue_on_failure:
                 failures.append(info["selector"])
                 continue
             raise RuntimeError(f"diagnostic assertion did not pass: {info['selector']}")
-        results[info["selector"]] = map_coverage_sources(coverage, Path(source["store_path"]), root)
+        results[info["selector"]] = map_coverage_sources(coverage, Path(built["source"]["store_path"]),
+                                                        prepared["root"])
     return {"coverage": results, "failures": failures, "build": built, "sandbox_verified": False,
             "evidence_authorized": False}
+
+
+def capture_built_target(root: Path, rows: list[dict], built: dict, run=subprocess.run,
+                         *, continue_on_failure: bool = False,
+                         allowed_outputs: dict[str, str] | None = None) -> dict:
+    """Capture a previously built target, rechecking its executable before and after.
+
+    The caller is responsible for creating snapshots before execution and for
+    validating the build's audited policy before publishing any records.
+    """
+    prepared = prepare_built_target(root, rows, built, allowed_outputs=allowed_outputs)
+    futures = submit_rows(prepared, prepared["infos"], run)
+    try:
+        captured = [future.result() for future in futures]
+    except BaseException:
+        recheck_artifact(prepared["root"], built["artifact"])
+        raise
+    return finish_built_target(prepared, captured, continue_on_failure=continue_on_failure)

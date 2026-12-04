@@ -76,6 +76,40 @@ class SnapshotTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no tracked or untracked changes"):
             _clean_head(root)
 
+    def test_a_clean_check_runs_one_git_command_however_many_outputs_are_dirty(self):
+        from unittest.mock import patch
+
+        import nix_evidence_source
+        from claim_passes import pass_ref, write_pass
+        from evidence_objects import Store, address_of
+        root = self.root.resolve()
+        store = Store(root)
+        committed = store.put({address_of(b"committed"): b"committed"})[0]
+        self.git("add", committed)
+        self.git("commit", "-qm", "objects")
+        real, calls = subprocess.run, []
+
+        def counted(command, *args, **kwargs):
+            calls.append(command[:2])
+            return real(command, *args, **kwargs)
+
+        head = nix_evidence_source._clean_head(root)[0]
+        for round in range(3):
+            for number in range(40):
+                body = f"object {round} {number}".encode()
+                store.put({address_of(body): body})
+            write_pass(root, pass_ref("verification", f"a.rs::t{round}"), {"inputs": [], "round": round})
+            calls.clear()
+            with patch.object(nix_evidence_source.subprocess, "run", side_effect=counted):
+                self.assertEqual(nix_evidence_source._clean_head(root), (head, "sha1"))
+            # One `git status`; the committed outputs were read once, by the first check.
+            self.assertEqual(calls, [["git", "status"]])
+        # A shard whose committed lines are rewritten is refused, though its tail is valid.
+        data = (root / committed).read_bytes()
+        (root / committed).write_bytes(data.replace(b"committed", b"Committed", 1))
+        with self.assertRaisesRegex(ValueError, "no tracked or untracked changes"):
+            nix_evidence_source._clean_head(root)
+
     def test_dirty_or_untracked_source_refuses_without_creating_snapshot(self):
         (self.root / "untracked").write_text("x", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "checkout"):
