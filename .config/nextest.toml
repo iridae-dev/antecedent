@@ -27,6 +27,7 @@ not (
   (package(=antecedent) and binary(=categorical_posterior_measurement) and test(=categorical_conjugate_contrast_prior_predictive_interval)) or
   (package(=antecedent) and binary(=chain_attached_decision_measurement) and test(/^(?:certified_preference_attached_decision_chooses_the_planted_optimum|contract_attached_decision_matches_the_hand_utilities|preference_attached_decision_matches_the_hand_value_ranges)$/)) or
   (package(=antecedent) and binary(=chain_bridge_claim_measurement) and test(/^(?:sampling_distribution_bridge_matches_the_closed_form_law|scientific_bridge_claim_is_the_rogan_gladen_inversion)$/)) or
+  (package(=antecedent) and binary(=chain_component_decision_measurement) and test(/^(?:bounded_component_posterior_decision_paired_change_l95|joint_component_posterior_decision_paired_change_l95)$/)) or
   (package(=antecedent) and binary(=chain_decision_measurement) and test(/^(?:chain_decision_matches_the_fixture|chain_robust_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=chain_decision_units_measurement) and test(/^(?:joint_scenario_decision_matches_the_enumerated_pair_values|supplied_claim_decision_matches_the_hand_payoffs|tradeoff_certified_structural_decision_chooses_the_dominant_action|tradeoff_structural_decision_matches_the_hand_value_ranges)$/)) or
   (package(=antecedent) and binary(=chain_measured_exposure_measurement) and test(/^(?:measured_exposure_imputation_pooled_interval_l95|measured_exposure_pooling_interval_l95)$/)) or
