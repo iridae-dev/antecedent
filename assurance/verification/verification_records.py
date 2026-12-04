@@ -567,21 +567,28 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     # once before the target's snapshots and once after; its rows share one checker of
     # the checkout state those checks hold fixed.
     preparation = Preparation(root, allowed)
-    for (crate, target), todo in sorted(groups.items()):
-        built = builds[cargo_target(crate, target)]
-        # Audit and builder policy must be checked before withdrawing or running: once per
-        # unchanged daemon configuration, audit and unit graph, which every target of one
-        # derivation shares. `preparation.target` checks the checkout before and after.
-        _validated_build(root, built)
-        with preparation.target(built):
-            snapshots = {
-                info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
-                                           nix_build=built, allowed_outputs=allowed, prepared=preparation)
-                for row, info in todo
-            }
-        prepared.append((crate, target, todo, built, snapshots))
-        if len(prepared) % 10 == 0 or len(prepared) == len(groups):
-            print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
+    commits = {built["source"]["commit"] for built in builds.values()}
+    if len(commits) != 1:
+        raise RuntimeError("one earning run records one source commit")
+    commit = commits.pop()
+    # The rows of every target read one checkout, which `preparation.target` checks clean
+    # at `commit` before and after each target's snapshots: its files are read once.
+    with pinned_checkout(root, commit):
+        for (crate, target), todo in sorted(groups.items()):
+            built = builds[cargo_target(crate, target)]
+            # Audit and builder policy must be checked before withdrawing or running: once per
+            # unchanged daemon configuration, audit and unit graph, which every target of one
+            # derivation shares. `preparation.target` checks the checkout before and after.
+            _validated_build(root, built)
+            with preparation.target(built):
+                snapshots = {
+                    info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
+                                               nix_build=built, allowed_outputs=allowed, prepared=preparation)
+                    for row, info in todo
+                }
+            prepared.append((crate, target, todo, built, snapshots))
+            if len(prepared) % 10 == 0 or len(prepared) == len(groups):
+                print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
     # Every build is validated and every snapshot taken before any pass is withdrawn,
     # and the ledger is rewritten once rather than once per target.
     _clean_head(root, allowed)
@@ -596,10 +603,6 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     from evidence_capture import last_durations, longest_first
     from nix_evidence_capture import VERIFICATION_TIMINGS
     seconds = last_durations(root / VERIFICATION_TIMINGS)
-    commits = {built["source"]["commit"] for _, _, _, built, _ in prepared}
-    if len(commits) != 1:
-        raise RuntimeError("one earning run records one source commit")
-    commit = commits.pop()
     targets = []
     for crate, target, todo, built, snapshots in prepared:
         captured = prepare_built_target(root, [row for row, _ in todo], built, allowed_outputs=allowed)
