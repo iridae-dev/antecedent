@@ -802,7 +802,8 @@ fn published_arrow_strengths_equal_the_closed_form_cut_edge_divergence() {
         };
         assert_eq!(strengths.len(), 3, "one strength per edge");
         // (parent, child, beta, beta^2 Var(parent), sigma_child^2)
-        let truth = [(0, 1, 2.0, 4.0, 0.25), (0, 2, 0.5, 0.25, 1.0), (1, 2, 3.0, 38.25, 1.0)];
+        let truth: [(u32, u32, f64, f64, f64); 3] =
+            [(0, 1, 2.0, 4.0, 0.25), (0, 2, 0.5, 0.25, 1.0), (1, 2, 3.0, 38.25, 1.0)];
         for (parent, child, beta, contribution, noise) in truth {
             let edge = strengths
                 .iter()

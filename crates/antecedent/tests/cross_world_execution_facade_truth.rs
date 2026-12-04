@@ -153,7 +153,7 @@ fn a_resumed_execution_returns_the_enumerated_indirect_effect_and_coupled_joint_
     assert_eq!(nie.work.abductions_reused, 1);
     // Under do(x0), Y = M_{x1} when U_Y = 0 (0.75) and Y = 0 otherwise; M_{x1} = 1 for the
     // complier and always types (0.4 + 0.2). E[Y_{x0}] = 0.75 * P(M_{x0} = 1) = 0.75 * 0.3.
-    let truth = 0.75 * (0.4 + 0.2) - 0.75 * (0.1 + 0.2);
+    let truth: f64 = 0.75 * (0.4 + 0.2) - 0.75 * (0.1 + 0.2);
     assert!((truth - 0.225).abs() < TOL);
     assert!((nie.value - truth).abs() < TOL, "resumed NIE {} vs {truth}", nie.value);
 
