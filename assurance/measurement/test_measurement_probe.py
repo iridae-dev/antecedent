@@ -376,3 +376,25 @@ class CollectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BindingStructureTests(unittest.TestCase):
+    def test_passing_probes_are_bound_in_one_call_without_per_row_publication(self) -> None:
+        import ast
+
+        tree = ast.parse(Path(probe.__file__).read_text(encoding="utf-8"))
+        main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+        called = [
+            node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+            for node in ast.walk(main)
+            if isinstance(node, ast.Call)
+        ]
+        self.assertEqual(called.count("bind_records"), 1)
+        self.assertEqual(called.count("RunEvidence"), 1)
+        for per_row in ("publish_executed", "_remember_nix_output", "Snapshot", "write_index"):
+            self.assertNotIn(per_row, called)
+        loops = [n for n in ast.walk(main) if isinstance(n, (ast.For, ast.comprehension))]
+        for loop in loops:
+            inner = [c for c in ast.walk(loop) if isinstance(c, ast.Call)]
+            names = {getattr(c.func, "id", getattr(c.func, "attr", "")) for c in inner}
+            self.assertNotIn("bind_records", names)

@@ -95,10 +95,17 @@ class GroupSpec:
         return self.label.translate(str.maketrans(" /:", "___"))
 
 
+# Calls of `load_groups`, for tests that bound how often a run reads the group table.
+LOAD_GROUPS_CALLS = [0]
+
+
 def load_groups(root: Path) -> list[GroupSpec]:
+    """Every runnable group of the gate table and the source declarations (seconds: it
+    reads every measurement test file); a run reads it once and passes it on."""
     from measurement_family import group_slots
     from measurement_source_groups import source_groups
 
+    LOAD_GROUPS_CALLS[0] += 1
     table = tomllib.loads((root / GROUPS).read_text(encoding="utf-8"))
     slots = group_slots(table, source_groups(root))
     return [GroupSpec(index=i, label=r["label"], package=r["package"], target=r["target"],
@@ -520,23 +527,25 @@ def build_target_selection(
 def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path, jobs: int,
             first_nsim: int, recheck_nsim: int, acceptance_nsim: int = 2000, smoke: bool = False,
             confirm: bool = False, decision_context: str | None = None, on_done=None,
-            release: bool = True) -> dict:
+            release: bool = True, budget=None, groups: list[GroupSpec] | None = None) -> dict:
     """Build every task's test binary in one Nix derivation from clean HEAD, then measure
-    the tasks in the order given, `jobs` at a time, through the shared runner.
+    the tasks in the order given, `jobs` at a time, through the shared runner. `groups` is
+    every group (`load_groups`), read here when the caller has not.
 
     Each task's logs land under `log_dir` with the code regions its runs executed beside
     them (`<stem>.coverage.json`), and the build records in `log_dir/evidence-builds.json`,
     so the collector binds every record it accepts to the items its measurement ran.
     `on_done(task, result)` is called as each task finishes. Returns `{task.key: result}`.
     With `release` (the default) the replicates run on the uninstrumented release build of
-    the same source and the instrumented binary runs a coverage slice (module docstring)."""
+    the same source and the instrumented binary runs a coverage slice (module docstring).
+    With a `budget` (`measurement_groups.SimulationBudget` of the cores), a task is submitted
+    only when its worker threads, or its shards, fit what the running tasks leave free."""
     import json
-    from concurrent.futures import as_completed
     from dataclasses import asdict
 
     import evidence_capture
-    from evidence_platforms import validate_build
-    from nix_evidence_build import build_committed_targets
+    from evidence_earning import _validated_build
+    from nix_evidence_build import Progress, build_committed_targets, evidence_deps_targets
     from nix_evidence_source import _clean_head
 
     root = root.resolve()
@@ -550,12 +559,22 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     sha, _ = _clean_head(root)
     # Plan and build only the selected target set. A caller can request an
     # explicit shared build for several consecutive runs of the same source.
-    groups = load_groups(root)
+    groups = load_groups(root) if groups is None else groups
     targets = build_target_selection(groups, tasks, env.get("ANTECEDENT_MEASUREMENT_BUILD_GROUPS"))
     features = build_features(root, [*groups, *(t.group for t in tasks)])
-    built = build_committed_targets(root, targets, features=features)
-    for record in built.values():
-        validate_build(root, record)
+    # The dependency build of every verification and measurement target, shared with the
+    # verification earning; a run whose targets a remembered build of the same source
+    # compiled (a partial `--owed` or `--only` re-run) reuses that build.
+    deps_targets, deps_features = evidence_deps_targets(root, groups)
+    built = build_committed_targets(root, targets, features=features, deps_targets=deps_targets,
+                                    deps_features=deps_features, reuse_built_targets=True)
+    validated = [0]
+    with Progress(f"validate {len(built)} build polic{'y' if len(built) == 1 else 'ies'}",
+                  lambda: f"{validated[0]}/{len(built)} validated"):
+        for record in built.values():
+            # Once per daemon configuration, audit and unit graph (`_validated_build`).
+            _validated_build(root, record)
+            validated[0] += 1
     if release:
         from nix_evidence_build import attach_release_builds
         attach_release_builds(root, built)
@@ -574,7 +593,7 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     if smoke:
         base["ANTECEDENT_MEASUREMENT_SMOKE"] = "1"
     evidence_capture.configure(jobs)
-    futures = {}
+    specs = []
     for task in tasks:
         record = built[task.group.build_target]
         output = Path(record["artifact"]["output"])
@@ -593,11 +612,9 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             "first_nsim": nsim, "recheck_nsim": recheck_nsim, "smoke": smoke, "sha": sha,
             "decision_context": decision_context, "shards": task.shards,
         }
-        futures[evidence_capture.submit(_timed_measure, spec)] = task
+        specs.append((task, spec))
     results = {}
-    for future in as_completed(futures):
-        task = futures[future]
-        result = future.result()
+    for task, result in _dispatch(specs, budget):
         stem = stem_of(log_dir, task.group, task.point, confirm)
         coverage_path(stem).write_text(json.dumps(
             {path: sorted(regions) for path, regions in sorted(result["coverage"].items())}), encoding="utf-8")
@@ -607,6 +624,53 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     if _clean_head(root)[0] != sha:
         raise SystemExit("measurement source changed during execution; raw logs are retained")
     return results
+
+
+def task_workers(task: Task) -> int:
+    """The cores a task occupies: its `map_replicates` threads, or its shards running at once."""
+    return max(1, task.threads, task.shards)
+
+
+# The most workers the budget held claimed at once, for tests that bound it.
+CLAIMED_PEAK = [0]
+
+
+def _dispatch(specs: list[tuple[Task, dict]], budget):
+    """Submit each `(task, spec)` in order through the shared runner, holding `budget`
+    for its workers (`task_workers`) while it runs; yield `(task, result)` as each finishes."""
+    import queue
+    import threading
+
+    import evidence_capture
+
+    finished: queue.Queue = queue.Queue()
+
+    def submit_all() -> None:
+        try:
+            for task, spec in specs:
+                claim = 0
+                if budget is not None:
+                    claim = min(task_workers(task), budget.workers)
+                    budget.acquire(claim)
+                    CLAIMED_PEAK[0] = max(CLAIMED_PEAK[0], budget.workers - budget.available)
+                future = evidence_capture.submit(_timed_measure, spec)
+
+                def done(future, task=task, claim=claim) -> None:
+                    if claim:
+                        budget.release(claim)
+                    finished.put((task, future))
+                future.add_done_callback(done)
+        except BaseException as error:  # reported to the consumer, which re-raises it
+            finished.put((None, error))
+
+    submitter = threading.Thread(target=submit_all, daemon=True)
+    submitter.start()
+    for _ in range(len(specs)):
+        task, outcome = finished.get()
+        if task is None:
+            raise outcome
+        yield task, outcome.result()
+    submitter.join()
 
 
 def _timed_measure(spec: dict) -> dict:
@@ -631,26 +695,196 @@ def record_runs(log_dir: Path) -> dict[str, set[str]]:
     return runs
 
 
-def run_evidence(root: Path, log_dir: Path, stems: set[str]) -> tuple[dict, dict]:
+# Parses of a log directory's `evidence-builds.json`, for tests that bound them.
+BUILD_PARSES = [0]
+
+
+class RunEvidence:
+    """What binding the records of one log directory reads once per run: the groups by
+    their safe label (`load_groups`) and the Nix build records (`evidence-builds.json`,
+    tens of megabytes), one object per build target. Every record of a target is bound to
+    that same object, so what is cached per build (`evidence_earning._validated_build`,
+    `bind_locked_packages`) is computed once per target. Each stem's mapped coverage is
+    read once too."""
+
+    def __init__(self, root: Path, log_dir: Path, groups: list[GroupSpec] | None = None):
+        import json
+        self.root, self.log_dir = root.resolve(), log_dir
+        self.by_safe = {g.safe: g for g in (groups if groups is not None else load_groups(root))}
+        BUILD_PARSES[0] += 1
+        self.builds = json.loads((log_dir / BUILDS).read_text(encoding="utf-8"))
+        self._mapped: dict[str, dict[str, set]] = {}
+
+    def target(self, stems) -> str:
+        """The build key of the one test binary that measured `stems`."""
+        targets = set()
+        for stem in stems:
+            group = self.by_safe.get(re.sub(r"(\.p[012])?(\.confirm)?$", "", stem))
+            if group is None or not (self.log_dir / f"{stem}.coverage.json").is_file():
+                raise RuntimeError(f"no measured coverage for {stem}")
+            targets.add(group.build_target)
+        if len(targets) != 1:
+            raise RuntimeError(f"a record is measured by several test binaries: {sorted(targets)}")
+        return "|".join(targets.pop())
+
+    def _stem_coverage(self, stem: str, built: dict) -> dict[str, set]:
+        import json
+        from nix_evidence_source import map_coverage_sources
+        if stem not in self._mapped:
+            regions = {source: {tuple(p) for p in points} for source, points in json.loads(
+                (self.log_dir / f"{stem}.coverage.json").read_text(encoding="utf-8")).items()}
+            # The instrumented binary reports the sandbox's source paths; the items a record
+            # is bound to are selected in the checkout, whose files must equal that source.
+            self._mapped[stem] = map_coverage_sources(regions, Path(built["source"]["store_path"]), self.root)
+        return self._mapped[stem]
+
+    def __call__(self, stems) -> tuple[dict, dict]:
+        built = self.builds[self.target(stems)]
+        coverage: dict[str, set] = {}
+        for stem in stems:
+            for path, points in self._stem_coverage(stem, built).items():
+                coverage.setdefault(path, set()).update(points)
+        return built, coverage
+
+
+def run_evidence(root: Path, log_dir: Path, stems: set[str], evidence: RunEvidence | None = None
+                 ) -> tuple[dict, dict]:
     """The Nix build record and the executed regions behind a record measured by `stems`:
-    every stem must come from one test binary and carry its coverage."""
+    every stem must come from one test binary and carry its coverage. A caller binding many
+    records passes one `RunEvidence` for them all."""
+    return (evidence if evidence is not None else RunEvidence(root, log_dir))(stems)
+
+
+# ---------------------------------------------------------------------- publishing passes
+
+# Worker processes that bind records. Each holds the compiler inventory (hundreds of
+# megabytes in memory) and a copy of the warm caches it touches, so the count is bounded,
+# not the machine's cores. `ANTECEDENT_BIND_WORKERS` sets it.
+BIND_WORKERS = 4
+# Seconds between progress lines of a long bind.
+PROGRESS_SECONDS = 60.0
+
+_BINDER = None
+
+
+def _bind_task(task):
+    """Pool entry point: the binder `bind_records` set before forking."""
+    return _BINDER(task)
+
+
+def bind_workers(tasks: int) -> int:
+    configured = os.environ.get("ANTECEDENT_BIND_WORKERS")
+    limit = int(configured) if configured and configured.isdigit() and int(configured) > 0 else BIND_WORKERS
+    return max(1, min(tasks, limit, os.cpu_count() or 1))
+
+
+def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEvidence, fp, *,
+                 label: str, workers: int | None = None) -> dict[str, tuple[str, str]]:
+    """Publish one Nix receipt per item, bound to the build its runs used and the code they
+    executed (`evidence_earning.publish_executed`); `{id: (pass ref, address)}`.
+
+    An item is `{"id", "kind" ("measurement" or "probe"), "binding", "test", "dgp", "stems",
+    "fields"}` (`fields`: further manifest fields of that record), with an optional
+    `"check"(built)` that refuses it. Items are grouped by build target: the checkout is
+    pinned at `commit`, and every target's build policy, artifact and the checkout are
+    checked once (`Preparation.targets`) before workers fork and once after they finish.
+    Records of one test, DGP and runs share their inputs: one snapshot is staged for them and
+    each record's pass differs only in its record fields (`restage`). Nothing is written
+    until every record is staged; then one check that the checkout is at `commit` precedes
+    one write of the objects and one of the pass index."""
     import json
-    by_safe = {g.safe: g for g in load_groups(root)}
-    builds = json.loads((log_dir / BUILDS).read_text(encoding="utf-8"))
-    targets, regions = set(), {}
-    for stem in stems:
-        safe = re.sub(r"(\.p[012])?(\.confirm)?$", "", stem)
-        group = by_safe.get(safe)
-        path = log_dir / f"{stem}.coverage.json"
-        if group is None or not path.is_file():
-            raise RuntimeError(f"no measured coverage for {stem}")
-        targets.add(group.build_target)
-        for source, points in json.loads(path.read_text(encoding="utf-8")).items():
-            regions.setdefault(source, set()).update(tuple(p) for p in points)
-    if len(targets) != 1:
-        raise RuntimeError(f"a record is measured by several test binaries: {sorted(targets)}")
-    built = builds["|".join(targets.pop())]
-    # The instrumented binary reports the sandbox's source paths; the items a record is
-    # bound to are selected in the checkout, whose files must equal that source.
-    from nix_evidence_source import map_coverage_sources
-    return built, map_coverage_sources(regions, Path(built["source"]["store_path"]), root)
+    import multiprocessing
+
+    import claim_passes
+    import evidence_objects
+    from evidence_fingerprint import coverage_row
+    from evidence_earning import Preparation, Snapshot, publish_executed, restage
+    from evidence_items import load_inventory
+    from evidence_manifests import pinned_checkout
+    from nix_evidence_build import Progress
+    from nix_evidence_capture import CHECKOUT_LOCK, _checkout_at
+
+    root = root.resolve()
+    if not items:
+        return {}
+    allowed: dict[str, str] = {}
+    by_target: dict[str, dict[tuple, list[int]]] = {}
+    for index, item in enumerate(items):
+        # Records of one test, DGP and runs share their inputs; their passes differ only in
+        # their own fields, which every record of the group names.
+        shared = (frozenset(item["stems"]), item["test"], item.get("dgp", ""),
+                  tuple(sorted(item.get("fields") or {})))
+        by_target.setdefault(evidence.target(item["stems"]), {}).setdefault(shared, []).append(index)
+    builds = [evidence.builds[key] for key in sorted(by_target)]
+    preparation = Preparation(root, allowed)
+
+    def bind(task: tuple[str, list[tuple]]) -> tuple[list[tuple[str, str, str]], dict[str, bytes], int]:
+        key, shared_groups = task
+        built = evidence.builds[key]
+        published, objects = [], {}
+        for shared in shared_groups:
+            group = [items[i] for i in by_target[key][shared]]
+            first = group[0]
+            _, coverage = evidence(first["stems"])
+            for item in group:
+                if item.get("check") is not None:
+                    item["check"](built)
+            snapshot = Snapshot(root, coverage_row(first["test"], first.get("dgp", "")),
+                                first["binding"], fp, nix_build=built, allowed_outputs=allowed,
+                                prepared=preparation)
+            snapshot.verify_commit(commit)
+            snapshot.manifest.update(first.get("fields") or {})
+            publish_executed(snapshot, built, coverage, checkout_checked=True, stage=True)
+            for item in group:
+                address, written, _ = restage(snapshot, {"record": item["binding"], **(item.get("fields") or {})})
+                objects.update(written)
+                published.append((item["id"], claim_passes.pass_ref(item["kind"], item["id"]), address))
+        return published, objects, sum(len(by_target[key][shared]) for shared in shared_groups)
+
+    # Longest first: a target's records are one task, so one large target never starts last.
+    tasks = sorted(((key, sorted(groups, key=lambda g: (sorted(g[0]), g[1:]))) for key, groups in by_target.items()),
+                   key=lambda task: -sum(len(by_target[task[0]][g]) for g in task[1]))
+    results: dict[str, tuple[str, str]] = {}
+    objects: dict[str, bytes] = {}
+    done = [0]
+    with pinned_checkout(root, commit), preparation.targets(builds):
+        # Shared before forking: the checker of this checkout state and the compiler
+        # inventory, which every worker reads. Frozen out of the collector's reach so the
+        # workers' collections do not copy the pages they never write.
+        preparation.checker
+        for directory in {Path(b["artifact"]["output"]) / "compiler-inventory" for b in builds}:
+            if directory.is_dir():
+                load_inventory(directory)
+        import gc
+        gc.collect()
+        gc.freeze()
+        count = bind_workers(len(tasks)) if workers is None else max(1, workers)
+        with Progress(f"{label}: bind {len(items)} record(s) of {len(tasks)} target(s) on {count} worker(s)",
+                      lambda: f"{done[0]}/{len(items)} bound"):
+            if count == 1:
+                outcomes = map(bind, tasks)
+                pool = None
+            else:
+                global _BINDER
+                _BINDER = bind
+                pool = multiprocessing.get_context("fork").Pool(count)
+                outcomes = pool.imap_unordered(_bind_task, tasks)
+            try:
+                for published, written, bound in outcomes:
+                    objects.update(written)
+                    for rid, ref, address in published:
+                        results[rid] = (ref, address)
+                    done[0] += bound
+            finally:
+                if pool is not None:
+                    pool.close()
+                    pool.join()
+        gc.unfreeze()
+    with CHECKOUT_LOCK:
+        # The only checkout check before the writes, right before them.
+        _checkout_at(root, commit, allowed)
+        evidence_objects.write(root, objects)
+        claim_passes.write_index(root, lambda index: index.update(
+            {ref: address for ref, address in results.values()}))
+    print(f"{label}: wrote {len(results)} pass(es) and {len(objects)} object(s)", flush=True)
+    return results

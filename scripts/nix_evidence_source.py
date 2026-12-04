@@ -203,16 +203,37 @@ def _safe_path(name: str) -> PurePosixPath:
     return path
 
 
-# Paths no target compiles (no include, build script or recipe reads them), left out of
-# the build source: the verification evidence a run writes, and the earning scripts. A
-# record commit or a script fix then leaves the next build's source, and its cached
-# derivation, unchanged. Tests that read these at run time read the checkout.
+# Paths no target compiles or reads (no `include_str!`/`include_bytes!`, build script,
+# `env!` path or Nix recipe names them, and no test reads them through
+# `CARGO_MANIFEST_DIR`), left out of the build source: the evidence a run writes, the
+# earning scripts and pipeline code, and the measurement registries only that code reads.
+# A record commit or a pipeline fix then leaves the next build's source, and its cached
+# derivation, unchanged. `test_nix_evidence_source` checks every exclusion against the
+# crates' sources. The conformance tree stays whole (its tests run its reference scripts),
+# and so do `measurement_groups.toml` and `records.toml`, which tests read and include.
 RUN_OUTPUT_DIRS = ("assurance/evidence_objects/", "scripts/")
-RUN_OUTPUT_FILES = ("assurance/verification/records.toml", "assurance/passes.json")
+RUN_OUTPUT_FILES = (
+    "assurance/verification/records.toml", "assurance/passes.json",
+    "assurance/measurement/measurement_gates.toml",
+    "assurance/measurement/measurement_probe_attestations.toml",
+    "assurance/measurement/measurement_gate_carries.toml",
+    "assurance/measurement/measurement_obligations.toml",
+    "assurance/measurement/pending_measurement.toml",
+    "assurance/measurement/unmeasured_statements.toml",
+    "assurance/measurement/short_series_thresholds.toml",
+    "assurance/measurement/measurement_family_labels.json",
+    "assurance/measurement/measurement_family_manifest.json",
+    "assurance/measurement/measurement_decision_allocations.json",
+    "assurance/measurement/measurement-runtime.md",
+)
+# Python under `assurance/` is pipeline code, outside this tree.
+PIPELINE_PYTHON_KEPT = ("assurance/verification/conformance/",)
 
 
 def build_input(name: str) -> bool:
     """Whether a committed path belongs in the build source."""
+    if name.startswith("assurance/") and name.endswith(".py") and not name.startswith(PIPELINE_PYTHON_KEPT):
+        return False
     return name not in RUN_OUTPUT_FILES and not name.startswith(RUN_OUTPUT_DIRS) \
         and name.rstrip("/") + "/" not in RUN_OUTPUT_DIRS
 

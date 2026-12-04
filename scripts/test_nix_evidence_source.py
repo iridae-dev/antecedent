@@ -17,11 +17,67 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from nix_evidence_source import (
+    RUN_OUTPUT_FILES,
+    build_input,
     import_committed_snapshot,
     map_coverage_sources,
     materialize_committed_source,
     verify_committed_snapshot,
 )
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+class BuildSourceExclusionTest(unittest.TestCase):
+    """Every path left out of the build source is one no compiled code or test reads."""
+
+    def tracked(self, *pathspec: str) -> list[str]:
+        out = subprocess.run(["git", "ls-files", "-z", "--", *pathspec], cwd=REPO, check=True,
+                             capture_output=True).stdout.decode()
+        return [p for p in out.split("\0") if p]
+
+    def test_no_compiled_source_or_recipe_names_an_excluded_path(self):
+        excluded = [p for p in self.tracked("assurance", "scripts") if not build_input(p)]
+        self.assertTrue(set(RUN_OUTPUT_FILES) - {"assurance/passes.json"} <= set(excluded))
+        readers = [p for p in self.tracked("crates", "python/src", "tools", "Cargo.toml",
+                                           "assurance/nix", "assurance/measurement/measurement-release.nix",
+                                           "flake.nix")
+                   if p.endswith((".rs", ".toml", ".nix")) and build_input(p)]
+        comment = ("//", "#[doc", "#[ignore", "#")
+        # A path a crate reads is spelled from the repository root (`../../assurance/...`).
+        # `scripts/` paths appear in crates only inside messages that name a generator.
+        names = {p for p in excluded if p.startswith("assurance/")}
+        found = {}
+        for rel in readers:
+            for number, line in enumerate((REPO / rel).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                code = line.strip()
+                if code.startswith(comment) or "assurance/" not in code:
+                    continue
+                for name in names:
+                    # Any code that spells an excluded path may read it at run time.
+                    if name in code:
+                        found.setdefault(name, []).append(f"{rel}:{number}")
+        self.assertEqual(found, {})
+
+    def test_every_included_file_is_a_build_input(self):
+        import re
+        include = re.compile(r'include_(?:str|bytes)!\(\s*"([^"]+)"')
+        for rel in self.tracked("crates", "python/src", "tools"):
+            if not rel.endswith(".rs"):
+                continue
+            text = (REPO / rel).read_text(encoding="utf-8", errors="replace")
+            for target in include.findall(text):
+                resolved = (REPO / rel).parent.joinpath(target).resolve()
+                if resolved.is_relative_to(REPO):
+                    self.assertTrue(build_input(resolved.relative_to(REPO).as_posix()), f"{rel}: {target}")
+
+    def test_pipeline_python_is_excluded_but_conformance_scripts_stay(self):
+        self.assertFalse(build_input("assurance/measurement/measurement_runner.py"))
+        self.assertFalse(build_input("assurance/verification/verification_records.py"))
+        self.assertTrue(build_input("assurance/verification/conformance/stats/ols_wls/reference.py"))
+        self.assertTrue(build_input("assurance/measurement/records.toml"))
+        self.assertTrue(build_input("assurance/measurement/measurement_groups.toml"))
 
 
 class SnapshotTest(unittest.TestCase):

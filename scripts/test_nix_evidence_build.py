@@ -201,6 +201,68 @@ class BuildOnlyTest(unittest.TestCase):
             self.assertEqual(inspect.call_args.args[1], "/nix/store/new")
             self.assertEqual(inspect.call_args.kwargs["build_targets"], TOY)
 
+    def test_a_partial_selection_reuses_the_smallest_remembered_superset_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = root / "nix" / "store"
+            outputs = {}
+            for name in ("full", "half", "other"):
+                outputs[name] = store / name
+                outputs[name].mkdir(parents=True)
+            def target(name):
+                return {"crate": "c", "kind": "test", "name": name, "features": []}
+            full = [target(n) for n in ("a", "b", "c", "d")]
+            with patch.object(build, "STORE", store):
+                build._remember_build(root, "scope", str(outputs["full"]), full)
+                build._remember_build(root, "scope", str(outputs["half"]), full[:2])
+                build._remember_build(root, "other-scope", str(outputs["other"]), full)
+                self.assertEqual(build._recent_build(root, "scope", [target("a")])[0], str(outputs["half"]))
+                self.assertEqual(build._recent_build(root, "scope", [target("c")])[0], str(outputs["full"]))
+                self.assertIsNone(build._recent_build(root, "scope", [target("z")]))
+                self.assertIsNone(build._recent_build(root, "missing", [target("a")]))
+                for n in range(build.RECENT_BUILDS_KEPT + 3):
+                    build._remember_build(root, f"s{n}", str(outputs["other"]), full)
+            self.assertEqual(len(json.loads((root / build.RECENT_BUILD).read_text())), build.RECENT_BUILDS_KEPT)
+
+    def test_the_dependency_build_lists_every_verification_and_measurement_target(self):
+        import measurement_runner
+        import verification_records
+        rows = [{"r": 1}, {"r": 2}]
+        infos = [{"lang": "rust", "crate": "a", "target": ["--lib"]},
+                 {"lang": "rust", "crate": "a", "target": ["--test", "v"]}]
+        with (
+            patch.object(verification_records, "all_verification_rows", return_value=rows),
+            patch.object(verification_records, "locate", side_effect=infos),
+            patch.object(measurement_runner, "build_features",
+                         return_value={("a", "test", "m"): ["development", "measurement-internal"]}),
+        ):
+            targets, features = build.evidence_deps_targets(Path("/repo"), groups=[])
+        self.assertEqual(targets, [("a", "lib", ""), ("a", "test", "m"), ("a", "test", "v")])
+        self.assertEqual(features, {("a", "test", "m"): ["development", "measurement-internal"]})
+
+    def test_a_long_stage_reports_its_progress_while_it_runs(self):
+        import io
+        import contextlib
+        import time
+        out = io.StringIO()
+        with patch.object(build.Progress, "interval", 0.01), contextlib.redirect_stdout(out):
+            with build.Progress("stage", lambda: "3/9 done"):
+                time.sleep(0.08)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], "evidence build: stage")
+        self.assertTrue(any("3/9 done" in line for line in lines[1:-1]))
+        self.assertIn("done in", lines[-1])
+
+    def test_a_running_nix_build_names_the_derivation_it_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "nix.log"
+            log.write_text("building '/nix/store/" + "a" * 32 + "-antecedent-evidence-deps-0.drv'...\n",
+                           encoding="utf-8")
+            self.assertIn("dependencies", build._nix_stage(log))
+            with log.open("a", encoding="utf-8") as stream:
+                stream.write("building '/nix/store/" + "b" * 32 + "-antecedent-evidence-targets-0.drv'...\n")
+            self.assertIn("workspace", build._nix_stage(log))
+
     def test_a_weak_sandbox_refuses_before_the_derivation(self):
         with patch.object(build, "earning_platform", return_value=build.PLATFORMS["aarch64-apple-darwin"]), \
              patch.object(build, "require_sandbox", side_effect=ValueError("sandbox")), \

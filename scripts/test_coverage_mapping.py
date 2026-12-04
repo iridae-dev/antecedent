@@ -206,3 +206,33 @@ class InstrumentedRunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IndexCacheTests(unittest.TestCase):
+    def test_interleaved_binaries_within_the_cache_are_indexed_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binaries = []
+            for n in range(cm.CACHE_SIZE + 1):
+                path = Path(tmp) / f"bin{n}"
+                path.write_bytes(b"x" * (n + 1))
+                binaries.append(str(path))
+            saved = dict(cm._CACHE)
+            cm._CACHE.clear()
+            try:
+                with patch.object(cm, "CoverageIndex", side_effect=lambda binary: binary):
+                    before = cm.BUILT[0]
+                    kept = binaries[: cm.CACHE_SIZE]
+                    for _ in range(3):
+                        for binary in kept:
+                            self.assertEqual(cm.index_for(binary), binary)
+                    self.assertEqual(cm.BUILT[0] - before, cm.CACHE_SIZE)
+                    # One more binary drops the least recently used one only.
+                    cm.index_for(kept[0])
+                    cm.index_for(binaries[-1])
+                    cm.index_for(kept[0])
+                    self.assertEqual(cm.BUILT[0] - before, cm.CACHE_SIZE + 1)
+                    cm.index_for(kept[1])
+                    self.assertEqual(cm.BUILT[0] - before, cm.CACHE_SIZE + 2)
+            finally:
+                cm._CACHE.clear()
+                cm._CACHE.update(saved)

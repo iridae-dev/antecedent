@@ -28,9 +28,20 @@ PATH = "assurance/measurement/measurement_decision_allocations.json"
 ROSTER_DIGEST = "bd73004e74b845ef31bed0b4210560267dbaf794507c7a039c7d59a7c3ecf500"
 ORIGINAL_DIGEST = "4be54bccb31e597327f46b6f16afff2e897984fca35e8bb63de5494797f62541"
 ORIGINAL_SOURCE = "70a71dd33bc55cbc2398b0f91c4a2c797afad618"
-GROUP = "sample_split_weighted_effect_measurement: weighted_split_effect_interval_calibrated"
+# Owner labels are those of the original roster, where these slots were allocated: an
+# identity, read with `current_label` against a later roster.
+GROUP = "sample_split_weighted_effect_calibration: weighted_split_effect_interval_calibrated"
 FUNCTIONAL = "weighted_population_total_effect.discovery_fraction_0_75.conflict_resolution_treatment_invariant"
 RECORD = "cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.discovery_fraction_0_75_conflict_resolution_treatment_invariant"
+
+
+def current_label(label: str) -> str:
+    """A group label as the current roster spells it. The test targets were renamed from
+    `*calibration*` to `*measurement*` with every published slot keeping its owner, so a
+    label of an earlier roster names the same group under the renamed target; the test
+    name after `: ` never changed."""
+    target, separator, test = label.partition(": ")
+    return target.replace("calibration", "measurement") + separator + test
 
 
 def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> None:
@@ -112,7 +123,7 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
 PAG_EXTENSION = {
     "group": {
         "index": 684,
-        "label": "discovered_transport_measurement: discovered_pag_transport_contrast_complete_procedure_coverage",
+        "label": "discovered_transport_calibration: discovered_pag_transport_contrast_complete_procedure_coverage",
         "grid": True,
     },
     "original_source": "70a71dd33bc55cbc2398b0f91c4a2c797afad618",
@@ -150,7 +161,7 @@ PAG_EXTENSION = {
 PAG_CONFIDENCE_SET_EXTENSION = {
     "group": {
         "index": 684,
-        "label": "discovered_transport_measurement: discovered_pag_transport_contrast_complete_procedure_coverage",
+        "label": "discovered_transport_calibration: discovered_pag_transport_contrast_complete_procedure_coverage",
         "grid": True,
     },
     "prior_slot": {

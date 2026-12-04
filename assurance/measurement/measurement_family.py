@@ -40,7 +40,9 @@ AUDIT_PATH = "assurance/measurement/measurement_family_labels.json"
 GATE_PATH = "assurance/measurement/measurement_groups.toml"
 EARLIER_GATE_PATHS = ("scripts/measure_calibration_groups.sh", "scripts/gate_calibration.sh")
 ACCEPTANCE_PATH = "release/acceptance_manifest.toml"
-SCHEMA = "source_fixed_measurement_family.v1"
+# The schema of every frozen family manifest and label audit, from the first: an identity of
+# published data, kept when the vocabulary was renamed, as a slot keeps its index.
+SCHEMA = "source_fixed_calibration_family.v1"
 
 # Reviewed producer provenance, not an automated proof from a runtime cell cap.
 LABEL_REVIEW = {
@@ -387,12 +389,12 @@ def _source_paths(root: Path, sha: str | None) -> list[str]:
 
 @cache
 def _immutable_source(root: Path, path: str, sha: str) -> bytes:
-    return subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=root)
+    return subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=root, stderr=subprocess.DEVNULL)
 
 
 def read_source(root: Path, path: str, sha: str | None = None) -> bytes:
     if sha and path == GATE_PATH:
-        for candidate in (path, *EARLIER_GATE_PATHS):
+        for candidate in (path, *EARLIER_PATHS[GATE_PATH], *EARLIER_GATE_PATHS):
             try:
                 return _read_source_at(root, candidate, sha)
             except subprocess.CalledProcessError:
@@ -401,12 +403,35 @@ def read_source(root: Path, path: str, sha: str | None = None) -> bytes:
     return _read_source_at(root, path, sha)
 
 
+# Earlier names of the frozen family's files (newest first): a commit from before a move
+# holds them there, and its record is read from that commit.
+EARLIER_PATHS = {
+    MANIFEST_PATH: ("assurance/measurement/calibration_family_manifest.json",
+                    "scripts/calibration_family_manifest.json"),
+    AUDIT_PATH: ("assurance/measurement/calibration_family_labels.json",
+                 "scripts/calibration_family_labels.json"),
+    GATE_PATH: ("assurance/measurement/calibration_groups.toml", "parity/calibration_groups.toml"),
+    allocations.PATH: ("assurance/measurement/calibration_decision_allocations.json",
+                       "parity/calibration_decision_allocations.json"),
+    ACCEPTANCE_PATH: ("parity/acceptance_manifest.toml",),
+    "assurance/measurement/measurement_decision.py": ("assurance/measurement/calibration_decision.py",
+                                                      "scripts/calibration_decision.py"),
+}
+
+
 def _read_source_at(root: Path, path: str, sha: str | None) -> bytes:
     if sha:
-        # Cache complete object identities; mutable refs and live files stay fresh.
-        if re.fullmatch(r"[0-9a-f]{40}", sha):
-            return _immutable_source(root.resolve(), path, sha)
-        return subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=root)
+        candidates = (path, *EARLIER_PATHS.get(path, ()))
+        for candidate in candidates:
+            try:
+                # Cache complete object identities; mutable refs and live files stay fresh.
+                if re.fullmatch(r"[0-9a-f]{40}", sha):
+                    return _immutable_source(root.resolve(), candidate, sha)
+                return subprocess.check_output(["git", "show", f"{sha}:{candidate}"], cwd=root,
+                                               stderr=subprocess.DEVNULL)
+            except subprocess.CalledProcessError:
+                if candidate == candidates[-1]:
+                    raise
     return (root / path).read_bytes()
 
 
@@ -551,18 +576,20 @@ def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | 
         (root / "scripts").mkdir()
         (root / "parity").mkdir()
         (root / EARLIER_GATE_PATHS[0]).write_bytes(gate)
-        acceptance_path = root / ACCEPTANCE_PATH
-        acceptance_path.parent.mkdir(parents=True, exist_ok=True)
-        acceptance_path.write_bytes(acceptance)
+        # The earlier driver reads the acceptance manifest under its earlier name.
+        for path in (ACCEPTANCE_PATH, *EARLIER_PATHS[ACCEPTANCE_PATH]):
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_bytes(acceptance)
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith("ANTECEDENT_MEASUREMENT_")
+            if not key.startswith(("ANTECEDENT_MEASUREMENT_", "ANTECEDENT_CALIBRATION_"))
         }
+        # The earlier driver reads its settings under the earlier vocabulary.
         env.update(
-            ANTECEDENT_MEASUREMENT_DRY_RUN="1",
-            ANTECEDENT_MEASUREMENT_NSIM="400",
-            ANTECEDENT_MEASUREMENT_RECHECK_NSIM="2000",
+            ANTECEDENT_CALIBRATION_DRY_RUN="1",
+            ANTECEDENT_CALIBRATION_NSIM="400",
+            ANTECEDENT_CALIBRATION_RECHECK_NSIM="2000",
         )
         result = subprocess.run(
             ["bash", str(root / EARLIER_GATE_PATHS[0])],
@@ -638,7 +665,9 @@ def allocation_digest(root: Path, sha: str | None, groups: list[dict]) -> str:
     raw = read_source(root, allocations.PATH, sha)
     allocations.validate(json.loads(raw), original_roster(root), source_validation_domain(root, sha))
     owners = {allocations.GROUP, allocations.PAG_EXTENSION["group"]["label"]}
-    if not owners <= {group["label"] for group in groups}:
+    if not {allocations.current_label(owner) for owner in owners} <= {
+        allocations.current_label(group["label"]) for group in groups
+    }:
         raise ValueError("an allocation owner group is absent from the gate roster")
     return _sha(raw)
 
@@ -710,7 +739,9 @@ def validate_measurement_selection(config: dict, labels: list[str]) -> None:
     """Reject an unallocated new-domain group before build or numerical dispatch."""
     allocation = followup_allocation(config)
     if allocation is not None:
-        if not labels or set(labels) != {allocation[0]}:
+        if not labels or {allocations.current_label(label) for label in labels} != {
+            allocations.current_label(allocation[0])
+        }:
             raise ValueError("followup validation domain permits only its allocated group")
         if (config["family_groups"], config["family_cells"]) != (757, 581376):
             raise ValueError("followup validation changed the original risk budget")
@@ -738,7 +769,7 @@ def validate_measurement_construction(config: dict, label: str, record: dict) ->
     if allocation is None:
         return
     expected_label, expected = allocation
-    if label != expected_label or any(
+    if allocations.current_label(label) != allocations.current_label(expected_label) or any(
         record.get("id" if key == "record_id" else key) != expected[key]
         for key in ("record_id", "functional", "interval_method", "se_kind", "nominal")
     ):
@@ -760,6 +791,8 @@ def _preserve_published_source_slots(previous: dict, current: dict) -> None:
         raise ValueError("published source calibration slots cannot be removed")
     for old, new in zip(previous["groups"], current["groups"]):
         reserved = f"reserved slot {old['index']}"
+        # A renamed test target keeps its slots (`allocations.current_label`).
+        old = {**old, "label": allocations.current_label(old["label"])}
         if old != new and (new["label"] != reserved or old["label"] == reserved):
             raise ValueError(f"published calibration slot {old['index']} cannot change owners or grid")
 

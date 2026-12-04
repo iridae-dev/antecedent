@@ -396,6 +396,46 @@ class PreparedSnapshotTests(Fixture):
         self.assertEqual(self.taken(after), self.taken(alone))
         self.assertNotEqual(after.manifest['inputs'], before.manifest['inputs'])
 
+    def test_targets_opened_together_check_the_checkout_once_each_side(self):
+        import nix_evidence_source
+        from evidence_earning import Preparation
+        allowed = {}
+        preparation = Preparation(self.root, allowed)
+        builds = [self.build('top'), self.build('leaf')]
+        before = nix_evidence_source.CLEAN_CHECKS[0]
+        with preparation.targets(builds):
+            snapshots = [self.snapshot_of(c, b, allowed, preparation) for c, b in (('top', builds[0]),
+                                                                                    ('leaf', builds[1]),
+                                                                                    ('top', builds[0]))]
+            snapshots[0].verify_commit(builds[0]['source']['commit'])
+        # One checkout check before the snapshots and one after, whatever the targets.
+        self.assertEqual(nix_evidence_source.CLEAN_CHECKS[0] - before, 2)
+        self.assertEqual(self.recheck.call_count, 4)  # each artifact before and after
+        alone = self.snapshot_of('leaf', builds[1], allowed)
+        self.assertEqual(self.taken(snapshots[1]), self.taken(alone))
+        with self.assertRaisesRegex(RuntimeError, "only inside a target's checks"):
+            self.snapshot_of('top', builds[0], allowed, preparation)
+        self.write('crates/top/src/new.rs', 'pub const V: u8 = 1;\n')
+        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
+            with preparation.targets(builds):
+                self.fail('snapshots were taken from a changed checkout')
+
+    def test_another_records_pass_differs_only_in_its_record(self):
+        from evidence_earning import restage
+        from evidence_manifests import canonical, digest, stored_form
+        allowed = {}
+        built = self.build('top')
+        snapshot = self.snapshot_of('top', built, allowed)
+        snapshot.nix_executed = True
+        snapshot.publish(stage=True, checkout_checked=True)
+        other = binding('measurement', 'other', 'f' * 64)
+        address, objects, manifest = restage(snapshot, {'record': other, 'measurement_publication': {'unit': 'u'}})
+        stored, expected = stored_form({**snapshot.manifest, 'record': other, 'measurement_publication': {'unit': 'u'}})
+        self.assertEqual(address, digest(canonical(stored)))
+        self.assertEqual(objects[address], canonical(stored))
+        self.assertLessEqual(set(expected), set(objects))
+        self.assertEqual(manifest['record'], other)
+
     def test_untracked_reads_each_checkout_state_like_a_pathspec(self):
         from evidence_earning import untracked
 

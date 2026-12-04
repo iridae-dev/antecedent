@@ -210,12 +210,14 @@ def _git_status(root: Path) -> bytes:
 
 
 
-def _commit_state(root: Path, sha: str) -> tuple[frozenset, frozenset]:
+def _commit_state(root: Path, sha: str, status: bytes | None = None) -> tuple[frozenset, frozenset]:
     """The tracked paths, and the paths that differ from `sha`, read once per checkout state.
 
     A collection checks every record's inputs against one commit while nothing is written;
-    the key includes `git status`, so any change to the checkout reads both sets again."""
-    status = subprocess.check_output(['git', 'status', '--porcelain=v1', '-z', '--untracked-files=all'], cwd=root)
+    the key includes `git status`, so any change to the checkout reads both sets again.
+    `status` is the `git status` a `Preparation` holds fixed (`_git_status`'s form)."""
+    if status is None:
+        status = _git_status(root)
     key = (str(root), sha, status)
     if key not in _COMMIT_STATES:
         tracked = frozenset(subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0'))
@@ -246,6 +248,8 @@ class Preparation:
         self._state: tuple | None = None
         self._checker: Checker | None = None
         self._open: tuple[dict, dict] | None = None
+        # Builds opened together (`targets`): id -> (build, policy).
+        self._opened: dict[int, tuple[dict, dict]] = {}
         self._resolved: dict[Path, Path] = {}
         self._relative: dict[Path, str] = {}
         self._tables: dict[tuple, dict] = {}
@@ -285,22 +289,71 @@ class Preparation:
         if self._nix_checks(nix_build) != (policy, state):
             raise RuntimeError('Nix build, artifact or checkout changed while its snapshots were taken')
 
+    def _shared_checks(self, builds: list[dict]) -> tuple[list[dict], tuple]:
+        """`_nix_checks` of several builds of one commit: each build's policy and artifact,
+        and one check of the checkout for them all."""
+        from nix_artifact_identity import recheck_artifact
+        from nix_evidence_source import _clean_head
+        require_compile_environment(self.root)
+        commits = {build['source']['commit'] for build in builds}
+        if len(commits) != 1:
+            raise RuntimeError('builds opened together come from one source commit')
+        policies = []
+        for build in builds:
+            policies.append(_validated_build(self.root, build))
+            recheck_artifact(self.root, build['artifact'])
+        commit = _clean_head(self.root, self.allowed_outputs)[0]
+        if commit != commits.pop():
+            raise RuntimeError('Nix source commit does not match the checkout')
+        return policies, (commit, _git_status(self.root))
+
+    @contextlib.contextmanager
+    def targets(self, builds: list[dict]):
+        """Snapshots of any of `builds` (one commit's) may be taken inside this block,
+        including in worker processes forked inside it. Each build's policy and artifact
+        are checked once before and once after, and the checkout once each time."""
+        if self._open is not None or self._opened:
+            raise RuntimeError('snapshot preparation is already open for a target')
+        unique = list({id(build): build for build in builds}.values())
+        if not unique:
+            yield
+            return
+        policies, state = self._shared_checks(unique)
+        if state != self._state:
+            self._state, self._checker = state, None
+            self._resolved.clear()
+            self._files.clear()
+        self._opened = {id(build): (build, policy) for build, policy in zip(unique, policies)}
+        try:
+            yield
+        finally:
+            self._opened = {}
+        if self._shared_checks(unique) != (policies, state):
+            raise RuntimeError('Nix build, artifact or checkout changed while its snapshots were taken')
+
     def policy(self, nix_build: dict) -> dict:
         """The policy validated for `nix_build`, only while its target is open."""
+        held = self._opened.get(id(nix_build))
+        if held is not None and held[0] is nix_build:
+            return held[1]
         if self._open is None or self._open[0] is not nix_build:
             raise RuntimeError('Nix snapshots are prepared only inside their target\'s checks')
         return self._open[1]
 
     @property
+    def is_open(self) -> bool:
+        return self._open is not None or bool(self._opened)
+
+    @property
     def status(self) -> bytes:
         """The `git status` of the open target's checkout state."""
-        if self._open is None or self._state is None:
+        if not self.is_open or self._state is None:
             raise RuntimeError('the checkout state is read only inside a target\'s checks')
         return self._state[1]
 
     @property
     def checker(self) -> Checker:
-        if self._open is None:
+        if not self.is_open:
             raise RuntimeError('the shared checker is read only inside a target\'s checks')
         if self._checker is None:
             self._checker = Checker(self.root)
@@ -366,6 +419,7 @@ class Snapshot:
         self.nix_build = nix_build
         self.allowed_outputs = allowed_outputs if allowed_outputs is not None else {}
         self.nix_executed = False
+        self.prepared = prepared
         if prepared is not None and (nix_build is None or prepared.root != root
                                      or prepared.allowed_outputs is not self.allowed_outputs):
             raise RuntimeError('a shared preparation serves Nix snapshots of its own run only')
@@ -664,7 +718,8 @@ class Snapshot:
         """Collected logs may attest only inputs actually present in their commit."""
         files = [i['path'] for i in self.manifest['inputs']
                  if i['kind'] in ('evidence_file', 'build_recipe') and (self.root / i['path']).is_file()]
-        tracked, changed = _commit_state(self.root, sha)
+        status = self.prepared.status if self.prepared is not None and self.prepared.is_open else None
+        tracked, changed = _commit_state(self.root, sha, status)
         if any(path not in tracked for path in files):
             raise RuntimeError('measurement inputs are not all tracked at the measured commit')
         if any(path in changed for path in files):
@@ -695,6 +750,7 @@ class Snapshot:
         stored, objects = stored_form(self.manifest)
         ref = manifest_id(stored)
         objects.update(self.item_tables)
+        self.staged_form = (stored, dict(objects))
         record = self.manifest.get("record") or {}
         kind, key = record.get("kind"), record.get("key")
         standing = kind in ("verification", "measurement", "probe") and isinstance(key, str) and key
@@ -771,6 +827,25 @@ def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tu
     if isinstance(built.get("compiler_graph"), dict):
         bind_locked_packages(snapshot, built["compiler_graph"])
     return snapshot.publish(checkout_checked=checkout_checked, stage=stage)
+
+
+def restage(snapshot: Snapshot, fields: dict) -> tuple[str, dict[str, bytes], dict]:
+    """The pass of another record of the inputs `snapshot` staged (`publish(stage=True)`):
+    its manifest with the top-level `fields` replaced (its `record`, and what else names the
+    record). Returns the stored manifest's address, every object its pass writes (the
+    manifest's own included) and the manifest. `stored_form` encodes each field on its own,
+    so only `fields` are encoded again; the result equals `stored_form` of the whole
+    manifest."""
+    from evidence_manifests import reject_python_receipt
+    from evidence_objects import encode
+    stored, objects = snapshot.staged_form
+    manifest = {**snapshot.manifest, **fields}
+    reject_python_receipt(manifest)
+    extra: dict[str, bytes] = {}
+    stored = {**stored, **{key: encode(value, extra) for key, value in fields.items()}}
+    data = canonical(stored)
+    address = digest(data)
+    return address, {**objects, **extra, address: data}, manifest
 
 
 def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:
