@@ -225,15 +225,24 @@ pub struct DecisionResult {
 
 impl DecisionResult {
     /// Method records carried by this result, when published by the compiler.
+    #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
     pub const fn method_provenance(&self) -> Option<&antecedent_io_core::MethodProvenanceWire> {
+        self.method_records()
+    }
+
+    /// The method records [`citations`](Self::citations) reads: plumbing for the compiler and
+    /// the bindings, not part of the result's evidence surface.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn method_records(&self) -> Option<&antecedent_io_core::MethodProvenanceWire> {
         self.method_provenance.as_ref()
     }
 
     /// Published sources behind the decision and the evidence it used.
     #[must_use]
     pub fn citations(&self) -> Vec<antecedent_io_core::CitationWire> {
-        self.method_provenance()
+        self.method_records()
             .map_or_else(Vec::new, antecedent_io_core::MethodProvenanceWire::citations)
     }
 

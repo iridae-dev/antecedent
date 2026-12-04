@@ -584,6 +584,7 @@ pub mod learned_joint_transport_artifact {
 pub mod measured_inference {
     pub use antecedent_io::measured_inference::{
         MAX_MEASURED_ARTIFACT_BYTES, MeasuredExpectation, MeasuredInferenceReport,
+        route_measurement,
     };
     /// Whole-method measured interval for an effect estimated on a sample split after discovery.
     pub mod split_effect {

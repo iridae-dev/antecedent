@@ -123,7 +123,7 @@ pub(crate) trait CompiledProgramHandle {
     where
         Self: Sized,
     {
-        let mut provenance = self.lowered().method_provenance();
+        let mut provenance = self.lowered().method_records();
         provenance.inherit(inputs);
         provenance
     }

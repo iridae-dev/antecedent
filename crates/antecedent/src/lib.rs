@@ -280,9 +280,11 @@ pub use result::{
     SyntheticDidEstimate,
 };
 pub use support::{
-    CellStatus, IntoGraphInput, StructureSource, SupportCell, SupportGraphClass, SupportInference,
-    SupportQuery, SupportRefusal, SupportStructure, SupportValidation, cell_coordinate, classify,
-    refused_message, support_cell_from_coordinate, supported_cells, supported_neighbors,
+    CellStatus, IntoGraphInput, Measurement, MeasurementCurrency, MeasurementKind,
+    NotMeasuredReason, ProductMeasurement, StructureSource, SupportCell, SupportGraphClass,
+    SupportInference, SupportQuery, SupportRefusal, SupportStructure, SupportValidation,
+    cell_coordinate, classify, refused_message, support_cell_from_coordinate, supported_cells,
+    supported_neighbors,
 };
 
 // Strategy helpers and peer APIs: use `antecedent::estimate`, `antecedent::discovery`,

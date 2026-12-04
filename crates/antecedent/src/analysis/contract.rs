@@ -1007,7 +1007,7 @@ impl PreparedStudy {
             artifact_id,
             Some(&section),
             Some(&witness),
-            Some(&result.method_provenance()),
+            Some(&result.method_records()),
         )
         .map_err(|err| io_err(&err))?;
         let mut bytes = Vec::new();
@@ -1038,7 +1038,7 @@ impl PreparedStudy {
             artifact_id,
             Some(&section),
             None,
-            Some(&result.method_provenance()),
+            Some(&result.method_records()),
         )
         .map_err(|err| io_err(&err))?;
         let mut bytes = Vec::new();

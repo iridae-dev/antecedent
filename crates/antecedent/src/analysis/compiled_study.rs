@@ -233,7 +233,7 @@ impl PreparedStudy {
             "compiled-study-claim",
             Some(&claim_contract),
             None,
-            Some(&result.method_provenance()),
+            Some(&result.method_records()),
         )?;
         let mut claim_bytes = Vec::new();
         claim.write_to(&mut claim_bytes)?;

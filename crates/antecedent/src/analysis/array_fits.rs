@@ -12,12 +12,14 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[allow(deprecated)]
+pub use antecedent_io::array_fit_artifact::array_fit_calibration;
 pub use antecedent_io::array_fit_artifact::{
     ARRAY_FIT_ARTIFACT_FEATURE, ARRAY_FIT_ARTIFACT_VERSION, ARRAY_FIT_SUPPORT,
     ArrayFitArtifactWire, ArrayFitConsumeLimits, ArrayFitError, ArrayFitRequestWire,
     ArrayFitResultWire, ID_BAYESIAN_PROPENSITY, ID_BAYESIAN_TEMPORAL_PROPENSITY,
     ID_TEMPORAL_PROPENSITY, NamedValueWire, PenalizedScoreWire, PropensityDesignWire,
-    PropensityPosteriorWire, PropensityScorePosteriorWire, array_fit_calibration,
+    PropensityPosteriorWire, PropensityScorePosteriorWire,
 };
 
 use antecedent_core::{
@@ -210,6 +212,13 @@ impl ArrayFit {
     #[must_use]
     pub fn result(&self) -> &ArrayFitResultWire {
         &self.artifact.result
+    }
+
+    /// What the measurement records say about this product. A nuisance array is fitted under
+    /// no evidence unit, so the reason is `NoEvidenceUnit`.
+    #[must_use]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::measurement_of(None)
     }
 
     /// One named real of the result.

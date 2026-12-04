@@ -258,7 +258,7 @@ fn run_structures(
                 studies.get(structure.source).map_or("", |bound| bound.snapshot.as_str());
             let ran = admit_supplied_child(structure.plan.as_ref(), snapshot, result, ctx)?;
             if let Some(response) = retained_response(result) {
-                method_provenance.inherit([&result.method_provenance()]);
+                method_provenance.inherit([&result.method_records()]);
                 identified += weight;
                 atoms.push(structural_atom(graph_key, weight, Some(response)));
             } else {
@@ -271,7 +271,7 @@ fn run_structures(
                 Ok(result) => {
                     let ran = executed_identity(structure.plan.as_ref(), &result)?;
                     if let Some(response) = retained_response(&result) {
-                        method_provenance.inherit([&result.method_provenance()]);
+                        method_provenance.inherit([&result.method_records()]);
                         identified += weight;
                         atoms.push(structural_atom(graph_key, weight, Some(response)));
                     } else {

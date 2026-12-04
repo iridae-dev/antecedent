@@ -625,7 +625,7 @@ impl ChainDecisionPlan {
                 result.chain.identity(),
             )?,
             lowered_program_identity: *self.lowered.identity().as_bytes(),
-            method_provenance: result.decision.method_provenance().cloned(),
+            method_provenance: result.decision.method_records().cloned(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > MAX_CHAIN_DECISION_ARTIFACT_BYTES {

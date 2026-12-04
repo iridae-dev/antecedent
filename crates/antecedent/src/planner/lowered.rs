@@ -1783,8 +1783,21 @@ const _: () = {
 
 impl LoweredProgram {
     /// Method records for the methods resolved at lowering, without running the program.
+    #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
     pub fn method_provenance(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
+        self.method_records()
+    }
+
+    /// The sources to cite for the methods resolved at lowering, de-duplicated, each with the
+    /// caveats of the records citing it, without running the program.
+    #[must_use = "the citations are computed on each call"]
+    pub fn citations(&self) -> Vec<antecedent_io::method_provenance::CitationWire> {
+        self.method_records().citations()
+    }
+
+    /// The method records resolved at lowering: the data behind [`Self::citations`].
+    pub(crate) fn method_records(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
         self.resolve_method_provenance(
             self.statistical.identifier().as_ref().map(crate::IdentifierId::as_str),
             self.statistical.estimator().as_ref().map(crate::EstimatorId::as_str),

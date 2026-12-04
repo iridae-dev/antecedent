@@ -453,6 +453,24 @@ fn slot_for(owner: Option<&str>, basis: &CalibrationBasisWire) -> CalibrationSlo
     )
 }
 
+/// What the measurement records say about the products of the unit that publishes the native
+/// route `route` (ADR 0045). A route no unit publishes has no evidence unit.
+#[must_use = "the measurement is assembled on each call"]
+pub fn route_measurement(route: &str) -> antecedent_io_core::unit_measurement::Measurement {
+    use antecedent_io_core::unit_measurement::Measurement;
+    publication_owner(route)
+        .map_or_else(Measurement::without_unit, |unit| Measurement::of_unit("capability", unit))
+}
+
+impl MeasuredInference {
+    /// What the measurement records say about the products of the unit that publishes this
+    /// route (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        route_measurement(&self.report.route)
+    }
+}
+
 // Called only after an adapter independently replays this native route.
 fn publication_owner(route: &str) -> Option<&'static str> {
     Some(match route {

@@ -139,7 +139,7 @@ impl StudyResult {
             self.lowered_identity.as_ref().map(antecedent_core::SemanticDigest::as_bytes),
             unit,
             self.support_status().map(crate::support::CellStatus::as_str),
-            self.calibration_state(),
+            self.unit_calibration_state(),
             body,
             point_certificate(self)?,
             native_estimate,

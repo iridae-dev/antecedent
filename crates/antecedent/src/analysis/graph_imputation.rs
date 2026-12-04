@@ -395,6 +395,7 @@ impl GraphImputationPoint {
     ///
     /// # Errors
     /// As [`Self::measured`].
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     pub fn calibration(
         &self,
     ) -> Result<antecedent_io_core::contract_section::CalibrationSlotWire, GraphImputationError>
@@ -403,6 +404,15 @@ impl GraphImputationPoint {
         let scalar =
             measured.report().scalars.first().ok_or(GraphImputationError::IntervalUnavailable)?;
         Ok(scalar.calibration.clone())
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::GRAPH_IMPUTATION_GRAPH_IMPUTATION,
+        )
     }
 }
 
@@ -1242,6 +1252,7 @@ mod compiled_tests {
         let point = plan.execute(&ctx).unwrap();
         let (lower, upper) = point.interval().expect("the interval is reported");
         assert!(lower <= point.mean && point.mean <= upper, "{lower} {} {upper}", point.mean);
+        #[allow(deprecated)]
         let slot = point.calibration().expect("the calibration slot");
         assert_eq!(slot.status.as_str(), "not_measured");
         assert_eq!(slot.reason.as_deref(), Some("estimator_grid_not_measured"));

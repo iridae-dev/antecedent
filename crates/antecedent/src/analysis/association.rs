@@ -2,7 +2,7 @@
 //!
 //! An association describes the observed law of the columns. It is never the effect of an
 //! intervention and ranks no action. Its calibration label is the state of the result's
-//! evidence unit ([`crate::StudyResult::calibration_state`]); a fit that met a row of the
+//! evidence unit ([`crate::StudyResult::measurement`]); a fit that met a row of the
 //! graphless support table (family `association`, the slope of a linear regression of a real
 //! outcome on one numeric predictor) states it in the result's
 //! `estimate.association.graphless_support` diagnostic. A predictive model is scored on held-out
