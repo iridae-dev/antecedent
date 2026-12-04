@@ -20,9 +20,10 @@ a min/max, a concatenation in replicate order (the replicate fingerprints), or t
 interval-length sum, which is re-folded in replicate order from the shard's lengths
 rather than adding partial sums (floating-point addition is not associative).
 
-A shard set is refused, and the caller falls back to the plain run, when a state is
-missing its replicate range, ranges do not join, two states disagree on a construction,
-level or decision context, or a tally exists in a shard but not in the prior.
+A shard set is refused, and the job fails naming the merge error
+(`measurement_runner.sharded_extension`), when a state is missing its replicate range,
+ranges do not join, two states disagree on a construction, level or decision context, or a
+tally exists in a shard but not in the prior.
 """
 from __future__ import annotations
 
