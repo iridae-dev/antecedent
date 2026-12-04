@@ -36,7 +36,9 @@ use antecedent_prob::{
     kernel_bandwidth_sensitivity,
 };
 
-const UNIT: &str = "associational.external_prior_composition";
+/// The unit each route binds: one route, one unit.
+const COMPOSITION_UNIT: &str = "associational.external_prior_composition";
+const TRANSPORT_UNIT: &str = "associational.external_prior_transport";
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(23)
@@ -530,19 +532,19 @@ fn each_compiled_program_names_its_route_and_reports_its_unit() {
         &ctx,
     )
     .unwrap();
-    for (view, route) in [
-        (gaussian_program.plan_view(), PlanRoute::ExternalPriorComposition),
-        (beta.plan_view(), PlanRoute::ExternalPriorComposition),
-        (gamma.plan_view(), PlanRoute::ExternalPriorComposition),
-        (tag.plan_view(), PlanRoute::ExternalPriorTransport),
-        (weighted.plan_view(), PlanRoute::ExternalPriorTransport),
-        (sensitivity.plan_view(), PlanRoute::ExternalPriorTransport),
+    for (view, route, unit) in [
+        (gaussian_program.plan_view(), PlanRoute::ExternalPriorComposition, COMPOSITION_UNIT),
+        (beta.plan_view(), PlanRoute::ExternalPriorComposition, COMPOSITION_UNIT),
+        (gamma.plan_view(), PlanRoute::ExternalPriorComposition, COMPOSITION_UNIT),
+        (tag.plan_view(), PlanRoute::ExternalPriorTransport, TRANSPORT_UNIT),
+        (weighted.plan_view(), PlanRoute::ExternalPriorTransport, TRANSPORT_UNIT),
+        (sensitivity.plan_view(), PlanRoute::ExternalPriorTransport, TRANSPORT_UNIT),
     ] {
         assert_eq!(view.route(), route);
         let decision = view.unit_support().expect("the route is bound to a unit");
         // Whether the unit is supported is the record's earned status, read from the support
-        // model; the program only has to name the unit.
-        assert_eq!(decision.unit(), UNIT);
+        // model; the program only has to name its route's own unit.
+        assert_eq!(decision.unit(), unit);
     }
     // Equal declarations compile to the same program identity; a different discount does not.
     let again = Study::compile_beta_power_prior_composition(
