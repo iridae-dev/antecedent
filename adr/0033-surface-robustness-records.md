@@ -22,9 +22,18 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
 
 ### Surfaces are derived from the compiler
 
-- A surface element is one way into a unit: a facade or Python entry point that lowers to
-  it, a wire or artifact format its results are written to or read from, or an operation
-  boundary an adversarial case probes.
+- A surface element is one way into a unit. There are three kinds:
+  - An entry surface: the facade and Python entry points that lower to the same set of routes
+    or units. There is one element per distinct set, its id is derived from that set, and it
+    lists its entry points.
+  - A format surface: one wire or artifact format, by manifest kind, that results are written
+    to or read from.
+  - A boundary surface: the operation boundaries an adversarial case probes in one production
+    crate, listing its modules. It reaches the units whose compiled code lives in that crate or
+    a crate it depends on, not every unit, so a change in a crate flags only the boundaries of
+    crates that depend on it.
+- A surface element's evidence is the union of the fuzz targets, cases and mutations that reach
+  its members.
 - Surface elements and the units reachable through each are computed from the compiler and
   the artifact formats: the compiled-path classification of entry points, the lowering
   registry, and the result types each format carries. Nothing lists them by hand.
@@ -35,8 +44,9 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
 - Each surface element has fuzz and adversarial records. There is no record per unit and no
   record per unit and surface pair, so the number of records follows the number of surface
   elements.
-- A record binds the code of its surface element and of the units reachable through it.
-  Changing a unit flags the records of the surface elements that reach it.
+- A record binds the code of its surface element and of the units reachable through it. A
+  boundary binds its crate and that crate's dependency closure. Changing a unit flags the
+  records of the surface elements that reach it.
 - A flagged record is cleared the same way as other records (ADR 0031): re-run with an
   unchanged outcome, a reviewed carry, or a new run.
 - Records are earned on development machines. CI checks that they are current and never

@@ -9,9 +9,11 @@
 
 A surface element is one way into a unit. Each is computed from code, never listed by hand:
 
-* `entry:<path>`: a facade or Python entry point that lowers to a unit. The entry points are the
-  owner and forwarder rows of the compiled-path classification (assurance/support/
-  compiled_path.toml); the units behind each are those of the route or capability unit the row
+* `entry:<routes>`: the facade and Python entry points that lower to one set of routes or
+  units, one element per distinct set; its id is derived from that set (`entry_id`) and it lists
+  its entry points. The entry points are the owner and forwarder rows of the compiled-path
+  classification (assurance/support/compiled_path.toml) and the computing rows of the
+  publication audit; the units behind each are those of the route or capability unit the row
   names, read from the compiler's generated unit tables (assurance/support/generated/).
 * `format:<kind>`: an artifact format, by the manifest kind production code seals it under. The
   units behind it are those of the routes whose published result types it carries
@@ -19,12 +21,13 @@ A surface element is one way into a unit. Each is computed from code, never list
   `publication.finish(..)` sites) and of the entry points whose returned result type it
   carries. A format no route publishes into carries no unit's result; the generated listing
   says so (`no_unit`) and names the files that read it.
-* `boundary:<module>`: an operation boundary an adversarial case probes: a production module a
-  campaign mutation plants a defect in and whose code refuses inputs at run time (a module
-  that only encodes or orders an identity is an identity site; its mutations reach the
-  surfaces of the cases that catch them, or else the boundaries whose code uses the module). Every unit is compiled
-  by the facade crate, whose dependency closure holds every such module, so every unit is
-  reachable through a boundary.
+* `boundary:<crate>`: the operation boundaries of one production crate, listing its modules: the
+  modules a campaign mutation plants a defect in and whose code refuses inputs at run time (a
+  module that only encodes or orders an identity is an identity site; its mutations reach the
+  surfaces of the cases that catch them, or else the boundaries whose code uses the module). A
+  boundary reaches the units whose compiled code lives in its crate or a crate it depends on
+  (`unit_crates`: the facade, which compiles every program, and the crates the facade source
+  naming the unit's route calls into), and binds only that crate and its dependency closure.
 
 The relation between surfaces and units is computed on every run and never stored in records.
 assurance/support/generated/surfaces.toml lists the surfaces with what they lower to and the
@@ -33,7 +36,8 @@ attached to every surface whose input path its source exercises: an entry point 
 whose input type it builds or decodes, and a format or boundary whose module it calls or whose
 module a production file it enters calls (one hop). A Python entry point carries the evidence of
 the Rust entry its native binding forwards to. A mutation reaches the boundary of its file and
-every surface a case that must catch it reaches.
+every surface a case that must catch it reaches. Evidence is attached per entry point and module;
+an element carries the union over its members.
 
 Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
 never per unit. A record binds the code of its surface and of the units reachable through it
@@ -133,6 +137,8 @@ class Surface:
     names: frozenset = frozenset()  # identifiers a fuzz target or case calls the surface by
     reason: str = ""  # why no unit is reachable through it, when none is
     inputs: frozenset = frozenset()  # types an entry point takes: its input path
+    members: list[str] = field(default_factory=list)  # an entry's entry points; a boundary's modules
+    crates: list[str] = field(default_factory=list)  # the crates of its members, when several
 
     @property
     def in_closure(self) -> bool:
@@ -434,6 +440,7 @@ def _named_targets(text: str, routes: dict, capabilities: set[str], constants: d
     return named
 
 
+_CRATE_REFERENCE = re.compile(r"\b(antecedent(?:_[a-z_]+)?)\s*::")
 _CALL = re.compile(r"(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(")
 
 
@@ -1120,16 +1127,105 @@ def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
         surface.mutations.sort()
 
 
+def entry_id(lowers_to: list[str]) -> str:
+    """An entry surface's id, from the routes and units its entry points lower to: the route when
+    there is one, else the first route, how many more, and a digest of the whole set."""
+    if not lowers_to:
+        return "entry:none"
+    if len(lowers_to) == 1:
+        return f"entry:{lowers_to[0]}"
+    digest = hashlib.sha256("\n".join(lowers_to).encode("utf-8")).hexdigest()[:10]
+    return f"entry:{lowers_to[0]}+{len(lowers_to) - 1}~{digest}"
+
+
+def _union(surfaces: list[Surface], name: str) -> list[str]:
+    return sorted({value for surface in surfaces for value in getattr(surface, name)})
+
+
+def group_entries(points: list[Surface]) -> list[Surface]:
+    """One entry surface per distinct set of routes and units the entry points lower to. It lists
+    its entry points (facade and Python) and carries the union of their evidence."""
+    groups: dict[tuple[str, ...], list[Surface]] = defaultdict(list)
+    for point in points:
+        groups[tuple(sorted(set(point.lowers_to)))].append(point)
+    found = []
+    for key, members in groups.items():
+        crates = sorted({member.crate for member in members})
+        found.append(Surface(
+            id=entry_id(list(key)), kind="entry", crate=crates[0], crates=crates,
+            files=_union(members, "files"), lowers_to=list(key),
+            units=frozenset(unit for member in members for unit in member.units),
+            fuzz=_union(members, "fuzz"), cases=_union(members, "cases"),
+            mutations=_union(members, "mutations"),
+            members=sorted(member.id.removeprefix("entry:") for member in members),
+        ))
+    return found
+
+
+@cache
+def unit_crates(root: Path) -> dict[tuple[str, str], frozenset]:
+    """Unit -> the crates its compiled code lives in: the facade, which compiles every program,
+    and the crates the facade source that names the unit's route or capability calls into."""
+    routes, capabilities = route_units(root)
+    generated = (root / "crates/antecedent/src/support/units_generated.rs").read_text(encoding="utf-8")
+    constants = dict(_UNIT_CONSTANT_DEF.findall(generated))
+    crates = {name.replace("-", "_"): name for name in
+              {path.relative_to(root).parts[1] for path in production_files(root)}}
+    by_target: dict[str, set[str]] = defaultdict(set)
+    for path in production_files(root):
+        if crate_of(root, path) != UNIT_CRATE:
+            continue
+        text = production_text(path)
+        named = _named_targets(text, routes, capabilities, constants)
+        if named:
+            called = {crates[m] for m in _CRATE_REFERENCE.findall(text) if m in crates}
+            for target in named:
+                by_target[target] |= called
+    found: dict[tuple[str, str], set[str]] = defaultdict(lambda: {UNIT_CRATE})
+    for route, units in routes.items():
+        for unit in units:
+            found[unit] |= by_target.get(route, set())
+    for capability in capabilities:
+        found[("capability", capability)] |= by_target.get(capability, set())
+    return {unit: frozenset(names) for unit, names in found.items()}
+
+
+def group_boundaries(root: Path, modules: list[Surface]) -> list[Surface]:
+    """One boundary surface per production crate, listing its modules. It reaches the units whose
+    compiled code lives in its crate or the crates it depends on, never every unit: a defect in a
+    crate reaches only units that run its code or the code it runs."""
+    from evidence_fingerprint import closure, load_metadata, workspace_graph
+
+    graph = workspace_graph(load_metadata(root), root)
+    located = unit_crates(root)
+    groups: dict[str, list[Surface]] = defaultdict(list)
+    for module in modules:
+        groups[module.crate].append(module)
+    found = []
+    for crate, members in sorted(groups.items()):
+        below = set(closure(graph, crate, with_dev=False))
+        found.append(Surface(
+            id=f"boundary:{crate}", kind="boundary", crate=crate, files=_union(members, "files"),
+            units=frozenset(unit for unit, lives in located.items() if lives & below),
+            fuzz=_union(members, "fuzz"), cases=_union(members, "cases"),
+            mutations=_union(members, "mutations"),
+            members=sorted(member.id.removeprefix("boundary:") for member in members),
+        ))
+    return found
+
+
 def derive(root: Path = REPO_ROOT) -> list[Surface]:
-    """Every surface element, the units reachable through it and the evidence that reaches it."""
+    """Every surface element, the units reachable through it and the evidence that reaches it.
+
+    Evidence is attached to each entry point and boundary module, then the elements are formed:
+    one entry surface per distinct set of routes its entry points lower to, one format surface
+    per manifest kind, one boundary surface per production crate."""
     campaign = load_toml(root / CAMPAIGN)
-    entry_surfaces = entries(root)
-    found = entry_surfaces + formats(root, entry_surfaces) + boundaries(root, campaign)
-    every_unit = frozenset(unit for surface in entry_surfaces for unit in surface.units)
-    for surface in found:
-        if surface.kind == "boundary":
-            surface.units = every_unit
-    attach(root, found, campaign)
+    points = entries(root)
+    kinds = formats(root, points)
+    modules = boundaries(root, campaign)
+    attach(root, points + kinds + modules, campaign)
+    found = group_entries(points) + kinds + group_boundaries(root, modules)
     ids = [surface.id for surface in found]
     duplicates = sorted({sid for sid in ids if ids.count(sid) > 1})
     if duplicates:
@@ -1149,11 +1245,12 @@ def render_generated(surfaces: list[Surface]) -> str:
         "# Generated by scripts/surfaces.py from code; never edited. Regenerate:",
         f"#   {REGENERATE}",
         "#",
-        "# One [[surface]] per surface element (ADR 0033): an entry point, an artifact format or an",
-        "# operation boundary. lowers_to: the routes or units an entry point lowers to, or the entry",
-        "# points whose results a format carries. units: how many units are reachable through it",
-        "# (the relation itself is computed on every run, never stored). fuzz, cases, mutations: the",
-        "# fuzz targets, adversarial cases and mutations attached to it.",
+        "# One [[surface]] per surface element (ADR 0033): the entry points lowering to one set of",
+        "# routes (entry_points), an artifact format, or the operation boundary of a production crate",
+        "# (modules). lowers_to: the routes or units an entry surface lowers to, or the entry points",
+        "# whose results a format carries. units: how many units are reachable through it (the",
+        "# relation itself is computed on every run, never stored). fuzz, cases, mutations: the fuzz",
+        "# targets, adversarial cases and mutations attached to it.",
     ]
     for surface in surfaces:
         out += [
@@ -1163,6 +1260,9 @@ def render_generated(surfaces: list[Surface]) -> str:
             f"kind = {json.dumps(surface.kind)}",
             f"crate = {json.dumps(surface.crate)}",
         ]
+        if surface.members:
+            out.append(f"{'entry_points' if surface.kind == 'entry' else 'modules'} = "
+                       f"{_toml_list(surface.members)}")
         if surface.files:
             out.append(f"files = {_toml_list(surface.files)}")
         if surface.lowers_to:
@@ -1203,8 +1303,12 @@ class Fingerprints:
 
     def parts(self, surface: Surface, evidence: str) -> dict:
         root = self.root
-        crates = set(self.closure(self.fp.graph, surface.crate, with_dev=False))
-        if surface.units:
+        crates = {c for crate in (surface.crates or [surface.crate])
+                  for c in self.closure(self.fp.graph, crate, with_dev=False)}
+        # An entry point or a format binds the units behind it, which the facade compiles. A
+        # boundary binds its crate and that crate's dependency closure only: the units it
+        # reaches live there.
+        if surface.units and surface.kind != "boundary":
             crates |= set(self.closure(self.fp.graph, UNIT_CRATE, with_dev=False))
         parts = {
             "surface": surface.id,
@@ -1212,7 +1316,7 @@ class Fingerprints:
             "shared": self.fp.shared(),
             "crates": {name: self.fp.crate_digest(name) for name in sorted(crates)},
         }
-        if surface.id.startswith("entry:python/"):
+        if surface.id.startswith("entry:python/") or any(m.startswith("python/") for m in surface.members):
             parts["python"] = self.fp._tree(self.tree_files(root / "python" / "antecedent"))
         if evidence == "fuzz":
             files = [root / FUZZ_DIR / "Cargo.toml", root / FUZZ_DIR / "Cargo.lock"]
@@ -1315,7 +1419,7 @@ def render_standing(surfaces: list[Surface], states: dict[str, dict[str, str]]) 
             more = f" and {rest} more" if rest > 0 else ""
             groups[key] = len(messages)
             messages.append(
-                f"surface records not current for {len(key)} entry point(s) reaching this unit: "
+                f"surface records not current for {len(key)} entry surface(s) reaching this unit: "
                 f"{named}{more} (python3 scripts/surfaces.py report --owed)")
         rows.append((f"{unit[0]}:{unit[1]}", groups[key]))
     out += ["", "const ENTRY_GROUPS: &[&str] = &["]
