@@ -42,9 +42,9 @@ class AcceptanceReplicateCounts(unittest.TestCase):
         ]
         for case in cases:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
-                parity = Path(directory) / "parity"
-                parity.mkdir()
-                (parity / "acceptance_manifest.toml").write_text(case, encoding="utf-8")
+                manifest = Path(directory) / runner.ACCEPTANCE
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(case, encoding="utf-8")
                 with self.assertRaises((KeyError, ValueError)):
                     runner.Acceptance.load(Path(directory))
 

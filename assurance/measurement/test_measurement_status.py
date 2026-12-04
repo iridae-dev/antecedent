@@ -124,7 +124,7 @@ class ClassifyTests(unittest.TestCase):
 class JudgmentTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.root.joinpath("parity").mkdir()
+        self.root.joinpath("assurance/measurement").mkdir(parents=True)
         self.record = record("a") | {"fingerprint": OLD, "dependency_manifest": "pass:measurement:a"}
         self.probe = with_digests([self.record], [row("a") | {
             "dependency_manifest": "pass:probe:a", "fingerprint": NOW,
@@ -287,7 +287,7 @@ class CommandTests(unittest.TestCase):
     def test_the_summary_counts_the_owed_items_by_reason(self):
         routes = [route_row("r", "unlinked", NOT_MEASURED)]
         text = self.run_status(routes=routes)[1]
-        self.assertIn("flagged: 2 item(s): 1 no_record, 1 inputs_changed, 0 probe_mismatch", text)
+        self.assertIn("owed: 2 item(s): 1 no_record, 1 inputs_changed, 0 probe_mismatch", text)
         self.assertIn("(0 record(s) have no manifest)", text)
 
     def test_json_lists_the_owed_items_with_their_reasons(self):

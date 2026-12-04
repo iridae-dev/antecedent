@@ -171,10 +171,15 @@ class OwedSelectionTest(unittest.TestCase):
     def test_both_arm_median_records_are_required(self):
         group = next(group for group in groups.gate_groups()
                      if group.test_filter == "temporal_design_quantile_arm_median_bootstrap_intervals")
-        records = [{"id": rid, "test": f"crates/antecedent/tests/{group.head}.rs::{group.test_filter}"}
-                   for rid in group.required_records]
+        # A source-declared assay counts only with its declared product and owner.
+        test = f"crates/antecedent/tests/{group.head}.rs::{group.test_filter}"
+        records = [{"id": rid, "test": test, "functional": product, "result_unit": owner.split(":", 1)}
+                   for owner, product, rid in group.spec.assays]
+        self.assertEqual([r["id"] for r in records], list(group.required_records))
         self.assertEqual(len(records), 2)
         self.assertEqual(groups.group_items([group], records), [])
+        unscored = [{"id": r["id"], "test": test} for r in records]
+        self.assertEqual(len(groups.group_items([group], unscored)), 1)
         self.assertIn(records[1]["id"], groups.group_items([group], records[:1])[0]["detail"])
 
     def test_owed_is_exclusive_with_all_and_missing_only(self):

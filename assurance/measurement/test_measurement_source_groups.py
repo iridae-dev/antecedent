@@ -63,8 +63,8 @@ class CalibrationSourceGroups(unittest.TestCase):
         self.root = Path(directory.name)
         self.write(family.GATE_PATH, GATE)
         self.write(family.ACCEPTANCE_PATH, "")
-        self.write("crates/calibration-example/Cargo.toml", CARGO)
-        self.source = "crates/calibration-example/tests/calibration.rs"
+        self.write("crates/measurement-example/Cargo.toml", CARGO)
+        self.source = "crates/measurement-example/tests/calibration.rs"
 
     def write(self, relative, data):
         path = self.root / relative
@@ -97,9 +97,9 @@ class CalibrationSourceGroups(unittest.TestCase):
         old, appended = load_groups(self.root)
         self.write(family.GATE_PATH, "reserved_group_indices = [2]\ngroup = []\n")
         cargo = CARGO + '\n[[test]]\nname = "retained"\n'
-        self.write("crates/calibration-example/Cargo.toml", cargo)
+        self.write("crates/measurement-example/Cargo.toml", cargo)
         self.write(
-            "crates/calibration-example/tests/retained.rs",
+            "crates/measurement-example/tests/retained.rs",
             '#[doc = "antecedent-measurement-group 1 once"]\n#[test]\nfn old() {}\n',
         )
         migrated, still_appended = load_groups(self.root)
