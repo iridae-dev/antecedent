@@ -298,8 +298,11 @@ fn a_bootstrap_interval_accompanies_the_frequentist_point() {
 #[test]
 fn the_bayesian_posterior_centres_on_the_structural_effect() {
     let truth = routed_through_a::effect_through_a();
+    // The posterior spread is about 0.0036 (the resampling spread of a 100 000-row table), so
+    // the Monte Carlo error of a posterior mean over 2000 draws, about 8e-5, sits well inside
+    // the band; over 200 draws it would be about 2.5e-4, wider than the band itself.
     let study = base(routed_data(), routed_admg(None), path_through_a())
-        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(200)))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(2000)))
         .bootstrap_replicates(0)
         .build()
         .unwrap();
