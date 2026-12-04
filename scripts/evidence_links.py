@@ -195,15 +195,17 @@ def batches(targets: list[str], size: int) -> list[tuple[tuple[str, tuple[str, .
             for i in range(0, len(members), size)]
 
 
-def build(group: tuple[str, tuple[str, ...]], members: list[str]) -> dict[str, str]:
-    """Build one batch; target -> test executable. A target that fails to build is absent."""
+def build(group: tuple[str, tuple[str, ...]], members: list[str], jobs: int | None = None) -> dict[str, str]:
+    """Build one batch; target -> test executable. A target that fails to build is absent.
+    `jobs` bounds the parallel compiler processes; it does not change what is built."""
     crate, features = group
     executables: dict[str, str] = {}
     if members:
         names = {t.rpartition("/")[2]: t for t in members}
         selection = [arg for n in names for arg in (["--lib"] if n == "lib" else ["--test", n])]
         command = ["cargo", "test", "--locked", "--no-run", "--no-fail-fast", "--message-format=json-render-diagnostics",
-                   *PROFILE, "-p", crate, *(["--features", ",".join(features)] if features else []), *selection]
+                   *PROFILE, *(["-j", str(jobs)] if jobs else []),
+                   "-p", crate, *(["--features", ",".join(features)] if features else []), *selection]
         print(f"evidence links: building {len(members)} {crate} target(s) with {','.join(features)}", flush=True)
         done = subprocess.run(command, cwd=ROOT, env={**clean_env(),
                               "RUSTFLAGS": "--cfg antecedent_trace_attribution",
@@ -419,7 +421,7 @@ def capture(args: argparse.Namespace) -> int:
             load_json(receipt_path(t)) or committed.get(t, {}), keys[t])]
     failures = 0
     for group, members in batches(targets, args.batch):
-        executables = build(group, members)
+        executables = build(group, members, args.build_jobs)
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futures = {pool.submit(run_one, t, binary, args.timeout): t for t, binary in executables.items()}
             results = {t: {"status": "build_failed"} for t in set(members) - set(executables)}
@@ -821,6 +823,8 @@ def main() -> int:
     run = sub.add_parser("run")
     run.add_argument("--only", action="append", default=[], metavar="TARGET")
     run.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    run.add_argument("--build-jobs", type=int, default=None, metavar="N",
+                     help="parallel compiler processes for each batch build (cargo -j)")
     run.add_argument("--batch", type=int, default=24, help="test executables built and held on disk at once")
     run.add_argument("--timeout", type=int, default=TIMEOUT_SECONDS, metavar="SECONDS",
                      help="wall-clock limit for a complete target run")
