@@ -321,12 +321,14 @@ fn a_pag_class_the_sampling_budget_cannot_audit_is_refused() {
 }
 
 fn budget_body() {
-    // Nineteen nodes, three of them joined by circle-circle edges `v0 o-o v1 o-o v2` (five
-    // members, above an exact limit of two): one m-separation model of nineteen nodes does not
-    // fit the sampling budget, so no draw can be audited for membership.
+    // Nineteen nodes joined by the circle-circle chain `v0 o-o v1 o-o ... o-o v18` (nineteen
+    // members, above an exact limit of two). The audit of an accepted draw is polynomial, so
+    // what the budget cannot afford is the draws themselves: a uniform endpoint assignment of
+    // the chain's 36 circle marks is a member with probability about 19 / 4^18, far fewer
+    // than one in the sampling budget's operations, so the requested sample is refused.
     let n = 19_u32;
     let mut pag = Pag::with_variables(n);
-    for i in 0..2 {
+    for i in 0..n - 1 {
         pag.insert_circle_circle(DenseNodeId::from_raw(i), DenseNodeId::from_raw(i + 1)).unwrap();
     }
     let (adjacency, marks) = adjacency_masks_from_pag(&pag).unwrap();
