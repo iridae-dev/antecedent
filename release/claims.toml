@@ -30,7 +30,7 @@ supported_by = "assurance/measurement/records.toml"
 [[claim]]
 id = "exact_dag_posterior_is_enumeration"
 text = "* exact DAG posterior;"
-supported_by = "assurance/verification/provenance/discovery.structure_posterior.toml"
+supported_by = "assurance/verification/provenance/discovery.discover_static.toml"
 
 [[claim]]
 id = "kennedy_dr_is_a_least_squares_construction"

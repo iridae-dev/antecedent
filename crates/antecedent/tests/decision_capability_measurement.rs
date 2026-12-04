@@ -1109,6 +1109,154 @@ fn bridge_carries_the_affine_map_of_the_kernel_direct_mass() {
     );
 }
 
+/// The parameter-bridge route reads the fitted kernel's direct mass of activity from one release
+/// over horizon `h` as `alpha (1 - exp(-beta h))`, written out here from the kernel's own `1 <- 0`
+/// entries, and under the declared affine map with intercept 0 and slope 2 publishes twice it.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel() {
+    antecedent::evidence_unit!("capability", "structural.hawkes_parameter_bridge");
+    // A two-type catalog drawn as a branching process: releases (type 0) arrive at rate 0.4,
+    // background activity (type 1) at rate 0.3, and each release spawns a Poisson(0.5) number
+    // of activity events after Exp(1) delays. The irregular arrivals keep both fits identified
+    // and the release column below its stability cap. The challenge fits a fixed-decay kernel;
+    // its direct mass of activity from one release over horizon h is alpha (1 - exp(-beta h))
+    // with alpha and beta the fitted 1 <- 0 entries. Under a declared affine map with
+    // intercept 0 and slope 2, a structure that orients release -> activity reads the bridged
+    // mean 2 alpha (1 - exp(-beta h)).
+    use antecedent::analysis::events::{
+        Arrival, BaselineFeature, DeclaredQuantity, EventHistory, EventWindow, ExcitationChallenge,
+        ExcitationSubject, HawkesFitSpec, parameter_bridge,
+    };
+    use antecedent::{AcceptedGraph, StructureProvenance};
+    use antecedent_core::CausalSchemaBuilder;
+    use antecedent_graph::Dag;
+
+    let test = "the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel";
+    let ctx = ExecutionContext::for_tests(0);
+    let end = 200.0_f64;
+    let mut unit = common::measurement::uniform(0x4841_574b_4252_4447, 0);
+    let mut exponential = move |rate: f64| -(1.0 - unit()).ln() / rate;
+    let mut events = Vec::new();
+    let mut release = exponential(0.4);
+    while release < end {
+        events.push(Arrival { time: release, kind: 0 });
+        // Poisson(0.5) children: unit-rate exponential gaps that fit inside 0.5.
+        let mut clock = exponential(1.0);
+        while clock < 0.5 {
+            let child = release + exponential(1.0);
+            if child < end {
+                events.push(Arrival { time: child, kind: 1 });
+            }
+            clock += exponential(1.0);
+        }
+        release += exponential(0.4);
+    }
+    let mut background = exponential(0.3);
+    while background < end {
+        events.push(Arrival { time: background, kind: 1 });
+        background += exponential(0.3);
+    }
+    events.sort_by(|a, b| a.time.total_cmp(&b.time));
+    let history = EventHistory {
+        catalog: vec!["release".into(), "activity".into()],
+        time_unit: "hour".into(),
+        origin: "origin".into(),
+        source: "log".into(),
+        empty_origin: 0.0,
+        window: EventWindow { start: 0.0, end },
+        left: vec![],
+        events,
+        gaps: vec![],
+    };
+    let horizon = 1.0_f64;
+    let prepared = Study::prepare_excitation_challenge(
+        ExcitationChallenge {
+            history,
+            // One fixed decay per row-major `target * types + source` entry of the 2x2 kernel.
+            fit: HawkesFitSpec { decay: vec![1.0; 4], column_cap: 0.9, iterations: 2000 },
+            alternative: BaselineFeature { knots: vec![0.0, 100.0], values: vec![0.0, 1.0] },
+            source: 0,
+            target: 1,
+            horizon,
+            tolerance: 1.0,
+        },
+        &ctx,
+    )
+    .unwrap_or_else(|error| panic!("{test}: {error}"));
+    let reading = prepared.execute(&ctx).unwrap_or_else(|error| panic!("{test}: {error}"));
+    let subject = prepared.kernel(&ctx).unwrap_or_else(|error| panic!("{test}: {error}"));
+    let ExcitationSubject::Catalog { parameters, .. } = &subject else {
+        panic!("{test}: a catalog challenge offers a catalog kernel");
+    };
+    // Entry `[target * types + source]` of the row-major kernel.
+    let (alpha, beta) = (parameters.branching[2], parameters.decay[2]);
+    let direct = alpha * (1.0 - (-beta * horizon).exp());
+    let declared = |regime: &str| DeclaredQuantity {
+        variable_id: "edge.release_to_activity".into(),
+        variable_name: "direct offspring".into(),
+        units: "count".into(),
+        population_id: "observed_stream".into(),
+        regime_id: regime.into(),
+        horizon: 1,
+        functional_id: "direct_offspring".into(),
+    };
+    let bridge = parameter_bridge(
+        declared("observational"),
+        declared("do_one_release"),
+        Some(0.0),
+        Some(2.0),
+        "one added release yields this direct mass under the declared kernel",
+    )
+    .unwrap();
+    let schema = CausalSchemaBuilder::new()
+        .continuous("release")
+        .treatment()
+        .continuous("activity")
+        .outcome()
+        .build()
+        .unwrap();
+    let dag = Dag::from_named_edges(&schema, &[("release", "activity")]).unwrap();
+    let graph = AcceptedGraph::dag(dag).with_schema(&schema).with_provenance(Arc::new(
+        StructureProvenance {
+            method: "pc".into(),
+            inference: "frequentist".into(),
+            discovered_class: "dag".into(),
+            query: [1; 32],
+            search_bounds: "alpha=0.05;max_cond_size=1;max_lag=1;schedule=none".into(),
+            data_snapshot: [2; 32],
+            program: [3; 32],
+            claim: [4; 32],
+            review: "accepted".into(),
+            resolved_marks: 0,
+            structure_prior: None,
+            pooling: None,
+        },
+    ));
+    let accepted =
+        Study::prepare_excitation_question(reading.clone(), subject, bridge, &graph, &ctx)
+            .unwrap_or_else(|error| panic!("{test}: {error}"))
+            .execute(&ctx)
+            .unwrap_or_else(|error| panic!("{test}: {error}"));
+    assert!(alpha > 0.0, "{test}: the release column is excited ({alpha})");
+    assert!(
+        (reading.conditional_direct - direct).abs() < 1e-12,
+        "{test}: {} vs {direct}",
+        reading.conditional_direct
+    );
+    assert!(
+        (accepted.conditional_direct - direct).abs() < 1e-12,
+        "{test}: {} vs {direct}",
+        accepted.conditional_direct
+    );
+    assert!(
+        (accepted.bridged_direct - 2.0 * direct).abs() < 1e-12,
+        "{test}: {} vs {}",
+        accepted.bridged_direct,
+        2.0 * direct
+    );
+}
+
 // ================================================================ event count interval
 
 #[doc = "antecedent-measurement-group 2317 grid whole"]

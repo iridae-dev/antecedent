@@ -40,6 +40,59 @@ fn static_node(v: u32) -> StructureNode {
     StructureNode::from_node_ref(node(v))
 }
 
+/// Requested, succeeded and failed resamples; the reference frequency; the `0-1`, `1-2` and
+/// `0-2` adjacency frequencies; the undirected and directed `1-2` mark frequencies; and the
+/// reference frequency and `1-2` adjacency frequency of the run where the reference is absent.
+const HAND: [f64; 11] = [6.0, 5.0, 1.0, 0.6, 1.0, 0.8, 0.0, 0.6, 0.2, 0.0, 0.0];
+
+/// The published stability frequencies of the module's two runs, in the order of [`HAND`].
+fn published_counts() -> Vec<f64> {
+    let ctx = ExecutionContext::for_tests(3);
+    let chain = cpdag(&[(0, 1, false), (1, 2, false)]);
+    let collider = cpdag(&[(0, 1, true), (2, 1, true)]);
+    let sparse = cpdag(&[(0, 1, false)]);
+    let resamples = [chain.clone(), chain.clone(), chain.clone(), collider, sparse.clone()];
+    let mixed = published_stability_frequencies(chain.clone(), &resamples, 6, &ctx).unwrap();
+    let pair = mixed
+        .edges
+        .iter()
+        .find(|edge| (edge.a, edge.b) == (static_node(1), static_node(2)))
+        .unwrap();
+    let absent =
+        published_stability_frequencies(chain, &[sparse.clone(), sparse], 2, &ctx).unwrap();
+    let missing = absent
+        .edges
+        .iter()
+        .find(|edge| (edge.a, edge.b) == (static_node(1), static_node(2)))
+        .unwrap();
+    vec![
+        f64::from(mixed.requested),
+        f64::from(mixed.succeeded),
+        f64::from(mixed.failed),
+        mixed.reference_frequency,
+        mixed.adjacency_frequency(static_node(0), static_node(1)),
+        mixed.adjacency_frequency(static_node(2), static_node(1)),
+        mixed.adjacency_frequency(static_node(0), static_node(2)),
+        pair.marks[0].frequency,
+        pair.marks[1].frequency,
+        absent.reference_frequency,
+        missing.frequency,
+    ]
+}
+
+/// The frequencies the compiled stability route publishes are the counts of the module
+/// docstring: `3/5` for the reference chain, `4/5` for the pair `1-2`, `3/5` and `1/5` for its
+/// marks, and 0 for a reference absent from every success.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn published_frequencies_are_the_hand_counts() {
+    antecedent::evidence_unit!("capability", "discovery.structure_stability_frequencies");
+    let got = published_counts();
+    for (index, (got, want)) in got.iter().zip(HAND).enumerate() {
+        assert!((got - want).abs() <= 1e-12, "entry {index}: {got} vs {want}");
+    }
+}
+
 #[doc = "antecedent-measurement-group 2151 once"]
 #[doc = "antecedent-measurement-assay capability:discovery.structure_stability_frequencies discovery.structure_posterior.stability_frequencies cov.stability_frequencies.not_applicable.frequentist.none.l95.frequencies_match_the_hand_counts.v2_validation_not_applicable.hand_value"]
 #[test]

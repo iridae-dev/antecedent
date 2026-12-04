@@ -203,8 +203,6 @@ macro_rules! generate {
             {"units": [transport, interval], "records": ["cov.typed"]},
             {},
             {"cov.typed": sibling},
-            # The live record declares this id unmeasured. This case is the index obligation.
-            capability_records={},
         )
         by_unit = {row["unit"]: row for row in document["work"] if row["lane"] == "measurement"}
         self.assertEqual(by_unit["capability:transport.typed_mechanism_transport"]["reason"],
@@ -214,7 +212,7 @@ macro_rules! generate {
         self.assertEqual(owned["status"], "runnable")
         self.assertEqual(owned["product"], "mean_contrast_do_x_0_5")
 
-    def test_measured_claim_false_is_not_a_missing_product(self):
+    def test_a_unit_that_publishes_no_product_is_not_a_missing_product(self):
         owed = {
             "kind": "capability",
             "id": "example.point",
@@ -223,24 +221,15 @@ macro_rules! generate {
             "verification_owed": ["assertion"],
             "state": {"verification": "owed", "measurement_evidence": "owed"},
         }
-        missing = plan({"units": [owed]}, {}, {}, capability_records={})
+        missing = plan({"units": [owed]}, {}, {})
         self.assertEqual(
             [row["reason"] for row in missing["work"] if row["lane"] == "measurement"],
             ["missing_product_declaration"],
         )
-        declared = {**owed, "id": "example.unmeasured"}
-        closed = plan(
-            {"units": [declared]}, {}, {},
-            capability_records={"example.unmeasured": {"measured_claim": False}},
-        )
+        # Every traced return of this unit carried no scorable product: the index says so.
+        declared = {**owed, "id": "example.unmeasured", "publishes_product": False}
+        closed = plan({"units": [declared]}, {}, {})
         self.assertEqual([row["lane"] for row in closed["work"]], ["verification"])
-        live = {
-            **owed,
-            "id": "transport.typed_mechanism_transport",
-            "verification_owed": [],
-            "state": {"verification": "current", "measurement_evidence": "owed"},
-        }
-        self.assertEqual(plan({"units": [live]}, {}, {})["work"], [])
 
 
 class PublisherInventoryTests(unittest.TestCase):

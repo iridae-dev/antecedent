@@ -77,6 +77,7 @@ fn complete_world(
 
 #[test]
 fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_decision() {
+    antecedent::evidence_unit!("capability", "propagation_chain.longitudinal_joint_sensitivity");
     let rows = observed_data();
     let spec = declaration();
     let ctx = ExecutionContext::for_tests(33);

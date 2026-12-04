@@ -4,9 +4,9 @@
 Verify the committed index with gate_evidence_closure.py before using this plan
 for a release. Planning does not grant evidence or write either ledger.
 
-A capability record with `measured_claim = false` owes no product even when the
-committed index still says it publishes. Planning reads that declaration from
-the live capability records.
+A unit owes a measured product only when the committed index says it publishes:
+a unit every traced return of which carried no scorable product does not
+(`unit_index.traced_no_product`).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from measurement_status import load_records
 from collect_coverage_records import measurement_product
 from verification_records import all_verification_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
-from unit_index import OUT, not_a_measured_claim
+from unit_index import OUT
 
 
 def science_selectors(root: Path) -> dict:
@@ -149,14 +149,6 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
     return result
 
 
-def load_capability_records(root: Path = ROOT) -> dict[str, dict]:
-    """Live capability records, keyed by id. The committed index is not rewritten."""
-    import tomllib
-
-    text = (root / "assurance/support/capability_records.toml").read_text(encoding="utf-8")
-    return {row["id"]: row for row in tomllib.loads(text).get("record", [])}
-
-
 def unpublished_assay_units(assays: dict, publishers: set[str]) -> dict[str, list[str]]:
     """Declared capability assay owners that no production code publishes, with their assays.
 
@@ -176,10 +168,7 @@ def unpublished_assay_units(assays: dict, publishers: set[str]) -> dict[str, lis
 
 
 def plan(index: dict, assertions: dict, assays: dict, *,
-         capability_records: dict[str, dict] | None = None,
          publishers: set[str] | None = None) -> dict:
-    if capability_records is None:
-        capability_records = load_capability_records()
     unpublished = unpublished_assay_units(assays, publishers) if publishers is not None else {}
     work = []
     by_build = defaultdict(set)
@@ -238,8 +227,7 @@ def plan(index: dict, assertions: dict, assays: dict, *,
         if science in {"owed", "flagged"}:
             for assertion in unit["verification_owed"] or [None]:
                 add(unit, "verification", science, assertion)
-        record = capability_records.get(unit["id"]) if unit["kind"] == "capability" else None
-        if not unit["publishes_product"] or not_a_measured_claim(unit) or not_a_measured_claim(record):
+        if not unit["publishes_product"]:
             continue
         unbound = declared.pop(f"{unit['kind']}:{unit['id']}", {})
         products = {

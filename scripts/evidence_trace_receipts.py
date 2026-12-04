@@ -97,11 +97,24 @@ class TraceInputs(ef.Fingerprinter):
         })
 
 
+def _carried(unmarked: dict[tuple[str, str], int], test: str, unit: str) -> str:
+    """`none` when a no-product mark of `unit` in `test` precedes this return, else `value`."""
+    key = (test, unit)
+    if unmarked.get(key, 0) > 0:
+        unmarked[key] -= 1
+        return "none"
+    return "value"
+
+
 def observations(path: Path, binary: str, passed: set[str]) -> dict:
     """Read one successful target. Distinct packages may use the same libtest binary name."""
     tests = {name: {} for name in sorted(passed)}
     routes: dict[str, set[str]] = {}
     intervals: dict[str, set[str]] = {}
+    # What each return of a unit carried: `none` when a `product` mark preceded it (the route
+    # returned no scorable value), otherwise `value`.
+    products: dict[str, set[str]] = {}
+    unmarked: dict[tuple[str, str], int] = {}
     unowned: set[str] = set()
     record_events: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {}
     if path.is_file():
@@ -120,7 +133,12 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                 elif op == "declare" and len(args) == 2:
                     test.setdefault("declared", set()).add("\t".join(args))
                 elif op == "unit-return" and len(args) == 2:
-                    test.setdefault("returned", set()).add("\t".join(args))
+                    unit = "\t".join(args)
+                    test.setdefault("returned", set()).add(unit)
+                    products.setdefault(unit, set()).add(_carried(unmarked, name, unit))
+                elif op == "product" and len(args) == 3 and args[2] == "none":
+                    key = (name, "\t".join(args[:2]))
+                    unmarked[key] = unmarked.get(key, 0) + 1
                 elif op == "interval" and len(args) == 3:
                     intervals.setdefault("\t".join(args[:2]), set()).add(args[2])
                 elif (op == "record" and len(args) % 2 == 1) or (op == "record-owner" and len(args) == 3):
@@ -140,6 +158,9 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                         owners.add(units[0])
                         field = "returned" if op == "route" else "diagnostic_returns"
                         test.setdefault(field, set()).add(units[0])
+                        if op == "route":
+                            products.setdefault(units[0], set()).add(
+                                _carried(unmarked, name, units[0]))
                     else:
                         unowned.add(args[0])
                 else:
@@ -159,4 +180,5 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
             else:
                 test[key] = sorted(test[key])
     return {"tests": tests, "unowned_routes": sorted(unowned), "routes": {k: sorted(v) for k, v in routes.items()},
-            "intervals": {k: sorted(v) for k, v in intervals.items()}}
+            "intervals": {k: sorted(v) for k, v in intervals.items()},
+            "products": {k: sorted(v) for k, v in products.items()}}

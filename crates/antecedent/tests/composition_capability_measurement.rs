@@ -49,12 +49,10 @@ use antecedent_data::TabularData;
 use antecedent_design::composition_boundary::{
     DecisionInput, SupportPolicy, TrustEvidence, TrustRequirement,
 };
-use antecedent_design::decision_artifact::{
-    DecisionContractArtifact, DecisionResultArtifact, source_digest,
-};
+use antecedent_design::decision_artifact::{DecisionContractArtifact, source_digest};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
-    HardConstraint, StructuralPolicy, Tail, UtilityExpr,
+    StructuralPolicy, Tail, UtilityExpr,
 };
 use antecedent_design::decision_eval::{evaluate_contract, evaluate_functional};
 use antecedent_design::design_ranking_artifact::{ConsumeExpectation, DesignRankingArtifactWire};
@@ -368,71 +366,6 @@ fn multi_source_decision() -> Vec<f64> {
     ]
 }
 
-/// Four equally likely rows of `(p, q, safe)`.
-///
-/// `risky = E[p q] = (4 + 0 + 4 + 0) / 4 = 2` and `safe = max(3, 0) = 3`.
-/// Three of the four `q` values are at most 5, so the 0.75 chance constraint holds.
-fn bundle_decision() -> Vec<f64> {
-    let columns = vec![
-        outcome("p", "do(a=1)", "outcome", "units"),
-        outcome("q", "do(a=1)", "outcome", "units"),
-        outcome("safe", "do(a=0)", "outcome", "units"),
-    ];
-    let law = joint_law(
-        &columns,
-        &[&[1.0, 4.0, 3.0], &[3.0, 0.0, 3.0], &[2.0, 2.0, 3.0], &[0.0, 6.0, 3.0]],
-        vec![true; 3],
-    );
-    let contract = DecisionContract {
-        actions: vec![
-            DecisionAction {
-                id: "risky".into(),
-                kind: ActionKind::Intervention,
-                inputs: vec![columns[0].clone(), columns[1].clone()],
-                utility: UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(1)),
-            },
-            DecisionAction {
-                id: "safe".into(),
-                kind: ActionKind::Policy,
-                inputs: vec![columns[2].clone()],
-                utility: UtilityExpr::maximum(UtilityExpr::Input(0), UtilityExpr::Const(0.0)),
-            },
-        ],
-        utility_units: "units".into(),
-        criterion: DecisionCriterion::PosteriorExpectedUtility,
-        constraints: vec![HardConstraint {
-            id: "q-cap".into(),
-            expr: UtilityExpr::Input(1),
-            bound: 5.0,
-            min_probability: 0.75,
-            units: "units".into(),
-            applies_to: vec!["risky".into()],
-        }],
-        target_population: "target".into(),
-        horizon: 0,
-        structural_policy: StructuralPolicy::ReportOnly,
-    };
-    let result = evaluate_contract(&contract, &law).unwrap();
-    let distribution = law.to_bytes("distribution").unwrap();
-    let contract_bytes =
-        DecisionContractArtifact::new(contract).unwrap().to_bytes("contract").unwrap();
-    let result_bytes = DecisionResultArtifact::new(result, &law).to_bytes("result").unwrap();
-    let mut builder = BundleBuilder::new();
-    builder.add_detected_artifact(Some("distribution"), &distribution).unwrap();
-    builder.add_detected_artifact(Some("contract"), &contract_bytes).unwrap();
-    builder.add_detected_artifact(Some("result"), &result_bytes).unwrap();
-    builder.connect("distribution", "result").unwrap();
-    builder.connect("contract", "result").unwrap();
-    let bundle = builder.build().unwrap();
-    let bytes = export_bundle(&bundle, "composed").unwrap();
-    let consumed = consume(&bytes, bundle.identity(), &SuppliedSources::default()).unwrap();
-    consumed.require_verified().unwrap();
-    vec![
-        consumed.value("result", "risky.expected_utility").unwrap(),
-        consumed.value("result", "safe.expected_utility").unwrap(),
-    ]
-}
-
 #[doc = "antecedent-measurement-group 2204 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.native_response_claim_source native_response_claims.1 cov.native_response.not_applicable.frequentist.none.l95.native_response_matches_the_aligned_law.v2_validation_not_applicable.hand_value"]
 #[test]
@@ -462,22 +395,6 @@ fn multi_source_matches_the_two_row_law() {
         2,
         &multi_source_decision(),
         &[2.0, 2.5, 2.0, 2.0],
-    );
-}
-
-#[doc = "antecedent-measurement-group 2206 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.bundle_recomputation composition_bundle.1 cov.composition_bundle.not_applicable.frequentist.none.l95.bundle_reports_the_enumerated_decision.v2_validation_not_applicable.hand_value"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn bundle_reports_the_enumerated_decision() {
-    score(
-        "propagation_chain.bundle_recomputation",
-        "composition_bundle.1",
-        "bundle_reports_the_enumerated_decision",
-        "CompositionBundle",
-        4,
-        &bundle_decision(),
-        &[2.0, 3.0],
     );
 }
 

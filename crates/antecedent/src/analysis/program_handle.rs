@@ -67,6 +67,19 @@ impl ProgramPublication {
         self.finish(result)
     }
 
+    /// [`Self::finish_without_interval`] for a result that carries no scorable product: a
+    /// decision, a derivation or a replay receipt with no computed value. The trace marks the
+    /// return before it, so the unit's owing no measurement is derived from what it returned.
+    pub(crate) fn finish_without_product<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        #[cfg(feature = "evidence-trace")]
+        if result.is_ok()
+            && let Some(unit) = &self.unit
+        {
+            crate::support::trace_no_product(unit);
+        }
+        self.finish_without_interval(result)
+    }
+
     /// Finish an execution whose result carries an interval produced by `method`.
     pub(crate) fn returned_interval(self, method: &str) {
         #[cfg(feature = "evidence-trace")]

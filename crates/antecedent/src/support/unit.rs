@@ -321,6 +321,26 @@ impl UnitPublication {
     pub(crate) fn finish_without_interval<T, E>(self, result: Result<T, E>) -> Result<T, E> {
         result.inspect(|_| self.returned_interval("none"))
     }
+
+    /// [`Self::finish_without_interval`] for a result that carries no scorable product: a
+    /// decision, a derivation or a replay receipt with no computed value. The trace marks the
+    /// return, so the unit's owing no measurement is derived from what it returned.
+    pub(crate) fn finish_without_product<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        result.inspect(|_| {
+            super::trace::no_product_reported(&self.0.unit);
+            self.returned_interval("none");
+        })
+    }
+}
+
+/// Record that a program gated by [`require_program`] returned a result of `unit` that carries
+/// no scorable product (a replay receipt of identities and digests): the same trace a
+/// [`UnitPublication::finish_without_product`] leaves, for an entry point that holds no
+/// publication.
+pub(crate) fn returned_without_product(unit: &UnitRef) {
+    super::trace::no_product_reported(unit);
+    super::trace::interval_reported(unit, "none");
+    super::trace::unit_returned(unit);
 }
 
 /// Begin an operation whose scientific output owns the exact support unit passed here.

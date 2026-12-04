@@ -7586,6 +7586,7 @@
     "capability:design_based.chain_observation_recovery_bayesian": "owed",
     "capability:design_based.chain_recovery_identification": "owed",
     "capability:design_based.choice_result_interval": "owed",
+    "capability:design_based.classical_transport_identification": "owed",
     "capability:design_based.cluster_evidence": "owed",
     "capability:design_based.clustered_dml_aipw": "owed",
     "capability:design_based.clustered_dml_aipw_bayesian": "owed",
@@ -7616,6 +7617,7 @@
     "capability:design_based.fixed_graph_root_mechanism_sensitivity": "owed",
     "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": "owed",
     "capability:design_based.generalized_propensity_aipw": "owed",
+    "capability:design_based.joint_cells_learner_fit": "owed",
     "capability:design_based.joint_excursion_evidence": "owed",
     "capability:design_based.joint_excursion_panel_bridge": "owed",
     "capability:design_based.joint_static_regime_bootstrap_evidence": "owed",
@@ -7708,10 +7710,15 @@
     "capability:design_based.vector_treatment_fit": "owed",
     "capability:design_based.weighted_target_effect": "owed",
     "capability:design_based.z_transport_estimate": "owed",
+    "capability:design_based.z_transport_identification": "owed",
     "capability:discovery.binary_nested_markov_pilot": "owed",
     "capability:discovery.discover_static": "owed",
     "capability:discovery.discover_temporal": "owed",
+    "capability:discovery.discovery_validation": "owed",
     "capability:discovery.graph_selection_per_imputation": "owed",
+    "capability:discovery.learned_rpcmci_discovery": "owed",
+    "capability:discovery.per_population_structure_search": "owed",
+    "capability:discovery.sample_split_discovery": "owed",
     "capability:discovery.structure_stability_frequencies": "owed",
     "capability:graph_imputation.graph_imputation": "owed",
     "capability:graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision": "owed",
@@ -7737,6 +7744,7 @@
     "capability:joint_panel.joint_panel_time_varying": "owed",
     "capability:planning.adaptive_policy_search": "owed",
     "capability:planning.choice_study_ranking": "owed",
+    "capability:planning.conditional_study_ranking": "owed",
     "capability:planning.contract_bound_design_ranking": "owed",
     "capability:planning.decision_margin_interval_candidates": "owed",
     "capability:planning.design_external_signal": "owed",
@@ -7746,11 +7754,13 @@
     "capability:planning.evidence_obligations": "owed",
     "capability:planning.evidence_plan_over_routes": "owed",
     "capability:planning.experiment_planning": "owed",
+    "capability:planning.fallback_evidence_needs": "owed",
     "capability:planning.identification_repair": "owed",
     "capability:planning.prior_signal_adaptation": "owed",
     "capability:planning.proposal_receipt_arrival": "owed",
     "capability:planning.repair_bound_design_ranking": "owed",
     "capability:planning.structure_identification": "owed",
+    "capability:planning.study_addition_planning": "owed",
     "capability:planning.z_transport_evidence_planning": "owed",
     "capability:propagation_chain.adaptive_anytime_exclusion": "owed",
     "capability:propagation_chain.adaptive_bayesian_martingale_gap": "owed",
@@ -7769,6 +7779,7 @@
     "capability:propagation_chain.aligned_draw_moments": "owed",
     "capability:propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation": "owed",
     "capability:propagation_chain.binary_misclassification": "owed",
+    "capability:propagation_chain.bounded_component_posterior_decision": "owed",
     "capability:propagation_chain.bridge_bundle_recomputation": "owed",
     "capability:propagation_chain.bridge_interval_threshold": "owed",
     "capability:propagation_chain.bundle_recomputation": "owed",
@@ -7786,6 +7797,7 @@
     "capability:propagation_chain.classical_measurement_error": "owed",
     "capability:propagation_chain.cluster_sampling_assumption_union": "owed",
     "capability:propagation_chain.cohort_decision_bundle_recomputation": "owed",
+    "capability:propagation_chain.cohort_source_inverse": "owed",
     "capability:propagation_chain.composed_forward_source": "owed",
     "capability:propagation_chain.composed_source_inverse": "owed",
     "capability:propagation_chain.composition_multi_source": "owed",
@@ -7834,6 +7846,7 @@
     "capability:propagation_chain.interventional_probability_above": "owed",
     "capability:propagation_chain.inverse_query_decision": "owed",
     "capability:propagation_chain.joint_bayesian_recalculation": "owed",
+    "capability:propagation_chain.joint_component_posterior_decision": "owed",
     "capability:propagation_chain.joint_distribution_moments": "owed",
     "capability:propagation_chain.joint_law_aligned_functional": "owed",
     "capability:propagation_chain.joint_law_composed_interval": "owed",
@@ -7848,6 +7861,7 @@
     "capability:propagation_chain.joint_law_transported": "owed",
     "capability:propagation_chain.joint_law_transported_spread": "owed",
     "capability:propagation_chain.joint_outcome_bridge": "owed",
+    "capability:propagation_chain.joint_scenario_attached_decision": "owed",
     "capability:propagation_chain.joint_transport_effect_node_bundle_recomputation": "owed",
     "capability:propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation": "owed",
     "capability:propagation_chain.ledger_pooled_decision_bundle_recomputation": "owed",
@@ -7859,6 +7873,7 @@
     "capability:propagation_chain.mechanism_discrepancy_diagnostic": "owed",
     "capability:propagation_chain.moving_block_sampling_assumption_union": "owed",
     "capability:propagation_chain.native_response_claim_source": "owed",
+    "capability:propagation_chain.observational_scenario_inverse": "owed",
     "capability:propagation_chain.panel_block_sampling_assumption_union": "owed",
     "capability:propagation_chain.posterior_affine_bridge": "owed",
     "capability:propagation_chain.posterior_decision_bundle_recomputation": "owed",
@@ -7895,6 +7910,7 @@
     "capability:propagation_chain.scientific_bridge_interval": "owed",
     "capability:propagation_chain.sensitivity_decision": "owed",
     "capability:propagation_chain.sequential_policy_reliability_node_bundle_recomputation": "owed",
+    "capability:propagation_chain.source_evidence_resolution": "owed",
     "capability:propagation_chain.stratified_cluster_sampling_assumption_union": "owed",
     "capability:propagation_chain.stratified_moving_block_sampling_assumption_union": "owed",
     "capability:propagation_chain.supplied_claim_decision": "owed",
@@ -7905,6 +7921,8 @@
     "capability:propagation_chain.tradeoff_law_decision": "owed",
     "capability:propagation_chain.tradeoff_structural_decision": "owed",
     "capability:propagation_chain.transport_assumption_range": "owed",
+    "capability:propagation_chain.transported_source_decision": "owed",
+    "capability:propagation_chain.transported_source_inverse": "owed",
     "capability:propagation_chain.trial_bridge_percentile_interval": "owed",
     "capability:propagation_chain.trial_ipw_node_bundle_recomputation": "owed",
     "capability:propagation_chain.trial_ipw_predictive_node_decision_bundle_recomputation": "owed",
@@ -7932,6 +7950,7 @@
     "capability:structural.admg_conditional_bayesian": "owed",
     "capability:structural.admg_conditional_transport": "owed",
     "capability:structural.assessed_bridge_posterior_decision": "owed",
+    "capability:structural.assessed_bridge_robust_decision": "owed",
     "capability:structural.assessed_bridge_transport_decision": "owed",
     "capability:structural.bridge_transport_decision": "owed",
     "capability:structural.bridge_transport_premise_assessment": "owed",
@@ -11473,10 +11492,6 @@
       "cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_log_risk_ratio_delta_method_interval.v2_validation_not_applicable": "owed",
       "cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_risk_difference_delta_method_interval.v2_validation_not_applicable": "owed"
     },
-    "capability:design_based.discovered_class_transport": {
-      "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed",
-      "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed"
-    },
     "capability:design_based.discovered_static_transport_estimate": {
       "cov.discovered_static_estimate.not_applicable.frequentist.none.l95.discovered_static_point_matches_the_enumerated_target.v2_validation_not_applicable.hand_value": "owed",
       "cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable": "owed"
@@ -12142,9 +12157,6 @@
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_prevalence_wald_l95.v2_validation_not_applicable": "owed",
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_risk_difference_wald_l95.v2_validation_not_applicable": "owed",
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.binary_prevalence_wald_interval": "owed"
-    },
-    "capability:propagation_chain.bundle_recomputation": {
-      "cov.composition_bundle.not_applicable.frequentist.none.l95.bundle_reports_the_enumerated_decision.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:propagation_chain.chain_decision": {
       "cov.chain_decision.not_applicable.frequentist.none.l95.chain_decision_matches_the_fixture.v2_validation_not_applicable.finite_sum": "owed"
@@ -13171,6 +13183,10 @@
     },
     "capability:temporal.cross_world_whole_path_spread": {
       "cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value": "owed"
+    },
+    "capability:temporal.discovered_temporal_class_envelope": {
+      "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed",
+      "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed"
     },
     "capability:temporal.discovered_temporal_transport_estimate": {
       "cov.discovered_temporal_estimate.not_applicable.frequentist.none.l95.discovered_temporal_point_matches_the_stationary_target.v2_validation_not_applicable.hand_value": "owed"

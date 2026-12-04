@@ -451,8 +451,9 @@ fn series(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, TabularData
     )
 }
 
-/// The unit whose program reads the temporal class every replicate's estimate is made across.
-const TEMPORAL_UNIT: &str = "design_based.discovered_class_transport";
+/// The unit the compiled temporal class transport runs under: its program lowers to the temporal
+/// class envelope cell, whose unit owns the interval of every replicate.
+const TEMPORAL_UNIT: &str = "temporal.discovered_temporal_class_envelope";
 
 /// What one replicate of the whole temporal procedure returned: the interval or why it reported
 /// none, and whether the class envelope was published (the replicate then names its unit).
@@ -524,7 +525,7 @@ fn temporal_construction() -> Construction {
 /// the temporal class at horizon one, identification in every member, the estimate over the
 /// windowed tables and the circular block bootstrap interval, in every replicate.
 #[doc = "antecedent-measurement-group 698 grid"]
-#[doc = "antecedent-measurement-assay capability:design_based.discovered_class_transport transport.cpdag_class_envelope.temporal_three_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
+#[doc = "antecedent-measurement-assay capability:temporal.discovered_temporal_class_envelope transport.cpdag_class_envelope.temporal_three_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_contrast_complete_procedure_coverage() {
@@ -628,7 +629,7 @@ fn series_two_lags(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, Ta
 /// identification in every member, the estimate over the windowed tables and the circular block
 /// bootstrap interval, in every replicate.
 #[doc = "antecedent-measurement-group 699 grid"]
-#[doc = "antecedent-measurement-assay capability:design_based.discovered_class_transport transport.cpdag_class_envelope.temporal_six_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
+#[doc = "antecedent-measurement-assay capability:temporal.discovered_temporal_class_envelope transport.cpdag_class_envelope.temporal_six_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage() {

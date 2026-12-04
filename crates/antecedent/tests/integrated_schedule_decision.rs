@@ -88,6 +88,7 @@ fn true_optima(structure: ScheduleStructure, costs: [f64; 4]) -> Vec<u8> {
 /// joint optimum set and rejects replaced or disconnected target evidence.
 #[test]
 fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
+    antecedent::evidence_unit!("capability", "propagation_chain.integrated_schedule_decision");
     let ctx = ExecutionContext::for_tests(0);
     let source = exact_source();
     let target: Vec<bool> = (0..1024).map(|i| i % 4 != 0).collect();

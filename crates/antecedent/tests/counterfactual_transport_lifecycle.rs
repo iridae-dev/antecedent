@@ -55,6 +55,7 @@ const TOLERANCE: f64 = 1e-12;
 /// source assertion is unearned.
 #[test]
 fn time_ordered_direct_path_transport_matches_independent_oracle() {
+    antecedent::evidence_unit!("capability", "temporal.temporal_path_transport");
     let case = case_named("nonlinear_mediation_covariate_shift");
     let problem = adapter::problem(&case);
     let adapted = adapter::catalog(&case);
@@ -171,8 +172,10 @@ fn identified(case: &Case, target: &Target) -> PreparedCounterfactualTransport {
 
 fn live_counterfactual_supported() -> bool {
     cfg!(feature = "development")
-        || antecedent_io_core::unit_support::capability_status("design_based.counterfactual_transport_evaluation")
-            .is_some_and(|(admitted, _)| admitted)
+        || antecedent_io_core::unit_support::capability_status(
+            "design_based.counterfactual_transport_evaluation",
+        )
+        .is_some_and(|(admitted, _)| admitted)
 }
 
 fn refusal(error: &IoError) -> (&'static str, String) {
@@ -252,7 +255,10 @@ fn joint_case() -> Exported {
     reason = "the fixture has finite dyadic masses; multiplying maps them to whole counts"
 )]
 fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
-    antecedent::evidence_unit!("capability", "propagation_chain.counterfactual_transport_decision_bundle_recomputation");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.counterfactual_transport_decision_bundle_recomputation"
+    );
     use antecedent::analysis::composition::{
         BundleBuilder, BundleStage, NodeKind, SuppliedSources, consume, describe_artifact,
         export_bundle, mean_decision_bytes,

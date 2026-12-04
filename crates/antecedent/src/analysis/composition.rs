@@ -1049,6 +1049,17 @@ pub(crate) fn bundle_unit(cell: ProgramCell) -> UnitId {
         .expect("every bundle program family runs under a capability unit")
 }
 
+/// Publish a bundle recomputation's receipt under the unit of `cell`. A receipt carries the
+/// identities, digests and replayed dependencies of a recomputation and no computed value, so
+/// its return is traced as carrying no scorable product.
+pub(crate) fn bundle_receipt<T, E>(cell: ProgramCell, result: Result<T, E>) -> Result<T, E> {
+    result.inspect(|_| {
+        crate::support::unit::returned_without_product(&crate::support::UnitRef::Capability(
+            bundle_unit(cell),
+        ));
+    })
+}
+
 /// Refuse a native-fit bundle entry point while the unit of its bundle route is not supported.
 fn require_bundle_route(
     ctx: &ExecutionContext,
@@ -1412,13 +1423,16 @@ impl CompiledBridgeBundleRecomputation {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(BridgeBundleRecomputationReceipt {
-            bundle_identity: consumed.identity().to_owned(),
-            terminal_node: self.terminal_node.clone(),
-            terminal_identity: exported.identity,
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies,
-        })
+        bundle_receipt(
+            ProgramCell::BridgeBundleRecomputation,
+            Ok(BridgeBundleRecomputationReceipt {
+                bundle_identity: consumed.identity().to_owned(),
+                terminal_node: self.terminal_node.clone(),
+                terminal_identity: exported.identity,
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies,
+            }),
+        )
     }
 
     /// Export an independently reconstructible graph and terminal receipt.
@@ -1939,11 +1953,14 @@ impl CompiledCyclicPosteriorBundleRecomputation {
                 "refitted producer chain differs from the embedded terminal",
             ));
         }
-        Ok(CyclicPosteriorBundleReceipt {
-            bundle,
-            producer_program_identity: *self.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-        })
+        bundle_receipt(
+            ProgramCell::CyclicPosteriorBundleRecomputation,
+            Ok(CyclicPosteriorBundleReceipt {
+                bundle,
+                producer_program_identity: *self.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+            }),
+        )
     }
 
     /// Export the graph, raw-evidence producer artifact and verified receipt.
@@ -2211,17 +2228,20 @@ impl CompiledCyclicPosteriorNodeBundle {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(CyclicPosteriorBundleReceipt {
-            bundle: ChainBundleRecomputationReceipt {
-                bundle_identity: consumed.identity().into(),
-                terminal_node: self.inner.chain.terminal_node.clone(),
-                terminal_identity: live.identity().into(),
-                lowered_program_identity: *self.inner.chain.lowered.identity().as_bytes(),
-                dependencies,
-            },
-            producer_program_identity: *self.inner.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-        })
+        bundle_receipt(
+            ProgramCell::CyclicPosteriorNodeBundleRecomputation,
+            Ok(CyclicPosteriorBundleReceipt {
+                bundle: ChainBundleRecomputationReceipt {
+                    bundle_identity: consumed.identity().into(),
+                    terminal_node: self.inner.chain.terminal_node.clone(),
+                    terminal_identity: live.identity().into(),
+                    lowered_program_identity: *self.inner.chain.lowered.identity().as_bytes(),
+                    dependencies,
+                },
+                producer_program_identity: *self.inner.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+            }),
+        )
     }
 
     /// Export the embedded graph and independently replayable receipt.
@@ -2623,17 +2643,20 @@ impl CompiledTrialIpwNodeBundle {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(TrialIpwNodeBundleReceipt {
-            bundle: ChainBundleRecomputationReceipt {
-                bundle_identity: consumed.identity().into(),
-                terminal_node: self.chain.terminal_node.clone(),
-                terminal_identity: live.identity().into(),
-                lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
-                dependencies,
-            },
-            producer_program_identity: *self.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-        })
+        bundle_receipt(
+            ProgramCell::TrialIpwNodeBundleRecomputation,
+            Ok(TrialIpwNodeBundleReceipt {
+                bundle: ChainBundleRecomputationReceipt {
+                    bundle_identity: consumed.identity().into(),
+                    terminal_node: self.chain.terminal_node.clone(),
+                    terminal_identity: live.identity().into(),
+                    lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
+                    dependencies,
+                },
+                producer_program_identity: *self.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+            }),
+        )
     }
 
     /// Export the graph and verified whole-route receipt for fresh replay.
@@ -3058,17 +3081,20 @@ impl CompiledGraphImputationTransportNodeBundle {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(GraphImputationTransportNodeBundleReceipt {
-            bundle: ChainBundleRecomputationReceipt {
-                bundle_identity: consumed.identity().into(),
-                terminal_node: self.chain.terminal_node.clone(),
-                terminal_identity: live.identity().into(),
-                lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
-                dependencies,
-            },
-            producer_program_identity: *self.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-        })
+        bundle_receipt(
+            ProgramCell::GraphImputationTransportNodeBundleRecomputation,
+            Ok(GraphImputationTransportNodeBundleReceipt {
+                bundle: ChainBundleRecomputationReceipt {
+                    bundle_identity: consumed.identity().into(),
+                    terminal_node: self.chain.terminal_node.clone(),
+                    terminal_identity: live.identity().into(),
+                    lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
+                    dependencies,
+                },
+                producer_program_identity: *self.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+            }),
+        )
     }
 
     /// Export the graph and verified whole-route receipt for fresh replay.
@@ -3503,17 +3529,20 @@ impl CompiledJointTransportEffectNodeBundle {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(JointTransportEffectNodeBundleReceipt {
-            bundle: ChainBundleRecomputationReceipt {
-                bundle_identity: consumed.identity().into(),
-                terminal_node: self.chain.terminal_node.clone(),
-                terminal_identity: live.identity().into(),
-                lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
-                dependencies,
-            },
-            producer_program_identity: *self.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-        })
+        bundle_receipt(
+            ProgramCell::JointTransportEffectNodeBundleRecomputation,
+            Ok(JointTransportEffectNodeBundleReceipt {
+                bundle: ChainBundleRecomputationReceipt {
+                    bundle_identity: consumed.identity().into(),
+                    terminal_node: self.chain.terminal_node.clone(),
+                    terminal_identity: live.identity().into(),
+                    lowered_program_identity: *self.chain.lowered.identity().as_bytes(),
+                    dependencies,
+                },
+                producer_program_identity: *self.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+            }),
+        )
     }
 
     /// Export the graph and verified whole-route receipt for fresh replay.
@@ -4322,22 +4351,25 @@ impl CompiledPredictiveFitDecisionBundle {
                 "refitted predictive fit, live chain and decision differ",
             ));
         }
-        Ok(PredictiveFitDecisionBundleReceipt {
-            bundle_identity: consumed.identity().into(),
-            chain_identity: live.chain.identity().into(),
-            decision_fingerprint: facts[PREDICTIVE_DECISION_FACT].clone(),
-            producer_program_identity: *self.producer_program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies: consumed
-                .nodes()
-                .iter()
-                .map(|node| ReplayedBundleDependency {
-                    node_id: node.id.clone(),
-                    artifact_identity: node.identity.clone(),
-                    chain_digest: node.chain_digest.clone(),
-                })
-                .collect(),
-        })
+        bundle_receipt(
+            self.kind.cell(),
+            Ok(PredictiveFitDecisionBundleReceipt {
+                bundle_identity: consumed.identity().into(),
+                chain_identity: live.chain.identity().into(),
+                decision_fingerprint: facts[PREDICTIVE_DECISION_FACT].clone(),
+                producer_program_identity: *self.producer_program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies: consumed
+                    .nodes()
+                    .iter()
+                    .map(|node| ReplayedBundleDependency {
+                        node_id: node.id.clone(),
+                        artifact_identity: node.identity.clone(),
+                        chain_digest: node.chain_digest.clone(),
+                    })
+                    .collect(),
+            }),
+        )
     }
     /// Export the bundle and its receipt as a portable artifact.
     ///

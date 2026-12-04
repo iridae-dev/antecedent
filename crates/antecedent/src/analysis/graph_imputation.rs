@@ -1247,6 +1247,24 @@ mod compiled_tests {
         assert_eq!(slot.reason.as_deref(), Some("estimator_grid_not_measured"));
     }
 
+    /// The graph-imputation mixture on rows with a planted treatment effect of 0.5 and an
+    /// alternating, root treatment publishes a posterior mean effect near that truth.
+    #[test]
+    fn graph_imputation_mixture_recovers_the_planted_effect() {
+        crate::evidence_unit!(
+            "capability",
+            crate::support::units_generated::GRAPH_IMPUTATION_GRAPH_IMPUTATION.as_str()
+        );
+        let ctx = ExecutionContext::for_tests(19);
+        let plan = compiled(GraphImputationSupport::TreatmentRootDirectEffect, 3, 40, false);
+        let point = plan.execute(&ctx).unwrap();
+        // With 40 rows and outcome noise of standard deviation about 0.1 the standard error is
+        // near 0.05; every retained graph adjusts for nothing beyond the root treatment.
+        assert!((point.mean - 0.5).abs() < 0.2, "{}", point.mean);
+        assert!(point.diagnostic_sd > 0.0, "{}", point.diagnostic_sd);
+        assert!(point.unidentified_by_table.iter().all(|mass| mass.abs() < f64::EPSILON));
+    }
+
     /// The whole graph-selection imputation schedule on rows with a planted treatment effect of 0.5
     /// yields a posterior mean effect above the decision's 0.1 cost; the producer receipt and
     /// decision replay independently. This source assertion is unearned.

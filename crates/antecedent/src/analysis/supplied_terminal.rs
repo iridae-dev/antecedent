@@ -412,6 +412,14 @@ impl FamilyPublication {
         }
     }
 
+    /// Record the result's publication, which carries no scorable product, and return it.
+    pub(crate) fn finish_without_product<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        match self {
+            Self::Program(publication, _) => publication.finish_without_product(result),
+            Self::Nested(publication) => publication.finish_without_product(result),
+        }
+    }
+
     /// Record that the entry returned its result.
     pub(crate) fn returned(self) {
         let _ = self.finish(Ok::<(), ()>(()));
