@@ -28,6 +28,7 @@ import subprocess
 from pathlib import Path
 
 from _repo import load_toml
+from derived_outputs import unbound
 from compile_time_environment import noncanonical_compile_environment
 from evidence_fingerprint import INPUT_DECLARATIONS, Fingerprinter, closure, locate
 from evidence_manifests import (
@@ -609,7 +610,9 @@ class Snapshot:
         for rel in ('python/antecedent', 'python/tests'):
             if (root / rel).is_dir() and row['evidence_test'].endswith('.py'):
                 dirs.add(rel)
-        file_rels = sorted(relative(path) for path in files)
+        # A file an assurance step writes from records or runs is never an input
+        # (`derived_outputs.ASSURANCE_OUTPUTS`); the code that reads it is.
+        file_rels = sorted(rel for rel in map(relative, files) if not unbound(rel))
         # A path that does not exist selects no untracked file: none is filtered out first.
         stray = untracked(root, sorted(dirs) + file_rels,
                           status=prepared.status if prepared is not None else None)

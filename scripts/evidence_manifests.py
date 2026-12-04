@@ -41,6 +41,7 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
 import _repo
+from derived_outputs import unbound
 
 ROOT = Path(__file__).resolve().parents[1]
 from evidence_objects import OBJECTS, CorruptObject, Decoded, Store, decode, encode, encode_object, reachable
@@ -845,14 +846,14 @@ class Checker:
                 if signature is not None:
                     _FILE_DIGESTS[signature] = value
         elif kind == "evidence_file":
-            from evidence_fingerprint import DERIVED_STATUS_FIELDS, file_digest
             path = self.path(key)
-            if path.is_dir():
+            if unbound(key):
+                # An assurance output binds nothing (`derived_outputs.ASSURANCE_OUTPUTS`).
+                value = digest(b"assurance-output")
+            elif path.is_dir():
                 value = digest(b"directory-input")
             elif not path.is_file():
                 value = digest(b"missing-input")
-            elif key in DERIVED_STATUS_FIELDS:
-                value = file_digest(path, self.root)
             else:
                 value = self.input_digest("file", key)
         elif kind == "membership":
@@ -871,8 +872,10 @@ class Checker:
                 members.append(rel)
             value = digest(canonical(sorted(members)))
         elif kind == "tree":
-            # Sorted membership detects added, removed and renamed inputs.
-            value = digest(canonical([(rel, self.input_digest("file", rel)) for rel in self.members(key)]))
+            # Sorted membership detects added, removed and renamed inputs. An assurance output
+            # in the tree binds nothing.
+            value = digest(canonical([(rel, self.input_digest("file", rel)) for rel in self.members(key)
+                                      if not unbound(rel)]))
         else:
             raise InvalidManifest("unsupported dependency kind")
         # Tree timing includes children; account only leaf time here.
@@ -942,6 +945,8 @@ class Checker:
         for entry in manifest["inputs"]:
             kind = entry["kind"]
             key = entry.get("path", entry.get("name"))
+            if kind not in NAMED_KINDS and unbound(key):
+                continue
             if kind in ("file", "evidence_file", "build_recipe", "rust_items"):
                 files.add(key)
             elif kind == "declarations":
@@ -977,6 +982,10 @@ class Checker:
             for entry in manifest["inputs"]:
                 kind = entry["kind"]
                 key = entry["name"] if kind in NAMED_KINDS else entry["path"]
+                if kind not in NAMED_KINDS and unbound(key):
+                    # A file an assurance step writes from records or runs is never an input,
+                    # including in a manifest stored before it was declared one.
+                    continue
                 if not first_failure:
                     self.reverse[f"{kind}:{key}"].add(label)
                 if kind == "rust_items":

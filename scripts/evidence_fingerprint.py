@@ -35,10 +35,11 @@ A test's fingerprint is a sha256 over everything it depends on:
     `CARGO_*`, `PATH`, ...) are listed in the fingerprint by name only: their values
     are host paths and per-machine settings, and hashing them would make every record
     churn on every machine and every shell.
-* Derived status is not evidence. `DERIVED_STATUS_FIELDS` names, per embedded or
-  read registry, the fields derived from the evidence ledgers (the attesting
-  record ids, a record's stored fingerprint). Those are removed before hashing, so
-  re-deriving support from the ledgers never invalidates the ledgers.
+* Assurance outputs are not evidence. A file an assurance step writes from records or
+  runs (`derived_outputs.ASSURANCE_OUTPUTS`: the ledgers, the standing and admission
+  tables, the support snapshots) hashes as one constant wherever it is read or embedded,
+  so earning, collecting or regenerating never invalidates the records it is derived from.
+  The code that reads it stays hashed.
 
 `FINGERPRINT_VERSION` is part of every fingerprint. Raising it owes every record.
 
@@ -64,6 +65,7 @@ import functools
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -83,70 +85,6 @@ FINGERPRINT_VERSION = 3
 
 # What a dynamic read site (a path or env name built at run time) can read, per source file.
 INPUT_DECLARATIONS = "assurance/fingerprint_inputs.toml"
-
-# Registries that carry status derived from the evidence ledgers, and that source code embeds
-# (`include_str!`) or reads at run time. Support status is derived from the ledgers
-# (assurance/verification/records.toml, assurance/measurement/records.toml), so a fingerprint that hashed
-# these fields would be invalidated by re-deriving support from the ledger it guards. Each entry
-# is {repo-relative path: fields dropped before hashing}; the rest of the file (canonical JSON of
-# the parsed content) is evidence and stays hashed. A field path is dotted keys; `name[]` walks a
-# list; `**` matches any depth. A path absent from the file is a no-op. Add the status fields of
-# any new derived registry here (the cycle-guard test pins this behaviour).
-DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
-    # attesting_record_ids is the `current` set of measurement_status, regenerated from the ledger.
-    # The rest are a record's measured numbers and the commit they were measured at. Code that
-    # embeds the snapshot looks a record up by its key and measured range and reads its verdict
-    # (`boundary`, per record and per grid point); those stay hashed. Repeating a measurement
-    # changes only the numbers, so it owes nothing to a record that reads the snapshot; a record
-    # added, removed, re-keyed, re-ranged or with a changed verdict still does.
-    "crates/antecedent-io-core/data/coverage_records.json": (
-        "attesting_record_ids",
-        "publication_owners",
-        "records[].measurement_sha",
-        "records[].observed",
-        "records[].mcse",
-        "records[].replicates",
-        "records[].grid[].observed",
-        "records[].grid[].mcse",
-        "records[].grid[].replicates",
-        "records[].confirmation[].observed",
-        "records[].confirmation[].mcse",
-        "records[].confirmation[].replicates",
-        "functional_identity_aliases[].measurement_sha",
-    ),
-    # Every support cell: the derived status and what evidence it lacks.
-    "crates/antecedent/data/support_matrix.json": (
-        "supported[].status",
-        "supported[].missing_evidence",
-    ),
-    # Per-unit support status, derived from the ledgers by gate_support.
-    "crates/antecedent-io-core/data/unit_support_status.json": (
-        "graphless[].status",
-        "graphless[].missing_evidence",
-        "capabilities[].status",
-        "capabilities[].missing_evidence",
-        "constructions[].status",
-        "constructions[].missing_evidence",
-        "direct[].status",
-        "direct[].missing_evidence",
-        "measurement",
-        "performance_evidence",
-        "performance_assays",
-    ),
-    # The coverage registry stores each record's dependency fingerprint.
-    "assurance/measurement/records.toml": ("record[].fingerprint", "record[].dependency_manifest"),
-    # The verification ledger is entirely fingerprint, commit and time of the passes.
-    "assurance/verification/records.toml": (
-        "record[].fingerprint",
-        "record[].commit",
-        "record[].dirty",
-        "record[].recorded_at",
-        "record[].dependency_manifest",
-        "record[].output_digest",
-        "record[].carry",
-    ),
-}
-
 
 class UnresolvedInput(RuntimeError):
     """A compile-time input that cannot be resolved statically. Never caught by the callers:
@@ -230,107 +168,34 @@ def normalized_uv_lock(text: str) -> str:
     )
 
 
-def _drop_fields(node, segs: list[str]) -> None:
-    if not segs:
-        return
-    seg, rest = segs[0], segs[1:]
-    if seg == "**":
-        _drop_fields(node, rest)
-        children = node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
-        for child in list(children):
-            _drop_fields(child, segs)
-        return
-    if seg.endswith("[]"):
-        child = node.get(seg[:-2]) if isinstance(node, dict) else None
-        if isinstance(child, list):
-            for item in child:
-                _drop_fields(item, rest)
-        return
-    if not isinstance(node, dict):
-        return
-    if not rest:
-        node.pop(seg, None)
-    else:
-        _drop_fields(node.get(seg), rest)
+# The digest of every assurance output (`derived_outputs.ASSURANCE_OUTPUTS`), whatever it holds.
+ASSURANCE_OUTPUT = _sha("assurance-output")
 
 
-def evidence_only(path: Path, data: bytes, drop: tuple[str, ...]) -> str | None:
-    """Canonical JSON of the parsed file with the derived fields removed; `None` if unparseable."""
+def is_assurance_output(path: Path, root: Path) -> bool:
+    """Whether `path` is a file an assurance step writes from records or runs."""
+    import derived_outputs
+
     try:
-        text = data.decode("utf-8")
-        parsed = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text)
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError, ValueError):
-        return None
-    for dropped in drop:
-        _drop_fields(parsed, dropped.split("."))
-    return json.dumps(parsed, sort_keys=True, ensure_ascii=False)
-
-
-UNIT_ADMISSION_SOURCE = "crates/antecedent-io-core/data/unit_admission.rs"
-MATRIX_ADMISSION_SOURCE = "crates/antecedent/data/matrix_admission.rs"
-_ADMISSION_ROW = re.compile(
-    r'^(    NamedUnit \{ id: "[^"\\]+", candidate: (?:true|false)),'
-    r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
-    re.MULTILINE,
-)
-
-
-GRAPHLESS_ADMISSION_SOURCE = "crates/antecedent-io-core/data/graphless_admission.rs"
-# Release standing generated wholly from the records (surface records, measurement records) and
-# from surfaces and units already derived from hashed code: hashing it would let earning a
-# record invalidate the records it guards, so it is one constant.
-DERIVED_STANDING_SOURCES = (
-    "crates/antecedent-io-core/data/surface_standing.rs",
-    "crates/antecedent-io-core/data/measurement_standing.rs",
-)
-_GRAPHLESS_ADMISSION_ROW = re.compile(
-    r'^(    GraphlessStanding \{ key: \((?:"[^"\\]+", ){3}"[^"\\]+"\), candidate: (?:true|false)),'
-    r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
-    re.MULTILINE,
-)
-
-
-def normalized_admission(data: bytes) -> bytes:
-    """Ignore derived standing and debt while retaining the named structural candidates."""
-    text = _ADMISSION_ROW.sub(r"\1 },", data.decode("utf-8"))
-    return _GRAPHLESS_ADMISSION_ROW.sub(r"\1 },", text).encode("utf-8")
-
-
-def normalized_matrix_admission(data: bytes) -> bytes:
-    """Exclude derived standing and keep matrix rules, coordinates, and candidate bits."""
-    from render_matrix_admission import STANDING_END, STANDING_START
-
-    start = b"\n" + STANDING_START.encode("utf-8") + b"\n"
-    end = b"\n" + STANDING_END.encode("utf-8") + b"\n"
-    if data.count(start) != 1 or data.count(end) != 1:
-        return data
-    structure, _, standing = data.partition(start)
-    return structure + b"\n" if standing.endswith(end) else data
+        relative = path.relative_to(root).as_posix()
+    except ValueError:
+        try:
+            relative = path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            return False
+    return derived_outputs.unbound(posixpath.normpath(relative))
 
 
 def file_digest(path: Path, root: Path | None = None) -> str:
     """Content digest of one file under the right normalization; missing is a value.
 
-    With `root`, a registry listed in `DERIVED_STATUS_FIELDS` is hashed without its derived fields."""
+    With `root`, a file an assurance step writes from records or runs
+    (`derived_outputs.unbound`) is one constant: no record binds its content."""
+    if root is not None and is_assurance_output(path, root):
+        return ASSURANCE_OUTPUT
     if not path.is_file():
         return "missing"
     data = path.read_bytes()
-    if root is not None:
-        try:
-            relative = path.relative_to(root).as_posix()
-            if relative in DERIVED_STANDING_SOURCES:
-                return _sha("derived-standing")
-            if relative in (UNIT_ADMISSION_SOURCE, GRAPHLESS_ADMISSION_SOURCE):
-                return _sha("named-structural-admission", normalized_admission(data))
-            if relative == MATRIX_ADMISSION_SOURCE:
-                return _sha("matrix-structural-admission", normalized_matrix_admission(data))
-            drop = DERIVED_STATUS_FIELDS.get(relative)
-        except ValueError:
-            drop = None
-        if drop:
-            canonical = evidence_only(path, data, drop)
-            if canonical is not None:
-                return _sha("evidence-only", canonical)
     if path.suffix == ".rs":
         return _sha(normalized_rust(data.decode("utf-8", "replace")))
     if path.name == "Cargo.toml" or path.name == "Cargo.lock":

@@ -10,6 +10,16 @@ sources alone stays a trace input and is listed in `SOURCE_OUTPUTS`.
 
 `scripts/test_derived_outputs.py` fails when a post-trace generator writes a file that is in
 neither list, and when the trace key watches a file in `TRACE_OUTPUTS`.
+
+Nothing from assurance binds the results of assurance. `ASSURANCE_OUTPUTS` names every
+committed file an assurance step writes from records or from an assurance run (an earn, a
+collection, the trace, or a generator that reads them), with the generator that writes it.
+No record binds one: no verification, measurement, probe or formal manifest, no surface
+fingerprint and no test fingerprint hashes its content (`unbound`). The code that reads such a
+file at run time stays bound; only the written data is left out. A file generated from the
+sources or declarations alone (`SOURCE_OUTPUTS`, the support axes, the surface listing) stays
+bound. `scripts/test_derived_outputs.py` fails when one of `ASSURANCE_GENERATORS` writes a file
+this module does not declare, and when any binding path hashes a listed file.
 """
 
 from __future__ import annotations
@@ -53,7 +63,9 @@ TRACE_OUTPUTS: frozenset[str] = frozenset({
 # them, and the trace build compiles them, so they stay inputs of its key.
 RECIPE_REFUSALS = "crates/antecedent/data/recipe_refusals.rs"
 REASON_CODES = "crates/antecedent-core/src/reason_codes_data.rs"
-SOURCE_OUTPUTS: frozenset[str] = frozenset({RECIPE_REFUSALS, REASON_CODES})
+# Written by `surfaces.py generate` from the code alone (the surfaces, not their records).
+SURFACE_LISTING = "assurance/support/generated/surfaces.toml"
+SOURCE_OUTPUTS: frozenset[str] = frozenset({RECIPE_REFUSALS, REASON_CODES, SURFACE_LISTING})
 
 # The release notes' generated block; no build reads a page under docs/.
 RELEASE_NOTES_DIR = "docs/release-notes"
@@ -65,3 +77,61 @@ POST_TRACE_GENERATORS = (
     "generate_support_matrix_docs",
     "verification_tests",
 )
+
+
+# Written by `surfaces.py generate` from the surface records.
+SURFACE_STANDING = "crates/antecedent-io-core/data/surface_standing.rs"
+# Written by `generate_graphless_support.py` from the tests the trace saw verify each unit.
+GRAPHLESS_CLAIMS = "crates/antecedent-io-core/src/support_graphless_data.rs"
+GRAPHLESS_DOC = "docs/graphless-support-matrix.md"
+# Written by `run_joint_panel_experiment_acceptance.py` from the acceptance runs.
+EXPERIMENT_ACCEPTANCE_REPORT = (
+    "assurance/verification/conformance/response/joint_panel/experiment_acceptance_report.json")
+# The ledgers the earns and collections write.
+VERIFICATION_LEDGER = "assurance/verification/records.toml"
+MEASUREMENT_LEDGER = "assurance/measurement/records.toml"
+MEASUREMENT_GATES = "assurance/measurement/measurement_gates.toml"
+PROBE_ATTESTATIONS = "assurance/measurement/measurement_probe_attestations.toml"
+SURFACE_LEDGER = "assurance/surfaces/records.toml"
+PASS_INDEX = "assurance/passes.json"
+EVIDENCE_OBJECTS = "assurance/evidence_objects"
+
+# Every committed file an assurance step writes from records or runs -> the generator (a module
+# under scripts/ or assurance/) that writes it. None of them is an input of any record.
+ASSURANCE_OUTPUTS: dict[str, str] = {
+    EVIDENCE_LINKS: "evidence_links",
+    UNIT_INDEX: "unit_index",
+    VERIFICATION_TESTS: "verification_tests",
+    SUPPORT_MATRIX_DOC: "generate_support_matrix_docs",
+    SUPPORT_SNAPSHOT: "generate_support_matrix_docs",
+    MATRIX_ADMISSION: "generate_support_matrix_docs",
+    UNIT_STATUS_SNAPSHOT: "generate_support_matrix_docs",
+    UNIT_ADMISSION: "generate_support_matrix_docs",
+    GRAPHLESS_ADMISSION: "generate_support_matrix_docs",
+    MEASUREMENT_STANDING: "generate_support_matrix_docs",
+    COVERAGE_SNAPSHOT: "generate_support_matrix_docs",
+    SURFACE_STANDING: "surfaces",
+    GRAPHLESS_CLAIMS: "generate_graphless_support",
+    GRAPHLESS_DOC: "generate_graphless_support",
+    EXPERIMENT_ACCEPTANCE_REPORT: "run_joint_panel_experiment_acceptance",
+    VERIFICATION_LEDGER: "verification_records",
+    MEASUREMENT_LEDGER: "collect_coverage_records",
+    MEASUREMENT_GATES: "collect_coverage_records",
+    PROBE_ATTESTATIONS: "measurement_probe",
+    SURFACE_LEDGER: "surfaces",
+    PASS_INDEX: "claim_passes",
+}
+# Directories every file of which an assurance step writes -> that generator.
+ASSURANCE_OUTPUT_DIRS: dict[str, str] = {
+    EVIDENCE_OBJECTS: "evidence_objects",
+}
+
+# The generators that write from records or runs: every file they write is declared above, in
+# `SOURCE_OUTPUTS`, or under a directory no build reads.
+ASSURANCE_GENERATORS = tuple(sorted({*ASSURANCE_OUTPUTS.values(), *ASSURANCE_OUTPUT_DIRS.values()}))
+
+
+def unbound(path: str) -> bool:
+    """Whether `path` (repository-relative, POSIX) is an assurance output no record may bind."""
+    return path in ASSURANCE_OUTPUTS or any(
+        path == directory or path.startswith(directory + "/") for directory in ASSURANCE_OUTPUT_DIRS)

@@ -39,6 +39,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from derived_outputs import unbound
 from rust_items import File, ParseError, canonical, impl_parts, scope_entries
 
 PARTS = ("full", "sig", "head", "inner")
@@ -468,7 +469,9 @@ class Selection:
                     if owner == module_key and [[], traits] not in scope_files.setdefault(rel, []):
                         scope_files[rel].append([[], traits])
         for rel in sorted(set(self.parts) | set(scope_files)):
-            if rel in self.whole:
+            if rel in self.whole or unbound(rel):
+                # An assurance output (`derived_outputs.ASSURANCE_OUTPUTS`) is never an input:
+                # the code that reads it is bound, the data it was written with is not.
                 continue
             file = self.file(rel)
             if file is None:
@@ -493,6 +496,8 @@ class Selection:
             entry["digest"] = items_digest(file, table, entry, names)
             inputs.append(entry)
         for rel, reason in sorted(self.whole.items()):
+            if unbound(rel):
+                continue
             if (self.root / rel).is_file():
                 inputs.append({"kind": "evidence_file", "path": rel, "role": "compile",
                                "digest": checker.input_digest("evidence_file", rel)})
@@ -581,9 +586,10 @@ def items_digest(file: File, table: list[str], entry: dict, names) -> str:
 
 
 def _rust_files(checker, dirs: list[str]) -> list[str]:
+    """The Rust files a guard reads under `dirs`; an assurance output is none of them."""
     files = []
     for directory in dirs:
-        files.extend(rel for rel in checker.members(directory) if rel.endswith(".rs"))
+        files.extend(rel for rel in checker.members(directory) if rel.endswith(".rs") and not unbound(rel))
     return sorted(set(files))
 
 

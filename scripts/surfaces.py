@@ -1165,9 +1165,13 @@ class Fingerprints:
         self.mutations = {m["id"]: m for m in campaign.get("mutations", [])}
 
     def _files(self, paths) -> dict[str, str]:
+        """Digests of `paths`, less the files an assurance step writes from records or runs
+        (`derived_outputs.ASSURANCE_OUTPUTS`, this module's standing among them)."""
+        from derived_outputs import unbound
+
         root = self.root.resolve()
-        return {path.resolve().relative_to(root).as_posix(): self.digest(path, self.root)
-                for path in sorted(set(paths))}
+        files = {path.resolve().relative_to(root).as_posix(): path for path in sorted(set(paths))}
+        return {rel: self.digest(path, self.root) for rel, path in files.items() if not unbound(rel)}
 
     def parts(self, surface: Surface, evidence: str) -> dict:
         root = self.root

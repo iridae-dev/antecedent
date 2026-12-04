@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from evidence_fingerprint import MATRIX_ADMISSION_SOURCE, file_digest
+from derived_outputs import MATRIX_ADMISSION
+from evidence_fingerprint import file_digest
 from render_matrix_admission import render_matrix_admission
 
 
@@ -25,10 +26,11 @@ def _row(query: str) -> dict:
 
 
 class MatrixAdmissionTests(unittest.TestCase):
-    def test_standing_does_not_change_the_structural_digest(self):
+    def test_no_change_to_the_generated_table_changes_its_digest(self):
+        # The table is written from the unit index and the records: no record binds it.
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            output = root / MATRIX_ADMISSION_SOURCE
+            output = root / MATRIX_ADMISSION
             output.parent.mkdir(parents=True)
 
             def digest(matrix):
@@ -47,7 +49,7 @@ class MatrixAdmissionTests(unittest.TestCase):
             ):
                 changed = deepcopy(matrix)
                 changed["supported"][0].update(change)
-                self.assertNotEqual(before, digest(changed))
+                self.assertEqual(before, digest(changed))
 
     def test_development_publishes_owed_recipes_and_release_publishes_current_ones(self):
         current = _row("RiskDifference")

@@ -578,27 +578,6 @@ class CycleGuardTests(_InputCase):
         self.write(self.SUPPORT, json.dumps(self.support, indent=2))
         self.write(self.UNIT, json.dumps(self.unit, indent=2))
 
-    def test_static_admission_fingerprints_candidates_and_omits_derived_standing(self):
-        from evidence_fingerprint import normalized_admission
-
-        row = b'    NamedUnit { id: "fixture", candidate: true, admitted: false, missing: &["check"] },'
-        derived = row.replace(b'admitted: false, missing: &["check"]', b'admitted: true, missing: &[]')
-        self.assertEqual(normalized_admission(row), normalized_admission(derived))
-        self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'candidate: true', b'candidate: false')))
-        self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'"fixture"', b'"other"')))
-
-    def test_graphless_fingerprints_keep_assignment_coordinate_and_candidate(self):
-        from evidence_fingerprint import normalized_admission
-
-        row = (b'    GraphlessStanding { key: ("a", "b", "c", "d"), candidate: true,'
-               b' admitted: false, missing: &["check"] },')
-        derived = row.replace(b'admitted: false, missing: &["check"]', b'admitted: true, missing: &[]')
-        self.assertEqual(normalized_admission(row), normalized_admission(derived))
-        self.assertNotEqual(normalized_admission(row),
-                            normalized_admission(row.replace(b'candidate: true', b'candidate: false')))
-        self.assertNotEqual(normalized_admission(row),
-                            normalized_admission(row.replace(b'"d"', b'"e"')))
-
     def test_status_only_changes_leave_fingerprints_unchanged(self):
         before = self.closure_fp()
         self.coverage["attesting_record_ids"] = []
@@ -613,29 +592,11 @@ class CycleGuardTests(_InputCase):
         self.write_json()
         self.assertEqual(before, self.closure_fp())
 
-    def test_a_repeated_measurement_leaves_fingerprints_unchanged(self):
-        before = self.closure_fp()
-        self.coverage["records"][0].update(
-            observed="0.90", mcse="0.02", replicates=7, measurement_sha="other",
-            grid=[{"point": 0, "n_min": 1, "n_max": 1, "observed": "0.90", "mcse": "0.02",
-                   "replicates": 7, "boundary": False}],
-        )
-        self.write_json()
-        moved = self.closure_fp()
-        self.coverage["records"][0]["grid"][0].update(observed="0.5", mcse="0.1", replicates=9)
-        self.write_json()
-        self.assertEqual(moved, self.closure_fp())
-        self.coverage["records"][0]["grid"][0].update(boundary=True)
-        self.write_json()
-        self.assertNotEqual(moved, self.closure_fp())
-        del self.coverage["records"][0]["grid"]
-        self.write_json()
-        self.assertEqual(before, self.closure_fp())
-
-    def test_evidence_changes_change_fingerprints(self):
+    def test_a_regenerated_assurance_output_leaves_fingerprints_unchanged(self):
+        # Every snapshot is written from records or runs: no change to one owes a record.
         for mutate in (
             lambda: self.coverage["records"][0].update(boundary=True),
-            lambda: self.coverage["records"][0].update(n_max=9),
+            lambda: self.coverage["records"][0].update(n_max=9, observed="0.5", replicates=7),
             lambda: self.coverage["records"][0].update(id="cov.b"),
             lambda: self.support["supported"][0].update(estimators=["ols"]),
             lambda: self.support["supported"].append({"query": "Q"}),
@@ -646,25 +607,37 @@ class CycleGuardTests(_InputCase):
             before = self.closure_fp()
             mutate()
             self.write_json()
-            after = self.closure_fp()
-            self.assertNotEqual(before, after)
+            self.assertEqual(before, self.closure_fp())
 
-    def test_a_ledger_toml_read_is_hashed_without_its_stored_fingerprints(self):
+    def test_the_code_that_reads_an_assurance_output_stays_bound(self):
+        before = self.closure_fp()
+        self.write(
+            "crates/top/src/lib.rs",
+            'pub const C: &str = include_str!("../../antecedent-io-core/data/coverage_records.json");\n'
+            'pub fn reads() -> usize { C.len() }\n',
+        )
+        self.assertNotEqual(before, self.closure_fp())
+
+    def test_a_ledger_read_is_never_hashed(self):
         self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "x"\n')
         self.write("crates/top/src/lib.rs", 'pub const R: &str = include_str!("../../../assurance/measurement/records.toml");\n')
         before = self.closure_fp()
-        self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "y"\n')
-        self.assertEqual(before, self.closure_fp())
         self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "2"\nfingerprint = "y"\n')
-        self.assertNotEqual(before, self.closure_fp())
+        self.assertEqual(before, self.closure_fp())
 
-    def test_the_normalizer_table_names_the_embedded_registries(self):
-        self.assertIn(self.COVERAGE, ef.DERIVED_STATUS_FIELDS)
-        self.assertIn(self.SUPPORT, ef.DERIVED_STATUS_FIELDS)
-        self.assertIn(self.UNIT, ef.DERIVED_STATUS_FIELDS)
-        data = {"a": [{"status": 1, "keep": 2, "b": {"status": 3}}], "status": 4}
-        ef._drop_fields(data, ["**", "status"])
-        self.assertEqual(data, {"a": [{"keep": 2, "b": {}}]})
+    def test_every_assurance_output_hashes_as_one_constant(self):
+        import derived_outputs
+
+        for rel in sorted(derived_outputs.ASSURANCE_OUTPUTS):
+            self.write(rel, "one\n")
+            first = ef.file_digest(self.root / rel, self.root)
+            self.write(rel, "two\n")
+            self.assertEqual(first, ef.file_digest(self.root / rel, self.root), rel)
+            self.assertEqual(first, ef.ASSURANCE_OUTPUT, rel)
+        self.write("crates/top/data/table.rs", "one\n")
+        first = ef.file_digest(self.root / "crates/top/data/table.rs", self.root)
+        self.write("crates/top/data/table.rs", "two\n")
+        self.assertNotEqual(first, ef.file_digest(self.root / "crates/top/data/table.rs", self.root))
 
 
 if __name__ == "__main__":

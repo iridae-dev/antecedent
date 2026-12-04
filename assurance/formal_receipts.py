@@ -120,7 +120,8 @@ def _item_crates(record: dict) -> set[str]:
 
 def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[str]]:
     """The source a crate's build reads, as (files, trees): its manifest, build script, `src`,
-    and the `data` files that are not derived assurance outputs."""
+    and the `data` files that are not assurance outputs (`derived_outputs.unbound`); a tree
+    leaves those out as it is hashed."""
     import derived_outputs
 
     base = f"crates/{crate}"
@@ -129,7 +130,7 @@ def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[
         files.add(f"{base}/build.rs")
     if checker.path(f"{base}/data").is_dir():
         files.update(path for path in checker.members(f"{base}/data")
-                     if path not in derived_outputs.TRACE_OUTPUTS)
+                     if not derived_outputs.unbound(path))
     return files, {f"{base}/src"}
 
 
