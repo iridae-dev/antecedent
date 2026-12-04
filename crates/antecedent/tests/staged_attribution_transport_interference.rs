@@ -911,8 +911,12 @@ fn interference_validation_checks_the_assignment_the_overlap_and_the_randomizati
                 assert!((overlap.original_ate - 0.125).abs() < 0.02, "{}", overlap.original_ate);
             }
             if !bayesian && suite == RefuteSuite::Full {
+                // The Bernoulli design's exposure law is exact: the unbiasedness check computes
+                // the re-randomization mean of the published contrast exactly (one evaluation,
+                // no re-draws), and the estimator's own probabilities make it zero.
                 let test = &result.refutations[2];
-                assert!(test.replicates >= 100, "{}", test.replicates);
+                assert_eq!(test.replicates, 1, "{test:?}");
+                assert!(test.passed && test.original_ate.abs() < 1e-12, "{test:?}");
                 assert!(test.informative);
                 assert!((0.0..=1.0).contains(&test.comparison));
             }
