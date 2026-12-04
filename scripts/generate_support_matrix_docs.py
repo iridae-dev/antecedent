@@ -37,20 +37,21 @@ from pathlib import Path
 import external_evidence
 import gate_support
 from render_matrix_admission import render_matrix_admission
+import derived_outputs
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, read_text, source_url
 
-OUT = ROOT / "docs" / "support-matrix.md"
-SUPPORT_SNAPSHOT = ROOT / "crates" / "antecedent" / "data" / "support_matrix.json"
-MATRIX_ADMISSION_SNAPSHOT = SUPPORT_SNAPSHOT.with_name("matrix_admission.rs")
-RECIPE_REFUSALS_SNAPSHOT = SUPPORT_SNAPSHOT.with_name("recipe_refusals.rs")
-UNIT_STATUS_SNAPSHOT = ROOT / "crates" / "antecedent-io-core" / "data" / "unit_support_status.json"
-UNIT_ADMISSION_SNAPSHOT = UNIT_STATUS_SNAPSHOT.with_name("unit_admission.rs")
-GRAPHLESS_ADMISSION_SNAPSHOT = UNIT_STATUS_SNAPSHOT.with_name("graphless_admission.rs")
-MEASUREMENT_STANDING_SNAPSHOT = UNIT_STATUS_SNAPSHOT.with_name("measurement_standing.rs")
-COVERAGE_SNAPSHOT = ROOT / "crates" / "antecedent-io-core" / "data" / "coverage_records.json"
-REASON_CODES_OUT = ROOT / "crates" / "antecedent-core" / "src" / "reason_codes_data.rs"
-NOTES_DIR = ROOT / "docs" / "release-notes"
+OUT = ROOT / derived_outputs.SUPPORT_MATRIX_DOC
+SUPPORT_SNAPSHOT = ROOT / derived_outputs.SUPPORT_SNAPSHOT
+MATRIX_ADMISSION_SNAPSHOT = ROOT / derived_outputs.MATRIX_ADMISSION
+RECIPE_REFUSALS_SNAPSHOT = ROOT / derived_outputs.RECIPE_REFUSALS
+UNIT_STATUS_SNAPSHOT = ROOT / derived_outputs.UNIT_STATUS_SNAPSHOT
+UNIT_ADMISSION_SNAPSHOT = ROOT / derived_outputs.UNIT_ADMISSION
+GRAPHLESS_ADMISSION_SNAPSHOT = ROOT / derived_outputs.GRAPHLESS_ADMISSION
+MEASUREMENT_STANDING_SNAPSHOT = ROOT / derived_outputs.MEASUREMENT_STANDING
+COVERAGE_SNAPSHOT = ROOT / derived_outputs.COVERAGE_SNAPSHOT
+REASON_CODES_OUT = ROOT / derived_outputs.REASON_CODES
+NOTES_DIR = ROOT / derived_outputs.RELEASE_NOTES_DIR
 RN_BEGIN = "<!-- generated:support-matrix:supported:begin -->"
 RN_END = "<!-- generated:support-matrix:supported:end -->"
 FROZEN_BEGIN = "<!-- frozen:support-matrix:supported:begin -->"

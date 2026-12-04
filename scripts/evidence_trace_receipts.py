@@ -12,7 +12,12 @@ import json
 import os
 from pathlib import Path
 
+import derived_outputs
 import evidence_fingerprint as ef
+
+# The digest of every file a post-trace generator writes from the trace: a function of the
+# trace cannot be an input to it.
+TRACE_OUTPUT = "trace-output"
 
 
 def digest(value: object) -> str:
@@ -57,9 +62,18 @@ class TraceInputs(ef.Fingerprinter):
             if self.file_state(path) != state:
                 raise ValueError(f"{path}: trace inputs changed since the build started")
 
+    def trace_output(self, path: Path) -> bool:
+        """A file the steps after a trace regenerate from it (`derived_outputs.TRACE_OUTPUTS`)."""
+        try:
+            return path.relative_to(self.root).as_posix() in derived_outputs.TRACE_OUTPUTS
+        except ValueError:
+            return False
+
     def _digest(self, path: Path) -> str:
         if path in self.replacements:
             return self.replacements[path]
+        if self.trace_output(path):
+            return TRACE_OUTPUT
         if path not in self._fd:
             self.file_states[path] = self.file_state(path)
             if path.is_file():
@@ -86,7 +100,7 @@ class TraceInputs(ef.Fingerprinter):
         config = [self.root / p for p in (
             "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
             ".cargo/config", ".cargo/config.toml", "tools/evidence-analyzer/pin.toml", "scripts/evidence_links.py",
-            "scripts/evidence_trace_receipts.py", "scripts/evidence_fingerprint.py",
+            "scripts/evidence_trace_receipts.py", "scripts/evidence_fingerprint.py", "scripts/derived_outputs.py",
         )]
         return digest({
             "workspace": self._tree(config),

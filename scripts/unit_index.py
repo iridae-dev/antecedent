@@ -47,9 +47,11 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
+import derived_outputs
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-OUT = ROOT / "assurance" / "unit_index.json"
+OUT = ROOT / derived_outputs.UNIT_INDEX
 CONSTRUCTIONS = ROOT / "assurance/support/generated/construction_units.toml"
 CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
