@@ -288,8 +288,11 @@ fn derivative_refuter_states_known_truth() {
                             "{label}: {:?}",
                             prior.failure_condition
                         );
+                        // A derivative's posterior is a Rubin Bayesian bootstrap that reads no prior: no
+                        // prior-sensitivity refit runs, and a full suite reports the check not applicable.
+                        assert!(report(&result, "prior_sensitivity").is_none(), "{label}");
                         assert_eq!(
-                            report(&result, "prior_sensitivity").is_some(),
+                            prior_sensitivity_not_applicable(&result),
                             suite == RefuteSuite::Full,
                             "{label}"
                         );
@@ -298,4 +301,15 @@ fn derivative_refuter_states_known_truth() {
             }
         }
     }
+}
+
+/// Whether the run reported prior sensitivity not applicable because the posterior reads no
+/// prior.
+fn prior_sensitivity_not_applicable(result: &antecedent::StudyResult) -> bool {
+    result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    })
 }
