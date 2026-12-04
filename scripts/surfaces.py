@@ -5,12 +5,15 @@
     python3 scripts/surfaces.py check                # generated files current, records closed
     python3 scripts/surfaces.py report [--owed]      # surfaces by kind, units, evidence, standing
     python3 scripts/surfaces.py earn [--evidence fuzz|adversarial] [--seconds N] SURFACE ...
+    python3 scripts/surfaces.py earn --all [--evidence fuzz|adversarial] [--jobs N] [--worktrees K]
 
 A surface element is one way into a unit. Each is computed from code, never listed by hand:
 
-* `entry:<path>`: a facade or Python entry point that lowers to a unit. The entry points are the
-  owner and forwarder rows of the compiled-path classification (assurance/support/
-  compiled_path.toml); the units behind each are those of the route or capability unit the row
+* `entry:<routes>`: the facade and Python entry points that lower to one set of routes or
+  units, one element per distinct set; its id is derived from that set (`entry_id`) and it lists
+  its entry points. The entry points are the owner and forwarder rows of the compiled-path
+  classification (assurance/support/compiled_path.toml) and the computing rows of the
+  publication audit; the units behind each are those of the route or capability unit the row
   names, read from the compiler's generated unit tables (assurance/support/generated/).
 * `format:<kind>`: an artifact format, by the manifest kind production code seals it under. The
   units behind it are those of the routes whose published result types it carries
@@ -18,12 +21,13 @@ A surface element is one way into a unit. Each is computed from code, never list
   `publication.finish(..)` sites) and of the entry points whose returned result type it
   carries. A format no route publishes into carries no unit's result; the generated listing
   says so (`no_unit`) and names the files that read it.
-* `boundary:<module>`: an operation boundary an adversarial case probes: a production module a
-  campaign mutation plants a defect in and whose code refuses inputs at run time (a module
-  that only encodes or orders an identity is an identity site; its mutations reach the
-  surfaces of the cases that catch them, or else the boundaries whose code uses the module). Every unit is compiled
-  by the facade crate, whose dependency closure holds every such module, so every unit is
-  reachable through a boundary.
+* `boundary:<crate>`: the operation boundaries of one production crate, listing its modules: the
+  modules a campaign mutation plants a defect in and whose code refuses inputs at run time (a
+  module that only encodes or orders an identity is an identity site; its mutations reach the
+  surfaces of the cases that catch them, or else the boundaries whose code uses the module). A
+  boundary reaches the units whose compiled code lives in its crate or a crate it depends on
+  (`unit_crates`: the facade, which compiles every program, and the crates the facade source
+  naming the unit's route calls into), and binds only that crate and its dependency closure.
 
 The relation between surfaces and units is computed on every run and never stored in records.
 assurance/support/generated/surfaces.toml lists the surfaces with what they lower to and the
@@ -32,7 +36,8 @@ attached to every surface whose input path its source exercises: an entry point 
 whose input type it builds or decodes, and a format or boundary whose module it calls or whose
 module a production file it enters calls (one hop). A Python entry point carries the evidence of
 the Rust entry its native binding forwards to. A mutation reaches the boundary of its file and
-every surface a case that must catch it reaches.
+every surface a case that must catch it reaches. Evidence is attached per entry point and module;
+an element carries the union over its members.
 
 Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
 never per unit. A record binds the code of its surface and of the units reachable through it
@@ -51,10 +56,16 @@ release build refuses to decode a format whose records are not current and refus
 that an entry point with records not current reaches; a development build runs both and
 records what a release build would refuse. The run-time check reads constants only.
 
-`earn` runs on a development machine only (never under CI): fuzz runs each target attached to
-the surface for `--seconds` (scripts/fuzz.sh), adversarial runs the surface's cases and then
-each of its mutations (scripts/adversarial.py); a pass is recorded with the surface's current
-fingerprint.
+`earn` runs on a development machine only (never under CI), on a clean committed tree, for the
+named surfaces or (`--all`) every surface in the closure whose records of that kind are owed or
+flagged. Each unit of work runs once for all of them: fuzz builds every target once
+(scripts/fuzz.sh build), then runs each target any of them names once for `--seconds`, `--jobs`
+at a time; adversarial runs each needed case and then each needed mutation once in
+`--worktrees` disposable worktrees of the commit, kept between runs with their incremental builds
+(scripts/adversarial.py `run_campaign`). A surface whose records are current is not run again. A
+surface is recorded, with its current fingerprint, when every target it names
+passed, or when all its cases passed and each of its mutations was detected; the records file is
+written once, after the tree is checked clean and unmoved again.
 """
 
 from __future__ import annotations
@@ -77,7 +88,11 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -122,6 +137,8 @@ class Surface:
     names: frozenset = frozenset()  # identifiers a fuzz target or case calls the surface by
     reason: str = ""  # why no unit is reachable through it, when none is
     inputs: frozenset = frozenset()  # types an entry point takes: its input path
+    members: list[str] = field(default_factory=list)  # an entry's entry points; a boundary's modules
+    crates: list[str] = field(default_factory=list)  # the crates of its members, when several
 
     @property
     def in_closure(self) -> bool:
@@ -423,6 +440,7 @@ def _named_targets(text: str, routes: dict, capabilities: set[str], constants: d
     return named
 
 
+_CRATE_REFERENCE = re.compile(r"\b(antecedent(?:_[a-z_]+)?)\s*::")
 _CALL = re.compile(r"(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(")
 
 
@@ -1109,16 +1127,105 @@ def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
         surface.mutations.sort()
 
 
+def entry_id(lowers_to: list[str]) -> str:
+    """An entry surface's id, from the routes and units its entry points lower to: the route when
+    there is one, else the first route, how many more, and a digest of the whole set."""
+    if not lowers_to:
+        return "entry:none"
+    if len(lowers_to) == 1:
+        return f"entry:{lowers_to[0]}"
+    digest = hashlib.sha256("\n".join(lowers_to).encode("utf-8")).hexdigest()[:10]
+    return f"entry:{lowers_to[0]}+{len(lowers_to) - 1}~{digest}"
+
+
+def _union(surfaces: list[Surface], name: str) -> list[str]:
+    return sorted({value for surface in surfaces for value in getattr(surface, name)})
+
+
+def group_entries(points: list[Surface]) -> list[Surface]:
+    """One entry surface per distinct set of routes and units the entry points lower to. It lists
+    its entry points (facade and Python) and carries the union of their evidence."""
+    groups: dict[tuple[str, ...], list[Surface]] = defaultdict(list)
+    for point in points:
+        groups[tuple(sorted(set(point.lowers_to)))].append(point)
+    found = []
+    for key, members in groups.items():
+        crates = sorted({member.crate for member in members})
+        found.append(Surface(
+            id=entry_id(list(key)), kind="entry", crate=crates[0], crates=crates,
+            files=_union(members, "files"), lowers_to=list(key),
+            units=frozenset(unit for member in members for unit in member.units),
+            fuzz=_union(members, "fuzz"), cases=_union(members, "cases"),
+            mutations=_union(members, "mutations"),
+            members=sorted(member.id.removeprefix("entry:") for member in members),
+        ))
+    return found
+
+
+@cache
+def unit_crates(root: Path) -> dict[tuple[str, str], frozenset]:
+    """Unit -> the crates its compiled code lives in: the facade, which compiles every program,
+    and the crates the facade source that names the unit's route or capability calls into."""
+    routes, capabilities = route_units(root)
+    generated = (root / "crates/antecedent/src/support/units_generated.rs").read_text(encoding="utf-8")
+    constants = dict(_UNIT_CONSTANT_DEF.findall(generated))
+    crates = {name.replace("-", "_"): name for name in
+              {path.relative_to(root).parts[1] for path in production_files(root)}}
+    by_target: dict[str, set[str]] = defaultdict(set)
+    for path in production_files(root):
+        if crate_of(root, path) != UNIT_CRATE:
+            continue
+        text = production_text(path)
+        named = _named_targets(text, routes, capabilities, constants)
+        if named:
+            called = {crates[m] for m in _CRATE_REFERENCE.findall(text) if m in crates}
+            for target in named:
+                by_target[target] |= called
+    found: dict[tuple[str, str], set[str]] = defaultdict(lambda: {UNIT_CRATE})
+    for route, units in routes.items():
+        for unit in units:
+            found[unit] |= by_target.get(route, set())
+    for capability in capabilities:
+        found[("capability", capability)] |= by_target.get(capability, set())
+    return {unit: frozenset(names) for unit, names in found.items()}
+
+
+def group_boundaries(root: Path, modules: list[Surface]) -> list[Surface]:
+    """One boundary surface per production crate, listing its modules. It reaches the units whose
+    compiled code lives in its crate or the crates it depends on, never every unit: a defect in a
+    crate reaches only units that run its code or the code it runs."""
+    from evidence_fingerprint import closure, load_metadata, workspace_graph
+
+    graph = workspace_graph(load_metadata(root), root)
+    located = unit_crates(root)
+    groups: dict[str, list[Surface]] = defaultdict(list)
+    for module in modules:
+        groups[module.crate].append(module)
+    found = []
+    for crate, members in sorted(groups.items()):
+        below = set(closure(graph, crate, with_dev=False))
+        found.append(Surface(
+            id=f"boundary:{crate}", kind="boundary", crate=crate, files=_union(members, "files"),
+            units=frozenset(unit for unit, lives in located.items() if lives & below),
+            fuzz=_union(members, "fuzz"), cases=_union(members, "cases"),
+            mutations=_union(members, "mutations"),
+            members=sorted(member.id.removeprefix("boundary:") for member in members),
+        ))
+    return found
+
+
 def derive(root: Path = REPO_ROOT) -> list[Surface]:
-    """Every surface element, the units reachable through it and the evidence that reaches it."""
+    """Every surface element, the units reachable through it and the evidence that reaches it.
+
+    Evidence is attached to each entry point and boundary module, then the elements are formed:
+    one entry surface per distinct set of routes its entry points lower to, one format surface
+    per manifest kind, one boundary surface per production crate."""
     campaign = load_toml(root / CAMPAIGN)
-    entry_surfaces = entries(root)
-    found = entry_surfaces + formats(root, entry_surfaces) + boundaries(root, campaign)
-    every_unit = frozenset(unit for surface in entry_surfaces for unit in surface.units)
-    for surface in found:
-        if surface.kind == "boundary":
-            surface.units = every_unit
-    attach(root, found, campaign)
+    points = entries(root)
+    kinds = formats(root, points)
+    modules = boundaries(root, campaign)
+    attach(root, points + kinds + modules, campaign)
+    found = group_entries(points) + kinds + group_boundaries(root, modules)
     ids = [surface.id for surface in found]
     duplicates = sorted({sid for sid in ids if ids.count(sid) > 1})
     if duplicates:
@@ -1138,11 +1245,12 @@ def render_generated(surfaces: list[Surface]) -> str:
         "# Generated by scripts/surfaces.py from code; never edited. Regenerate:",
         f"#   {REGENERATE}",
         "#",
-        "# One [[surface]] per surface element (ADR 0033): an entry point, an artifact format or an",
-        "# operation boundary. lowers_to: the routes or units an entry point lowers to, or the entry",
-        "# points whose results a format carries. units: how many units are reachable through it",
-        "# (the relation itself is computed on every run, never stored). fuzz, cases, mutations: the",
-        "# fuzz targets, adversarial cases and mutations attached to it.",
+        "# One [[surface]] per surface element (ADR 0033): the entry points lowering to one set of",
+        "# routes (entry_points), an artifact format, or the operation boundary of a production crate",
+        "# (modules). lowers_to: the routes or units an entry surface lowers to, or the entry points",
+        "# whose results a format carries. units: how many units are reachable through it (the",
+        "# relation itself is computed on every run, never stored). fuzz, cases, mutations: the fuzz",
+        "# targets, adversarial cases and mutations attached to it.",
     ]
     for surface in surfaces:
         out += [
@@ -1152,6 +1260,9 @@ def render_generated(surfaces: list[Surface]) -> str:
             f"kind = {json.dumps(surface.kind)}",
             f"crate = {json.dumps(surface.crate)}",
         ]
+        if surface.members:
+            out.append(f"{'entry_points' if surface.kind == 'entry' else 'modules'} = "
+                       f"{_toml_list(surface.members)}")
         if surface.files:
             out.append(f"files = {_toml_list(surface.files)}")
         if surface.lowers_to:
@@ -1192,8 +1303,12 @@ class Fingerprints:
 
     def parts(self, surface: Surface, evidence: str) -> dict:
         root = self.root
-        crates = set(self.closure(self.fp.graph, surface.crate, with_dev=False))
-        if surface.units:
+        crates = {c for crate in (surface.crates or [surface.crate])
+                  for c in self.closure(self.fp.graph, crate, with_dev=False)}
+        # An entry point or a format binds the units behind it, which the facade compiles. A
+        # boundary binds its crate and that crate's dependency closure only: the units it
+        # reaches live there.
+        if surface.units and surface.kind != "boundary":
             crates |= set(self.closure(self.fp.graph, UNIT_CRATE, with_dev=False))
         parts = {
             "surface": surface.id,
@@ -1201,7 +1316,7 @@ class Fingerprints:
             "shared": self.fp.shared(),
             "crates": {name: self.fp.crate_digest(name) for name in sorted(crates)},
         }
-        if surface.id.startswith("entry:python/"):
+        if surface.id.startswith("entry:python/") or any(m.startswith("python/") for m in surface.members):
             parts["python"] = self.fp._tree(self.tree_files(root / "python" / "antecedent"))
         if evidence == "fuzz":
             files = [root / FUZZ_DIR / "Cargo.toml", root / FUZZ_DIR / "Cargo.lock"]
@@ -1304,7 +1419,7 @@ def render_standing(surfaces: list[Surface], states: dict[str, dict[str, str]]) 
             more = f" and {rest} more" if rest > 0 else ""
             groups[key] = len(messages)
             messages.append(
-                f"surface records not current for {len(key)} entry point(s) reaching this unit: "
+                f"surface records not current for {len(key)} entry surface(s) reaching this unit: "
                 f"{named}{more} (python3 scripts/surfaces.py report --owed)")
         rows.append((f"{unit[0]}:{unit[1]}", groups[key]))
     out += ["", "const ENTRY_GROUPS: &[&str] = &["]
@@ -1411,87 +1526,222 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def _earn_fuzz(root: Path, surface: Surface, seconds: int) -> dict | None:
-    if not surface.fuzz:
-        print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]", file=sys.stderr)
-        return None
-    for target in surface.fuzz:
-        result = subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root)
-        if result.returncode:
-            print(f"surfaces: fuzz target {target} failed for {surface.id}", file=sys.stderr)
-            return None
-    return {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
+def _build_fuzz(root: Path) -> bool:
+    """Build every fuzz target in one cargo invocation, so the parallel runs share a fresh build
+    and none of them builds (cargo fuzz shares one target directory across targets)."""
+    return subprocess.run(["bash", "scripts/fuzz.sh", "build"], cwd=root).returncode == 0
 
 
-def _earn_adversarial(root: Path, surface: Surface) -> dict | None:
+def _run_fuzz_target(root: Path, target: str, seconds: int, log: Path) -> bool:
+    with log.open("w", encoding="utf-8") as out:
+        return subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root,
+                              stdout=out, stderr=subprocess.STDOUT).returncode == 0
+
+
+def default_jobs() -> int:
+    return max(1, (os.cpu_count() or 1) - 1)
+
+
+def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
+                     interval: float = 60.0) -> dict[str, bool]:
+    """Run each target once, `jobs` at a time after one build; target -> passed. Each run's
+    output goes to its own log; a failed run's log is named."""
+    if not targets:
+        return {}
+    if not _build_fuzz(root):
+        print("surfaces: the fuzz targets did not build", file=sys.stderr)
+        return dict.fromkeys(targets, False)
+    logs = Path(tempfile.mkdtemp(prefix="antecedent-fuzz-"))
+    ordered = sorted(targets)
+    running: set[str] = set()
+    results: dict[str, bool] = {}
+    lock = threading.Lock()
+    stop = threading.Event()
+    started = time.monotonic()
+
+    def line() -> str:
+        with lock:
+            elapsed = int(time.monotonic() - started)
+            return (f"surfaces: fuzz targets {len(results)}/{len(ordered)} done, running "
+                    f"{', '.join(sorted(running)) or 'none'}; elapsed "
+                    f"{elapsed // 3600}:{elapsed // 60 % 60:02}:{elapsed % 60:02}")
+
+    def report() -> None:
+        while not stop.wait(interval):
+            print(line(), flush=True)
+
+    def one(target: str) -> None:
+        with lock:
+            running.add(target)
+        log = logs / f"{target}.log"
+        try:
+            passed = _run_fuzz_target(root, target, seconds, log)
+        except OSError as error:
+            print(f"surfaces: fuzz target {target} could not run: {error}", file=sys.stderr)
+            passed = False
+        with lock:
+            running.discard(target)
+            results[target] = passed
+        if not passed:
+            print(f"surfaces: fuzz target {target} failed; its output is in {log}", file=sys.stderr)
+
+    reporter = threading.Thread(target=report, daemon=True)
+    reporter.start()
+    try:
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(ordered)))) as pool:
+            list(pool.map(one, ordered))
+    finally:
+        stop.set()
+        reporter.join()
+    print(line(), flush=True)
+    print(f"surfaces: fuzz logs are in {logs}")
+    return results
+
+
+def _fuzz_outcomes(root: Path, selected: list[Surface], seconds: int, jobs: int) -> dict[str, dict | None]:
+    """Surface id -> the fuzz record's `ran`, or `None` when a target it names failed."""
+    for surface in selected:
+        if not surface.fuzz:
+            print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]",
+                  file=sys.stderr)
+    passed = run_fuzz_targets(root, {t for s in selected for t in s.fuzz}, seconds, jobs)
+    outcomes: dict[str, dict | None] = {}
+    for surface in selected:
+        failed = [target for target in surface.fuzz if not passed.get(target)]
+        if not surface.fuzz or failed:
+            if failed:
+                print(f"surfaces: {surface.id} not recorded: fuzz target(s) {failed} failed",
+                      file=sys.stderr)
+            outcomes[surface.id] = None
+        else:
+            outcomes[surface.id] = {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
+    return outcomes
+
+
+def _adversarial_outcomes(root: Path, selected: list[Surface], workers: int, base: Path | None,
+                          keep: bool) -> dict[str, dict | None]:
+    """Surface id -> the adversarial record's `ran`, or `None` when a case did not pass or a
+    mutation was not detected."""
     import adversarial
 
-    if not surface.cases:
-        print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
-              file=sys.stderr)
-        return None
+    for surface in selected:
+        if not surface.cases:
+            print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
+                  file=sys.stderr)
+    with_cases = [surface for surface in selected if surface.cases]
+    if not with_cases:
+        return dict.fromkeys((surface.id for surface in selected), None)
     campaign = load_toml(root / CAMPAIGN)
-    outcome = adversarial.run_surface(root, campaign, set(surface.cases), set(surface.mutations))
-    if outcome is None:
-        return None
-    return outcome
+    try:
+        outcomes, results = adversarial.run_campaign(
+            root, campaign, {c for s in with_cases for c in s.cases},
+            {m for s in with_cases for m in s.mutations}, workers=workers, base=base, keep=keep)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"surfaces: the adversarial campaign did not run: {error}", file=sys.stderr)
+        return dict.fromkeys((surface.id for surface in selected), None)
+    ran = {surface.id: None for surface in selected}
+    for surface in with_cases:
+        ran[surface.id] = adversarial.surface_outcome(set(surface.cases), set(surface.mutations),
+                                                      outcomes, results, surface.id)
+    return ran
 
 
-def _write_record(root: Path, row: dict) -> None:
+def _write_records(root: Path, rows: list[dict]) -> None:
+    """Replace the records of `rows`' (surface, evidence) pairs and write the file once."""
     path = root / RECORDS
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     records = load_records(root)
-    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) != (row["surface"], row["evidence"])]
-    kept.append(row)
+    replaced = {(row["surface"], row["evidence"]) for row in rows}
+    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) not in replaced] + rows
     header = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
     body = []
     for table in ("record", "reason", "carry"):
-        rows = kept if table == "record" else records[table]
-        for entry in sorted(rows, key=lambda r: (r["surface"], r["evidence"])):
+        entries = kept if table == "record" else records[table]
+        for entry in sorted(entries, key=lambda r: (r["surface"], r["evidence"])):
             body.append(f"\n[[{table}]]")
             for key, value in entry.items():
                 body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
     path.write_text(header + "\n".join(body) + "\n", encoding="utf-8")
 
 
-def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int) -> int:
+def _clean_head(root: Path) -> str | None:
+    """HEAD when the tracked tree is clean, else `None`."""
+    if _git(root, "status", "--porcelain", "--untracked-files=no"):
+        return None
+    return _git(root, "rev-parse", "HEAD")
+
+
+def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int,
+         all_owed: bool = False, jobs: int | None = None, worktrees: int = 3,
+         checkouts: Path | None = None, keep_checkouts: bool = True) -> int:
     if os.environ.get("CI"):
         print("surfaces: records are earned on a development machine, never under CI", file=sys.stderr)
         return 2
-    if _git(root, "status", "--porcelain", "--untracked-files=no"):
+    head = _clean_head(root)
+    if head is None:
         print("surfaces: earning binds the committed code; commit or stash first", file=sys.stderr)
         return 2
-    surfaces = {surface.id: surface for surface in derive(root)}
+    derived = derive(root)
+    surfaces = {surface.id: surface for surface in derived}
     unknown = [sid for sid in surface_ids if sid not in surfaces]
     if unknown:
         print(f"surfaces: unknown surface element(s): {unknown}", file=sys.stderr)
         return 2
-    fingerprints = Fingerprints(root)
-    status = 0
-    for sid in surface_ids:
-        surface = surfaces[sid]
+    # A surface whose record of a kind is current (its fingerprint unchanged) is not run again.
+    states = standing(root, derived)
+    if all_owed:
+        selection = {kind: [s for s in derived if states.get(s.id, {}).get(kind) in ("owed", "flagged")]
+                     for kind in evidence}
+    else:
+        named = [surfaces[sid] for sid in dict.fromkeys(surface_ids)]
+        selection = {kind: [s for s in named if states.get(s.id, {}).get(kind) != "current"]
+                     for kind in evidence}
         for kind in evidence:
-            before = fingerprints.of(surface, kind)
-            ran = _earn_fuzz(root, surface, seconds) if kind == "fuzz" else _earn_adversarial(root, surface)
-            if ran is None:
+            for surface in named:
+                if states.get(surface.id, {}).get(kind) == "current":
+                    print(f"surfaces: {surface.id} already has a current {kind} record")
+    for kind, chosen in selection.items():
+        print(f"surfaces: earning {kind} for {len(chosen)} surface element(s)")
+    fingerprints = Fingerprints(root)
+    before = {(s.id, kind): fingerprints.of(s, kind) for kind, chosen in selection.items() for s in chosen}
+    status = 0
+    ran: dict[tuple[str, str], dict] = {}
+    for kind, chosen in selection.items():
+        if not chosen:
+            continue
+        outcomes = (_fuzz_outcomes(root, chosen, seconds, jobs or default_jobs()) if kind == "fuzz"
+                    else _adversarial_outcomes(root, chosen, worktrees, checkouts, keep_checkouts))
+        for sid, outcome in outcomes.items():
+            if outcome is None:
                 status = 1
-                continue
-            if Fingerprints(root).of(surface, kind) != before:
-                print(f"surfaces: the code changed while {sid} ran; nothing recorded", file=sys.stderr)
-                status = 1
-                continue
-            outcome = hashlib.sha256(json.dumps(ran, sort_keys=True).encode("utf-8")).hexdigest()
-            _write_record(root, {
-                "surface": sid,
-                "evidence": kind,
-                "fingerprint": before,
-                "outcome": outcome,
-                "ran": json.dumps(ran, sort_keys=True),
-                "commit": _git(root, "rev-parse", "HEAD"),
-                "recorded_at": datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat(),
-            })
-            print(f"surfaces: recorded {kind} for {sid}")
-    if status == 0:
+            else:
+                ran[(sid, kind)] = outcome
+    if _clean_head(root) != head:
+        print("surfaces: the checkout changed or moved while earning; nothing recorded", file=sys.stderr)
+        return 2
+    after = Fingerprints(root)
+    recorded_at = datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
+    rows = []
+    for (sid, kind), outcome in sorted(ran.items()):
+        if after.of(surfaces[sid], kind) != before[(sid, kind)]:
+            print(f"surfaces: the code changed while {sid} ran; nothing recorded for it", file=sys.stderr)
+            status = 1
+            continue
+        rows.append({
+            "surface": sid,
+            "evidence": kind,
+            "fingerprint": before[(sid, kind)],
+            "outcome": hashlib.sha256(json.dumps(outcome, sort_keys=True).encode("utf-8")).hexdigest(),
+            "ran": json.dumps(outcome, sort_keys=True),
+            "commit": head,
+            "recorded_at": recorded_at,
+        })
+    if rows:
+        _write_records(root, rows)
+    for row in rows:
+        print(f"surfaces: recorded {row['evidence']} for {row['surface']}")
+    print(f"surfaces: recorded {len(rows)} record(s); {len(before) - len(rows)} withheld")
+    if rows:
         print(f"surfaces: regenerate the standing with {REGENERATE}")
     return status
 
@@ -1505,9 +1755,20 @@ def main(argv: list[str] | None = None) -> int:
     rep = sub.add_parser("report")
     rep.add_argument("--owed", action="store_true")
     ern = sub.add_parser("earn")
-    ern.add_argument("surfaces", nargs="+")
+    ern.add_argument("surfaces", nargs="*")
+    ern.add_argument("--all", action="store_true",
+                     help="every surface in the closure whose records are owed or flagged")
     ern.add_argument("--evidence", choices=EVIDENCE, action="append")
     ern.add_argument("--seconds", type=int, default=600)
+    ern.add_argument("--jobs", type=int, default=default_jobs(),
+                     help="fuzz targets run at once (default: CPUs - 1)")
+    ern.add_argument("--worktrees", type=int, default=3,
+                     help="disposable worktrees the mutations run in (default: 3)")
+    ern.add_argument("--checkouts", type=Path, default=None,
+                     help="directory of the disposable worktrees (default: beside the checkout)")
+    ern.add_argument("--remove-checkouts", action="store_true",
+                     help="remove the disposable worktrees this run creates (default: keep them, "
+                          "with their incremental builds, for the next run)")
     args = parser.parse_args(argv)
     if args.command == "generate":
         return generate(write=args.write)
@@ -1515,7 +1776,11 @@ def main(argv: list[str] | None = None) -> int:
         return check()
     if args.command == "report":
         return report(owed_only=args.owed)
-    return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds)
+    if args.command == "earn" and bool(args.all) == bool(args.surfaces):
+        parser.error("earn takes SURFACE ... or --all, not both and not neither")
+    return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds,
+                all_owed=args.all, jobs=args.jobs, worktrees=max(1, args.worktrees),
+                checkouts=args.checkouts, keep_checkouts=not args.remove_checkouts)
 
 
 if __name__ == "__main__":

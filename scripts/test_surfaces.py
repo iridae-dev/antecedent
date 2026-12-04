@@ -10,9 +10,13 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
+import contextlib
+import io
 import re
 import unittest
 from unittest import mock
+
+import adversarial
 
 import surfaces
 from _repo import REPO_ROOT, load_toml
@@ -190,8 +194,8 @@ class DerivedTest(unittest.TestCase):
             self.assertTrue(any(item.kind == kind and item.units for item in self.surfaces), kind)
 
     def test_the_study_path_reaches_the_matrix_and_every_mutation_its_boundary(self):
-        by_id = {item.id: item for item in self.surfaces}
-        study = by_id["entry:antecedent::PreparedStudy::estimate"]
+        study = next(item for item in self.surfaces
+                     if "antecedent::PreparedStudy::estimate" in item.members)
         self.assertTrue(any(kind == "matrix" for kind, _ in study.units))
         campaign = load_toml(REPO_ROOT / surfaces.CAMPAIGN)
         attached = {m for item in self.surfaces for m in item.mutations}
@@ -210,6 +214,21 @@ class DerivedTest(unittest.TestCase):
                 text = "".join(surfaces.production_text(REPO_ROOT / f) for f in item.files)
                 self.assertTrue(surfaces.refuses(text), item.id)
 
+    def test_entry_surfaces_are_the_distinct_lowered_route_sets(self):
+        entries = [item for item in self.surfaces if item.kind == "entry"]
+        keys = [tuple(item.lowers_to) for item in entries]
+        self.assertEqual(len(keys), len(set(keys)))
+        members = [member for item in entries for member in item.members]
+        self.assertEqual(len(members), len(set(members)), "an entry point is in one entry surface")
+        for item in entries:
+            self.assertEqual(item.id, surfaces.entry_id(item.lowers_to))
+
+    def test_one_boundary_per_crate_and_a_low_crate_reaches_fewer_units(self):
+        bounds = {item.crate: item for item in self.surfaces if item.kind == "boundary"}
+        self.assertEqual(sorted(item.id for item in bounds.values()),
+                         sorted(f"boundary:{crate}" for crate in bounds))
+        self.assertLess(len(bounds["antecedent-core"].units), len(bounds["antecedent"].units))
+
     def test_every_audited_entry_point_reaches_a_unit(self):
         for item in self.surfaces:
             if item.kind == "entry":
@@ -222,6 +241,177 @@ class DerivedTest(unittest.TestCase):
 
     def test_the_committed_files_are_what_the_generator_writes(self):
         self.assertEqual(surfaces.generate(REPO_ROOT, write=False), 0)
+
+
+class GroupingTest(unittest.TestCase):
+    def test_entry_points_with_one_lowered_set_form_one_surface(self):
+        def point(path, lowers_to, crate="antecedent", fuzz=()):
+            item = surface(f"entry:{path}", "entry", units=((("capability", r) for r in lowers_to)))
+            item.lowers_to, item.crate, item.fuzz = list(lowers_to), crate, list(fuzz)
+            return item
+
+        grouped = surfaces.group_entries([
+            point("antecedent::A::run", ["R1", "R2"], fuzz=["t1"]),
+            point("python/antecedent/a.py::run", ["R2", "R1"], crate="antecedent-py", fuzz=["t2"]),
+            point("antecedent::B::run", ["R3"]),
+        ])
+        by_id = {item.id: item for item in grouped}
+        self.assertEqual(set(by_id), {surfaces.entry_id(["R1", "R2"]), "entry:R3"})
+        pair = by_id[surfaces.entry_id(["R1", "R2"])]
+        self.assertEqual(pair.members, ["antecedent::A::run", "python/antecedent/a.py::run"])
+        self.assertEqual((pair.fuzz, pair.crates), (["t1", "t2"], ["antecedent", "antecedent-py"]))
+        self.assertEqual(surfaces.entry_id(["R1", "R2"]), surfaces.entry_id(["R1", "R2"]))
+        self.assertTrue(surfaces.entry_id(["R1", "R2"]).startswith("entry:R1+1~"))
+
+    def test_a_boundary_reaches_the_units_living_in_its_crate_or_below(self):
+        graph = {"low": {"dir": "crates/low", "deps": set(), "dev": set()},
+                 "mid": {"dir": "crates/mid", "deps": {"low"}, "dev": set()},
+                 "side": {"dir": "crates/side", "deps": set(), "dev": set()}}
+        located = {("u", "low"): frozenset({"antecedent", "low"}),
+                   ("u", "mid"): frozenset({"antecedent", "mid"}),
+                   ("u", "side"): frozenset({"antecedent", "side"})}
+        modules = [surface(f"boundary:{crate}::m", "boundary", units=()) for crate in graph]
+        for module, crate in zip(modules, graph):
+            module.crate, module.mutations = crate, [f"m_{crate}"]
+        with mock.patch("evidence_fingerprint.load_metadata", return_value={}), \
+                mock.patch("evidence_fingerprint.workspace_graph", return_value=graph), \
+                mock.patch.object(surfaces, "unit_crates", return_value=located):
+            bounds = {item.id: item for item in surfaces.group_boundaries(REPO_ROOT, modules)}
+        self.assertEqual({sid: sorted(u[1] for u in item.units) for sid, item in bounds.items()},
+                         {"boundary:low": ["low"], "boundary:mid": ["low", "mid"],
+                          "boundary:side": ["side"]})
+        self.assertEqual(bounds["boundary:mid"].members, ["mid::m"])
+
+    def test_a_boundary_binds_its_crate_closure_and_an_entry_also_the_units(self):
+        from evidence_fingerprint import closure
+
+        graph = {"antecedent-core": {"deps": set(), "dev": set()},
+                 "antecedent-stats": {"deps": {"antecedent-core"}, "dev": set()},
+                 "antecedent-graph": {"deps": {"antecedent-core"}, "dev": set()},
+                 "antecedent": {"deps": {"antecedent-stats", "antecedent-graph"}, "dev": set()}}
+        prints = object.__new__(surfaces.Fingerprints)
+        prints.root, prints.closure, prints.tree_files = REPO_ROOT, closure, lambda d: []
+        prints.fp = mock.Mock(graph=graph, shared=lambda: "s", crate_digest=lambda name: name,
+                              _tree=lambda files: "files")
+        reached = frozenset({("capability", "x")})
+        bound = surface("boundary:antecedent-graph", "boundary", units=reached)
+        bound.crate = "antecedent-graph"
+        entry = surface("entry:x", "entry", units=reached)
+        entry.crate, entry.crates = "antecedent-graph", ["antecedent-graph"]
+        with mock.patch.object(surfaces, "load_toml", return_value={"cases": [], "mutations": []}):
+            self.assertEqual(sorted(prints.parts(bound, "adversarial")["crates"]),
+                             ["antecedent-core", "antecedent-graph"],
+                             "a change in antecedent-stats leaves the graph boundary current")
+            self.assertEqual(sorted(prints.parts(entry, "adversarial")["crates"]), sorted(graph))
+
+
+def earnable(sid, fuzz=(), cases=(), mutations=()):
+    item = surface(sid, "entry")
+    item.fuzz, item.cases, item.mutations = list(fuzz), list(cases), list(mutations)
+    return item
+
+
+class EarnTest(unittest.TestCase):
+    """`earn` runs each fuzz target and each mutation once, however many surfaces share it, and
+    writes the records file once; a failure withholds only the surfaces that depend on it."""
+
+    ITEMS = [earnable("entry:s1", fuzz=["t1", "t2"], cases=["a"], mutations=["m1"]),
+             earnable("entry:s2", fuzz=["t2", "t3"], cases=["a", "b"], mutations=["m1", "m2"]),
+             earnable("entry:s3", fuzz=["t1"], cases=["b"], mutations=["m2", "m3"]),
+             earnable("entry:s4", fuzz=[], cases=[])]
+
+    def earn(self, ids, evidence, fuzz_failures=(), campaign=None, heads=("head", "head"),
+             states=None, **kwargs):
+        self.built, self.fuzzed, self.campaigns, self.writes = [], [], [], []
+        head_values = iter(heads)
+
+        def run_target(root, target, seconds, log):
+            self.fuzzed.append(target)
+            return target not in fuzz_failures
+
+        def run_campaign(root, campaign_, cases, mutations, **kw):
+            self.campaigns.append((cases, mutations))
+            return campaign
+
+        patches = [
+            mock.patch.object(surfaces, "derive", return_value=list(self.ITEMS)),
+            mock.patch.object(surfaces, "Fingerprints", FakeFingerprints),
+            mock.patch.object(surfaces, "_clean_head", side_effect=lambda root: next(head_values)),
+            mock.patch.object(surfaces, "_build_fuzz", side_effect=lambda root: self.built.append(root) or True),
+            mock.patch.object(surfaces, "_run_fuzz_target", side_effect=run_target),
+            mock.patch.object(surfaces, "_write_records", side_effect=lambda root, rows: self.writes.append(rows)),
+            mock.patch.object(adversarial, "run_campaign", side_effect=run_campaign),
+            mock.patch.object(surfaces, "standing", return_value=states or {}),
+            mock.patch.dict(surfaces.os.environ, {"CI": ""}),
+        ]
+        with contextlib.ExitStack() as stack:
+            for patch in patches:
+                stack.enter_context(patch)
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+            return surfaces.earn(REPO_ROOT, ids, evidence, 5, jobs=3, **kwargs)
+
+    def recorded(self):
+        return [(row["surface"], row["evidence"]) for rows in self.writes for row in rows]
+
+    def test_each_fuzz_target_runs_once_and_a_failed_target_withholds_its_surfaces(self):
+        status = self.earn(["entry:s1", "entry:s2", "entry:s3"], ["fuzz"], fuzz_failures={"t3"})
+        self.assertEqual(len(self.built), 1)
+        self.assertEqual(sorted(self.fuzzed), ["t1", "t2", "t3"])
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(self.recorded(), [("entry:s1", "fuzz"), ("entry:s3", "fuzz")])
+        row = self.writes[0][0]
+        self.assertEqual(row["fingerprint"], "entry:s1:fuzz:now")
+        self.assertEqual(row["commit"], "head")
+        self.assertEqual(row["ran"], '{"outcome": "no crash", "seconds": 5, "targets": ["t1", "t2"]}')
+        self.assertEqual(status, 1)
+
+    def test_each_mutation_runs_once_and_an_undetected_one_withholds_its_surfaces(self):
+        outcomes = {"a": "passed", "b": "passed"}
+        results = {"m1": ("detected", ["a"]), "m2": ("detected", ["b"]), "m3": ("undetected", [])}
+        status = self.earn(["entry:s1", "entry:s2", "entry:s3"], ["adversarial"],
+                           campaign=(outcomes, results))
+        self.assertEqual(self.campaigns, [({"a", "b"}, {"m1", "m2", "m3"})])
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(self.recorded(), [("entry:s1", "adversarial"), ("entry:s2", "adversarial")])
+        self.assertEqual(self.writes[0][1]["ran"],
+                         '{"cases": ["a", "b"], "detected_by": {"m1": ["a"], "m2": ["b"]}}')
+        self.assertEqual(status, 1)
+
+    def test_all_earns_every_owed_or_flagged_surface_of_each_kind_in_one_write(self):
+        states = {"entry:s1": {"fuzz": "owed", "adversarial": "current"},
+                  "entry:s2": {"fuzz": "flagged", "adversarial": "reason"},
+                  "entry:s3": {"fuzz": "current", "adversarial": "owed"}}
+        outcomes = {"a": "passed", "b": "passed"}
+        results = {"m1": ("detected", ["a"]), "m2": ("detected", ["b"]), "m3": ("detected", ["b"])}
+        status = self.earn([], ["fuzz", "adversarial"], campaign=(outcomes, results), states=states,
+                           all_owed=True)
+        self.assertEqual(sorted(self.fuzzed), ["t1", "t2", "t3"])
+        self.assertEqual(self.campaigns, [({"b"}, {"m2", "m3"})])
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(sorted(self.recorded()), [("entry:s1", "fuzz"), ("entry:s2", "fuzz"),
+                                                   ("entry:s3", "adversarial")])
+        self.assertEqual(status, 0)
+
+    def test_a_surface_with_a_current_record_is_not_run_again(self):
+        states = {"entry:s1": {"fuzz": "current", "adversarial": "owed"},
+                  "entry:s3": {"fuzz": "flagged", "adversarial": "owed"}}
+        self.assertEqual(self.earn(["entry:s1", "entry:s3"], ["fuzz"], states=states), 0)
+        self.assertEqual(self.fuzzed, ["t1"])
+        self.assertEqual(self.recorded(), [("entry:s3", "fuzz")])
+
+    def test_a_dirty_or_moved_checkout_records_nothing(self):
+        self.assertEqual(self.earn(["entry:s1"], ["fuzz"], heads=(None,)), 2)
+        self.assertEqual((self.fuzzed, self.writes), ([], []))
+        self.assertEqual(self.earn(["entry:s1"], ["fuzz"], heads=("head", "moved")), 2)
+        self.assertEqual(self.writes, [])
+        with mock.patch.dict(surfaces.os.environ, {"CI": "true"}):
+            self.assertEqual(surfaces.earn(REPO_ROOT, ["entry:s1"], ["fuzz"], 5), 2)
+
+    def test_a_surface_with_nothing_to_run_is_withheld(self):
+        self.assertEqual(self.earn(["entry:s4"], ["fuzz", "adversarial"],
+                                   campaign=({}, {})), 1)
+        self.assertEqual((self.fuzzed, self.campaigns, self.writes), ([], [], []))
 
 
 if __name__ == "__main__":
