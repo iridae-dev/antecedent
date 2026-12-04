@@ -20,6 +20,9 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
+import bisect
+import contextlib
+import copy
 import os
 import subprocess
 from pathlib import Path
@@ -149,16 +152,61 @@ def _registry_assessed(root: Path, info: dict, required: set[str]) -> set[str]:
     return set(required) if _HOST_UNITS[key] else set()
 
 
-def untracked(root: Path, paths: list[str]) -> list[str]:
-    """Untracked, unignored files under `paths` (empty outside a git work tree)."""
+def untracked(root: Path, paths: list[str], *, status: bytes | None = None) -> list[str]:
+    """Untracked, unignored files under `paths` (empty outside a git work tree).
+
+    The work tree's whole untracked listing is read once per checkout state, keyed by
+    `git status` (which lists exactly the untracked, unignored files), and each path
+    selects the files equal to it or beneath it, as a literal Git pathspec does. A path
+    with pathspec magic is passed to Git itself. `status` is the `git status` the caller
+    has just established and holds fixed (`Preparation.target`)."""
     if not (root / '.git').exists() or not paths:
         return []
-    found: list[str] = []
-    for offset in range(0, len(paths), 200):
-        out = subprocess.run(['git', 'ls-files', '-z', '--others', '--exclude-standard', '--',
-                              *paths[offset:offset + 200]], cwd=root, capture_output=True, check=True).stdout
-        found += [p for p in out.decode('utf-8').split('\0') if p]
-    return sorted(set(found))
+    if any(path.startswith(':') or any(c in path for c in '*?[\\') for path in paths):
+        found: list[str] = []
+        for offset in range(0, len(paths), 200):
+            out = subprocess.run(['git', 'ls-files', '-z', '--others', '--exclude-standard', '--',
+                                  *paths[offset:offset + 200]], cwd=root, capture_output=True, check=True).stdout
+            found += [p for p in out.decode('utf-8').split('\0') if p]
+        return sorted(set(found))
+    listed = _untracked_listing(root, status)
+    selected: set[str] = set()
+    for path in paths:
+        path = path.rstrip('/')
+        if path in ('', '.'):
+            selected.update(listed)
+            continue
+        at = bisect.bisect_left(listed, path)
+        if at < len(listed) and listed[at] == path:
+            selected.add(path)
+        prefix = path + '/'
+        start = bisect.bisect_left(listed, prefix)
+        while start < len(listed) and listed[start].startswith(prefix):
+            selected.add(listed[start])
+            start += 1
+    return sorted(selected)
+
+
+def _untracked_listing(root: Path, status: bytes | None = None) -> list[str]:
+    """Every untracked, unignored file of the work tree, sorted, read once per checkout state."""
+    if status is None:
+        status = _git_status(root)
+    key = (str(root), status)
+    if key not in _UNTRACKED:
+        out = subprocess.run(['git', 'ls-files', '-z', '--others', '--exclude-standard'],
+                             cwd=root, capture_output=True, check=True).stdout
+        _UNTRACKED.clear()  # Only the current state is ever asked for again.
+        _UNTRACKED[key] = sorted({p for p in out.decode('utf-8').split('\0') if p})
+    return _UNTRACKED[key]
+
+
+_UNTRACKED: dict[tuple, list[str]] = {}
+
+
+def _git_status(root: Path) -> bytes:
+    """The work tree's `git status`, untracked files listed one by one."""
+    return subprocess.run(['git', 'status', '--porcelain=v1', '-z', '--untracked-files=all'],
+                          cwd=root, capture_output=True, check=True).stdout
 
 
 
@@ -178,6 +226,115 @@ def _commit_state(root: Path, sha: str) -> tuple[frozenset, frozenset]:
 
 _COMMIT_STATES: dict[tuple, tuple[frozenset, frozenset]] = {}
 
+
+class Preparation:
+    """What the snapshots of one Nix earning run share while the checkout is in one state.
+
+    Snapshots are taken target by target inside `target(nix_build)`, which runs the
+    checks a snapshot of that build would otherwise repeat for every row (the audited
+    build policy, the artifact's identity, a clean checkout at the build's commit) once
+    before the target's snapshots and again after them, and refuses if any result
+    changed. Between those checks the tree is one state: clean at that commit, with the
+    same `git status`. One `Checker` reads that state for every row, as one checker
+    reads one state of the tree, and is replaced when the state differs. Executing and
+    publishing still re-check everything against a fresh checker (`Snapshot.unchanged`).
+    """
+
+    def __init__(self, root: Path, allowed_outputs: dict):
+        self.root = root
+        self.allowed_outputs = allowed_outputs
+        self._state: tuple | None = None
+        self._checker: Checker | None = None
+        self._open: tuple[dict, dict] | None = None
+        self._resolved: dict[Path, Path] = {}
+        self._relative: dict[Path, str] = {}
+        self._tables: dict[tuple, dict] = {}
+        self._recipes: dict[tuple, dict | None] = {}
+
+    def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
+        """The checks a Nix snapshot runs for its build, in the same order; the build's
+        validated policy and the checkout state they were made in."""
+        from nix_artifact_identity import recheck_artifact
+        from nix_evidence_source import _clean_head
+        require_compile_environment(self.root)
+        policy = _validated_build(self.root, nix_build)
+        recheck_artifact(self.root, nix_build['artifact'])
+        commit = _clean_head(self.root, self.allowed_outputs)[0]
+        if commit != nix_build['source']['commit']:
+            raise RuntimeError('Nix source commit does not match the checkout')
+        return policy, (commit, _git_status(self.root))
+
+    @contextlib.contextmanager
+    def target(self, nix_build: dict):
+        """Snapshots of `nix_build` may be taken inside this block, bracketed by its checks."""
+        if self._open is not None:
+            raise RuntimeError('snapshot preparation is already open for a target')
+        policy, state = self._nix_checks(nix_build)
+        if state != self._state:
+            # Another checkout state: nothing read from the previous one is reused.
+            self._state, self._checker = state, None
+            self._resolved.clear()
+        self._open = (nix_build, policy)
+        try:
+            yield
+        finally:
+            self._open = None
+        if self._nix_checks(nix_build) != (policy, state):
+            raise RuntimeError('Nix build, artifact or checkout changed while its snapshots were taken')
+
+    def policy(self, nix_build: dict) -> dict:
+        """The policy validated for `nix_build`, only while its target is open."""
+        if self._open is None or self._open[0] is not nix_build:
+            raise RuntimeError('Nix snapshots are prepared only inside their target\'s checks')
+        return self._open[1]
+
+    @property
+    def status(self) -> bytes:
+        """The `git status` of the open target's checkout state."""
+        if self._open is None or self._state is None:
+            raise RuntimeError('the checkout state is read only inside a target\'s checks')
+        return self._state[1]
+
+    @property
+    def checker(self) -> Checker:
+        if self._open is None:
+            raise RuntimeError('the shared checker is read only inside a target\'s checks')
+        if self._checker is None:
+            self._checker = Checker(self.root)
+        return self._checker
+
+    def resolve(self, path: Path) -> Path:
+        """`path.resolve()`, once per checkout state."""
+        if path not in self._resolved:
+            self._resolved[path] = path.resolve()
+        return self._resolved[path]
+
+    def relative(self, path: Path) -> str:
+        """`path.relative_to(root).as_posix()`, a function of the two paths alone."""
+        if path not in self._relative:
+            self._relative[path] = path.relative_to(self.root).as_posix()
+        return self._relative[path]
+
+    def toml(self, path: Path) -> dict:
+        """`load_toml(path)`, once per file stat signature; callers only read it."""
+        from evidence_manifests import _stat_signature
+        signature = _stat_signature(path)
+        if signature is None:
+            return load_toml(path)
+        if signature not in self._tables:
+            self._tables[signature] = load_toml(path)
+        return self._tables[signature]
+
+    def recipe(self, rel: str, data: bytes, recipes: list[str]) -> dict | None:
+        """`evidence_recipes.entry`, once per path, content and recipe set."""
+        from evidence_recipes import entry
+        key = (rel, digest(data), digest(canonical(recipes)))
+        if key not in self._recipes:
+            self._recipes[key] = entry(rel, data, 'external', recipes=recipes)
+        recipe = self._recipes[key]
+        return None if recipe is None else copy.deepcopy(recipe)
+
+
 class Snapshot:
     """The inputs of one evidence record, taken before it executes.
 
@@ -186,12 +343,19 @@ class Snapshot:
     """
 
     def __init__(self, root: Path, row: dict, record: dict, fp: Fingerprinter | None = None,
-                 *, nix_build: dict | None = None, allowed_outputs: dict | None = None):
+                 *, nix_build: dict | None = None, allowed_outputs: dict | None = None,
+                 prepared: Preparation | None = None):
         self.root = root
         self.nix_build = nix_build
         self.allowed_outputs = allowed_outputs if allowed_outputs is not None else {}
         self.nix_executed = False
+        if prepared is not None and (nix_build is None or prepared.root != root
+                                     or prepared.allowed_outputs is not self.allowed_outputs):
+            raise RuntimeError('a shared preparation serves Nix snapshots of its own run only')
         require_compile_environment(root)
+        resolve = prepared.resolve if prepared is not None else Path.resolve
+        relative = prepared.relative if prepared is not None else (lambda path: path.relative_to(root).as_posix())
+        toml = prepared.toml if prepared is not None else load_toml
         fp = fp or Fingerprinter(root, platform=False, verification_build=record.get('kind') == 'verification')
         with fp.tracking() as used:
             parts = fp.parts(row)
@@ -204,15 +368,15 @@ class Snapshot:
             located = locate(root, row)
             if located['target'] == ['--lib']:
                 test_crate = fp.crate_dir(located['crate'])
-        self.source_consumers = {p.resolve() for p in used.data_reads(test_crate)}
+        self.source_consumers = {resolve(p) for p in used.data_reads(test_crate)}
         # Where each Rust data read is written, so a file read only by unselected items is not an input.
         self.data_sites: dict[Path, set[tuple[Path, int]]] = {}
         for scan, _ in fp._file_scans.values():
             for source, position, target in scan.sites:
-                self.data_sites.setdefault(target.resolve(), set()).add((source.resolve(), position))
+                self.data_sites.setdefault(resolve(target), set()).add((resolve(source), position))
         # Members of a shared test directory that no scanned source reads and no declaration
         # names: another test's data, hashed with the directory, never an input of this target.
-        self.unread_members = {p.resolve() for p in used.shared_tree_files
+        self.unread_members = {resolve(p) for p in used.shared_tree_files
                                - used.declared_files - used.data_reads(test_crate)}
         env_names = {'ANTECEDENT_VERIFICATION_FEATURES', *parts.get('env', {}).get('hashed', {})}
         wrong = noncanonical_environment(os.environ, env_names)
@@ -221,7 +385,7 @@ class Snapshot:
                                + ', '.join(wrong))
         if os.environ.get('RUSTC_WORKSPACE_WRAPPER'):
             raise RuntimeError('workspace compiler wrappers require explicit input analysis before earning evidence')
-        checker = Checker(root)
+        checker = prepared.checker if prepared is not None else Checker(root)
         if nix_build is None:
             version = subprocess.check_output([BUILD_ENV['RUSTC'], '-vV'], cwd=root, text=True)
             identity = dict(line.split(': ', 1) for line in version.splitlines() if ': ' in line)
@@ -234,12 +398,16 @@ class Snapshot:
                     or tools['rustc_commit'] != checker.pin['commit']
                     or tools.get('host') not in PLATFORMS):
                 raise RuntimeError('Nix build compiler or evidence kind is invalid')
-            from nix_artifact_identity import recheck_artifact
-            from nix_evidence_source import _clean_head
-            self.nix_policy = _validated_build(root, nix_build)
-            recheck_artifact(root, nix_build['artifact'])
-            if _clean_head(root, self.allowed_outputs)[0] != nix_build['source']['commit']:
-                raise RuntimeError('Nix source commit does not match the checkout')
+            if prepared is not None:
+                # Checked once for the target, before and after its snapshots.
+                self.nix_policy = prepared.policy(nix_build)
+            else:
+                from nix_artifact_identity import recheck_artifact
+                from nix_evidence_source import _clean_head
+                self.nix_policy = _validated_build(root, nix_build)
+                recheck_artifact(root, nix_build['artifact'])
+                if _clean_head(root, self.allowed_outputs)[0] != nix_build['source']['commit']:
+                    raise RuntimeError('Nix source commit does not match the checkout')
         # `assurance/fingerprint_inputs.toml` is bound by the rows this row consulted (below).
         files = {root / rel for rel in ('.cargo/config.toml', '.cargo/config',
                                          'scripts/compile_time_environment.py')}
@@ -250,9 +418,9 @@ class Snapshot:
             if 'release' in nix_build:
                 files.update(root / rel for rel in nix_build['release']['recipe_sha256'])
         # Recipes and policy code are bound by what they say, not their bytes.
-        recipe_files = sorted(path.relative_to(root).as_posix() for path in files
+        recipe_files = sorted(relative(path) for path in files
                               if path.suffix != '.toml' and path.name != 'config' and path.is_file())
-        self.fixed_files = {path.resolve() for path in files}
+        self.fixed_files = {resolve(path) for path in files}
         files |= used.files
         for rel in row.get('fixtures', []):
             for path in (root / rel, root / f'{rel}.json'):
@@ -266,7 +434,7 @@ class Snapshot:
         # Every other file or directory is an input because some source reads it, and is
         # dropped when no item the assertion executes reads it (`select_items`).
         self.required_inputs = set(self.fixed_files) | {
-            path.resolve() for rel in row.get('fixtures', []) for path in (root / rel, root / f'{rel}.json')}
+            resolve(path) for rel in row.get('fixtures', []) for path in (root / rel, root / f'{rel}.json')}
         info = locate(root, row)
         if nix_build is not None:
             artifact = nix_build['artifact']
@@ -282,8 +450,8 @@ class Snapshot:
                           if info['lang'] == 'rust' else 'python')
         self.item_tables: dict[str, bytes] = {}
         owned = {fp.crate_dir(name).resolve() for name in fp.graph}
-        configs = [(root, load_toml(root / 'Cargo.toml'))]
-        configs += [(fp.crate_dir(name), load_toml(fp.crate_dir(name) / 'Cargo.toml')) for name in names]
+        configs = [(root, toml(root / 'Cargo.toml'))]
+        configs += [(fp.crate_dir(name), toml(fp.crate_dir(name) / 'Cargo.toml')) for name in names]
         for base, config in configs:
             custom_build = config.get('package', {}).get('build')
             if isinstance(custom_build, str) and custom_build != 'build.rs':
@@ -370,8 +538,9 @@ class Snapshot:
         for rel in ('python/antecedent', 'python/tests'):
             if (root / rel).is_dir() and row['evidence_test'].endswith('.py'):
                 dirs.add(rel)
-        file_rels = sorted(path.relative_to(root).as_posix() for path in files)
-        stray = untracked(root, sorted(dirs) + [rel for rel in file_rels if (root / rel).exists()])
+        file_rels = sorted(relative(path) for path in files)
+        stray = untracked(root, sorted(dirs) + [rel for rel in file_rels if (root / rel).exists()],
+                          status=prepared.status if prepared is not None else None)
         if stray:
             raise RuntimeError('untracked files among the evidence inputs; add or ignore them: '
                                + ', '.join(stray[:10]) + (' …' if len(stray) > 10 else ''))
@@ -381,7 +550,9 @@ class Snapshot:
         def bound(rel: str) -> dict:
             if rel in recipe_files:
                 from evidence_recipes import entry
-                recipe = entry(rel, (root / rel).read_bytes(), 'external', recipes=recipe_texts)
+                data = (root / rel).read_bytes()
+                recipe = (prepared.recipe(rel, data, recipe_texts) if prepared is not None
+                          else entry(rel, data, 'external', recipes=recipe_texts))
                 if recipe is not None:
                     return recipe
             # A Rust source bound whole is bound as code, so a comment edit never owes it.
