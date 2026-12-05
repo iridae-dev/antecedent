@@ -13,6 +13,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 - **Change attribution validation.** Adds 96 cheap and full `ChangeAttribution` cells. Refits recompute the Shapley allocation over perturbed data and resample overlapping populations in disjoint strata. Six Frequentist DAG constructions verify the mechanism-refit bootstrap interval across explicit, accepted, and graph-posterior structures.
 - **Cross-world and tiered validation.** Adds 12 cheap and full static PAG counterfactual cells using the factual treated population and the outcome placebo, two full nested counterfactual cells using the finite DAG-posterior refitter, eight validated tiered average-effect cells, and four validated tiered intervention-response cells. Tiered refits retain distinct scenarios and joint intervention levels. Two Frequentist tiered response constructions verify the weighted or dependent cell AIPW interval.
 - **Direct robustness evidence for two retained entry points.** Adds fuzz and adversarial evidence for `PreparedMarkedDraw::execute` and `CompiledFittedDependentMeasurement::execute`.
+- **Conjugate count and rate associations.** Compiled binary-outcome and count-outcome descriptions now report the specific Beta or Gamma capability that earned their verification. Specialized graph-mechanism results record the attribution or change-detection family that produced them.
 
 **Decisions over a declared trade-off range, compiled with the study that estimates them.**
 
