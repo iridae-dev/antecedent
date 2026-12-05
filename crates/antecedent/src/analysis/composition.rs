@@ -618,7 +618,22 @@ pub fn consume_with_limits(
     expected_identity: &str,
     supplied: &SuppliedSources,
 ) -> Result<ConsumedBundle, BundleError> {
-    standard_consumer().consume(bytes, limits, expected_identity, supplied)
+    let consumed = standard_consumer().consume(bytes, limits, expected_identity, supplied)?;
+    #[cfg(feature = "evidence-trace")]
+    if consumed
+        .nodes()
+        .iter()
+        .any(|node| node.status == NodeStatus::Verified && !node.values.is_empty())
+    {
+        let cell = ProgramCell::BundleRecomputation;
+        let unit = crate::support::UnitRef::Capability(bundle_unit(cell));
+        crate::analysis::program_handle::ProgramPublication::family_step(
+            cell.plan_route().as_str(),
+            &unit,
+        )
+        .returned_interval("none");
+    }
+    Ok(consumed)
 }
 
 const BUNDLE_RECOMPUTE_FEATURE: &str = "chain_bundle_recomputation_v1";

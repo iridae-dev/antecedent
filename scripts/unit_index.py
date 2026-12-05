@@ -445,11 +445,13 @@ def measurement_reason(kind: str, row: dict | None, measurement: list[str],
     return row.get("measurement_reason") if row else None
 
 
-def publishes_product(kind: str, row: dict | None, products: list[str] | None = None) -> bool:
+def publishes_product(kind: str, row: dict | None, products: list[str] | None = None, *,
+                      source_assay: bool = False) -> bool:
     """Whether this unit declares a computed output whose performance can be scored.
 
     `products` is what the evidence trace saw the unit's returns carry
-    (`traced_no_product`)."""
+    (`traced_no_product`). A source-owned assay declares a product even if
+    verification exercised only another return from the same unit."""
     if kind == "construction":
         return True
     if row is None:
@@ -458,6 +460,8 @@ def publishes_product(kind: str, row: dict | None, products: list[str] | None = 
         return True
     if kind != "capability":
         return False
+    if source_assay:
+        return True
     if traced_no_product(products):
         return False
     from gate_support import compiled_capability_publishers
@@ -648,7 +652,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         declared_now = {tuple(u) for u in entry.get("declared", [])}
                         if key in returned or key in declared_now or (
                             key in decided and not publishes_product(
-                                kind, sources.get(key), traced_products.get(f"{kind}\t{unit}"))
+                                kind, sources.get(key), traced_products.get(f"{kind}\t{unit}"),
+                                source_assay=key in registered_assays)
                         ):
                             executed_science.setdefault(key, set()).add(ident)
                     elif half == "measurement" and key in returned and ident in active:
@@ -684,7 +689,9 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
-        emits_product = publishes_product(kind, row, traced_products.get(f"{kind}\t{ident}"))
+        emits_product = publishes_product(
+            kind, row, traced_products.get(f"{kind}\t{ident}"), source_assay=key in registered_assays
+        )
         assertions = required.get(key, set())
         evidence, owed = verification_state(assertions, unit["verification"], current, executed)
         if not current and not has_verification_claim(row, publishes=emits_product, required=assertions):

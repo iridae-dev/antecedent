@@ -260,6 +260,9 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         }
         with patch.object(gate_support, "compiled_capability_publishers", return_value={"interval.product"}):
             self.assertFalse(unit_index.publishes_product("capability", owed, ["none"]))
+            self.assertTrue(
+                unit_index.publishes_product("capability", owed, ["none"], source_assay=True)
+            )
             self.assertTrue(unit_index.publishes_product("capability", owed))
             self.assertTrue(unit_index.publishes_product("capability", owed, ["none", "value"]))
             self.assertTrue(unit_index.publishes_product("capability", owed, ["value"]))
