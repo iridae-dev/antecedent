@@ -39,6 +39,7 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
+use antecedent::validate::PredictiveCheckKind;
 use antecedent::{
     BayesianConfig, CausalPosterior, ClassPrior, InferenceMode, RefuteSuite, StructuralWeightBasis,
     Study, StudyResult,
@@ -1825,4 +1826,68 @@ fn run_confounded_mediation_study(
         .build()
         .unwrap();
     run_study(study, ctx_seed)
+}
+
+/// The full suite's posterior predictive check of a correctly specified model agrees with the
+/// data on location and rejects no more often than its level.
+///
+/// Design: the single-lag `noisy_xy` series fitted by its own generating regression
+/// (`y_t = B x_{t-1} + e`, intercept included), `RefuteSuite::Full`, so the check's location
+/// statistic is the outcome mean and the model holds. Two claims are scored per replicate.
+///
+/// Location agreement: `predictive_mean` is the average of `n_sims` replicate means, and the
+/// posterior mean of the fitted mean of an intercept regression is the observed mean by the
+/// normal equations (the `N(0, 8^2)` prior moves it by a relative `sigma^2 / (64 n) < 1e-4`).
+/// The two therefore differ only by the Monte Carlo error of the average, whose standard error
+/// is the spread of the replicate means over `sqrt(n_sims)`: a replicate agrees when
+/// `|predictive_mean - observed| <= 5 predictive_sd / sqrt(n_sims)` (a two-sided normal miss
+/// probability of 5.7e-7), and the floor is 0.99.
+///
+/// Level: the check's two-sided location p-value is `2 min(p_lower, p_upper)` of a posterior
+/// predictive p-value, which is conservative: `P(p_one_sided <= a) <= 2a` (Meng 1994, Theorem
+/// 1). A two-sided rejection at 0.01 needs one tail at or below 0.005, so its probability is at
+/// most `2 * 2 * 0.005 = 0.02` and the rate of `p > 0.01` has the floor `1 - 0.02 = 0.98`. The
+/// Monte Carlo form `(1 + count) / (1 + n)` only raises p. A replicate without a posterior
+/// check is a skip and a miss.
+#[doc = "antecedent-measurement-group 2628 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn bayesian_posterior_predictive_check_of_a_correct_model_agrees_and_rarely_rejects() {
+    let runs = map_replicates(n_sim(), |s| {
+        run_bayes(
+            noisy_xy(grid_n(N), 77_000 + s),
+            xy_dag(),
+            CausalQuery::TemporalEffect(pulse_query()),
+            None,
+            RefuteSuite::Full,
+            s,
+        )
+    });
+    let mut agreement = CoverageTally::new(
+        "bayesian_posterior_predictive_check_location_agreement::l99_gate",
+        0.99,
+    );
+    let mut level = CoverageTally::new(
+        "bayesian_posterior_predictive_check_not_rejected_at_001::l98_gate",
+        0.98,
+    );
+    for result in &runs {
+        let Some(ppc) = result
+            .predictive_checks
+            .iter()
+            .find(|c| c.kind == PredictiveCheckKind::Posterior)
+            .filter(|c| c.n_sims > 0 && c.p_value.is_finite() && c.predictive_sd.is_finite())
+        else {
+            agreement.skip();
+            level.skip();
+            continue;
+        };
+        let mc_se = ppc.predictive_sd / f64::from(ppc.n_sims).sqrt();
+        let agrees = (ppc.predictive_mean - ppc.observed).abs() <= 5.0 * mc_se;
+        // Agreement and not-rejected are scored as the covered 0.5 in the unit interval.
+        agreement.record(Some((0.0, 1.0)), if agrees { 0.5 } else { 2.0 });
+        level.record(Some((0.0, 1.0)), if ppc.p_value > 0.01 { 0.5 } else { 2.0 });
+    }
+    agreement.assert_at_least();
+    level.assert_at_least();
 }

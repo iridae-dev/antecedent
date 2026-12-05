@@ -333,7 +333,7 @@ mod with_providers {
         // The noise scale is the out-of-fold residual scale; its closeness to the generating 0.3
         // and the recovered step levels are measured over repeated samples by
         // `additive_tree_fit_recovers_the_step_truth_over_repeated_samples` in
-        // `mechanism_selection.rs`.
+        // `model_measurement.rs`.
         assert!(sigma.is_finite() && *sigma > 0.0, "sigma {sigma}");
         // Sampling at a fixed parent value is deterministic under a fixed seed and finite.
         for at in [0.8, -0.5] {

@@ -172,11 +172,13 @@ fn uniform01(rng: &mut CausalRng) -> f64 {
 
 #[test]
 fn simulated_epsilon_greedy_trials_recover_the_contrast_with_calibrated_variance() {
-    // Whole-procedure simulation of epsilon-greedy trials, fixed seeds. Unbiasedness of the
-    // contrast and calibration of its variance are repeated-sampling claims, measured by
-    // `epsilon_greedy_weighted_contrast_whole_procedure_l95` in
-    // `antecedent-estimate/tests/adaptive_inference_measurement.rs` (same design: arms
-    // 0.4/0.6, epsilon 0.3, variance-stabilized weights).
+    // Whole-procedure simulation of epsilon-greedy trials, fixed seeds. Engineering asserts only
+    // that every trial yields a finite estimate and a finite positive variance. Unbiasedness of
+    // the contrast and calibration of its variance are repeated-sampling claims, measured by
+    // `epsilon_greedy_contrast_is_unbiased_over_repeated_trials` and
+    // `epsilon_greedy_reported_variance_matches_the_empirical_variance` in
+    // `adaptive_measurement.rs` (same design: arms 0.4/0.6, epsilon 0.3, horizon 300,
+    // variance-stabilized weights).
     let (truth, replicates, horizon, epsilon) = ([0.4, 0.6], 20_u64, 300_usize, 0.3);
     let mut estimates = Vec::new();
     let mut variances = Vec::new();

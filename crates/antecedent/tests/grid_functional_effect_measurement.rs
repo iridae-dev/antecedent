@@ -2288,32 +2288,29 @@ fn dag_counterfactual(
     )
 }
 
-/// `a -> m -> y`, `a -> y` on the staged static-kinds table.
-fn staged_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery, f64) {
-    let pin: Value = serde_json::from_str(include_str!(
-        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
-    ))
-    .unwrap();
-    let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
-    let m: Vec<_> = a.iter().enumerate().map(|(i, a)| 2.0 * a + (i as f64 * 1.13).cos()).collect();
-    let y: Vec<_> = a
-        .iter()
-        .zip(&m)
-        .enumerate()
-        .map(|(i, (a, m))| 3.0 * a + 4.0 * m + 0.1 * (i as f64 * 0.31).sin())
-        .collect();
-    let data = TabularData::from_f64_columns([
-        ("a", a.as_slice()),
-        ("m", m.as_slice()),
-        ("y", y.as_slice()),
-    ])
-    .unwrap();
-    (
-        data,
-        Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
-        dag_counterfactual(0, 2, pin["active"].as_f64().unwrap(), pin["control"].as_f64().unwrap()),
-        pin["counterfactual_mean"].as_f64().unwrap(),
-    )
+/// The staged static-kinds structural law with redrawn disturbances: `a = sin(0.71 i)`
+/// (fixed design rows), `m = 2 a + e_m`, `y = 3 a + 4 m + e_y`, with `e_m` of variance 1/2 and
+/// `e_y` of variance 0.005 (the mean squares of the fixture's `cos(1.13 i)` and
+/// `0.1 sin(0.31 i)` jitter). With `confounded`, `z = cos(0.41 i)` joins as a parent of every
+/// node (`a += 0.4 z`, `m += 0.5 z`, `y += 5 z`), the confounded fixture's law; the columns
+/// are then `a, m, y, z`. The structural total effect of `a` on `y` is `3 + 4 * 2 = 11` either way.
+fn staged_noise_table(n: usize, seed: u64, confounded: bool) -> TabularData {
+    let mut noise = ValidationNoise(seed.max(1));
+    let z: Vec<f64> = (0..n).map(|i| (i as f64 * 0.41).cos()).collect();
+    let weight = if confounded { 1.0 } else { 0.0 };
+    let a: Vec<f64> = (0..n).map(|i| (i as f64 * 0.71).sin() + 0.4 * weight * z[i]).collect();
+    let mut m = Vec::with_capacity(n);
+    let mut y = Vec::with_capacity(n);
+    for i in 0..n {
+        m.push(2.0 * a[i] + 0.5 * weight * z[i] + std::f64::consts::FRAC_1_SQRT_2 * noise.next());
+        y.push(3.0 * a[i] + 4.0 * m[i] + 5.0 * weight * z[i] + 0.005_f64.sqrt() * noise.next());
+    }
+    let mut columns = vec![("a", a), ("m", m), ("y", y)];
+    if confounded {
+        columns.push(("z", z));
+    }
+    TabularData::from_f64_columns(columns.iter().map(|(name, col)| (*name, col.as_slice())))
+        .unwrap()
 }
 
 /// Seeded standard-normal stream matching the cross-world DAG validation table.
@@ -2425,24 +2422,98 @@ fn counterfactual_cpdag_given_frequentist_point() {
     );
 }
 
-#[doc = "antecedent-measurement-group 1920 once"]
+#[doc = "antecedent-measurement-group 1920 grid"]
 #[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none.v2_structure_accepted"]
 #[cfg(feature = "development")]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_dag_given_none_frequentist_point() {
-    let (data, structure, query, truth) = staged_dag_counterfactual();
-    gcm_given(
+    staged_given_point(
         "counterfactual_dag_given_none_frequentist_point",
         "staged_static_kinds",
         0xFE30_0014,
-        truth,
-        0.05,
-        &[(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)],
-        data,
-        structure,
-        query,
+        false,
+    );
+}
+
+/// The staged static-kinds counterfactual with a confounder of every node, the confounded
+/// fixture's law with its disturbances redrawn.
+#[doc = "antecedent-measurement-group 2621 grid"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn counterfactual_dag_given_confounded_frequentist_point() {
+    staged_given_point(
+        "counterfactual_dag_given_confounded_frequentist_point",
+        "staged_static_kinds_confounded",
+        0xFE30_0018,
+        true,
+    );
+}
+
+// Repeated sampling of the staged static-kinds counterfactual: the design rows are fixed and the
+// disturbances are redrawn each replicate (`staged_noise_table`), so the structural truth is the
+// pin's `counterfactual_mean`, `(active - control) * 11` (the pins' closed-form oracle). The
+// published mean unit effect of `do(a = active)` against `control` under the fitted linear
+// mechanisms is `delta * (b_a + b_m g)`, `g` the slope of `m` on `a` (and `z`). Regressing `y` on
+// `(1, a, [z], r_m)` with `r_m` the residual of `m` on `(1, a, [z])` leaves `a` orthogonal to
+// `r_m`, so `b_a + b_m g` is exactly the OLS coefficient of `a` in `y ~ 1 + a [+ z]`, whose error
+// is `sigma_tot / sqrt(sum a~^2)` with `sigma_tot^2 = 16 var(e_m) + var(e_y) = 8.005` and `a~` the
+// residual of `a` on `(1, [z])`, `sum a~^2 ~ n / 2` (`sin(0.71 i)` is near orthogonal to
+// `(1, cos(0.41 i))`). With `delta = 0.6`: `sd(sqrt(n) (estimate - truth)) = 0.6 * 2.829 *
+// sqrt(2) = 2.40`, declared 2.5. At the base 500 rows the tolerance is `3 * 2.5 / sqrt(500) = 0.34`.
+// The former 0.05 on the single deterministic-jitter table had no design basis: the pin is the
+// structural law, which that table only approximates.
+fn staged_given_point(test: &'static str, dgp: &'static str, family: u64, confounded: bool) {
+    let pin: Value = if confounded {
+        serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/staged_static_kinds/confounded.json"
+        ))
+    } else {
+        serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+        ))
+    }
+    .unwrap();
+    let (control, active) = (pin["control"].as_f64().unwrap(), pin["active"].as_f64().unwrap());
+    let truth = pin["counterfactual_mean"].as_f64().unwrap();
+    let structure = if confounded {
+        Structure::Dag { nodes: 4, edges: vec![(0, 1), (0, 2), (1, 2), (3, 0), (3, 1), (3, 2)] }
+    } else {
+        Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] }
+    };
+    let query = dag_counterfactual(0, 2, active, control);
+    let variants = [(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)];
+    measure_published_scalar(
+        Cell { test, dgp, interval: "none", estimator: "gcm.fit", variants: variants.len() },
+        &Target::new(truth),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let execution = variants[variant];
+            let n = grid_rows(500);
+            let study = structure
+                .attach(
+                    Study::tabular(staged_noise_table(n, seed, confounded))
+                        .query(query.clone())
+                        .inference(InferenceMode::Frequentist)
+                        .refute(execution.1)
+                        .bootstrap_replicates(0),
+                    execution.0,
+                )
+                .build()
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            let result = run_variant(&study, &ExecutionContext::for_tests(seed))
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            (study, result)
+        },
+        |_| vec![[None, None]],
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: PointTolerance::design_se(2.5),
+            criterion: "absolute_effect_error_within_three_design_standard_errors",
+            point: StudyResult::effect,
+        },
     );
 }
 

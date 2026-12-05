@@ -624,15 +624,9 @@ fn bayesian_full_pins_numeric_ppc_summary() {
     assert!(ppc.predictive_mean.is_finite());
     assert!(ppc.predictive_sd.is_finite());
     assert!(ppc.n_sims >= 64, "PPC must run a numeric simulation, n_sims={}", ppc.n_sims);
-    assert!(
-        (ppc.predictive_mean - ppc.observed).abs() < 0.35,
-        "numeric PPC predictive_mean={} observed={}",
-        ppc.predictive_mean,
-        ppc.observed
-    );
-    assert!(
-        ppc.p_value > 0.01,
-        "well-specified conjugate DGP must not reject posterior PPC (p={})",
-        ppc.p_value
-    );
+    // That the predictive mean agrees with the observed mean up to Monte Carlo error, and that a
+    // correct model is not rejected beyond the check's level, are measured over repeated samples
+    // by `bayesian_posterior_predictive_check_of_a_correct_model_agrees_and_rarely_rejects` in
+    // `mixture_interval_measurement.rs`.
+    assert!((0.0..=1.0).contains(&ppc.p_value), "p-value {}", ppc.p_value);
 }

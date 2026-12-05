@@ -188,10 +188,20 @@ fn napkin_effect_with_a_free_variable_is_the_enumerated_effect() {
         }
         let result = builder.build().unwrap().run(&ctx).unwrap();
         if bayesian {
-            // Posterior mean of a Bayesian bootstrap over 2048 rows (observed error 6e-4).
+            // The posterior mean of a Bayesian bootstrap over the exact table. The plug-in
+            // value on the table is the truth; the posterior mean differs from it by the Monte
+            // Carlo error of the average of `n_draws` draws, `sd / sqrt(n_draws)` with `sd` the
+            // draws' own sample standard deviation, scored at 5 of those (a two-sided normal
+            // miss probability of 5.7e-7), plus the second-order Bayesian-bootstrap bias of a
+            // smooth ratio functional, bounded by the posterior variance `sd^2`.
+            let posterior = result.posterior.as_ref().expect("Bayesian posterior");
+            let column = posterior.effect_column().expect("effect column");
+            let sd = posterior.summaries.sd[column];
+            let tolerance = 5.0 * sd / (posterior.summaries.n_draws as f64).sqrt() + sd * sd;
+            assert!(sd.is_finite() && sd > 0.0, "posterior sd {sd}");
             assert!(
-                (result.estimate().as_effect().unwrap().ate - truth).abs() < 0.01,
-                "ate={}",
+                (result.estimate().as_effect().unwrap().ate - truth).abs() < tolerance,
+                "ate={} tolerance={tolerance}",
                 result.estimate().as_effect().unwrap().ate
             );
         } else {

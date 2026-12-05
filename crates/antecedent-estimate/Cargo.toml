@@ -264,6 +264,9 @@ name = "recovery_chain_posterior_exact"
 name = "recovery_held_out_regimes"
 
 [[test]]
+name = "recovery_held_out_regimes_measurement"
+
+[[test]]
 name = "recovery_sampled"
 
 [[test]]

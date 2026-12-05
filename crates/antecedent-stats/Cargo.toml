@@ -31,6 +31,7 @@ thiserror = { workspace = true }
 antecedent-core = { workspace = true, features = ["test-support"] }
 antecedent-test-support = { workspace = true }
 criterion = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 
 [[bench]]
@@ -55,6 +56,10 @@ name = "portable_layout"
 [[bench]]
 name = "blas_layout"
 harness = false
+
+[[test]]
+name = "adaptive_measurement"
+path = "tests/adaptive_measurement.rs"
 
 [[test]]
 name = "adaptive_inference_oracle"

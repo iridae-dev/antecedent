@@ -141,7 +141,7 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
     // the stream than in the observational run, and the moments of the assigned and
     // transformed draws (mean, correlation with z, variances) are repeated-sampling claims,
     // measured by `a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them_in_moments`
-    // in `intervention_programs.rs`. Here: an assignment severs the edge exactly, and a
+    // in `model_measurement.rs`. Here: an assignment severs the edge exactly, and a
     // transform leaves the spread of y untouched row for row.
     assert!(xa.iter().all(|v| *v == 1.0), "an assignment severs it");
     let variance = |v: &[f64]| {
@@ -209,7 +209,7 @@ fn clipping_bounds_every_draw_and_the_clipped_mass_is_the_tail_probability() {
         assert_eq!(xc[i], x0[i].clamp(-1.0, 1.0));
     }
     // The share of draws clipped to the bound is a repeated-sampling claim, measured by
-    // `the_clipped_mass_is_the_gaussian_tail_probability` in `intervention_programs.rs`.
+    // `the_clipped_mass_is_the_gaussian_tail_probability` in `model_measurement.rs`.
 }
 
 #[test]
@@ -599,7 +599,7 @@ fn the_conditional_sampler_runs_programs_and_refuses_to_condition_on_them() {
     // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
     // law of the conditional posterior: a repeated-sampling claim, measured by
     // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
-    // `intervention_programs.rs`.
+    // `model_measurement.rs`.
     let z = column(&batch, 0);
     let x = column(&batch, 1);
     assert!(z.iter().chain(&x).all(|v| v.is_finite()));
@@ -642,7 +642,7 @@ fn the_conditional_sampler_runs_programs_under_clamped_evidence() {
     // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
     // law of the conditional posterior: a repeated-sampling claim, measured by
     // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
-    // `intervention_programs.rs`.
+    // `model_measurement.rs`.
     let z = column(&batch, 0);
     let x = column(&batch, 1);
     assert!(z.iter().chain(&x).all(|v| v.is_finite()));
@@ -722,7 +722,7 @@ fn affine_and_comparison_programs_have_their_gaussian_closed_forms() {
     // The mean and variance of the transformed draws (N(2, 4)) and the flag rate (Phi(0.25))
     // are repeated-sampling claims, measured by
     // `affine_and_comparison_programs_have_their_gaussian_closed_forms` in
-    // `intervention_programs.rs`. Here the flag reads the transformed x row for row.
+    // `model_measurement.rs`. Here the flag reads the transformed x row for row.
     let flag = column(&batch, 1);
     assert!(flag.iter().all(|v| *v == 0.0 || *v == 1.0));
     for (xi, fi) in x.iter().zip(&flag) {

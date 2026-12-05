@@ -29,8 +29,8 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::{
-    AcceptedGraph, BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study, StudyBuilder,
-    StudyResult,
+    AcceptedGraph, BatchStudy, BayesianConfig, CellFamilyContrast, EstimatorId, InferenceMode,
+    RefuteSuite, Study, StudyBuilder, StudyResult,
 };
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
@@ -2098,7 +2098,8 @@ fn normal_cdf(x: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.327_591_1 * z);
     let poly = t
         * (0.254_829_592
-            + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+            + t * (-0.284_496_736
+                + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
     let erf = 1.0 - poly * (-z * z).exp();
     if x >= 0.0 { 0.5 * (1.0 + erf) } else { 0.5 * (1.0 - erf) }
 }
@@ -2167,14 +2168,15 @@ fn cell_aipw_three_interventions_nominal_95_coverage() {
     // Design: columns `a, b, c, y, z`; independent fair coins, `z ~ N(0,1)`,
     // `y = 0.9 a b c + 0.2 z + 0.25 e`; `E[Y | do(a = b = c = 1)] = 0.9`.
     let graph = dag(5, &[(4, 0), (4, 1), (4, 2), (4, 3), (0, 3), (1, 3), (2, 3)]);
-    let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
-        outcome: v(3),
-        interventions: Arc::from([
-            Intervention::set(v(0), Value::f64(1.0)),
-            Intervention::set(v(1), Value::f64(1.0)),
-            Intervention::set(v(2), Value::f64(1.0)),
-        ]),
-    }));
+    let query =
+        CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: v(3),
+            interventions: Arc::from([
+                Intervention::set(v(0), Value::f64(1.0)),
+                Intervention::set(v(1), Value::f64(1.0)),
+                Intervention::set(v(2), Value::f64(1.0)),
+            ]),
+        }));
     wald_coverage("cell_aipw_three_interventions_nominal_95_coverage", &[0.9], |rep| {
         let seed = 67_000 + rep;
         let n = grid_n(1_600);
@@ -2190,7 +2192,13 @@ fn cell_aipw_three_interventions_nominal_95_coverage() {
             y[i] = 0.9 * a[i] * b[i] * c[i] + 0.2 * z[i] + 0.25 * g();
         }
         let data = table(&[("a", &a), ("b", &b), ("c", &c), ("y", &y), ("z", &z)]);
-        Some(vec![run_effect(data, graph.clone(), query.clone(), Some(EstimatorId::CellAipw), seed)?])
+        Some(vec![run_effect(
+            data,
+            graph.clone(),
+            query.clone(),
+            Some(EstimatorId::CellAipw),
+            seed,
+        )?])
     });
 }
 
@@ -2216,8 +2224,7 @@ fn cell_aipw_interaction_design_nominal_95_coverage() {
         let n = grid_n(2_000);
         let mut g = gaussian(seed);
         let mut u = uniform(seed);
-        let (mut a, mut d, mut y, mut z) =
-            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        let (mut a, mut d, mut y, mut z) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
         for i in 0..n {
             z[i] = g();
             a[i] = bernoulli_half(&mut u);
@@ -2262,8 +2269,7 @@ fn pag_adjustment_response_means_nominal_95_coverage() {
         let n = grid_n(2_000);
         let mut g = gaussian(seed);
         let mut u = uniform(seed);
-        let (mut r, mut z, mut t, mut y) =
-            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        let (mut r, mut z, mut t, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
         for i in 0..n {
             r[i] = g();
             z[i] = g();
@@ -2296,8 +2302,7 @@ fn pag_two_atom_conditional_median_effect_nominal_95_coverage() {
         let n = grid_n(2_000);
         let mut g = gaussian(seed);
         let mut u = uniform(seed);
-        let (mut r, mut z, mut t, mut y) =
-            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        let (mut r, mut z, mut t, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
         for i in 0..n {
             r[i] = g();
             z[i] = g();
@@ -2319,13 +2324,14 @@ fn tiered_cell_aipw_joint_cell_nominal_95_coverage() {
     // `t1 ~ Bern(sigma(-0.2 + 0.9 z + 0.7 w))`, `t2 ~ Bern(sigma(-0.1 + 0.8 z + 0.65 w))`,
     // `y = 1.2 t1 + 0.8 t2 + 1.5 t1 t2 + 0.55 z + 0.3 e`. The latent confounds only the two
     // treatments, so `E[Y | do(t1 = 1, t2 = 1)] = 1.2 + 0.8 + 1.5 + 0.55 E[z] = 3.5`.
-    let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
-        outcome: v(3),
-        interventions: Arc::from([
-            Intervention::set(v(1), Value::f64(1.0)),
-            Intervention::set(v(2), Value::f64(1.0)),
-        ]),
-    }));
+    let query =
+        CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: v(3),
+            interventions: Arc::from([
+                Intervention::set(v(1), Value::f64(1.0)),
+                Intervention::set(v(2), Value::f64(1.0)),
+            ]),
+        }));
     wald_coverage("tiered_cell_aipw_joint_cell_nominal_95_coverage", &[3.5], |rep| {
         let seed = 71_000 + rep;
         let n = grid_n(2_000);
@@ -2352,6 +2358,532 @@ fn tiered_cell_aipw_joint_cell_nominal_95_coverage() {
             .ok()?
             .query(query.clone())
             .estimator(EstimatorId::CellAipw)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?;
+        Some(vec![study.run(&ExecutionContext::for_tests(seed)).ok()?])
+    });
+}
+
+// ======================================================================
+// Batch family contrast: type-I error under a true null
+// ======================================================================
+
+/// Whether the batch family rejects any member at the nominal 5% level (some member's
+/// Benjamini-Hochberg or Benjamini-Yekutieli adjusted p-value is at most 0.05), and whether
+/// every member's published cell level sits well away from zero (`|level| > 1` and
+/// `|level| / se > 8`), the precondition that makes the null contrast test non-trivial: a
+/// test of the levels themselves would reject. `None` when the family is refused or publishes
+/// no adjusted p-values.
+fn family_outcome(results: &[StudyResult]) -> Option<(bool, bool)> {
+    let (mut rejected, mut levels_away) = (false, true);
+    for result in results {
+        let effect = result.estimate().as_effect()?;
+        let (bh, by) = effect.family.adjusted_p_values?;
+        if !bh.is_finite() || !by.is_finite() {
+            return None;
+        }
+        rejected |= bh <= 0.05 || by <= 0.05;
+        levels_away &= effect.ate.abs() > 1.0 && effect.ate.abs() / effect.se_analytic() > 8.0;
+    }
+    Some((rejected, levels_away))
+}
+
+/// Two binary treatments `a, d` and an outcome `y` that depends on neither: `z ~ N(0,1)`,
+/// `a ~ Bern(sigma(-0.2 + 0.8 z))`, `d ~ Bern(sigma(-0.1 + 0.7 z))`, `y = 2 + 0.4 z + 0.3 e`.
+/// Every cell mean is `E[Y | do(a, d)] = 2`, so the cell-minus-control and the interaction
+/// contrasts of every member are exactly 0. Columns `a, d, y, z`.
+fn zero_effect_pair_data(n: usize, seed: u64) -> TabularData {
+    let mut g = gaussian(seed);
+    let mut u = uniform(seed);
+    let (mut a, mut dd, mut y, mut z) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        z[i] = g();
+        a[i] = bernoulli(&mut u, sigmoid(-0.2 + 0.8 * z[i]));
+        dd[i] = bernoulli(&mut u, sigmoid(-0.1 + 0.7 * z[i]));
+        y[i] = 2.0 + 0.4 * z[i] + 0.3 * g();
+    }
+    table(&[("a", &a), ("d", &dd), ("y", &y), ("z", &z)])
+}
+
+/// Three binary co-determined treatments `t1, t2, t3` in one tier and an outcome that depends
+/// on none of them: `z ~ N(0,1)`, `t_k ~ Bern(sigma(c_k + b_k z))` for
+/// `(c, b) = (-0.2, 0.8), (-0.1, 0.7), (-0.15, 0.75)`, `y = 2 + 0.4 z + 0.3 e`. Columns
+/// `z, t1, t2, t3, y`; every pair cell mean is 2, so every member contrast is 0.
+fn zero_effect_three_pair_data(n: usize, seed: u64) -> TabularData {
+    const LAW: [(f64, f64); 3] = [(-0.2, 0.8), (-0.1, 0.7), (-0.15, 0.75)];
+    let mut g = gaussian(seed);
+    let mut u = uniform(seed);
+    let mut z = vec![0.0; n];
+    let mut t = [vec![0.0; n], vec![0.0; n], vec![0.0; n]];
+    let mut y = vec![0.0; n];
+    for i in 0..n {
+        z[i] = g();
+        for (k, (c, b)) in LAW.into_iter().enumerate() {
+            t[k][i] = bernoulli(&mut u, sigmoid(c + b * z[i]));
+        }
+        y[i] = 2.0 + 0.4 * z[i] + 0.3 * g();
+    }
+    table(&[("z", &z), ("t1", &t[0]), ("t2", &t[1]), ("t3", &t[2]), ("y", &y)])
+}
+
+fn joint_pair(
+    outcome: u32,
+    first: u32,
+    second: u32,
+    first_level: f64,
+    second_level: f64,
+) -> ResponseQuery {
+    ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: v(outcome),
+        interventions: Arc::from([
+            Intervention::set(v(first), Value::f64(first_level)),
+            Intervention::set(v(second), Value::f64(second_level)),
+        ]),
+    })
+}
+
+/// The batch family's adjusted p-values reject a true null no more often than the nominal 5%.
+///
+/// Design: three families, each on data whose outcome is independent of every treatment, so
+/// the contrast of every member (cell minus the all-zero control, or the 2x2 interaction) is
+/// exactly 0 and the family is under its global null: the two-treatment pair
+/// `{(a, d) = (1, 1), (1, 0)}` with the default cell-minus-control contrast, the same pair
+/// with the interaction contrast, and the three co-determined pairs `{t1t2, t1t3, t2t3}` of
+/// one tier. Under a global null every Benjamini-Hochberg or Benjamini-Yekutieli rejection
+/// is a false discovery, and the false discovery rate equals the family-wise rate
+/// `P(any adjusted p <= 0.05)`; BY holds this at most 0.05 under any dependence and BH under
+/// positive dependence (the members share one control or one interaction score, so their
+/// Wald statistics are non-negatively correlated). The nominal level is therefore the target:
+/// a replicate succeeds when no member is rejected, and the success rate must be at least
+/// 0.95 (a floor only: BY is conservative, so over-success never fails). The p-values are
+/// the family's own two-sided normal Wald p-values from the shared-row influence covariance.
+/// A replicate that is refused or publishes no p-values is a skip and a miss.
+#[doc = "antecedent-measurement-group 2622 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn batch_family_contrast_type_i_error_under_null() {
+    const TEST: &str = "batch_family_contrast_type_i_error_under_null";
+    let pair_graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 2), (1, 2)]);
+    let pair_queries = [joint_pair(2, 0, 1, 1.0, 1.0), joint_pair(2, 0, 1, 1.0, 0.0)];
+    let pair = |data: &TabularData,
+                contrast: Option<CellFamilyContrast>,
+                ctx: &ExecutionContext|
+     -> Option<(bool, bool)> {
+        let mut batch = BatchStudy::new(data.clone(), pair_graph.clone())
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0);
+        if contrast.is_some() {
+            batch = batch.family_contrast(contrast);
+        }
+        let results = batch.prepare_cells(&pair_queries, ctx).ok()?.estimate(data, ctx).ok()?;
+        family_outcome(&results)
+    };
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 90_000 + rep;
+        let ctx = ExecutionContext::for_tests(seed);
+        let data = zero_effect_pair_data(grid_n(1_200), seed);
+        let default_contrast = pair(&data, None, &ctx);
+        let interaction = pair(&data, Some(CellFamilyContrast::Interaction), &ctx);
+        let tiered = (|| {
+            let data = zero_effect_three_pair_data(grid_n(1_200), seed);
+            let background = TieredBackground::from_named(
+                data.schema(),
+                &[vec!["z"], vec!["t1", "t2", "t3"], vec!["y"]],
+                WithinTier::CoDetermined,
+            )
+            .ok()?;
+            let queries = [
+                joint_pair(4, 1, 2, 1.0, 1.0),
+                joint_pair(4, 1, 3, 1.0, 1.0),
+                joint_pair(4, 2, 3, 1.0, 1.0),
+            ];
+            let results = BatchStudy::tiered(data.clone(), background)
+                .refute(RefuteSuite::None)
+                .bootstrap_replicates(0)
+                .prepare_cells(&queries, &ctx)
+                .ok()?
+                .estimate(&data, &ctx)
+                .ok()?;
+            family_outcome(&results)
+        })();
+        [default_contrast, interaction, tiered]
+    });
+    for (k, label) in
+        ["cell_minus_control", "interaction", "codetermined_three_pairs"].into_iter().enumerate()
+    {
+        let mut tally = CoverageTally::new(format!("{TEST}::{label}"), 0.95);
+        for run in &runs {
+            match run[k] {
+                // Not rejected: scored as the covered 0.5 in the unit interval.
+                Some((rejected, _)) => {
+                    tally.record(Some((0.0, 1.0)), if rejected { 2.0 } else { 0.5 });
+                }
+                None => tally.skip(),
+            }
+        }
+        tally.assert_at_least();
+    }
+    // The precondition of the null test: every member's cell level is far from zero, so a test of
+    // the levels themselves would reject. Each cell mean is 2, and the standard error of a cell
+    // mean is `sqrt(V / n)` with influence variance `V = Var(2 + 0.4 z) + 0.09 E[1 / pi(z)]`,
+    // `pi` the cell propensity: `E[1 / pi] ~ 7` for these logistic propensities, so `V ~ 0.8` and
+    // `se ~ 0.04` at the smallest grid size (`n = 600`). Then `|level| / se ~ 50` against 8 and
+    // `|level| > 1` is a 25 standard error margin; the floor is 0.99.
+    let mut away = CoverageTally::new(format!("{TEST}::levels_away_from_zero"), 0.99);
+    for run in &runs {
+        if run.iter().any(Option::is_none) {
+            away.skip();
+            continue;
+        }
+        let all_away = run.iter().flatten().all(|(_, levels_away)| *levels_away);
+        away.record(Some((0.0, 1.0)), if all_away { 0.5 } else { 2.0 });
+    }
+    away.assert_at_least();
+}
+
+// ======================================================================
+// Unknown within-tier order: scenario effects straddle zero
+// ======================================================================
+
+/// An unknown within-tier order publishes scenario effects of both signs.
+///
+/// Design: columns `era, t, m, y`; `era ~ N(0,1)`, `t ~ Bern(sigma(era))`,
+/// `m = t + 0.2 era + 0.2 e1`, `y = -t + 2 m + 0.2 era + 0.3 e2`, with `t` and `m` in one tier
+/// of unknown order. If `t` precedes `m` the effect of `t` on `y` is `-1 + 2 = +1`; if `m`
+/// precedes `t` the effect adjusting for `m` is the direct `-1`. The scenario effects are
+/// those two, so a replicate succeeds when one is negative and the other positive. A miss needs
+/// an estimation error of 1, the full magnitude of a scenario: the design standard errors are
+/// `sd / sqrt(n Var_resid(t))` with `Var(t | era) = E[sigma(1 - sigma)] ~ 0.2`, giving about
+/// `0.5 / sqrt(0.2 n) = 0.025` for the total effect (residual sd of `y` given `t, era` is
+/// `sqrt(0.16 + 0.09) = 0.5`) and about `0.3 / sqrt(0.033 n) = 0.037` for the direct effect
+/// (`Var(t | m, era) <= 0.04 * 0.2 / 0.24`), so the sign claim holds with more than 25 design
+/// standard errors to spare. The target is the 0.95 floor, a one-sided at-least rate; a
+/// replicate that is refused or publishes no scenarios is a skip and a miss.
+#[doc = "antecedent-measurement-group 2623 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn unknown_tier_scenarios_straddle_zero_rate() {
+    let query = AverageEffectQuery::binary_ate(v(1), v(3));
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 91_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut era, mut t, mut m, mut y) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            era[i] = g();
+            t[i] = bernoulli(&mut u, sigmoid(era[i]));
+            m[i] = t[i] + 0.2 * era[i] + 0.2 * g();
+            y[i] = -t[i] + 2.0 * m[i] + 0.2 * era[i] + 0.3 * g();
+        }
+        let data = table(&[("era", &era), ("t", &t), ("m", &m), ("y", &y)]);
+        let background = TieredBackground::from_named(
+            data.schema(),
+            &[vec!["era"], vec!["t", "m"], vec!["y"]],
+            WithinTier::Unknown,
+        )
+        .ok()?;
+        let result = Study::tabular(data)
+            .tiered_background(background)
+            .ok()?
+            .query(query.clone())
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        let effects = result.estimate().as_effect()?.scenarios.effects.as_ref()?.to_vec();
+        Some(effects.iter().any(|e| *e < 0.0) && effects.iter().any(|e| *e > 0.0))
+    });
+    let mut tally = CoverageTally::new("unknown_tier_scenarios_straddle_zero_rate", 0.95);
+    for run in &runs {
+        match run {
+            Some(straddles) => tally.record(Some((0.0, 1.0)), if *straddles { 0.5 } else { 2.0 }),
+            None => tally.skip(),
+        }
+    }
+    tally.assert_at_least();
+}
+
+// ======================================================================
+// Counterfactual unit effects of heterogeneity-capable mechanisms
+// ======================================================================
+
+/// `do(treatment = 1)` against `do(treatment = 0)` on `outcome` as a counterfactual query.
+fn unit_effect_query(treatment: u32, outcome: u32) -> CausalQuery {
+    CausalQuery::Counterfactual(
+        CounterfactualQuery::new(
+            v(outcome),
+            Arc::from([Intervention::set(v(treatment), Value::f64(1.0))]),
+        )
+        .with_control_level(0.0),
+    )
+}
+
+/// A fitted counterfactual's per-unit effects under the explicit graph, `None` on a refusal.
+fn unit_effects(
+    data: TabularData,
+    graph: Dag,
+    query: CausalQuery,
+    inference: InferenceMode,
+    seed: u64,
+) -> Option<Vec<f64>> {
+    let result = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .ok()?
+        .run(&ExecutionContext::for_tests(seed))
+        .ok()?;
+    Some(result.counterfactual()?.unit_effects.to_vec())
+}
+
+/// Subgroup mean unit effects of the interaction outcome track their structural values.
+///
+/// Design: columns `z, a, b, y`; `z = sin(2 pi u)` (variance 1/2), `a ~ Bern(sigma(1.5 z))`,
+/// `b ~ Bern(1/2)`, `y = 0.8 a + 0.5 b + 0.6 a b + z + e`, `e ~ N(0, 0.02)` (the mean square of
+/// the fixture's `0.2 sin(0.29 i)` jitter). A unit's two-world contrast is `0.8 + 0.6 b`
+/// exactly (the disturbance cancels), so the subgroup mean effect of `b = 0` is 0.8 and of
+/// `b = 1` is 1.4. The fitted contrast's subgroup mean is the coefficient `b_a + b_ab b` of an
+/// outcome regression that contains `1, z, a, b, a b` (plus products with `z`, whose
+/// contribution `b_za * mean(z | b)` is a product of two small terms), so its standard error is
+/// `sigma sqrt(vif (1 / N_1b + 1 / N_0b))` with `N_ab` the realized cell counts and
+/// `vif = 1 / (1 - corr(a, z)^2)`, `corr(a, z) = E[z sigma(1.5 z)] / (0.5 * 0.707) = 0.46`, so
+/// `vif = 1.26`, declared 1.3. A replicate is accurate when both subgroup means are within
+/// three of those standard errors of their structural values. Both inference modes are
+/// scored: the Frequentist point and the Bayesian posterior mean (64 draws, prior scale 1000).
+#[doc = "antecedent-measurement-group 2624 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn counterfactual_interaction_subgroup_unit_effects_point_accuracy() {
+    const NOISE_SD: f64 = 0.141_421_356_237_309_5;
+    const VIF: f64 = 1.3;
+    let graph = dag(4, &[(0, 1), (0, 3), (1, 3), (2, 3)]);
+    let modes = [
+        ("frequentist", InferenceMode::Frequentist),
+        (
+            "bayesian",
+            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64).prior_scale(1_000.0)),
+        ),
+    ];
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 92_000 + rep;
+        let n = grid_n(800);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut z, mut a, mut b, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = (std::f64::consts::TAU * u()).sin();
+            a[i] = bernoulli(&mut u, sigmoid(1.5 * z[i]));
+            b[i] = bernoulli(&mut u, 0.5);
+            y[i] = 0.8 * a[i] + 0.5 * b[i] + 0.6 * a[i] * b[i] + z[i] + NOISE_SD * g();
+        }
+        let mut counts = [[0.0_f64; 2]; 2];
+        for i in 0..n {
+            counts[b[i] as usize][a[i] as usize] += 1.0;
+        }
+        let data = table(&[("z", &z), ("a", &a), ("b", &b), ("y", &y)]);
+        modes
+            .iter()
+            .map(|(_, mode)| {
+                let effects = unit_effects(
+                    data.clone(),
+                    graph.clone(),
+                    unit_effect_query(1, 3),
+                    mode.clone(),
+                    seed,
+                )?;
+                let mut sums = [(0.0_f64, 0.0_f64); 2];
+                for (effect, group) in effects.iter().zip(&b) {
+                    let cell = &mut sums[*group as usize];
+                    cell.0 += effect;
+                    cell.1 += 1.0;
+                }
+                (sums.iter().all(|cell| cell.1 > 0.0)).then(|| {
+                    (0..2).all(|group| {
+                        let truth = 0.8 + 0.6 * group as f64;
+                        let se = NOISE_SD
+                            * (VIF
+                                * (1.0 / counts[group][1].max(1.0)
+                                    + 1.0 / counts[group][0].max(1.0)))
+                            .sqrt();
+                        (sums[group].0 / sums[group].1 - truth).abs() <= 3.0 * se
+                    })
+                })
+            })
+            .collect::<Vec<Option<bool>>>()
+    });
+    for (k, (label, _)) in modes.iter().enumerate() {
+        let mut tally = CoverageTally::new(
+            format!("counterfactual_interaction_subgroup_unit_effects_point_accuracy::{label}"),
+            0.95,
+        );
+        for run in &runs {
+            match run[k] {
+                // An accurate replicate is scored as the covered 0.5 in the unit interval.
+                Some(accurate) => tally.record(Some((0.0, 1.0)), if accurate { 0.5 } else { 2.0 }),
+                None => tally.skip(),
+            }
+        }
+        tally.assert_at_least();
+    }
+}
+
+/// Unit effects of an exponential modifier rise with the modifier and have the right level at
+/// the modifier's centre.
+///
+/// Design: columns `z, a, y`; `z = 1.2 sin(2 pi u)`, `a ~ Bern(sigma(0.5 z))`,
+/// `y = a exp(z) + z + e`, `e ~ N(0, 0.045)` (the mean square of the fixture's
+/// `0.3 sin(0.29 i)` jitter, `sd = 0.212`). A unit's contrast is `exp(z)`, with
+/// `sd(exp z) = sqrt(I_0(2.4) - I_0(1.2)^2) = 1.05` over the arcsine law of `z`.
+/// Rise: a fitted contrast `exp(z) + delta` with `delta` roughly uncorrelated with the truth
+/// has Pearson correlation `1 / sqrt(1 + (sd(delta) / 1.05)^2)` with it, and the rank
+/// correlation of a monotone truth tracks that value, so 0.95 needs only `sd(delta) <= 0.33 *
+/// 1.05 = 0.35`, far above the spline fit's error at `n >= 1000`; a replicate rises when the
+/// Spearman correlation of its unit effects with `z` is above 0.95. Level: the mean unit effect
+/// over the units with `|z| < 0.1` is scored against the mean of `exp(z)` over those same
+/// units, within three standard errors of the window benchmark, the difference of mean outcomes
+/// between the two arms inside the window (the contrast's local-average estimator, with error
+/// `sigma sqrt(1 / N_1 + 1 / N_0)`, which the pooled spline fit does not exceed), `N_a` the
+/// realized window counts per arm; the within-window trend of `z` is the same on both arms
+/// to first order and cancels in the contrast. Each claim has the floor 0.95. A replicate that
+/// is refused or has an empty arm in the window is a skip and a miss.
+#[doc = "antecedent-measurement-group 2625 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn counterfactual_exp_modifier_unit_effects_rise_and_centre_point_accuracy() {
+    const NOISE_SD: f64 = 0.212_132_034_355_964_26;
+    let graph = dag(3, &[(0, 1), (0, 2), (1, 2)]);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 93_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut z, mut a, mut y) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = 1.2 * (std::f64::consts::TAU * u()).sin();
+            a[i] = bernoulli(&mut u, sigmoid(0.5 * z[i]));
+            y[i] = a[i] * z[i].exp() + z[i] + NOISE_SD * g();
+        }
+        let data = table(&[("z", &z), ("a", &a), ("y", &y)]);
+        let effects = unit_effects(
+            data,
+            graph.clone(),
+            unit_effect_query(1, 2),
+            InferenceMode::Frequentist,
+            seed,
+        )?;
+        let rank = |values: &[f64]| {
+            let mut order: Vec<usize> = (0..values.len()).collect();
+            order.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
+            let mut ranks = vec![0.0; values.len()];
+            for (r, i) in order.into_iter().enumerate() {
+                ranks[i] = r as f64;
+            }
+            ranks
+        };
+        let (rz, re) = (rank(&z), rank(&effects));
+        let mid = (n as f64 - 1.0) / 2.0;
+        let cov: f64 = rz.iter().zip(&re).map(|(x, y)| (x - mid) * (y - mid)).sum();
+        let var: f64 = rz.iter().map(|x| (x - mid).powi(2)).sum();
+        let rises = cov / var > 0.95;
+        let (mut est, mut truth, mut count) = (0.0, 0.0, 0.0);
+        let mut arm = [0.0_f64; 2];
+        for i in 0..n {
+            if z[i].abs() < 0.1 {
+                est += effects[i];
+                truth += z[i].exp();
+                count += 1.0;
+                arm[a[i] as usize] += 1.0;
+            }
+        }
+        (arm[0] > 0.0 && arm[1] > 0.0)
+            .then(|| {
+                let se = NOISE_SD * (1.0 / arm[0] + 1.0 / arm[1]).sqrt();
+                ((est - truth) / count).abs() <= 3.0 * se
+            })
+            .map(|centred| (rises, centred))
+    });
+    for (k, label) in ["rises_with_the_modifier", "level_at_the_centre"].into_iter().enumerate() {
+        let mut tally = CoverageTally::new(
+            format!("counterfactual_exp_modifier_unit_effects_point_accuracy::{label}"),
+            0.95,
+        );
+        for run in &runs {
+            match run {
+                Some((rises, centred)) => {
+                    let ok = if k == 0 { *rises } else { *centred };
+                    tally.record(Some((0.0, 1.0)), if ok { 0.5 } else { 2.0 });
+                }
+                None => tally.skip(),
+            }
+        }
+        tally.assert_at_least();
+    }
+}
+
+// ======================================================================
+// Tiered certified adjustment set on a 200-variable background
+// ======================================================================
+
+/// `LinearAdjustmentAte` under a tier-certified adjustment set covers the structural effect.
+///
+/// Design: 200 variables `v0..v199` in 20 tiers of ten (co-determined within a tier), `n` rows.
+/// Twenty latent normals `l_0..l_19` load `0.3` on the ten variables of their block,
+/// `v_i = 0.3 l_{floor(i / 10)} + e_i` with `e_i ~ N(0, 1)`; the treatment `v50` also takes
+/// `0.4 v0`; the outcome `v199 = 1.8 v50 + 0.4 v0 + 0.2 v51 + e`. The tier closure of
+/// `(v50, v199)` is a valid adjustment set (it m-separates them in the backdoor graph), so the
+/// coefficient of `v50` in the adjusted regression is unbiased for `E[Y | do(v50 = 1)] -
+/// E[Y | do(v50 = 0)] = 1.8`, and the nominal 95% interval is `ate +- 1.96 se_analytic`, the
+/// published analytic interval of the least-squares coefficient.
+#[doc = "antecedent-measurement-group 2626 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn tiered_certified_set_linear_adjustment_nominal_95_coverage() {
+    const NODES: usize = 200;
+    wald_coverage("tiered_certified_set_linear_adjustment_nominal_95_coverage", &[1.8], |rep| {
+        let seed = 94_000 + rep;
+        let n = grid_n(800);
+        let mut g = gaussian(seed);
+        let latent: Vec<Vec<f64>> = (0..20).map(|_| (0..n).map(|_| g()).collect()).collect();
+        let names: Vec<String> = (0..NODES).map(|i| format!("v{i}")).collect();
+        let mut columns: Vec<Vec<f64>> = Vec::with_capacity(NODES);
+        for i in 0..NODES {
+            let mut col: Vec<f64> = (0..n).map(|r| 0.3 * latent[i / 10][r] + g()).collect();
+            if i == 50 {
+                for (r, value) in col.iter_mut().enumerate() {
+                    *value += 0.4 * columns[0][r];
+                }
+            }
+            if i == 199 {
+                for (r, value) in col.iter_mut().enumerate() {
+                    *value =
+                        1.8 * columns[50][r] + 0.4 * columns[0][r] + 0.2 * columns[51][r] + g();
+                }
+            }
+            columns.push(col);
+        }
+        let named: Vec<(&str, &[f64])> =
+            names.iter().map(String::as_str).zip(columns.iter().map(Vec::as_slice)).collect();
+        let data = table(&named);
+        let tiers: Vec<Vec<&str>> =
+            names.chunks(10).map(|chunk| chunk.iter().map(String::as_str).collect()).collect();
+        let background =
+            TieredBackground::from_named(data.schema(), &tiers, WithinTier::CoDetermined).ok()?;
+        let schema = data.schema().clone();
+        let query = AverageEffectQuery::binary_ate(schema.id_of("v50")?, schema.id_of("v199")?);
+        let study = Study::tabular(data)
+            .tiered_background(background)
+            .ok()?
+            .query(query)
+            .estimator(EstimatorId::LinearAdjustmentAte)
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()

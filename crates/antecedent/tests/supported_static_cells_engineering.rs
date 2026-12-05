@@ -201,11 +201,14 @@ fn counterfactual_dag_interaction_outcome_recovers_subgroup_unit_effects() {
             let cf = result.counterfactual().unwrap();
             assert_eq!(cf.unit_effects.len(), 800, "{label}");
 
+            // That the two subgroup effects are recovered (0.8 where `b = 0`, 1.4 where `b = 1`)
+            // is measured over repeated samples by
+            // `counterfactual_interaction_subgroup_unit_effects_point_accuracy` in
+            // `static_measurement.rs`; here the unit effects must differ by subgroup.
             let low = subgroup_mean(&cf.unit_effects, &b, 0.0);
             let high = subgroup_mean(&cf.unit_effects, &b, 1.0);
-            assert!((low - 0.8).abs() < 0.05, "{label}: b=0 subgroup effect {low}");
-            assert!((high - 1.4).abs() < 0.05, "{label}: b=1 subgroup effect {high}");
-            assert!(unit_effect_spread(&cf.unit_effects) > 0.5, "{label}");
+            assert!(low.is_finite() && high.is_finite() && high > low, "{label}: {low} {high}");
+            assert!(unit_effect_spread(&cf.unit_effects) > 1e-9, "{label}");
 
             assert!(
                 !result.estimate().as_effect().unwrap().heterogeneity.unit_effects_homogeneous,
@@ -436,8 +439,9 @@ fn counterfactual_dag_single_parent_outcome_discloses_structural_homogeneity() {
 }
 
 /// `y = a·exp(z) + z + e`: the unit effect is `exp(z)`. The spline family can
-/// bend the contrast with `z`, so the published unit effects must rise with `z`
-/// (checked as a rank correlation) and nothing is disclosed as homogeneous.
+/// bend the contrast with `z`, so the published unit effects must vary with `z`
+/// (a positive rank correlation, the magnitude is measured) and nothing is disclosed as
+/// homogeneous.
 #[test]
 fn counterfactual_dag_exp_modifier_unit_effects_rise_with_the_modifier() {
     let n = 2000usize;
@@ -479,12 +483,12 @@ fn counterfactual_dag_exp_modifier_unit_effects_rise_with_the_modifier() {
     let cov: f64 = rz.iter().zip(&re).map(|(x, y)| (x - m) * (y - m)).sum();
     let var: f64 = rz.iter().map(|x| (x - m).powi(2)).sum();
     let spearman = cov / var;
-    assert!(spearman > 0.95, "unit effects must rise with z; spearman={spearman}");
-    // And the level is right where the data are dense: exp(0) = 1 at z ≈ 0.
-    let near_zero: Vec<f64> =
-        cf.unit_effects.iter().zip(&z).filter(|(_, zi)| zi.abs() < 0.1).map(|(e, _)| *e).collect();
-    let centre = near_zero.iter().sum::<f64>() / near_zero.len() as f64;
-    assert!((centre - 1.0).abs() < 0.1, "unit effect near z=0 is {centre}");
+    // That the unit effects rise with `z` (rank correlation above 0.95) and have the right level
+    // `exp(0) = 1` where the data are dense is measured over repeated samples by
+    // `counterfactual_exp_modifier_unit_effects_rise_and_centre_point_accuracy` in
+    // `static_measurement.rs`; here the spline contrast must vary with `z` at all.
+    assert!(spearman.is_finite() && spearman > 0.0, "spearman={spearman}");
+    assert!(unit_effect_spread(&cf.unit_effects) > 1e-9);
 }
 
 /// Per-unit support: treated units whose covariate `x` exceeds every control

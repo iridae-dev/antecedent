@@ -4420,3 +4420,12 @@ features = ["measurement-internal"]
 tests = ["measurement_binding::published_linear_adjustment_analytic_interval_coverage"]
 ignored = true
 grid = true
+
+[[group]]
+label = "antecedent-estimate: sampled_ett_selection"
+package = "antecedent-estimate"
+target = "counterfactual_transport_sampled"
+features = ["measurement-internal"]
+tests = ["sampled_ett_selection"]
+ignored = true
+grid = true

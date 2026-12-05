@@ -11,7 +11,7 @@ use antecedent_core::{
     Assumption, DidAggregation, DidComparisonGroup, DidNuisanceMethod, DidResamplingScheme,
     HeterogeneityRobustDid, RolloutDidEstimator, SyntheticControlQuery, VariableId,
 };
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::rollout_resampling::DesignEffectKind;
 
 struct Rng(u64);
@@ -66,6 +66,40 @@ fn staggered(
         }
     }
     (TabularData::from_f64_columns([("y", y.as_slice())]).unwrap(), units, periods, cohorts)
+}
+
+/// The two-way fixed-effects coefficient of `y` on the post-adoption indicator for a balanced
+/// panel, computed independently of the route: in a balanced panel the unit and period
+/// demeaning of the indicator is exact (`D - unit mean - period mean + grand mean`), and by
+/// Frisch-Waugh-Lovell the coefficient is `sum(D~ y) / sum(D~^2)`.
+fn twfe_oracle(data: &TabularData, units: &[Arc<str>], periods: &[i64], cohorts: &[i64]) -> f64 {
+    use std::collections::HashMap;
+    let y = data.float64_values(VariableId::from_raw(0)).unwrap();
+    let treated: Vec<f64> = periods
+        .iter()
+        .zip(cohorts)
+        .map(|(&period, &cohort)| f64::from(u8::from(cohort > 0 && period >= cohort)))
+        .collect();
+    let mut by_unit: HashMap<&str, (f64, f64)> = HashMap::new();
+    let mut by_period: HashMap<i64, (f64, f64)> = HashMap::new();
+    for ((unit, &period), &d) in units.iter().zip(periods).zip(&treated) {
+        let cell = by_unit.entry(unit.as_ref()).or_default();
+        cell.0 += d;
+        cell.1 += 1.0;
+        let cell = by_period.entry(period).or_default();
+        cell.0 += d;
+        cell.1 += 1.0;
+    }
+    let grand = treated.iter().sum::<f64>() / treated.len() as f64;
+    let (mut numerator, mut denominator) = (0.0, 0.0);
+    for (((unit, &period), &d), &value) in units.iter().zip(periods).zip(&treated).zip(&y) {
+        let (unit_sum, unit_count) = by_unit[unit.as_ref()];
+        let (period_sum, period_count) = by_period[&period];
+        let residual = d - unit_sum / unit_count - period_sum / period_count + grand;
+        numerator += residual * value;
+        denominator += residual * residual;
+    }
+    numerator / denominator
 }
 
 fn robust(estimator: RolloutDidEstimator, aggregation: DidAggregation) -> HeterogeneityRobustDid {
@@ -126,8 +160,14 @@ fn staggered_rollout_recovers_heterogeneous_effects_where_two_way_fixed_effects_
         // `rollout_imputation_multiplier_interval`).
         assert!(overall.estimate.is_finite(), "{estimator:?}: {}", overall.estimate);
         assert!(overall.interval.is_some());
+        // The balanced fixed-cohort panel has an exact two-way fixed-effects coefficient on
+        // these rows; the diagnostic must equal it. That the coefficient is biased for the 3.5
+        // aggregate (its probability limit is 0.75) is measured over repeated samples by
+        // `rollout_two_way_fixed_effects_is_biased_for_the_simple_aggregate` in
+        // `panel_did_measurement.rs`.
         let twfe = rollout.diagnostic("twfe_static_coefficient").unwrap();
-        assert!((twfe - 3.5).abs() > 2.0, "two-way fixed effects {twfe}");
+        let exact = twfe_oracle(&data, &units, &periods, &cohorts);
+        assert!((twfe - exact).abs() < 1e-9, "two-way fixed effects {twfe} vs exact {exact}");
         assert!(has_assumption(&result, "cohort_specific_parallel_untreated_trends"));
         assert!(has_assumption(&result, "target_population_adopted_cohorts"));
         assert!(result.panel_did().is_none());

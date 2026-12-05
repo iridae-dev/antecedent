@@ -340,7 +340,8 @@ fn overlapping_joint_training_predicts_held_out_single_clamps() {
         assert!(!MULTIPLE.contains(clamped));
         let clamp = clamp_at(clamped, |unit| PROBE_VALUES[unit]);
         // Coverage of the truth by these predictions is measured by
-        // `held_out_single_clamp_mean_covers_with_overlapping_joint_training_l95`.
+        // `held_out_single_clamp_mean_covers_with_overlapping_joint_training_l95` in
+        // `recovery_held_out_regimes_measurement.rs`.
         for outcome in free_outcomes(clamped) {
             assert_certified_prediction(estimate.law(), &clamp, outcome);
         }
@@ -469,7 +470,7 @@ fn an_uncovered_design_resolves_only_the_covered_equation_and_names_the_rest() {
     assert_eq!(missing, vec![node_at(0), node_at(1)]);
     // The covered equation is still recovered. Its sampling accuracy is measured by
     // `the_covered_equation_of_an_uncovered_design_has_wald_intervals_that_cover_l95` in
-    // `recovery_held_out_regimes.rs`.
+    // `recovery_held_out_regimes_measurement.rs`.
     for from in [0, 1] {
         let estimate = fit.coefficient(coefficient(2, from)).expect("the covered equation");
         assert!(estimate.is_finite() && fit.standard_error(coefficient(2, from)).is_some());

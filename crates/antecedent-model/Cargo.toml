@@ -104,6 +104,10 @@ name = "mechanism_selection"
 path = "tests/mechanism_selection.rs"
 
 [[test]]
+name = "model_measurement"
+path = "tests/model_measurement.rs"
+
+[[test]]
 name = "mechanism_transport"
 path = "tests/mechanism_transport.rs"
 

@@ -56,5 +56,9 @@ name = "bayesian_basis"
 path = "tests/bayesian_basis.rs"
 
 [[test]]
+name = "bayesian_basis_measurement"
+path = "tests/bayesian_basis_measurement.rs"
+
+[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"

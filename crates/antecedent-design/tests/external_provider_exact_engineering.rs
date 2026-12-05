@@ -216,6 +216,34 @@ fn payoff() -> DecisionContract {
     }
 }
 
+/// The fixture generator of the provider's seeded sample: draw `i` is `1` when the `i`-th uniform
+/// of the seeded stream is at least `3/4` and `0` otherwise (a Bernoulli(1/4) law).
+fn provider_draws(seed: u64, n: usize) -> Vec<f64> {
+    let mut rng = CausalRng::from_seed(seed);
+    (0..n).map(|_| f64::from(u8::from(rng.next_f64() >= 0.75))).collect()
+}
+
+/// The generator's construction, checked exactly and with no statistical claim: each draw equals
+/// the threshold transform of the `i`-th uniform of an independently re-seeded stream, so the
+/// draws are `0/1` and their count of ones is the count of those uniforms at or above `3/4`, and
+/// the same seed replays the same sample.
+#[test]
+fn the_provider_fixture_generator_is_the_threshold_transform_of_the_seeded_stream() {
+    let n = 1_000_usize;
+    let draws = provider_draws(11, n);
+    let mut stream = CausalRng::from_seed(11);
+    let uniforms: Vec<f64> = (0..n).map(|_| stream.next_f64()).collect();
+    assert_eq!(draws.len(), n);
+    for (draw, u) in draws.iter().zip(&uniforms) {
+        let expected: f64 = if *u >= 0.75 { 1.0 } else { 0.0 };
+        assert_eq!(draw.to_bits(), expected.to_bits());
+    }
+    let ones = draws.iter().filter(|y| y.to_bits() == 1.0_f64.to_bits()).count();
+    assert_eq!(ones, uniforms.iter().filter(|u| **u >= 0.75).count());
+    assert_eq!(draws, provider_draws(11, n));
+    assert_ne!(draws, provider_draws(12, n));
+}
+
 /// The provider's seeded sample (the declared `sample` operation) is consumed as an equally
 /// weighted law: its mean, `P(Y > 0)` and expected utility of A (utility `4y - 1`) equal the
 /// empirical values of the very draws handed over, exactly. Closeness of a seeded sample to the
@@ -224,8 +252,7 @@ fn payoff() -> DecisionContract {
 #[test]
 fn a_seeded_sample_from_the_provider_is_consumed_as_an_equally_weighted_law() {
     let n = 20_000_usize;
-    let mut rng = CausalRng::from_seed(11);
-    let draws: Vec<f64> = (0..n).map(|_| f64::from(u8::from(rng.next_f64() >= 0.75))).collect();
+    let draws = provider_draws(11, n);
     let empirical_mean = draws.iter().sum::<f64>() / n as f64;
     let empirical_above = draws.iter().filter(|y| **y > 0.0).count() as f64 / n as f64;
     let sample = bernoulli_artifact(None, draws, DistributionCalibration::NotMeasured);
@@ -239,7 +266,5 @@ fn a_seeded_sample_from_the_provider_is_consumed_as_an_equally_weighted_law() {
     assert!((expectation.value - want).abs() <= 1e-9, "E[U_A] {}", expectation.value);
     assert_eq!(expectation.standard_error, None);
     // Another seed is another stream.
-    let mut other = CausalRng::from_seed(12);
-    let again: Vec<f64> = (0..n).map(|_| f64::from(u8::from(other.next_f64() >= 0.75))).collect();
-    assert_ne!(sample.draws(), again.as_slice());
+    assert_ne!(sample.draws(), provider_draws(12, n).as_slice());
 }

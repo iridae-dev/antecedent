@@ -1107,7 +1107,16 @@ fn the_simulation_with_an_estimated_correlation_matches_an_exhaustive_enumeratio
     for key in keys {
         let p = exact.get(&key).copied().unwrap_or(0.0);
         let q = observed.get(&key).copied().unwrap_or(0.0);
-        let tolerance = 4.0 * (p * (1.0 - p) / f64::from(replications)).sqrt() + 1e-3;
+        // Monte Carlo against an exact enumeration, tolerance derived from the draw count `N`:
+        // the cell frequency is Binomial(N, p) / N, so by Bernstein's inequality it is within
+        // `sqrt(2 p (1 - p) t / N) + t / (3 N)` of `p` except with probability `2 exp(-t)`.
+        // Taking `t = k^2 / 2` with `k = 4` gives `k sd + k^2 / (6 N)`: four binomial standard
+        // deviations plus the range term that keeps a rare cell (`N p` of order one, counts in
+        // steps of `1 / N`) from failing on a single extra draw. The seed is fixed, so this is a
+        // deterministic check of the sampler against the enumeration, not a measured rate.
+        let n = f64::from(replications);
+        let k = 4.0_f64;
+        let tolerance = k * (p * (1.0 - p) / n).sqrt() + k * k / (6.0 * n);
         assert!(
             (p - q).abs() <= tolerance,
             "{key:?}: exact {p}, simulated {q} (tolerance {tolerance})"

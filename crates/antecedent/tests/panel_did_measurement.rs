@@ -721,3 +721,51 @@ fn staggered_event_study_cluster_score_interval() {
         staggered_event_study_interval,
     );
 }
+
+/// The static two-way fixed-effects coefficient is biased for the heterogeneous simple aggregate.
+///
+/// Design: the staggered rollout design (`staggered`, `ROLLOUT_TRUTH = 3.5`). By
+/// Frisch-Waugh-Lovell the coefficient tends to `sum(D~ tau) / sum(D~^2)` over the expected
+/// panel, `D~ = D - unit mean - period mean + grand mean` of the post-adoption indicator `D`
+/// and `tau = 3 (period - cohort)` the cell effect. With equal cohort shares the three cohort
+/// rows of `D~` over periods 1..5 are `(.4, .067, .067, -.267, -.267)` (never treated),
+/// `(-.4, .267, .267, -.067, -.067)` (adopting at 2) and `(0, -.333, -.333, .333, .333)`
+/// (adopting at 4), giving `sum(D~ tau) = (-.2 + 1.0) / 3` and `sum(D~^2) = 1.0667 / 3`, so the
+/// limit is `0.8 / 1.0667 = 0.75`, a bias of `-2.75` from 3.5. Unit effects drop out because
+/// `D~` sums to zero within a unit. The influence of a unit is `s = sum_t D~ u` with `u` the
+/// fixed-effects residual: its noise part has variance `E[sum D~^2] = 0.3556` and its
+/// misfit part (cohort-specific effects against one coefficient) `E[m^2] = (0 + .25 + .25) / 3
+/// = 0.1667`, so the coefficient's standard deviation is `sqrt((0.3556 + 0.1667) / 0.3556^2 / n)
+/// = 2.03 / sqrt(n)` for `n` units, at most `0.175` at the smallest grid size (`n = 135`). The
+/// claim "the coefficient is more than 2.0 from 3.5" fails only when it falls below 1.5, which
+/// is `0.75 / 0.175 = 4.3` standard deviations below its limit. A replicate succeeds when
+/// `|twfe - 3.5| > 2`, and the floor is 0.99. A replicate without the diagnostic is a skip
+/// and a miss.
+#[doc = "antecedent-measurement-group 2627 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn rollout_two_way_fixed_effects_is_biased_for_the_simple_aggregate() {
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(840_000 + rep);
+        let mut rng = CausalRng::from_seed(seed);
+        let (data, units, periods, cohorts) = staggered(3 * grid_n(60), &mut rng);
+        let spec =
+            rollout_spec(RolloutDidEstimator::CallawaySantAnna, DidComparisonGroup::NotYetTreated);
+        let query = rollout_query(units, periods, cohorts, spec)
+            .with_resampling(DidResamplingScheme::ClusterMultiplier, 99);
+        let study = Study::tabular(data).query(query).build().ok()?;
+        let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+        let twfe = result.quasi_rollout()?.diagnostic("twfe_static_coefficient")?;
+        Some((twfe - ROLLOUT_TRUTH).abs() > 2.0)
+    });
+    let mut tally =
+        CoverageTally::new("rollout_two_way_fixed_effects_bias_exceeds_two::l99_gate", 0.99);
+    for run in &runs {
+        match run {
+            // A biased replicate is scored as the covered 0.5 in the unit interval.
+            Some(biased) => tally.record(Some((0.0, 1.0)), if *biased { 0.5 } else { 2.0 }),
+            None => tally.skip(),
+        }
+    }
+    tally.assert_at_least();
+}

@@ -69,8 +69,8 @@ fn basis_gcomp_matches_independent_quadratic_ate_and_cate_reference() {
     assert_eq!(result.ate_draws.len(), 600);
     // Whether the posterior mean lands near the planted ATE and CATE is a repeated-sampling
     // claim; it is measured by `basis_all_observed_credible_interval_has_scoped_repeated_sampling_coverage`
-    // and `basis_all_observed_cate_credible_band_has_scoped_repeated_sampling_coverage` in
-    // `bayesian_basis.rs`. Here the mean is the exact average of its draws.
+    // in `bayesian_basis.rs` and `basis_all_observed_cate_credible_band_has_scoped_repeated_sampling_coverage`
+    // in `bayesian_basis_measurement.rs`. Here the mean is the exact average of its draws.
     let draw_mean = result.ate_draws.iter().sum::<f64>() / result.ate_draws.len() as f64;
     assert_eq!(result.ate_mean.to_bits(), draw_mean.to_bits());
 

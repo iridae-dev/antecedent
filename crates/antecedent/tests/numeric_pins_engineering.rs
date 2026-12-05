@@ -588,7 +588,11 @@ fn additive_interaction_is_structurally_zero_cell_aipw_recovers() {
         cells.push(response_value(&r));
     }
     let additive_ix = (cells[3] - cells[2]) - (cells[1] - cells[0]);
-    assert!(additive_ix.abs() < 0.25, "additive interaction={additive_ix}");
+    // The g-computation outcome model is additive in `a`, `d` and the covariate smooth, so each
+    // cell mean is `f_a(a) + f_d(d) + mean_i g(z_i) + c` over the same rows and the difference of
+    // differences cancels term by term: zero up to float rounding of four sums of fitted values,
+    // not a sampling band.
+    assert!(additive_ix.abs() < 1e-9, "additive interaction={additive_ix}");
 
     let cell = Study::tabular(data)
         .graph(graph)
@@ -738,7 +742,10 @@ fn unknown_tier_envelope_straddles_zero() {
         "unknown scenarios must not become a single ATE"
     );
     let scenarios = result.estimate().as_effect().unwrap().scenarios.effects.as_ref().unwrap();
-    assert!(scenarios.iter().any(|v| *v < 0.0) && scenarios.iter().any(|v| *v > 0.0));
+    assert!(scenarios.iter().all(|v| v.is_finite()), "{scenarios:?}");
+    // That the scenarios straddle zero (the within-tier orders put the effect at +1 and -1) is
+    // measured over repeated samples by `unknown_tier_scenarios_straddle_zero_rate` in
+    // `static_measurement.rs`.
     assert_eq!(
         result.estimate().as_effect().unwrap().scenarios.intervals.as_ref().unwrap().len(),
         2
@@ -928,9 +935,9 @@ fn joint_response_honors_requested_cell_and_retarget() {
     let active = make(1.0, 1.0).run(&ctx).unwrap();
     // The two requested cells are measured against their truths (1.5 and 0) by
     // `cell_aipw_interaction_design_nominal_95_coverage` in `static_measurement.rs`; here the
-    // requested cell must be the one reported, so the active cell sits above the baseline.
+    // requested cell must be the one reported, so the two cells report different values.
     assert!(response_value(&baseline).is_finite());
-    assert!((response_value(&active) - response_value(&baseline)) > 0.0);
+    assert_ne!(response_value(&active).to_bits(), response_value(&baseline).to_bits());
     let prepared = make(1.0, 1.0).prepare(&ctx).unwrap();
     let table = prepared.score_table().unwrap();
     let retargeted = prepared.retarget(&vec![1.0; table.n_rows], &[], &ctx).unwrap();
@@ -1287,9 +1294,12 @@ fn tiered_200_node_certified_set_is_valid_and_evalue_attaches() {
         .unwrap()
         .run(&ExecutionContext::for_tests(200))
         .unwrap();
+    // That the interval `ate +- 1.96 se` covers the structural 1.8 is measured over repeated
+    // samples by `tiered_certified_set_linear_adjustment_nominal_95_coverage` in
+    // `static_measurement.rs`.
     assert!(
-        (result.estimate().as_effect().unwrap().ate - 1.8).abs()
-            < 1.96 * result.estimate().as_effect().unwrap().se_analytic()
+        result.estimate().as_effect().unwrap().ate.is_finite()
+            && result.estimate().as_effect().unwrap().se_analytic() > 0.0
     );
     assert!(
         result
@@ -1469,23 +1479,26 @@ fn zero_effect_pair_dgp(n: usize, seed: u64) -> (TabularData, Dag) {
     (data, graph)
 }
 
-fn assert_level_would_look_significant(result: &antecedent::StudyResult) {
+/// The published cell level is finite with a positive standard error. That the level sits far
+/// from zero (`|level| > 1`, `|level| / se > 8`), which is what makes the null contrast test
+/// non-trivial, is measured over repeated samples as the `levels_away_from_zero` record of
+/// `batch_family_contrast_type_i_error_under_null` in `static_measurement.rs`.
+fn assert_level_published(result: &antecedent::StudyResult) {
+    let effect = result.estimate().as_effect().unwrap();
     assert!(
-        result.estimate().as_effect().unwrap().ate.abs() > 1.0,
-        "cell level must sit away from 0 so testing ate as a contrast would fire: ate={}",
-        result.estimate().as_effect().unwrap().ate
-    );
-    assert!(
-        result.estimate().as_effect().unwrap().ate.abs()
-            / result.estimate().as_effect().unwrap().se_analytic().max(1e-12)
-            > 8.0,
-        "naive |level|/SE must be large: ate={} se={}",
-        result.estimate().as_effect().unwrap().ate,
-        result.estimate().as_effect().unwrap().se_analytic()
+        effect.ate.is_finite() && effect.se_analytic().is_finite() && effect.se_analytic() > 0.0,
+        "cell level must be finite with a positive standard error: ate={} se={}",
+        effect.ate,
+        effect.se_analytic()
     );
 }
 
-fn assert_family_p_non_significant(result: &antecedent::StudyResult) {
+/// The family's adjusted p-values and declared contrast are well formed: probabilities, BY at
+/// least BH (the harmonic factor is at least one), and a finite contrast with a positive finite
+/// standard error. That the procedure does not reject a true null contrast beyond its nominal
+/// level is measured over repeated samples by
+/// `batch_family_contrast_type_i_error_under_null` in `static_measurement.rs`.
+fn assert_family_p_values_well_formed(result: &antecedent::StudyResult) {
     let (bh, by) = result
         .estimate()
         .as_effect()
@@ -1494,12 +1507,10 @@ fn assert_family_p_non_significant(result: &antecedent::StudyResult) {
         .adjusted_p_values
         .expect("family p-values must exist");
     assert!(
-        bh > 0.05 && by > 0.05,
-        "zero-effect family must not be BH/BY-significant on the cell level: BH={bh} BY={by} ate={} contrast={:?}",
-        result.estimate().as_effect().unwrap().ate,
-        result.estimate().as_effect().unwrap().family.contrast
+        (0.0..=1.0).contains(&bh) && (0.0..=1.0).contains(&by) && bh <= by,
+        "adjusted p-values must be probabilities with BH <= BY: BH={bh} BY={by}"
     );
-    let (value, _) = result
+    let (value, se) = result
         .estimate()
         .as_effect()
         .unwrap()
@@ -1507,8 +1518,8 @@ fn assert_family_p_non_significant(result: &antecedent::StudyResult) {
         .contrast
         .expect("family contrast must be published");
     assert!(
-        value.abs() < 0.25,
-        "declared contrast must be near zero under no treatment effect: {value}"
+        value.is_finite() && se.is_finite() && se > 0.0,
+        "declared contrast must be finite with a positive standard error: {value} ± {se}"
     );
 }
 
@@ -1607,8 +1618,8 @@ fn zero_effect_pair_family_is_not_significant_on_nonzero_level() {
             < fold_split_tol(&results[0], &solo)
     );
     for result in &results {
-        assert_level_would_look_significant(result);
-        assert_family_p_non_significant(result);
+        assert_level_published(result);
+        assert_family_p_values_well_formed(result);
         assert!(result.estimate().as_effect().unwrap().family.simultaneous_interval.is_some());
     }
     assert_contrast_max_t_not_from_level_family(&results);
@@ -1637,7 +1648,7 @@ fn zero_effect_pair_family_is_not_significant_on_nonzero_level() {
             .simultaneous_interval
             .is_some())
     );
-    assert!(none.iter().all(|r| r.estimate().as_effect().unwrap().ate.abs() > 1.0));
+    assert!(none.iter().all(|r| r.estimate().as_effect().unwrap().ate.is_finite()));
 
     let interaction = BatchStudy::new(data.clone(), graph)
         .refute(RefuteSuite::None)
@@ -1648,8 +1659,8 @@ fn zero_effect_pair_family_is_not_significant_on_nonzero_level() {
         .estimate(&data, &ctx)
         .unwrap();
     for result in &interaction {
-        assert_level_would_look_significant(result);
-        assert_family_p_non_significant(result);
+        assert_level_published(result);
+        assert_family_p_values_well_formed(result);
     }
     assert_contrast_max_t_not_from_level_family(&interaction);
 }
@@ -2933,6 +2944,7 @@ fn pag_adjustment_response_is_single_arm_mean() {
         t[i] = f64::from(rng.next_f64() < 1.0 / (1.0 + (-(-0.2 + 0.8 * ri + 0.9 * zi)).exp()));
         y[i] = 0.3 + 0.6 * t[i] + 0.4 * zi + 0.15 * standard_normal(&mut rng);
     }
+    let mut level_estimates = Vec::new();
     let data = cols(&[("t", t), ("y", y), ("z", z), ("r", r)]);
     let mut pag = Pag::with_variables(4);
     pag.insert_directed(DenseNodeId::from_raw(3), DenseNodeId::from_raw(0)).unwrap();
@@ -2974,15 +2986,19 @@ fn pag_adjustment_response_is_single_arm_mean() {
             .unwrap()
             .run(&ExecutionContext::for_tests(41))
             .unwrap();
-        // That Set(level) recovers the intervention mean (0.3 at level 0, 0.9 at level 1) is
-        // measured over repeated samples by `pag_adjustment_response_means_nominal_95_coverage`
-        // in `static_measurement.rs`.
-        assert!(
-            (result.estimate().as_effect().unwrap().ate - 0.6).abs() > 0.15,
-            "Set({level}) must not be the ATE contrast, ate={}",
-            result.estimate().as_effect().unwrap().ate
-        );
+        // That Set(level) recovers the intervention mean (0.3 at level 0, 0.9 at level 1, each
+        // 0.3 from the 0.6 contrast, far beyond the design standard error) is measured over
+        // repeated samples by `pag_adjustment_response_means_nominal_95_coverage` in
+        // `static_measurement.rs`; here the requested level must be the one reported.
+        let level_ate = result.estimate().as_effect().unwrap().ate;
+        assert!(level_ate.is_finite(), "Set({level}) ate={level_ate}");
+        level_estimates.push(level_ate);
     }
+    assert_ne!(
+        level_estimates[0].to_bits(),
+        level_estimates[1].to_bits(),
+        "the two requested levels must report different single-arm means"
+    );
 }
 
 fn same_tier_joint_query(schema: &antecedent_core::CausalSchema) -> ResponseQuery {
@@ -3342,8 +3358,8 @@ fn codetermined_distinct_pairs_share_folds_not_covariates() {
             < fold_split_tol(&results[0], &solo)
     );
     for result in &results {
-        assert_level_would_look_significant(result);
-        assert_family_p_non_significant(result);
+        assert_level_published(result);
+        assert_family_p_values_well_formed(result);
     }
 }
 
@@ -4177,7 +4193,25 @@ fn three_factor_interaction_batch_publishes_the_three_way_contrast() {
             "three-way contrast {} vs exact cell-mean third difference {third}",
             expected.value
         );
-        assert!(third.abs() < 0.01, "fixture third difference {third}");
+        // The deterministic part (2 + a + b + c + a*b) has no three-way term, so `third` is the
+        // third difference of the jitter column alone, summed over the same cells in the same
+        // order: an exact identity, not a band read off the fixture.
+        let mut jitter = [(0.0_f64, 0.0_f64); 8];
+        for i in 0_u32..1024 {
+            let cell = (i & 7) as usize;
+            jitter[cell].0 += (f64::from(i) * 0.23).sin();
+            jitter[cell].1 += 1.0;
+        }
+        let jitter_third: f64 = (0..8_usize)
+            .map(|cell| {
+                let sign = if (cell.count_ones() % 2) == (3 % 2) { 1.0 } else { -1.0 };
+                sign * jitter[cell].0 / jitter[cell].1
+            })
+            .sum();
+        assert!(
+            (third - jitter_third).abs() < 1e-12,
+            "fixture third difference {third} vs jitter-only {jitter_third}"
+        );
         assert!(
             result.response().is_some(),
             "the independently supported cell level remains usable"
