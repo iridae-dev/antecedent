@@ -426,7 +426,7 @@ const CAPABILITIES: &[NamedUnit] = &[
     NamedUnit { id: "structural.direct_pag_identification", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.discovered_transport_envelope", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.discretized_linear_gaussian_bridge", candidate: true, admitted: true, missing: &[] },
-    NamedUnit { id: "structural.discretized_linear_gaussian_scm", candidate: true, admitted: false, missing: &["flagged: structural.discretized_linear_gaussian_scm: current verification execution link owed"] },
+    NamedUnit { id: "structural.discretized_linear_gaussian_scm", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.event_process", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.exact_law_transport", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.fitted_dependent_measured_observation", candidate: true, admitted: true, missing: &[] },

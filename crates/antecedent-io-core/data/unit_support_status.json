@@ -3766,10 +3766,8 @@
     },
     {
       "id": "structural.discretized_linear_gaussian_scm",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.discretized_linear_gaussian_scm: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
