@@ -5112,3 +5112,227 @@ from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c
 to_fingerprint = "56a12bbc2570f738a9ae2a9fa3b42951daca1861cd5bb6d9f0e2a026f9f12bd9"
 reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
 author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "690fca24da6494ef76e7e1fe27e67f18541d1f9d04bb2f102991311ec599c2d0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "adversarial"
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "98a95582667577a1b9f29c1374ddcede24b2f192b5f52cd4a8e070ca614285b9"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "fuzz"
+from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
+to_fingerprint = "740661e57852d0d908baf02669c9b961cd8ae801d00761af5722ac1c483dc089"
+reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "adversarial"
+from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
+to_fingerprint = "1aa135568087cd36dd2cfbed67f6d0c4ac3b9393d82e79ccb4db369717407f59"
+reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "fuzz"
+from_fingerprint = "31af4a205d5e1796e4105684785240e7c0a734429d3e3472225e415eac198741"
+to_fingerprint = "8564ef07d3771e4fe392992383bc365f9ccd517c49edc36c8fd031c417349421"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "adversarial"
+from_fingerprint = "35e5a142ce30af9ecf317d91784a4afc1f1e3b8596d5fcd983c494188073a202"
+to_fingerprint = "650ee4ae41b0b66e4f7c515cbe4b848cf8087c749d04493ee711432cfeace482"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "fuzz"
+from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
+to_fingerprint = "1ea2a4752b658d9f92a70d0e08efa112e1e98437529ee2dba8b87ce97db6227e"
+reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "adversarial"
+from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
+to_fingerprint = "d1ed434c01e775dcc4639e0def473c6231f48a294e0ed27008bf3c5edd9545b2"
+reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoverStatic"
+evidence = "fuzz"
+from_fingerprint = "2b8a8dd7a1cf15a66f8a7e5a33ca2b0af8f0055da4ef7b3f0d8212e27f30549f"
+to_fingerprint = "e878a4a5e1e68aa28f1f31e9e6f1eb973bea5e7f0dbfc61a6c5ca5b6d3547581"
+reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoverStatic"
+evidence = "adversarial"
+from_fingerprint = "01037b0815238808069b032813e2e871e9ebb4eff087fd314c558a1f3d168ad2"
+to_fingerprint = "03ff154cc0191dc110e2245e566bf1e3fea773e49943453fdab24d6eb2311c69"
+reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:FiniteActionInverse"
+evidence = "fuzz"
+from_fingerprint = "26cc1736b32afd94e2d69bcaff53e4f952dc09e4ce27807e9bfc9258c0cb1796"
+to_fingerprint = "1ad4cbb979c38aa5992d1ddbdd6348b080ac46d6b0ca6c53a1bd355defb30010"
+reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:FiniteActionInverse"
+evidence = "adversarial"
+from_fingerprint = "ced2cf9c9c2ac82f3f06392eeba3f9a1dcd04488494212645b7ce45c5d91a700"
+to_fingerprint = "bf0b8f20293a47d5ff62fca36932914ceecce04e47ca921452f97f88f08e88e9"
+reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:MarkedEventProcess"
+evidence = "fuzz"
+from_fingerprint = "6c8b0e46f0a629a07835032a0e335e01d4f96f1bf7bd22b7a4ed9763a5fae824"
+to_fingerprint = "e5d33716f0e40642d7d76fa5329d33c43c7d12a604e6bef4114e46e9a03dbf05"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:MarkedEventProcess"
+evidence = "adversarial"
+from_fingerprint = "e44596cffa49aeacff527e43d43928cbacf01a62abe22da524ae505dcd373808"
+to_fingerprint = "accb735c9881d3f793fe0c7f80ddee973f7f69aa3c26882f955faeab4f0ffea6"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "9cb0c0b03b9cf573631e6fe6e5b583ae76c6bca7e245a854542874406c024ae9"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "7117dedfcdda94fbf9a2e48cd37dc5f5d86f41a91e2262af14ec6b7ecdd14ae0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "622ca7caba96b9bc354ee8cea6e5c4288e847ebfb1a112ee1c88ecdc83ea03e0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "4b425abca27e0103956a3b44471448558c2bb2e52d3b0268f55a559da0e7e883"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "fuzz"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "c30c448cc939f0548934034f9c58a841891fd4e0ca7e93911d1d02b379573938"
+reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "adversarial"
+from_fingerprint = "44fce32494bb4e6f9c81642d263d9d57d585336552ece3a13f5370e3cdfecf7e"
+to_fingerprint = "5f8cd18db3ba398f0ed6e996e298cc7ad8ba73893e6a629dd61a5d720db5de1a"
+reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:causal_posterior"
+evidence = "fuzz"
+from_fingerprint = "027108338182448c4bcbd90477e261a1f8c89fa734e74896691ff4fbe0050c5d"
+to_fingerprint = "c304288ae4731c6370e936cdc6a3b7cd02efb0baef4c6b67392e8d5850012bf9"
+reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:causal_posterior"
+evidence = "adversarial"
+from_fingerprint = "dce2aa5c2fae5f1e9a91b39d39866f1247403f47a80ec61ac3016c10cb8e5189"
+to_fingerprint = "21aa2994ec5fc3a682839a62385fa84d3aa69e1717e6a00cf8b3c2eed9a53d97"
+reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_contract_v1"
+evidence = "fuzz"
+from_fingerprint = "a1503a5d4d8c4b72029743218f093d7c95c13c1d146ebe92fd25822e977e9fd4"
+to_fingerprint = "e250e8b0bf3a18fec035683c730985641aa081947d4ecb2785b979888338140a"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_contract_v1"
+evidence = "adversarial"
+from_fingerprint = "f8e7c63066169f466b18eea272b092616c92ee6445a1266f6c8333681abbc87e"
+to_fingerprint = "c37537cfcd9c22b9fe9be9f2d58b77bc8de9504d41d735a4b85de2574715b754"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_result_v1"
+evidence = "fuzz"
+from_fingerprint = "3c72518b40cad98473453971fd06506cdea0a1371e680f660e3d8a5ea45e76f8"
+to_fingerprint = "3b84bb5be39a74a531fdef4d4001c702d135094355a49bd9ef131e2fb1931880"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_result_v1"
+evidence = "adversarial"
+from_fingerprint = "52fda2c2554d302fd94c8568c182c6cd69f9ac1746db5608d0bbf24cd811e68f"
+to_fingerprint = "be85e8c3ee615b85ae2ecf5e5cc08e01086ffdf2b2a3e62815cf8c1c5ea653d4"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:effect_constancy_v1"
+evidence = "fuzz"
+from_fingerprint = "6e59d22f8297a2f4c43deac01ec361bda009e40afac87fdb3216320c6ccfe1c8"
+to_fingerprint = "658d09a6cbe40a5d90946cc49f119b246b4c676f2a2424b6b235cb34545bdb37"
+reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:effect_constancy_v1"
+evidence = "adversarial"
+from_fingerprint = "2741822a775479912b447dfe9342463775d3d76699a52a33ff16369e3b192c07"
+to_fingerprint = "de3a11385d2b19195b59c7ffbaf4cafd647f95c0c76a46ff69d25b326a5181f6"
+reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
+author = "charles.hinshaw@iridae.com"
