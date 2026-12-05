@@ -92,23 +92,10 @@ if [[ "$run_criterion_smoke" -eq 1 ]]; then
   # also run every library's unit tests under the bench profile (lib is bench = true).
   # Criterion smoke checks execution before scientific measurement is earned, as do
   # the other engineering lanes. The release-candidate gate checks measurement separately.
+  # This invocation also runs the registered conformance benchmarks and their in-process
+  # regression assertions.
   cargo bench --workspace --exclude antecedent-py --exclude antecedent-learn-burn \
     --features antecedent/development --bench '*' -- --test
-  # The conformance benchmarks run in Criterion's smoke mode, which executes their in-process
-  # regression and reuse assertions.
-  while IFS=' ' read -r package bench; do
-    bench_features=()
-    if [[ "$package" == "antecedent" ]]; then
-      bench_features=(--features development)
-    fi
-    cargo bench -p "$package" "${bench_features[@]+"${bench_features[@]}"}" --bench "$bench" -- --test
-  done < <(python3 - <<'PY'
-import tomllib
-
-for row in tomllib.load(open("assurance/verification/gcm_conformance.toml", "rb"))["performance"]:
-    print(row["package"], row["bench"])
-PY
-  )
 fi
 section_end benches
 fi
