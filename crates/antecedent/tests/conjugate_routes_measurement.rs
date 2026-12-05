@@ -28,7 +28,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-
 #![allow(
     clippy::cast_precision_loss,
     clippy::too_many_lines,
