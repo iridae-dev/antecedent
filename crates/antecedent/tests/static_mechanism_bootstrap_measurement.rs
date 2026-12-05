@@ -382,7 +382,14 @@ fn change_attribution(test: &'static str, family: u64, variants: &'static [Varia
     );
 }
 
-const CHANGE_GIVEN: [Variant; 2] = [(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)];
+const CHANGE_GIVEN: [Variant; 6] = [
+    (Explicit, RefuteSuite::None),
+    (Accepted, RefuteSuite::None),
+    (Explicit, RefuteSuite::Cheap),
+    (Accepted, RefuteSuite::Cheap),
+    (Explicit, RefuteSuite::Full),
+    (Accepted, RefuteSuite::Full),
+];
 
 #[doc = "antecedent-measurement-group 2173 grid"]
 #[doc = "antecedent-measurement-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
@@ -399,7 +406,11 @@ fn anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage() {
 
 #[doc = "antecedent-measurement-group 2174 grid"]
 #[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn change_attribution_dag_frequentist_bootstrap_coverage() {
@@ -412,12 +423,14 @@ fn change_attribution_dag_frequentist_bootstrap_coverage() {
 
 #[doc = "antecedent-measurement-group 2175 grid"]
 #[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage() {
     change_attribution(
         "change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
         0x5342_0005,
-        &POSTERIOR_VARIANTS[..1],
+        &POSTERIOR_VARIANTS,
     );
 }

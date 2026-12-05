@@ -1009,49 +1009,55 @@ fn codetermined_data(n: usize, seed: u64) -> TabularData {
 
 #[doc = "antecedent-measurement-group 415 grid"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/none all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/cheap all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/full all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_full"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn codetermined_aipw_closure_nominal_90_coverage() {
-    let key =
-        scalar_key("codetermined_aipw_closure_nominal_90_coverage", "codetermined_data", false);
-    let mut tally = CoverageTally::for_record(key, LEVEL);
-    let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
-    let runs = map_replicates(n_sim(), |rep| {
-        let data = codetermined_data(grid_n(600), 20_200 + rep);
-        let schema = data.schema().clone();
-        let background = TieredBackground::from_named(
-            &schema,
-            &[vec!["z", "u"], vec!["t"], vec!["y"]],
-            WithinTier::CoDetermined,
-        )
-        .unwrap();
-        let query =
-            AverageEffectQuery::binary_ate(schema.id_of("t").unwrap(), schema.id_of("y").unwrap());
-        let study = Study::tabular(data)
-            .tiered_background(background)
-            .unwrap()
-            .query(query)
-            .estimator(EstimatorId::Aipw)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
+    for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+        let key =
+            scalar_key("codetermined_aipw_closure_nominal_90_coverage", "codetermined_data", false);
+        let mut tally = CoverageTally::for_record(key, LEVEL);
+        let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
+        let runs = map_replicates(n_sim(), |rep| {
+            let data = codetermined_data(grid_n(600), 20_200 + rep);
+            let schema = data.schema().clone();
+            let background = TieredBackground::from_named(
+                &schema,
+                &[vec!["z", "u"], vec!["t"], vec!["y"]],
+                WithinTier::CoDetermined,
+            )
             .unwrap();
-        let result = study.run(&ExecutionContext::for_tests(20_200 + rep)).ok()?;
-        Some((study, result))
-    });
-    for scored in &runs {
-        if let Some((study, result)) = scored {
-            let (interval, interval_95) = intervals(result, false);
-            bind_all(&mut [&mut tally, &mut reported], study, result);
-            tally.record(interval, 2.0);
-            reported.record(interval_95, 2.0);
-        } else {
-            tally.skip();
-            reported.skip();
+            let query = AverageEffectQuery::binary_ate(
+                schema.id_of("t").unwrap(),
+                schema.id_of("y").unwrap(),
+            );
+            let study = Study::tabular(data)
+                .tiered_background(background)
+                .unwrap()
+                .query(query)
+                .estimator(EstimatorId::Aipw)
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap();
+            let result = study.run(&ExecutionContext::for_tests(20_200 + rep)).ok()?;
+            Some((study, result))
+        });
+        for scored in &runs {
+            if let Some((study, result)) = scored {
+                let (interval, interval_95) = intervals(result, false);
+                bind_all(&mut [&mut tally, &mut reported], study, result);
+                tally.record(interval, 2.0);
+                reported.record(interval_95, 2.0);
+            } else {
+                tally.skip();
+                reported.skip();
+            }
         }
+        tally.assert();
+        reported.emit();
     }
-    tally.assert();
-    reported.emit();
 }
 
 /// Same law as `tiered_known_truth::unknown_data`: scenario truths

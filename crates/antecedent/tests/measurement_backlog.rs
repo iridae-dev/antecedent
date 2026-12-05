@@ -1152,7 +1152,7 @@ fn unknown_data(n: usize, seed: u64) -> TabularData {
     .unwrap()
 }
 
-fn run_unknown(n: usize, seed: u64) -> Option<(Study, StudyResult)> {
+fn run_unknown(n: usize, seed: u64, suite: RefuteSuite) -> Option<(Study, StudyResult)> {
     let data = unknown_data(n, seed);
     let schema = data.schema().clone();
     let background = TieredBackground::from_named(
@@ -1166,7 +1166,7 @@ fn run_unknown(n: usize, seed: u64) -> Option<(Study, StudyResult)> {
         .tiered_background(background)
         .ok()?
         .query(query)
-        .refute(RefuteSuite::None)
+        .refute(suite)
         .bootstrap_replicates(0)
         .build()
         .ok()?;
@@ -1189,30 +1189,34 @@ fn joint_band_interval(result: &StudyResult) -> Option<(f64, f64)> {
 
 #[doc = "antecedent-measurement-group 526 grid"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Frequentist/none all_observed.mean cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Frequentist/cheap all_observed.mean cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Frequentist/full all_observed.mean cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_full"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn average_effect_unknown_frequentist_joint_band_nominal_coverage() {
-    let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "average_effect_unknown_frequentist_joint_band_nominal_coverage",
-            dgp: "unknown_data",
-            interval: "simultaneous_band",
-        },
-        REPORTED_LEVEL,
-    );
-    let runs = map_replicates(n_sim(), |rep| {
-        let seed = 20_300 + rep;
-        run_unknown(grid_n(400), seed)
-    });
-    for run in &runs {
-        let Some((study, result)) = run else {
-            tally.skip();
-            continue;
-        };
-        bind_all(&mut [&mut tally], study, result);
-        tally.record(joint_band_interval(result), 0.0);
+    for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+        let mut tally = CoverageTally::for_record(
+            RecordKey {
+                test: "average_effect_unknown_frequentist_joint_band_nominal_coverage",
+                dgp: "unknown_data",
+                interval: "simultaneous_band",
+            },
+            REPORTED_LEVEL,
+        );
+        let runs = map_replicates(n_sim(), |rep| {
+            let seed = 20_300 + rep;
+            run_unknown(grid_n(400), seed, suite)
+        });
+        for run in &runs {
+            let Some((study, result)) = run else {
+                tally.skip();
+                continue;
+            };
+            bind_all(&mut [&mut tally], study, result);
+            tally.record(joint_band_interval(result), 0.0);
+        }
+        tally.assert_boundary_at([Some(0.940), None, None]);
     }
-    tally.assert_boundary_at([Some(0.940), None, None]);
 }
 
 fn temporal_response(horizons: &[u32]) -> TemporalResponseSpec {

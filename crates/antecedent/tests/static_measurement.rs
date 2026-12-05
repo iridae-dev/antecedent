@@ -793,48 +793,52 @@ fn intervention_response_weighted_cell_aipw_coverage() {
 
 #[doc = "antecedent-measurement-group 2177 grid"]
 #[doc = "antecedent-measurement-assay construction:InterventionResponse/CoDetermined/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay construction:InterventionResponse/CoDetermined/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay construction:InterventionResponse/CoDetermined/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_full"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn intervention_response_codetermined_weighted_cell_aipw_coverage() {
-    let test = "intervention_response_codetermined_weighted_cell_aipw_coverage";
-    let query = cell_query();
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: "cell_data", interval: "analytic_se" },
-        0.95,
-    );
-    let runs = map_replicates(n_sim(), |rep| {
-        let seed = 28_000 + rep;
-        let n = grid_n(800);
-        let data = unit_weights(cell_data(n, seed), n);
-        let background = TieredBackground::from_named(
-            TableView::schema(&data),
-            &[vec!["z"], vec!["t1", "t2"], vec!["y"]],
-            WithinTier::CoDetermined,
-        )
-        .unwrap();
-        let study = Study::tabular(data)
-            .tiered_background(background)
-            .unwrap()
-            .query(CausalQuery::Response(query.clone()))
-            .estimator(EstimatorId::CellAipw)
-            .inference(InferenceMode::Frequentist)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .ok()?;
-        let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
-        Some((study, result))
-    });
-    for outcome in &runs {
-        match outcome {
-            Some((study, result)) => {
-                bind(&mut tally, study, result);
-                tally.record(scalar_interval(result), 3.2);
+    for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+        let test = "intervention_response_codetermined_weighted_cell_aipw_coverage";
+        let query = cell_query();
+        let mut tally = CoverageTally::for_record(
+            RecordKey { test, dgp: "cell_data", interval: "analytic_se" },
+            0.95,
+        );
+        let runs = map_replicates(n_sim(), |rep| {
+            let seed = 28_000 + rep;
+            let n = grid_n(800);
+            let data = unit_weights(cell_data(n, seed), n);
+            let background = TieredBackground::from_named(
+                TableView::schema(&data),
+                &[vec!["z"], vec!["t1", "t2"], vec!["y"]],
+                WithinTier::CoDetermined,
+            )
+            .unwrap();
+            let study = Study::tabular(data)
+                .tiered_background(background)
+                .unwrap()
+                .query(CausalQuery::Response(query.clone()))
+                .estimator(EstimatorId::CellAipw)
+                .inference(InferenceMode::Frequentist)
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .ok()?;
+            let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+            Some((study, result))
+        });
+        for outcome in &runs {
+            match outcome {
+                Some((study, result)) => {
+                    bind(&mut tally, study, result);
+                    tally.record(scalar_interval(result), 3.2);
+                }
+                None => tally.skip(),
             }
-            None => tally.skip(),
         }
+        tally.assert();
     }
-    tally.assert();
 }
 
 // ------------------------------------------------ CPDAG class-aware response

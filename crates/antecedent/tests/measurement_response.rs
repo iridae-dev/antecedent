@@ -1340,7 +1340,11 @@ const CODETERMINED_CELL: Cell = Cell {
 
 /// Build and run the same-tier joint study, keeping the [`Study`] so the
 /// scored replicate can be bound to its coverage record.
-fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)> {
+fn run_codetermined(
+    data: TabularData,
+    seed: u64,
+    suite: RefuteSuite,
+) -> Option<(Study, StudyResult)> {
     let schema = data.schema().clone();
     let background = TieredBackground::from_named(
         &schema,
@@ -1359,7 +1363,7 @@ fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)
         .tiered_background(background)
         .unwrap()
         .query(CausalQuery::Response(query))
-        .refute(RefuteSuite::None)
+        .refute(suite)
         .build()
         .ok()?;
     let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
@@ -1370,34 +1374,39 @@ fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)
 /// for a same-tier joint intervention.
 #[doc = "antecedent-measurement-group 491 grid"]
 #[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/cheap all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/full all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_full"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn intervention_response_codetermined_frequentist_nominal_coverage() {
-    let mut tallies = keyed_pair(
-        "intervention_response_codetermined_frequentist_nominal_coverage",
-        CODETERMINED_CELL,
-    );
-    let runs = map_replicates(n_sim(), |rep| {
-        let seed = stream_seed(0x110_0030, rep);
-        let (study, result) = run_codetermined(codetermined_data(grid_n(1200), seed), seed)?;
-        if rep == 0 {
-            assert_eq!(
-                result.logical_plan.estimator.as_deref(),
-                Some(CODETERMINED_CELL.estimator),
-                "the default same-tier joint estimator"
-            );
+    for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+        let mut tallies = keyed_pair(
+            "intervention_response_codetermined_frequentist_nominal_coverage",
+            CODETERMINED_CELL,
+        );
+        let runs = map_replicates(n_sim(), |rep| {
+            let seed = stream_seed(0x110_0030, rep);
+            let (study, result) =
+                run_codetermined(codetermined_data(grid_n(1200), seed), seed, suite)?;
+            if rep == 0 {
+                assert_eq!(
+                    result.logical_plan.estimator.as_deref(),
+                    Some(CODETERMINED_CELL.estimator),
+                    "the default same-tier joint estimator"
+                );
+            }
+            Some((study, result))
+        });
+        for scored in &runs {
+            let Some((study, result)) = scored else {
+                skip_pair(&mut tallies);
+                continue;
+            };
+            bind_pair(&mut tallies, study, result);
+            record_pair(&mut tallies, response_normal_pair(result), 3.5);
         }
-        Some((study, result))
-    });
-    for scored in &runs {
-        let Some((study, result)) = scored else {
-            skip_pair(&mut tallies);
-            continue;
-        };
-        bind_pair(&mut tallies, study, result);
-        record_pair(&mut tallies, response_normal_pair(result), 3.5);
+        gate(&tallies, &[None, None]);
     }
-    gate(&tallies, &[None, None]);
 }
 
 // ------------------------------------------------------------ fast shape pins

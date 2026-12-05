@@ -2615,7 +2615,11 @@ fn distribution_temporal_admg_bayesian_given() {
 
 #[doc = "antecedent-measurement-group 1237 grid"]
 #[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/cheap all_observed.mean.complete cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/full all_observed.mean.complete cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_full"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn intervention_response_codetermined_tier_bayesian_given() {
@@ -2623,7 +2627,11 @@ fn intervention_response_codetermined_tier_bayesian_given() {
         "intervention_response_codetermined_tier_bayesian_given",
         0x57A7_0057,
         &codetermined_response(),
-        &[(Explicit, RefuteSuite::None)],
+        &[
+            (Explicit, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+        ],
         StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
@@ -3694,13 +3702,19 @@ coverage_tests! {
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::mediation();
     #[doc = "antecedent-measurement-group 1220 grid"]
     #[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/none all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_none"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/cheap all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/full all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_full"]
     average_effect_codetermined_tier_bayesian_given: 0x57A7_0046, codetermined_effect(),
-        [(Explicit, None)], StudyScore::Reported;
+        [(Explicit, None), (Explicit, Cheap), (Explicit, Full)], StudyScore::Reported;
     #[doc = "antecedent-measurement-group 1221 grid"]
     #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/cheap all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_cheap.scenario_0"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/full all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_full.scenario_0"]
     #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/cheap all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_cheap.scenario_1"]
+    #[doc = "antecedent-measurement-assay matrix:AverageEffect/Unknown/explicit/Bayesian/full all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_full.scenario_1"]
     average_effect_undecided_tier_bayesian_given: 0x57A7_0047, undecided_tier_effect(),
-        [(Explicit, None)], StudyScore::Reported;
+        [(Explicit, None), (Explicit, Cheap), (Explicit, Full)], StudyScore::Reported;
     #[doc = "antecedent-measurement-group 1223 grid"]
     #[doc = "antecedent-measurement-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
     #[doc = "antecedent-measurement-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
