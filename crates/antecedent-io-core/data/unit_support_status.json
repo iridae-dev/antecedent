@@ -11956,11 +11956,29 @@
     "construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": {
       "cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
+    "construction:ChangeAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "construction:ChangeAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted": "owed"
+    },
     "construction:ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval": {
       "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted": "owed"
     },
+    "construction:ChangeAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_cheap": "owed"
+    },
+    "construction:ChangeAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_full": "owed"
+    },
     "construction:ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval": {
       "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none": "owed"
+    },
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": {
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior": "owed"
     },
     "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": {
       "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
@@ -11994,6 +12012,12 @@
     "construction:Counterfactual/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": {
       "cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.counterfactual.dag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "construction:InterventionResponse/CoDetermined/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval": {
+      "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_cheap": "owed"
+    },
+    "construction:InterventionResponse/CoDetermined/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval": {
+      "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_full": "owed"
     },
     "construction:InterventionResponse/CoDetermined/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval": {
       "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_none": "owed"
@@ -14812,8 +14836,20 @@
     "matrix:AverageEffect/Admg/graph_posterior/Frequentist/none": {
       "cov.average_effect.admg.frequentist.bootstrap_se.l95.average_effect_admg_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
+    "matrix:AverageEffect/CoDetermined/explicit/Bayesian/cheap": {
+      "cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_cheap": "owed"
+    },
+    "matrix:AverageEffect/CoDetermined/explicit/Bayesian/full": {
+      "cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_full": "owed"
+    },
     "matrix:AverageEffect/CoDetermined/explicit/Bayesian/none": {
       "cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_none": "owed"
+    },
+    "matrix:AverageEffect/CoDetermined/explicit/Frequentist/cheap": {
+      "cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_cheap": "owed"
+    },
+    "matrix:AverageEffect/CoDetermined/explicit/Frequentist/full": {
+      "cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_full": "owed"
     },
     "matrix:AverageEffect/CoDetermined/explicit/Frequentist/none": {
       "cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none": "owed"
@@ -15529,178 +15565,532 @@
       "cov.average_effect.temporal_pag.frequentist.circular_block_se.l95.average_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior": "owed",
       "cov.average_effect.temporal_pag.frequentist.none.l95.average_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
+    "matrix:AverageEffect/Unknown/explicit/Bayesian/cheap": {
+      "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_cheap.scenario_0": "owed",
+      "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_cheap.scenario_1": "owed"
+    },
+    "matrix:AverageEffect/Unknown/explicit/Bayesian/full": {
+      "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_full.scenario_0": "owed",
+      "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_full.scenario_1": "owed"
+    },
     "matrix:AverageEffect/Unknown/explicit/Bayesian/none": {
       "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0": "owed",
       "cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1": "owed"
     },
+    "matrix:AverageEffect/Unknown/explicit/Frequentist/cheap": {
+      "cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_cheap": "owed"
+    },
+    "matrix:AverageEffect/Unknown/explicit/Frequentist/full": {
+      "cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_full": "owed"
+    },
     "matrix:AverageEffect/Unknown/explicit/Frequentist/none": {
       "cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_none": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/accepted/Bayesian/cheap": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/accepted/Bayesian/full": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/Admg/accepted/Bayesian/none": {
       "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/Admg/accepted/Frequentist/cheap": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/accepted/Frequentist/full": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/Admg/accepted/Frequentist/none": {
       "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/explicit/Bayesian/cheap": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/explicit/Bayesian/full": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/Admg/explicit/Bayesian/none": {
       "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/Admg/explicit/Frequentist/cheap": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/explicit/Frequentist/full": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/Admg/explicit/Frequentist/none": {
       "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/none": {
       "cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/none": {
       "cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/accepted/Bayesian/full": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/Cpdag/accepted/Bayesian/none": {
       "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/Cpdag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/accepted/Frequentist/full": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/Cpdag/accepted/Frequentist/none": {
       "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/explicit/Bayesian/full": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/Cpdag/explicit/Bayesian/none": {
       "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/Cpdag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/explicit/Frequentist/full": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/Cpdag/explicit/Frequentist/none": {
       "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/accepted/Bayesian/full": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/Dag/accepted/Bayesian/none": {
       "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/Dag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/accepted/Frequentist/full": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/Dag/accepted/Frequentist/none": {
       "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/explicit/Bayesian/full": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/Dag/explicit/Bayesian/none": {
       "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none": "owed"
     },
+    "matrix:ChangeAttribution/Dag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/explicit/Frequentist/full": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/Dag/explicit/Frequentist/none": {
       "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/accepted/Bayesian/full": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/Pag/accepted/Bayesian/none": {
       "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/Pag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/accepted/Frequentist/full": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/Pag/accepted/Frequentist/none": {
       "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/explicit/Bayesian/full": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/Pag/explicit/Bayesian/none": {
       "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/Pag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/explicit/Frequentist/full": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/Pag/explicit/Frequentist/none": {
       "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/full": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/none": {
       "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/cheap": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/full": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/none": {
       "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/full": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/none": {
       "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/cheap": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/full": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/none": {
       "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/none": {
       "cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/none": {
       "cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/full": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/none": {
       "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/full": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/none": {
       "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/full": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/none": {
       "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/full": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/none": {
       "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/full": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/none": {
       "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/full": {
+      "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/none": {
       "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/full": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/none": {
       "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/full": {
+      "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/none": {
       "cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/cheap": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/full": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/none": {
       "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/cheap": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/full": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/none": {
       "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/cheap": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/full": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/none": {
       "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/cheap": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/full": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published": "owed"
+    },
     "matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/none": {
       "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full": {
+      "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/none": {
       "cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/cheap": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/full": {
+      "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/none": {
       "cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published": "owed"
@@ -16244,23 +16634,67 @@
     "matrix:Counterfactual/Dag/graph_posterior/Frequentist/none": {
       "cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
+    "matrix:Counterfactual/Pag/accepted/Bayesian/cheap": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:Counterfactual/Pag/accepted/Bayesian/full": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
     "matrix:Counterfactual/Pag/accepted/Bayesian/none": {
       "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed",
       "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published": "owed"
     },
+    "matrix:Counterfactual/Pag/accepted/Frequentist/cheap": {
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "matrix:Counterfactual/Pag/accepted/Frequentist/full": {
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted": "owed"
+    },
     "matrix:Counterfactual/Pag/accepted/Frequentist/none": {
       "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_given_frequentist_point.v2_validation_none.v2_structure_accepted": "owed"
+    },
+    "matrix:Counterfactual/Pag/explicit/Bayesian/cheap": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:Counterfactual/Pag/explicit/Bayesian/full": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published": "owed"
     },
     "matrix:Counterfactual/Pag/explicit/Bayesian/none": {
       "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed",
       "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.published": "owed"
     },
+    "matrix:Counterfactual/Pag/explicit/Frequentist/cheap": {
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap": "owed"
+    },
+    "matrix:Counterfactual/Pag/explicit/Frequentist/full": {
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full": "owed"
+    },
     "matrix:Counterfactual/Pag/explicit/Frequentist/none": {
       "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_given_frequentist_point.v2_validation_none": "owed"
+    },
+    "matrix:Counterfactual/Pag/graph_posterior/Bayesian/cheap": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:Counterfactual/Pag/graph_posterior/Bayesian/full": {
+      "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:Counterfactual/Pag/graph_posterior/Bayesian/none": {
       "cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:Counterfactual/Pag/graph_posterior/Frequentist/cheap": {
+      "cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:Counterfactual/Pag/graph_posterior/Frequentist/full": {
+      "cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:Counterfactual/Pag/graph_posterior/Frequentist/none": {
       "cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
@@ -18357,6 +18791,195 @@
     "matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Frequentist/none": {
       "cov.interference_query.temporal_admg.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/cheap": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/full": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/none": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/cheap": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/full": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/none": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/cheap": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/full": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/none": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/cheap": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/full": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/none": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/cheap": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/full": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/none": {
+      "cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/cheap": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/full": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/none": {
+      "cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/cheap": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/full": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/none": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/cheap": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/full": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/none": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/cheap": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/full": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/none": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/cheap": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/full": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/none": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/cheap": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/full": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/none": {
+      "cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/cheap": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/full": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/none": {
+      "cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/cheap": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/full": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/none": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/cheap": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/full": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/none": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/cheap": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/full": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/none": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/cheap": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/full": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/none": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/cheap": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/full": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/none": {
+      "cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/cheap": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/full": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/none": {
+      "cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior": "owed"
+    },
     "matrix:InterventionResponse/Admg/accepted/Bayesian/cheap": {
       "cov.intervention_response.admg.bayesian.none.l95.intervention_response_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "owed",
       "cov.intervention_response.admg.bayesian.none.l95.intervention_response_temporal_admg_given_bayesian_response_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "owed",
@@ -18439,9 +19062,23 @@
     "matrix:InterventionResponse/Admg/graph_posterior/Frequentist/none": {
       "cov.intervention_response.admg.frequentist.bootstrap_se.l95.intervention_response_admg_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1": "owed"
     },
+    "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/cheap": {
+      "cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_cheap": "owed",
+      "cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_cheap": "owed"
+    },
+    "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/full": {
+      "cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_full": "owed",
+      "cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_full": "owed"
+    },
     "matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none": {
       "cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none": "owed",
       "cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none": "owed"
+    },
+    "matrix:InterventionResponse/CoDetermined/explicit/Frequentist/cheap": {
+      "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_cheap": "owed"
+    },
+    "matrix:InterventionResponse/CoDetermined/explicit/Frequentist/full": {
+      "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_full": "owed"
     },
     "matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none": {
       "cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none": "owed"
@@ -20058,14 +20695,24 @@
     },
     "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/cheap": {
       "cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed",
-      "cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+      "cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed",
+      "cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed",
+      "cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/full": {
+      "cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior": "owed",
+      "cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior": "owed"
     },
     "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/none": {
       "cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "owed",
       "cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
     "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/cheap": {
-      "cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+      "cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed",
+      "cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+    },
+    "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/full": {
+      "cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior": "owed"
     },
     "matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/none": {
       "cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
@@ -26185,6 +26832,222 @@
     "matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none": {
       "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
       "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/cheap": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/full": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/none": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/cheap": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/full": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/none": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/cheap": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/full": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/none": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/cheap": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/full": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/none": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/cheap": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/full": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/none": {
+      "cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/cheap": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/full": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/none": {
+      "cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Bayesian/cheap": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Bayesian/full": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Bayesian/none": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Frequentist/cheap": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Frequentist/full": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/accepted/Frequentist/none": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Bayesian/cheap": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Bayesian/full": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Bayesian/none": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Frequentist/cheap": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Frequentist/full": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/explicit/Frequentist/none": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/cheap": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/full": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/none": {
+      "cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/cheap": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/full": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/none": {
+      "cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Bayesian/cheap": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Bayesian/full": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Bayesian/none": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Frequentist/cheap": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Frequentist/full": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/accepted/Frequentist/none": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Bayesian/cheap": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Bayesian/full": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Bayesian/none": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Frequentist/cheap": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Frequentist/full": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/explicit/Frequentist/none": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/cheap": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/full": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/none": {
+      "cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/cheap": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/full": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+    },
+    "matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/none": {
+      "cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     }
   }
 }
