@@ -10431,29 +10431,21 @@ carry = [
 test = "antecedent::model_facade_truth::facade_closed_form_agrees_and_the_computed_bound_holds_and_shrinks"
 roles = ["verification"]
 passed = true
-commit = "d0ff789d523c450c53fc9f07aa5bcb7ba8e11041"
+commit = "4b3a03d2a7dd13cbe2740a4aaaf2ac0bd08df09f"
 dirty = false
-fingerprint = "2ed276080a4e85f972b474d13fed47b27b0cd5b5486702d5c1d5f3244b041857"
-recorded_at = "2026-12-04T21:17:01Z"
+fingerprint = "0301fc335964dea187ded232c8eb3e3b77cc2a4ac41a09a9079c4bd29c321910"
+recorded_at = "2026-12-05T17:54:04Z"
 dependency_manifest = "pass:verification:antecedent::model_facade_truth::facade_closed_form_agrees_and_the_computed_bound_holds_and_shrinks"
-carry = [
-  { kind = "judgment", from_fingerprint = "2ed276080a4e85f972b474d13fed47b27b0cd5b5486702d5c1d5f3244b041857", to_fingerprint = "e817b2b985c3c0be66a16d053119d94b566b3aed3dcb8d68b5b1376c34413bef", reason = "The inputs that moved do not change the value this assertion checks. The evidence build compiles the orchestration crates unoptimized and leaves the numerical crates and the facade optimized. The stats manifest only adds a dev-dependency and a measurement test. Short-series thresholds are the same constants. Measurement, citation, and provenance accessors return the values the previous accessors returned, and coverage scoring sits beside the same records. Unit stamps and compiled-entry routing keep the checked values. The incomplete-beta bound, the cyclic likelihood, the equilibrium likelihood, the mz target-only decision, and the preference tie rule are not part of these inputs.", author = "charles" },
-  { kind = "judgment", from_fingerprint = "e817b2b985c3c0be66a16d053119d94b566b3aed3dcb8d68b5b1376c34413bef", to_fingerprint = "49b26c83de7905ea204cbe9fede429669199b7a47e7c27788266fce0cfadc101", reason = "rustfmt, a clippy allow reason, generated support restatements, registry and conformance paths, and compiled-path classification do not change the value this assertion checks. Facade declarations name routes those tests already execute.", author = "charles" },
-]
 
 [[record]]
 test = "antecedent::model_facade_truth::facade_one_edge_two_levels_matches_the_hand_computed_table_mean"
 roles = ["verification"]
 passed = true
-commit = "d0ff789d523c450c53fc9f07aa5bcb7ba8e11041"
+commit = "4b3a03d2a7dd13cbe2740a4aaaf2ac0bd08df09f"
 dirty = false
-fingerprint = "2ed276080a4e85f972b474d13fed47b27b0cd5b5486702d5c1d5f3244b041857"
-recorded_at = "2026-12-04T21:17:01Z"
+fingerprint = "0301fc335964dea187ded232c8eb3e3b77cc2a4ac41a09a9079c4bd29c321910"
+recorded_at = "2026-12-05T17:54:04Z"
 dependency_manifest = "pass:verification:antecedent::model_facade_truth::facade_one_edge_two_levels_matches_the_hand_computed_table_mean"
-carry = [
-  { kind = "judgment", from_fingerprint = "2ed276080a4e85f972b474d13fed47b27b0cd5b5486702d5c1d5f3244b041857", to_fingerprint = "85609e274ea8411028fc15df31cef2d527470be4e65f65a74ec337633459b884", reason = "The inputs that moved do not change the value this assertion checks. The evidence build compiles the orchestration crates unoptimized and leaves the numerical crates and the facade optimized. The stats manifest only adds a dev-dependency and a measurement test. Short-series thresholds are the same constants. Measurement, citation, and provenance accessors return the values the previous accessors returned, and coverage scoring sits beside the same records. Unit stamps and compiled-entry routing keep the checked values. The incomplete-beta bound, the cyclic likelihood, the equilibrium likelihood, the mz target-only decision, and the preference tie rule are not part of these inputs.", author = "charles" },
-  { kind = "judgment", from_fingerprint = "85609e274ea8411028fc15df31cef2d527470be4e65f65a74ec337633459b884", to_fingerprint = "d9d49de97fd2ad8571c2f0f572f6bfe9413bd6c6484ba30b5464dcce89db5726", reason = "rustfmt, a clippy allow reason, generated support restatements, registry and conformance paths, and compiled-path classification do not change the value this assertion checks. Facade declarations name routes those tests already execute.", author = "charles" },
-]
 
 [[record]]
 test = "antecedent::multilevel_interval_measurement::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld"
@@ -25685,17 +25677,11 @@ carry = [
 test = "antecedent::transport_facade_truth::the_published_invariance_factors_rebuild_the_target_interventional_truth"
 roles = ["verification"]
 passed = true
-commit = "d0ff789d523c450c53fc9f07aa5bcb7ba8e11041"
+commit = "4b3a03d2a7dd13cbe2740a4aaaf2ac0bd08df09f"
 dirty = false
-fingerprint = "0640a3ffa0d0e564695692797d544c357392bc6b5956fdcfcf81629e3b708462"
-recorded_at = "2026-12-04T21:20:31Z"
+fingerprint = "e972831b501eb57bb8ddd601ec090f458e7d8b64c881c6a89a4e3c77d32af4f4"
+recorded_at = "2026-12-05T17:54:04Z"
 dependency_manifest = "pass:verification:antecedent::transport_facade_truth::the_published_invariance_factors_rebuild_the_target_interventional_truth"
-carry = [
-  { kind = "judgment", from_fingerprint = "0640a3ffa0d0e564695692797d544c357392bc6b5956fdcfcf81629e3b708462", to_fingerprint = "4e42f00ceeebc6ed3ef012fa7939f21ef022f007bfb84388ab8407a7d56f55d4", reason = "The inputs that moved do not change the value this assertion checks. The evidence build compiles the orchestration crates unoptimized and leaves the numerical crates and the facade optimized. The stats manifest only adds a dev-dependency and a measurement test. Short-series thresholds are the same constants. Measurement, citation, and provenance accessors return the values the previous accessors returned, and coverage scoring sits beside the same records. Unit stamps and compiled-entry routing keep the checked values. The incomplete-beta bound, the cyclic likelihood, the equilibrium likelihood, the mz target-only decision, and the preference tie rule are not part of these inputs.", author = "charles" },
-  { kind = "judgment", from_fingerprint = "4e42f00ceeebc6ed3ef012fa7939f21ef022f007bfb84388ab8407a7d56f55d4", to_fingerprint = "82e3dcf0873e276feb3590bea8bac19d57e25e6e296f7dd10162f2ab469cc1bb", reason = "rustfmt, a clippy allow reason, generated support restatements, registry and conformance paths, and compiled-path classification do not change the value this assertion checks. Facade declarations name routes those tests already execute.", author = "charles" },
-  { kind = "judgment", from_fingerprint = "82e3dcf0873e276feb3590bea8bac19d57e25e6e296f7dd10162f2ab469cc1bb", to_fingerprint = "25c5ae630ad46710d6944cc4503501e200667d557649d3f1bbd4f2c095afe8dc", reason = "Provenance records for the fallback evidence needs and the cyclic evidence joint law, the method-provenance snapshot regenerated from them, rustfmt, and generated support restatements do not change the value this assertion checks.", author = "charles" },
-  { kind = "judgment", from_fingerprint = "25c5ae630ad46710d6944cc4503501e200667d557649d3f1bbd4f2c095afe8dc", to_fingerprint = "3ba8bd553d06588a3cf3a1430edf4c68680e3a909baaba1d982afeaeef59b0d9", reason = "The workspace, the Python package, and the lockfile now name 3.1.0. That version string does not change the value this assertion checks.", author = "charles" },
-]
 
 [[record]]
 test = "antecedent::transport_facade_truth::the_published_point_scores_and_nuisances_match_the_recorded_reference"
