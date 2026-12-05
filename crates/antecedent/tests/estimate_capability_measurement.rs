@@ -4415,3 +4415,99 @@ fn temporal_admg_pulse_bayesian_bootstrap_posterior_is_centred_under_refuter_sui
     score_posterior_centring("temporal_admg_pulse_cheap_suite_centred", &cheap, PULSE_WINDOW_TRUTH);
     score_posterior_centring("temporal_admg_pulse_full_suite_centred", &full, PULSE_WINDOW_TRUTH);
 }
+
+/// Selected-outcome table: `z ~ N(0, 1)`, `t = 0.5 z + u` with `u ~ N(0, 1)`, latent
+/// `y = 1 + 2 t + 0.8 z + 0.5 e`, and selection `P(r = 1 | t, z) = logistic(0.5 + 0.5 t - 0.5 z)`;
+/// an unselected outcome is recorded as 0. Selection depends on the outcome's own causes, so the
+/// declared `OutcomeIndependentGiven([t, z])` holds by construction and a complete-case curve is
+/// biased.
+fn selected_outcome_table(len: usize, seed: u64) -> TabularData {
+    let mut draw = gaussian(seed);
+    let mut coin = uniform(seed, 0x5345_4c43);
+    let (mut t, mut y, mut z, mut r) =
+        (vec![0.0; len], vec![0.0; len], vec![0.0; len], vec![0.0; len]);
+    for row in 0..len {
+        z[row] = draw();
+        t[row] = 0.5 * z[row] + draw();
+        let latent = 1.0 + 2.0 * t[row] + 0.8 * z[row] + 0.5 * draw();
+        let selected = 1.0 / (1.0 + (-(0.5 + 0.5 * t[row] - 0.5 * z[row])).exp());
+        if coin() < selected {
+            r[row] = 1.0;
+            y[row] = latent;
+        }
+    }
+    TabularData::from_f64_columns([
+        ("t", t.as_slice()),
+        ("y", y.as_slice()),
+        ("z", z.as_slice()),
+        ("r", r.as_slice()),
+    ])
+    .unwrap()
+}
+
+/// The selected-outcome (cross-fitted AIPW) mean curve sits on the structural curve.
+///
+/// Design: `selected_outcome_table(grid_n(800))`, `z -> t`, `z -> y`, `t -> y`, the `MeanCurve` of
+/// `y` over `t` at `-0.5, 0, 0.5` with `ObservationSpec::Selected` and
+/// `OutcomeIndependentGiven([t, z])`, frequentist, no suite. The structural curve is
+/// `E[y | do(t = a)] = 1 + 2 a + 0.8 E[z] = 1 + 2 a`. The route publishes a point curve and no
+/// band, so each grid point is scored by `score_centred_at_zero` on `curve(a) - (1 + 2 a)`: its
+/// design sd has no closed form (a cross-fitted additive outcome fit, a fitted selection model
+/// and a local-polynomial smoother), so it is the sample sd across the independent replicates,
+/// and a replicate succeeds when the deviation is within `k = sqrt(20)` design sds of zero, which
+/// a point centred on the truth does with probability at least 0.95 for any law (Chebyshev); a
+/// point displaced by more than `k` design sds fails in every replicate.
+#[doc = "antecedent-measurement-group 2658 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn selected_outcome_curve_is_centred_on_the_structural_curve() {
+    const GRID: [f64; 3] = [-0.5, 0.0, 0.5];
+    let len = grid_n(800);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x5345_4c4f, rep));
+        let mut graph = Dag::with_variables(4);
+        graph.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(0)).ok()?;
+        graph.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(1)).ok()?;
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).ok()?;
+        let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
+            outcome: VariableId::from_raw(1),
+            treatment: antecedent_core::ContinuousDomain::new(
+                VariableId::from_raw(0),
+                antecedent_core::GridSpec::Values(GRID.to_vec().into()),
+            ),
+        })
+        .with_observation(
+            antecedent_core::ObservationSpec::Selected {
+                latent: VariableId::from_raw(1),
+                observed: VariableId::from_raw(1),
+                indicator: VariableId::from_raw(3),
+            },
+            [antecedent_core::ObservationAssumption::OutcomeIndependentGiven(Arc::from([
+                VariableId::from_raw(0),
+                VariableId::from_raw(2),
+            ]))],
+        );
+        let result = Study::tabular(selected_outcome_table(len, seed))
+            .graph(graph)
+            .query(CausalQuery::Response(query))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        let antecedent_core::ResponseIdentification::PointIdentified(
+            antecedent_core::ResponseValue::Surface { mean, .. },
+        ) = &result.response()?.estimate
+        else {
+            return None;
+        };
+        (mean.len() == GRID.len() && mean.iter().all(|value| value.is_finite()))
+            .then(|| mean.iter().zip(GRID).map(|(value, a)| value - (1.0 + 2.0 * a)).collect())
+    });
+    for (j, a) in GRID.iter().enumerate() {
+        let values: Vec<Option<f64>> =
+            runs.iter().map(|run: &Option<Vec<f64>>| run.as_ref().map(|d| d[j])).collect();
+        score_centred_at_zero(&format!("selected_outcome_curve_centred_a={a}"), &values);
+    }
+}

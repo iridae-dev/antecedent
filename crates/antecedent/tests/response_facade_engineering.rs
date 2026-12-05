@@ -184,14 +184,14 @@ fn selected_outcome_curve_runs_through_facade_without_complete_data_bands() {
     graph.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(0)).unwrap();
     graph.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(1)).unwrap();
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
+    let curve_query = ResponseQuery::new(ResponseFunctional::MeanCurve {
         outcome: VariableId::from_raw(1),
         treatment: ContinuousDomain::new(
             VariableId::from_raw(0),
             GridSpec::Values(vec![-0.5, 0.0, 0.5].into()),
         ),
-    })
-    .with_observation(
+    });
+    let query = curve_query.clone().with_observation(
         ObservationSpec::Selected {
             latent: VariableId::from_raw(1),
             observed: VariableId::from_raw(1),
@@ -202,33 +202,52 @@ fn selected_outcome_curve_runs_through_facade_without_complete_data_bands() {
             VariableId::from_raw(2),
         ]))],
     );
-    let result = Study::tabular(data)
-        .graph(graph)
-        .query(CausalQuery::Response(query))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(50))
-        .unwrap();
+    let run = |query: ResponseQuery| {
+        Study::tabular(data.clone())
+            .graph(graph.clone())
+            .query(CausalQuery::Response(query))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(50))
+            .unwrap()
+    };
+    let result = run(query);
     let response = result.response().unwrap();
     assert_eq!(response.uncertainty, ResponseUncertainty::None);
     assert_eq!(response.provenance_id.as_ref(), "estimate.response.observation_adjusted");
-    // Every row is selected and the outcome is noiseless, so the adjusted curve is the
-    // structural curve 1 + 2 t + 0.8 E[confounder].
-    let ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) =
-        &response.estimate
-    else {
-        panic!("expected a point-identified response surface");
+    // Every indicator is 1, so the selected-outcome correction collapses to the recorded
+    // outcome and says so.
+    assert!(
+        response
+            .support
+            .warnings
+            .iter()
+            .any(|w| w.code.as_ref() == "response.observation_selected_complete_collapse"),
+        "{:?}",
+        response.support.warnings
+    );
+    let surface = |response: &antecedent_core::CausalResponse| match &response.estimate {
+        ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) => {
+            mean.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        }
+        other => panic!("expected a point-identified response surface, got {other:?}"),
     };
-    let mean_c = confounder.iter().sum::<f64>() / n as f64;
-    for (value, t) in mean.iter().zip([-0.5, 0.0, 0.5]) {
-        let truth = 1.0 + 2.0 * t + 0.8 * mean_c;
-        // Noiseless linear outcome with every row selected: the adjusted pseudo-outcome is the
-        // observed outcome, the outcome regression is exact, and the curve is the closed form
-        // `1 + 2 t + 0.8 mean(confounder)` up to numerical round-off.
-        assert!((value - truth).abs() < 1e-6, "selected curve at {t}: {value} vs {truth}");
-    }
+    // The adjusted curve is the complete-data curve estimator run on the pseudo-outcome. With
+    // every row selected the pseudo-outcome is the recorded outcome, so the curve is, bit for
+    // bit, the curve the same estimator returns for the complete-data query on the same rows:
+    // the same cross-fitted outcome fit and the same smoother. Only the uncertainty differs,
+    // which the adjusted route withholds.
+    let complete = run(curve_query);
+    let complete_response = complete.response().unwrap();
+    assert_eq!(complete_response.provenance_id.as_ref(), "estimate.response.kennedy_dr");
+    assert_eq!(surface(response), surface(complete_response));
+    assert_eq!(surface(response).len(), 3);
+    // Closeness of the selected-outcome curve to the structural curve under genuine selection is
+    // a repeated-sampling claim, measured by
+    // `selected_outcome_curve_is_centred_on_the_structural_curve`
+    // (`antecedent-measurement-group 2658`) in `estimate_capability_measurement.rs`.
     assert!(result.provenance.get("estimate.response.observation_adjusted").is_some());
 }
 
