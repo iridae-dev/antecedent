@@ -2878,7 +2878,7 @@ fn tiered_certified_set_linear_adjustment_nominal_95_coverage() {
         let background =
             TieredBackground::from_named(data.schema(), &tiers, WithinTier::CoDetermined).ok()?;
         let schema = data.schema().clone();
-        let query = AverageEffectQuery::binary_ate(schema.id_of("v50")?, schema.id_of("v199")?);
+        let query = AverageEffectQuery::binary_ate(schema.id_of("v50").ok()?, schema.id_of("v199").ok()?);
         let study = Study::tabular(data)
             .tiered_background(background)
             .ok()?

@@ -443,7 +443,7 @@ fn average_effect_unknown_publishes_simultaneous_band() {
     let bands = result.estimate().as_effect().unwrap().scenarios.intervals.as_ref();
     let bands = bands.expect("two scenario bands");
     assert_eq!(bands.len(), 2);
-    for &(lower, upper) in bands {
+    for &(lower, upper) in bands.iter() {
         assert_published_band("scenario band", lower, upper);
     }
 }

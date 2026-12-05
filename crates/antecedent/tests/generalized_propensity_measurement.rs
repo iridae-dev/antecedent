@@ -16,7 +16,7 @@ use antecedent::{
     ColumnPriority, EstimatorId, PreflightInput, RankDropPolicy, estimate_with_rank_drop,
 };
 use antecedent_core::{CausalRng, ExecutionContext, StreamDomain, VariableId};
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_kernels::standard_normal;
 use serde_json::Value;
 
