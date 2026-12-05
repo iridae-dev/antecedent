@@ -33579,3 +33579,31 @@ crate = "antecedent"
 cargo_target = "temporal_discovery_facade_truth"
 path = "crates/antecedent/tests/temporal_discovery_facade_truth.rs"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-estimate-recovery-held-out-regimes-measurement"
+crate = "antecedent-estimate"
+cargo_target = "recovery_held_out_regimes_measurement"
+path = "crates/antecedent-estimate/tests/recovery_held_out_regimes_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-learn-bayesian-basis-measurement"
+crate = "antecedent-learn"
+cargo_target = "bayesian_basis_measurement"
+path = "crates/antecedent-learn/tests/bayesian_basis_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-model-model-measurement"
+crate = "antecedent-model"
+cargo_target = "model_measurement"
+path = "crates/antecedent-model/tests/model_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-stats-adaptive-measurement"
+crate = "antecedent-stats"
+cargo_target = "adaptive_measurement"
+path = "crates/antecedent-stats/tests/adaptive_measurement.rs"
+gates = ["inventory"]
