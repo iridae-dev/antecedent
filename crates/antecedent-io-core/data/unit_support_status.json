@@ -4144,10 +4144,8 @@
     },
     {
       "id": "structural.transport_scenario_set",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.transport_scenario_set: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {

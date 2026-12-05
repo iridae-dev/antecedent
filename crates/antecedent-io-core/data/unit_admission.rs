@@ -489,7 +489,7 @@ const CAPABILITIES: &[NamedUnit] = &[
     NamedUnit { id: "structural.synthesis_transported_prior", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.temporal_policy_evaluation", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.transport_response_grid", candidate: true, admitted: true, missing: &[] },
-    NamedUnit { id: "structural.transport_scenario_set", candidate: true, admitted: false, missing: &["flagged: structural.transport_scenario_set: current verification execution link owed"] },
+    NamedUnit { id: "structural.transport_scenario_set", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.transported_cohort_effect", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.transported_path_specific", candidate: true, admitted: true, missing: &[] },
     NamedUnit { id: "structural.transported_policy_evaluation", candidate: true, admitted: true, missing: &[] },
