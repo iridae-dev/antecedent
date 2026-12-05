@@ -66,9 +66,15 @@ fn round_trip(label: &str, study: &Study) -> antecedent::StudyResult {
     let middle = tampered.len() / 2;
     tampered[middle] ^= 0x40;
     let error = replay_analysis_result(&tampered).expect_err("a tampered artifact is refused");
+    // The flipped byte lands in a section body or in a section's framing, depending on the
+    // artifact's layout; either way the integrity check refuses it, and no other failure does.
     assert!(
-        matches!(&error, antecedent_io::IoError::ChecksumMismatch { .. }),
-        "{label}: a flipped byte is a section checksum mismatch, not another failure: {error:?}"
+        matches!(
+            &error,
+            antecedent_io::IoError::ChecksumMismatch { .. }
+                | antecedent_io::IoError::ManifestMismatch { .. }
+        ),
+        "{label}: a flipped byte is an integrity refusal, not another failure: {error:?}"
     );
     result
 }

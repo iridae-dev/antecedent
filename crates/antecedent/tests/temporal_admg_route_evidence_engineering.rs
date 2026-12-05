@@ -1054,7 +1054,16 @@ mod window_contrast {
             1,
         )
         .unwrap();
-        let first_half = counted_contrast(&x[..len / 2], &y[..len / 2], &w[..len / 2]);
+        // The series has `len - 2` windows (positions 1..=len - 2, each reading `y` one step
+        // after the treated period), so the check's first half is the first `(len - 2) / 2`
+        // windows: positions 1..=len / 2 - 1, the counted positions of the first `len / 2 + 1`
+        // observations.
+        let half_observations = len / 2 + 1;
+        let first_half = counted_contrast(
+            &x[..half_observations],
+            &y[..half_observations],
+            &w[..half_observations],
+        );
         assert!(first_half > 0.3, "{first_half}");
         let ctx = ExecutionContext::for_tests(31_011);
         let result =

@@ -230,27 +230,36 @@ fn chain_pag_fixture_identifies_six_completions_at_two_effects() {
     }
 }
 
-/// `chain_pag`'s capped equivalence audit leaves the class scope partial: both
-/// inference modes still publish the identified-set interval, flagged
-/// `truncated` and paired with a warning.
+/// A completion cap below `chain_pag`'s class size leaves the class scope partial (the
+/// equivalence audit no longer covers the whole class): both inference modes still publish the
+/// identified-set interval over the retained completions, flagged `truncated` and paired with a
+/// warning.
 #[test]
 fn chain_pag_identified_set_interval_is_flagged_truncated() {
     const TRUNCATED: &str = "estimate.temporal_class.identified_set_interval_truncated";
+    // The class holds seven completions (see the fixture test above); retain fewer.
+    const RETAINED: usize = 5;
     for (inference, boot) in [(InferenceMode::Frequentist, 40), (bayes(), 0)] {
-        let result = run(
-            chain_pag_series(grid_n(N), 0.0, 11),
-            chain_pag(),
-            &pulse_query(),
-            inference,
-            None,
-            boot,
-            11,
-        );
+        let study = Study::series(chain_pag_series(grid_n(N), 0.0, 11))
+            .graph(chain_pag())
+            .query(CausalQuery::TemporalEffect(pulse_query()))
+            .inference(inference)
+            .max_completions(RETAINED)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(boot)
+            .build()
+            .unwrap();
+        let result = study.run(&ExecutionContext::for_tests(11)).unwrap();
         let structural = result.structural_response.as_ref().expect("class mixture");
-        assert!(!structural.full_mass_scope, "fixture: the audit is capped");
+        assert!(
+            !structural.full_mass_scope,
+            "fixture: the completion cap leaves the scope partial"
+        );
+        assert!(structural.atoms.len() <= RETAINED, "the cap retains at most {RETAINED}");
         let set = structural.identified_set_interval.expect("interval published");
         assert!(set.truncated, "{set:?}");
-        assert_eq!(set.completions, 6, "every retained identified completion enters");
+        let identified = structural.atoms.iter().filter(|atom| atom.value.is_some()).count();
+        assert_eq!(set.completions, identified, "every retained identified completion enters");
         let warning = result
             .diagnostics
             .iter()
