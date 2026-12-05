@@ -577,7 +577,11 @@ fn identify_temporal_pag_mediation(
     Ok(Identification::TemporalEnvelope { envelope, strategy, structure_version })
 }
 
-fn static_identify_query(query: &CausalQuery) -> CausalQuery {
+/// The query a static identifier identifies `query` through: a conditional effect through its
+/// average-effect projection (the modifiers ride on that projection), a nested counterfactual
+/// through its mediation reading, and every other query as itself. A static identification
+/// records this query.
+pub(crate) fn static_identify_query(query: &CausalQuery) -> CausalQuery {
     match query {
         CausalQuery::ConditionalEffect(q) => CausalQuery::AverageEffect(q.inner.clone()),
         CausalQuery::NestedCounterfactual(q) => CausalQuery::Mediation(q.as_mediation_query()),

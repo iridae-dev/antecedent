@@ -707,7 +707,13 @@ impl PreparedStudy {
         suite: RefuteSuite,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        if prior.identification.query != self.analysis.query {
+        // A static identification records the query it identified, which for a conditional
+        // effect on a DAG is the average-effect projection carrying the modifiers; the prior
+        // answers the prepared query when it records that query or its projection.
+        let identified = &prior.identification.query;
+        if *identified != self.analysis.query
+            && *identified != crate::identify_api::static_identify_query(&self.analysis.query)
+        {
             return Err(CausalError::Compile {
                 message: "refute prior result does not answer the prepared query".into(),
             });

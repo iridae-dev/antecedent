@@ -1141,30 +1141,37 @@ fn prepare_supports_path_specific_and_conditional_on_admg() {
     assert_eq!(study.support_status().unwrap().as_str(), "supported");
 }
 
-/// `PreparedStudy::refute` re-runs the handle's study under the new suite and accepts only a
-/// prior result that answers the prepared query. A conditional effect is identified through its
-/// average-effect projection, so its prior answers another query: the refusal is a clean
-/// compile error naming that, not a panic.
+/// `PreparedStudy::refute` re-runs a prepared conditional effect under the new suite. The prior
+/// records the average-effect projection its DAG identification identified (the modifiers ride
+/// on it), which answers the prepared conditional query, so the refute runs the handle again under
+/// the suite: the estimate is the prior's bit for bit, and the result is the one a direct
+/// analysis under that suite returns.
 #[test]
-fn refute_on_prepared_conditional_effect_refuses_cleanly() {
+fn refute_on_prepared_conditional_effect_reruns_under_the_suite() {
     let (data, dag, query) = conditional_effect_fixture();
     let ctx = ExecutionContext::for_tests(1);
-    let prepared = Study::tabular(data.clone())
-        .graph(dag)
-        .query(CausalQuery::ConditionalEffect(query))
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
+    let build = |suite| {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(CausalQuery::ConditionalEffect(query.clone()))
+            .refute(suite)
+            .build()
+            .unwrap()
+    };
+    let prepared = build(RefuteSuite::None).prepare(&ctx).unwrap();
     let first = prepared.estimate(&data, &ctx).unwrap();
-    let err = prepared.refute(&first, &data, RefuteSuite::Cheap, &ctx).unwrap_err();
-    match err {
-        antecedent::CausalError::Compile { message } => {
-            assert_eq!(message, "refute prior result does not answer the prepared query");
-        }
-        other => panic!("expected Compile, got {other:?}"),
-    }
+    assert_eq!(first.identification.query, CausalQuery::AverageEffect(query.inner.clone()));
+    let refuted = prepared.refute(&first, &data, RefuteSuite::Cheap, &ctx).unwrap();
+    let direct = build(RefuteSuite::Cheap).run(&ctx).unwrap();
+    let ate =
+        |result: &antecedent::StudyResult| result.estimate().as_effect().unwrap().ate.to_bits();
+    assert_eq!(ate(&refuted), ate(&first), "the suite changes only the refuters that run");
+    assert_eq!(ate(&refuted), ate(&direct));
+    assert_eq!(refuted.identification.query, first.identification.query);
+    let ids = |result: &antecedent::StudyResult| {
+        result.refutations.iter().map(|report| format!("{report:?}")).collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&refuted), ids(&direct), "the refute runs the suite a direct analysis runs");
 }
 
 /// The visibility-witness PAG `R -> T`, `Z -> T`, `Z -> Y`, `T -> Y` with the exact table
