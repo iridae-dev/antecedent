@@ -5509,3 +5509,719 @@ file = "crates/antecedent-identify/src/temporal_pag_path_specific.rs"
 old = '                    "identify.path_specific_pag.unidentified_candidate",'
 new = '                    "identify.path_specific_pag.candidate",'
 caught_by = ["surface.temporal_class_identification_refuses_what_it_cannot_identify"]
+
+[[cases]]
+id = "surface.s1_aipw_cross_fit_refuses_misaligned_folds_and_non_binary_treatment"
+kind = "invalid"
+runner = "rust"
+test = "s1_aipw_cross_fit_refuses_misaligned_folds_and_non_binary_treatment"
+
+[[cases]]
+id = "surface.s1_adaptive_inference_refuses_an_unsupported_paradigm_and_an_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "s1_adaptive_inference_refuses_an_unsupported_paradigm_and_an_undeclared_look"
+
+[[cases]]
+id = "surface.s1_adaptive_live_interval_refuses_an_unsupported_paradigm_and_an_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "s1_adaptive_live_interval_refuses_an_unsupported_paradigm_and_an_undeclared_look"
+
+[[cases]]
+id = "surface.s1_choice_inference_refuses_a_route_of_the_other_outcome_structure"
+kind = "invalid"
+runner = "rust"
+test = "s1_choice_inference_refuses_a_route_of_the_other_outcome_structure"
+
+[[cases]]
+id = "surface.s1_choice_live_interval_refuses_a_route_of_the_other_outcome_structure"
+kind = "invalid"
+runner = "rust"
+test = "s1_choice_live_interval_refuses_a_route_of_the_other_outcome_structure"
+
+[[cases]]
+id = "surface.s1_cyclic_execution_request_refuses_malformed_requests"
+kind = "invalid"
+runner = "rust"
+test = "s1_cyclic_execution_request_refuses_malformed_requests"
+
+[[cases]]
+id = "surface.s1_cyclic_family_request_refuses_a_duplicated_mechanism_and_an_invalid_prior"
+kind = "invalid"
+runner = "rust"
+test = "s1_cyclic_family_request_refuses_a_duplicated_mechanism_and_an_invalid_prior"
+
+[[cases]]
+id = "surface.s1_joint_bayesian_build_refuses_missing_sources_and_empty_draws"
+kind = "invalid"
+runner = "rust"
+test = "s1_joint_bayesian_build_refuses_missing_sources_and_empty_draws"
+
+[[cases]]
+id = "surface.s1_joint_bayesian_build_measured_refuses_inputs_outside_the_measured_bounds"
+kind = "invalid"
+runner = "rust"
+test = "s1_joint_bayesian_build_measured_refuses_inputs_outside_the_measured_bounds"
+
+[[cases]]
+id = "surface.s1_learned_joint_build_refuses_missing_sources_and_a_basis_outside_the_degrees"
+kind = "invalid"
+runner = "rust"
+test = "s1_learned_joint_build_refuses_missing_sources_and_a_basis_outside_the_degrees"
+
+[[cases]]
+id = "surface.s1_nested_fisher_refuses_an_unfrozen_level_and_fractional_counts"
+kind = "invalid"
+runner = "rust"
+test = "s1_nested_fisher_refuses_an_unfrozen_level_and_fractional_counts"
+
+[[cases]]
+id = "surface.s1_joint_outcome_map_refuses_unpaired_marginals_and_draws_outside_the_domain"
+kind = "invalid"
+runner = "rust"
+test = "s1_joint_outcome_map_refuses_unpaired_marginals_and_draws_outside_the_domain"
+
+[[cases]]
+id = "surface.s1_posterior_affine_bridge_refuses_an_invalid_credible_mass_and_unpaired_marginals"
+kind = "invalid"
+runner = "rust"
+test = "s1_posterior_affine_bridge_refuses_an_invalid_credible_mass_and_unpaired_marginals"
+
+[[cases]]
+id = "surface.s2_contract_boundaries_follow_the_declared_rule"
+kind = "invalid"
+runner = "rust"
+test = "s2_contract_boundaries_follow_the_declared_rule"
+
+[[cases]]
+id = "surface.s2_monitoring_contract_refuses_a_resealed_boundary_and_a_foreign_container"
+kind = "invalid"
+runner = "rust"
+test = "s2_monitoring_contract_refuses_a_resealed_boundary_and_a_foreign_container"
+
+[[cases]]
+id = "surface.s2_participant_procedure_section_on_another_cell_is_refused"
+kind = "invalid"
+runner = "rust"
+test = "s2_participant_procedure_section_on_another_cell_is_refused"
+
+[[cases]]
+id = "surface.s2_composition_verification_refuses_an_unknown_dependency_kind"
+kind = "invalid"
+runner = "rust"
+test = "s2_composition_verification_refuses_an_unknown_dependency_kind"
+
+[[cases]]
+id = "surface.s2_evidence_ledger_refuses_a_tampered_head_and_a_foreign_container"
+kind = "invalid"
+runner = "rust"
+test = "s2_evidence_ledger_refuses_a_tampered_head_and_a_foreign_container"
+
+[[cases]]
+id = "surface.s2_external_claim_artifact_refuses_oversized_and_unreadable_bytes"
+kind = "invalid"
+runner = "rust"
+test = "s2_external_claim_artifact_refuses_oversized_and_unreadable_bytes"
+
+[[cases]]
+id = "surface.s2_interface_contract_refuses_edits_versions_and_foreign_containers"
+kind = "invalid"
+runner = "rust"
+test = "s2_interface_contract_refuses_edits_versions_and_foreign_containers"
+
+[[cases]]
+id = "surface.s2_inverse_query_refuses_a_foreign_kind_and_a_foreign_layout"
+kind = "invalid"
+runner = "rust"
+test = "s2_inverse_query_refuses_a_foreign_kind_and_a_foreign_layout"
+
+[[cases]]
+id = "surface.s2_temporal_refresh_artifact_refuses_another_version"
+kind = "invalid"
+runner = "rust"
+test = "s2_temporal_refresh_artifact_refuses_another_version"
+
+[[cases]]
+id = "surface.s2_transport_grid_refuses_unreadable_bytes_and_a_cancelled_run"
+kind = "invalid"
+runner = "rust"
+test = "s2_transport_grid_refuses_unreadable_bytes_and_a_cancelled_run"
+
+[[cases]]
+id = "surface.s2_sampled_transport_interval_refuses_another_artifact_version"
+kind = "invalid"
+runner = "rust"
+test = "s2_sampled_transport_interval_refuses_another_artifact_version"
+
+[[cases]]
+id = "surface.s2_scenario_covariance_refuses_an_empty_table_and_ragged_unit_lists"
+kind = "invalid"
+runner = "rust"
+test = "s2_scenario_covariance_refuses_an_empty_table_and_ragged_unit_lists"
+
+[[cases]]
+id = "surface.s2_tradeoff_decision_artifact_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "s2_tradeoff_decision_artifact_refuses_a_cancelled_context"
+
+
+[[cases]]
+id = "surface.s3_adaptive_policy_search_execute_hostile_source"
+kind = "invalid"
+runner = "rust"
+test = "s3_adaptive_policy_search_execute_refuses_zero_horizon_unobserved_feature_and_cancel"
+
+[[cases]]
+id = "surface.s3_supported_input_decision_execute_hostile_inputs"
+kind = "invalid"
+runner = "rust"
+test = "s3_supported_input_decision_execute_refuses_empty_and_repeated_inputs"
+
+[[cases]]
+id = "surface.s3_decision_functional_value_hostile_action_and_level"
+kind = "invalid"
+runner = "rust"
+test = "s3_decision_functional_value_refuses_unknown_action_and_bad_level"
+
+[[cases]]
+id = "surface.s3_inverse_query_hostile_grids_and_baselines"
+kind = "invalid"
+runner = "rust"
+test = "s3_inverse_query_refuses_hostile_grids_constraints_and_baselines"
+
+[[cases]]
+id = "surface.s3_finite_action_decision_hostile_problem"
+kind = "invalid"
+runner = "rust"
+test = "s3_finite_action_decision_refuses_empty_actions_draws_threshold_and_non_finite"
+
+[[cases]]
+id = "surface.s3_decision_draws_ranking_hostile_draws"
+kind = "invalid"
+runner = "rust"
+test = "s3_decision_draws_ranking_refuses_malformed_draws_and_marginal_only_carriers"
+
+[[cases]]
+id = "surface.s3_decision_reliability_derivation_hostile_level_and_carrier"
+kind = "invalid"
+runner = "rust"
+test = "s3_decision_reliability_derivation_refuses_a_level_outside_its_range_and_marginal_carriers"
+
+[[cases]]
+id = "surface.s3_decision_reliability_assessment_hostile_series"
+kind = "invalid"
+runner = "rust"
+test = "s3_decision_reliability_assessment_refuses_short_non_finite_and_malformed_inputs"
+
+[[cases]]
+id = "surface.s3_design_ranking_hostile_inputs"
+kind = "invalid"
+runner = "rust"
+test = "s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_schedule"
+
+[[cases]]
+id = "surface.s3_contract_attached_decision_hostile_problem"
+kind = "invalid"
+runner = "rust"
+test = "s3_contract_attached_decision_compile_refuses_empty_actions_threshold_and_blank_identity"
+
+[[cases]]
+id = "surface.s3_evsi_attached_decision_hostile_request"
+kind = "invalid"
+runner = "rust"
+test = "s3_evsi_attached_decision_compile_refuses_misaligned_ids_and_malformed_schedules"
+
+[[cases]]
+id = "surface.s3_finite_action_inverse_hostile_query_and_actions"
+kind = "invalid"
+runner = "rust"
+test = "s3_finite_action_inverse_refuses_unsupported_queries_hostile_targets_and_actions"
+
+[[cases]]
+id = "surface.s3_identification_repair_hostile_regimes"
+kind = "invalid"
+runner = "rust"
+test = "s3_identification_repair_checks_regimes_against_the_declared_population_and_cancellation"
+
+[[cases]]
+id = "surface.s3_identified_set_decision_hostile_claims"
+kind = "invalid"
+runner = "rust"
+test = "s3_identified_set_decision_refuses_inverted_repeated_and_distributional_claims"
+
+[[cases]]
+id = "surface.s3_integrated_schedule_decision_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "s3_integrated_schedule_decision_execute_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.s3_native_cohort_fit_hostile_columns"
+kind = "invalid"
+runner = "rust"
+test = "s3_native_cohort_fit_refuses_ragged_short_and_non_finite_columns"
+
+[[cases]]
+id = "surface.s4_structure_identification_refuses_invalid_posteriors"
+kind = "invalid"
+runner = "rust"
+test = "s4_structure_identification_refuses_invalid_posteriors"
+
+[[cases]]
+id = "surface.s4_supplied_claims_refuse_malformed_claim_sets"
+kind = "invalid"
+runner = "rust"
+test = "s4_supplied_claims_refuse_malformed_claim_sets"
+
+[[cases]]
+id = "surface.s4_supported_input_decision_refuses_malformed_inputs"
+kind = "invalid"
+runner = "rust"
+test = "s4_supported_input_decision_refuses_malformed_inputs"
+
+[[cases]]
+id = "surface.s4_sensitivity_decision_refuses_foreign_contracts_and_unsupported_coordinates"
+kind = "invalid"
+runner = "rust"
+test = "s4_sensitivity_decision_refuses_foreign_contracts_and_unsupported_coordinates"
+
+[[cases]]
+id = "surface.s4_transported_source_decision_refuses_what_a_point_cannot_answer"
+kind = "invalid"
+runner = "rust"
+test = "s4_transported_source_decision_refuses_what_a_point_cannot_answer"
+
+[[cases]]
+id = "surface.s4_transported_source_inverse_refuses_intervals_laws_and_unaccepted_sources"
+kind = "invalid"
+runner = "rust"
+test = "s4_transported_source_inverse_refuses_intervals_laws_and_unaccepted_sources"
+
+[[cases]]
+id = "surface.s4_study_addition_planning_refuses_more_candidates_than_the_budget_enters"
+kind = "invalid"
+runner = "rust"
+test = "s4_study_addition_planning_refuses_more_candidates_than_the_budget_enters"
+
+[[cases]]
+id = "surface.s4_z_transport_evidence_planning_refuses_malformed_queries_and_specs"
+kind = "invalid"
+runner = "rust"
+test = "s4_z_transport_evidence_planning_refuses_malformed_queries_and_specs"
+
+[[cases]]
+id = "surface.s4_observational_scenario_inverse_refuses_malformed_questions_and_laws"
+kind = "invalid"
+runner = "rust"
+test = "s4_observational_scenario_inverse_refuses_malformed_questions_and_laws"
+
+[[cases]]
+id = "surface.s4_prior_signal_adaptation_refuses_unusable_sources_and_requests"
+kind = "invalid"
+runner = "rust"
+test = "s4_prior_signal_adaptation_refuses_unusable_sources_and_requests"
+
+[[cases]]
+id = "surface.s4_preference_attached_decision_refuses_a_measure_for_an_ordinary_contract"
+kind = "invalid"
+runner = "rust"
+test = "s4_preference_attached_decision_refuses_a_measure_for_an_ordinary_contract"
+
+[[cases]]
+id = "surface.s4_preference_compatible_set_refuses_a_negative_tolerance"
+kind = "invalid"
+runner = "rust"
+test = "s4_preference_compatible_set_refuses_a_negative_tolerance"
+
+[[cases]]
+id = "surface.s4_preference_choice_model_refuses_an_out_of_range_level"
+kind = "invalid"
+runner = "rust"
+test = "s4_preference_choice_model_refuses_an_out_of_range_level"
+
+[[cases]]
+id = "surface.s4_tradeoff_certified_law_decision_refuses_a_grid_of_means"
+kind = "invalid"
+runner = "rust"
+test = "s4_tradeoff_certified_law_decision_refuses_a_grid_of_means"
+
+[[cases]]
+id = "surface.s4_tradeoff_structural_decision_refuses_repeated_claim_identities"
+kind = "invalid"
+runner = "rust"
+test = "s4_tradeoff_structural_decision_refuses_repeated_claim_identities"
+
+[[cases]]
+id = "surface.s4_proposal_arrival_refuses_evidence_that_does_not_match_the_receipt"
+kind = "invalid"
+runner = "rust"
+test = "s4_proposal_arrival_refuses_evidence_that_does_not_match_the_receipt"
+
+[[cases]]
+id = "surface.s5_admg_conditional_transport_refuses_an_empty_conditioning_set"
+kind = "invalid"
+runner = "rust"
+test = "s5_admg_conditional_transport_refuses_an_empty_conditioning_set"
+
+[[cases]]
+id = "surface.s5_counterfactual_transport_refuses_an_undeclared_level_and_a_repeated_population"
+kind = "invalid"
+runner = "rust"
+test = "s5_counterfactual_transport_refuses_an_undeclared_level_and_a_repeated_population"
+
+[[cases]]
+id = "surface.s5_mz_transport_identification_refuses_a_single_source"
+kind = "invalid"
+runner = "rust"
+test = "s5_mz_transport_identification_refuses_a_single_source"
+
+[[cases]]
+id = "surface.s5_mixed_source_identification_refuses_overlapping_roles"
+kind = "invalid"
+runner = "rust"
+test = "s5_mixed_source_identification_refuses_overlapping_roles"
+
+[[cases]]
+id = "surface.s5_observation_recovery_refuses_malformed_roles_and_a_missing_margin"
+kind = "invalid"
+runner = "rust"
+test = "s5_observation_recovery_refuses_malformed_roles_and_a_missing_margin"
+
+[[cases]]
+id = "surface.s5_binary_nested_markov_pilot_refuses_tables_outside_the_pilot_scope"
+kind = "invalid"
+runner = "rust"
+test = "s5_binary_nested_markov_pilot_refuses_tables_outside_the_pilot_scope"
+
+[[cases]]
+id = "surface.s5_exposure_misclassification_refuses_weak_rates_and_impossible_counts"
+kind = "invalid"
+runner = "rust"
+test = "s5_exposure_misclassification_refuses_weak_rates_and_impossible_counts"
+
+[[cases]]
+id = "surface.s5_detection_dependent_prevalence_refuses_weak_detection_and_ragged_data"
+kind = "invalid"
+runner = "rust"
+test = "s5_detection_dependent_prevalence_refuses_weak_detection_and_ragged_data"
+
+[[cases]]
+id = "surface.s5_measured_exposure_imputation_refuses_few_draws_and_weak_rates"
+kind = "invalid"
+runner = "rust"
+test = "s5_measured_exposure_imputation_refuses_few_draws_and_weak_rates"
+
+[[cases]]
+id = "surface.s5_external_feedback_fit_refuses_empty_rows_and_an_invalid_policy"
+kind = "invalid"
+runner = "rust"
+test = "s5_external_feedback_fit_refuses_empty_rows_and_an_invalid_policy"
+
+[[cases]]
+id = "surface.s5_external_prior_transport_kernel_refuses_empty_bandwidths_and_bad_distances"
+kind = "invalid"
+runner = "rust"
+test = "s5_external_prior_transport_kernel_refuses_empty_bandwidths_and_bad_distances"
+
+[[cases]]
+id = "surface.s5_joint_cells_learner_fit_refuses_one_fold_and_swapped_factories"
+kind = "invalid"
+runner = "rust"
+test = "s5_joint_cells_learner_fit_refuses_one_fold_and_swapped_factories"
+
+[[cases]]
+id = "surface.s5_joint_panel_decomposition_refuses_repeated_components_and_bad_weights"
+kind = "invalid"
+runner = "rust"
+test = "s5_joint_panel_decomposition_refuses_repeated_components_and_bad_weights"
+
+[[cases]]
+id = "surface.s5_matched_design_sensitivity_refuses_degenerate_sets_and_bias_below_one"
+kind = "invalid"
+runner = "rust"
+test = "s5_matched_design_sensitivity_refuses_degenerate_sets_and_bias_below_one"
+
+[[cases]]
+id = "surface.s6_pooled_differential_transport_refuses_requests_outside_its_stated_domain"
+kind = "invalid"
+runner = "rust"
+test = "s6_pooled_differential_transport_refuses_requests_outside_its_stated_domain"
+
+[[cases]]
+id = "surface.s6_beta_power_prior_selection_refuses_invalid_options_and_sources"
+kind = "invalid"
+runner = "rust"
+test = "s6_beta_power_prior_selection_refuses_invalid_options_and_sources"
+
+[[cases]]
+id = "surface.s6_gamma_power_prior_selection_refuses_invalid_options_and_sources"
+kind = "invalid"
+runner = "rust"
+test = "s6_gamma_power_prior_selection_refuses_invalid_options_and_sources"
+
+[[cases]]
+id = "surface.s6_repeat_codings_refuse_unidentified_or_malformed_latent_class_inputs"
+kind = "invalid"
+runner = "rust"
+test = "s6_repeat_codings_refuse_unidentified_or_malformed_latent_class_inputs"
+
+[[cases]]
+id = "surface.s6_sampled_recovery_refuses_malformed_requests_and_unrecoverable_patterns"
+kind = "invalid"
+runner = "rust"
+test = "s6_sampled_recovery_refuses_malformed_requests_and_unrecoverable_patterns"
+
+[[cases]]
+id = "surface.s6_trial_aipw_with_factories_refuses_unsupported_inference_and_invalid_rows"
+kind = "invalid"
+runner = "rust"
+test = "s6_trial_aipw_with_factories_refuses_unsupported_inference_and_invalid_rows"
+
+[[cases]]
+id = "surface.s6_smoothed_dose_with_factories_refuses_unsupported_inference_and_invalid_rows"
+kind = "invalid"
+runner = "rust"
+test = "s6_smoothed_dose_with_factories_refuses_unsupported_inference_and_invalid_rows"
+
+[[cases]]
+id = "surface.s6_surrogate_bridge_response_refuses_contradicted_premises_and_native_claims"
+kind = "invalid"
+runner = "rust"
+test = "s6_surrogate_bridge_response_refuses_contradicted_premises_and_native_claims"
+
+[[cases]]
+id = "surface.s6_transported_synthesis_response_refuses_undeclared_variance_and_blank_population"
+kind = "invalid"
+runner = "rust"
+test = "s6_transported_synthesis_response_refuses_undeclared_variance_and_blank_population"
+
+[[cases]]
+id = "surface.s6_transport_assumption_range_refuses_specs_outside_its_stated_domain"
+kind = "invalid"
+runner = "rust"
+test = "s6_transport_assumption_range_refuses_specs_outside_its_stated_domain"
+
+[[cases]]
+id = "surface.s6_z_transport_estimate_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "s6_z_transport_estimate_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.s6_z_transport_identification_refuses_malformed_queries"
+kind = "invalid"
+runner = "rust"
+test = "s6_z_transport_identification_refuses_malformed_queries"
+
+[[cases]]
+id = "surface.s6_z_transport_mechanism_sensitivity_refuses_invalid_fractions_and_foreign_proofs"
+kind = "invalid"
+runner = "rust"
+test = "s6_z_transport_mechanism_sensitivity_refuses_invalid_fractions_and_foreign_proofs"
+
+[[cases]]
+id = "surface.s7_propagate_refuses_a_duplicated_input_identity"
+kind = "invalid"
+runner = "rust"
+test = "s7_propagate_refuses_a_duplicated_input_identity"
+
+[[cases]]
+id = "surface.s7_decide_chain_recovery_refuses_a_variable_declared_in_two_roles"
+kind = "invalid"
+runner = "rust"
+test = "s7_decide_chain_recovery_refuses_a_variable_declared_in_two_roles"
+
+[[cases]]
+id = "surface.s7_evaluate_chain_recovery_refuses_a_cell_without_mass"
+kind = "invalid"
+runner = "rust"
+test = "s7_evaluate_chain_recovery_refuses_a_cell_without_mass"
+
+[[cases]]
+id = "surface.s7_recovery_chain_refuses_to_recover_a_nonrecoverable_decision"
+kind = "invalid"
+runner = "rust"
+test = "s7_recovery_chain_refuses_to_recover_a_nonrecoverable_decision"
+
+[[cases]]
+id = "surface.s7_rank_studies_refuses_a_zero_posterior_shape"
+kind = "invalid"
+runner = "rust"
+test = "s7_rank_studies_refuses_a_zero_posterior_shape"
+
+[[cases]]
+id = "surface.s7_evaluate_export_refuses_a_query_outside_the_declared_support"
+kind = "invalid"
+runner = "rust"
+test = "s7_evaluate_export_refuses_a_query_outside_the_declared_support"
+
+[[cases]]
+id = "surface.s7_counterfactual_id_evaluate_refuses_a_law_over_other_variables"
+kind = "invalid"
+runner = "rust"
+test = "s7_counterfactual_id_evaluate_refuses_a_law_over_other_variables"
+
+[[cases]]
+id = "surface.s7_evaluate_cross_world_effect_refuses_a_requested_interval"
+kind = "invalid"
+runner = "rust"
+test = "s7_evaluate_cross_world_effect_refuses_a_requested_interval"
+
+[[cases]]
+id = "surface.s7_discretize_refuses_a_plan_without_a_level_count"
+kind = "invalid"
+runner = "rust"
+test = "s7_discretize_refuses_a_plan_without_a_level_count"
+
+[[cases]]
+id = "surface.s7_event_forecast_refuses_a_changed_program_identity"
+kind = "invalid"
+runner = "rust"
+test = "s7_event_forecast_refuses_a_changed_program_identity"
+
+[[cases]]
+id = "surface.s7_event_update_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "s7_event_update_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.s7_marked_fit_refuses_an_invalid_scope_and_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "s7_marked_fit_refuses_an_invalid_scope_and_a_cancelled_context"
+
+[[cases]]
+id = "surface.s7_identification_failure_obligations_refuse_an_identified_result"
+kind = "invalid"
+runner = "rust"
+test = "s7_identification_failure_obligations_refuse_an_identified_result"
+
+[[cases]]
+id = "surface.s7_plan_experiment_refuses_an_intraclass_correlation_above_one"
+kind = "invalid"
+runner = "rust"
+test = "s7_plan_experiment_refuses_an_intraclass_correlation_above_one"
+
+[[cases]]
+id = "surface.s7_arrow_strengths_refuse_a_child_without_noise_variance"
+kind = "invalid"
+runner = "rust"
+test = "s7_arrow_strengths_refuse_a_child_without_noise_variance"
+
+[[cases]]
+id = "surface.s7_graph_falsification_refuses_a_level_outside_the_unit_interval"
+kind = "invalid"
+runner = "rust"
+test = "s7_graph_falsification_refuses_a_level_outside_the_unit_interval"
+
+[[cases]]
+id = "surface.s7_graph_imputation_point_is_measured_only_for_a_valid_declaration"
+kind = "invalid"
+runner = "rust"
+test = "s7_graph_imputation_point_is_measured_only_for_a_valid_declaration"
+
+[[cases]]
+id = "surface.s7_horizon_composition_interval_refuses_a_nonlinear_operation"
+kind = "invalid"
+runner = "rust"
+test = "s7_horizon_composition_interval_refuses_a_nonlinear_operation"
+
+[[cases]]
+id = "surface.s7_published_mechanism_discrepancy_refuses_a_level_above_one"
+kind = "invalid"
+runner = "rust"
+test = "s7_published_mechanism_discrepancy_refuses_a_level_above_one"
+
+[[cases]]
+id = "surface.s7_published_msm_ate_bounds_refuse_a_parameter_below_one"
+kind = "invalid"
+runner = "rust"
+test = "s7_published_msm_ate_bounds_refuse_a_parameter_below_one"
+
+[[cases]]
+id = "surface.s7_temporal_dependent_interval_candidate_refuses_a_retired_construction"
+kind = "invalid"
+runner = "rust"
+test = "s7_temporal_dependent_interval_candidate_refuses_a_retired_construction"
+
+[[cases]]
+id = "surface.s8_count_posteriors_refuse_invalid_priors_and_counts"
+kind = "invalid"
+runner = "rust"
+test = "s8_count_posteriors_refuse_invalid_priors_and_counts"
+
+[[cases]]
+id = "surface.s8_power_prior_sources_refuse_out_of_range_discounts_and_invalid_sources"
+kind = "invalid"
+runner = "rust"
+test = "s8_power_prior_sources_refuse_out_of_range_discounts_and_invalid_sources"
+
+[[cases]]
+id = "surface.s8_conditional_linear_adjustment_refuses_missing_modifiers_and_equal_levels"
+kind = "invalid"
+runner = "rust"
+test = "s8_conditional_linear_adjustment_refuses_missing_modifiers_and_equal_levels"
+
+[[cases]]
+id = "surface.s8_temporal_linear_predictor_refuses_degenerate_designs_and_unfitted_holds"
+kind = "invalid"
+runner = "rust"
+test = "s8_temporal_linear_predictor_refuses_degenerate_designs_and_unfitted_holds"
+
+[[cases]]
+id = "surface.s8_temporal_mediation_estimator_refuses_unsupported_contrasts_and_estimands"
+kind = "invalid"
+runner = "rust"
+test = "s8_temporal_mediation_estimator_refuses_unsupported_contrasts_and_estimands"
+
+[[cases]]
+id = "surface.s8_temporal_mediation_surface_and_window_selection_refuse_invalid_queries"
+kind = "invalid"
+runner = "rust"
+test = "s8_temporal_mediation_surface_and_window_selection_refuse_invalid_queries"
+
+[[cases]]
+id = "surface.s8_prepared_scenario_set_refresh_refuses_laws_outside_the_shared_schema"
+kind = "invalid"
+runner = "rust"
+test = "s8_prepared_scenario_set_refresh_refuses_laws_outside_the_shared_schema"
+
+[[cases]]
+id = "surface.s8_weighting_do_sampler_refuses_unmodelled_treatment_and_unmatched_levels"
+kind = "invalid"
+runner = "rust"
+test = "s8_weighting_do_sampler_refuses_unmodelled_treatment_and_unmatched_levels"
+
+[[cases]]
+id = "surface.s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests"
+kind = "invalid"
+runner = "rust"
+test = "s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests"
+
+[[cases]]
+id = "surface.s8_intrinsic_influence_with_temporal_runs_refuses_invalid_declarations"
+kind = "invalid"
+runner = "rust"
+test = "s8_intrinsic_influence_with_temporal_runs_refuses_invalid_declarations"
+
+[[cases]]
+id = "surface.s8_local_cyclic_model_refuses_malformed_callbacks_inputs_and_clamps"
+kind = "invalid"
+runner = "rust"
+test = "s8_local_cyclic_model_refuses_malformed_callbacks_inputs_and_clamps"
+
+[[cases]]
+id = "surface.s8_per_population_discovery_refuses_pooled_or_unlabelled_populations"
+kind = "invalid"
+runner = "rust"
+test = "s8_per_population_discovery_refuses_pooled_or_unlabelled_populations"
+
+[[cases]]
+id = "surface.s8_classical_transport_identification_refuses_malformed_queries"
+kind = "invalid"
+runner = "rust"
+test = "s8_classical_transport_identification_refuses_malformed_queries"
+

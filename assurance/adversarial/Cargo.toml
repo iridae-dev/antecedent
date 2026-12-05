@@ -29,6 +29,8 @@ antecedent-identify = { path = "../../crates/antecedent-identify" }
 antecedent-learn = { path = "../../crates/antecedent-learn" }
 antecedent-model = { path = "../../crates/antecedent-model" }
 antecedent-stats = { path = "../../crates/antecedent-stats" }
+antecedent-prob = { path = "../../crates/antecedent-prob" }
+antecedent-attribution = { path = "../../crates/antecedent-attribution" }
 
 [dev-dependencies]
 proptest = "1"

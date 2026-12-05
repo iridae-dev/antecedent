@@ -82,6 +82,7 @@ name = "antecedent-adversarial"
 version = "0.0.0"
 dependencies = [
  "antecedent",
+ "antecedent-attribution",
  "antecedent-contract",
  "antecedent-core",
  "antecedent-counterfactual",
@@ -96,6 +97,7 @@ dependencies = [
  "antecedent-io-core",
  "antecedent-learn",
  "antecedent-model",
+ "antecedent-prob",
  "antecedent-stats",
  "antecedent-validate",
  "proptest",
