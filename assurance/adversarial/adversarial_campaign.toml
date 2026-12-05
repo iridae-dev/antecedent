@@ -5878,6 +5878,12 @@ runner = "rust"
 test = "s5_mz_transport_identification_refuses_a_single_source"
 
 [[cases]]
+id = "surface.s5_mz_transport_empty_catalog_is_missing_target_evidence"
+kind = "invalid"
+runner = "rust"
+test = "s5_mz_transport_empty_catalog_is_missing_target_evidence"
+
+[[cases]]
 id = "surface.s5_mixed_source_identification_refuses_overlapping_roles"
 kind = "invalid"
 runner = "rust"

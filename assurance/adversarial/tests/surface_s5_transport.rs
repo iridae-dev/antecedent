@@ -354,6 +354,44 @@ fn s5_mz_transport_identification_refuses_a_single_source() {
     assert_eq!(&*cited, [RegimeId::from_raw(0)]);
 }
 
+/// Two well-formed sources with no evidence at all: the target-only formula `P(Y | X)` is
+/// identified but nothing binds it, and the combined search finds the same formula citing no
+/// source. The decision is the missing target observational joint, not an invalid derivation, on
+/// the two- and three-variable chains, with and without selection targets.
+#[test]
+fn s5_mz_transport_empty_catalog_is_missing_target_evidence() {
+    for (variables, selection) in [(2, &[][..]), (2, &[1][..]), (3, &[][..]), (3, &[2][..])] {
+        let directed = (0..variables - 1).map(|a| (a, a + 1)).collect::<Vec<_>>();
+        let graph = admg(variables, &directed);
+        let mut alpha = source_spec("alpha", &[0]);
+        alpha.selection_targets = selection.iter().map(|&i| v(i)).collect::<Vec<_>>().into();
+        let query = MzTransportQuery {
+            outcomes: Arc::from([v(variables - 1)]),
+            treatments: Arc::from([v(0)]),
+            target: Arc::from("target"),
+            sources: vec![alpha, source_spec("beta", &[0])].into(),
+        };
+        let decision = identify::decide_mz_transport(
+            &graph,
+            &query,
+            &EvidenceCatalog::empty(),
+            MZ_TRANSPORT_DEFAULT_LIMITS,
+            &ctx(),
+        )
+        .unwrap_or_else(|error| {
+            panic!("{variables} variables, selection {selection:?}: refused with {error:?}")
+        });
+        let identify::MzTransportDecision::MissingEvidence { derivation: Some(derivation), detail } =
+            &decision
+        else {
+            panic!("{variables} variables, selection {selection:?}: {decision:?}");
+        };
+        assert_eq!(derivation.route(), &identify::MzTransportRoute::TargetOnly);
+        assert_eq!(detail, "z_transport.missing_evidence: target joint factor under []");
+        assert_eq!(decision.reason_code(), Some("transport_missing_evidence"));
+    }
+}
+
 // -- mixed-source ------------------------------------------------------------------------------
 
 /// A mixed-source query has non-empty, distinct outcome and treatment variables of the graph,

@@ -920,8 +920,18 @@ fn decide_charged(
         Err(error) => return Err(error),
     };
     if let Some((arena, root, trace)) = result.identified {
-        let populations = leaf_sources(&arena, root, &query)?;
-        let route = MzTransportRoute::Combined { populations: populations.into() };
+        // A combined formula that cites no source is a target-only formula. The
+        // target-only stage already tried it: when it did not bind, the decision
+        // is that stage's missing evidence, never an invalid derivation.
+        let populations = leaf_sources(&arena, root, &query);
+        let route = if populations.is_empty() {
+            if let Some((derivation, detail)) = missing {
+                return Ok(MzTransportDecision::MissingEvidence { derivation, detail });
+            }
+            MzTransportRoute::TargetOnly
+        } else {
+            MzTransportRoute::Combined { populations: populations.into() }
+        };
         let derivation = recursive_derivation(
             &query,
             &signature,
@@ -1100,23 +1110,18 @@ fn leaves(arena: &CausalExprArena, root: ExprId) -> Vec<(&str, Vec<VariableId>, 
     out
 }
 
-fn leaf_sources(
-    arena: &CausalExprArena,
-    root: ExprId,
-    query: &MzTransportQuery,
-) -> Result<Vec<Arc<str>>, IdentificationError> {
+/// The declared sources a formula's leaves cite, in source order; empty for a
+/// formula over the target alone. Leaves of any other population are left to
+/// [`check_leaves`], which refuses them.
+fn leaf_sources(arena: &CausalExprArena, root: ExprId, query: &MzTransportQuery) -> Vec<Arc<str>> {
     let cited =
         leaves(arena, root).into_iter().map(|(p, _, _)| p.to_owned()).collect::<BTreeSet<_>>();
-    let populations = query
+    query
         .sources
         .iter()
         .filter(|s| cited.contains(s.population.as_ref()))
         .map(|s| Arc::clone(&s.population))
-        .collect::<Vec<_>>();
-    if populations.is_empty() {
-        return Err(IdentificationError::invalid_derivation(INVALID_DERIVATION));
-    }
-    Ok(populations)
+        .collect()
 }
 
 /// Bind every leaf to the catalog. `Err(Ok(detail))` is missing evidence;
@@ -1646,6 +1651,73 @@ mod tests {
                 IdentificationError::invalid_derivation(
                     antecedent_core::reason_details::mz_transport::FABRICATED_JOINT
                 )
+            );
+        }
+    }
+
+    #[test]
+    fn a_target_only_formula_without_its_regime_is_missing_evidence() {
+        // The target-only stage identifies P(Y | X) but the empty catalog cannot
+        // bind it; the combined search finds the same formula, citing no source.
+        // The decision is the target's missing observational regime, never an
+        // invalid derivation, on every chain length and with or without selection.
+        for (variables, selection) in [(2, &[][..]), (2, &[1][..]), (3, &[][..]), (3, &[2][..])] {
+            let mut g = Admg::with_variables(variables);
+            for a in 0..variables - 1 {
+                g.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(a + 1)).unwrap();
+            }
+            let q = MzTransportQuery {
+                outcomes: Arc::from([v(variables - 1)]),
+                treatments: Arc::from([v(0)]),
+                target: Arc::from("target"),
+                sources: vec![source("a", &[0], selection), source("b", &[0], &[])].into(),
+            };
+            let ctx = ExecutionContext::for_tests(1);
+            let decision = decide_mz_transport(
+                &g,
+                &q,
+                &EvidenceCatalog::empty(),
+                MZ_TRANSPORT_DEFAULT_LIMITS,
+                &ctx,
+            )
+            .unwrap();
+            let MzTransportDecision::MissingEvidence { derivation: Some(derivation), detail } =
+                &decision
+            else {
+                panic!("{variables} variables, selection {selection:?}: {decision:?}");
+            };
+            assert_eq!(derivation.route(), &MzTransportRoute::TargetOnly);
+            assert_eq!(detail, "z_transport.missing_evidence: target joint factor under []");
+            assert_eq!(decision.detail_code(), Some(MISSING_JOINT_REGIME));
+            assert_eq!(decision.reason_code(), Some("transport_missing_evidence"));
+            let stages = derivation.stages();
+            assert!(stages.is_empty(), "{stages:?}");
+            // The mixed-source search runs this route as a named stage: it records
+            // the missing evidence and goes on, instead of refusing the query.
+            let mixed = crate::sid::MixedSourceQuery {
+                outcomes: Arc::clone(&q.outcomes),
+                treatments: Arc::clone(&q.treatments),
+                target: Arc::clone(&q.target),
+                sources: Arc::clone(&q.sources),
+            };
+            let decision = crate::sid::decide_mixed_source(
+                &g,
+                &mixed,
+                &EvidenceCatalog::empty(),
+                crate::MIXED_SOURCE_DEFAULT_LIMITS,
+                &ctx,
+            )
+            .unwrap();
+            let crate::sid::MixedSourceDecision::NotCertified(inspection) = &decision else {
+                panic!("{variables} variables, selection {selection:?}: {decision:?}");
+            };
+            assert!(
+                inspection
+                    .stages
+                    .iter()
+                    .any(|s| s.stage == "mz_transport" && s.outcome == "missing_evidence"),
+                "{:?}",
+                inspection.stages
             );
         }
     }

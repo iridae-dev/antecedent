@@ -1334,7 +1334,7 @@ files = ["crates/antecedent/src/analysis/surface/identify.rs"]
 lowers_to = ["MzTransportIdentification"]
 units = 1
 fuzz = ["transport_identify_entries"]
-cases = ["surface.s5_mz_transport_identification_refuses_a_single_source"]
+cases = ["surface.s5_mz_transport_empty_catalog_is_missing_target_evidence", "surface.s5_mz_transport_identification_refuses_a_single_source"]
 
 [[surface]]
 id = "entry:NativeCohortFit"
