@@ -433,7 +433,9 @@ def _action_execution(root) -> bool:
             "letsource=self.source.execute_retained_for_composition(&scoped)?;"
             "letdraft=self.joint_chain(source.report())?;"
             "letchain=compile_action_world_chain_decision(draft,self.contract.clone(),ctx)?;"
-            "letdecision=chain.execute_for_composition(ctx)?;Ok((source,chain,decision))"
+            "letmutdecision=chain.execute_for_composition(ctx)?;"
+            "crate::analysis::program_handle::CompiledProgramHandle::stamp_decision_unit("
+            "self,&mutdecision.decision);Ok((source,chain,decision))"
         )
         and _system_body(root, "execute_retained_for_composition") == (
             "let_admission=gate_program(ctx,&self.state).map_err(|refusal|unsupported(&refusal))?;"
