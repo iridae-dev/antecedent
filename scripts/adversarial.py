@@ -171,13 +171,15 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
                 output, re.S,
             )
             result[name] = {"SUCCESSFUL": "passed", "FAILED": "failed"}[m.group(1)] if m else "not run"
-        else:  # a Lean build checks every module or fails
+        else:  # `lake lean` elaborates the module once its imports are built
+            # Any error the module itself reports fails it, whatever the tactic; an import that
+            # did not build or load reports elsewhere or as a header error, and leaves it not run.
             module = re.escape(name.replace(".", "/") + ".lean")
-            failure = re.search(
-                rf"^.*{module}:\d+:\d+: error: (?:unsolved goals|Type mismatch|type mismatch|"
-                r"Tactic .* failed|Plausible|.*counterexample)", output, re.M
-            )
-            result[name] = "passed" if returncode == 0 else "failed" if failure else "not run"
+            errors = re.findall(rf"^(?:\S*/)?{module}:\d+:\d+: error\S*: (.*)$", output, re.M)
+            unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
+                           for error in errors)
+            result[name] = ("passed" if returncode == 0
+                            else "failed" if errors and not unloaded else "not run")
     return result
 
 
@@ -240,8 +242,8 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
              "import antecedent; assert antecedent.build_flavor() == 'release'"],
         ]
     elif runner in LEAN_MODULES:
-        # Direct elaboration bypasses Lake's dependency scheduling. Build the imported
-        # specifications even when the Aeneas runner precedes the pure Lean runner.
+        # `lake lean` builds a case's imports itself; building the specifications and the
+        # translation here first reports a broken build once, before any case runs.
         specifications = ["lake", "build", "Plausible", "Antecedent.Standing",
                           "Antecedent.Identity", "Antecedent.Acceptance", "Antecedent.Framing",
                           "Antecedent.Contract", "Antecedent.Revalidation"]

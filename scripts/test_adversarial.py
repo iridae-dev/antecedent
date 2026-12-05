@@ -82,6 +82,21 @@ class AdversarialCheckTest(unittest.TestCase):
             with self.subTest(mutation):
                 self.assertIsNone(adversarial.surface_outcome({"a"}, {mutation}, {"a": "passed"}, results))
 
+    def test_any_error_in_a_lean_case_module_fails_it_and_a_broken_import_leaves_it_not_run(self):
+        name = "AntecedentRust.Framing"
+        reports = {
+            "/x/rust/AntecedentRust/Framing.lean:483:2: error: `simp` made no progress": "failed",
+            "AntecedentRust/Framing.lean:9:4: error(lean.unknownIdentifier): Unknown": "failed",
+            "AntecedentRust/Framing.lean:24:0: error: unknown module prefix 'X'": "not run",
+            "error: AntecedentRust/Extracted/Framing/Funs.lean:3:1: unsolved goals": "not run",
+            "error: AntecedentRust/Framing.lean: bad import 'X'": "not run",
+            "Other/AntecedentRust/Framing.lean.bak:1:1: error: x": "not run",
+        }
+        for output, outcome in reports.items():
+            with self.subTest(output):
+                self.assertEqual(adversarial._outcomes("aeneas", output, 1, [name]), {name: outcome})
+        self.assertEqual(adversarial._outcomes("lean", "", 0, [name]), {name: "passed"})
+
 
     def test_selected_cases_run_only_their_tests_in_their_own_binary(self):
         commands = []

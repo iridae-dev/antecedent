@@ -40,16 +40,18 @@ command = ["cargo", "kani"]
 case_args = ["--harness", "{test}"]
 timeout = 900
 
+# `lake lean` builds a module's imports and elaborates it under the package's `leanOptions`, as the
+# proof check's `lake build` does; `lake env lean` would apply neither.
 [runners.lean]
 directory = "assurance/proofs"
-command = ["lake", "env", "lean"]
+command = ["lake", "lean"]
 case_args = ["{module}"]
 timeout = 900
 
 # Retranslates the production kernels (needs AENEAS_DIR) and rebuilds the proofs about them.
 [runners.aeneas]
 directory = "assurance/proofs/rust"
-command = ["lake", "env", "lean"]
+command = ["lake", "lean"]
 case_args = ["{module}"]
 timeout = 900
 
