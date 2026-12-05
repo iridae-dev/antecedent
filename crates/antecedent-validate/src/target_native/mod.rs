@@ -68,7 +68,7 @@ pub enum TargetFamily {
     Mediation,
     /// Outcome functionals under several intervention worlds, reported as one vector.
     WorldValued,
-    /// A joint contrast of several outcomes or several treatment levels.
+    /// A vector of contrasts across outcomes, treatment levels or canonical scenarios.
     JointContrast,
     /// Per-component attribution (anomaly noise contributions or change contributions) of a
     /// fitted structural model; it has no treatment, so the treatment-keyed refuters do not
@@ -494,6 +494,40 @@ impl TargetRefutationPlan {
                 }
                 refuters.extend_from_slice(native);
             }
+        }
+        Self { target, suite, refuters: refuters.into() }
+    }
+
+    /// Use an outcome placebo when permuting treatment would also change the target population.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_outcome_placebo(mut self) -> Self {
+        use TargetRefuterKind::{PlaceboOutcome, PlaceboTreatment};
+        let has_outcome = self.refuters.contains(&PlaceboOutcome);
+        self.refuters = self
+            .refuters
+            .iter()
+            .filter_map(|&refuter| match refuter {
+                PlaceboTreatment if has_outcome => None,
+                PlaceboTreatment => Some(PlaceboOutcome),
+                other => Some(other),
+            })
+            .collect::<Vec<_>>()
+            .into();
+        self
+    }
+
+    /// Refits a single jointly assigned intervention level. It has no between-world null.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn for_single_joint_level(target: RefutationTarget, suite: TargetSuite) -> Self {
+        use TargetRefuterKind::{BootstrapStability, PriorSensitivity, SubsetStability};
+        let mut refuters = vec![SubsetStability];
+        if suite == TargetSuite::Full {
+            refuters.push(BootstrapStability);
+        }
+        if target.quadrant().bayesian {
+            refuters.push(PriorSensitivity);
         }
         Self { target, suite, refuters: refuters.into() }
     }

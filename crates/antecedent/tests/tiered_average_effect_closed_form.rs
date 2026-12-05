@@ -369,3 +369,73 @@ fn codetermined_joint_cell_aipw_matches_the_closed_form_additive_level() {
     });
     assert!((got - level).abs() < 0.03, "joint cell level {got} vs closed form {level}");
 }
+
+/// Tier validation refits the published contrast, or both canonical contrasts for Unknown.
+#[test]
+fn tiered_average_validation_preserves_the_known_contrasts() {
+    let checked = |result: &antecedent::StudyResult, class, inference, suite| {
+        let validation = if suite == RefuteSuite::Full { "full" } else { "cheap" };
+        let unit @ antecedent::support::UnitRef::Matrix(_) =
+            result.unit().expect("tier validation publishes a matrix unit")
+        else {
+            panic!("expected a matrix unit");
+        };
+        assert_eq!(
+            unit.record_id(),
+            format!("AverageEffect/{class}/explicit/{inference}/{validation}")
+        );
+        assert!(
+            result.refutations.iter().any(|r| r.informative && r.passed),
+            "{class}/{inference}/{validation}: {:?}",
+            result.refutations
+        );
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    };
+    let ctx = ExecutionContext::for_tests(23);
+    for (inference_name, inference) in
+        [("Frequentist", InferenceMode::Frequentist), ("Bayesian", bayes())]
+    {
+        let tolerance = if matches!(inference, InferenceMode::Bayesian(_)) { 0.02 } else { 1e-8 };
+        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+            let data = codetermined_data();
+            let result = Study::tabular(data.clone())
+                .tiered_background(codetermined_background(&data))
+                .unwrap()
+                .query(query(&data))
+                .inference(inference.clone())
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap();
+            assert!((result.effect() - codetermined_closure_functional()).abs() < tolerance);
+            checked(&result, "CoDetermined", inference_name, suite);
+
+            let data = unknown_data();
+            let result = Study::tabular(data.clone())
+                .tiered_background(unknown_background(&data))
+                .unwrap()
+                .query(query(&data))
+                .inference(inference.clone())
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap();
+            let effect = result.estimate().as_effect().unwrap();
+            assert!(effect.ate.is_nan(), "the two scenarios have no mixed scalar");
+            let scenarios = effect.scenarios.effects.as_ref().unwrap();
+            assert_eq!(scenarios.len(), 2);
+            for (value, truth) in scenarios.iter().zip([1.0, -1.0]) {
+                assert!((*value - truth).abs() < tolerance, "{value} vs {truth}");
+            }
+            let (family, _, target) =
+                antecedent::analysis::target_validation::result_target_values(&result).unwrap();
+            assert_eq!(family.as_str(), "joint_contrast");
+            assert_eq!(target.as_slice(), scenarios.as_ref());
+            checked(&result, "Unknown", inference_name, suite);
+        }
+    }
+}

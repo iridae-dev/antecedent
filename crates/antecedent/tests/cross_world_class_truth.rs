@@ -757,3 +757,39 @@ fn a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval()
         }
     }
 }
+
+/// The outcome placebo leaves the factual treated population intact for both PAG structures.
+#[test]
+fn pag_counterfactual_validates_the_factual_treated_population() {
+    let pin = pin();
+    let case = cases(&pin)
+        .into_iter()
+        .find(|case| case.class == "Pag" && case.query_name == "Counterfactual")
+        .unwrap();
+    let ctx = ExecutionContext::for_tests(8);
+    for accepted in [false, true] {
+        for bayesian in [false, true] {
+            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+                let (builder, _) = (case.build)(accepted, bayesian, suite);
+                let result = builder.build().unwrap().run(&ctx).unwrap();
+                assert!((result.effect() - case.truth).abs() <= tolerance(&case, bayesian));
+                assert!(report(&result, "target.placebo_treatment").is_none());
+                let placebo = report(&result, "target.placebo_outcome").unwrap();
+                assert!(placebo.passed && placebo.refuted_ate.abs() < 0.1, "{placebo:?}");
+                let unit @ antecedent::support::UnitRef::Matrix(_) =
+                    result.unit().expect("the PAG suite has an exact cell")
+                else {
+                    panic!("expected a matrix unit");
+                };
+                let structure = if accepted { "accepted" } else { "explicit" };
+                let inference = if bayesian { "Bayesian" } else { "Frequentist" };
+                let validation = if suite == RefuteSuite::Full { "full" } else { "cheap" };
+                assert_eq!(
+                    unit.record_id(),
+                    format!("Counterfactual/Pag/{structure}/{inference}/{validation}")
+                );
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
+        }
+    }
+}

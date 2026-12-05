@@ -138,3 +138,64 @@ fn codetermined_bayesian_joint_level_matches_the_closed_form_additive_law() {
     assert!((value(&click) - value(&one_shot)).abs() < 1e-9);
     eprintln!("estimator {:?}", plan.estimator);
 }
+
+/// Joint-level refutations rerun all interventions of the published scalar world together.
+#[test]
+fn codetermined_joint_level_validation_preserves_the_additive_world() {
+    let fixture = fixture();
+    let data = data(&fixture);
+    let ctx = ExecutionContext::for_tests(9_121);
+    for (inference_name, inference) in [
+        ("Frequentist", InferenceMode::Frequentist),
+        (
+            "Bayesian",
+            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(80).prior_scale(1_000.0)),
+        ),
+    ] {
+        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+            let background = TieredBackground::from_named(
+                data.schema(),
+                &[vec!["z"], vec!["t1", "t2"], vec!["y"]],
+                WithinTier::CoDetermined,
+            )
+            .unwrap();
+            let result = Study::tabular(data.clone())
+                .tiered_background(background)
+                .unwrap()
+                .query(CausalQuery::Response(query()))
+                .inference(inference.clone())
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap();
+            let got = value(&result);
+            assert!((got - fixture.level).abs() < fixture.tolerance, "{got} vs {}", fixture.level);
+            assert!(
+                result
+                    .refutations
+                    .iter()
+                    .any(|r| r.refuter.as_ref() == "target.subset_stability" && r.informative)
+            );
+            assert_eq!(
+                result
+                    .refutations
+                    .iter()
+                    .any(|r| r.refuter.as_ref() == "target.bootstrap_stability"),
+                suite == RefuteSuite::Full
+            );
+            let unit @ antecedent::support::UnitRef::Matrix(_) =
+                result.unit().expect("joint validation publishes a matrix unit")
+            else {
+                panic!("expected a matrix unit");
+            };
+            let validation = if suite == RefuteSuite::Full { "full" } else { "cheap" };
+            assert_eq!(
+                unit.record_id(),
+                format!("InterventionResponse/CoDetermined/explicit/{inference_name}/{validation}")
+            );
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
+    }
+}

@@ -25,6 +25,15 @@ pub fn result_target_family(result: &StudyResult) -> TargetFamily {
             | ResponseFunctional::InterventionResponse { .. } => TargetFamily::WorldValued,
         };
     }
+    if matches!(
+        result.unit(),
+        Some(crate::support::UnitRef::Matrix(cell))
+            if cell.graph_class == crate::support::SupportGraphClass::Unknown
+    ) {
+        // The canonical orientations form a vector of contrasts. Their mean has no
+        // scientific interpretation and the point estimate is intentionally withheld.
+        return TargetFamily::JointContrast;
+    }
     if result.distribution().is_some() {
         return TargetFamily::InterventionalLaw;
     }
@@ -231,6 +240,14 @@ pub fn result_target_values(
                 "an interventional distribution is refuted through its mean response; next \
                  attempt: query the interventional mean as an InterventionResponse",
             ));
+        }
+        TargetFamily::JointContrast => {
+            let scenarios = result
+                .estimate
+                .as_effect()
+                .and_then(|effect| effect.scenarios.effects.as_deref())
+                .ok_or_else(|| refuse("the result reports no canonical scenario contrasts"))?;
+            labelled("scenario", scenarios)
         }
         TargetFamily::Attribution => attribution_values(result)?,
         TargetFamily::InterventionalLaw => law_values(result)?,

@@ -295,6 +295,40 @@ fn nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_e
     });
 }
 
+/// Full validation of DAG posterior atoms runs finite-discrete refits on the same natural direct
+/// effect as the original fit, and preserves the posterior mass of the invalid atom.
+#[test]
+fn full_nested_dag_posterior_uses_finite_discrete_placebo_outcomes() {
+    on_large_stack(|| {
+        let p = posteriors().into_iter().find(|p| p.kind == "Dag").unwrap();
+        let unidentified = pin()["posterior"]["unidentified_mass"].as_f64().unwrap();
+        for bayesian in [false, true] {
+            let (_, result) = run(&p, bayesian, RefuteSuite::Full).unwrap();
+            let tolerance = if bayesian { p.tolerance.max(0.03) } else { p.tolerance };
+            assert!((result.effect() - p.expected).abs() <= tolerance);
+            let mixture = result.structural_response.as_ref().unwrap();
+            assert!((mixture.unidentified_mass - unidentified).abs() < 1e-9);
+            let placebo = result
+                .refutations
+                .iter()
+                .find(|report| report.refuter.as_ref() == "target.placebo_outcome")
+                .expect("full validation refits a permuted outcome");
+            assert!(placebo.passed && placebo.refuted_ate.abs() < 0.1, "{placebo:?}");
+            let unit @ antecedent::support::UnitRef::Matrix(_) =
+                result.unit().expect("the full suite has an exact cell")
+            else {
+                panic!("expected a matrix unit");
+            };
+            let inference = if bayesian { "Bayesian" } else { "Frequentist" };
+            assert_eq!(
+                unit.record_id(),
+                format!("NestedCounterfactualEffect/Dag/graph_posterior/{inference}/full")
+            );
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
+    });
+}
+
 /// Nested graph-posterior effect equals the weighted mean of the atoms' closed forms under every
 /// suite.
 #[test]

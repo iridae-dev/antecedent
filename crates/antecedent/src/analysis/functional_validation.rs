@@ -111,6 +111,11 @@ pub(crate) fn requested(study: &Study) -> bool {
     if temporal_class_posterior_level(study) {
         return true;
     }
+    if study.declared.tiered.is_some()
+        && matches!(study.query, CausalQuery::AverageEffect(_) | CausalQuery::Response(_))
+    {
+        return true;
+    }
     let class = study.graph.class();
     match &study.query {
         CausalQuery::AnomalyAttribution(_)

@@ -811,6 +811,27 @@ pub(super) fn evaluate_prepared_target(
         });
     }
     let plan = TargetRefutationPlan::for_target(target.clone(), suite);
+    let study = prepared.study();
+    let pag_counterfactual = matches!(study.query, CausalQuery::Counterfactual(_))
+        && (study.graph.class() == crate::GraphClass::Pag
+            || study.graph_posterior.as_ref().is_some_and(|posterior| {
+                posterior.atom_kind() == antecedent_discovery::GraphPosteriorAtomKind::Pag
+            }));
+    // A PAG counterfactual averages over the factual treated population. Permuting treatment
+    // also replaces that population and interferes with the adjustment for the visible edge.
+    // Permuting outcome leaves treatment, covariates and membership intact.
+    let tiered_joint = study.declared.tiered.is_some()
+        && matches!(&study.query, CausalQuery::Response(query)
+            if matches!(&query.functional, antecedent_core::ResponseFunctional::InterventionResponse {
+                interventions, ..
+            } if interventions.len() > 1));
+    let plan = if pag_counterfactual {
+        plan.with_outcome_placebo()
+    } else if tiered_joint {
+        TargetRefutationPlan::for_single_joint_level(target.clone(), suite)
+    } else {
+        plan
+    };
     let refit = PreparedRefit {
         prepared,
         result,

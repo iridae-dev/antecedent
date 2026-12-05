@@ -325,9 +325,6 @@ fn built(cell: SupportCell) -> Result<(), RecipeRefusal> {
     {
         return Err(RecipeRefusal::StaticDesignOnTemporalGraph);
     }
-    if is_tier(cell.graph_class) && cell.validation != SupportValidation::None {
-        return Err(RecipeRefusal::TierRefuterSuite);
-    }
     Ok(())
 }
 
@@ -529,16 +526,6 @@ fn admit_validation(cell: SupportCell) -> Result<(), RecipeRefusal> {
     }
     match cell.query {
         SupportQuery::ChangeAttribution => Err(RecipeRefusal::ChangeAttributionRefuters),
-        SupportQuery::Counterfactual if cell.graph_class == SupportGraphClass::Pag => {
-            Err(RecipeRefusal::PagCounterfactualRefuters)
-        }
-        SupportQuery::NestedCounterfactualEffect
-            if cell.graph_class == SupportGraphClass::Dag
-                && cell.structure == SupportStructure::GraphPosterior
-                && cell.validation == SupportValidation::Full =>
-        {
-            Err(RecipeRefusal::PosteriorNestedFullSuite)
-        }
         _ => Ok(()),
     }
 }

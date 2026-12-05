@@ -394,3 +394,51 @@ fn counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_bu
         }
     });
 }
+
+/// The visible PAG atom refits the same treated-population contrast and carries refused mass.
+#[test]
+fn pag_posterior_counterfactual_validates_the_factual_treated_population() {
+    on_large_stack(|| {
+        let p = posteriors().into_iter().find(|p| p.kind == "Pag").unwrap();
+        for bayesian in [false, true] {
+            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+                let (_, result) = run(&p, bayesian, suite).unwrap();
+                let tolerance = if bayesian { p.tolerance.max(0.03) } else { p.tolerance };
+                assert!((result.effect() - p.expected).abs() <= tolerance);
+                let mixture = result.structural_response.as_ref().unwrap();
+                assert!(
+                    (mixture.unidentified_mass + mixture.unevaluable_mass - p.unidentified).abs()
+                        < 1e-9,
+                    "Bayesian={bayesian}, suite={suite:?}, identified={}, unidentified={}, unevaluable={}",
+                    mixture.identified_mass,
+                    mixture.unidentified_mass,
+                    mixture.unevaluable_mass
+                );
+                assert!(
+                    !result
+                        .refutations
+                        .iter()
+                        .any(|r| r.refuter.as_ref() == "target.placebo_treatment")
+                );
+                let placebo = result
+                    .refutations
+                    .iter()
+                    .find(|r| r.refuter.as_ref() == "target.placebo_outcome")
+                    .expect("the PAG placebo keeps the treated population");
+                assert!(placebo.passed && placebo.refuted_ate.abs() < 0.1, "{placebo:?}");
+                let unit @ antecedent::support::UnitRef::Matrix(_) =
+                    result.unit().expect("the PAG suite has an exact cell")
+                else {
+                    panic!("expected a matrix unit");
+                };
+                let inference = if bayesian { "Bayesian" } else { "Frequentist" };
+                let validation = if suite == RefuteSuite::Full { "full" } else { "cheap" };
+                assert_eq!(
+                    unit.record_id(),
+                    format!("Counterfactual/Pag/graph_posterior/{inference}/{validation}")
+                );
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
+        }
+    });
+}
