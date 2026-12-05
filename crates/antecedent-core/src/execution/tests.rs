@@ -1025,3 +1025,33 @@ fn a_per_context_limit_multiplies_but_a_shared_limit_bounds_the_process() {
         None
     );
 }
+
+#[test]
+fn absorb_folds_holdings_into_one_lease_and_releases_them_once() {
+    let pool = AdmissionPool::fixed(4, 1_000);
+    let ctx = ExecutionContext::for_tests(0).with_admission(pool.clone());
+    let held = ctx.acquire_admission(1, 100).unwrap();
+    let growth = ctx.acquire_admission(1, 50).unwrap();
+    let child = growth.acquire_child(0, 20).unwrap();
+    held.absorb(growth).unwrap();
+    assert_eq!(held.remainder(), AdmissionRemainder::new(2, 130));
+    assert_eq!(pool.available(), AdmissionRemainder::new(2, 850));
+    // The absorbed lease's child now returns its portion to the lease that absorbed it.
+    drop(child);
+    assert_eq!(held.remainder(), AdmissionRemainder::new(2, 150));
+    assert_eq!(pool.available(), AdmissionRemainder::new(2, 850));
+
+    // A lease and its own child, or leases on two pools, are not folded together; the
+    // offered lease comes back untouched.
+    let child = held.acquire_child(0, 10).unwrap();
+    let child = held.absorb(child).unwrap_err();
+    assert_eq!(child.remainder(), AdmissionRemainder::new(0, 10));
+    let elsewhere = ExecutionContext::for_tests(0).acquire_admission(0, 5).unwrap();
+    let elsewhere = held.absorb(elsewhere).unwrap_err();
+    assert_eq!(elsewhere.remainder(), AdmissionRemainder::new(0, 5));
+    assert_eq!(held.remainder(), AdmissionRemainder::new(2, 140));
+    assert_eq!(pool.available(), AdmissionRemainder::new(2, 850));
+    drop((child, elsewhere));
+    drop(held);
+    assert_eq!(pool.available(), AdmissionRemainder::new(4, 1_000));
+}

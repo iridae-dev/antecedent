@@ -561,6 +561,57 @@ impl AdmissionLease {
         Ok(Self::new(Arc::clone(&self.shared), id, Arc::clone(&self.flag)))
     }
 
+    /// Fold `other`'s holdings into this lease, so one release returns both.
+    ///
+    /// Nothing is granted or returned: the pool's free counters and every other lease stay
+    /// put, `other`'s CPU and RAM are held by this lease from now on, and `other`'s children
+    /// become this lease's children. A holder that grows its reservation in steps keeps one
+    /// lease this way instead of one per step.
+    ///
+    /// # Errors
+    ///
+    /// `other`, unchanged, when the two leases are not on the same pool, do not share a parent
+    /// (two roots, or two children of one lease), either is already released, or the sum
+    /// does not fit.
+    #[doc(hidden)]
+    pub fn absorb(&self, other: Self) -> Result<(), Self> {
+        if !Arc::ptr_eq(&self.shared, &other.shared) || self.id == other.id {
+            return Err(other);
+        }
+        let mut guard = lock_mutex(&self.shared.state);
+        let state = &mut *guard;
+        let (Some(into), Some(from)) =
+            (lease_index(&state.leases, self.id), lease_index(&state.leases, other.id))
+        else {
+            return Err(other);
+        };
+        if state.leases[into].parent != state.leases[from].parent {
+            return Err(other);
+        }
+        let (Some(threads), Some(bytes)) = (
+            state.leases[into].threads.checked_add(state.leases[from].threads),
+            state.leases[into].bytes.checked_add(state.leases[from].bytes),
+        ) else {
+            return Err(other);
+        };
+        state.leases[into].threads = threads;
+        state.leases[into].bytes = bytes;
+        for slot in &mut state.leases {
+            if slot.parent == Some(other.id) {
+                slot.parent = Some(self.id);
+            }
+        }
+        let mut removed = state.leases.remove(from);
+        let into = if from < into { into - 1 } else { into };
+        match (state.leases[into].observation.as_mut(), removed.observation.take()) {
+            (Some(held), Some(mut returned)) => held.merge(&mut returned),
+            (None, returned @ Some(_)) => state.leases[into].observation = returned,
+            (_, None) => {}
+        }
+        other.active.store(false, Ordering::SeqCst);
+        Ok(())
+    }
+
     /// CPU and RAM this lease still holds, including during cancellation cleanup.
     #[must_use]
     pub fn remainder(&self) -> AdmissionRemainder {
