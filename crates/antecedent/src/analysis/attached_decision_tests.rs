@@ -333,6 +333,24 @@ fn a_certified_decision_across_studies_follows_the_declared_order_of_its_studies
 }
 
 #[test]
+fn a_certified_decision_returns_under_its_compiled_parent() {
+    let ctx = ExecutionContext::for_tests(5);
+    let benefit = dose_study(&dose_table("b", (2.0, 1.2), 1.7), bayes());
+    let harm = dose_study(&dose_table("h", (0.5, 0.5), 2.9), bayes());
+    let parent = compile_preference_decision_across_studies(
+        &[&benefit, &harm],
+        &kinked_median(),
+        OutcomeDependence::DistinctEvidence { draws: 2000, seed: 7 },
+        &ctx,
+    )
+    .unwrap();
+    let result = parent.execute(None, PreferenceEvaluationOptions::default(), &ctx).unwrap();
+    assert!(result.evaluation.single().unwrap().certified().is_some());
+    assert_eq!(result.receipt.decision_program, parent.program_identity());
+    assert_eq!(unit_of(&parent.plan_view()).as_deref(), Some(CERTIFIED_UNIT));
+}
+
+#[test]
 fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded() {
     let study = dose_study(&dose_table("y", (0.5, 1.5), 1.7), InferenceMode::Frequentist);
     let compiled =
