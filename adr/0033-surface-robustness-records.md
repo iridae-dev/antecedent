@@ -79,6 +79,13 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
   element. The run-time check reads that constant; it never looks a record up.
 - Adversarial mutations remain the check that a case still detects the defect it was
   written for. A surface's adversarial record covers its cases and their mutations.
+- Mutations of Rust function bodies run as mutant schemata: one copy of the commit compiles
+  every such mutation behind a runtime switch (the mutated function's body is selected by the
+  switch, the original when it is unset), its test binaries are built once, and each mutation
+  runs only its catching cases with its switch set. Resolving a switch must give the textual
+  mutant token for token, and no switch the original; a mutation that cannot be written so
+  (outside a function body, in a `const fn` or a macro, or not compiling in the combined
+  build) is applied and rebuilt on its own, as are mutations caught by other runners.
 - Unit-level scientific mutation testing (mutating an estimator and showing its verification
   catches it) is separate and not decided here.
 

@@ -11,9 +11,16 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
 
 Records are per surface element (ADR 0033): `python3 scripts/surfaces.py earn` runs each case and
-each mutation the surfaces it earns need once (`run_campaign`), in disposable worktrees of the
-commit with persistent incremental builds, never in the source checkout, and derives each
-surface's outcome from those runs (`surface_outcome`). A run here records nothing.
+each mutation the surfaces it earns need once (`run_campaign`), never in the source checkout, and
+derives each surface's outcome from those runs (`surface_outcome`). Rust mutations run as mutant
+schemata: one copy of the commit holds every one behind a runtime switch, its test binaries are
+built once, and each mutant runs only its catching cases with its switch set. The rest are
+applied one at a time in disposable worktrees with persistent incremental builds. A run here
+records nothing.
+
+    python3 scripts/adversarial.py schemata             # static: which mutations schematize
+    python3 scripts/adversarial.py schemata --build [--sample N]
+                                                        # build the schemata copy, time a few runs
 
 A required case that did not run is a failure, never a pass. A mutation is reported as
 detected (a named case failed), undetected (every named case passed) or unexecuted (the
@@ -43,14 +50,18 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
+import hashlib
+import json
 import os
 import queue
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -409,9 +420,9 @@ class Progress:
     def line(self) -> str:
         with self._lock:
             elapsed = int(time.monotonic() - self.started)
-            slots = "; ".join(f"worktree {i}: {label or 'idle'}" for i, label in enumerate(self.current))
+            slots = "; ".join(f"slot {i}: {label}" for i, label in enumerate(self.current) if label)
             return (f"adversarial: cases {self.cases_done}/{self.cases_total}, mutations "
-                    f"{self.mutations_done}/{self.mutations_total}; {slots}; elapsed "
+                    f"{self.mutations_done}/{self.mutations_total}; {slots or 'idle'}; elapsed "
                     f"{elapsed // 3600}:{elapsed // 60 % 60:02}:{elapsed % 60:02}")
 
     @contextmanager
@@ -501,17 +512,24 @@ def case_groups(root: Path, campaign: dict, ids: set[str]) -> list[list[str]]:
 
 def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str],
                  workers: int = 3, base: Path | None = None, keep: bool = True,
-                 interval: float = 60.0) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
+                 interval: float = 60.0, jobs: int | None = None,
+                 schemata: bool = True) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
     """Run each case in `cases` and each mutation in `mutations` once.
 
-    Everything runs in `workers` disposable worktrees of the commit (under `base`, by default
-    beside the source checkout), each with its own persistent, incremental CARGO_TARGET_DIR; the
-    source checkout is never written. First the cases, and the cases that must catch each
-    mutation, run unmutated, grouped by test binary. Then each mutation whose catching cases passed runs once, grouped by mutated
-    crate and test binaries, a group back to back in one worktree; the mutated file is restored
-    after each. Returns the outcomes of the cases that ran and, per mutation, its verdict and the
-    cases that detected it. The worktrees are kept for the next run unless `keep` is false and
-    this call created them."""
+    Nothing runs in the source checkout. A mutation whose catching cases all run in the `rust` or
+    `facade` runner runs as a mutant schema (see "Mutant schemata" below): one copy of the commit
+    (`<base>/<repository>-schemata`, its own persistent CARGO_TARGET_DIR inside) holds every such
+    mutation behind a runtime switch, its test binaries are built once, the cases of those runners
+    run there once unmutated, and then each mutation runs only its catching cases with its switch
+    set, `jobs` at once. Every other case and mutation (other runners, and mutations that cannot
+    be schematized or whose schema does not compile) runs in `workers` disposable worktrees of the
+    commit (under `base`, by default beside the source checkout), each with its own persistent,
+    incremental CARGO_TARGET_DIR: the cases grouped by test binary, then each mutation applied,
+    its cases run and the file restored, grouped by mutated crate and test binaries, a group back
+    to back in one worktree. A mutation runs only when its catching cases passed unmutated.
+    Returns the outcomes of the cases that ran and, per mutation, its verdict and the cases that
+    detected it. The worktrees and the schemata copy are kept for the next run unless `keep` is
+    false and this call created them."""
     errors = validate(root, campaign)
     if errors:
         raise ValueError("; ".join(errors))
@@ -527,24 +545,57 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     head = _git_text(root, "rev-parse", "HEAD")
     if _git_text(root, "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("a campaign run requires a clean source checkout")
-    first = case_groups(root, campaign, baseline)
-    slots = max(1, min(workers, max(len(first), len(mutations), 1)))
-    progress = Progress(len(baseline), len(mutations), slots, interval)
+    base = base or root.resolve().parent
+    jobs = jobs or default_jobs()
+    runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
+    eligible = [by_id[mid] for mid in sorted(mutations)
+                if schemata and all(runner_of[c] in SCHEMATA_RUNNERS for c in by_id[mid]["caught_by"])]
+    # Every Rust mutation of the campaign is compiled in, whichever run; the copy's sources then
+    # change only where the commit changed, and a later run rebuilds only that.
+    compiled = [m for m in campaign["mutations"]
+                if schemata and all(runner_of[c] in SCHEMATA_RUNNERS for c in m["caught_by"])]
+    schema_cases: set[str] = set()
+    if eligible and SchemataPlan(root, eligible, campaign=campaign).sites:
+        schema_cases = {case for case in baseline if runner_of[case] in SCHEMATA_RUNNERS}
+    copy = (base / f"{root.resolve().name}-schemata").resolve()
+    copy_created = bool(schema_cases) and not copy.exists()
+    slots = max(1, min(workers, max(len(case_groups(root, campaign, baseline - schema_cases)),
+                                    len(mutations), 1)))
+    progress = Progress(len(baseline), len(mutations), max(slots, jobs if schema_cases else 0), interval)
     outcomes: dict[str, str] = {}
     results: dict[str, tuple[str, list[str]]] = {}
-    checkouts = disposable_checkouts(root, head, slots, base or root.resolve().parent)
+    checkouts: list[tuple[Path, bool]] = []
+    built: tuple[SchemataBuild, SchemataPlan] | None = None
     try:
         with progress.reporting():
+            if schema_cases:
+                progress.working(0, "schemata build")
+                try:
+                    built = build_schemata(root, head, campaign, compiled, schema_cases, copy)
+                except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                    print(f"adversarial: the schemata build failed: {error}", file=sys.stderr)
+                progress.working(0, None)
+                if built is None:
+                    schema_cases = set()
+                else:
+                    outcomes.update(built[0].baseline(jobs, progress))
+
+            def worktrees() -> list[tuple[Path, bool]]:
+                if not checkouts:
+                    checkouts.extend(disposable_checkouts(root, head, slots, base))
+                return checkouts
+
             def cases_in(slot: int, checkout: Path, group: list[str]) -> None:
                 progress.working(slot, f"cases of {campaign_runner(campaign, group[0])} "
                                        f"({len(group)})")
                 outcomes.update(run_cases(checkout, campaign, set(group),
                                           build_environment(checkout), done=progress.case_group))
 
-            _in_worktrees(root, head, checkouts, first, cases_in, progress)
-            ordered = [by_id[mid] for mid in sorted(mutations)]
+            first = case_groups(root, campaign, baseline - schema_cases)
+            if first:
+                _in_worktrees(root, head, worktrees(), first, cases_in, progress)
             runnable = []
-            for mutation in ordered:
+            for mutation in [by_id[mid] for mid in sorted(mutations)]:
                 if all(outcomes.get(case) == "passed" for case in mutation["caught_by"]):
                     runnable.append(mutation)
                 else:
@@ -552,6 +603,16 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                           "it did not pass unmutated", file=sys.stderr)
                     results[mutation["id"]] = ("unexecuted", [])
                     progress.mutation_done()
+            schematized = [m for m in runnable if built and m["id"] in built[1].sites]
+            textual = [m for m in runnable if not (built and m["id"] in built[1].sites)]
+            if built:
+                refused = {mid: why for mid, why in built[1].refused.items() if mid in mutations}
+                print(f"adversarial: {len(schematized)} mutation(s) run as schemata, {len(textual)} "
+                      f"applied one by one", flush=True)
+                for mid, why in sorted(refused.items()):
+                    print(f"adversarial:   {mid} applied one by one: {why}", flush=True)
+                if schematized:
+                    results.update(built[0].mutants(schematized, built[1], jobs, progress))
 
             def mutants_in(slot: int, checkout: Path, group: list[dict]) -> None:
                 for mutation in group:
@@ -565,17 +626,822 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                     if _git_text(checkout, "status", "--porcelain", "--untracked-files=all"):
                         raise ValueError(f"{checkout} changed after mutation {mutation['id']}")
 
-            _in_worktrees(root, head, checkouts, mutation_groups(root, campaign, runnable),
-                          mutants_in, progress)
+            if textual:
+                _in_worktrees(root, head, worktrees(), mutation_groups(root, campaign, textual),
+                              mutants_in, progress)
     finally:
         for path, created in checkouts:
             if created and not keep:
                 formal_receipts.git(root, "worktree", "remove", "--force", str(path))
+        if copy_created and not keep:
+            shutil.rmtree(copy, ignore_errors=True)
     for case in baseline:
         outcomes.setdefault(case, "not run")
     for mid in mutations:
         results.setdefault(mid, ("unexecuted", []))
     return outcomes, results
+
+
+# Mutant schemata. Every Rust mutation whose catching cases run in the `rust` or `facade` runner is
+# compiled into one copy of the commit, guarded by a runtime switch: the body of the function the
+# mutation edits becomes `if crate::__antecedent_mutant(ID) { MUTANT BODY } else { ORIGINAL BODY }`
+# (one guard per mutation of that function), and each affected crate gains the switch, which reads
+# ANTECEDENT_MUTANT once. The test binaries are built once; each mutant then runs only its catching
+# cases with the switch set, and each case runs once with it unset. A function body is the unit,
+# so any edit inside one schematizes (an expression, a statement, a match arm) and the mutant body
+# is exactly the textual mutant's. The original body stays where it was, and the mutant bodies are
+# written on the line of its opening brace, so the unmutated build keeps every line number. An
+# edit outside a function body (a signature, a field, an attribute, a constant), in a `const fn`
+# or a macro, or one the combined build does not compile, runs the textual way instead.
+
+SCHEMATA_RUNNERS = frozenset({"rust", "facade"})
+SCHEMATA_SWITCH = "ANTECEDENT_MUTANT"
+_SWITCH_FN = "__antecedent_mutant"
+SCHEMATA_HELPER = (
+    "\n#[doc(hidden)] #[allow(dead_code)] #[inline] pub(crate) fn " + _SWITCH_FN + "(id: u64) -> bool "
+    "{ static ACTIVE: ::std::sync::OnceLock<u64> = ::std::sync::OnceLock::new(); "
+    "*ACTIVE.get_or_init(|| ::std::env::var(\"" + SCHEMATA_SWITCH + "\").ok()"
+    ".and_then(|v| v.parse().ok()).unwrap_or(0)) == id }\n")
+_RAW_STRING = re.compile(r'[bc]?r(#*)"')
+_KEYWORDS = frozenset("as break const continue crate else enum extern false fn for if impl in let loop match "
+                      "mod move mut pub ref return self Self static struct super trait true type unsafe use "
+                      "where while async await dyn".split())
+
+
+class Token:
+    __slots__ = ("text", "start", "end")
+
+    def __init__(self, text: str, start: int, end: int):
+        self.text, self.start, self.end = text, start, end
+
+
+def lex(text: str) -> list[Token]:
+    """Rust tokens (comments and whitespace dropped). Multi-character operators come out as
+    single characters; `emit` keeps adjacent tokens adjacent, so they reassemble."""
+    tokens: list[Token] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+            continue
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if text.startswith("/*", i):
+            depth, j = 1, i + 2
+            while j < n and depth:
+                if text.startswith("/*", j):
+                    depth, j = depth + 1, j + 2
+                elif text.startswith("*/", j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
+            if depth:
+                raise ValueError("unterminated block comment")
+            i = j
+            continue
+        start = i
+        raw = _RAW_STRING.match(text, i)
+        if raw:
+            close = '"' + raw.group(1)
+            j = text.find(close, raw.end())
+            if j < 0:
+                raise ValueError("unterminated raw string")
+            i = j + len(close)
+        elif c == '"' or (c in "bc" and text.startswith('"', i + 1)):
+            j = i + (1 if c == '"' else 2)
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            if j >= n:
+                raise ValueError("unterminated string")
+            i = j + 1
+        elif c == "'" or (c == "b" and text.startswith("'", i + 1)):
+            j = i + (1 if c == "'" else 2)
+            if j < n and text[j] == "\\":
+                k = text.find("'", j + 2)
+                if k < 0:
+                    raise ValueError("unterminated character literal")
+                i = k + 1
+            elif j + 1 < n and text[j + 1] == "'":
+                i = j + 2
+            else:  # a lifetime or a label
+                k = j
+                while k < n and (text[k].isalnum() or text[k] == "_"):
+                    k += 1
+                i = k
+        elif c.isdigit():
+            j = i + 1
+            while j < n:
+                if text[j].isalnum() or text[j] == "_":
+                    j += 1
+                elif text[j] in "+-" and text[j - 1] in "eE" and not text[i:j].startswith(("0x", "0b", "0o")):
+                    j += 1
+                elif text[j] == "." and j + 1 < n and text[j + 1].isdigit():
+                    j += 1
+                else:
+                    break
+            i = j
+        elif c.isalpha() or c == "_" or c.isidentifier():
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] == "_"):
+                j += 1
+            i = j
+        else:
+            i += 1
+        tokens.append(Token(text[start:i], start, i))
+    return tokens
+
+
+def _pairs(tokens: list[Token]) -> dict[int, int]:
+    """Index of each opening bracket -> index of its closing one."""
+    pairs: dict[int, int] = {}
+    stack: list[int] = []
+    for index, token in enumerate(tokens):
+        if token.text in "([{":
+            stack.append(index)
+        elif token.text in ")]}":
+            if not stack or "([{"[")]}".index(token.text)] != tokens[stack[-1]].text:
+                raise ValueError(f"unbalanced {token.text!r} at offset {token.start}")
+            pairs[stack.pop()] = index
+    if stack:
+        raise ValueError("unbalanced brackets")
+    return pairs
+
+
+def _is_ident(text: str) -> bool:
+    return (text[:1].isalpha() or text[:1] == "_") and text not in _KEYWORDS
+
+
+def _macro_spans(tokens: list[Token], pairs: dict[int, int]) -> list[tuple[int, int]]:
+    """Token ranges inside a macro's input or a `macro_rules!` definition."""
+    spans = []
+    for i in range(len(tokens) - 2):
+        name, bang = tokens[i], tokens[i + 1]
+        if bang.text != "!" or name.end != bang.start or not _is_ident(name.text):
+            continue
+        j = i + 2
+        if name.text == "macro_rules" and _is_ident(tokens[j].text):
+            j += 1
+        if j < len(tokens) and tokens[j].text in "([{" and j in pairs:
+            spans.append((j, pairs[j]))
+    return spans
+
+
+def _functions(tokens: list[Token], pairs: dict[int, int]) -> list[tuple[int, int, str]]:
+    """(opening brace, closing brace, reason it cannot carry a schema or "") of each function body."""
+    macros = _macro_spans(tokens, pairs)
+    out = []
+    for i, token in enumerate(tokens):
+        if token.text != "fn" or i + 1 >= len(tokens) or not _is_ident(tokens[i + 1].text):
+            continue
+        j = i + 2
+        while j < len(tokens) and tokens[j].text not in "{;":
+            j = pairs[j] + 1 if tokens[j].text in "([" else j + 1
+        if j >= len(tokens) or tokens[j].text != "{":
+            continue
+        qualifiers = []
+        k = i - 1
+        while k >= 0 and tokens[k].text not in {";", "}", "{", "]"}:
+            qualifiers.append(tokens[k].text)
+            k -= 1
+        reason = ""
+        if "const" in qualifiers:
+            reason = "the mutated function is a const fn"
+        elif any(a < i < b for a, b in macros):
+            reason = "the mutated function is inside a macro"
+        elif tokens[j + 1].text == "#" and tokens[j + 2].text == "!":
+            reason = "the mutated function body opens with an inner attribute"
+        out.append((j, pairs[j], reason))
+    return out
+
+
+def one_line(literal: str) -> str:
+    """A string literal of the same value on one line: a line continuation (backslash, newline and
+    the whitespace after it) is dropped and a newline or carriage return in it is escaped. Raw
+    strings and other tokens are returned unchanged."""
+    if not (literal.startswith('"') or literal[:2] in ('b"', 'c"')):
+        return literal
+    if "\n" not in literal and "\r" not in literal:
+        return literal
+    out, i = [], 0
+    while i < len(literal):
+        c = literal[i]
+        if c == "\\" and i + 1 < len(literal):
+            if literal[i + 1] in "\r\n":
+                i += 1
+                while i < len(literal) and literal[i] in " \t\r\n":
+                    i += 1
+                continue
+            out.append(literal[i:i + 2])
+            i += 2
+            continue
+        out.append({"\n": "\\n", "\r": "\\r"}.get(c, c))
+        i += 1
+    return "".join(out)
+
+
+def emit(text: str, tokens: list[Token]) -> str:
+    """The tokens on one line: each run of whitespace and comments between two tokens becomes one
+    space, tokens that touched still touch, and a string literal spanning lines is written on one
+    line with the same value (`one_line`), so the program is unchanged."""
+    pieces = []
+    for index, token in enumerate(tokens):
+        if index and tokens[index - 1].end != token.start:
+            pieces.append(" ")
+        pieces.append(one_line(text[token.start:token.end]))
+    return "".join(pieces)
+
+
+def schema_switch(mutation_id: str) -> int:
+    """The mutation's nonzero switch value, stable when other mutations are added or removed."""
+    return int(hashlib.sha256(mutation_id.encode("utf-8")).hexdigest()[:15], 16) or 1
+
+
+def _guard(switch: int) -> str:
+    return f"if crate::{_SWITCH_FN}({switch}) {{ "
+
+
+Span = tuple[int, int]
+
+
+def schematize(text: str, mutants: dict[str, str]) -> tuple[str, dict[str, tuple[Span, Span]], dict[str, str]]:
+    """Rewrite `text` so each mutant (mutation id -> the whole file with that mutation applied)
+    runs when its switch is set. Returns the rewritten text, per schematized mutation the UTF-8
+    byte ranges of its mutant body and of its function's whole guarded chain, and per refused
+    mutation the reason. Every schematized mutation is checked: resolving its switch gives the
+    mutant token for token, and resolving none gives the original."""
+    refused: dict[str, str] = {}
+    try:
+        tokens = lex(text)
+        pairs = _pairs(tokens)
+    except ValueError as error:
+        return text, {}, dict.fromkeys(mutants, f"the file does not tokenize: {error}")
+    functions = _functions(tokens, pairs)
+    chosen: dict[str, tuple[int, int, list[Token], str]] = {}
+    for mid, mutant in sorted(mutants.items()):
+        try:
+            mtokens = lex(mutant)
+        except ValueError as error:
+            refused[mid] = f"the mutant does not tokenize: {error}"
+            continue
+        a, b = [t.text for t in tokens], [t.text for t in mtokens]
+        prefix = 0
+        while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]:
+            prefix += 1
+        suffix = 0
+        while suffix < min(len(a), len(b)) - prefix and a[-1 - suffix] == b[-1 - suffix]:
+            suffix += 1
+        if prefix == len(a) == len(b):
+            refused[mid] = "the mutation changes no token"
+            continue
+        enclosing = [f for f in functions if f[0] < prefix and f[1] >= len(a) - suffix]
+        if not enclosing:
+            refused[mid] = "the mutation is not inside a function body"
+            continue
+        inner = max(enclosing)
+        if inner[2]:
+            refused[mid] = inner[2]
+            continue
+        chosen[mid] = (inner[0], inner[1], mtokens, mutant)
+    # A mutation in a function nested inside another mutated function is guarded at the outer one.
+    outer = {(o, c) for o, c, _, _ in chosen.values()}
+    bodies: dict[tuple[int, int], dict[str, str]] = {}
+    for mid, (o, c, mtokens, mutant) in sorted(chosen.items()):
+        oo, cc = min(((x, y) for x, y in outer if x <= o and y >= c), key=lambda r: r[0])
+        mclose = cc + len(mtokens) - len(tokens)
+        if mtokens[oo].text != "{" or mtokens[mclose].text != "}":
+            refused[mid] = "the mutation does not keep the function body's braces"
+            continue
+        bodies.setdefault((oo, cc), {})[mid] = emit(mutant, mtokens[oo + 1:mclose])
+    pieces: list[str] = []
+    size = 0
+    last = 0
+    sites: dict[str, tuple[Span, Span]] = {}
+
+    def put(piece: str) -> int:
+        nonlocal size
+        pieces.append(piece)
+        size += len(piece.encode("utf-8"))
+        return size
+
+    for (o, c), group in sorted(bodies.items()):
+        put(text[last:tokens[o].end])
+        site_start = size
+        spans = {}
+        for index, (mid, body) in enumerate(sorted(group.items())):
+            start = put((" " if index == 0 else " else ") + _guard(schema_switch(mid)))
+            spans[mid] = (start, put(body))
+            put(" }")
+        put(" else {")
+        put(text[tokens[o].end:tokens[c].start])
+        site_end = put("}")
+        for mid, span in spans.items():
+            sites[mid] = (span, (site_start, site_end))
+        last = tokens[c].start
+    put(text[last:])
+    rewritten = "".join(pieces)
+    # The check: each switch reproduces its mutant, and no switch the original.
+    wrong = [mid for mid in sites if _token_texts(resolve_schemata(rewritten, schema_switch(mid)))
+             != _token_texts(mutants[mid])]
+    if _token_texts(resolve_schemata(rewritten, 0)) != _token_texts(text):
+        wrong = list(sites)
+    if wrong:
+        for mid in wrong:
+            refused[mid] = "the schema does not reproduce the mutant"
+        rest = {mid: mutants[mid] for mid in sites if mid not in wrong}
+        rewritten, sites, more = schematize(text, rest) if rest else (text, {}, {})
+        refused.update(more)
+    return rewritten, sites, refused
+
+
+def _token_texts(text: str) -> list[str]:
+    """The token stream, each string literal by its one-line spelling (same value)."""
+    return [one_line(token.text) for token in lex(text)]
+
+
+def resolve_schemata(text: str, switch: int) -> str:
+    """The source a schematized file behaves as with the switch at `switch` (0: unset): each
+    guarded chain is replaced by the body it selects. The switch function itself is removed."""
+    text = text.replace(SCHEMATA_HELPER, "")
+    tokens = lex(text)
+    pairs = _pairs(tokens)
+
+    def guard(i: int) -> bool:
+        return (i + 8 < len(tokens) and [t.text for t in tokens[i:i + 6]]
+                == ["if", "crate", ":", ":", _SWITCH_FN, "("] and tokens[i + 7].text == ")"
+                and tokens[i + 8].text == "{")
+
+    pieces, last, i = [], 0, 0
+    while i < len(tokens):
+        if not guard(i):
+            i += 1
+            continue
+        start, selected = i, None
+        while True:
+            body = i + 8
+            if selected is None and int(tokens[i + 6].text) == switch:
+                selected = body
+            i = pairs[body] + 1
+            if tokens[i].text != "else":
+                raise ValueError("a guarded chain ends without the original body")
+            if guard(i + 1):
+                i += 1
+                continue
+            if selected is None:
+                selected = i + 1
+            i = pairs[i + 1] + 1
+            break
+        pieces += [text[last:tokens[start].start], text[tokens[selected].end:tokens[pairs[selected]].start]]
+        last = tokens[i - 1].end
+    pieces.append(text[last:])
+    return "".join(pieces)
+
+
+def crate_root(path: str) -> str | None:
+    """The library root of the crate a `crates/<name>/src/` file belongs to."""
+    parts = Path(path).parts
+    if len(parts) > 3 and parts[0] == "crates" and parts[2] == "src" and parts[3] != "bin":
+        return "/".join(parts[:3]) + "/lib.rs"
+    return None
+
+
+def source_reading_cases(root: Path, campaign: dict) -> set[str]:
+    """Cases declared in a file that reads sources under CARGO_MANIFEST_DIR at run time. A textual
+    mutant shows them the mutated text; the schemata copy shows the commit's, so a mutation such a
+    case must catch is applied the textual way."""
+    out = set()
+    for case in campaign["cases"]:
+        if case["runner"] not in SCHEMATA_RUNNERS:
+            continue
+        for path in _case_files(root, case["runner"], case["test"]):
+            text = path.read_text(encoding="utf-8")
+            if "CARGO_MANIFEST_DIR" in text and re.search(r"read_to_string|read_dir|fs::read\b", text):
+                out.add(case["id"])
+    return out
+
+
+def _included_sources(root: Path) -> set[str]:
+    """Files some Rust source embeds as text or bytes (`include_str!`, `include_bytes!`): a schema
+    there would change the embedded text, so those files are not schematized."""
+    found = subprocess.run(["git", "grep", "-n", "-E", r"include_(str|bytes)!\(", "--", "*.rs"], cwd=root,
+                           capture_output=True, text=True).stdout
+    out = set()
+    for line in found.splitlines():
+        name = line.split(":", 1)[0]
+        for target in re.findall(r'include_(?:str|bytes)!\(\s*"([^"]+)"', line):
+            path = os.path.normpath(os.path.join(os.path.dirname(name), target))
+            out.add(Path(path).as_posix())
+    return out
+
+
+class SchemataPlan:
+    """The rewritten files (helpers included), per schematized mutation its file, switch, body and
+    chain byte ranges, and per refused mutation the reason."""
+
+    def __init__(self, root: Path, mutations: list[dict], excluded: dict[str, str] | None = None,
+                 head: str | None = None, campaign: dict | None = None):
+        def read(name: str) -> str:
+            if head is None:
+                return (root / name).read_text(encoding="utf-8")
+            return formal_receipts.git(root, "show", f"{head}:{name}").decode("utf-8")
+
+        self.files: dict[str, str] = {}
+        self.sites: dict[str, tuple[str, int, tuple[int, int], tuple[int, int]]] = {}
+        self.refused: dict[str, str] = dict(excluded or {})
+        by_file: dict[str, list[dict]] = {}
+        included = _included_sources(root)
+        readers = source_reading_cases(root, campaign) if campaign else set()
+        for mutation in mutations:
+            if mutation["id"] in self.refused:
+                continue
+            if readers & set(mutation["caught_by"]):
+                self.refused[mutation["id"]] = ("a catching case reads the crate's sources at run time, "
+                                                "where the schemata copy shows the commit's text")
+                continue
+            if mutation["file"] in included:
+                self.refused[mutation["id"]] = "the mutated file is compiled in as text (include_str!)"
+                continue
+            if crate_root(mutation["file"]) is None or not (root / crate_root(mutation["file"])).is_file():
+                self.refused[mutation["id"]] = "the mutated file is not in a library crate"
+                continue
+            by_file.setdefault(mutation["file"], []).append(mutation)
+        for name, group in sorted(by_file.items()):
+            text = read(name)
+            mutants = {}
+            for mutation in group:
+                if text.count(mutation["old"]) != 1:
+                    self.refused[mutation["id"]] = "the text to mutate does not occur exactly once"
+                else:
+                    mutants[mutation["id"]] = text.replace(mutation["old"], mutation["new"], 1)
+            rewritten, sites, refused = schematize(text, mutants)
+            self.refused.update(refused)
+            if sites:
+                self.files[name] = rewritten
+                for mid, (body, chain) in sites.items():
+                    self.sites[mid] = (name, schema_switch(mid), body, chain)
+        for lib in sorted({crate_root(site[0]) for site in self.sites.values()}):
+            self.files[lib] = (self.files.get(lib) or read(lib)) + SCHEMATA_HELPER
+
+    def attribute(self, path: str, start: int, end: int) -> set[str]:
+        """The mutations a compiler error at bytes [start, end) of `path` belongs to: the mutant
+        body it lies in, else every mutation of the guarded chain it lies in."""
+        sites = [(mid, site) for mid, site in self.sites.items() if site[0] == path]
+        bodies = {mid for mid, site in sites if site[2][0] <= start and end <= site[2][1]}
+        if bodies:
+            return bodies
+        return {mid for mid, site in sites if site[3][0] <= start and end <= site[3][1]}
+
+    def attribute_error(self, spans: list[tuple[str, int, int]]) -> set[str]:
+        """The mutations an error belongs to: those its primary span lies in, else any span."""
+        for chosen in (spans[:1], spans):
+            owners = set().union(*(self.attribute(*span) for span in chosen)) if chosen else set()
+            if owners:
+                return owners
+        return set()
+
+
+def sync_copy(root: Path, head: str, copy: Path, overrides: dict[str, str]) -> int:
+    """Make `copy` hold the tracked files of `head`, with `overrides` (path -> text) in place of
+    theirs. Only files whose content differs from the last sync are written, so the copy's
+    incremental build stays warm. Returns the number of files written."""
+    manifest_path = copy / ".schemata-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    shown_path = copy / SHOWN
+    if shown_path.is_file():
+        # Put back the schemata `show_originals` swapped out after the last build, with the times
+        # they were built at, so the build sees them unchanged.
+        for path, (key, mtime) in json.loads(shown_path.read_text(encoding="utf-8")).items():
+            if path in overrides and manifest.get(path) == key == _schema_key(overrides[path]):
+                (copy / path).write_text(overrides[path], encoding="utf-8")
+                os.utime(copy / path, ns=(mtime, mtime))
+            else:
+                manifest[path] = "shown"  # the commit's text: rewritten below if it should differ
+        shown_path.unlink()
+    listing = subprocess.run(["git", "ls-tree", "-r", "-z", "--full-tree", head], cwd=root,
+                             check=True, capture_output=True).stdout.decode("utf-8")
+    desired: dict[str, str] = {}
+    blobs: dict[str, tuple[str, str]] = {}
+    for entry in filter(None, listing.split("\0")):
+        meta, path = entry.split("\t", 1)
+        mode, kind, sha = meta.split()
+        if kind != "blob":
+            continue
+        if path in overrides:
+            desired[path] = _schema_key(overrides[path])
+        else:
+            desired[path] = f"{mode}:{sha}"
+            blobs[path] = (mode, sha)
+    stale = [path for path, key in desired.items() if manifest.get(path) != key or not (copy / path).exists()]
+    for path in set(manifest) - set(desired):
+        (copy / path).unlink(missing_ok=True)
+    wanted = [path for path in stale if path in blobs]
+    if wanted:
+        batch = subprocess.run(["git", "cat-file", "--batch"], cwd=root, check=True, capture_output=True,
+                               input="".join(blobs[path][1] + "\n" for path in wanted).encode()).stdout
+        offset = 0
+        for path in wanted:
+            header_end = batch.index(b"\n", offset)
+            size = int(batch[offset:header_end].split()[2])
+            data = batch[header_end + 1:header_end + 1 + size]
+            offset = header_end + 2 + size
+            target = copy / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.is_symlink() or target.exists():
+                target.unlink()
+            if blobs[path][0] == "120000":
+                target.symlink_to(data.decode("utf-8"))
+            else:
+                target.write_bytes(data)
+                if blobs[path][0] == "100755":
+                    target.chmod(0o755)
+    for path in stale:
+        if path in overrides:
+            (copy / path).parent.mkdir(parents=True, exist_ok=True)
+            (copy / path).write_text(overrides[path], encoding="utf-8")
+    manifest_path.write_text(json.dumps(desired, sort_keys=True), encoding="utf-8")
+    return len(stale)
+
+
+SHOWN = ".schemata-shown.json"
+
+
+def _schema_key(text: str) -> str:
+    return "schema:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def show_originals(root: Path, head: str, copy: Path, overrides: dict[str, str]) -> None:
+    """After the build, put the commit's own text back in place of each schematized file: the
+    binaries are already built, and tests that read the crate's sources at run time (through
+    CARGO_MANIFEST_DIR) must read the commit, not the schemata. The next `sync_copy` restores
+    the schemata with their build times, so nothing is rebuilt."""
+    shown = {}
+    for path in sorted(overrides):
+        target = copy / path
+        shown[path] = (_schema_key(overrides[path]), target.stat().st_mtime_ns)
+        target.write_bytes(formal_receipts.git(root, "show", f"{head}:{path}"))
+    (copy / SHOWN).write_text(json.dumps(shown, indent=1), encoding="utf-8")
+
+
+def default_jobs() -> int:
+    """Mutant runs at once: most of the cores, leaving two."""
+    return max(1, min(8, (os.cpu_count() or 4) - 2))
+
+
+class SchemataBuild:
+    """The schemata copy of `head` and its test binaries, built once; runs cases with a switch."""
+
+    def __init__(self, root: Path, campaign: dict, copy: Path, cases: set[str]):
+        self.root, self.campaign, self.copy = root, campaign, copy
+        self.cases = {case["id"]: case for case in campaign["cases"] if case["id"] in cases}
+        self.env = {"CARGO_TARGET_DIR": str(copy / "target"), "CARGO_INCREMENTAL": "1"}
+        self.executables: dict[str, list[tuple[Path, Path]]] = {}
+        self.seconds: dict[str, float] = {}
+
+    def commands(self) -> list[tuple[str, list[str], Path]]:
+        runners = self.campaign["runners"]
+        out = []
+        stems = sorted({stem for case in self.cases.values() if case["runner"] == "rust"
+                        for stem in _binaries(self.root, case)})
+        if stems:
+            spec = runners["rust"]
+            out.append(("rust", spec["command"] + [arg for stem in stems for arg in ("--test", stem)]
+                        + ["--no-run", "--message-format=json"], self.copy / spec["directory"]))
+        if any(case["runner"] == "facade" for case in self.cases.values()):
+            spec = runners["facade"]
+            out.append(("facade", spec["command"] + ["--no-run", "--message-format=json"],
+                        self.copy / spec["directory"]))
+        return out
+
+    def build(self) -> list[tuple[list[tuple[str, int, int]], str]]:
+        """Build every test binary the cases run in; returns the compiler errors, each as its
+        spans (path relative to the copy, byte start, byte end; primary first) and its first
+        line. Empty when it built."""
+        errors: list[tuple[list[tuple[str, int, int]], str]] = []
+        self.executables = {}
+        for runner, command, directory in self.commands():
+            began = time.monotonic()
+            proc = subprocess.run(command, cwd=directory, env=_environment(self.env),
+                                  capture_output=True, text=True)
+            print(f"adversarial: schemata build of the {runner} runner's binaries: "
+                  f"{time.monotonic() - began:.0f} s", flush=True)
+            found = []
+            for line in proc.stdout.splitlines():
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if message.get("reason") == "compiler-artifact" and message.get("executable"):
+                    package = Path(message["manifest_path"]).parent
+                    key = runner if runner == "facade" else f"rust:{message['target']['name']}"
+                    self.executables.setdefault(key, []).append((package, Path(message["executable"])))
+                elif (message.get("reason") == "compiler-message"
+                      and message["message"].get("level") == "error"):
+                    package = Path(message.get("manifest_path", directory)).parent
+                    text = (message["message"].get("rendered") or message["message"].get("message")
+                            or "error").strip().splitlines()
+                    found.append((self._spans(message["message"], (directory, package)), text[0]))
+            if proc.returncode != 0:
+                if not found:
+                    raise ValueError(f"the schemata build of the {runner} runner failed:\n"
+                                     f"{proc.stderr[-3000:]}")
+                errors += found
+        return errors
+
+    def _spans(self, message: dict, bases: tuple[Path, ...]) -> list[tuple[str, int, int]]:
+        """The message's spans inside the copy, primary spans first, then macro call sites and
+        the spans of its notes."""
+        spans = sorted(message.get("spans") or [], key=lambda span: not span.get("is_primary"))
+        out = []
+        while spans:
+            span = spans.pop(0)
+            path = Path(span["file_name"])
+            for base in bases:
+                candidate = path if path.is_absolute() else base / path
+                try:
+                    relative = candidate.resolve().relative_to(self.copy.resolve()).as_posix()
+                except ValueError:
+                    continue
+                if (self.copy / relative).is_file():
+                    out.append((relative, span["byte_start"], span["byte_end"]))
+                    break
+            if span.get("expansion"):
+                spans.append(span["expansion"]["span"])
+        for child in message.get("children") or []:
+            out += self._spans(child, bases)
+        return out
+
+    def _invoke(self, exe: Path, package: Path, names: list[str], switch: int,
+                timeout: float) -> tuple[str, int]:
+        env = _environment({"CARGO_MANIFEST_DIR": str(package)})
+        env.pop(SCHEMATA_SWITCH, None)
+        if switch:
+            env[SCHEMATA_SWITCH] = str(switch)
+        try:
+            proc = subprocess.Popen([str(exe), *names], cwd=package, env=env, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True, start_new_session=True)
+        except OSError as error:
+            return f"could not start {exe}: {error}", -1
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate()
+            return f"timed out after {timeout:.0f} s", -1
+        return stdout + stderr, proc.returncode
+
+    def run(self, case_ids: list[str], switch: int = 0, timeout: float = 3600.0) -> dict[str, str]:
+        """passed / failed / not run per case, as the runner's own command reports them."""
+        outcomes: dict[str, str] = {}
+        rust = [self.cases[cid] for cid in case_ids if self.cases[cid]["runner"] == "rust"]
+        by_stem: dict[str, list[dict]] = {}
+        for case in rust:
+            for path in _case_files(self.root, "rust", case["test"]):
+                by_stem.setdefault(path.stem, []).append(case)
+        groups = [(self.executables.get(f"rust:{stem}", []), "rust", cases) for stem, cases in by_stem.items()]
+        facade = [self.cases[cid] for cid in case_ids if self.cases[cid]["runner"] == "facade"]
+        if facade:
+            groups.append((self.executables.get("facade", []), "facade", facade))
+        for executables, runner, cases in groups:
+            names = sorted({case["test"] for case in cases})
+            if not executables:
+                outcomes.update((case["id"], "not run") for case in cases)
+                continue
+            output, code = "", 0
+            for package, exe in executables:
+                text, returncode = self._invoke(exe, package, names, switch, timeout)
+                output += text
+                code = code or returncode
+            found = _outcomes(runner, output, code, names)
+            if code != 0 and not any(v == "failed" for v in found.values()):
+                found = dict.fromkeys(found, "not run")
+            outcomes.update((case["id"], found[case["test"]]) for case in cases)
+        return outcomes
+
+    def baseline(self, jobs: int, progress: "Progress", first_slot: int = 0) -> dict[str, str]:
+        """Each case once with the switch unset, a test binary per job."""
+        units: list[list[str]] = []
+        by_binary: dict[tuple, list[str]] = {}
+        for cid, case in self.cases.items():
+            by_binary.setdefault((case["runner"], _binaries(self.root, case)), []).append(cid)
+        units = sorted(by_binary.values(), key=lambda unit: (-len(unit), unit[0]))
+        outcomes: dict[str, str] = {}
+        slots: queue.Queue = queue.Queue()
+        for slot in range(first_slot, first_slot + jobs):
+            slots.put(slot)
+
+        def one(unit: list[str]) -> None:
+            slot = slots.get()
+            progress.working(slot, f"unmutated cases ({len(unit)})")
+            began = time.monotonic()
+            try:
+                outcomes.update(self.run(unit))
+            finally:
+                for cid in unit:
+                    self.seconds[cid] = time.monotonic() - began
+                progress.case_group(unit)
+                progress.working(slot, None)
+                slots.put(slot)
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(one, units))
+        return outcomes
+
+    def mutants(self, mutations: list[dict], plan: SchemataPlan, jobs: int, progress: "Progress",
+                first_slot: int = 0) -> dict[str, tuple[str, list[str]]]:
+        """Each mutation's catching cases with its switch set, `jobs` at once. A run longer than
+        ten times the unmutated cases (at least five minutes) is stopped: its cases did not run."""
+        results: dict[str, tuple[str, list[str]]] = {}
+        slots: queue.Queue = queue.Queue()
+        for slot in range(first_slot, first_slot + jobs):
+            slots.put(slot)
+
+        def one(mutation: dict) -> None:
+            slot = slots.get()
+            progress.working(slot, mutation["id"])
+            try:
+                cases = list(mutation["caught_by"])
+                timeout = max(300.0, 10 * sum(self.seconds.get(cid, 30.0) for cid in cases))
+                found = self.run(cases, plan.sites[mutation["id"]][1], timeout)
+                results[mutation["id"]] = _verdict(found)
+            finally:
+                progress.mutation_done()
+                progress.working(slot, None)
+                slots.put(slot)
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(one, mutations))
+        return results
+
+
+def _verdict(results: dict[str, str]) -> tuple[str, list[str]]:
+    if any(v == "failed" for v in results.values()):
+        return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
+    if any(v == "not run" for v in results.values()):
+        return "unexecuted", []
+    return "undetected", []
+
+
+def build_schemata(root: Path, head: str, campaign: dict, mutations: list[dict], cases: set[str],
+                   copy: Path, rounds: int = 8,
+                   say: Callable[[str], None] = print) -> tuple[SchemataBuild, SchemataPlan] | None:
+    """Sync the copy to `head` with every schematizable mutation in place and build the test
+    binaries of `cases`. A mutation whose schema does not compile is excluded and the build
+    repeated (incrementally); `None` when an error cannot be attributed to a mutation."""
+    if copy.exists() and any(copy.iterdir()) and not (copy / ".schemata-manifest.json").is_file():
+        raise ValueError(f"{copy} exists and is not a schemata copy")
+    copy.mkdir(parents=True, exist_ok=True)
+    # A schema that did not compile stays excluded while its file and its edit are unchanged, so a
+    # later run does not rediscover it with another build.
+    remembered_path = copy / ".schemata-excluded.json"
+    remembered = json.loads(remembered_path.read_text(encoding="utf-8")) if remembered_path.is_file() else {}
+    keys = {}
+    for mutation in mutations:
+        try:
+            text = formal_receipts.git(root, "show", f"{head}:{mutation['file']}")
+        except subprocess.CalledProcessError:
+            continue
+        keys[mutation["id"]] = hashlib.sha256(
+            text + b"\0" + mutation["old"].encode() + b"\0" + mutation["new"].encode()).hexdigest()
+    excluded = {mid: entry["reason"] for mid, entry in remembered.items()
+                if keys.get(mid) == entry.get("key")}
+    build = SchemataBuild(root, campaign, copy, cases)
+
+    def remember() -> None:
+        remembered_path.write_text(json.dumps(
+            {mid: {"key": keys.get(mid), "reason": why} for mid, why in sorted(excluded.items())},
+            indent=1), encoding="utf-8")
+
+    for number in range(1, rounds + 1):
+        plan = SchemataPlan(root, mutations, excluded, head, campaign)
+        written = sync_copy(root, head, copy, plan.files)
+        say(f"adversarial: schemata build {number}: {len(plan.sites)} mutation(s) in "
+            f"{len(plan.files)} file(s); {written} file(s) written")
+        began = time.monotonic()
+        errors = build.build()
+        say(f"adversarial: schemata build {number} took {time.monotonic() - began:.0f} s; "
+            f"{len(errors)} error span(s)")
+        if not errors:
+            remember()
+            show_originals(root, head, copy, plan.files)
+            return build, plan
+        unattributed, added = [], 0
+        for spans, message in errors:
+            owners = plan.attribute_error(spans)
+            if not owners:
+                where = ", ".join(f"{path}@{start}" for path, start, _ in spans[:2]) or "?"
+                unattributed.append(f"{where}: {message}")
+            for mid in owners - set(excluded):
+                excluded[mid] = f"its schema does not compile: {message}"
+                added += 1
+        if not added:
+            say("adversarial: the schemata build failed outside any schema: " + "; ".join(unattributed[:5]))
+            return None
+        remember()
+        say(f"adversarial: {added} schema(s) excluded; rebuilding")
+    say(f"adversarial: the schemata build still failed after {rounds} rounds")
+    return None
 
 
 def campaign_runner(campaign: dict, case_id: str) -> str:
@@ -651,6 +1517,64 @@ def _run(root: Path, mutations: bool, runners: set[str] | None) -> int:
     return 0
 
 
+def schemata_report(root: Path, build: bool = False, sample: int = 0, base: Path | None = None,
+                    keep: bool = False, jobs: int | None = None) -> int:
+    """Which mutations schematize, and with `build`, build the schemata copy of HEAD, then run
+    `sample` schematized mutations (spread over the campaign) and their cases unmutated, timing
+    each step. Records nothing; the copy is removed afterwards unless `keep`."""
+    campaign = load(root)
+    runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
+    eligible = [m for m in campaign["mutations"]
+                if all(runner_of[c] in SCHEMATA_RUNNERS for c in m["caught_by"])]
+    began = time.monotonic()
+    plan = SchemataPlan(root, eligible, campaign=campaign)
+    print(f"adversarial: {len(campaign['mutations'])} mutation(s); {len(eligible)} caught only by the "
+          f"rust or facade runner; {len(plan.sites)} schematize in {len(plan.files)} file(s) "
+          f"({time.monotonic() - began:.1f} s); applied one by one: "
+          f"{len(campaign['mutations']) - len(plan.sites)}")
+    for mid, why in sorted(plan.refused.items()):
+        print(f"  {mid}: {why}")
+    if not build:
+        return 0
+    head = _git_text(root, "rev-parse", "HEAD")  # the build reads the commit, not the checkout
+    copy = ((base or root.resolve().parent) / f"{root.resolve().name}-schemata").resolve()
+    created = not copy.exists()
+    cases = {c for m in eligible for c in m["caught_by"]}
+    try:
+        began = time.monotonic()
+        built = build_schemata(root, head, campaign, eligible, cases, copy)
+        if built is None:
+            return 1
+        build_seconds = time.monotonic() - began
+        schema, final = built
+        print(f"adversarial: schemata built in {build_seconds:.0f} s; {len(final.sites)} schematized, "
+              f"{len(final.refused)} applied one by one")
+        for mid, why in sorted(final.refused.items()):
+            if mid not in plan.refused:
+                print(f"  {mid}: {why}")
+        chosen = [m for m in eligible if m["id"] in final.sites]
+        chosen = chosen[::max(1, len(chosen) // sample)][:sample] if sample else []
+        if not chosen:
+            return 0
+        progress = Progress(0, len(chosen), jobs or default_jobs(), 60.0)
+        schema.cases = {cid: case for cid, case in schema.cases.items()
+                        if cid in {c for m in chosen for c in m["caught_by"]}}
+        with progress.reporting():
+            began = time.monotonic()
+            unmutated = schema.baseline(jobs or default_jobs(), progress)
+            print(f"adversarial: {len(unmutated)} case(s) unmutated in {time.monotonic() - began:.0f} s: "
+                  f"{dict(sorted(Counter(unmutated.values()).items()))}")
+            for mutation in chosen:
+                began = time.monotonic()
+                verdict = schema.mutants([mutation], final, 1, progress)[mutation["id"]]
+                print(f"  {verdict[0]:10} {mutation['id']} ({time.monotonic() - began:.1f} s; "
+                      f"{', '.join(runner_of[c] for c in mutation['caught_by'])})", flush=True)
+        return 0
+    finally:
+        if created and not keep:
+            shutil.rmtree(copy, ignore_errors=True)
+
+
 def errors(root: Path = REPO_ROOT) -> list[str]:
     """The campaign declaration's problems: unknown cases, mutations that do not apply."""
     return validate(root, load(root))
@@ -659,6 +1583,12 @@ def errors(root: Path = REPO_ROOT) -> list[str]:
 def main(argv: list[str]) -> int:
     if argv == ["check"]:
         return check()
+    if argv[:1] == ["schemata"]:
+        rest = argv[1:]
+        sample = int(rest[rest.index("--sample") + 1]) if "--sample" in rest else 0
+        base = Path(rest[rest.index("--base") + 1]) if "--base" in rest else None
+        return schemata_report(REPO_ROOT, build="--build" in rest, sample=sample, base=base,
+                               keep="--keep" in rest)
     if argv[:1] == ["run"]:
         rest = argv[1:]
         runners = None

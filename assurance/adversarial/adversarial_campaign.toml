@@ -19,11 +19,12 @@
 directory = "assurance/adversarial"
 command = ["cargo", "test", "--locked", "--no-fail-fast"]
 
-# Facade (antecedent crate) tests: its lib unit tests and the standing integration tests, one
-# case per invocation, filtered by test name.
+# Facade (antecedent crate) tests: its lib unit tests and the standing integration tests (modules
+# standing_demand and standing_support_transport of the suite_engineering_10 binary), one case per
+# invocation, filtered by test name.
 [runners.facade]
 directory = "."
-command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "suite_engineering_10", "--no-fail-fast"]
 case_args = ["--", "{test}"]
 timeout = 3600
 

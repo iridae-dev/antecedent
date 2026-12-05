@@ -220,5 +220,255 @@ class CampaignRunTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
 
+FIXTURE = r"""
+pub const fn limit() -> u32 { 3 }
+
+pub struct Wire {
+    pub n_draws: u64,
+}
+
+macro_rules! twice {
+    ($x:expr) => {{ fn inner() -> u32 { 2 } $x * inner() }};
+}
+
+/// Doc comments, `{` braces in comments and strings, raw strings, lifetimes and chars.
+pub fn score<'a>(xs: &'a [f64], label: &str) -> Result<f64, String> {
+    // a { brace in a comment
+    let sep = '{';
+    let raw = r#"he said "}" "#;
+    if xs.is_empty() || label.len() < 2 {
+        return Err(format!("no values for {label} \
+                            ({sep}{raw})"));
+    }
+    let message = "two
+lines";
+    let total: f64 = xs.iter().sum();
+    'outer: for x in xs {
+        if *x < 0.0 { break 'outer; }
+    }
+    Ok(total / xs.len() as f64 + message.len() as f64 * 0.0)
+}
+
+impl Wire {
+    pub fn draws(&self) -> u64 {
+        fn clamp(n: u64) -> u64 { n.min(10) }
+        let n = clamp(self.n_draws);
+        match n {
+            0 => 1,
+            k => k * 2,
+        }
+    }
+}
+"""
+
+SHAPES = {
+    "operator": ("label.len() < 2", "label.len() <= 2"),
+    "condition": ("xs.is_empty() || ", "false || "),
+    "statement_dropped": ("        if *x < 0.0 { break 'outer; }\n", ""),
+    "statement_added": ("let total: f64 = xs.iter().sum();", "let total: f64 = xs.iter().sum::<f64>() + 1.0;"),
+    "returned_value": ("Ok(total / xs.len() as f64", "Ok(total * xs.len() as f64"),
+    "match_arm": ("0 => 1,", "0 => 0,"),
+    "nested_function": ("n.min(10)", "n.max(10)"),
+    "outer_of_nested": ("k => k * 2,", "k => k + 2,"),
+    "literal": ('"two\nlines"', '"two\nlines!"'),
+}
+REFUSED = {
+    "const_fn": ("{ 3 }", "{ 4 }"),
+    "field": ("pub n_draws: u64,", "#[serde(skip)]\n    pub n_draws: u64,"),
+    "macro": ("{ 2 }", "{ 3 }"),
+    "comment_only": ("// a { brace in a comment", "// another comment"),
+}
+
+
+class SchemataTest(unittest.TestCase):
+    """Mutant schemata: with a mutation's switch set the rewritten file is that textual mutant,
+    token for token; with no switch set it is the original; line numbers do not move."""
+
+    def mutants(self, shapes):
+        out = {}
+        for name, (old, new) in shapes.items():
+            self.assertEqual(FIXTURE.count(old), 1, name)
+            out[name] = FIXTURE.replace(old, new, 1)
+        return out
+
+    def test_each_switch_is_its_textual_mutant_and_no_switch_the_original(self):
+        mutants = self.mutants(SHAPES)
+        rewritten, sites, refused = adversarial.schematize(FIXTURE, mutants)
+        self.assertEqual(refused, {})
+        self.assertEqual(set(sites), set(SHAPES))
+        tokens = adversarial._token_texts
+        self.assertEqual(tokens(adversarial.resolve_schemata(rewritten, 0)), tokens(FIXTURE))
+        for name, mutant in mutants.items():
+            with self.subTest(name):
+                on = adversarial.resolve_schemata(rewritten, adversarial.schema_switch(name))
+                self.assertEqual(tokens(on), tokens(mutant))
+                self.assertNotEqual(tokens(on), tokens(FIXTURE))
+        self.assertEqual(rewritten.count("\n"), FIXTURE.count("\n"), "line numbers must not move")
+        for before, after in zip(FIXTURE.splitlines(), rewritten.splitlines()):
+            # Only a guarded body's first line (the guards) and last line (one more brace) change.
+            self.assertTrue(after == before or "__antecedent_mutant" in after
+                            or after.replace("}}", "}", 1) == before, (before, after))
+
+    def test_each_mutation_alone_matches_too(self):
+        for name, mutant in self.mutants(SHAPES).items():
+            with self.subTest(name):
+                rewritten, sites, refused = adversarial.schematize(FIXTURE, {name: mutant})
+                self.assertEqual((set(sites), refused), ({name}, {}))
+                switch = adversarial.schema_switch(name)
+                self.assertEqual(adversarial._token_texts(adversarial.resolve_schemata(rewritten, switch)),
+                                 adversarial._token_texts(mutant))
+                self.assertEqual(adversarial._token_texts(adversarial.resolve_schemata(rewritten, switch + 1)),
+                                 adversarial._token_texts(FIXTURE))
+
+    def test_an_edit_outside_a_runtime_function_body_is_refused(self):
+        rewritten, sites, refused = adversarial.schematize(FIXTURE, self.mutants(REFUSED))
+        self.assertEqual(sites, {})
+        self.assertEqual(rewritten, FIXTURE)
+        self.assertEqual(refused, {
+            "const_fn": "the mutated function is a const fn",
+            "field": "the mutation is not inside a function body",
+            "macro": "the mutated function is inside a macro",
+            "comment_only": "the mutation changes no token",
+        })
+
+    def test_a_multi_line_string_keeps_its_value_on_one_line(self):
+        self.assertEqual(adversarial.one_line('"a\nb"'), '"a\\nb"')
+        self.assertEqual(adversarial.one_line('"a \\\n     b"'), '"a b"')
+        self.assertEqual(adversarial.one_line('"a\\\\"'), '"a\\\\"')
+        self.assertEqual(adversarial.one_line('r"a\nb"'), 'r"a\nb"')
+
+    def test_every_committed_rust_mutation_schematizes_exactly(self):
+        campaign = adversarial.load(REPO_ROOT)
+        runner = {case["id"]: case["runner"] for case in campaign["cases"]}
+        eligible = [m for m in campaign["mutations"]
+                    if all(runner[c] in adversarial.SCHEMATA_RUNNERS for c in m["caught_by"])]
+        plan = adversarial.SchemataPlan(REPO_ROOT, eligible)
+        self.assertGreater(len(plan.sites), 0.9 * len(eligible))
+        tokens = adversarial._token_texts
+        for name, text in plan.files.items():
+            original = (REPO_ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(name):
+                self.assertEqual(text.count("\n") - original.count("\n"),
+                                 text.count(adversarial.SCHEMATA_HELPER) * adversarial.SCHEMATA_HELPER.count("\n"))
+                self.assertEqual(tokens(adversarial.resolve_schemata(text, 0)), tokens(original))
+        by_id = {m["id"]: m for m in eligible}
+        for mid, (name, switch, _body, _chain) in plan.sites.items():
+            mutation = by_id[mid]
+            original = (REPO_ROOT / name).read_text(encoding="utf-8")
+            mutant = original.replace(mutation["old"], mutation["new"], 1)
+            with self.subTest(mid):
+                self.assertEqual(tokens(adversarial.resolve_schemata(plan.files[name], switch)), tokens(mutant))
+
+    def test_a_compiler_error_is_attributed_to_the_mutant_body_or_its_chain(self):
+        mutants = self.mutants({k: SHAPES[k] for k in ("operator", "condition", "match_arm")})
+        rewritten, sites, _ = adversarial.schematize(FIXTURE, mutants)
+        plan = adversarial.SchemataPlan.__new__(adversarial.SchemataPlan)
+        plan.sites = {mid: ("f.rs", adversarial.schema_switch(mid), body, chain)
+                      for mid, (body, chain) in sites.items()}
+        body = sites["operator"][0]
+        self.assertEqual(plan.attribute_error([("f.rs", body[0] + 1, body[0] + 2)]), {"operator"})
+        chain = sites["operator"][1]
+        self.assertEqual(plan.attribute_error([("f.rs", chain[1] - 2, chain[1] - 1)]), {"operator", "condition"})
+        self.assertEqual(plan.attribute_error([("f.rs", 0, 1)]), set())
+        self.assertEqual(plan.attribute_error([("g.rs", body[0] + 1, body[0] + 2)]), set())
+
+    def test_the_copy_is_synced_writing_only_what_changed(self):
+        tmp = Path(tempfile.mkdtemp(prefix="schemata-test-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        root, copy = tmp / "repo", tmp / "copy"
+        (root / "src").mkdir(parents=True)
+        (root / "src/a.rs").write_text("fn a() {}\n", encoding="utf-8")
+        (root / "src/b.rs").write_text("fn b() {}\n", encoding="utf-8")
+        _git(root, "init", "-q")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "fixture")
+        head = _git(root, "rev-parse", "HEAD").strip()
+        copy.mkdir()
+        self.assertEqual(adversarial.sync_copy(root, head, copy, {"src/a.rs": "fn a() { 1; }\n"}), 2)
+        self.assertEqual((copy / "src/a.rs").read_text(encoding="utf-8"), "fn a() { 1; }\n")
+        self.assertEqual((copy / "src/b.rs").read_text(encoding="utf-8"), "fn b() {}\n")
+        self.assertEqual(adversarial.sync_copy(root, head, copy, {"src/a.rs": "fn a() { 1; }\n"}), 0)
+        # After the build the commit's text is shown; the next sync puts the schema back with the
+        # time it was built at, so nothing is rebuilt.
+        built_at = (copy / "src/a.rs").stat().st_mtime_ns
+        adversarial.show_originals(root, head, copy, {"src/a.rs": "fn a() { 1; }\n"})
+        self.assertEqual((copy / "src/a.rs").read_text(encoding="utf-8"), "fn a() {}\n")
+        self.assertEqual(adversarial.sync_copy(root, head, copy, {"src/a.rs": "fn a() { 1; }\n"}), 0)
+        self.assertEqual((copy / "src/a.rs").read_text(encoding="utf-8"), "fn a() { 1; }\n")
+        self.assertEqual((copy / "src/a.rs").stat().st_mtime_ns, built_at)
+        adversarial.show_originals(root, head, copy, {"src/a.rs": "fn a() { 1; }\n"})
+        self.assertEqual(adversarial.sync_copy(root, head, copy, {"src/a.rs": "fn a() { 2; }\n"}), 1)
+        self.assertEqual((copy / "src/a.rs").read_text(encoding="utf-8"), "fn a() { 2; }\n")
+        (root / "src/b.rs").write_text("fn b() { 2; }\n", encoding="utf-8")
+        (root / "src/a.rs").unlink()
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "next")
+        head = _git(root, "rev-parse", "HEAD").strip()
+        self.assertEqual(adversarial.sync_copy(root, head, copy, {}), 1)
+        self.assertFalse((copy / "src/a.rs").exists())
+        self.assertEqual((copy / "src/b.rs").read_text(encoding="utf-8"), "fn b() { 2; }\n")
+
+
+class SchemataRunTest(unittest.TestCase):
+    """`run_campaign` sends schematized mutations to the schemata build and the rest one by one."""
+
+    def test_schematized_mutations_never_reach_a_worktree(self):
+        campaign = {
+            "runners": {"rust": {}, "kani": {}},
+            "cases": [{"id": "a", "runner": "rust", "test": "fixture_case_a"},
+                      {"id": "k", "runner": "kani", "test": "fixture_case_k"}],
+            "mutations": [{"id": "s", "file": "f.rs", "caught_by": ["a"]},
+                          {"id": "t", "file": "f.rs", "caught_by": ["a"]},
+                          {"id": "u", "file": "f.rs", "caught_by": ["k"]}],
+        }
+        calls = []
+
+        class Plan:
+            sites = {"s": ("f.rs", 7, (0, 1), (0, 2))}
+            refused = {"t": "the mutation is not inside a function body"}
+
+            def __init__(self, *args, **kwargs):
+                pass
+
+        class Build:
+            def baseline(self, jobs, progress):
+                calls.append(("schemata cases",))
+                progress.case_group(["a"])
+                return {"a": "passed"}
+
+            def mutants(self, mutations, plan, jobs, progress):
+                calls.append(("schemata", [m["id"] for m in mutations]))
+                return {m["id"]: ("detected", ["a"]) for m in mutations}
+
+        def in_worktrees(root, head, checkouts, groups, run, progress):
+            calls.append(("worktrees", groups))
+            if not isinstance(groups[0][0], dict):
+                for group in groups:
+                    run(0, Path("unused"), group)
+
+        def mutate(*args, **kwargs):
+            raise AssertionError("no textual mutation runs here")
+
+        root = REPO_ROOT
+        with mock.patch.object(adversarial, "validate", return_value=[]), \
+                mock.patch.object(adversarial, "_git_text",
+                                  side_effect=lambda r, *a: "" if a[0] == "status" else "abc"), \
+                mock.patch.object(adversarial, "SchemataPlan", Plan), \
+                mock.patch.object(adversarial, "build_schemata", return_value=(Build(), Plan())), \
+                mock.patch.object(adversarial, "disposable_checkouts", return_value=[]), \
+                mock.patch.object(adversarial, "_in_worktrees", side_effect=in_worktrees), \
+                mock.patch.object(adversarial, "run_cases", side_effect=lambda r, c, only, env=None,
+                                  done=None: dict.fromkeys(only, "passed")), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            outcomes, results = adversarial.run_campaign(root, campaign, {"a", "k"}, {"s", "t", "u"},
+                                                         base=Path(tempfile.gettempdir()) / "unused",
+                                                         interval=3600)
+        self.assertEqual(calls[0], ("schemata cases",))
+        self.assertEqual(calls[1], ("worktrees", [["k"]]))
+        self.assertEqual(calls[2], ("schemata", ["s"]))
+        self.assertEqual(sorted(m["id"] for g in calls[3][1] for m in g), ["t", "u"])
+        self.assertEqual(results["s"], ("detected", ["a"]))
+
+
 if __name__ == "__main__":
     unittest.main()
