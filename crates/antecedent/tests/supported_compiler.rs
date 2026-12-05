@@ -21,8 +21,8 @@ use antecedent_contract::{SlotAvailability, TransformIntent};
 use antecedent_core::{
     AnomalyAttributionQuery, AssignmentDesign, AverageEffectQuery, CausalQuery,
     ChangeAttributionQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
-    DerivativeScale, DerivativeWeighting, ExecutionContext, ExposureLevel, ExposureMapping,
-    GridSpec, InterferenceFunctional, InterferenceQuery, Intervention,
+    DeclaredSamplingDesign, DerivativeScale, DerivativeWeighting, ExecutionContext, ExposureLevel,
+    ExposureMapping, GridSpec, InterferenceFunctional, InterferenceQuery, Intervention,
     InterventionalDistributionQuery, Lag, MediationContrast, MediationQuery,
     NestedCounterfactualQuery, PathSpecificEffectQuery, PopulationSelector, ResponseFunctional,
     ResponseQuery, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, TransportQuery,
@@ -33,9 +33,10 @@ use antecedent_data::{
 };
 use antecedent_discovery::adjacency_mask::{adjacency_mask_from_admg, set_edge};
 use antecedent_discovery::{
-    AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
+    AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, LagMask, SamplingSummary,
+    with_lagged_edge,
 };
-use antecedent_estimate::ContinuousResponseOptions;
+use antecedent_estimate::{ContinuousResponseOptions, ScoreDependence};
 use antecedent_graph::{
     Admg, Cpdag, Dag, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TemporalAdmg,
     TemporalCpdag, TemporalDag, TemporalPag, TieredBackground, WithinTier, ensure_lagged,
@@ -930,11 +931,21 @@ fn query_for(cell: antecedent::SupportCell) -> CausalQuery {
         "AnomalyAttribution" => {
             CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new([vid(1)], 48))
         }
-        "ChangeAttribution" => CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
-            vid(1),
-            PopulationSelector::TimeRange { start: 0, end: 24 },
-            PopulationSelector::TimeRange { start: 24, end: 48 },
-        )),
+        "ChangeAttribution" => {
+            let query = ChangeAttributionQuery::new(
+                vid(1),
+                PopulationSelector::TimeRange { start: 0, end: 24 },
+                PopulationSelector::TimeRange { start: 24, end: 48 },
+            );
+            let query = if cell.validation.as_str() == "none" {
+                query
+            } else {
+                query.with_allocation(antecedent_core::AllocationMethod::Shapley {
+                    approximation: antecedent_core::ShapleyConfig::exact(),
+                })
+            };
+            CausalQuery::ChangeAttribution(query)
+        }
         other => panic!("unhandled supported query {other}"),
     }
 }
@@ -1712,11 +1723,145 @@ fn temporal_window_setup(cell: antecedent::SupportCell) -> Option<Result<CellSet
     Some(Ok(CellSetup { expected, builder, data: CellData::Series(data) }))
 }
 
+/// Newly admitted temporal transport and interference use aligned unit tables.
+/// The temporal graph describes the selection diagram or the causal context of a fixed design.
+fn temporal_design_setup(cell: antecedent::SupportCell) -> Option<CellSetup> {
+    let class = cell.graph_class.as_str();
+    let kind = match class {
+        "TemporalDag" => GraphPosteriorAtomKind::Dag,
+        "TemporalCpdag" => GraphPosteriorAtomKind::Cpdag,
+        "TemporalPag" => GraphPosteriorAtomKind::Pag,
+        _ => return None,
+    };
+    let transport = match cell.query.as_str() {
+        "TransportQuery" => true,
+        "InterferenceQuery" => false,
+        _ => return None,
+    };
+    let data = if transport {
+        TabularData::from_f64_columns([
+            ("a", &[1.0, 0.0, 0.0, 0.0][..]),
+            ("y", &[3.0, 1.0, 0.0, 0.0][..]),
+            ("trial", &[1.0, 1.0, 0.0, 0.0][..]),
+            ("s", &[0.5; 4][..]),
+            ("e", &[0.5; 4][..]),
+        ])
+        .unwrap()
+    } else if cell.structure.as_str() == "graph_posterior" {
+        static_table(&[("y", 0), ("x", 1)])
+    } else {
+        static_table(&[("y", 0)])
+    };
+    let builder = Study::tabular(data.clone())
+        .query(query_for(cell))
+        .inference(inference_of(cell.inference.as_str()))
+        .refute(refute_of(cell.validation.as_str()))
+        .bootstrap_replicates(0);
+    let n = data.schema().len();
+    let endpoint = usize::from(transport);
+    let builder = if cell.structure.as_str() == "graph_posterior" {
+        let lag = with_lagged_edge(LagMask::EMPTY, n, 1, 0, endpoint, true).unwrap();
+        let posterior = GraphPosterior::new(
+            n,
+            vec![1.0],
+            vec![0_u64],
+            vec![0.0; n * n],
+            vec![0.0; n * n],
+            SamplingSummary {
+                ess: 1.0,
+                diagnostics: InferenceDiagnostics::analytic("supported-compiler-temporal-design"),
+                rejected_invalid: 0,
+            },
+        )
+        .unwrap()
+        .with_atom_kind(kind)
+        .with_lagged_marginals(1, vec![0.0; n * n])
+        .unwrap()
+        .with_lag_masks([lag])
+        .unwrap();
+        builder.graph_posterior(posterior)
+    } else {
+        let accepted = cell.structure.as_str() == "accepted";
+        macro_rules! diagram {
+            ($graph:ty) => {{
+                let mut graph = <$graph>::empty();
+                let from = graph.add_lagged(vid(0), Lag::from_raw(1)).unwrap();
+                if transport {
+                    for column in 1..n {
+                        graph.add_lagged(vid(column as u32), Lag::CONTEMPORANEOUS).unwrap();
+                    }
+                } else {
+                    graph.add_lagged(vid(0), Lag::CONTEMPORANEOUS).unwrap();
+                }
+                graph.insert_directed(from, nid(1)).unwrap();
+                bind_graph(builder, graph, accepted)
+            }};
+        }
+        match class {
+            "TemporalDag" => diagram!(TemporalDag),
+            "TemporalCpdag" => diagram!(TemporalCpdag),
+            "TemporalPag" => diagram!(TemporalPag),
+            _ => unreachable!("checked above"),
+        }
+    };
+    let builder = if transport {
+        builder
+            .selection_targets(Arc::from([]))
+            .transport_trial(TransportTrialSpec {
+                trial: vid(2),
+                selection_probability: vid(3),
+                treatment_probability: vid(4),
+            })
+            .sampling_design(DeclaredSamplingDesign::DependentTimeSeries)
+            .score_dependence(ScoreDependence::NeweyWest { lag: 2 })
+    } else {
+        builder.interference(compiler_interference())
+    };
+    Some(CellSetup { expected: cell_coordinate(cell), builder, data: CellData::Tabular(data) })
+}
+
+fn compiler_interference() -> InterferenceSpec {
+    let units = static_table(&[("y", 0)]);
+    let n_units = 48usize;
+    let edges: Vec<NetworkEdge> =
+        (0..n_units).map(|i| NetworkEdge::new(i as u64, ((i + 1) % n_units) as u64, 1.0)).collect();
+    let network = NetworkData::try_new(units, edges).expect("compiler fixture network");
+    // The repeated 1100 pattern gives each own/neighbor pair positive support.
+    let assignment: Arc<[bool]> = (0..n_units).map(|i| i % 4 < 2).collect();
+    InterferenceSpec { network, assignment }
+}
+
+fn joint_validation_table() -> TabularData {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/estimate/codetermined_joint_level/expected.json"
+    ))
+    .unwrap();
+    let mut columns = [vec![], vec![], vec![], vec![]];
+    for cell in fixture["design"]["cells"].as_array().unwrap() {
+        let at = |name| cell[name].as_f64().unwrap();
+        let (z, t1, t2) = (at("z"), at("t1"), at("t2"));
+        for _ in 0..cell["count"].as_u64().unwrap() {
+            let y =
+                0.2 + 0.4 * t1 + 0.3 * t2 + 0.2 * z + 0.01 * (0.31 * columns[0].len() as f64).sin();
+            for (column, value) in columns.iter_mut().zip([z, t1, t2, y]) {
+                column.push(value);
+            }
+        }
+    }
+    TabularData::from_f64_columns(
+        ["z", "t1", "t2", "y"].into_iter().zip(columns.iter().map(Vec::as_slice)),
+    )
+    .unwrap()
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one arm per support-matrix cell maps the cell to its builder setup"
 )]
 pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, String> {
+    if let Some(setup) = temporal_design_setup(cell) {
+        return Ok(setup);
+    }
     if cell.graph_class.as_str() == "TemporalAdmg"
         && matches!(cell.structure.as_str(), "explicit" | "accepted")
     {
@@ -1828,20 +1973,24 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
         } else if cell.graph_class.as_str() == "CoDetermined"
             && cell.query.as_str() == "InterventionResponse"
         {
-            let n = 48usize;
-            let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-            let t1: Vec<f64> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
-            let t2: Vec<f64> = (0..n).map(|i| (i / 4 % 2) as f64).collect();
-            let y: Vec<f64> = (0..n)
-                .map(|i| 0.4 * t1[i] + 0.3 * t2[i] + 0.2 * z[i] + 0.05 * (i as f64 * 0.1).sin())
-                .collect();
-            TabularData::from_f64_columns([
-                ("z", z.as_slice()),
-                ("t1", t1.as_slice()),
-                ("t2", t2.as_slice()),
-                ("y", y.as_slice()),
-            ])
-            .unwrap()
+            if cell.validation.as_str() != "none" {
+                joint_validation_table()
+            } else {
+                let n = 48usize;
+                let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
+                let t1: Vec<f64> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
+                let t2: Vec<f64> = (0..n).map(|i| (i / 4 % 2) as f64).collect();
+                let y: Vec<f64> = (0..n)
+                    .map(|i| 0.4 * t1[i] + 0.3 * t2[i] + 0.2 * z[i] + 0.05 * (i as f64 * 0.1).sin())
+                    .collect();
+                TabularData::from_f64_columns([
+                    ("z", z.as_slice()),
+                    ("t1", t1.as_slice()),
+                    ("t2", t2.as_slice()),
+                    ("y", y.as_slice()),
+                ])
+                .unwrap()
+            }
         } else if cell.graph_class.as_str() == "CoDetermined" {
             binary_treatment_table(&[("t", 0), ("y", 1), ("z", 2), ("u", 3)])
         } else if cell.graph_class.as_str() == "Unknown" {
@@ -2146,22 +2295,23 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
         }
     }
     if cell.query.as_str() == "InterferenceQuery" {
-        let units = static_table(&[("y", 0)]);
-        let n_units = 48usize;
-        let edges: Vec<NetworkEdge> = (0..n_units)
-            .map(|i| {
-                NetworkEdge::new(
-                    u64::try_from(i).expect("row id"),
-                    u64::try_from((i + 1) % n_units).expect("row id"),
-                    1.0,
-                )
-            })
-            .collect();
-        let network = NetworkData::try_new(units, edges).map_err(|e| format!("{expected}: {e}"))?;
-        // The repeated 1100 pattern supplies all own/neighbor exposure pairs.
-        // Alternation makes the two regressors perfectly collinear.
-        let assignment: Arc<[bool]> = (0..n_units).map(|i| i % 4 < 2).collect();
-        builder = builder.interference(InterferenceSpec { network, assignment });
+        builder = builder.interference(compiler_interference());
+    }
+    // Generate the first route entry with the same estimator as its unvalidated tier cell.
+    // Once the entry exists, the ordinary public defaults select that estimator.
+    if cell.query.as_str() == "AverageEffect"
+        && cell.inference.as_str() == "Frequentist"
+        && cell.validation.as_str() != "none"
+        && antecedent::support::supported_route_estimator(cell).is_none()
+    {
+        let estimator = match cell.graph_class.as_str() {
+            "CoDetermined" => Some(EstimatorId::Aipw),
+            "Unknown" => Some(EstimatorId::LinearAdjustmentAte),
+            _ => None,
+        };
+        if let Some(estimator) = estimator {
+            builder = builder.estimator(estimator);
+        }
     }
 
     Ok(CellSetup { expected, builder, data })
@@ -2519,17 +2669,45 @@ fn every_supported_cell_completes_the_compiler_path() {
 }
 
 /// Executes every supported cell and rewrites the committed route file from what each ran.
+/// To refresh selected cells, set `ANTECEDENT_ROUTE_COORDINATES` to a file with one coordinate
+/// per line. A selected run records its successful cells even if others fail, so a retry only
+/// needs the remaining cells. This also accepts compile recipes awaiting release evidence.
 #[test]
 #[ignore = "writes assurance/support/supported_routes.toml from every supported cell's execution; run explicitly with --ignored --exact"]
 fn regenerate_supported_routes() {
-    let cells: Vec<_> = supported_cells().collect();
+    let selection = std::env::var_os("ANTECEDENT_ROUTE_COORDINATES").map(|path| {
+        let text = std::fs::read_to_string(path).expect("read selected route coordinates");
+        let cells: Vec<_> = text
+            .lines()
+            .map(|coordinate| {
+                antecedent::support::support_cell_from_coordinate(coordinate)
+                    .unwrap_or_else(|| panic!("unknown route coordinate {coordinate}"))
+            })
+            .collect();
+        assert!(!cells.is_empty(), "select at least one route coordinate");
+        cells
+    });
+    let targeted = selection.is_some();
+    let mut routes = if targeted { committed_routes() } else { Vec::new() };
+    let cells: Vec<_> = selection.unwrap_or_else(|| supported_cells().collect());
     let mut failures = Vec::new();
-    let mut routes = Vec::new();
     for outcome in parallel_map(&cells, |&cell| cell_setup(cell).and_then(consume_setup)) {
         match outcome {
-            Ok(route) => routes.push(route),
+            Ok(route) => {
+                if let Some(previous) =
+                    routes.iter_mut().find(|previous| previous.coordinate == route.coordinate)
+                {
+                    *previous = route;
+                } else {
+                    routes.push(route);
+                }
+            }
             Err(err) => failures.push(err),
         }
+    }
+    if targeted || failures.is_empty() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(ROUTES);
+        std::fs::write(&path, render_routes(&routes)).expect("write supported routes");
     }
     assert!(
         failures.is_empty(),
@@ -2537,8 +2715,6 @@ fn regenerate_supported_routes() {
         failures.len(),
         failures.join("\n")
     );
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(ROUTES);
-    std::fs::write(&path, render_routes(&routes)).expect("write supported routes");
 }
 
 /// Diagnostic sweep for retained checked execution after every source owner is
@@ -3562,7 +3738,7 @@ fn replay_temporal_mediation_temporal_mediation_temporal_mediation_dag() {
     );
 }
 
-/// The 7 supported cells of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAtePag` run the
+/// The 9 supported cells of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAtePag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
@@ -3584,7 +3760,7 @@ fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
     );
 }
 
-/// The 7 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `StaticAtePag` run the
+/// The 9 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `StaticAtePag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_static_ate_pag() {
@@ -3624,7 +3800,7 @@ fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_cpdag() {
     );
 }
 
-/// The 30 supported cells of `interference.design` / `interference.bayesian_gaussian` / `InterferenceDag` run the
+/// The 48 supported cells of `interference.design` / `interference.bayesian_gaussian` / `InterferenceDag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_bayesian_gaussian_interference_design_interference_dag() {
@@ -4207,7 +4383,7 @@ fn replay_response_gam_derivative_response_backdoor_static_response_dag() {
     );
 }
 
-/// The 20 supported cells of `gcm.parametric` / `gcm.fit` / `GcmDag` run the
+/// The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmDag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_dag() {
@@ -4221,7 +4397,7 @@ fn replay_gcm_fit_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmDag");
 }
 
-/// The 1 supported cell of `generalized.adjustment` / `cell.aipw` / `CodeterminedJoint` run the
+/// The 3 supported cells of `generalized.adjustment` / `cell.aipw` / `CodeterminedJoint` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_cell_aipw_generalized_adjustment_codetermined_joint() {
@@ -4239,7 +4415,7 @@ fn replay_cell_aipw_generalized_adjustment_codetermined_joint() {
     );
 }
 
-/// The 1 supported cell of `generalized.adjustment` / `aipw` / `StaticAteMixed` run the
+/// The 3 supported cells of `generalized.adjustment` / `aipw` / `StaticAteMixed` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_aipw_generalized_adjustment_static_ate_mixed() {
@@ -4253,7 +4429,7 @@ fn replay_aipw_generalized_adjustment_static_ate_mixed() {
     route_replays_to_the_published_number("generalized.adjustment", "aipw", "StaticAteMixed");
 }
 
-/// The 1 supported cell of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteMixed` run the
+/// The 3 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteMixed` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_static_ate_mixed() {
@@ -4450,7 +4626,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmDag");
 }
 
-/// The 2 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmDag` run the
+/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmDag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_dag() {
@@ -4464,7 +4640,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.attribution.bayesian", "GcmDag");
 }
 
-/// The 8 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporal` run the
+/// The 12 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporal` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_temporal() {
@@ -4492,7 +4668,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_temporal() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmTemporal");
 }
 
-/// The 2 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporal` run the
+/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporal` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
@@ -4510,7 +4686,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
     );
 }
 
-/// The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the
+/// The 36 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_class() {
@@ -4538,7 +4714,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmClass");
 }
 
-/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the
+/// The 18 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
@@ -4552,7 +4728,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.attribution.bayesian", "GcmClass");
 }
 
-/// The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the
+/// The 36 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_temporal_class() {
@@ -4580,7 +4756,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmTemporalClass");
 }
 
-/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the
+/// The 18 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
@@ -4602,7 +4778,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
     );
 }
 
-/// The 44 supported cells of `gcm.parametric` / `gcm.fit` / `GraphPosteriorCrossWorld` run the
+/// The 60 supported cells of `gcm.parametric` / `gcm.fit` / `GraphPosteriorCrossWorld` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_graph_posterior_cross_world() {
@@ -4638,7 +4814,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_graph_posterior_cross_world() {
     );
 }
 
-/// The 8 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GraphPosteriorCrossWorld` run the
+/// The 24 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GraphPosteriorCrossWorld` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_world() {
@@ -4660,7 +4836,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_world() 
     );
 }
 
-/// The 30 supported cells of `transport.sid` / `transport.trial_ipw` / `TransportMixed` run the
+/// The 48 supported cells of `transport.sid` / `transport.trial_ipw` / `TransportMixed` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_ipw_transport_sid_transport_mixed() {
@@ -4674,7 +4850,7 @@ fn replay_transport_trial_ipw_transport_sid_transport_mixed() {
     route_replays_to_the_published_number("transport.sid", "transport.trial_ipw", "TransportMixed");
 }
 
-/// The 30 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `TransportMixed` run the
+/// The 48 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `TransportMixed` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_transport_mixed() {
@@ -4696,7 +4872,7 @@ fn replay_transport_trial_bayesian_bootstrap_transport_sid_transport_mixed() {
     );
 }
 
-/// The 30 supported cells of `interference.design` / `interference.ht_hajek` / `InterferenceDag` run the
+/// The 48 supported cells of `interference.design` / `interference.ht_hajek` / `InterferenceDag` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_ht_hajek_interference_design_interference_dag() {
@@ -5008,7 +5184,7 @@ fn replay_functional_effect_path_specific_natural_path_specific_pag() {
     );
 }
 
-/// The 1 supported cell of `generalized.adjustment` / `response.bayesian` / `CodeterminedJoint` run the
+/// The 3 supported cells of `generalized.adjustment` / `response.bayesian` / `CodeterminedJoint` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_generalized_adjustment_codetermined_joint() {
@@ -5052,7 +5228,7 @@ fn replay_functional_effect_general_id_graph_posterior_conditional_effect() {
     );
 }
 
-/// The 14 supported cells of `general.id` / `functional.effect` / `GraphPosteriorCrossWorld` run the
+/// The 18 supported cells of `general.id` / `functional.effect` / `GraphPosteriorCrossWorld` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_cross_world() {
@@ -5360,7 +5536,7 @@ fn replay_response_gam_derivative_generalized_adjustment_mixed_admg_response() {
     );
 }
 
-/// The 15 supported cells of `transport.sid` / `transport.trial_ipw` / `GraphPosteriorTransport` run the
+/// The 24 supported cells of `transport.sid` / `transport.trial_ipw` / `GraphPosteriorTransport` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_ipw_transport_sid_graph_posterior_transport() {
@@ -5382,7 +5558,7 @@ fn replay_transport_trial_ipw_transport_sid_graph_posterior_transport() {
     );
 }
 
-/// The 15 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `GraphPosteriorTransport` run the
+/// The 24 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `GraphPosteriorTransport` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_graph_posterior_transport() {
@@ -5404,7 +5580,7 @@ fn replay_transport_trial_bayesian_bootstrap_transport_sid_graph_posterior_trans
     );
 }
 
-/// The 15 supported cells of `interference.design` / `interference.ht_hajek` / `GraphPosteriorInterference` run the
+/// The 24 supported cells of `interference.design` / `interference.ht_hajek` / `GraphPosteriorInterference` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_ht_hajek_interference_design_graph_posterior_interference() {
@@ -5426,7 +5602,7 @@ fn replay_interference_ht_hajek_interference_design_graph_posterior_interference
     );
 }
 
-/// The 15 supported cells of `interference.design` / `interference.bayesian_gaussian` / `GraphPosteriorInterference` run the
+/// The 24 supported cells of `interference.design` / `interference.bayesian_gaussian` / `GraphPosteriorInterference` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_bayesian_gaussian_interference_design_graph_posterior_interference() {
@@ -5448,7 +5624,7 @@ fn replay_interference_bayesian_gaussian_interference_design_graph_posterior_int
     );
 }
 
-/// The 28 supported cells of `general.id` / `functional.effect` / `CounterfactualClass` run the
+/// The 36 supported cells of `general.id` / `functional.effect` / `CounterfactualClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_counterfactual_class() {
@@ -5476,7 +5652,7 @@ fn replay_gcm_fit_gcm_parametric_counterfactual_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "CounterfactualClass");
 }
 
-/// The 82 supported cells of `path_specific.natural` / `functional.effect` / `GraphPosteriorCrossWorld` run the
+/// The 84 supported cells of `path_specific.natural` / `functional.effect` / `GraphPosteriorCrossWorld` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_graph_posterior_cross_world() {

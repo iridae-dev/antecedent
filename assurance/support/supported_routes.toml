@@ -16664,3 +16664,1383 @@ coordinate = "ResponseCurve:TemporalAdmg:accepted:Bayesian:full"
 identifier = "general.id"
 estimator = "functional.effect"
 lowering = "MixedAdmgResponse"
+
+[[route]]
+coordinate = "AverageEffect:CoDetermined:explicit:Bayesian:cheap"
+identifier = "generalized.adjustment"
+estimator = "bayesian.gcomp"
+lowering = "StaticAteMixed"
+
+[[route]]
+coordinate = "AverageEffect:CoDetermined:explicit:Bayesian:full"
+identifier = "generalized.adjustment"
+estimator = "bayesian.gcomp"
+lowering = "StaticAteMixed"
+
+[[route]]
+coordinate = "AverageEffect:Unknown:explicit:Bayesian:cheap"
+identifier = "generalized.adjustment"
+estimator = "bayesian.gcomp"
+lowering = "StaticAtePag"
+
+[[route]]
+coordinate = "AverageEffect:Unknown:explicit:Bayesian:full"
+identifier = "generalized.adjustment"
+estimator = "bayesian.gcomp"
+lowering = "StaticAtePag"
+
+[[route]]
+coordinate = "Counterfactual:Pag:explicit:Frequentist:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:explicit:Frequentist:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:explicit:Bayesian:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:explicit:Bayesian:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:accepted:Frequentist:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:accepted:Frequentist:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:accepted:Bayesian:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:accepted:Bayesian:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "CounterfactualClass"
+
+[[route]]
+coordinate = "Counterfactual:Pag:graph_posterior:Frequentist:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "Counterfactual:Pag:graph_posterior:Frequentist:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "Counterfactual:Pag:graph_posterior:Bayesian:cheap"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "Counterfactual:Pag:graph_posterior:Bayesian:full"
+identifier = "general.id"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "NestedCounterfactualEffect:Dag:graph_posterior:Frequentist:full"
+identifier = "path_specific.natural"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "NestedCounterfactualEffect:Dag:graph_posterior:Bayesian:full"
+identifier = "path_specific.natural"
+estimator = "functional.effect"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "InterventionResponse:CoDetermined:explicit:Bayesian:cheap"
+identifier = "generalized.adjustment"
+estimator = "response.bayesian"
+lowering = "CodeterminedJoint"
+
+[[route]]
+coordinate = "InterventionResponse:CoDetermined:explicit:Bayesian:full"
+identifier = "generalized.adjustment"
+estimator = "response.bayesian"
+lowering = "CodeterminedJoint"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:explicit:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:accepted:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalDag:graph_posterior:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:explicit:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:accepted:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalCpdag:graph_posterior:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:explicit:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:accepted:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "TransportMixed"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Frequentist:none"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Frequentist:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Frequentist:full"
+identifier = "transport.sid"
+estimator = "transport.trial_ipw"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Bayesian:none"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Bayesian:cheap"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "TransportQuery:TemporalPag:graph_posterior:Bayesian:full"
+identifier = "transport.sid"
+estimator = "transport.trial_bayesian_bootstrap"
+lowering = "GraphPosteriorTransport"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:graph_posterior:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:graph_posterior:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:graph_posterior:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "GraphPosteriorInterference"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmDag"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Dag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Admg:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Cpdag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmClass"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:Pag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporal"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalDag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalCpdag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalPag:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:explicit:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:explicit:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:explicit:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:explicit:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:accepted:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:accepted:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:accepted:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:accepted:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GcmTemporalClass"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:graph_posterior:Frequentist:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:graph_posterior:Frequentist:full"
+identifier = "gcm.parametric"
+estimator = "gcm.fit"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:graph_posterior:Bayesian:cheap"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "ChangeAttribution:TemporalAdmg:graph_posterior:Bayesian:full"
+identifier = "gcm.parametric"
+estimator = "gcm.attribution.bayesian"
+lowering = "GraphPosteriorCrossWorld"
+
+[[route]]
+coordinate = "AverageEffect:CoDetermined:explicit:Frequentist:cheap"
+identifier = "generalized.adjustment"
+estimator = "aipw"
+lowering = "StaticAteMixed"
+
+[[route]]
+coordinate = "AverageEffect:CoDetermined:explicit:Frequentist:full"
+identifier = "generalized.adjustment"
+estimator = "aipw"
+lowering = "StaticAteMixed"
+
+[[route]]
+coordinate = "AverageEffect:Unknown:explicit:Frequentist:cheap"
+identifier = "generalized.adjustment"
+estimator = "linear.adjustment.ate"
+lowering = "StaticAtePag"
+
+[[route]]
+coordinate = "AverageEffect:Unknown:explicit:Frequentist:full"
+identifier = "generalized.adjustment"
+estimator = "linear.adjustment.ate"
+lowering = "StaticAtePag"
+
+[[route]]
+coordinate = "InterventionResponse:CoDetermined:explicit:Frequentist:cheap"
+identifier = "generalized.adjustment"
+estimator = "cell.aipw"
+lowering = "CodeterminedJoint"
+
+[[route]]
+coordinate = "InterventionResponse:CoDetermined:explicit:Frequentist:full"
+identifier = "generalized.adjustment"
+estimator = "cell.aipw"
+lowering = "CodeterminedJoint"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:explicit:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalDag:accepted:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:explicit:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalCpdag:accepted:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:explicit:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Frequentist:none"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Frequentist:cheap"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Frequentist:full"
+identifier = "interference.design"
+estimator = "interference.ht_hajek"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Bayesian:none"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Bayesian:cheap"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
+
+[[route]]
+coordinate = "InterferenceQuery:TemporalPag:accepted:Bayesian:full"
+identifier = "interference.design"
+estimator = "interference.bayesian_gaussian"
+lowering = "InterferenceDag"
