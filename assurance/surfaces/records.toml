@@ -50,6 +50,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "boundary:antecedent-design"
+evidence = "fuzz"
+fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
+outcome = "05a6cae6c0b366ccfc721185bff912297482b201282f6aaafe70a164511e0f05"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"formats_design\", \"graph_inputs\", \"handle_inputs_b\", \"identification_kernels\", \"inference_event_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
+
+[[record]]
 surface = "boundary:antecedent-estimate"
 evidence = "fuzz"
 fingerprint = "c7c3556a35432b113ac29076e6a02f364d22909c95bd1c5863d2e42a955ca691"
@@ -95,6 +104,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "boundary:antecedent-io-core"
+evidence = "fuzz"
+fingerprint = "b0b1db933b1884c26d816674c813254f5734a7713fee7b0edd8d3feb7a7342ca"
+outcome = "4a2c437f63274738f2b1970637105ba8dc7baaed364807b47fc329b29d16b18e"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_facade_b\", \"boundaries_kernel\", \"boundaries_modules\", \"causal_payload\", \"cohort_decision\", \"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"estimate_panel_entries\", \"formats_design\", \"formats_io\", \"formats_io_core\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
+
+[[record]]
 surface = "boundary:antecedent-learn"
 evidence = "fuzz"
 fingerprint = "899ada233be4db51ad1217ae2298215a0951f9e6eab7453ca08b158f8b507838"
@@ -111,6 +129,15 @@ outcome = "11733e011abf1ed48c6755dbc6331614a8f7bec8e3828b236779ba9c9d116fee"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimator_inputs\", \"tail_inputs_b\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-prob"
+evidence = "fuzz"
+fingerprint = "d7694f4360cb360a9e254d457ef5f491ca5ee8339d91e2c12c4484ca3c20fd3c"
+outcome = "03632440540f60328e54528517a7ee5ec56d571cd7b10fd2896d2888839e9d3f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_inputs\", \"estimate_panel_entries\", \"tail_inputs_a\", \"tail_inputs_b\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
 
 [[record]]
 surface = "boundary:antecedent-stats"
@@ -1823,6 +1850,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "format:adaptive_inference_result_v1"
+evidence = "fuzz"
+fingerprint = "02418305feb7196b9cab2f82b2c3b55134124f81b1f0867dee0c2f5cdcb68281"
+outcome = "03d6a3b292192f5de5c38478fa386237bf25beca2345ea826e88c1bf73794ddf"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"decision_inputs\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
+
+[[record]]
 surface = "format:adaptive_monitoring_contract_v1"
 evidence = "fuzz"
 fingerprint = "a65f8ef5ca29edb5d35ff387904349749de8abadf8b9ea2ea941b3c8339bae74"
@@ -1884,6 +1920,15 @@ outcome = "d58e86aa73ad90691bee3aa1ebbd25fe94493d3a9f4bc7d0987c471dd822ee0e"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"tail_inputs_a\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:choice_inference_result_v1"
+evidence = "fuzz"
+fingerprint = "83d9864530f11c55cbe2f994348d00516e736422c4227f70891dcd7683c2e2b4"
+outcome = "541630b7fd4e12cfa13aae4778e20ec3ff3dd517391c022cb73762228c4d74b6"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"decision_inputs\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
 
 [[record]]
 surface = "format:cohort_decision_source_v1"
@@ -2093,6 +2138,24 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "format:joint_distribution_v1"
+evidence = "fuzz"
+fingerprint = "305f99999510cac3f6cf495baf5ad921d98d7b7ecd4db4db2381ac150611ccc2"
+outcome = "28c1e2d542e0ca943397d3fcd458387e2af68e82e3c9d607585ab4a827a87f18"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"decision_inputs\", \"entry_handles\", \"estimate_panel_entries\", \"formats_design\", \"inference_event_entries\", \"tail_inputs_a\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
+
+[[record]]
+surface = "format:joint_mechanism_sensitivity"
+evidence = "fuzz"
+fingerprint = "f20ec1cdc2d1bc97e679bd0a6c2fa4e5977d7df9209927e64a1f18c0f03e7a1f"
+outcome = "a0cb358961bfc60004e3ea7c0b038878488e33425ef4faca1ca6a122c04c7643"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"decision_json\", \"entry_handles\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
+
+[[record]]
 surface = "format:latent_class_effects_v1"
 evidence = "fuzz"
 fingerprint = "dbf3e7dbdbba1c165ad87f4211e83f87424f38686eb29b204151e5f4c509c23d"
@@ -2244,6 +2307,15 @@ outcome = "73c14df48445e87e1258c78bcc2e9dad0b00a0b6acb96fedc195019b7934a2d3"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"selective_discovery\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:sensitivity_decision_v1"
+evidence = "fuzz"
+fingerprint = "81f1dd6db60264478751bba4b1b8ba0b370cc76dc0268369469a31138566d1a2"
+outcome = "7d53e30131e0689a297ac8c00b0f37be32c1975769db8e69be6615b02898f6c0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"decision_artifacts\", \"decision_design_entries\", \"decision_inputs\", \"decision_json\", \"entry_handles\", \"formats_design\", \"handle_inputs_b\", \"inference_event_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "8e21f9526094e0cc220fbd56a4fa2cac1ed43870"
+recorded_at = "2026-12-05T07:06:47+00:00"
 
 [[record]]
 surface = "format:sequential_evaluation_v1"

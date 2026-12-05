@@ -2,7 +2,7 @@
 // Regenerate: python3 scripts/surfaces.py generate --write
 
 const FORMATS: &[FormatStanding] = &[
-    FormatStanding { kind: "adaptive_inference_result_v1", surface: "format:adaptive_inference_result_v1", missing: &["surface format:adaptive_inference_result_v1: fuzz owed", "surface format:adaptive_inference_result_v1: adversarial owed"] },
+    FormatStanding { kind: "adaptive_inference_result_v1", surface: "format:adaptive_inference_result_v1", missing: &["surface format:adaptive_inference_result_v1: adversarial owed"] },
     FormatStanding { kind: "adaptive_monitoring_contract_v1", surface: "format:adaptive_monitoring_contract_v1", missing: &["surface format:adaptive_monitoring_contract_v1: adversarial owed"] },
     FormatStanding { kind: "admissible_decision_contract_v1", surface: "format:admissible_decision_contract_v1", missing: &["surface format:admissible_decision_contract_v1: adversarial owed"] },
     FormatStanding { kind: "analysis_result", surface: "format:analysis_result", missing: &["surface format:analysis_result: adversarial owed"] },
@@ -10,7 +10,7 @@ const FORMATS: &[FormatStanding] = &[
     FormatStanding { kind: "categorical_treatment_v1", surface: "format:categorical_treatment_v1", missing: &["surface format:categorical_treatment_v1: adversarial owed"] },
     FormatStanding { kind: "causal_payload", surface: "format:causal_payload", missing: &["surface format:causal_payload: adversarial owed"] },
     FormatStanding { kind: "causal_posterior", surface: "format:causal_posterior", missing: &["surface format:causal_posterior: adversarial owed"] },
-    FormatStanding { kind: "choice_inference_result_v1", surface: "format:choice_inference_result_v1", missing: &["surface format:choice_inference_result_v1: fuzz owed", "surface format:choice_inference_result_v1: adversarial owed"] },
+    FormatStanding { kind: "choice_inference_result_v1", surface: "format:choice_inference_result_v1", missing: &["surface format:choice_inference_result_v1: adversarial owed"] },
     FormatStanding { kind: "cohort_decision_source_v1", surface: "format:cohort_decision_source_v1", missing: &["surface format:cohort_decision_source_v1: adversarial owed"] },
     FormatStanding { kind: "compact_runtime_export_v1", surface: "format:compact_runtime_export_v1", missing: &["surface format:compact_runtime_export_v1: adversarial owed"] },
     FormatStanding { kind: "compiled_study_v1", surface: "format:compiled_study_v1", missing: &["surface format:compiled_study_v1: adversarial owed"] },
@@ -34,8 +34,8 @@ const FORMATS: &[FormatStanding] = &[
     FormatStanding { kind: "integrated_schedule_evidence_v1", surface: "format:integrated_schedule_evidence_v1", missing: &["surface format:integrated_schedule_evidence_v1: adversarial owed"] },
     FormatStanding { kind: "interface_contract_v1", surface: "format:interface_contract_v1", missing: &["surface format:interface_contract_v1: adversarial owed"] },
     FormatStanding { kind: "inverse_functional_query_v1", surface: "format:inverse_functional_query_v1", missing: &["surface format:inverse_functional_query_v1: adversarial owed"] },
-    FormatStanding { kind: "joint_distribution_v1", surface: "format:joint_distribution_v1", missing: &["surface format:joint_distribution_v1: fuzz owed", "surface format:joint_distribution_v1: adversarial owed"] },
-    FormatStanding { kind: "joint_mechanism_sensitivity", surface: "format:joint_mechanism_sensitivity", missing: &["surface format:joint_mechanism_sensitivity: fuzz owed", "surface format:joint_mechanism_sensitivity: adversarial owed"] },
+    FormatStanding { kind: "joint_distribution_v1", surface: "format:joint_distribution_v1", missing: &["surface format:joint_distribution_v1: adversarial owed"] },
+    FormatStanding { kind: "joint_mechanism_sensitivity", surface: "format:joint_mechanism_sensitivity", missing: &["surface format:joint_mechanism_sensitivity: adversarial owed"] },
     FormatStanding { kind: "latent_class_effects_v1", surface: "format:latent_class_effects_v1", missing: &["surface format:latent_class_effects_v1: adversarial owed"] },
     FormatStanding { kind: "learned_trial", surface: "format:learned_trial", missing: &["surface format:learned_trial: adversarial owed"] },
     FormatStanding { kind: "longitudinal_joint_sensitivity", surface: "format:longitudinal_joint_sensitivity", missing: &["surface format:longitudinal_joint_sensitivity: adversarial owed"] },
@@ -53,7 +53,7 @@ const FORMATS: &[FormatStanding] = &[
     FormatStanding { kind: "sampled_counterfactual_transport_v1", surface: "format:sampled_counterfactual_transport_v1", missing: &["surface format:sampled_counterfactual_transport_v1: adversarial owed"] },
     FormatStanding { kind: "scientific_bridge_v1", surface: "format:scientific_bridge_v1", missing: &["surface format:scientific_bridge_v1: adversarial owed"] },
     FormatStanding { kind: "selective_discovery_v1", surface: "format:selective_discovery_v1", missing: &["surface format:selective_discovery_v1: adversarial owed"] },
-    FormatStanding { kind: "sensitivity_decision_v1", surface: "format:sensitivity_decision_v1", missing: &["surface format:sensitivity_decision_v1: fuzz owed", "surface format:sensitivity_decision_v1: adversarial owed"] },
+    FormatStanding { kind: "sensitivity_decision_v1", surface: "format:sensitivity_decision_v1", missing: &["surface format:sensitivity_decision_v1: adversarial owed"] },
     FormatStanding { kind: "sequential_evaluation_v1", surface: "format:sequential_evaluation_v1", missing: &["surface format:sequential_evaluation_v1: adversarial owed"] },
     FormatStanding { kind: "staleness_baseline_v1", surface: "format:staleness_baseline_v1", missing: &["surface format:staleness_baseline_v1: adversarial owed"] },
     FormatStanding { kind: "temporal_counterfactual_general_v1", surface: "format:temporal_counterfactual_general_v1", missing: &["surface format:temporal_counterfactual_general_v1: adversarial owed"] },
