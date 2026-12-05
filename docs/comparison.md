@@ -100,17 +100,17 @@ Do not edit this block by hand.
 |---|---:|---:|---:|
 | AnomalyAttribution | 144 | 36 | 0 |
 | AverageDerivative | 144 | 36 | 0 |
-| AverageEffect | 148 | 24 | 8 |
-| ChangeAttribution | 48 | 36 | 96 |
+| AverageEffect | 156 | 24 | 0 |
+| ChangeAttribution | 144 | 36 | 0 |
 | ConditionalEffect | 90 | 90 | 0 |
-| Counterfactual | 132 | 36 | 12 |
+| Counterfactual | 144 | 36 | 0 |
 | DirectionalDerivative | 144 | 36 | 0 |
 | Elasticity | 144 | 36 | 0 |
-| InterferenceQuery | 90 | 36 | 54 |
+| InterferenceQuery | 144 | 36 | 0 |
 | InterventionalDistribution | 144 | 36 | 0 |
-| InterventionResponse | 146 | 30 | 4 |
+| InterventionResponse | 150 | 30 | 0 |
 | MediationEffect | 90 | 90 | 0 |
-| NestedCounterfactualEffect | 142 | 36 | 2 |
+| NestedCounterfactualEffect | 144 | 36 | 0 |
 | PathSpecificEffect | 144 | 36 | 0 |
 | PointDerivative | 144 | 36 | 0 |
 | PulseEffect | 72 | 108 | 0 |
@@ -121,11 +121,11 @@ Do not edit this block by hand.
 | TemporalConditionalPulse | 72 | 108 | 0 |
 | TemporalConditionalSustained | 72 | 108 | 0 |
 | TemporalMediationEffect | 72 | 108 | 0 |
-| TransportQuery | 90 | 36 | 54 |
+| TransportQuery | 144 | 36 | 0 |
 
-**Supported units: 3668 (matrix cells 2776, graphless rows 134, capabilities outside the matrix 526, constructions 232); not supported: 0 (verification evidence owed only 0, other 0).**
+**Supported units: 3906 (matrix cells 3006, graphless rows 134, capabilities outside the matrix 526, constructions 240); not supported: 0 (verification evidence owed only 0, other 0).**
 
-The table covers the 2776 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
+The table covers the 3006 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
 
 | Query | Graph class | Structures | Inferences | Validations | Cells |
 |---|---|---|---|---|---:|
@@ -153,16 +153,16 @@ The table covers the 2776 supported matrix cells. The headline also counts graph
 | AverageEffect | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | AverageEffect | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | AverageEffect | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
-| AverageEffect | CoDetermined | explicit | Frequentist, Bayesian | none | 2 |
-| AverageEffect | Unknown | explicit | Frequentist, Bayesian | none | 2 |
-| ChangeAttribution | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | TemporalDag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
-| ChangeAttribution | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
+| AverageEffect | CoDetermined | explicit | Frequentist, Bayesian | none, cheap, full | 6 |
+| AverageEffect | Unknown | explicit | Frequentist, Bayesian | none, cheap, full | 6 |
+| ChangeAttribution | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | TemporalDag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| ChangeAttribution | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | ConditionalEffect | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | ConditionalEffect | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | ConditionalEffect | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
@@ -171,7 +171,7 @@ The table covers the 2776 supported matrix cells. The headline also counts graph
 | Counterfactual | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | Counterfactual | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | Counterfactual | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
-| Counterfactual | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none | 6 |
+| Counterfactual | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | Counterfactual | TemporalDag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | Counterfactual | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | Counterfactual | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
@@ -196,6 +196,9 @@ The table covers the 2776 supported matrix cells. The headline also counts graph
 | InterferenceQuery | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterferenceQuery | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterferenceQuery | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| InterferenceQuery | TemporalDag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| InterferenceQuery | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| InterferenceQuery | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterferenceQuery | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterventionalDistribution | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterventionalDistribution | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
@@ -213,15 +216,13 @@ The table covers the 2776 supported matrix cells. The headline also counts graph
 | InterventionResponse | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterventionResponse | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | InterventionResponse | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
-| InterventionResponse | CoDetermined | explicit | Frequentist, Bayesian | none | 2 |
+| InterventionResponse | CoDetermined | explicit | Frequentist, Bayesian | none, cheap, full | 6 |
 | MediationEffect | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | MediationEffect | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | MediationEffect | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | MediationEffect | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | MediationEffect | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
-| NestedCounterfactualEffect | Dag | explicit | Frequentist, Bayesian | none, cheap, full | 6 |
-| NestedCounterfactualEffect | Dag | accepted | Frequentist, Bayesian | none, cheap, full | 6 |
-| NestedCounterfactualEffect | Dag | graph_posterior | Frequentist, Bayesian | none, cheap | 4 |
+| NestedCounterfactualEffect | Dag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | NestedCounterfactualEffect | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | NestedCounterfactualEffect | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | NestedCounterfactualEffect | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
@@ -293,6 +294,9 @@ The table covers the 2776 supported matrix cells. The headline also counts graph
 | TransportQuery | Admg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | TransportQuery | Cpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | TransportQuery | Pag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| TransportQuery | TemporalDag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| TransportQuery | TemporalCpdag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
+| TransportQuery | TemporalPag | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 | TransportQuery | TemporalAdmg | explicit, accepted, graph_posterior | Frequentist, Bayesian | none, cheap, full | 18 |
 <!-- generated:query-inventory:end -->
 
