@@ -371,7 +371,7 @@ fn transported_moments_match_the_supplied_covariance() {
                 return (Vec::new(), false);
             };
             // c · m = -1/2 and c' Σ c = 3.984375.
-            let passed = close(values[0], -0.5) && close(values[1], 3.984375);
+            let passed = close(values[0], -0.5) && close(values[1], 3.984_375);
             (values, passed)
         },
     );

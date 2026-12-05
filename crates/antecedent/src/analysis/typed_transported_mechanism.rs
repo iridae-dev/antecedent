@@ -125,6 +125,10 @@ fn refusal(
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn publication_refusal(error: NotSupported) -> MechanismCompositionRefusal {
     refusal(
         error.code(),

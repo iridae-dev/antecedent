@@ -165,7 +165,7 @@ pub fn compile_chain_robust_decision(
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
-    prepare_robust_decision(compile_propagation_chain(draft, ctx)?, contract)
+    prepare_robust_decision(&compile_propagation_chain(draft, ctx)?, contract)
 }
 
 /// Compile a robust decision stage from inputs retained by its enclosing program.
@@ -174,11 +174,11 @@ pub(super) fn compile_chain_robust_decision_within_program(
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
-    prepare_robust_decision(compile_propagation_chain_within_program(draft, ctx)?, contract)
+    prepare_robust_decision(&compile_propagation_chain_within_program(draft, ctx)?, contract)
 }
 
 fn prepare_robust_decision(
-    chain: PropagationChainPlan,
+    chain: &PropagationChainPlan,
     contract: DecisionContract,
 ) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
     contract.validate()?;

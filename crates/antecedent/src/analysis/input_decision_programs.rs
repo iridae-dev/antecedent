@@ -1567,6 +1567,10 @@ impl CompiledBoundTransportedDecision {
     /// # Errors
     /// A rule the transported value cannot satisfy and the transported decision's own refusals,
     /// with their registered codes, or the compiler's refusal.
+    #[allow(
+        clippy::result_large_err,
+        reason = "The exported error retains the structured decision refusal by value."
+    )]
     pub fn execute(
         &self,
         ctx: &ExecutionContext,

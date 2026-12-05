@@ -219,6 +219,10 @@ pub fn published_joint_moments(
     ]))
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn distribution_publication_refusal(
     error: antecedent_core::NotSupported,
 ) -> antecedent_io::IoError {
@@ -1137,6 +1141,10 @@ fn compiler_refusal(error: &CausalError) -> Refusal {
     )
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 pub(super) fn publication_refusal(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
     ExternalRefusal::new(
         refusal.code(),

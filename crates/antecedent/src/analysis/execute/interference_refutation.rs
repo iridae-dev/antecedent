@@ -1028,7 +1028,9 @@ mod tests {
                 .collect(),
         );
         let mut cluster = query(AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from((0..n).map(|unit| (unit / 2) as u32).collect::<Vec<_>>()),
+            clusters: Arc::from(
+                (0..n).map(|unit| u32::try_from(unit / 2).unwrap()).collect::<Vec<_>>(),
+            ),
             treated_clusters: n / 4,
         });
         cluster.exposure = ExposureMapping::NeighborFraction;

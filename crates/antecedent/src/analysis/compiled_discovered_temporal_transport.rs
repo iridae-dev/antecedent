@@ -77,6 +77,10 @@ const INTERVAL_METHOD: &str = "circular_block_bootstrap";
 /// What is asked of the temporal class.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "The public stage enum retains its existing owned report variants."
+)]
 pub enum DiscoveredTemporalClassStage {
     /// The structural envelope at the horizon: each member's structural verdict, no number.
     Envelope,

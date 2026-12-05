@@ -269,6 +269,10 @@ impl Construction {
     /// The independent checks that execute the construction, in citation order: where the
     /// scopes of two overlap, the first one cites the coordinate.
     #[must_use]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "This match is the registry of named checks for each construction."
+    )]
     pub const fn checks(self) -> &'static [ConstructionCheck] {
         match self {
             Self::WeightedOrDependentCellAipwInterval => {

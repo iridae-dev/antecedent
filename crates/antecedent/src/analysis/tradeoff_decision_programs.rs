@@ -389,7 +389,7 @@ fn record_needs_law(plan_id: &str) -> CausalError {
 fn record_on_law(
     handle: &impl CompiledProgramHandle,
     contract: &PreferenceContract,
-    measure: &Option<PreferenceMeasure>,
+    measure: Option<&PreferenceMeasure>,
     options: PreferenceEvaluationOptions,
     source: &ContractSource,
     ctx: &ExecutionContext,
@@ -404,7 +404,7 @@ fn record_on_law(
         PreferenceDecisionArtifact::evaluate_with_context(
             contract.clone(),
             law,
-            measure.clone(),
+            measure.cloned(),
             options,
             &scoped,
         )
@@ -479,7 +479,7 @@ impl CompiledTradeoffLawDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
-        record_on_law(self, &self.contract, &self.measure, self.options, &self.source, ctx)
+        record_on_law(self, &self.contract, self.measure.as_ref(), self.options, &self.source, ctx)
     }
 }
 
@@ -493,7 +493,7 @@ impl CompiledTradeoffCertifiedLawDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
-        record_on_law(self, &self.contract, &self.measure, self.options, &self.source, ctx)
+        record_on_law(self, &self.contract, self.measure.as_ref(), self.options, &self.source, ctx)
     }
 }
 

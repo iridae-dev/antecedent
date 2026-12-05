@@ -39,6 +39,10 @@ const LINK_BACKEND: &str = "laplace.temporal_glm_link_contrast";
 
 impl super::Study {
     /// Execute the panel link contrast for the selected frequentist or Bayesian estimator.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One panel link retains its fit, validation, and support disclosures."
+    )]
     pub(super) fn execute_panel_link(
         &self,
         panel: &PanelData,

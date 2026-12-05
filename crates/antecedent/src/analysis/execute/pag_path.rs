@@ -20,6 +20,8 @@ use super::{
 };
 use crate::planner::RouteDefaults;
 
+type ClassRefutation = (Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>);
+
 /// Route and borrowed inputs shared by every level of an ADMG response.
 struct AdmgLevelRun<'a> {
     data: &'a TabularData,
@@ -911,8 +913,7 @@ impl super::Study {
         response: &CausalResponse,
         identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
         published: &[f64],
-    ) -> Result<Option<(Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>)>, CausalError>
-    {
+    ) -> Result<Option<ClassRefutation>, CausalError> {
         use antecedent_data::TableView as _;
         if run.bayesian
             || !matches!(query.outcome_functional, antecedent_core::OutcomeFunctional::Mean)

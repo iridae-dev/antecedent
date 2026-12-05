@@ -264,7 +264,7 @@ impl super::Study {
         &self,
         data: &TabularData,
         query: &ResponseQuery,
-        claim: FrontDoorClaim<'_>,
+        claim: &FrontDoorClaim<'_>,
         block: usize,
         ctx: &ExecutionContext,
     ) -> Result<CausalResponse, CausalError> {
@@ -282,7 +282,7 @@ impl super::Study {
                 block,
             ),
             ctx,
-            || self.fit_front_door_derivative_response(data, query, &claim, block, ctx),
+            || self.fit_front_door_derivative_response(data, query, claim, block, ctx),
         )
     }
 
@@ -388,13 +388,8 @@ impl super::Study {
             status: identification.status,
             assumptions: identification.required_assumptions.clone(),
         };
-        let response = self.estimate_front_door_derivative_response(
-            &data_est,
-            query,
-            front_door.clone(),
-            1,
-            ctx,
-        )?;
+        let response =
+            self.estimate_front_door_derivative_response(&data_est, query, &front_door, 1, ctx)?;
         let (scalar, standard_error) = response_scalar_summary(&response);
         let estimate = EffectEstimate::new(
             scalar,

@@ -336,6 +336,10 @@ fn joint_predictive_fit_chain_and_decision_replay() {
 /// and unconnected nodes, a changed identity and a corrupted producer are refused. This source
 /// assertion is unearned.
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "The regression checks the entire retained graph from its fit through its downstream decision."
+)]
 fn graph_predictive_fit_chain_and_decision_replay() {
     use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
     use crate::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision;

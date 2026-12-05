@@ -420,6 +420,10 @@ pub fn transport_cohort_effect_from_result(
 
 const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("design_based.cohort_transport_from_result");
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn cohort_support_refusal(refusal: antecedent_core::NotSupported) -> TransportRefusal {
     TransportRefusal {
         code: refusal.code(),

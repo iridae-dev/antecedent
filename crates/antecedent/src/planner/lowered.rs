@@ -1676,6 +1676,7 @@ macro_rules! program_cells {
                 not(test),
                 allow(dead_code, reason = "the unit column is read by the conformance tests")
             )]
+            #[allow(clippy::large_stack_arrays, reason = "The table is a promoted constant slice and uses no runtime stack storage.")]
             pub(crate) const FAMILIES: &'static [(Self, &'static str)] =
                 &[$((
                     Self::$program,

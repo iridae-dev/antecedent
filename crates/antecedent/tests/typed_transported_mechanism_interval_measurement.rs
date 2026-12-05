@@ -27,6 +27,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    deprecated,
+    reason = "These fixtures retain behavioral coverage of the public compatibility entry points."
+)]
+
 mod common;
 
 use std::collections::BTreeMap;

@@ -249,6 +249,10 @@ pub fn transport_discovered_structure_with_context(
     ))
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 pub(super) fn discovered_support_refusal(
     refusal: antecedent_core::NotSupported,
 ) -> DiscoveredTransportError {

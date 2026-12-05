@@ -31,12 +31,15 @@ use super::{
 };
 use crate::planner::RouteDefaults;
 
+type ComponentEstimate = Option<(EffectEstimate, Option<CausalPosterior>)>;
+type SharedComponentDraws = Option<Vec<Vec<f64>>>;
+
 /// Aligned preparation and fitted uncertainty for every mediation component slot.
 struct ComponentFits {
     prepared: Vec<Option<antecedent_estimate::PreparedFunctionalEffect>>,
-    estimates: Vec<Option<(EffectEstimate, Option<CausalPosterior>)>>,
+    estimates: Vec<ComponentEstimate>,
     /// The shared replicates the component estimates were read from, when they were.
-    shared_draws: Option<Vec<Vec<f64>>>,
+    shared_draws: SharedComponentDraws,
 }
 
 /// Stable code of the joint-uncertainty disclosure.
@@ -427,10 +430,7 @@ impl super::Study {
         &self,
         fitter: &FunctionalEffect,
         prepared: &[Option<antecedent_estimate::PreparedFunctionalEffect>],
-        (estimates, shared_draws): (
-            &[Option<(EffectEstimate, Option<CausalPosterior>)>],
-            Option<Vec<Vec<f64>>>,
-        ),
+        (estimates, shared_draws): (&[ComponentEstimate], SharedComponentDraws),
         structure: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<Diagnostic>, CausalError> {

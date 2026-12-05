@@ -605,7 +605,7 @@ impl super::super::Study {
         let mut response = self.estimate_front_door_derivative_response(
             &table,
             &window_query,
-            super::super::response_path::FrontDoorClaim {
+            &super::super::response_path::FrontDoorClaim {
                 estimand,
                 status: identification.status,
                 assumptions: identification.required_assumptions.clone(),

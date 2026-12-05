@@ -1162,6 +1162,10 @@ impl CheckedPanelDidOperation {
         Ok(result)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The same retained contrast owns the design checks, uncertainty, and result."
+    )]
     fn execute_repeated_cross_section(
         &self,
         data: &TabularData,

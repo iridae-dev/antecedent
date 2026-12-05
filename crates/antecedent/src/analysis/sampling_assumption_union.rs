@@ -77,6 +77,10 @@ program_handles!(
 );
 
 /// Preserve the union's scoped refusal when its compiler gate denies execution.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn support_refusal(error: antecedent_core::NotSupported) -> SamplingAssumptionUnionError {
     SamplingAssumptionUnionError::Chain(ChainRefusal::new(
         error.code(),

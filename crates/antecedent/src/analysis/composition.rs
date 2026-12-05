@@ -856,13 +856,16 @@ impl CompiledChainBundleRecomputation {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(ChainBundleRecomputationReceipt {
-            bundle_identity: consumed.identity().to_owned(),
-            terminal_node: self.terminal_node.clone(),
-            terminal_identity: live.identity().to_owned(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies,
-        })
+        bundle_receipt(
+            ProgramCell::BundleRecomputation,
+            Ok(ChainBundleRecomputationReceipt {
+                bundle_identity: consumed.identity().to_owned(),
+                terminal_node: self.terminal_node.clone(),
+                terminal_identity: live.identity().to_owned(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies,
+            }),
+        )
     }
 
     /// Export a receipt after independently checking its live execution.
@@ -2461,6 +2464,10 @@ struct PortableTrialIpwNodeBundleWire {
 ///
 /// # Errors
 /// Missing node or edge, malformed fit declaration or chain compiler refusal.
+#[allow(
+    clippy::too_many_lines,
+    reason = "The compiler validates the complete dependency graph before returning the handle."
+)]
 pub fn compile_trial_ipw_node_bundle_recomputation(
     bundle: CompositionBundle,
     producer_node: &str,

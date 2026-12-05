@@ -536,6 +536,10 @@ impl PreparedCounterfactualTransport {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn counterfactual_publication_refusal(refusal: antecedent_core::NotSupported) -> IoError {
     IoError::Refused { code: refusal.code(), message: refusal.to_string() }
 }

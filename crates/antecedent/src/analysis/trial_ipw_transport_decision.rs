@@ -1001,6 +1001,10 @@ mod tests {
         let plan = compile_trial_ipw_transport_decision(ipw_request()).unwrap();
         let ctx = ExecutionContext::for_tests(31);
         if let Err(expected) = gate_program(&ctx, &plan) {
+            #[allow(
+                clippy::assertions_on_constants,
+                reason = "Pinned attribution builds must admit this fixture so the assertion can observe its publication."
+            )]
             assert!(!cfg!(antecedent_trace_attribution), "{expected}");
             assert!(
                 matches!(plan.execute(&ctx), Err(Error::Invalid(reason)) if reason == expected.message())

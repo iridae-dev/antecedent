@@ -9,6 +9,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    deprecated,
+    reason = "These fixtures retain behavioral coverage of the public compatibility entry points."
+)]
+
 use std::collections::BTreeMap;
 
 use antecedent::analysis::mechanism_composition::MechanismCompositionRefusal;

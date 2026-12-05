@@ -847,7 +847,10 @@ mod tests {
             for cell in 0..3_u64 {
                 let rows: Vec<usize> = (0..10).filter(|&row| cells[row] == cell).collect();
                 for (level, &value) in reference.levels.iter().enumerate() {
-                    let count = rows.iter().filter(|&&row| proportional[row] == value).count();
+                    let count = rows
+                        .iter()
+                        .filter(|&&row| level_key(proportional[row]) == level_key(value))
+                        .count();
                     #[allow(clippy::cast_precision_loss, reason = "counts of ten rows")]
                     let share = law[usize::try_from(cell).unwrap() * 3 + level] * rows.len() as f64;
                     #[allow(clippy::cast_precision_loss, reason = "counts of ten rows")]
@@ -911,7 +914,7 @@ mod tests {
         let law = [0.2, 0.5, 0.3, 0.6, 0.4, 0.0];
         let ctx = ExecutionContext::for_tests(13);
         let mut rng = ctx.rng.stream_for(StreamDomain::Resample, 3);
-        let mut counts = vec![Vec::with_capacity(DRAWS); 6];
+        let mut counts: [Vec<f64>; 6] = std::array::from_fn(|_| Vec::with_capacity(DRAWS));
         let mut row_three = Vec::with_capacity(DRAWS);
         let mut row_twenty_five = Vec::with_capacity(DRAWS);
         for _ in 0..DRAWS {
@@ -921,13 +924,13 @@ mod tests {
                     let count = drawn
                         .iter()
                         .zip(&cells)
-                        .filter(|&(&y, &c)| c == cell as u64 && y == value)
+                        .filter(|&(&y, &c)| c == cell as u64 && level_key(y) == level_key(value))
                         .count();
                     counts[cell * 3 + level].push(count as f64);
                 }
             }
-            row_three.push(f64::from(u8::from(drawn[3] == 1.0)));
-            row_twenty_five.push(f64::from(u8::from(drawn[25] == 0.0)));
+            row_three.push(f64::from(u8::from(level_key(drawn[3]) == level_key(1.0))));
+            row_twenty_five.push(f64::from(u8::from(level_key(drawn[25]) == level_key(0.0))));
         }
         for (index, sample) in counts.iter().enumerate() {
             let n = if index < 3 { 20.0 } else { 10.0 };
@@ -946,7 +949,7 @@ mod tests {
             assert!((mean - p).abs() < 5.0 * (p * (1.0 - p) / DRAWS as f64).sqrt(), "{mean}");
         }
         // Dirichlet moments of the cell laws: cell 0 counts (7, 7, 6), cell 1 counts (5, 5, 0).
-        let mut shares = vec![Vec::with_capacity(DRAWS); 6];
+        let mut shares: [Vec<f64>; 6] = std::array::from_fn(|_| Vec::with_capacity(DRAWS));
         for _ in 0..DRAWS {
             for (index, share) in reference.draw(&mut rng).into_iter().enumerate() {
                 shares[index].push(share);

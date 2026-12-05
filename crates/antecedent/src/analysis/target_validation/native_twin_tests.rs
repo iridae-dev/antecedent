@@ -19,6 +19,9 @@ use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::Dag;
 
 /// `y = 5 + 2a - 0.5b + e`, `a` confounded by `b`; the derivative of `E[y | do(a)]` is 2.
+
+type PerturbationCase = (&'static str, fn(u32) -> TargetPerturbation);
+
 fn fixture(n: u32) -> (TabularData, Dag) {
     let b: Vec<f64> = (0..n).map(|i| (f64::from(i) * 1.13).cos()).collect();
     let a: Vec<f64> = (0..n)
@@ -367,7 +370,7 @@ mod cell_refits {
         rows.cells.set(None).ok().unwrap();
         #[allow(clippy::cast_precision_loss, reason = "replicate counts")]
         let critical = 1.95 * (2.0 / REPLICATES as f64).sqrt();
-        let perturbations: [(&str, fn(u32) -> TargetPerturbation); 4] = [
+        let perturbations: [PerturbationCase; 4] = [
             ("placebo treatment", |replicate| TargetPerturbation::PlaceboTreatment { replicate }),
             ("placebo outcome", |replicate| TargetPerturbation::PlaceboOutcome { replicate }),
             ("subset", |replicate| TargetPerturbation::Subset { replicate, fraction: 0.8 }),

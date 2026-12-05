@@ -362,7 +362,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_dag_frequentist_published_effect: 0x85E0D100, measure_effect(FixedGraph::Dag, false, false, false);
+    panel_pulse_dag_frequentist_published_effect: 0x85E0_D100, measure_effect(FixedGraph::Dag, false, false, false);
 
     #[doc = "antecedent-measurement-group 1874 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_none"]
@@ -377,7 +377,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_dag_bayesian_published_effect: 0x85E0D101, measure_effect(FixedGraph::Dag, false, false, true);
+    panel_pulse_dag_bayesian_published_effect: 0x85E0_D101, measure_effect(FixedGraph::Dag, false, false, true);
 
     #[doc = "antecedent-measurement-group 1875 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none"]
@@ -392,7 +392,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_dag_frequentist_published_effect: 0x85E0D102, measure_effect(FixedGraph::Dag, false, true, false);
+    panel_sustained_dag_frequentist_published_effect: 0x85E0_D102, measure_effect(FixedGraph::Dag, false, true, false);
 
     #[doc = "antecedent-measurement-group 1876 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_none"]
@@ -407,7 +407,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_dag_bayesian_published_effect: 0x85E0D103, measure_effect(FixedGraph::Dag, false, true, true);
+    panel_sustained_dag_bayesian_published_effect: 0x85E0_D103, measure_effect(FixedGraph::Dag, false, true, true);
 
     #[doc = "antecedent-measurement-group 1877 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_none"]
@@ -422,7 +422,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
-    multi_environment_pulse_dag_frequentist_published_effect: 0x85E0D104, measure_effect(FixedGraph::Dag, true, false, false);
+    multi_environment_pulse_dag_frequentist_published_effect: 0x85E0_D104, measure_effect(FixedGraph::Dag, true, false, false);
 
     #[doc = "antecedent-measurement-group 1878 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_none"]
@@ -437,7 +437,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
-    multi_environment_pulse_dag_bayesian_published_effect: 0x85E0D105, measure_effect(FixedGraph::Dag, true, false, true);
+    multi_environment_pulse_dag_bayesian_published_effect: 0x85E0_D105, measure_effect(FixedGraph::Dag, true, false, true);
 
     #[doc = "antecedent-measurement-group 1879 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_none"]
@@ -452,7 +452,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
-    multi_environment_sustained_dag_frequentist_published_effect: 0x85E0D106, measure_effect(FixedGraph::Dag, true, true, false);
+    multi_environment_sustained_dag_frequentist_published_effect: 0x85E0_D106, measure_effect(FixedGraph::Dag, true, true, false);
 
     #[doc = "antecedent-measurement-group 1880 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_none"]
@@ -467,7 +467,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
-    multi_environment_sustained_dag_bayesian_published_effect: 0x85E0D107, measure_effect(FixedGraph::Dag, true, true, true);
+    multi_environment_sustained_dag_bayesian_published_effect: 0x85E0_D107, measure_effect(FixedGraph::Dag, true, true, true);
 
     #[doc = "antecedent-measurement-group 1881 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0"]
@@ -494,7 +494,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_dag_frequentist_published_response: 0x85E0D120, measure_panel_response(FixedGraph::Dag, false, false);
+    panel_response_curve_dag_frequentist_published_response: 0x85E0_D120, measure_panel_response(FixedGraph::Dag, false, false);
 
     #[doc = "antecedent-measurement-group 1882 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0"]
@@ -521,7 +521,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_dag_bayesian_published_response: 0x85E0D121, measure_panel_response(FixedGraph::Dag, false, true);
+    panel_response_curve_dag_bayesian_published_response: 0x85E0_D121, measure_panel_response(FixedGraph::Dag, false, true);
 
     #[doc = "antecedent-measurement-group 1883 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_none"]
@@ -536,7 +536,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_dag_frequentist_published_response: 0x85E0D122, measure_panel_response(FixedGraph::Dag, true, false);
+    panel_intervention_response_dag_frequentist_published_response: 0x85E0_D122, measure_panel_response(FixedGraph::Dag, true, false);
 
     #[doc = "antecedent-measurement-group 1884 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_none"]
@@ -551,7 +551,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_dag_bayesian_published_response: 0x85E0D123, measure_panel_response(FixedGraph::Dag, true, true);
+    panel_intervention_response_dag_bayesian_published_response: 0x85E0_D123, measure_panel_response(FixedGraph::Dag, true, true);
 
     #[doc = "antecedent-measurement-group 1885 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none"]
@@ -566,7 +566,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_effect_cpdag_frequentist: 0x85E0D140, measure_effect(FixedGraph::Cpdag, false, false, false);
+    panel_pulse_effect_cpdag_frequentist: 0x85E0_D140, measure_effect(FixedGraph::Cpdag, false, false, false);
 
     #[doc = "antecedent-measurement-group 1886 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none"]
@@ -581,7 +581,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_effect_cpdag_frequentist: 0x85E0D141, measure_effect(FixedGraph::Cpdag, false, true, false);
+    panel_sustained_effect_cpdag_frequentist: 0x85E0_D141, measure_effect(FixedGraph::Cpdag, false, true, false);
 
     #[doc = "antecedent-measurement-group 1887 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.dose_0"]
@@ -608,7 +608,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_cpdag_frequentist: 0x85E0D142, measure_panel_response(FixedGraph::Cpdag, false, false);
+    panel_response_curve_cpdag_frequentist: 0x85E0_D142, measure_panel_response(FixedGraph::Cpdag, false, false);
 
     #[doc = "antecedent-measurement-group 1888 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.dose_0"]
@@ -635,7 +635,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_cpdag_bayesian: 0x85E0D143, measure_panel_response(FixedGraph::Cpdag, false, true);
+    panel_response_curve_cpdag_bayesian: 0x85E0_D143, measure_panel_response(FixedGraph::Cpdag, false, true);
 
     #[doc = "antecedent-measurement-group 1889 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_none"]
@@ -650,7 +650,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_cpdag_frequentist: 0x85E0D144, measure_panel_response(FixedGraph::Cpdag, true, false);
+    panel_intervention_response_cpdag_frequentist: 0x85E0_D144, measure_panel_response(FixedGraph::Cpdag, true, false);
 
     #[doc = "antecedent-measurement-group 1890 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_none"]
@@ -665,7 +665,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_cpdag_bayesian: 0x85E0D145, measure_panel_response(FixedGraph::Cpdag, true, true);
+    panel_intervention_response_cpdag_bayesian: 0x85E0_D145, measure_panel_response(FixedGraph::Cpdag, true, true);
 
     #[doc = "antecedent-measurement-group 1891 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_none"]
@@ -680,7 +680,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_effect_pag_frequentist: 0x85E0D146, measure_effect(FixedGraph::Pag, false, false, false);
+    panel_pulse_effect_pag_frequentist: 0x85E0_D146, measure_effect(FixedGraph::Pag, false, false, false);
 
     #[doc = "antecedent-measurement-group 1892 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_none"]
@@ -695,7 +695,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_effect_pag_frequentist: 0x85E0D147, measure_effect(FixedGraph::Pag, false, true, false);
+    panel_sustained_effect_pag_frequentist: 0x85E0_D147, measure_effect(FixedGraph::Pag, false, true, false);
 
     #[doc = "antecedent-measurement-group 1893 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_0"]
@@ -722,7 +722,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_pag_frequentist: 0x85E0D148, measure_panel_response(FixedGraph::Pag, false, false);
+    panel_response_curve_pag_frequentist: 0x85E0_D148, measure_panel_response(FixedGraph::Pag, false, false);
 
     #[doc = "antecedent-measurement-group 1894 grid"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_none.dose_0"]
@@ -749,7 +749,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
     #[doc = "antecedent-measurement-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
-    panel_response_curve_pag_bayesian: 0x85E0D149, measure_panel_response(FixedGraph::Pag, false, true);
+    panel_response_curve_pag_bayesian: 0x85E0_D149, measure_panel_response(FixedGraph::Pag, false, true);
 
     #[doc = "antecedent-measurement-group 1895 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none"]
@@ -764,7 +764,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_pag_frequentist: 0x85E0D14A, measure_panel_response(FixedGraph::Pag, true, false);
+    panel_intervention_response_pag_frequentist: 0x85E0_D14A, measure_panel_response(FixedGraph::Pag, true, false);
 
     #[doc = "antecedent-measurement-group 1896 grid"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none"]
@@ -779,7 +779,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_intervention_response_pag_bayesian: 0x85E0D14B, measure_panel_response(FixedGraph::Pag, true, true);
+    panel_intervention_response_pag_bayesian: 0x85E0_D14B, measure_panel_response(FixedGraph::Pag, true, true);
 
     #[doc = "antecedent-measurement-group 2157 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none"]
@@ -794,7 +794,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_effect_cpdag_bayesian: 0x85E0D14C, measure_effect(FixedGraph::Cpdag, false, false, true);
+    panel_pulse_effect_cpdag_bayesian: 0x85E0_D14C, measure_effect(FixedGraph::Cpdag, false, false, true);
 
     #[doc = "antecedent-measurement-group 2158 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none"]
@@ -809,7 +809,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_effect_cpdag_bayesian: 0x85E0D14D, measure_effect(FixedGraph::Cpdag, false, true, true);
+    panel_sustained_effect_cpdag_bayesian: 0x85E0_D14D, measure_effect(FixedGraph::Cpdag, false, true, true);
 
     #[doc = "antecedent-measurement-group 2159 grid"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none"]
@@ -824,7 +824,7 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_pulse_effect_pag_bayesian: 0x85E0D14E, measure_effect(FixedGraph::Pag, false, false, true);
+    panel_pulse_effect_pag_bayesian: 0x85E0_D14E, measure_effect(FixedGraph::Pag, false, false, true);
 
     #[doc = "antecedent-measurement-group 2160 grid"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none"]
@@ -839,5 +839,5 @@ coverage_tests! {
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"]
-    panel_sustained_effect_pag_bayesian: 0x85E0D14F, measure_effect(FixedGraph::Pag, false, true, true);
+    panel_sustained_effect_pag_bayesian: 0x85E0_D14F, measure_effect(FixedGraph::Pag, false, true, true);
 }

@@ -99,6 +99,10 @@ use super::StudyBuilder;
 use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn publication_refusal(
     error: antecedent_core::support_gate::NotSupported,
 ) -> EvidenceLedgerRefusal {

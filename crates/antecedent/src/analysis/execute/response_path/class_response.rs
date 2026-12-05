@@ -289,7 +289,7 @@ impl super::super::Study {
                 let response = self.estimate_front_door_derivative_response(
                     inputs.data_est,
                     inputs.query,
-                    FrontDoorClaim {
+                    &FrontDoorClaim {
                         estimand: &estimand,
                         status: case.result.status,
                         assumptions: case.result.required_assumptions.clone(),

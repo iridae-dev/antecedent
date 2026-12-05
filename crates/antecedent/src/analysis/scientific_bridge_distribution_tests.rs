@@ -1152,6 +1152,10 @@ fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "The same sealed fixture checks numeric replay and resource cancellation."
+)]
 fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops() {
     use crate::Study;
     use crate::analysis::composition::{

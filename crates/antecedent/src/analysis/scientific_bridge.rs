@@ -1119,6 +1119,10 @@ pub fn scientific_bridge_artifact_shape(
 }
 
 /// The refusal of a bridge family a release build does not support.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn publication_refusal(refusal: antecedent_core::NotSupported) -> ScientificBridgeRefusal {
     ScientificBridgeRefusal {
         code: refusal.code(),

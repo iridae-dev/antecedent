@@ -51,11 +51,13 @@ use crate::planner::lowered::{
     Composition, EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell,
 };
 
+#[derive(Clone, Copy)]
 pub(super) enum JointSensitivitySource<'a> {
     Retained(&'a PreparedZTransport),
     Artifact(&'a [u8], ZTransportConsumeLimits),
 }
 
+#[derive(Clone, Copy)]
 pub(super) enum JointSensitivityOperation {
     Range,
     Interval { seed: u64, replicates: u32, level: f64 },

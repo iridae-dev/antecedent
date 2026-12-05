@@ -200,17 +200,17 @@ pub fn evaluate_cohort_decision(
             message: refusal.to_string(),
         })
     })?;
-    publication.finish(evaluate_cohort_decision_within(contract, source, policy))
+    publication.finish(evaluate_cohort_decision_within(contract, source, *policy))
 }
 
 /// [`evaluate_cohort_decision`] inside a program that already entered its family.
 pub(crate) fn evaluate_cohort_decision_within(
     contract: &DecisionContract,
     source: &CohortDecisionSource,
-    policy: &SupportPolicy,
+    policy: SupportPolicy,
 ) -> Result<SupportedDecision, BoundaryError> {
     let input = cohort_decision_input("cohort_decision", source, TrustRequirement::Unrestricted)?;
-    evaluate_with_support(contract, &[input], policy)
+    evaluate_with_support(contract, &[input], &policy)
 }
 
 pub use antecedent_estimate::cohort_linear_effect::{

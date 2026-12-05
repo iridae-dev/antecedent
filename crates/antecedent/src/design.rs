@@ -1421,6 +1421,10 @@ pub mod proposal_receipt {
     };
     use antecedent_design::repair_artifact::{RepairFamilyRef, RepairReportArtifact};
 
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "Result::map_err passes the owned refusal to this adapter."
+    )]
     fn refused(error: antecedent_core::NotSupported) -> ProposalReceiptError {
         ProposalReceiptError {
             code: error.code(),
@@ -1510,6 +1514,10 @@ pub mod rollout_artifact {
     };
     use antecedent_io_core::error::IoError;
 
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "Result::map_err passes the owned refusal to this adapter."
+    )]
     fn refused(error: antecedent_core::NotSupported) -> IoError {
         IoError::Refused { code: error.code(), message: error.to_string() }
     }

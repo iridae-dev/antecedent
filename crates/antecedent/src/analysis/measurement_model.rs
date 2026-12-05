@@ -145,6 +145,10 @@ impl From<MeasurementModelRefusal> for crate::CausalError {
 }
 
 impl MeasurementModelRefusal {
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "Result::map_err passes the owned refusal to this adapter."
+    )]
     pub(super) fn from_support(refusal: antecedent_core::NotSupported) -> Self {
         Self {
             code: refusal.code(),

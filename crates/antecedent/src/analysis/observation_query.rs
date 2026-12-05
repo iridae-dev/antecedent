@@ -563,6 +563,10 @@ impl ObservationClaim {
     /// A claim without parameter draws, an unknown quantity, or the refusals of
     /// `antecedent_contract::check_composed_interval` (a missing or
     /// non-attesting record).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The interval uses the same declared parameter and admission through the entire computation."
+    )]
     pub fn parameter_interval(
         &self,
         quantity: &str,

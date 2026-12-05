@@ -7,6 +7,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    deprecated,
+    reason = "These fixtures retain behavioral coverage of the public compatibility entry points."
+)]
+#![allow(
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]

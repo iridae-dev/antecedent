@@ -3937,7 +3937,7 @@ fn longitudinal_regime(query: &LongitudinalRegimeQuery) -> Vec<GraphlessRoute> {
             && query.regime_actions.iter().all(|&action| action)
             && query.fold_ids.iter().enumerate().all(|(i, &fold)| i % 2 == fold as usize))
         .then_some(())
-        .and_then(|()| match (query.calibration_design, fit.external_training_fold) {
+        .and(match (query.calibration_design, fit.external_training_fold) {
             (Some(Design::FittedQInternalCrossfit), None) => {
                 Some("fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1")
             }

@@ -23,6 +23,13 @@ pub(super) struct StatisticalEvidence {
 }
 
 impl StatisticalEvidence {
+    #[cfg_attr(
+        not(feature = "evidence-trace"),
+        allow(
+            clippy::needless_pass_by_value,
+            reason = "Trace builds consume this iterator over completed estimates."
+        )
+    )]
     pub(super) fn from_results<'a>(
         results: impl IntoIterator<Item = &'a StatisticalStudyResult>,
     ) -> Self {

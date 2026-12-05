@@ -27,6 +27,10 @@ pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
     writer.finish()
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 pub(super) fn learned_transport_refusal(error: antecedent_core::NotSupported) -> IoError {
     IoError::Refused { code: error.code(), message: error.message().to_owned() }
 }

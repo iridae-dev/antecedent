@@ -464,6 +464,10 @@ fn window_columns(
 /// As [`super::discovered_transport_estimate::estimate_discovered_transport`], and
 /// `discovered_transport.evidence_invalid` for a series shorter than its window or an interval
 /// request.
+#[allow(
+    clippy::too_many_lines,
+    reason = "The function publishes one coupled transport estimate and its member diagnostics."
+)]
 pub fn estimate_discovered_temporal_transport(
     report: &DiscoveredTemporalTransportReport,
     query: &TransportQuery,

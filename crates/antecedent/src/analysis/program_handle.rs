@@ -57,6 +57,8 @@ impl ProgramPublication {
 
     /// Finish an execution. A refusal or a failed kernel returned no scientific result.
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = self;
         #[cfg(feature = "evidence-trace")]
         let result = self.finish_with(result, |route, unit| {
             crate::support::trace_route(route, unit, true);
@@ -215,6 +217,13 @@ pub(crate) fn gate_with_decision_unscoped(
 /// # Errors
 /// A release build's refusal of a route whose unit is not supported.
 #[cfg_attr(not(feature = "evidence-trace"), allow(unused_variables))]
+#[cfg_attr(
+    not(feature = "evidence-trace"),
+    allow(
+        clippy::needless_pass_by_value,
+        reason = "Trace builds move the decision unit into the publication."
+    )
+)]
 pub(crate) fn gate_entry_with_decision_unscoped(
     route: &'static str,
     entry: &'static str,
@@ -232,6 +241,13 @@ pub(crate) fn gate_entry_with_decision_unscoped(
     })
 }
 
+#[cfg_attr(
+    not(feature = "evidence-trace"),
+    allow(
+        clippy::needless_pass_by_value,
+        reason = "Trace builds move the decision unit into the publication."
+    )
+)]
 pub(crate) fn gate_with_decision(
     ctx: &ExecutionContext,
     route: &'static str,

@@ -83,6 +83,10 @@ impl From<ChoiceResultError> for ChoiceInferenceRefusal {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn result_support_refusal(error: NotSupported) -> ChoiceInferenceRefusal {
     ChoiceInferenceRefusal {
         code: error.code(),

@@ -260,6 +260,10 @@ impl BoundDecisionContract {
         clippy::result_large_err,
         reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
     )]
+    #[allow(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "The transported decision borrows the same support policy as the other facade adapters."
+    )]
     pub(crate) fn decide_transported(
         &self,
         response: &TransportedResponse,

@@ -513,6 +513,10 @@ pub(crate) fn window_plug_in(
 /// `root` rewritten with every observational factor conditioned on its variables' window
 /// parents, in a copy of `arena`; the refusal names the first factor the window graph does
 /// not license.
+#[allow(
+    clippy::too_many_lines,
+    reason = "The function constructs one retained conditional contrast and its scope."
+)]
 pub(crate) fn parent_conditioned(
     window: &UnrolledTemporalAdmg,
     arena: &CausalExprArena,

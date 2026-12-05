@@ -6,6 +6,10 @@
 //! variance, which the resampling must reproduce within bootstrap noise.
 //!
 #![allow(
+    deprecated,
+    reason = "These fixtures retain behavioral coverage of the public compatibility entry points."
+)]
+#![allow(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::float_cmp,

@@ -223,14 +223,14 @@ impl super::super::Study {
                 &[&canonical, &procedure, &self.settings.bootstrap_replicates],
             ),
         )?;
-        publication.finish(self.resample_compiled(table, cases, procedure, ctx))
+        publication.finish(self.resample_compiled(table, cases, &procedure, ctx))
     }
 
     fn resample_compiled(
         &self,
         table: &Table,
         cases: &[Case],
-        procedure: CounterfactualProcedure,
+        procedure: &CounterfactualProcedure,
         ctx: &ExecutionContext,
     ) -> Result<Resampled, CausalError> {
         let rows = table.cells.len();
@@ -250,7 +250,7 @@ impl super::super::Study {
             .ok_or_else(|| CausalError::Resource {
                 message: "counterfactual resample width overflow".into(),
             })?;
-        if let CounterfactualProcedure::DirichletRowWeights { draws } = procedure {
+        if let CounterfactualProcedure::DirichletRowWeights { draws } = *procedure {
             let lease = admit_counterfactual_resamples(ctx, draws, width, rows)?;
             let weights = CellWeights::of(resampling, table, ctx)?;
             let mut rng =

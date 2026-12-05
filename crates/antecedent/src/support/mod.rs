@@ -158,7 +158,7 @@ pub fn construction_units() -> Vec<String> {
     let mut units = Vec::new();
     for cell in axis_product() {
         let Ok(found) = recipe(cell) else { continue };
-        for key in crate::analysis::construction_keys(&cell, found.estimators()) {
+        for key in crate::analysis::construction_keys(cell, found.estimators()) {
             units.push(UnitRef::Construction { cell, key }.record_id());
         }
     }
@@ -173,7 +173,7 @@ pub fn construction_cells(construction: Construction) -> Vec<SupportCell> {
     axis_product()
         .filter(|cell| {
             recipe(*cell).is_ok_and(|found| {
-                crate::analysis::construction_keys(cell, found.estimators())
+                crate::analysis::construction_keys(*cell, found.estimators())
                     .contains(&construction.key())
             })
         })

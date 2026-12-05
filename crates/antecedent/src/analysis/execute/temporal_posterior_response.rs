@@ -276,6 +276,10 @@ impl super::Study {
     /// Fits each positive-weight identified atom's temporal response on the
     /// context's workers and folds the results into the structural atoms; an
     /// atom whose estimation fails (without a refusal) counts as failed mass.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One traversal accounts for each atom and its retained posterior weight."
+    )]
     fn fit_dbn_posterior_atoms(
         &self,
         inputs: &DbnPosteriorInputs<'_>,

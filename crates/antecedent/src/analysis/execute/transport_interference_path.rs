@@ -351,6 +351,10 @@ impl super::Study {
         Ok(result)
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One execution carries the same network and assignment through fitting, validation, and publication."
+    )]
     pub(super) fn execute_interference(
         &self,
         data: &TabularData,

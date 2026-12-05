@@ -2000,13 +2000,13 @@ fn temporal_modality_route(
 /// `carry_construction` turns into the cell's construction units, by each construction's own
 /// scope and required estimator. Data-free; backs the generated construction units.
 pub(crate) fn construction_keys(
-    cell: &crate::support::SupportCell,
+    cell: crate::support::SupportCell,
     estimators: &[EstimatorId],
 ) -> Vec<&'static str> {
     let mut keys: Vec<&'static str> = Construction::ALL
         .into_iter()
         .filter(|construction| {
-            construction.scope().contains(cell)
+            construction.scope().contains(&cell)
                 && construction.estimator().is_none_or(|required| estimators.contains(&required))
         })
         .map(Construction::key)
@@ -2042,6 +2042,10 @@ fn require_supported_bayesian_estimator(
     Ok(())
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "Each typed exposure uses its own binding rule in this dispatch."
+)]
 fn bind_exposure(settled: ClassifiedSupport) -> Result<BoundExposure, CausalError> {
     let ClassifiedSupport { settled, support_status, support_unit } = settled;
     let spine = &settled.0.classified.spine;

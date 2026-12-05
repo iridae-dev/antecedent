@@ -274,6 +274,10 @@ impl CallbackExecutionError {
     }
 }
 
+#[allow(
+    clippy::result_large_err,
+    reason = "The published callback error retains the structured admission report."
+)]
 fn admit_callback_publication(
     ctx: &ExecutionContext,
     cell: ProgramCell,

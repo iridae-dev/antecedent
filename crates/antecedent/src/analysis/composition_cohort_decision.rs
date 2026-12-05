@@ -159,7 +159,7 @@ fn score(
     let evaluated = super::cohort_decision::evaluate_cohort_decision_within(
         contract,
         source,
-        &SupportPolicy::require_all(),
+        SupportPolicy::require_all(),
     )
     .map_err(|error| Error::Evaluation(format!("{error:?}")))?;
     let [result] = evaluated.results.try_into().map_err(|_: Vec<DecisionResult>| {

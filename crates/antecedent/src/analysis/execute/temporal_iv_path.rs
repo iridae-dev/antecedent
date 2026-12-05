@@ -265,13 +265,15 @@ struct LaggedInstrumentRefit {
     bayesian: Option<(f64, usize)>,
 }
 
+type AlignedInstrumentColumns = (Vec<f64>, Vec<f64>, Vec<f64>);
+
 impl LaggedInstrumentRefit {
     /// The lag-aligned columns of a table: instrument at `t - lag`, treatment at `t`, outcome
     /// `horizon` steps after the treatment.
     fn aligned(
         &self,
         data: &TabularData,
-    ) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>), antecedent_validate::ValidationError> {
+    ) -> Result<AlignedInstrumentColumns, antecedent_validate::ValidationError> {
         let column = |id| {
             TableView::float64_values(data, id).map_err(antecedent_validate::ValidationError::from)
         };
@@ -375,6 +377,11 @@ impl antecedent_validate::common::EffectRefit for LaggedInstrumentRefit {
         let seed = ctx.rng.master_seed();
         // A block of the cube root of the aligned rows: the series rows are serially dependent
         // and the contrast carries no dependence model of its own.
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "The rounded cube root of the row count is nonnegative and fits in usize."
+        )]
         let block_length = ((rows as f64).cbrt().ceil() as usize).max(1);
         Some(Ok(antecedent_validate::common::AlignedRefit {
             rows,

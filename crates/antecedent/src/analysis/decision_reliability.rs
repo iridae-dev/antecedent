@@ -79,6 +79,10 @@ pub struct DecisionReliabilityRefusal {
 }
 
 impl DecisionReliabilityRefusal {
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "Result::map_err passes the owned refusal to this adapter."
+    )]
     fn from_derivation_compiler(error: crate::CausalError) -> Self {
         let code = error.reason_code().and_then(antecedent_core::NotSupported::from_code);
         Self {

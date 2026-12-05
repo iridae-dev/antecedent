@@ -60,21 +60,20 @@ struct CapturedFit {
     n_draws: Option<usize>,
 }
 
+type DisagreementPredicate = Box<dyn Fn(&[f64]) -> bool>;
+
 /// How a class route combines its completions' values into the value it publishes: the first
 /// completion where there is one or where the route reports no identified set for the values,
 /// the weighted mean of all of them otherwise.
 pub(in crate::analysis) struct ClassCombination {
     weights: Vec<f64>,
-    disagree: Box<dyn Fn(&[f64]) -> bool>,
+    disagree: DisagreementPredicate,
 }
 
 impl ClassCombination {
     /// The combination of a route whose completions carry `weights`, in the order the route
     /// fitted them, and which reports an identified set for the values `disagree` accepts.
-    pub(in crate::analysis) fn new(
-        weights: Vec<f64>,
-        disagree: Box<dyn Fn(&[f64]) -> bool>,
-    ) -> Self {
+    pub(in crate::analysis) fn new(weights: Vec<f64>, disagree: DisagreementPredicate) -> Self {
         Self { weights, disagree }
     }
 
@@ -178,6 +177,10 @@ fn capture_reads<T>(outcome: VariableId, body: impl FnOnce() -> T) -> (T, Captur
 }
 
 fn capture_with<T>(open: Capture, body: impl FnOnce() -> T) -> (T, Capture) {
+    #[allow(
+        clippy::option_option,
+        reason = "The outer option marks restoration and the inner option describes the prior capture."
+    )]
     struct Reopen(Option<Option<Capture>>);
     impl Drop for Reopen {
         fn drop(&mut self) {

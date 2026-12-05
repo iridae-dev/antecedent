@@ -230,7 +230,7 @@ mod tests {
     fn an_owed_recipe_is_supported_only_in_a_development_build() {
         let row = cell("A", Some("not_supported"));
         let row = row.trim_end_matches('}');
-        let snapshot = format!(r#"{{"supported":[{row},"candidate":true}}]}}"#,);
+        let snapshot = format!(r#"{{"supported":[{row},"candidate":true}}]}}"#);
         let matrix = build(&snapshot);
         let key = ["A", "Dag", "explicit", "Frequentist", "none"];
         assert!(matrix.candidates.contains(&key));

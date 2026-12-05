@@ -1021,6 +1021,10 @@ fn evidence_question(evidence: &TransportEvidence<'_>) -> String {
     )
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Result::map_err passes the owned refusal to this adapter."
+)]
 fn trial_publication_refusal(
     error: antecedent_core::support_gate::NotSupported,
 ) -> DiscoveredTransportError {

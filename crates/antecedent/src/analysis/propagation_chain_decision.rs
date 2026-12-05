@@ -136,7 +136,7 @@ fn compile_chain_decision_with_worlds(
     ctx: &ExecutionContext,
     action_worlds: bool,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
-    prepare_chain_decision(compile_propagation_chain(draft, ctx)?, contract, action_worlds)
+    prepare_chain_decision(&compile_propagation_chain(draft, ctx)?, contract, action_worlds)
 }
 
 /// Compile a predictive decision stage from inputs retained by its enclosing program.
@@ -145,11 +145,11 @@ pub(super) fn compile_chain_decision_within_program(
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
-    prepare_chain_decision(compile_propagation_chain_within_program(draft, ctx)?, contract, false)
+    prepare_chain_decision(&compile_propagation_chain_within_program(draft, ctx)?, contract, false)
 }
 
 fn prepare_chain_decision(
-    chain: PropagationChainPlan,
+    chain: &PropagationChainPlan,
     contract: DecisionContract,
     action_worlds: bool,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {

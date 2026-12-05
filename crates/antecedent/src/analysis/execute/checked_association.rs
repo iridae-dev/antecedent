@@ -144,6 +144,10 @@ impl Study {
     }
 
     /// Execute an association from the retained lowered program of `physical`.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One fit keeps the chosen association, diagnostics, and evidence ownership together."
+    )]
     pub(super) fn execute_association(
         &self,
         storage: &OwnedColumnarStorage,
