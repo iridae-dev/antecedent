@@ -170,7 +170,7 @@ def registry_cells(root: Path) -> tuple[dict[str, str], list[str]]:
     table = table[: table.find("\n}")] if "\n}" in table else table
     cells = dict(
         re.findall(
-            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*([a-z_]+)\s+as\s+[A-Za-z]+(?:\s+in\s+"[^"]+")?\s*,',
+            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*([a-z_]+)\s+as\s+[A-Za-z]+(?:\s+in\s+(?:"[^"]+"|[a-z_]+))?\s*,',
             table,
             re.M,
         )

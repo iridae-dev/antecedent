@@ -1693,7 +1693,7 @@ def route_cell_names(root: Path = ROOT) -> set[str]:
     table = table[: table.index("}")]
     names = set(
         re.findall(
-            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*[a-z_]+\s+as\s+[A-Za-z]+(?:\s+in\s+"[^"]+")?\s*,',
+            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*[a-z_]+\s+as\s+[A-Za-z]+(?:\s+in\s+(?:"[^"]+"|[a-z_]+))?\s*,',
             table,
             re.M,
         )
