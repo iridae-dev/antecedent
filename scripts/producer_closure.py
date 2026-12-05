@@ -662,7 +662,7 @@ def unrunnable(root: Path, rel: str, name: str) -> str | None:
 
 def verification_coverage(root: Path, units: set[tuple[str, str]],
                           publishes: dict[tuple[str, str], bool]) -> dict[tuple[str, str], list[Producer]]:
-    """Unit -> the verification tests that would credit it, from the sources alone.
+    """Unit -> the verification tests with a declaration or witnessed publication.
 
     Only the derived verification tests count (`verification_tests.py`: never an engineering
     test), and only through what a pass of theirs would credit: a unit the test declares with
@@ -670,14 +670,35 @@ def verification_coverage(root: Path, units: set[tuple[str, str]],
     unit an `ok` evidence-trace receipt saw it handed, scoped exactly as `evidence_links.py link`
     scopes a pass (`verification_link`, with the construction checks it cites) and credited as
     `unit_index.py` credits one: a returned result, or, for a unit that publishes no product, its
-    declaration or execution. Verification records and the `passes` projection are never read."""
+    declaration or execution. An exact Nix pass can supply the same publication witness.
+    The aggregate `passes` projection supplies no producer evidence."""
     import unit_sources as us
     import verification_tests as vt
     from evidence_links import cited_units, verification_link
+    from unit_index import earned_publication_links
 
     rows, _ = vt.derive(root)
     tests = {(row["evidence_test"], row["evidence_assertion"]) for row in rows}
     out: dict[tuple[str, str], list[Producer]] = defaultdict(list)
+
+    def credit(rel: str, name: str, entry: dict, source: str) -> None:
+        returned = {tuple(unit) for unit in entry.get("returned", [])}
+        decided = {tuple(unit) for field in ("declared", "executed")
+                   for unit in entry.get(field, [])}
+        refused = {tuple(unit) for unit in entry.get("refused", [])}
+        why = unrunnable(root, rel, name)
+        for key in us.reached_units(entry):
+            if not us.credits(entry, key):
+                continue
+            if key in returned:
+                via = f"{source}:returned"
+            elif key in decided and not publishes.get(key, True):
+                via = f"{source}:executed"
+            else:
+                continue
+            reason = why or ("the publication saw it refuse the unit" if key in refused else None)
+            out[key].append(Producer(f"{rel}::{name}", via, reason))
+
     resolved, _ = declarations(root, units)
     for row in resolved:
         for test in row["tests"]:
@@ -697,27 +718,21 @@ def verification_coverage(root: Path, units: set[tuple[str, str]],
     for (rel, name), observed in vt.traced_facts(root).items():
         if (rel, name) not in tests:
             continue
-        why = unrunnable(root, rel, name)
         for facts in observed:
             try:
                 scoped = verification_link(facts, cited.get(f"{rel}::{name}", set()))
             except ValueError:
                 continue
-            entry = {field: [tuple(u.split("\t", 1)) for u in sorted(values)] for field, values in scoped.items()}
-            returned = set(entry.get("returned", []))
-            decided = set(entry.get("declared", [])) | set(entry.get("executed", []))
-            refused = set(entry.get("refused", []))
-            for key in us.reached_units(entry):
-                if not us.credits(entry, key):
-                    continue
-                if key in returned:
-                    via = "traced:returned"
-                elif key in decided and not publishes.get(key, True):
-                    via = "traced:executed"
-                else:
-                    continue
-                reason = why or ("the trace saw it refuse the unit" if key in refused else None)
-                out[key].append(Producer(f"{rel}::{name}", via, reason))
+            entry = {field: [u.split("\t", 1) for u in sorted(values)]
+                     for field, values in scoped.items()}
+            credit(rel, name, entry, "traced")
+    for selector, entry in earned_publication_links({}, root).items():
+        if not entry or (matched := vt.resolve_selector(root, selector)) is None:
+            continue
+        functions, position = matched
+        rel, name = functions[position].path, functions[position].name
+        if (rel, name) in tests:
+            credit(rel, name, entry, "verified")
     return dict(out)
 
 
@@ -948,7 +963,7 @@ def _operations(root: Path) -> dict[str, dict]:
         producers = []
         for check in listed.get(op_id, []):
             producers.append({"source": f"{check['record']}:{check['kind']}", **_check_problem(root, index, check)})
-        for selector in (op or {}).get("tests", []):
+        for selector in [*(op or {}).get("tests", []), *(op or {}).get("scientific_tests", [])]:
             problem = index.problem(selector, ("unit", "adversarial", "kani")) if not selector.startswith("python:") \
                 else _python_test_problem(root, selector)
             producers.append({"source": selector, "missing": [problem] if problem else []})

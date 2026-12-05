@@ -279,7 +279,8 @@ def publication_link(facts: dict) -> dict[str, list[list[str]]]:
     return entry
 
 
-def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
+def earned_publication_links(required: dict[tuple[str, str], set[str]],
+                             root: Path = ROOT) -> dict[str, dict]:
     """Credit each exact Nix pass with the units its publication executed.
 
     A facade publication keeps every unit it returned or declared. A citation does not
@@ -294,11 +295,11 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
     for (kind, unit), checks in required.items():
         for check in checks:
             cited[check].add(f"{kind}\t{unit}")
-    store = Store(ROOT)
+    store = Store(root)
     read = Decoded(store.get)
-    index = read_index(ROOT)
+    index = read_index(root)
     links = {}
-    for name, record in load_records(ROOT).items():
+    for name, record in load_records(root).items():
         if record.get("passed") is not True:
             continue
         facade = name.startswith(FACADE + "::")
