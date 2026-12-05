@@ -118,11 +118,18 @@ fn a_bound_module_holds_no_hand_written_unit_id() {
     for module in modules {
         // A test's `evidence_unit!` declaration names the unit it checks; the derivation of the
         // verification tests reads that literal, so it is not a hand-written binding.
+        let mut declaration = false;
         let text: String = read(module)
             .lines()
-            .filter(|line| !line.trim_start().starts_with("crate::evidence_unit!("))
+            .filter(|line| {
+                let part_of_declaration =
+                    declaration || line.trim_start().starts_with("crate::evidence_unit!(");
+                declaration = part_of_declaration && !line.contains(");");
+                !part_of_declaration
+            })
             .collect::<Vec<_>>()
             .join("\n");
+        assert!(!declaration, "{module} ends inside an evidence_unit! declaration");
         for unit in &units {
             assert!(
                 !text.contains(&format!("\"{unit}\"")),
