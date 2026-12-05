@@ -93,6 +93,10 @@ const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
 #[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn whole_method_calibration() -> &'static str {
+    calibration_label()
+}
+
+fn calibration_label() -> &'static str {
     crate::support::capability_calibration(
         crate::support::units_generated::DISCOVERY_SAMPLE_SPLIT_DISCOVERY.as_str(),
     )
@@ -135,7 +139,7 @@ impl AnalysisBinding {
     #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn whole_method_calibration(&self) -> &'static str {
-        whole_method_calibration()
+        calibration_label()
     }
 
     /// What the measurement records say about the whole split method: the products of the
@@ -516,7 +520,7 @@ impl SplitAnalysisEffect {
             lower: self.effect - quantile * self.standard_error,
             upper: self.effect + quantile * self.standard_error,
             degrees_of_freedom,
-            calibration: whole_method_calibration(),
+            calibration: calibration_label(),
         })
     }
 }

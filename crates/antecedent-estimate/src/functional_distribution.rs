@@ -1376,6 +1376,9 @@ mod tests {
 
     #[test]
     fn dense_draw_tables_answer_exactly_as_the_keyed_tables() {
+        type FactorSpecInputs<'a> =
+            (Vec<VariableId>, Vec<VariableId>, &'a [InterventionAssignment], DomainRef);
+
         let (x, m, y) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
         // X levels 2, 0, 1 in order of first appearance; M never reaches 2 under X = 0 in the
         // second row block, so one conditioning cell of P(Y | M, X) has no mass.
@@ -1415,8 +1418,6 @@ mod tests {
             .unwrap()
             .unwrap();
             let ctx = EvalContext::default();
-            type FactorSpecInputs<'a> =
-                (Vec<VariableId>, Vec<VariableId>, &'a [InterventionAssignment], DomainRef);
             let mut specs: Vec<FactorSpecInputs<'_>> = factors
                 .iter()
                 .map(|(v, c)| (v.to_vec(), c.to_vec(), &[][..], DomainRef::Observational))
@@ -1871,7 +1872,7 @@ mod tests {
         let own =
             est.estimate(&first, &mut FunctionalDistributionWorkspace::default(), &ctx).unwrap();
         for piece in &shared.estimates {
-            assert_eq!(piece.ate, own.ate);
+            assert_eq!(piece.ate.to_bits(), own.ate.to_bits());
             assert_eq!(piece.uncertainty.bootstrap.replicates_ok, Some(replicates));
             assert_eq!(piece.uncertainty.bootstrap.replicates_failed, Some(0));
             let ratio = piece.se_bootstrap().unwrap() / own.se_bootstrap().unwrap();

@@ -3,6 +3,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    deprecated,
+    reason = "These assertions retain coverage of the direct edge-contrast compatibility API."
+)]
+
 use super::closed_form::{closed_form_agrees, closed_form_point, ols_on_parents};
 use super::*;
 use crate::gcm::NestedCounterfactualOperation;

@@ -65,7 +65,7 @@ mod tests {
         let result = cells.finish().unwrap();
         assert_eq!(result.counts, [[2, 1], [1, 1]]);
         assert_eq!(result.means, [[3.0, 6.0], [8.0, 16.0]]);
-        assert_eq!(result.effect, 5.0);
+        assert_eq!(result.effect.to_bits(), 5.0_f64.to_bits());
         assert!(cells.observe(f64::NAN, true, true).is_err());
     }
 }

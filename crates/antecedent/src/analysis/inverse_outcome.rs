@@ -953,7 +953,7 @@ mod tests {
         forward: &ForwardEvaluation,
         actions: &[ActionSpec],
     ) -> Result<InverseOutcomeReport, InverseOutcomeError> {
-        classify_inverse_outcome(query, forward, actions, None, 1e-12, &CancellationToken::new())
+        classify(query, forward, actions, None, 1e-12, &CancellationToken::new())
     }
 
     fn status_of(report: &InverseOutcomeReport, label: &str) -> ActionStatus {
@@ -1063,7 +1063,7 @@ mod tests {
             ActionConstraint { name: "regulatory_cap".into(), satisfied: false },
             ActionConstraint { name: "available".into(), satisfied: true },
         ];
-        let report = classify_inverse_outcome(
+        let report = classify(
             &at_least(3.0),
             &linear_forward(&GRID),
             &actions,
@@ -1240,14 +1240,8 @@ mod tests {
             detail(run(&at_least(f64::NAN), &forward, &actions)),
             antecedent_core::reason_details::inverse::INVALID_TARGET
         );
-        let negative = classify_inverse_outcome(
-            &at_least(1.0),
-            &forward,
-            &actions,
-            None,
-            -1.0,
-            &CancellationToken::new(),
-        );
+        let negative =
+            classify(&at_least(1.0), &forward, &actions, None, -1.0, &CancellationToken::new());
         assert_eq!(detail(negative), antecedent_core::reason_details::inverse::INVALID_TARGET);
         assert_eq!(
             detail(run(&at_least(1.0), &forward, &[])),
@@ -1312,15 +1306,8 @@ mod tests {
         let report = run(&at_least(1.0), &forward, &many).unwrap();
         assert_eq!(report.outcomes.len(), 10_000);
         let token = CancellationToken::cancel_after_checks(2);
-        let refusal = classify_inverse_outcome(
-            &at_least(3.0),
-            &forward,
-            &grid_actions(&GRID),
-            None,
-            0.0,
-            &token,
-        )
-        .unwrap_err();
+        let refusal = classify(&at_least(3.0), &forward, &grid_actions(&GRID), None, 0.0, &token)
+            .unwrap_err();
         assert_eq!(
             (refusal.detail, refusal.code),
             (antecedent_core::reason_details::inverse::CANCELLED, "transport_budget_cancel")

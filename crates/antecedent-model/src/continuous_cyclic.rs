@@ -643,7 +643,7 @@ mod tests {
         assert_eq!(clamped.states[0], free.states[0]);
         // The clamp lands at the first target: the path up to it is unchanged.
         assert_eq!(clamped.states[1], vec![2.0, free.states[1][1]]);
-        assert_eq!(clamped.states[2][0], 2.0);
+        assert_eq!(clamped.states[2][0].to_bits(), 2.0_f64.to_bits());
     }
     #[test]
     fn ode_feedback_matches_analytic_rotation_and_exact_action_boundaries() {

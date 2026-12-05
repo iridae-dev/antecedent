@@ -43,6 +43,10 @@ use crate::error::CausalError;
 #[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn multi_level_treatment_calibration() -> &'static str {
+    calibration_label()
+}
+
+fn calibration_label() -> &'static str {
     crate::support::capability_calibration("design_based.generalized_propensity_aipw")
 }
 /// Calibration standing once a current attesting coverage record governs the interval.
@@ -470,7 +474,7 @@ fn report(
         calibration: if interval_status == MULTI_LEVEL_INTERVAL_CALIBRATED {
             MULTI_LEVEL_TREATMENT_CALIBRATED
         } else {
-            multi_level_treatment_calibration()
+            calibration_label()
         }
         .into(),
         interval,

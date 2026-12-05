@@ -1601,7 +1601,7 @@ mod tests {
             coefficients: vec![("earned".into(), 1.0), ("owed".into(), -1.0)],
         };
         let result = contrast_outcome(&contrast, &claims, None).unwrap();
-        assert_eq!(result.value, 3.0);
+        assert_eq!(result.value.to_bits(), 3.0_f64.to_bits());
         assert_eq!(result.support_status, crate::support::CellStatus::NotSupported);
         let rows = report(claims).tidy_rows();
         assert_eq!(rows[0].support_status, "supported");

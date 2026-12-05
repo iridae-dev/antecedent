@@ -1209,7 +1209,10 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
         // Calibration annotates and never gates: the off-design 80% construction is returned
         // with exactly the endpoints checked above, and its slot carries no coverage receipt.
         let published = experiment.interval(&ctx).unwrap();
-        assert_eq!(published.interval.endpoints, result.endpoints);
+        assert_eq!(
+            published.interval.endpoints.map(f64::to_bits),
+            result.endpoints.map(f64::to_bits)
+        );
         assert_eq!(published.interval.identity, result.identity);
         assert!(!published.is_calibrated(), "{:?}", published.calibration);
         assert_ne!(

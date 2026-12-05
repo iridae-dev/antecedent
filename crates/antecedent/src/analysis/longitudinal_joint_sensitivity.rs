@@ -480,7 +480,7 @@ impl LongitudinalSensitivityArtifact {
     }
 
     /// The calibration slot of the simultaneous box, resolved from the coverage registry.
-    fn calibration_slot(&self) -> CalibrationSlotWire {
+    pub(super) fn calibration_slot(&self) -> CalibrationSlotWire {
         let bases = self.calibration_bases();
         if bases.is_empty() {
             CalibrationSlotWire::not_measured("coverage_design_not_declared")

@@ -34,7 +34,7 @@ pub(super) fn describe(
         NodeFailure { stage, reason: error.to_string() }
     })?;
     let report = result.report();
-    let calibration = result.calibration();
+    let calibration = result.calibration_slot();
     let mut facts = BTreeMap::from([
         ("program_identity".into(), result.program_identity().into()),
         ("inference".into(), "whole_subject_bootstrap_supremum".into()),
