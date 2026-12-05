@@ -205,8 +205,10 @@ name = "antecedent-fuzz"
 version = "0.0.0"
 dependencies = [
  "antecedent",
+ "antecedent-attribution",
  "antecedent-contract",
  "antecedent-core",
+ "antecedent-counterfactual",
  "antecedent-data",
  "antecedent-design",
  "antecedent-discovery",
@@ -217,8 +219,10 @@ dependencies = [
  "antecedent-io",
  "antecedent-io-core",
  "antecedent-kernels",
+ "antecedent-learn",
  "antecedent-model",
  "antecedent-prob",
+ "antecedent-stats",
  "antecedent-validate",
  "arrow-array",
  "arrow-buffer",
