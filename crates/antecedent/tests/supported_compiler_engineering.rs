@@ -22,8 +22,8 @@ use antecedent_contract::{SlotAvailability, TransformIntent};
 use antecedent_core::{
     AnomalyAttributionQuery, AssignmentDesign, AverageEffectQuery, CausalQuery,
     ChangeAttributionQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
-    DerivativeScale, DerivativeWeighting, ExecutionContext, ExposureLevel, ExposureMapping,
-    GridSpec, InterferenceFunctional, InterferenceQuery, Intervention,
+    DeclaredSamplingDesign, DerivativeScale, DerivativeWeighting, ExecutionContext, ExposureLevel,
+    ExposureMapping, GridSpec, InterferenceFunctional, InterferenceQuery, Intervention,
     InterventionalDistributionQuery, Lag, MediationContrast, MediationQuery,
     NestedCounterfactualQuery, PathSpecificEffectQuery, PopulationSelector, ResponseFunctional,
     ResponseQuery, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, TransportQuery,
@@ -34,9 +34,10 @@ use antecedent_data::{
 };
 use antecedent_discovery::adjacency_mask::{adjacency_mask_from_admg, set_edge};
 use antecedent_discovery::{
-    AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
+    AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, LagMask, SamplingSummary,
+    with_lagged_edge,
 };
-use antecedent_estimate::ContinuousResponseOptions;
+use antecedent_estimate::{ContinuousResponseOptions, ScoreDependence};
 use antecedent_graph::{
     Admg, Cpdag, Dag, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TemporalAdmg,
     TemporalCpdag, TemporalDag, TemporalPag, TieredBackground, WithinTier, ensure_lagged,
@@ -931,11 +932,21 @@ fn query_for(cell: antecedent::SupportCell) -> CausalQuery {
         "AnomalyAttribution" => {
             CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new([vid(1)], 48))
         }
-        "ChangeAttribution" => CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
-            vid(1),
-            PopulationSelector::TimeRange { start: 0, end: 24 },
-            PopulationSelector::TimeRange { start: 24, end: 48 },
-        )),
+        "ChangeAttribution" => {
+            let query = ChangeAttributionQuery::new(
+                vid(1),
+                PopulationSelector::TimeRange { start: 0, end: 24 },
+                PopulationSelector::TimeRange { start: 24, end: 48 },
+            );
+            let query = if cell.validation.as_str() == "none" {
+                query
+            } else {
+                query.with_allocation(antecedent_core::AllocationMethod::Shapley {
+                    approximation: antecedent_core::ShapleyConfig::exact(),
+                })
+            };
+            CausalQuery::ChangeAttribution(query)
+        }
         other => panic!("unhandled supported query {other}"),
     }
 }
@@ -1713,11 +1724,145 @@ fn temporal_window_setup(cell: antecedent::SupportCell) -> Option<Result<CellSet
     Some(Ok(CellSetup { expected, builder, data: CellData::Series(data) }))
 }
 
+/// Newly admitted temporal transport and interference use aligned unit tables.
+/// The temporal graph describes the selection diagram or the causal context of a fixed design.
+fn temporal_design_setup(cell: antecedent::SupportCell) -> Option<CellSetup> {
+    let class = cell.graph_class.as_str();
+    let kind = match class {
+        "TemporalDag" => GraphPosteriorAtomKind::Dag,
+        "TemporalCpdag" => GraphPosteriorAtomKind::Cpdag,
+        "TemporalPag" => GraphPosteriorAtomKind::Pag,
+        _ => return None,
+    };
+    let transport = match cell.query.as_str() {
+        "TransportQuery" => true,
+        "InterferenceQuery" => false,
+        _ => return None,
+    };
+    let data = if transport {
+        TabularData::from_f64_columns([
+            ("a", &[1.0, 0.0, 0.0, 0.0][..]),
+            ("y", &[3.0, 1.0, 0.0, 0.0][..]),
+            ("trial", &[1.0, 1.0, 0.0, 0.0][..]),
+            ("s", &[0.5; 4][..]),
+            ("e", &[0.5; 4][..]),
+        ])
+        .unwrap()
+    } else if cell.structure.as_str() == "graph_posterior" {
+        static_table(&[("y", 0), ("x", 1)])
+    } else {
+        static_table(&[("y", 0)])
+    };
+    let builder = Study::tabular(data.clone())
+        .query(query_for(cell))
+        .inference(inference_of(cell.inference.as_str()))
+        .refute(refute_of(cell.validation.as_str()))
+        .bootstrap_replicates(0);
+    let n = data.schema().len();
+    let endpoint = usize::from(transport);
+    let builder = if cell.structure.as_str() == "graph_posterior" {
+        let lag = with_lagged_edge(LagMask::EMPTY, n, 1, 0, endpoint, true).unwrap();
+        let posterior = GraphPosterior::new(
+            n,
+            vec![1.0],
+            vec![0_u64],
+            vec![0.0; n * n],
+            vec![0.0; n * n],
+            SamplingSummary {
+                ess: 1.0,
+                diagnostics: InferenceDiagnostics::analytic("supported-compiler-temporal-design"),
+                rejected_invalid: 0,
+            },
+        )
+        .unwrap()
+        .with_atom_kind(kind)
+        .with_lagged_marginals(1, vec![0.0; n * n])
+        .unwrap()
+        .with_lag_masks([lag])
+        .unwrap();
+        builder.graph_posterior(posterior)
+    } else {
+        let accepted = cell.structure.as_str() == "accepted";
+        macro_rules! diagram {
+            ($graph:ty) => {{
+                let mut graph = <$graph>::empty();
+                let from = graph.add_lagged(vid(0), Lag::from_raw(1)).unwrap();
+                if transport {
+                    for column in 1..n {
+                        graph.add_lagged(vid(column as u32), Lag::CONTEMPORANEOUS).unwrap();
+                    }
+                } else {
+                    graph.add_lagged(vid(0), Lag::CONTEMPORANEOUS).unwrap();
+                }
+                graph.insert_directed(from, nid(1)).unwrap();
+                bind_graph(builder, graph, accepted)
+            }};
+        }
+        match class {
+            "TemporalDag" => diagram!(TemporalDag),
+            "TemporalCpdag" => diagram!(TemporalCpdag),
+            "TemporalPag" => diagram!(TemporalPag),
+            _ => unreachable!("checked above"),
+        }
+    };
+    let builder = if transport {
+        builder
+            .selection_targets(Arc::from([]))
+            .transport_trial(TransportTrialSpec {
+                trial: vid(2),
+                selection_probability: vid(3),
+                treatment_probability: vid(4),
+            })
+            .sampling_design(DeclaredSamplingDesign::DependentTimeSeries)
+            .score_dependence(ScoreDependence::NeweyWest { lag: 2 })
+    } else {
+        builder.interference(compiler_interference())
+    };
+    Some(CellSetup { expected: cell_coordinate(cell), builder, data: CellData::Tabular(data) })
+}
+
+fn compiler_interference() -> InterferenceSpec {
+    let units = static_table(&[("y", 0)]);
+    let n_units = 48usize;
+    let edges: Vec<NetworkEdge> =
+        (0..n_units).map(|i| NetworkEdge::new(i as u64, ((i + 1) % n_units) as u64, 1.0)).collect();
+    let network = NetworkData::try_new(units, edges).expect("compiler fixture network");
+    // The repeated 1100 pattern gives each own/neighbor pair positive support.
+    let assignment: Arc<[bool]> = (0..n_units).map(|i| i % 4 < 2).collect();
+    InterferenceSpec { network, assignment }
+}
+
+fn joint_validation_table() -> TabularData {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/estimate/codetermined_joint_level/expected.json"
+    ))
+    .unwrap();
+    let mut columns = [vec![], vec![], vec![], vec![]];
+    for cell in fixture["design"]["cells"].as_array().unwrap() {
+        let at = |name| cell[name].as_f64().unwrap();
+        let (z, t1, t2) = (at("z"), at("t1"), at("t2"));
+        for _ in 0..cell["count"].as_u64().unwrap() {
+            let y =
+                0.2 + 0.4 * t1 + 0.3 * t2 + 0.2 * z + 0.01 * (0.31 * columns[0].len() as f64).sin();
+            for (column, value) in columns.iter_mut().zip([z, t1, t2, y]) {
+                column.push(value);
+            }
+        }
+    }
+    TabularData::from_f64_columns(
+        ["z", "t1", "t2", "y"].into_iter().zip(columns.iter().map(Vec::as_slice)),
+    )
+    .unwrap()
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one arm per support-matrix cell maps the cell to its builder setup"
 )]
 pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, String> {
+    if let Some(setup) = temporal_design_setup(cell) {
+        return Ok(setup);
+    }
     if cell.graph_class.as_str() == "TemporalAdmg"
         && matches!(cell.structure.as_str(), "explicit" | "accepted")
     {
@@ -1829,20 +1974,24 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
         } else if cell.graph_class.as_str() == "CoDetermined"
             && cell.query.as_str() == "InterventionResponse"
         {
-            let n = 48usize;
-            let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-            let t1: Vec<f64> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
-            let t2: Vec<f64> = (0..n).map(|i| (i / 4 % 2) as f64).collect();
-            let y: Vec<f64> = (0..n)
-                .map(|i| 0.4 * t1[i] + 0.3 * t2[i] + 0.2 * z[i] + 0.05 * (i as f64 * 0.1).sin())
-                .collect();
-            TabularData::from_f64_columns([
-                ("z", z.as_slice()),
-                ("t1", t1.as_slice()),
-                ("t2", t2.as_slice()),
-                ("y", y.as_slice()),
-            ])
-            .unwrap()
+            if cell.validation.as_str() != "none" {
+                joint_validation_table()
+            } else {
+                let n = 48usize;
+                let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
+                let t1: Vec<f64> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
+                let t2: Vec<f64> = (0..n).map(|i| (i / 4 % 2) as f64).collect();
+                let y: Vec<f64> = (0..n)
+                    .map(|i| 0.4 * t1[i] + 0.3 * t2[i] + 0.2 * z[i] + 0.05 * (i as f64 * 0.1).sin())
+                    .collect();
+                TabularData::from_f64_columns([
+                    ("z", z.as_slice()),
+                    ("t1", t1.as_slice()),
+                    ("t2", t2.as_slice()),
+                    ("y", y.as_slice()),
+                ])
+                .unwrap()
+            }
         } else if cell.graph_class.as_str() == "CoDetermined" {
             binary_treatment_table(&[("t", 0), ("y", 1), ("z", 2), ("u", 3)])
         } else if cell.graph_class.as_str() == "Unknown" {
@@ -2147,22 +2296,23 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
         }
     }
     if cell.query.as_str() == "InterferenceQuery" {
-        let units = static_table(&[("y", 0)]);
-        let n_units = 48usize;
-        let edges: Vec<NetworkEdge> = (0..n_units)
-            .map(|i| {
-                NetworkEdge::new(
-                    u64::try_from(i).expect("row id"),
-                    u64::try_from((i + 1) % n_units).expect("row id"),
-                    1.0,
-                )
-            })
-            .collect();
-        let network = NetworkData::try_new(units, edges).map_err(|e| format!("{expected}: {e}"))?;
-        // The repeated 1100 pattern supplies all own/neighbor exposure pairs.
-        // Alternation makes the two regressors perfectly collinear.
-        let assignment: Arc<[bool]> = (0..n_units).map(|i| i % 4 < 2).collect();
-        builder = builder.interference(InterferenceSpec { network, assignment });
+        builder = builder.interference(compiler_interference());
+    }
+    // Generate the first route entry with the same estimator as its unvalidated tier cell.
+    // Once the entry exists, the ordinary public defaults select that estimator.
+    if cell.query.as_str() == "AverageEffect"
+        && cell.inference.as_str() == "Frequentist"
+        && cell.validation.as_str() != "none"
+        && antecedent::support::supported_route_estimator(cell).is_none()
+    {
+        let estimator = match cell.graph_class.as_str() {
+            "CoDetermined" => Some(EstimatorId::Aipw),
+            "Unknown" => Some(EstimatorId::LinearAdjustmentAte),
+            _ => None,
+        };
+        if let Some(estimator) = estimator {
+            builder = builder.estimator(estimator);
+        }
     }
 
     Ok(CellSetup { expected, builder, data })
@@ -2599,7 +2749,7 @@ fn every_supported_cell_inspects_as_a_first_class_contract() {
             failures.push(err);
         }
     }
-    assert_eq!(n, 2776, "supported inventory drifted");
+    assert_eq!(n, 3006, "supported inventory drifted");
     assert!(
         failures.is_empty(),
         "{} supported cells are not first-class on inspect:\n{}",

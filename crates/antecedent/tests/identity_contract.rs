@@ -35,14 +35,14 @@ use antecedent_contract::{
 use antecedent_core::{
     Assumption, AssumptionRecord, AssumptionScope, AssumptionSource, AssumptionStatus,
     AverageEffectQuery, CacheBudget, CausalQuery, CausalRng, CausalSchemaBuilder,
-    ChangeAttributionQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
-    ExecutionContext, ExecutionReceipt, ExecutionRequestState, GridSpec, IdentificationStatus,
-    Intervention, InterventionSequence, InterventionalDistributionQuery, Lag, MeasurementSpec,
-    MediationContrast, MediationQuery, ObservationAssumption, ObservationSpec,
-    PathSpecificEffectQuery, PopulationSelector, ProgressSink, QueryId, RequestIdentity,
-    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, RoleHint,
-    SemanticDigest, SequencedIntervention, SmallRoleSet, TEMPORAL_OBSERVATION_UNSUPPORTED,
-    TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, ValueType, VariableId,
+    ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery, ExecutionContext,
+    ExecutionReceipt, ExecutionRequestState, GridSpec, IdentificationStatus, Intervention,
+    InterventionSequence, InterventionalDistributionQuery, Lag, MeasurementSpec, MediationContrast,
+    MediationQuery, ObservationAssumption, ObservationSpec, PathSpecificEffectQuery, ProgressSink,
+    QueryId, RequestIdentity, ResponseFunctional, ResponseIdentification, ResponseQuery,
+    ResponseValue, RoleHint, SemanticDigest, SequencedIntervention, SmallRoleSet,
+    TEMPORAL_OBSERVATION_UNSUPPORTED, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec,
+    Value, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TableView, TabularData,
@@ -1160,19 +1160,14 @@ fn path_specific_fixture() -> (TabularData, Dag, PathSpecificEffectQuery) {
 
 /// Full validation of a mixed-graph change attribution is currently refused:
 /// it does not support the underlying operation or allow a prepared claim.
-fn refused_admg_cell() -> antecedent::StudyBuilder {
+fn inapplicable_admg_pulse() -> antecedent::StudyBuilder {
     let (data, _, _) = path_specific_fixture();
     let mut admg = Admg::with_variables(3);
     admg.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     admg.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-    let query = ChangeAttributionQuery::new(
-        VariableId::from_raw(2),
-        PopulationSelector::TimeRange { start: 0, end: 100 },
-        PopulationSelector::TimeRange { start: 100, end: 200 },
-    );
     Study::tabular(data)
         .graph(admg)
-        .query(CausalQuery::ChangeAttribution(query))
+        .query(TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(2), 1.0))
         .refute(RefuteSuite::Full)
         .bootstrap_replicates(0)
 }
@@ -2481,9 +2476,8 @@ fn composition_adversarial_boundaries_refuse_stronger_claims() {
         })
     );
 
-    let refused = refused_admg_cell().inspect().unwrap();
-    assert_eq!(refused.support_status.unwrap().as_str(), "not_supported");
-    assert!(!matches!(refused.support_status.unwrap().as_str(), "supported"));
+    let refused = inapplicable_admg_pulse().inspect().unwrap();
+    assert!(matches!(refused.support_status, Some(antecedent::CellStatus::NotApplicable { .. })));
 }
 
 #[test]
@@ -2611,14 +2605,14 @@ fn capability_rank_designs_uses_scoped_operation_not_matrix_row() {
         rank_preflight.coordinate
     );
 
-    let refused = refused_admg_cell().inspect().unwrap();
+    let refused = inapplicable_admg_pulse().inspect().unwrap();
     let refused_rank = refused.capability_for(OperationKind::RankDesigns);
     assert_eq!(refused_rank.primary_blocker_id(), Some("operation.unsupported"));
     assert!(
         refused_rank
             .coordinate
             .as_deref()
-            .is_some_and(|coord| coord.starts_with("ChangeAttribution:Admg:")),
+            .is_some_and(|coord| coord.starts_with("PulseEffect:Admg:")),
         "scoped ops keep the real matrix coordinate, got {:?}",
         refused_rank.coordinate
     );
@@ -6776,7 +6770,7 @@ fn response_bandwidth_moves_the_inference_binding_not_the_program() {
 
 #[test]
 fn unsupported_operation_blocker_ids_come_from_constants_not_prose() {
-    let inspected = refused_admg_cell().inspect().unwrap();
+    let inspected = inapplicable_admg_pulse().inspect().unwrap();
     for operation in [OperationKind::Retarget, OperationKind::Export, OperationKind::RankDesigns] {
         let report = inspected.capability_for(operation);
         assert_eq!(

@@ -433,7 +433,7 @@ fn response_curve_refuters_are_supported_on_temporal_admg() {
         )
         .expect("support axis"),
     );
-    assert!(matches!(transport_on_temporal_dag, CellStatus::NotSupported));
+    assert!(matches!(transport_on_temporal_dag, CellStatus::Supported));
     let curve_posterior_cheap = antecedent::support::classify(
         SupportCell::from_labels(
             "ResponseCurve",
