@@ -43,6 +43,8 @@
 impl !core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
 impl !core::marker::Freeze for antecedent_stats::BoxTreeIndex [auto]
 impl !core::marker::Freeze for antecedent_stats::faer_scope::FaerScratch [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::execution_quote::WorkLease [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent_stats::execution_quote::WorkLease [auto]
 impl antecedent_core::canonical_encode::CanonicalEncode for antecedent_stats::Coefficient
 impl antecedent_core::canonical_encode::CanonicalEncode for antecedent_stats::Combine
 impl antecedent_core::canonical_encode::CanonicalEncode for antecedent_stats::ExprTerm
@@ -3154,7 +3156,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::continuous_er
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::continuous_error::SimexExtrapolant [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::continuous_error::SimexFit [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::dcor::DistanceY [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::execution_quote::WorkLease [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::faer_backend::ResampledLeastSquares [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::faer_backend::ResampledLeastSquaresWorkspace [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::faer_backend::SolverTraffic [auto]
@@ -3482,7 +3483,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::continuous_error
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::continuous_error::SimexExtrapolant [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::continuous_error::SimexFit [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::dcor::DistanceY [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::execution_quote::WorkLease [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::faer_backend::ResampledLeastSquares [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::faer_backend::ResampledLeastSquaresWorkspace [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::faer_backend::SolverTraffic [auto]
