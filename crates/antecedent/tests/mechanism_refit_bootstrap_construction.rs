@@ -441,3 +441,54 @@ fn the_change_refit_bootstrap_interval_is_published_on_every_structure() {
         assert_published_interval(&result, CHANGE_REPLICATES, &what);
     }
 }
+
+/// The two newly compiled validation suites keep the mechanism-refit interval of the original
+/// population contrast, including when a posterior places all its weight on that DAG.
+#[test]
+fn validation_preserves_the_change_attribution_refit_bootstrap_construction() {
+    const REPLICATES: u32 = 20;
+    let n = 200;
+    let mut random = Stream(17);
+    let parent: Vec<_> = (0..n).map(|_| random.normal()).collect();
+    let outcome: Vec<_> = parent
+        .iter()
+        .enumerate()
+        .map(|(row, x)| x + 0.1 * random.normal() + if row < n / 2 { 0.0 } else { 4.0 })
+        .collect();
+    let data = TabularData::from_f64_columns([("x", parent.as_slice()), ("y", outcome.as_slice())])
+        .unwrap();
+    let mut graph = Dag::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let query = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
+        VariableId::from_raw(1),
+        PopulationSelector::TimeRange { start: 0, end: n / 2 },
+        PopulationSelector::TimeRange { start: n / 2, end: n },
+    ));
+    for via in [Via::Explicit, Via::Accepted, Via::Posterior] {
+        for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")] {
+            let unit = format!(
+                "ChangeAttribution/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
+                via.name()
+            );
+            let result = attach(Study::tabular(data.clone()), graph.clone(), via)
+                .query(query.clone())
+                .inference(InferenceMode::Frequentist)
+                .refute(suite)
+                .bootstrap_replicates(REPLICATES)
+                .build()
+                .unwrap()
+                .run(&ExecutionContext::for_tests(11))
+                .unwrap_or_else(|error| panic!("{unit}: {error}"));
+            declare(&result, &unit);
+            let change = result.change_attribution().unwrap();
+            let expected = 4.0 + parent[n / 2..].iter().sum::<f64>() / (n / 2) as f64
+                - parent[..n / 2].iter().sum::<f64>() / (n / 2) as f64;
+            assert!(
+                (change.total_change - expected).abs() < 0.3,
+                "{unit}: {} vs {expected}",
+                change.total_change
+            );
+            assert_published_interval(&result, REPLICATES, &unit);
+        }
+    }
+}

@@ -88,8 +88,8 @@ impl PreparedRefit<'_> {
         Self::bootstrap_within(data, rng, None)
     }
 
-    /// The row positions of the baseline and the comparison population of a change attribution,
-    /// when the study is one whose populations are row selections; `None` otherwise.
+    /// The distinct membership strata of a change attribution. A row selected by both periods
+    /// is resampled once from their intersection, preserving the dependence of the two means.
     pub(super) fn change_populations(&self, rows: usize) -> Option<Vec<Vec<usize>>> {
         use antecedent_core::PopulationSelector;
         let CausalQuery::ChangeAttribution(query) = &self.study().query else {
@@ -107,7 +107,20 @@ impl PreparedRefit<'_> {
                 _ => None,
             }
         };
-        Some(vec![positions(&query.baseline)?, positions(&query.comparison)?])
+        let mut membership = vec![0_u8; rows];
+        for row in positions(&query.baseline)? {
+            membership[row] |= 1;
+        }
+        for row in positions(&query.comparison)? {
+            membership[row] |= 2;
+        }
+        let mut strata = vec![Vec::new(); 3];
+        for (row, group) in membership.into_iter().enumerate() {
+            if group != 0 {
+                strata[usize::from(group - 1)].push(row);
+            }
+        }
+        Some(strata)
     }
 
     /// A row bootstrap that draws each position's source row from the stratum the position lies

@@ -20,7 +20,7 @@ Of those cells, **1314** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 362 (matrix cells 0, graphless rows 0, capabilities outside the matrix 362, constructions 0); not supported: 3442 (verification evidence owed only 3442, other 0).**
+**Supported units: 361 (matrix cells 0, graphless rows 0, capabilities outside the matrix 361, constructions 0); not supported: 3545 (verification evidence owed only 3545, other 0).**
 
 A unit is what the compiler lowers: a coordinate with a compile recipe, a graphless route,
 a capability route or a construction. A supported unit has verification provenance and a current
@@ -31,11 +31,11 @@ currency. Executable evidence links (`assurance/evidence_links.json`) record att
 The gate names missing or flagged evidence and the embedded support data marks the unit
 `not_supported`. The count covers these unit kinds.
 
-- a **matrix cell** (this page, 0 supported of 2910 with a recipe),
+- a **matrix cell** (this page, 0 supported of 3006 with a recipe),
 - a **graphless row** (a graphless route the compiler lowers: a design-family method with no
   graph axes, 0 supported),
 - a **capability outside the matrix** (the unit of a compiled route: transport stages,
-  adaptive procedures, decisions, bridges, 362 supported),
+  adaptive procedures, decisions, bridges, 361 supported),
 - a **construction** the builder attaches to a matrix cell (0 supported).
 
 API and stage routes listed under a capability record are **entry points**. They
@@ -61,15 +61,15 @@ whether it runs.
 | n/a | 1314 | Typed impossibilities (temporal query on a static graph, static query on a temporal graph, ATE-shaped cheap/full on a function-valued estimand, and similar). These are not holes. |
 | Meaningful remainder | 3006 | Combinations that could in principle be a claim |
 | Supported (matrix units) | 0 | A compile recipe and a current verification pass; passes the support rule |
-| Not supported — recipe without a current pass | 2910 | Missing provenance, current passing record, or executable attribution. `assurance/unit_index.json` names the evidence each cell owes |
-| Not supported — no honest recipe | 96 | The coordinate denotes but the compiler has no recipe for it; each refusal's reason is listed below |
+| Not supported — recipe without a current pass | 3006 | Missing provenance, current passing record, or executable attribution. `assurance/unit_index.json` names the evidence each cell owes |
+| Not supported — no honest recipe | 0 | The coordinate denotes but the compiler has no recipe for it; each refusal's reason is listed below |
 
 The headline counts matrix cells with current credited verification evidence. The Cartesian
 product describes the dimensions of the matrix.
 
 Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.measurement`).
 
-3777 declared product units need current performance measurements on synthetic
+3879 declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.
 
 Static Frequentist `ResponseCurve` cells, and Frequentist `TemporalDag`
@@ -143,7 +143,7 @@ supported. A cell is exactly one of supported / n/a / not supported.
 These coordinates denote but have no honest compile recipe; they are refused (wire id
 `not_supported`) with the reason below.
 
-- `support_recipe.change_attribution_refuters` (96 coordinates) — Cheap and full validation of a change attribution is refused: the total change is a difference of two population means and the allocation a Shapley function of mechanism swaps, so refits on within-population subsets and resamples leave the replicate at the original whatever heterogeneity is planted, and the refuter state could not flag it. Run the change attribution with the `none` suite.
+_None._
 
 ## Supported cells
 

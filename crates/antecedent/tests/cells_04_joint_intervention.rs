@@ -444,3 +444,23 @@ fn scope_body() {
         }
     }
 }
+
+/// The newly admitted co-determined validation cells keep the weighted construction and refit
+/// the same weighted contrast under both suites.
+#[test]
+fn codetermined_weighted_joint_cell_refits_the_weighted_contrast() {
+    on_large_stack(|| {
+        let reference = reference();
+        let mut expected = reference["weighted"]["independent"].clone();
+        expected["__folds"] = reference["folds"]["weighted"].clone();
+        for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")] {
+            let structure = Structure::CoDetermined;
+            let result =
+                cell_study(reference_table(&reference, true), structure, suite, None, None)
+                    .unwrap_or_else(|error| panic!("{validation}: {error}"));
+            declare_construction(&result, structure, validation);
+            assert_matches_reference(&result, &expected, validation, false);
+            assert_weighted_refutations(&result, validation, validation);
+        }
+    });
+}

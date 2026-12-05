@@ -905,6 +905,20 @@ why = "Independent check previously cited by the claim of matrix `AnomalyAttribu
 
 [[test]]
 evidence_test = "crates/antecedent/tests/attribution_refuter_known_truth.rs"
+evidence_assertion = "change_refuter_distinguishes_a_population_shift_from_one_deciding_row"
+basis = ["declares"]
+fixtures = []
+why = "The comparison population differs from the baseline by a uniform shift of two. In the planted variant one comparison row contributes an additional ten units to the full population mean. Subsets keeping that row and subsets missing it disagree about the change."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/attribution_refuter_known_truth.rs"
+evidence_assertion = "dag_change_attribution_validation_preserves_the_known_shift"
+basis = ["declares"]
+fixtures = []
+why = "The exact two-population shift is retained while the requested suites refit the complete attribution vector on a supplied or accepted single-variable DAG."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/attribution_refuter_known_truth.rs"
 evidence_assertion = "temporal_anomaly_attribution_refuter_states_known_truth"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/attribution_refuter_states"]
@@ -1115,6 +1129,13 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cells_04_joint_intervention.rs"
+evidence_assertion = "codetermined_weighted_joint_cell_refits_the_weighted_contrast"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/joint_cell_dependence_reference.json"]
+why = "The newly admitted co-determined validation cells keep the weighted construction and refit the same weighted contrast under both suites."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cells_04_joint_intervention.rs"
 evidence_assertion = "the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_and_its_sandwich_variances"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/joint_cell_dependence_reference.json"]
@@ -1194,6 +1215,13 @@ evidence_assertion = "class_change_attribution_known_truth"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/class_attribution_truth"]
 why = "Independent check previously cited by the claim of matrix `ChangeAttribution/Admg/accepted/Bayesian/none`, matrix `ChangeAttribution/Admg/accepted/Frequentist/none`, matrix `ChangeAttribution/Admg/explicit/Bayesian/none`, matrix `ChangeAttribution/Admg/explicit/Frequentist/none`, matrix `ChangeAttribution/Cpdag/accepted/Bayesian/none`, matrix `ChangeAttribution/Cpdag/accepted/Frequentist/none` and 18 more; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/class_attribution_known_truth.rs"
+evidence_assertion = "class_change_attribution_validation_refits_the_same_population_contrast"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/class_attribution_truth"]
+why = "The two-population estimator still returns the independently derived total and each Shapley component when its retained program is refitted by the requested validation suite."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/class_attribution_known_truth.rs"
@@ -1306,6 +1334,13 @@ evidence_assertion = "codetermined_bayesian_joint_level_matches_the_closed_form_
 basis = ["returns"]
 fixtures = []
 why = "`InterventionResponse` x `CoDetermined` x explicit x Bayesian x none: the posterior mean of the joint level matches the closed form, and the prepared click reproduces the one-shot run from the retained plan with the builder dropped."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/codetermined_bayesian_response_truth.rs"
+evidence_assertion = "codetermined_joint_level_validation_preserves_the_additive_world"
+basis = ["declares"]
+fixtures = []
+why = "Joint-level refutations rerun all interventions of the published scalar world together."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cohort_decision_facade_truth.rs"
@@ -2296,6 +2331,13 @@ fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth
 why = "Clean ADMG cross-world effects match exact values; a planted weak effect is flagged by the sensitivity refuter."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/cross_world_class_truth.rs"
+evidence_assertion = "pag_counterfactual_validates_the_factual_treated_population"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth"]
+why = "The outcome placebo leaves the factual treated population intact for both PAG structures."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs"
 evidence_assertion = "counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"
 basis = ["declares", "returns"]
@@ -2308,6 +2350,13 @@ evidence_assertion = "counterfactual_graph_posterior_is_the_weighted_mean_of_the
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"]
 why = "Independent check previously cited by the claim of matrix `Counterfactual/Admg/graph_posterior/Bayesian/cheap`, matrix `Counterfactual/Admg/graph_posterior/Bayesian/full`, matrix `Counterfactual/Admg/graph_posterior/Bayesian/none`, matrix `Counterfactual/Admg/graph_posterior/Frequentist/cheap`, matrix `Counterfactual/Admg/graph_posterior/Frequentist/full`, matrix `Counterfactual/Admg/graph_posterior/Frequentist/none` and 20 more; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs"
+evidence_assertion = "pag_posterior_counterfactual_validates_the_factual_treated_population"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"]
+why = "The visible PAG atom refits the same treated-population contrast and carries refused mass."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cross_world_dag_validation_truth.rs"
@@ -2384,6 +2433,13 @@ evidence_assertion = "the_whole_path_spread_equals_the_enumerated_mean_and_varia
 basis = ["declares", "returns"]
 fixtures = []
 why = "three-unit finite SCM enumerated by hand: mean 169/210, predictive variance 2029/44100, independent sampling variance 2526/264600"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_posterior_truth.rs"
+evidence_assertion = "full_nested_dag_posterior_uses_finite_discrete_placebo_outcomes"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth"]
+why = "Full validation of DAG posterior atoms runs finite-discrete refits on the same natural direct effect as the original fit, and preserves the posterior mass of the invalid atom."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cross_world_posterior_truth.rs"
@@ -4747,6 +4803,13 @@ evidence_test = "crates/antecedent/tests/mechanism_refit_bootstrap_construction.
 evidence_assertion = "the_refit_bootstrap_interval_equals_the_hand_refit_of_the_same_seeded_resamples"
 basis = ["declares", "returns"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_refit_bootstrap_construction.rs"
+evidence_assertion = "validation_preserves_the_change_attribution_refit_bootstrap_construction"
+basis = ["declares"]
+fixtures = []
+why = "The two newly compiled validation suites keep the mechanism-refit interval of the original population contrast, including when a posterior places all its weight on that DAG."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mediation_mixed_graph_route_evidence.rs"
@@ -9248,6 +9311,13 @@ fixtures = ["assurance/verification/conformance/estimate/staged_attribution"]
 why = "An accepted `TemporalDag` is attributed as a supplied one: the accepted record is the structure's provenance, not a different graph. Both queries and both inference modes hold the lag-aligned truth of the staged fixture."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/temporal_attribution_route_evidence.rs"
+evidence_assertion = "temporal_dag_change_validation_keeps_the_two_lag_aligned_populations"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/staged_attribution"]
+why = "The same two source-tick windows still define the change after the suite refits the lagged program on subsets and block resamples. Tick zero has no lagged history."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/temporal_class_bayesian_envelope.rs"
 evidence_assertion = "temporal_class_bayesian_pulse_with_class_prior_mixes"
 basis = ["declares", "returns"]
@@ -9942,6 +10012,13 @@ why = "`InterventionResponse x CoDetermined x explicit x Frequentist`: cell AIPW
 
 [[test]]
 evidence_test = "crates/antecedent/tests/tiered_average_effect_closed_form.rs"
+evidence_assertion = "tiered_average_validation_preserves_the_known_contrasts"
+basis = ["declares"]
+fixtures = []
+why = "Tier validation refits the published contrast, or both canonical contrasts for Unknown."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/tiered_average_effect_closed_form.rs"
 evidence_assertion = "unknown_tier_order_average_effects_match_the_scenario_functionals"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth"]
@@ -10182,6 +10259,20 @@ why = "Independent check previously cited by the claim of matrix `InterferenceQu
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+evidence_assertion = "interference_on_supplied_temporal_contexts_matches_the_exact_network_design"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/bayesian_interference", "assurance/verification/conformance/response/randomized_interference"]
+why = "The temporal causal context keeps its full lag shape. The declared network and assignment still determine the exact one-outcome-per-unit exposure contrast and its native refuters."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+evidence_assertion = "interference_on_temporal_posteriors_keeps_lagged_atom_membership"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/bayesian_interference", "assurance/verification/conformance/response/randomized_interference"]
+why = "Membership reads the full lag template. Equal instantaneous graphs with distinct valid lags keep distinct atom keys, and an instantaneous cycle remains unidentified mass."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
 evidence_assertion = "interference_pag_posterior_cells_carry_the_design_contrast_and_the_atom_mass"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/bayesian_interference", "assurance/verification/conformance/response/randomized_interference"]
@@ -10242,6 +10333,27 @@ evidence_assertion = "transport_dag_posterior_cells_mix_the_atoms_sid_certifies"
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport", "assurance/verification/conformance/estimate/staged_transport"]
 why = "Independent check previously cited by the claim of matrix `TransportQuery/Dag/graph_posterior/Bayesian/cheap`, matrix `TransportQuery/Dag/graph_posterior/Bayesian/full`, matrix `TransportQuery/Dag/graph_posterior/Bayesian/none`, matrix `TransportQuery/Dag/graph_posterior/Frequentist/cheap`, matrix `TransportQuery/Dag/graph_posterior/Frequentist/full`, matrix `TransportQuery/Dag/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+evidence_assertion = "transport_on_active_lag_posteriors_uses_the_named_treatment_column"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport", "assurance/verification/conformance/estimate/staged_transport"]
+why = "The lagged treatment appears only once in the declared table. Projecting the active lag must retain the directed edge and keep the result on the temporal posterior coordinate."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+evidence_assertion = "transport_on_supplied_temporal_selection_diagrams_matches_the_aligned_table"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport", "assurance/verification/conformance/estimate/staged_transport"]
+why = "The supplied selection diagram observes the lagged treatment in its own aligned column. Its finite sID formula is direct, and the influence uncertainty follows the declared series."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+evidence_assertion = "transport_on_temporal_posteriors_preserves_the_contemporaneous_atom_mixture"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport", "assurance/verification/conformance/estimate/staged_transport"]
+why = "An empty lag template preserves the posterior selection diagrams, including the mass of atoms sID cannot evaluate or certify. Serial uncertainty still follows the declared sampling design."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_interference_cell_evidence.rs"

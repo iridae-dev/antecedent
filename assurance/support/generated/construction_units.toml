@@ -239,8 +239,14 @@ units = [
     "AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
     "AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
     "ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",
     "ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval",
     "ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
+    "ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
 ]
 
 [estimators]

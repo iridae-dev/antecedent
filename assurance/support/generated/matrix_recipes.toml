@@ -2871,53 +2871,149 @@
 "AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit.bayesian"] }
 "AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit.bayesian"] }
 "ChangeAttribution/Dag/explicit/Frequentist/none" = { route = "GcmDag", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/explicit/Frequentist/cheap" = { route = "GcmDag", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/explicit/Frequentist/full" = { route = "GcmDag", estimators = ["gcm.fit"] }
 "ChangeAttribution/Dag/explicit/Bayesian/none" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/explicit/Bayesian/cheap" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/explicit/Bayesian/full" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Dag/accepted/Frequentist/none" = { route = "GcmDag", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/accepted/Frequentist/cheap" = { route = "GcmDag", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/accepted/Frequentist/full" = { route = "GcmDag", estimators = ["gcm.fit"] }
 "ChangeAttribution/Dag/accepted/Bayesian/none" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/accepted/Bayesian/cheap" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/accepted/Bayesian/full" = { route = "GcmDag", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Dag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Dag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/Dag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Dag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Admg/explicit/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/explicit/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/explicit/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Admg/explicit/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/explicit/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/explicit/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Admg/accepted/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/accepted/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/accepted/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Admg/accepted/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/accepted/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/accepted/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Admg/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Admg/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/Admg/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Admg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Cpdag/explicit/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/explicit/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/explicit/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Cpdag/explicit/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/explicit/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/explicit/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Cpdag/accepted/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/accepted/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/accepted/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Cpdag/accepted/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/accepted/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/accepted/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Cpdag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Cpdag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/Cpdag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Cpdag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Pag/explicit/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/explicit/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/explicit/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Pag/explicit/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/explicit/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/explicit/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Pag/accepted/Frequentist/none" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/accepted/Frequentist/cheap" = { route = "GcmClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/accepted/Frequentist/full" = { route = "GcmClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/Pag/accepted/Bayesian/none" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/accepted/Bayesian/cheap" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/accepted/Bayesian/full" = { route = "GcmClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/Pag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/Pag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/Pag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/Pag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalDag/explicit/Frequentist/none" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/explicit/Frequentist/cheap" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/explicit/Frequentist/full" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalDag/explicit/Bayesian/none" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/explicit/Bayesian/cheap" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/explicit/Bayesian/full" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalDag/accepted/Frequentist/none" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/accepted/Frequentist/cheap" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/accepted/Frequentist/full" = { route = "GcmTemporal", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalDag/accepted/Bayesian/none" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/accepted/Bayesian/cheap" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/accepted/Bayesian/full" = { route = "GcmTemporal", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalDag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalDag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalDag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalCpdag/explicit/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/explicit/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/explicit/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalCpdag/explicit/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/explicit/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalCpdag/accepted/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/accepted/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/accepted/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalCpdag/accepted/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/accepted/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalPag/explicit/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/explicit/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/explicit/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalPag/explicit/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/explicit/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/explicit/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalPag/accepted/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/accepted/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/accepted/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalPag/accepted/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/accepted/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/accepted/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalPag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalPag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalPag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalAdmg/explicit/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/explicit/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/explicit/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalAdmg/explicit/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/explicit/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalAdmg/accepted/Frequentist/none" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/accepted/Frequentist/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/accepted/Frequentist/full" = { route = "GcmTemporalClass", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalAdmg/accepted/Bayesian/none" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/accepted/Bayesian/full" = { route = "GcmTemporalClass", estimators = ["gcm.attribution.bayesian"] }
 "ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
+"ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
+"ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.attribution.bayesian"] }
 
 [not_applicable]
 "AverageEffect/CoDetermined/accepted/Frequentist/none" = "support_recipe.tier_structure_not_explicit"
@@ -4236,99 +4332,3 @@
 "ChangeAttribution/Unknown/graph_posterior/Bayesian/full" = "support_recipe.unknown_tier_query"
 
 [refused]
-"ChangeAttribution/Dag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Dag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Admg/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Cpdag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/Pag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/explicit/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/accepted/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/accepted/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/accepted/Bayesian/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/full" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap" = "support_recipe.change_attribution_refuters"
-"ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full" = "support_recipe.change_attribution_refuters"

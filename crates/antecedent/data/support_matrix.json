@@ -46300,6 +46300,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Dag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46309,6 +46341,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Dag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46332,6 +46396,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Dag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46341,6 +46437,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Dag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46364,6 +46492,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Dag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46373,6 +46533,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Dag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Dag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46396,6 +46588,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Admg",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46405,6 +46629,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Admg/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46428,6 +46684,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Admg",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46437,6 +46725,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Admg/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46460,6 +46780,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Admg",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46469,6 +46821,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Admg/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Admg",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Admg/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46492,6 +46876,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Cpdag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46501,6 +46917,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Cpdag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46524,6 +46972,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Cpdag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46533,6 +47013,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Cpdag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46556,6 +47068,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Cpdag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46565,6 +47109,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Cpdag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Cpdag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Cpdag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46588,6 +47164,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Pag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46597,6 +47205,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Pag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46620,6 +47260,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Pag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46629,6 +47301,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Pag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46652,6 +47356,38 @@
       "query": "ChangeAttribution",
       "graph_class": "Pag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46661,6 +47397,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/Pag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "Pag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/Pag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46684,6 +47452,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalDag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46693,6 +47493,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalDag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46716,6 +47548,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalDag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46725,6 +47589,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalDag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46748,6 +47644,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalDag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46757,6 +47685,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalDag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalDag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46780,6 +47740,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalCpdag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46789,6 +47781,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalCpdag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46812,6 +47836,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalCpdag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46821,6 +47877,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalCpdag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46844,6 +47932,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalCpdag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46853,6 +47973,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalCpdag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46876,6 +48028,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalPag",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46885,6 +48069,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalPag/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46908,6 +48124,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalPag",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46917,6 +48165,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalPag/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46940,6 +48220,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalPag",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46949,6 +48261,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalPag/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalPag",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -46972,6 +48316,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalAdmg",
       "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/explicit/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "explicit",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/explicit/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "explicit",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -46981,6 +48357,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalAdmg/explicit/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "explicit",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/explicit/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -47004,6 +48412,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalAdmg",
       "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/accepted/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "accepted",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/accepted/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "accepted",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -47013,6 +48453,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalAdmg/accepted/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "accepted",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/accepted/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -47036,6 +48508,38 @@
       "query": "ChangeAttribution",
       "graph_class": "TemporalAdmg",
       "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "graph_posterior",
+      "inference": "Frequentist",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.fit"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/full: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "graph_posterior",
       "inference": "Bayesian",
       "validation": "none",
       "route_estimator": "gcm.attribution.bayesian",
@@ -47045,6 +48549,38 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/none: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "cheap",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "query": "ChangeAttribution",
+      "graph_class": "TemporalAdmg",
+      "structure": "graph_posterior",
+      "inference": "Bayesian",
+      "validation": "full",
+      "route_estimator": null,
+      "estimators": [
+        "gcm.attribution.bayesian"
+      ],
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full: current verification execution link owed"
       ],
       "candidate": true
     }

@@ -545,3 +545,57 @@ fn bayesian_body() {
         .prepare(&ctx);
     assert!(refused.unwrap_err().to_string().contains("does not accept coefficient priors"));
 }
+
+/// The same two source-tick windows still define the change after the suite refits the lagged
+/// program on subsets and block resamples. Tick zero has no lagged history.
+#[test]
+fn temporal_dag_change_validation_keeps_the_two_lag_aligned_populations() {
+    antecedent::support::caller_thread()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(|| {
+            let data = change_series(0.0);
+            let query = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
+                VariableId::from_raw(1),
+                PopulationSelector::TimeRange { start: 0, end: 40 },
+                PopulationSelector::TimeRange { start: 40, end: 80 },
+            ));
+            let ctx = ExecutionContext::for_tests(13);
+            let observed = complete_window_mean_shift(0.0);
+            let truth = staged_attribution();
+            let tolerance = truth["change"]["tolerance"].as_f64().unwrap().min(0.1);
+            for (inference_name, inference) in [
+                ("Frequentist", InferenceMode::Frequentist),
+                ("Bayesian", InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64))),
+            ] {
+                for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")] {
+                    for (accepted, structure) in [(false, "explicit"), (true, "accepted")] {
+                        let builder = Study::series(data.clone());
+                        let graph = temporal_chain();
+                        let builder = if accepted { builder.graph(AcceptedGraph::from(graph)) } else { builder.graph(graph) };
+                        let label = format!("ChangeAttribution/TemporalDag/{structure}/{inference_name}/{validation}");
+                        let result = builder.query(query.clone()).inference(inference.clone()).refute(suite)
+                            .bootstrap_replicates(0).build().unwrap().run(&ctx)
+                            .unwrap_or_else(|error| panic!("{label}: {error}"));
+                        assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                        let unit = result.unit().expect("the temporal change suite publishes an exact cell");
+                        assert_eq!(unit.record_id(), label);
+                        let change = result.change_attribution().unwrap();
+                        assert!((change.observed_change.unwrap_or(change.total_change) - observed).abs() < tolerance, "{label}: {change:?}");
+                        assert!((change.contribution_sum() - change.total_change).abs() < 1e-8, "{label}");
+                        for refuter in ["target.subset_stability", "target.bootstrap_stability"] {
+                            if suite == RefuteSuite::Cheap && refuter == "target.bootstrap_stability" {
+                                continue;
+                            }
+                            let report = result.refutations.iter().find(|r| r.refuter.as_ref() == refuter)
+                                .unwrap_or_else(|| panic!("{label}: missing {refuter}"));
+                            assert!(report.informative, "{label}: {report:?}");
+                        }
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
+                }
+            }
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}

@@ -176,7 +176,6 @@ impl std::fmt::Display for RecipeRefusal {
 #[doc(hidden)]
 pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
     let route = route_of(cell)?;
-    admit_validation(cell)?;
     let estimators: Vec<EstimatorId> = EstimatorId::ALL
         .iter()
         .copied()
@@ -529,17 +528,6 @@ fn series_cell(cell: SupportCell) -> Option<RouteCell> {
     })
 }
 
-/// The validation suites whose refuter state would flag valid data on this target.
-fn admit_validation(cell: SupportCell) -> Result<(), RecipeRefusal> {
-    if cell.validation == SupportValidation::None {
-        return Ok(());
-    }
-    match cell.query {
-        SupportQuery::ChangeAttribution => Err(RecipeRefusal::ChangeAttributionRefuters),
-        _ => Ok(()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{RecipeRefusal, axis_product, recipe};
@@ -731,15 +719,14 @@ mod tests {
             )),
             Err(RecipeRefusal::TierStructureNotExplicit)
         );
-        assert_eq!(
-            recipe(cell(
-                SupportQuery::ChangeAttribution,
-                SupportGraphClass::Dag,
-                SupportStructure::Explicit,
-                SupportValidation::Cheap
-            )),
-            Err(RecipeRefusal::ChangeAttributionRefuters)
-        );
+        let change = recipe(cell(
+            SupportQuery::ChangeAttribution,
+            SupportGraphClass::Dag,
+            SupportStructure::Explicit,
+            SupportValidation::Cheap,
+        ))
+        .unwrap();
+        assert_eq!(change.route().as_str(), "GcmDag");
         let average = recipe(cell(
             SupportQuery::AverageEffect,
             SupportGraphClass::Dag,

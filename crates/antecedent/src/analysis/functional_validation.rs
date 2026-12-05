@@ -114,7 +114,13 @@ pub(crate) fn requested(study: &Study) -> bool {
     if study.declared.tiered.is_some()
         && matches!(study.query, CausalQuery::AverageEffect(_) | CausalQuery::Response(_))
     {
-        return true;
+        // The weighted AIPW construction already refits the weighted cell contrast with its
+        // declared dependence. Keep that native catalogue when the construction is selected.
+        return !matches!(
+            &study.support_unit,
+            Some(crate::support::UnitRef::Construction { key, .. })
+                if *key == crate::support::Construction::WeightedOrDependentCellAipwInterval.key()
+        );
     }
     let class = study.graph.class();
     match &study.query {

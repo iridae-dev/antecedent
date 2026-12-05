@@ -254,3 +254,141 @@ fn temporal_states_body() {
         }
     }
 }
+
+/// The comparison population differs from the baseline by a uniform shift of two. In the planted
+/// variant one comparison row contributes an additional ten units to the full population mean.
+/// Subsets keeping that row and subsets missing it disagree about the change.
+#[test]
+fn change_refuter_distinguishes_a_population_shift_from_one_deciding_row() {
+    use antecedent_core::{ChangeAttributionQuery, PopulationSelector};
+
+    on_large_stack(|| {
+        let count = 48;
+        let x: Vec<_> = (0..2 * count).map(|row| (1.37 * (row % count) as f64).sin()).collect();
+        let query = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
+            VariableId::from_raw(0),
+            PopulationSelector::TimeRange { start: 0, end: count },
+            PopulationSelector::TimeRange { start: count, end: 2 * count },
+        ));
+        let ctx = ExecutionContext::for_tests(87);
+        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+            for planted in [false, true] {
+                let mut y: Vec<_> = x
+                    .iter()
+                    .enumerate()
+                    .map(|(row, x)| 3.0 * x + if row >= count { 2.0 } else { 0.0 })
+                    .collect();
+                if planted {
+                    y[count + 11] += 10.0 * count as f64;
+                }
+                let data = TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
+                let result = Study::tabular(data)
+                    .graph(Dag::with_variables(1))
+                    .query(query.clone())
+                    .inference(InferenceMode::Frequentist)
+                    .refute(suite)
+                    .bootstrap_replicates(0)
+                    .build()
+                    .unwrap()
+                    .run(&ctx)
+                    .unwrap_or_else(|err| panic!("{suite:?}, planted={planted}: {err}"));
+                let change = result.change_attribution().unwrap();
+                if planted {
+                    // The single row increases the empirical contrast by ten. The mechanism
+                    // estimator simulates the fitted distribution, so require a material rise.
+                    assert!(change.total_change > 7.0, "{suite:?}: {}", change.total_change);
+                } else {
+                    assert!(
+                        (change.total_change - 2.0).abs() < 1e-8,
+                        "{suite:?}: {}",
+                        change.total_change
+                    );
+                }
+                assert!((change.contribution_sum() - change.total_change).abs() < 1e-8);
+                let subset = report(&result, "target.subset_stability");
+                assert!(subset.informative, "{suite:?}, planted={planted}: {subset:?}");
+                assert_eq!(subset.passed, !planted, "{suite:?}, planted={planted}: {subset:?}");
+                if suite == RefuteSuite::Full {
+                    assert!(report(&result, "target.bootstrap_stability").informative);
+                }
+                let unit = result.unit().expect("the refuter retained the change cell");
+                let validation = if suite == RefuteSuite::Cheap { "cheap" } else { "full" };
+                assert_eq!(
+                    unit.record_id(),
+                    format!("ChangeAttribution/Dag/explicit/Frequentist/{validation}")
+                );
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
+        }
+    });
+}
+
+/// The exact two-population shift is retained while the requested suites refit the complete
+/// attribution vector on a supplied or accepted single-variable DAG.
+#[test]
+fn dag_change_attribution_validation_preserves_the_known_shift() {
+    use antecedent_core::{ChangeAttributionQuery, PopulationSelector};
+
+    on_large_stack(|| {
+        let count = 48;
+        let mut outcomes: Vec<_> = (0..count).map(|row| (1.37 * f64::from(row)).sin()).collect();
+        outcomes.extend_from_within(..);
+        for value in &mut outcomes[count as usize..] {
+            *value += 2.0;
+        }
+        let data = TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        let query = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
+            VariableId::from_raw(0),
+            PopulationSelector::TimeRange { start: 0, end: count as usize },
+            PopulationSelector::TimeRange { start: count as usize, end: 2 * count as usize },
+        ));
+        let ctx = ExecutionContext::for_tests(87);
+        for (inference_name, inference) in [
+            ("Frequentist", InferenceMode::Frequentist),
+            ("Bayesian", InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64))),
+        ] {
+            for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")]
+            {
+                for (accepted, structure) in [(false, "explicit"), (true, "accepted")] {
+                    let builder = Study::tabular(data.clone());
+                    let graph = Dag::with_variables(1);
+                    let builder = if accepted {
+                        builder.graph(AcceptedGraph::from(graph))
+                    } else {
+                        builder.graph(graph)
+                    };
+                    let label =
+                        format!("ChangeAttribution/Dag/{structure}/{inference_name}/{validation}");
+                    let result = builder
+                        .query(query.clone())
+                        .inference(inference.clone())
+                        .refute(suite)
+                        .bootstrap_replicates(0)
+                        .build()
+                        .unwrap()
+                        .run(&ctx)
+                        .unwrap_or_else(|error| panic!("{label}: {error}"));
+                    assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    let unit = result.unit().expect("the change suite publishes its exact cell");
+                    assert_eq!(unit.record_id(), label);
+                    let change = result.change_attribution().unwrap();
+                    assert!(
+                        (change.total_change - 2.0).abs() < 1e-8,
+                        "{label}: {}",
+                        change.total_change
+                    );
+                    assert!((change.contribution_sum() - 2.0).abs() < 1e-8, "{label}");
+                    let subset = report(&result, "target.subset_stability");
+                    assert!(subset.informative && subset.passed, "{label}: {subset:?}");
+                    if suite == RefuteSuite::Full {
+                        assert!(
+                            report(&result, "target.bootstrap_stability").informative,
+                            "{label}"
+                        );
+                    }
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
+            }
+        }
+    });
+}

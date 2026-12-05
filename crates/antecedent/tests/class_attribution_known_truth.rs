@@ -371,7 +371,17 @@ fn try_study_of(
     inference: &InferenceMode,
     suite: RefuteSuite,
 ) -> Result<Study, CausalError> {
-    let (data, query) = (data_of(case), case.query());
+    study_with_query(case, case.query(), accepted, inference, suite)
+}
+
+fn study_with_query(
+    case: &Case<'_>,
+    query: CausalQuery,
+    accepted: bool,
+    inference: &InferenceMode,
+    suite: RefuteSuite,
+) -> Result<Study, CausalError> {
+    let data = data_of(case);
     if !case.value["posterior"].is_null() {
         let builder = match data {
             Data::Table(table) => Study::tabular(table).graph_posterior(posterior_of(case)),
@@ -1395,4 +1405,76 @@ fn graph_posterior_anomaly_attribution_refuter_states_known_truth() {
             "posterior_temporal_admg",
         ]);
     });
+}
+
+/// The two-population estimator still returns the independently derived total and each Shapley
+/// component when its retained program is refitted by the requested validation suite.
+#[test]
+fn class_change_attribution_validation_refits_the_same_population_contrast() {
+    on_large_stack(|| {
+        let document = fixture();
+        let classes = [
+            ("cpdag_pair_change", "Cpdag"),
+            ("pag_circle_arrow_change", "Pag"),
+            ("admg_collider_change", "Admg"),
+            ("temporal_cpdag_change", "TemporalCpdag"),
+            ("temporal_pag_change", "TemporalPag"),
+            ("temporal_admg_change", "TemporalAdmg"),
+        ];
+        for (name, graph_class) in classes {
+            let case = Case::of(&document, name);
+            for (accepted, structure) in [(false, "explicit"), (true, "accepted")] {
+                verify_change_validation(&case, graph_class, structure, accepted);
+            }
+        }
+        let posteriors = [
+            ("posterior_dag_change", "Dag"),
+            ("posterior_cpdag_change", "Cpdag"),
+            ("posterior_pag_change", "Pag"),
+            ("posterior_admg_change", "Admg"),
+            ("posterior_temporal_dag_change", "TemporalDag"),
+            ("posterior_temporal_cpdag_change", "TemporalCpdag"),
+            ("posterior_temporal_pag_change", "TemporalPag"),
+            ("posterior_temporal_admg_change", "TemporalAdmg"),
+        ];
+        for (name, graph_class) in posteriors {
+            let case = Case::of(&document, name);
+            verify_change_validation(&case, graph_class, "graph_posterior", false);
+        }
+    });
+}
+
+fn verify_change_validation(case: &Case<'_>, graph_class: &str, structure: &str, accepted: bool) {
+    for (inference_name, inference) in [("Frequentist", frequentist()), ("Bayesian", bayesian(64))]
+    {
+        for (validation, suite) in [("cheap", RefuteSuite::Cheap), ("full", RefuteSuite::Full)] {
+            let coordinate = format!(
+                "ChangeAttribution/{graph_class}/{structure}/{inference_name}/{validation}"
+            );
+            let CausalQuery::ChangeAttribution(query) = case.query() else {
+                panic!("expected a change-attribution fixture");
+            };
+            // Every fixture has only a few players, so exact Shapley enumerates its small
+            // coalition lattice once per refit and needs no permutation Monte Carlo.
+            let query = CausalQuery::ChangeAttribution(query.with_allocation(
+                antecedent_core::AllocationMethod::Shapley {
+                    approximation: antecedent_core::ShapleyConfig::exact(),
+                },
+            ));
+            let study = study_with_query(case, query, accepted, &inference, suite)
+                .unwrap_or_else(|error| panic!("{coordinate}: {error}"));
+            let result = study.run(&ctx()).unwrap_or_else(|error| panic!("{coordinate}: {error}"));
+            assert_supported(result.support_status(), &coordinate);
+            let unit = result.unit().expect("the change suite publishes its exact cell");
+            assert_eq!(unit.record_id(), coordinate);
+            verify_payload(case, &result);
+            let subset = refutation(&result, "target.subset_stability");
+            assert!(subset.informative, "{coordinate}: {subset:?}");
+            assert!(subset.comparison.is_finite(), "{coordinate}: {subset:?}");
+            if suite == RefuteSuite::Full {
+                let bootstrap = refutation(&result, "target.bootstrap_stability");
+                assert!(bootstrap.informative, "{coordinate}: {bootstrap:?}");
+            }
+        }
+    }
 }
