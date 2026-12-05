@@ -328,7 +328,7 @@ fn transport_study(inference: InferenceMode) -> Study {
         .unwrap()
 }
 
-/// Eight units in four disjoint pairs under the cluster total-effect design, two covariates.
+/// Eight units in four disjoint pairs under Bernoulli assignment, with two covariates.
 fn interference_study(inference: InferenceMode) -> Study {
     let data = TabularData::from_f64_columns([
         ("y", &[4.0, 4.0, 6.0, 6.0, 1.0, 1.0, 3.0, 3.0][..]),
@@ -346,10 +346,7 @@ fn interference_study(inference: InferenceMode) -> Study {
         .collect::<Vec<_>>();
     let network = antecedent_data::NetworkData::try_new(data.clone(), edges).unwrap();
     let query = antecedent_core::InterferenceQuery::new(
-        antecedent_core::AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from([0, 0, 1, 1, 2, 2, 3, 3]),
-            treated_clusters: 2,
-        },
+        antecedent_core::AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) },
         antecedent_core::ExposureMapping::NeighborFraction,
         antecedent_core::InterferenceFunctional::ExposureContrast {
             outcome: VariableId::from_raw(0),
