@@ -327,6 +327,27 @@ class ManifestTests(unittest.TestCase):
         self.write('src/a.rs', source.replace('fn used', '#[cfg(any())]\nfn used'))
         self.assertFalse(self.check(manifest)['current'])
 
+    def test_judgment_tracks_the_same_projection_as_the_receipt(self):
+        source = 'fn used() -> i32 { 1 }\nfn unused() -> i32 { 7 }\n'
+        self.write('src/a.rs', source)
+        manifest = self.manifest()
+        manifest['inputs'] = self.item_entries('src/a.rs', [source.index('{ 1 }')])
+        output = "crates/antecedent/data/matrix_admission.rs"
+        self.write(output, "const ADMITTED: bool = false;\n")
+        # Also test a legacy receipt that bound this output as a whole file.
+        manifest['inputs'] += self.manifest('file', output)['inputs']
+        ref = self.store(manifest)
+
+        def judgment():
+            return em.Checker(self.root, {}).judgment_fingerprint(self.binding, ref, project=True)
+
+        reviewed = judgment()
+        self.write(output, "const ADMITTED: bool = true;\n")
+        self.write('src/a.rs', source.replace('{ 7 }', '{ 8 }'))
+        self.assertEqual(judgment(), reviewed)
+        self.write('src/a.rs', source.replace('{ 1 }', '{ 2 }'))
+        self.assertNotEqual(judgment(), reviewed)
+
     def test_prune_keeps_what_a_record_reaches_and_deletes_the_rest(self):
         source = 'fn used() -> i32 { 1 }\n'
         self.write('src/a.rs', source)

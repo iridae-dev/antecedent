@@ -930,8 +930,9 @@ class Checker:
                 self.items.table(entry["table"])
         return manifest
 
-    def judgment_fingerprint(self, binding: dict, ref: object, *, context=None) -> str:
-        """Bind a judgment to the original receipt and a conservative view of its inputs now."""
+    def judgment_fingerprint(self, binding: dict, ref: object, *, context=None,
+                             project: bool = False) -> str:
+        """Bind a judgment to the original receipt and the current values of its inputs."""
         from evidence_items import guard_tree
         from evidence_platforms import receipt_platform
 
@@ -942,23 +943,35 @@ class Checker:
             platform = receipt_platform(receipt)
             files.update((platform.registry, *platform.recipes, *platform.policy_sources))
         current = []
+        names = next((entry for entry in manifest["inputs"] if entry["kind"] == "rust_names"), None)
         for entry in manifest["inputs"]:
             kind = entry["kind"]
             key = entry.get("path", entry.get("name"))
             if kind not in NAMED_KINDS and unbound(key):
                 continue
-            if kind in ("file", "evidence_file", "build_recipe", "rust_items"):
+            if project and kind == "rust_items":
+                value = self.items.item_digest(entry, names)
+                if value is None:
+                    # A lost locator or parse failure cannot project a file. Bind it whole until
+                    # the record can be refined again.
+                    value = ["whole", self.input_digest("evidence_file", key)]
+                current.append((kind, key, value))
+            elif project and kind == "evidence_file" and entry.get("text") == "rust":
+                current.append((kind, key, self.rust_text(key)))
+            elif kind in ("file", "evidence_file", "build_recipe", "rust_items"):
                 files.add(key)
             elif kind == "declarations":
                 current.append((kind, key, declarations_digest(self.root, entry["sources"])))
             elif kind == "rust_guards":
-                current.append((kind, key, guard_tree(self, entry["dirs"])))
+                current.append((kind, key, self.items.guard_digest(entry) if project
+                                else guard_tree(self, entry["dirs"])))
             elif kind != "rust_names":
                 current.append((kind, key, self.input_digest(kind, key)))
 
         current.extend(("file", key, self.input_digest("evidence_file", key)) for key in sorted(files))
         address = self.pass_index[ref] if ref.startswith("pass:") else ref
-        return digest(canonical(["reviewed-evidence-inputs-v1", address, sorted(current), context]))
+        version = "reviewed-evidence-inputs-v2" if project else "reviewed-evidence-inputs-v1"
+        return digest(canonical([version, address, sorted(current), context]))
 
     def check(self, binding: dict, ref: object, *, first_failure: bool = False) -> dict:
         label = f"{binding['kind']}:{binding['key']}"

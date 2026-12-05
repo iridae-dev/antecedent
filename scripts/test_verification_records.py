@@ -565,11 +565,8 @@ class CarryForwardTests(Fixture):
         self.assertEqual([c["selector"] for c in sr.classify(self.root, rows)[1]], [selector])
         self.write("nix/test-recipe.nix", "{ value = 2; }\n")
         args = SimpleNamespace(only=["leaf", "top"], reason="reviewed recipe change", author="Reviewer")
-        def fingerprinter(root):
-            return sr.Fingerprinter(root, self.metadata, "", verification_build=True)
-
         with mock.patch.object(sr, "all_verification_rows", lambda root: rows), \
-                mock.patch.object(sr, "current_fingerprinter", fingerprinter):
+                mock.patch.object(sr, "current_fingerprinter", side_effect=AssertionError("crate hashing")):
             self.assertEqual(sr.cmd_justify(self.root, args), 1, "top has no pass to carry")
             self.assertNotIn("carry", sr.load_records(self.root)[selector])
             self.assertEqual(sr.cmd_justify(self.root, SimpleNamespace(**{**vars(args), "only": ["leaf"]})), 0)
@@ -579,6 +576,9 @@ class CarryForwardTests(Fixture):
             _, current = sr.classify(self.root, rows)
             self.assertEqual([c["selector"] for c in current], [selector])
             self.assertEqual(current[0]["manifest_reasons"][-1], "justified")
+            self.write("crates/leaf/src/lib.rs", "pub fn unrelated() -> u8 { 9 }\n")
+            self.write("crates/antecedent/data/matrix_admission.rs", "const OWED: &[&str] = &[];\n")
+            self.assertEqual([c["selector"] for c in sr.classify(self.root, rows)[1]], [selector])
             self.write("nix/test-recipe.nix", "{ value = 3; }\n")
             self.assertEqual(sr.classify(self.root, rows)[1], [])
             self.assertEqual(sr.cmd_justify(self.root, SimpleNamespace(**{**vars(args), "only": ["leaf"]})), 0)

@@ -91,6 +91,11 @@ A flagged pass is cleared by the cheapest sufficient step:
    `author`. Carry chains are reported with their length.
 3. Re-earn.
 
+A verification judgment binds the prior receipt, the assertion declaration and the receipt's
+current dependency projection. Rust item and resolution bindings use the same digests as
+receipt currency checks. An opaque input keeps its whole-file or tree binding. Derived
+admission and standing tables are assurance outputs and are excluded from both checks.
+
 ### Migration: no evidence lost between 3.0 and 3.1
 
 - `assurance/evidence_baseline.json` is extracted once from `v3.0.0` and from the

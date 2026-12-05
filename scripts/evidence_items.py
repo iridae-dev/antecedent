@@ -781,32 +781,42 @@ class ItemChecker:
         return self.cache[key]
 
     def items_current(self, entry: dict, names_entry: dict | None) -> bool:
+        return self.item_digest(entry, names_entry) == entry["digest"]
+
+    def item_digest(self, entry: dict, names_entry: dict | None) -> str | None:
         rel = entry["path"]
-        if self.checker.input_digest("file", rel) == entry["file"]:
+        try:
+            file_digest = self.checker.input_digest("file", rel)
+        except (FileNotFoundError, IsADirectoryError):
+            return None
+        if file_digest == entry["file"]:
             # Unchanged bytes: the table must still exist for later checks.
             self.table(entry["table"])
-            return True
+            return entry["digest"]
         if names_entry is None:
-            return False
+            return None
         name_key = names_entry["bits"], names_entry["filter"]
-        key = ("items", rel, self.checker.input_digest("file", rel), entry["digest"], name_key)
+        key = ("items", rel, file_digest, entry["digest"], name_key)
         if key not in self.cache:
             try:
                 file = self.parsed(rel)
                 if name_key not in self.names:
                     self.names[name_key] = Names.load(names_entry)
                 self.cache[key] = items_digest(file, self.table(entry["table"]), entry,
-                                               self.names[name_key]) == entry["digest"]
+                                               self.names[name_key])
             except (ParseError, KeyError, IndexError, OSError):
-                self.cache[key] = False
+                self.cache[key] = None
         return self.cache[key]
 
     def guards_current(self, entry: dict) -> bool:
+        return self.guard_digest(entry) == entry["digest"]
+
+    def guard_digest(self, entry: dict) -> str:
         dirs = entry["dirs"]
         if guard_tree(self.checker, dirs) == entry["tree"]:
-            return True
+            return entry["digest"]
         key = ("guards", entry["digest"], canonical(entry["spec"]), tuple(dirs))
         if key not in self.cache:
             results = guard_results(self.checker.root, self.checker, entry["spec"], dirs)
-            self.cache[key] = sha(canonical(results)) == entry["digest"]
+            self.cache[key] = sha(canonical(results))
         return self.cache[key]

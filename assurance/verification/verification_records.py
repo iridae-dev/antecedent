@@ -84,7 +84,7 @@ HEADER = """# Recorded passes of the verification assertions (see assurance/veri
 # carry        how the pass was carried forward since it was earned, oldest first: kind
 #              output_equivalent (a rerun reproduced output_digest) or judgment
 #              (`verification_records.py justify`), from_fingerprint, to_fingerprint,
-#              reason, author
+#              reason, author, and input_scope = "manifest" for projected judgments
 """
 
 
@@ -95,11 +95,15 @@ TRACE_UNIT_KINDS = {"matrix", "construction", "graphless", "capability"}
 
 
 def render_carry(entry: dict) -> str:
-    return "{ " + ", ".join(f"{field} = {json.dumps(entry[field])}" for field in CARRY_FIELDS) + " }"
+    fields = (*CARRY_FIELDS, "input_scope") if "input_scope" in entry else CARRY_FIELDS
+    return "{ " + ", ".join(f"{field} = {json.dumps(entry[field])}" for field in fields) + " }"
 
 
-def carry_entry(kind: str, old: str, new: str, reason: str, author: str) -> dict:
-    return dict(zip(CARRY_FIELDS, (kind, old, new, reason, author), strict=True))
+def carry_entry(kind: str, old: str, new: str, reason: str, author: str, *, projected=False) -> dict:
+    entry = dict(zip(CARRY_FIELDS, (kind, old, new, reason, author), strict=True))
+    if projected:
+        entry["input_scope"] = "manifest"
+    return entry
 
 
 def carried_from(record: dict) -> str:
@@ -114,9 +118,11 @@ def valid_carry_chain(record: dict) -> bool:
         return False
     earned = current = None
     for entry in chain:
-        if (not isinstance(entry, dict) or set(entry) != set(CARRY_FIELDS)
+        if (not isinstance(entry, dict) or set(entry) - {"input_scope"} != set(CARRY_FIELDS)
                 or not all(isinstance(value, str) and value.strip() for value in entry.values())
                 or entry["kind"] not in ("output_equivalent", "judgment")
+                or ("input_scope" in entry
+                    and (entry["kind"], entry["input_scope"]) != ("judgment", "manifest"))
                 or not all(FINGERPRINT.fullmatch(entry[key]) for key in ("from_fingerprint", "to_fingerprint"))
                 or (current is not None and entry["from_fingerprint"] != current)):
             return False
@@ -139,14 +145,18 @@ def prior_binding(selector: str, record: dict) -> dict:
     return binding("verification", selector, fingerprint)
 
 
-def reviewed_fingerprint(checker, selector: str, record: dict, row: dict, fp: Fingerprinter) -> str:
+def reviewed_fingerprint(checker, selector: str, record: dict, row: dict,
+                         legacy: Fingerprinter | None = None) -> str:
     from evidence_earning import declarations
 
     bound = prior_binding(selector, record)
     if not row["evidence_test"].endswith(".rs"):
         raise ValueError("verification standing requires a Rust test")
+    context = declarations(row)
+    if legacy is not None:
+        context = [legacy.fingerprint(row), context]
     return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
-                                       context=[fp.fingerprint(row), declarations(row)])
+                                       context=context, project=legacy is None)
 
 
 def verified_carry_records(root: Path, records: dict[str, dict], selectors) -> dict[str, dict]:
@@ -241,9 +251,11 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
         chain = (rec or {}).get("carry") or []
         if chain and chain[-1]["kind"] == "judgment":
             try:
-                fp = fp or current_fingerprinter(root)
                 checker = checker or Checker(root)
-                reviewed = reviewed_fingerprint(checker, info["selector"], rec, row, fp)
+                legacy = None
+                if "input_scope" not in chain[-1]:
+                    fp = legacy = fp or current_fingerprinter(root)
+                reviewed = reviewed_fingerprint(checker, info["selector"], rec, row, legacy)
             except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
                 item["manifest_reasons"].append(f"judgment_owed:{error}")
                 owed.append(item)
@@ -807,7 +819,6 @@ def cmd_justify(root: Path, args: argparse.Namespace) -> int:
         return 2
     records = load_records(root)
     checker = Checker(root)
-    fp = current_fingerprinter(root)
     updates = {}
     refused = []
     for item in selected:
@@ -815,8 +826,9 @@ def cmd_justify(root: Path, args: argparse.Namespace) -> int:
         record = records.get(selector) or {}
         row = {k: v for k, v in item.items() if k not in ("selector", "fingerprint", "manifest_reasons")}
         try:
-            reviewed = reviewed_fingerprint(checker, selector, record, row, fp)
-            updates[selector] = carry_entry("judgment", carried_from(record), reviewed, args.reason, args.author)
+            reviewed = reviewed_fingerprint(checker, selector, record, row)
+            updates[selector] = carry_entry("judgment", carried_from(record), reviewed,
+                                            args.reason, args.author, projected=True)
         except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
             refused.append(f"{selector}: {error}")
     if refused:
