@@ -66,7 +66,7 @@ _HELPERS = {
     ),
     'admit_chain_dependency': (
         _ANALYSIS + 'propagation_chain_decision.rs', None, 'admit_chain_dependency',
-        '29655e5c75a357c99bc42dbfebf90924a0ec74b990b1dc2dbb5e17d297d7deb1',
+        '44b529202b02a426df82f3f179d6d4f2a337bcc758205795d1d3ff47b154bb21',
     ),
     'ChainDecisionPlan.execute_within_program': (
         _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionPlan', 'execute_within_program',
@@ -74,7 +74,7 @@ _HELPERS = {
     ),
     'ChainDecisionPlan.score_chain': (
         _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionPlan', 'score_chain',
-        '8050f495ab4caaa155b0f5cf374fb866813b877a78e64776ceaa9720bcc8671a',
+        '7bf88fb8242575809a73836d241a8d710399c483573769ff4142c03648a7d1a8',
     ),
     'ChainRobustDecisionPlan.execute_within_program': (
         _ANALYSIS + 'propagation_chain_robust_decision.rs', 'ChainRobustDecisionPlan', 'execute_within_program',
@@ -86,7 +86,7 @@ _HELPERS = {
     ),
     'evaluate_for_evidence_plan': (
         _ANALYSIS + 'design_ranking.rs', None, 'evaluate_for_evidence_plan',
-        '3d00e9ec4e3fda90e5fe6add4d6842f6a953716e2e2a99625fe97a636c8d69e0',
+        'aaa811252bc0a146666b635bbb1d4daa8c81e18e04e66fab43981b47ec7cf12a',
     ),
     'plan_over_routes': (
         _ANALYSIS + 'evidence_plan.rs', None, 'plan_over_routes',
@@ -146,7 +146,7 @@ _HELPERS = {
     ),
     'estimate': (
         _ANALYSIS + 'prepared/estimate.rs', 'PreparedStudy', 'estimate',
-        '5c4985aacde8bf3321f0f980a9cc472b6878ed22d07c712376232560b695e148',
+        '4fc95d6d47406f50a5e10eb7fe8e3e1f035214332fa80a581f558ae4762676fc',
     ),
     'admit_mechanism_selection': (
         'crates/antecedent/src/gcm.rs', None, 'admit_mechanism_selection',
@@ -231,14 +231,14 @@ _ENTRIES = {
         'unit admits and returns its own successful computation.',
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_studies'): (
-        '0cc2a04213c7c644bee7c8158eabefa1544c0452de3ccbc5cb618520baa6973c',
+        'ccc180bb8482890f968f6508a805a23452aa4936945cacdb7241dbdafc85179f',
         ('enter_family', 'FamilyPublication.finish', 'rank_studies_with_context'),
         'computed',
         'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
         'unit admits and returns its own successful computation.',
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_hierarchical_studies'): (
-        'dd6d014573cb791e8ae2c3fb67f713be6855ef0e4f713f416b7aae94fb82b390',
+        'eceaafb76656ec151cac4db36b9d0906041d49c0ea22012798f5353515f9f333',
         ('enter_family', 'FamilyPublication.finish', 'rank_hierarchical_studies'),
         'computed',
         'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
@@ -328,7 +328,7 @@ _ENTRIES = {
         'nonempty result with original candidate indices.',
     ),
     (_ANALYSIS + 'source_evidence.rs', 'antecedent::analysis::source_evidence::SourceResolution', 'execute'): (
-        '62cce6a33a6ec6acf5d04f67066705eb206c7f6b226887504eb0a04771839adc',
+        'b20971d239a13f2f3e994e6a613a7b716d6a7cc28ed3f9c9ae57d83fee2887e3',
         ('enter_family', 'FamilyPublication.finish', 'capture', 'estimate'),
         'consumer',
         'Historical preparation still runs its admissible check, but its publication is '
@@ -405,7 +405,7 @@ _ENTRIES = {
         'historical HC1 sandwich or the same cluster unit when labels are declared.',
     ),
     (_ANALYSIS + 'sample_split_analysis.rs', None, 'discover_on_split'): (
-        '247fb99191b0f8fd6a8fd48140a06a85bb25cfe866c4f5a6696850ec8d6e63c8',
+        'd8efd35ac08cd82e53b1027a3818fabf895af6f77b8d59b1016d34f16a290b3c',
         ('enter_family', 'FamilyPublication.finish', 'contract_on_part'),
         'computed',
         'The exact split-discovery owner fits only the discovery partition and returns after its '
