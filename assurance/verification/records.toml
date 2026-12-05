@@ -25677,10 +25677,10 @@ carry = [
 test = "antecedent::transport_facade_truth::the_published_invariance_factors_rebuild_the_target_interventional_truth"
 roles = ["verification"]
 passed = true
-commit = "4b3a03d2a7dd13cbe2740a4aaaf2ac0bd08df09f"
+commit = "de0b895f1387a001bc7bbd3cfe83047f43bbb5ec"
 dirty = false
-fingerprint = "e972831b501eb57bb8ddd601ec090f458e7d8b64c881c6a89a4e3c77d32af4f4"
-recorded_at = "2026-12-05T17:54:04Z"
+fingerprint = "7657075ef557aa23219bd7918c9f129ebbe9bb6d9e3099e1f7d021856010be6b"
+recorded_at = "2026-12-05T18:44:23Z"
 dependency_manifest = "pass:verification:antecedent::transport_facade_truth::the_published_invariance_factors_rebuild_the_target_interventional_truth"
 
 [[record]]
