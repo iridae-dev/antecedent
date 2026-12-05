@@ -1026,12 +1026,13 @@ cases = ["surface.decomposition_selection_alignment", "surface.decomposition_sel
 [[surface]]
 id = "entry:JointScenarioAttachedDecision"
 kind = "entry"
-crate = "antecedent-design"
-entry_points = ["antecedent_design::decision_robust_artifact::JointScenarioCarrier::evaluate"]
-files = ["crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs"]
+crate = "antecedent"
+entry_points = ["antecedent::CompiledRobustDecision::execute", "antecedent_design::decision_robust_artifact::JointScenarioCarrier::evaluate"]
+files = ["crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs", "crates/antecedent/src/analysis/execute/compile_robust.rs"]
 lowers_to = ["JointScenarioAttachedDecision"]
 units = 1
 cases = ["identity_sites.facade.decisions.robust_source_and_declaration"]
+mutations = ["decisions_robust_declaration_field_name_shared", "decisions_robust_declaration_fields_swapped", "decisions_robust_source_digest_drops_the_carrier"]
 
 [[surface]]
 id = "entry:JointTransportEffectDecision"
@@ -1275,10 +1276,11 @@ cases = ["surface.patient_surrogate_identity_follows_evidence", "surface.patient
 id = "entry:PerPopulationStructureSearch"
 kind = "entry"
 crate = "antecedent"
-entry_points = ["antecedent::analysis::per_population_discovery::discover_per_population", "antecedent_discovery::selective::populations::PerPopulationDiscovery::run"]
-files = ["crates/antecedent-discovery/src/selective/populations.rs", "crates/antecedent/src/analysis/per_population_discovery.rs"]
+entry_points = ["antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery::execute", "antecedent::analysis::per_population_discovery::discover_per_population", "antecedent_discovery::selective::populations::PerPopulationDiscovery::run"]
+files = ["crates/antecedent-discovery/src/selective/populations.rs", "crates/antecedent/src/analysis/compiled_per_population_discovery.rs", "crates/antecedent/src/analysis/per_population_discovery.rs"]
 lowers_to = ["PerPopulationStructureSearch"]
 units = 1
+mutations = ["intervals_per_population_labels_unsorted"]
 
 [[surface]]
 id = "entry:PolicyValue"
