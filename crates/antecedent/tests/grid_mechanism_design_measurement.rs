@@ -63,10 +63,10 @@ use antecedent::{
 };
 use antecedent_core::{
     AnomalyAttributionQuery, AnomalyReference, AssignmentDesign, CausalQuery,
-    ChangeAttributionQuery, ContinuousDomain, CounterfactualQuery, ExecutionContext, ExposureLevel,
-    ExposureMapping, ExposurePropensityProvenance, GridSpec, InterferenceFunctional,
-    InterferenceQuery, Intervention, Lag, PopulationSelector, ResponseFunctional, ResponseQuery,
-    TransportQuery, Value, VariableId,
+    ChangeAttributionQuery, ContinuousDomain, CounterfactualQuery, DeclaredSamplingDesign,
+    ExecutionContext, ExposureLevel, ExposureMapping, ExposurePropensityProvenance, GridSpec,
+    InterferenceFunctional, InterferenceQuery, Intervention, Lag, PopulationSelector,
+    ResponseFunctional, ResponseQuery, TransportQuery, Value, VariableId,
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData, TimeSeriesData};
 use antecedent_discovery::{
@@ -1038,12 +1038,40 @@ fn transport_pag() -> Pag {
     pag
 }
 
+/// A lagged edge over the aligned outcome table. A transport treatment occupies its own
+/// column. A fixed-network context can have two occurrences of the same outcome.
+fn lagged_design_context(class: Class, columns: u32, outcome: u32) -> Structure {
+    macro_rules! context {
+        ($graph:ty, $variant:ident) => {{
+            let mut graph = <$graph>::empty();
+            let from = graph.add_lagged(v(0), Lag::from_raw(1)).unwrap();
+            for id in 0..columns {
+                if id == 0 && outcome != 0 {
+                    continue;
+                }
+                let node = graph.add_lagged(v(id), Lag::CONTEMPORANEOUS).unwrap();
+                if id == outcome {
+                    graph.insert_directed(from, node).unwrap();
+                }
+            }
+            Structure::$variant(graph)
+        }};
+    }
+    match class {
+        Class::TemporalDag => context!(TemporalDag, TemporalDag),
+        Class::TemporalCpdag => context!(TemporalCpdag, TemporalCpdag),
+        Class::TemporalPag => context!(TemporalPag, TemporalPag),
+        _ => panic!("no lagged design context on {class:?}"),
+    }
+}
+
 /// Measure one transport coordinate. The Pag coordinates are measured on the random-membership
 /// design with no selection target (the direct formula); every other class on the
 /// effect-modified design with the covariate `x` as the selection target (an S-admissible
 /// standardization over `x`).
 fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants: &[Variant]) {
-    let modified = class != Class::Pag;
+    let aligned = matches!(class, Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag);
+    let modified = !aligned && class != Class::Pag;
     let selection: Arc<[VariableId]> = if modified { Arc::from([v(5)]) } else { Arc::from([]) };
     let graph = if variants[0].0 == Posterior {
         let kind = class.atom_kind();
@@ -1071,6 +1099,9 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
                 let (adjacency, circles) = adjacency_masks_from_pag(&transport_pag()).unwrap();
                 posterior(6, &[1.0], vec![adjacency], kind, Some(circles), &[])
             }
+            Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag => {
+                posterior(6, &[1.0], vec![0], kind, None, &[(0, 1)])
+            }
             other => panic!("no transport coordinate on {other:?}"),
         }))
     } else {
@@ -1082,6 +1113,9 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
             ),
             Class::Cpdag => Structure::Cpdag(Cpdag::from_dag(&transport_dag())),
             Class::Pag => Structure::Pag(transport_pag()),
+            Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag => {
+                lagged_design_context(class, 6, 1)
+            }
             other => panic!("no transport coordinate on {other:?}"),
         })
     };
@@ -1137,6 +1171,13 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
                 })
                 .inference(inference.clone())
                 .bootstrap_replicates(0);
+            let builder = if aligned {
+                builder
+                    .sampling_design(DeclaredSamplingDesign::DependentTimeSeries)
+                    .score_dependence(antecedent_estimate::ScoreDependence::NeweyWest { lag: 2 })
+            } else {
+                builder
+            };
             execute(test, builder, variants[variant], seed)
         },
         |_| (mode == Mode::Bayesian).then_some(0),
@@ -1412,9 +1453,11 @@ fn interference(
     variants: &[Variant],
 ) {
     let on_posterior = variants[0].0 == Posterior;
+    let temporal = matches!(class, Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag);
     let graph = if on_posterior {
+        let lags: &[(usize, usize)] = if temporal { &[(0, 0)] } else { &[] };
         let atom = directed_mask(3, &[(0, 1)]);
-        Graph::Posterior(Box::new(posterior(3, &[1.0], vec![atom], class.atom_kind(), None, &[])))
+        Graph::Posterior(Box::new(posterior(3, &[1.0], vec![atom], class.atom_kind(), None, lags)))
     } else {
         Graph::Given(match class {
             Class::Dag => Structure::Dag(Dag::with_variables(1)),
@@ -1424,7 +1467,9 @@ fn interference(
             ),
             Class::Cpdag => Structure::Cpdag(Cpdag::with_variables(1)),
             Class::Pag => Structure::Pag(Pag::with_variables(1)),
-            other => panic!("no interference coordinate on {other:?}"),
+            Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag => {
+                lagged_design_context(class, 1, 0)
+            }
         })
     };
     let cell = Cell {
@@ -3296,6 +3341,318 @@ coverage_tests! {
         ],
         attribution(AttrKind::Change, Class::TemporalPag, Mode::Bayesian) [
             (Posterior, Cheap), (Posterior, Full),
+        ];
+
+}
+
+coverage_tests! {
+    #[doc = "antecedent-measurement-group 2675 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_dag.frequentist.analytic_se.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.frequentist.none.l95.transport_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_dag_graph_posterior_frequentist_measurement: 0x4D45_0220,
+        transport(Class::TemporalDag, Mode::Frequentist) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalDag, Mode::Frequentist) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2676 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_dag.bayesian.posterior_quantile.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalDag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_dag.bayesian.none.l95.transport_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_dag_graph_posterior_bayesian_measurement: 0x4D45_0221,
+        transport(Class::TemporalDag, Mode::Bayesian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalDag, Mode::Bayesian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2677 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.frequentist.analytic_se.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.frequentist.none.l95.transport_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_cpdag_graph_posterior_frequentist_measurement: 0x4D45_0222,
+        transport(Class::TemporalCpdag, Mode::Frequentist) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalCpdag, Mode::Frequentist) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2678 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_cpdag.bayesian.posterior_quantile.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalCpdag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_cpdag.bayesian.none.l95.transport_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_cpdag_graph_posterior_bayesian_measurement: 0x4D45_0223,
+        transport(Class::TemporalCpdag, Mode::Bayesian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalCpdag, Mode::Bayesian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2679 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_pag.frequentist.analytic_se.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.frequentist.none.l95.transport_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_pag_graph_posterior_frequentist_measurement: 0x4D45_0224,
+        transport(Class::TemporalPag, Mode::Frequentist) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalPag, Mode::Frequentist) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2680 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_pag.bayesian.posterior_quantile.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:TransportQuery/TemporalPag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_pag.bayesian.none.l95.transport_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    transport_query_temporal_pag_graph_posterior_bayesian_measurement: 0x4D45_0225,
+        transport(Class::TemporalPag, Mode::Bayesian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        transport(Class::TemporalPag, Mode::Bayesian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2681 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/none ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/cheap ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Frequentist/full ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/none ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/cheap ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Frequentist/full ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/none ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/cheap ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Frequentist/full ~ cov.interference_query.temporal_dag.frequentist.analytic_se.l95.interference_query_temporal_dag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior"]
+    interference_query_temporal_dag_graph_posterior_frequentist_measurement: 0x4D45_0226,
+        interference(Class::TemporalDag, Design::HtHajek) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalDag, Design::HtHajek) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2682 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_dag.bayesian.posterior_quantile.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalDag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_dag.bayesian.none.l95.interference_query_temporal_dag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    interference_query_temporal_dag_graph_posterior_bayesian_measurement: 0x4D45_0227,
+        interference(Class::TemporalDag, Design::BayesianGaussian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalDag, Design::BayesianGaussian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2683 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/none ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/cheap ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Frequentist/full ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/none ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/cheap ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Frequentist/full ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/none ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/cheap ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/full ~ cov.interference_query.temporal_cpdag.frequentist.analytic_se.l95.interference_query_temporal_cpdag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior"]
+    interference_query_temporal_cpdag_graph_posterior_frequentist_measurement: 0x4D45_0228,
+        interference(Class::TemporalCpdag, Design::HtHajek) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalCpdag, Design::HtHajek) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2684 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_cpdag.bayesian.posterior_quantile.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_cpdag.bayesian.none.l95.interference_query_temporal_cpdag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    interference_query_temporal_cpdag_graph_posterior_bayesian_measurement: 0x4D45_0229,
+        interference(Class::TemporalCpdag, Design::BayesianGaussian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalCpdag, Design::BayesianGaussian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2685 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/none ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/cheap ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Frequentist/full ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/none ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/cheap ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Frequentist/full ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/none ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/cheap ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Frequentist/full ~ cov.interference_query.temporal_pag.frequentist.analytic_se.l95.interference_query_temporal_pag_graph_posterior_frequentist_measurement.v2_validation_full.v2_structure_graph_posterior"]
+    interference_query_temporal_pag_graph_posterior_frequentist_measurement: 0x4D45_022A,
+        interference(Class::TemporalPag, Design::HtHajek) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalPag, Design::HtHajek) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2686 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_pag.bayesian.posterior_quantile.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:InterferenceQuery/TemporalPag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_pag.bayesian.none.l95.interference_query_temporal_pag_graph_posterior_bayesian_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    interference_query_temporal_pag_graph_posterior_bayesian_measurement: 0x4D45_022B,
+        interference(Class::TemporalPag, Design::BayesianGaussian) [
+            (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
+            (Explicit, Full), (Accepted, Full),
+        ],
+        interference(Class::TemporalPag, Design::BayesianGaussian) [
+            (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
 
 }
