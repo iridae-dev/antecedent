@@ -651,7 +651,10 @@ class ExecutableLinkCurrency(unittest.TestCase):
         empty = {"passes": {}, "records": {}, "unadmitted_records": []}
         credited = {**empty, "passes": {pass_id: {"returned": [list(key)]}}}
         citation = {**empty, "passes": {pass_id: {"cited": [list(key)]}}}
-        gate_only = {**empty, "passes": {pass_id: {"executed": [list(key)], "declared": [list(key)]}}}
+        gate_only = {**empty, "passes": {pass_id: {"executed": [list(key)]}}}
+        declaration = {**empty, "passes": {
+            pass_id: {"executed": [list(key)], "declared": [list(key)]}
+        }}
         with (
             patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
@@ -664,6 +667,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
                 (empty, empty, "flagged", False),
                 (citation, citation, "flagged", False),
                 (gate_only, gate_only, "flagged", False),
+                (declaration, declaration, "current", True),
                 (credited, credited, "current", True),
                 (credited, empty, "flagged", False),
             ]

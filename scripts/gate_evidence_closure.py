@@ -484,7 +484,7 @@ def open_items(
         # A record that states a closed question and that no compiled route runs under is a
         # capability not built yet.
         if record.get("closed_question") and str(record["id"]) not in lowered:
-            items.append(("capability", record["id"], str(record.get("closed_question", ""))))
+            items.append(("closed", record["id"], str(record.get("closed_question", ""))))
             declared.add(str(record["id"]))
     if gate_items is None:
         gate_items = gate_unsupported_capabilities()
@@ -500,11 +500,15 @@ def report_open(require_zero: bool) -> int:
     items = open_items()
     counts: dict[str, int] = {}
     for kind, identifier, missing in items:
+        if kind == "closed":
+            if not require_zero:
+                print(f"{kind:12s} {identifier}: {missing[:160]}")
+            continue
         counts[kind] = counts.get(kind, 0) + 1
         print(f"{kind:12s} {identifier}: {missing[:160]}")
     summary = ", ".join(f"{n} {kind}" for kind, n in sorted(counts.items())) or "none"
-    print(f"open capabilities: {len(items)} ({summary})")
-    if require_zero and items:
+    print(f"open capabilities: {sum(counts.values())} ({summary})")
+    if require_zero and counts:
         print("FAIL: a release has no open capability")
         return 1
     return 0

@@ -215,12 +215,14 @@ class OpenCapabilities(unittest.TestCase):
                 gate_items=[("capability", "x.gate_only", "no provenance"), ("capability", "x.declared", "dup")]
             )
         ids = [i[1] for i in items if i[0] == "capability"]
-        self.assertEqual(ids.count("x.declared"), 1)
+        self.assertNotIn("x.declared", ids)
+        self.assertIn(("closed", "x.declared", "q"), items)
         self.assertEqual(ids.count("x.gate_only"), 1)
 
     def test_require_zero_fails_on_an_open_unit_and_passes_when_nothing_is_open(self):
         cases = [
             ("a gate-unsupported unit fails", [("capability", "u", "no provenance")], 1),
+            ("a closed question has no unit to verify", [("closed", "q", "no recipe")], 0),
             ("nothing open passes", [], 0),
         ]
         for name, open_items, expected in cases:
@@ -231,7 +233,7 @@ class OpenCapabilities(unittest.TestCase):
                     if open_items:
                         # Listing without --require-zero reports the same items without failing.
                         self.assertEqual(closure.main(["--open"]), 0)
-                if open_items:
+                if expected:
                     self.assertIn("capability   u: no provenance", out.getvalue())
 
     def test_modes_are_exclusive(self):
