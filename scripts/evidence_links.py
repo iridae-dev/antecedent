@@ -451,6 +451,50 @@ def current_receipt(receipt: dict, source: str) -> bool:
             and receipt.get("digest") == digest({k: v for k, v in receipt.items() if k != "digest"}))
 
 
+def carried_trace(receipt: dict, source: str, review: dict) -> bool:
+    """Check a written review of one unchanged structural observation receipt."""
+    return (
+        review["receipt_digest"] == receipt.get("digest")
+        and review["to_source"] == source
+        and current_receipt(receipt, review["from_source"])
+    )
+
+
+def trace_reviews(path: Path) -> dict[str, dict]:
+    if not path.is_file():
+        return {}
+    rows = tomllib.loads(path.read_text(encoding="utf-8"))["carry"]
+    reviews = {}
+    for number, row in enumerate(rows, 1):
+        if (
+            not isinstance(row, dict)
+            or set(row)
+            != {
+                "target",
+                "receipt_digest",
+                "from_source",
+                "to_source",
+                "reason",
+                "author",
+            }
+            or any(
+                not isinstance(value, str) or not value.strip()
+                for value in row.values()
+            )
+            or any(
+                re.fullmatch(r"[0-9a-f]{64}", row[key]) is None
+                for key in ("receipt_digest", "from_source", "to_source")
+            )
+            or row["from_source"] == row["to_source"]
+            or row["target"] in reviews
+        ):
+            raise ValueError(
+                f"{path}: invalid or duplicate trace carry at row {number}"
+            )
+        reviews[row["target"]] = row
+    return reviews
+
+
 def test_matches(selector_path: str, test: str) -> bool:
     """Whether the libtest name `test` is the selector path's test: the same function, inside
     the selector's module path (a test may sit in further inline modules)."""
@@ -695,13 +739,25 @@ def load(root: Path = ROOT) -> dict:
 def verified(receipts: dict) -> tuple[dict, list[str]]:
     current, problems = {}, []
     targets = set(wanted_targets())
+    reviews = trace_reviews(ROOT / "assurance" / "trace_carries.toml")
+    problems.extend(
+        f"trace carry names an unknown target: {target}"
+        for target in sorted(reviews.keys() - targets)
+    )
     inputs = TraceInputs(ROOT, verification_snapshots()) if receipts else None
     for target in sorted(targets):
         receipt = receipts.get(target, {})
-        if receipt and current_receipt(receipt, source_key(target, inputs)):
-            current[target] = receipt
-        else:
-            problems.append(f"{target}: missing, failed or stale evidence trace; run evidence_links.py run --only {target}")
+        if receipt:
+            source = source_key(target, inputs)
+            review = reviews.get(target)
+            if current_receipt(receipt, source) or (
+                review and carried_trace(receipt, source, review)
+            ):
+                current[target] = receipt
+                continue
+        problems.append(
+            f"{target}: missing, failed or stale evidence trace; run evidence_links.py run --only {target}"
+        )
     return current, problems
 
 

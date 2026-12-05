@@ -96,6 +96,12 @@ current dependency projection. Rust item and resolution bindings use the same di
 receipt currency checks. An opaque input keeps its whole-file or tree binding. Derived
 admission and standing tables are assurance outputs and are excluded from both checks.
 
+A written structural trace review binds the original passing receipt digest, its source key
+and the exact current source key for the same target. The review explains why the input
+changes leave the observed routes and unit ownership intact. The original observation and
+its recorded build inputs stay in the generated trace. Scientific and calibration standing
+continue to use their own ledgers and currency checks.
+
 ### Migration: no evidence lost between 3.0 and 3.1
 
 - `assurance/evidence_baseline.json` is extracted once from `v3.0.0` and from the

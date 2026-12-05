@@ -176,6 +176,43 @@ class ReceiptTests(unittest.TestCase):
             receipt["digest"] = digest({k: v for k, v in receipt.items() if k != "digest"})
             self.assertFalse(links.current_receipt(receipt, "first"))
 
+    def test_written_trace_carry_binds_receipt_and_both_build_inputs(self):
+        pin = links.compiler_pin()
+        receipt = {
+            "status": "ok",
+            "inputs": "a" * 64,
+            "toolchain": {
+                "release": pin["release"],
+                "commit-hash": pin["commit"],
+                "host": "fixture",
+                "cargo": "cargo " + pin["release"] + " (fixture)",
+            },
+            "tests": {"a": {}},
+            "routes": {},
+            "intervals": {},
+            "unowned_routes": [],
+        }
+        receipt["digest"] = digest(receipt)
+        review = {
+            "receipt_digest": receipt["digest"],
+            "from_source": "a" * 64,
+            "to_source": "b" * 64,
+        }
+        self.assertTrue(links.carried_trace(receipt, "b" * 64, review))
+        self.assertFalse(links.carried_trace(receipt, "c" * 64, review))
+        self.assertFalse(
+            links.carried_trace(receipt, "b" * 64, {**review, "from_source": "c" * 64})
+        )
+        self.assertFalse(
+            links.carried_trace(
+                receipt, "b" * 64, {**review, "receipt_digest": "c" * 64}
+            )
+        )
+        self.assertFalse(
+            links.carried_trace({**receipt, "tests": {"b": {}}}, "b" * 64, review)
+        )
+        self.assertTrue(links.current_receipt(receipt, "a" * 64))
+
     def test_a_timed_out_execution_cannot_supply_partial_events(self):
         listed = subprocess.CompletedProcess([], 0, "fixture: test\n", "")
         ignored = subprocess.CompletedProcess([], 0, "", "")
