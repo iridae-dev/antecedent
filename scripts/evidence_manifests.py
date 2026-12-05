@@ -39,6 +39,7 @@ import os
 import re
 import subprocess
 import time
+import tomllib
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
@@ -56,6 +57,35 @@ from evidence_objects import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+SUPPORT_ROUTES = "assurance/support/supported_routes.toml"
+
+
+def support_route_scope(manifest: dict) -> frozenset[str] | None:
+    """Matrix coordinates named by an exact assertion's execution and publication."""
+    publication = manifest.get("verification_publication")
+    if (not isinstance(publication, dict) or not publication
+            or (manifest.get("nix_build") or {}).get("execution") != "exact-binary"):
+        return None
+    coordinates = set()
+    for kind in ("executed", "declared", "returned", "refused"):
+        for unit in publication.get(kind, ()):
+            family, sep, name = unit.partition("\t")
+            if not sep or not name or family not in {"matrix", "construction", "capability", "graphless", "direct"}:
+                return None
+            if family in {"matrix", "construction"}:
+                coordinate = name.partition("#")[0]
+                if len(coordinate.split("/")) != 5:
+                    return None
+                coordinates.add(coordinate.replace("/", ":"))
+    return frozenset(coordinates)
+
+
+def support_route_rows(data: bytes) -> dict[str, dict]:
+    rows = tomllib.loads(data.decode("utf-8"))["route"]
+    keyed = {row["coordinate"]: row for row in rows}
+    if len(keyed) != len(rows):
+        raise InvalidManifest("duplicate support route coordinate")
+    return keyed
 
 
 class ShallowClone(RuntimeError):
@@ -758,6 +788,30 @@ class Checker:
         raw_digest, code_digest = cache[(commit, key)]
         return bound == raw_digest and code_digest == self.rust_text(key)
 
+    def support_routes(self) -> dict[str, dict]:
+        path = self.path(SUPPORT_ROUTES)
+        key = ("support_route_rows", _stat_signature(path))
+        if key not in self.cache:
+            self.cache[key] = support_route_rows(path.read_bytes())
+        return self.cache[key]
+
+    def same_support_routes_as_bound(
+        self, bound: str, manifest: dict, scope: frozenset[str]
+    ) -> bool:
+        commit = (manifest.get("nix_build") or {}).get("source", {}).get("commit")
+        if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit):
+            return False
+        cache = self.__dict__.setdefault("_bound_support_routes", {})
+        if commit not in cache:
+            shown = subprocess.run(
+                ["git", "show", f"{commit}:{SUPPORT_ROUTES}"], cwd=self.root, capture_output=True
+            )
+            data = shown.stdout if shown.returncode == 0 else None
+            cache[commit] = (digest(data), support_route_rows(data)) if data is not None else (None, {})
+        raw_digest, previous = cache[commit]
+        current = self.support_routes()
+        return bound == raw_digest and all(previous.get(unit) == current.get(unit) for unit in scope)
+
     def same_build_manifest_as_bound(self, key: str, bound: str, manifest: dict) -> bool:
         """Whether a Cargo.toml bound by raw bytes differs from them only in the
         declarations of other test, bench or example targets, which the build of the
@@ -956,12 +1010,18 @@ class Checker:
             files.update((platform.registry, *platform.recipes, *platform.policy_sources))
         current = []
         names = next((entry for entry in manifest["inputs"] if entry["kind"] == "rust_names"), None)
+        routes = support_route_scope(manifest) if project and binding["kind"] == "verification" else None
         for entry in manifest["inputs"]:
             kind = entry["kind"]
             key = entry.get("path", entry.get("name"))
             if kind not in NAMED_KINDS and unbound(key):
                 continue
-            if project and kind == "rust_items":
+            if kind in {"file", "evidence_file"} and key == SUPPORT_ROUTES and routes is not None:
+                rows = self.support_routes()
+                current.append(("support_routes", key, digest(canonical(
+                    [(unit, rows.get(unit)) for unit in sorted(routes)]
+                ))))
+            elif project and kind == "rust_items":
                 value = self.items.item_digest(entry, names)
                 if value is None:
                     # A lost locator or parse failure cannot project a file. Bind it whole until
@@ -1027,7 +1087,11 @@ class Checker:
                     unchanged = self.rust_text(key) == entry["digest"]
                 else:
                     unchanged = self.input_digest(kind, key) == entry["digest"]
-                    if not unchanged and kind == "evidence_file" and key.endswith(".rs"):
+                    if (not unchanged and kind in {"file", "evidence_file"} and key == SUPPORT_ROUTES
+                            and binding["kind"] == "verification"
+                            and (scope := support_route_scope(manifest)) is not None):
+                        unchanged = self.same_support_routes_as_bound(entry["digest"], manifest, scope)
+                    elif not unchanged and kind == "evidence_file" and key.endswith(".rs"):
                         # Bound by raw bytes before code text was recorded: recover the bound
                         # bytes from the commit the record was built from and compare as code.
                         unchanged = self.same_code_as_bound(key, entry["digest"], manifest)

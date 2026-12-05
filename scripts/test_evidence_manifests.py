@@ -456,6 +456,29 @@ class ManifestTests(unittest.TestCase):
             self.assertTrue(checker.same_code_as_bound(path, em.digest(original), manifest))
         git.assert_called_once()
 
+    def test_support_route_currency_only_binds_the_exact_units_the_test_reached(self):
+        reachable = "AverageEffect/Dag/explicit/Frequentist/none"
+        unrelated = "AverageEffect/Dag/explicit/Bayesian/none"
+        original = (
+            f'[[route]]\ncoordinate = "{reachable.replace("/", ":")}"\nestimator = "linear"\n'
+            f'[[route]]\ncoordinate = "{unrelated.replace("/", ":")}"\nestimator = "gcomp"\n'
+        )
+        manifest = {
+            "nix_build": {"execution": "exact-binary", "source": {"commit": "1" * 40}},
+            "verification_publication": {"returned": [f"construction\t{reachable}#levels"]},
+        }
+        scope = em.support_route_scope(manifest)
+        self.assertEqual(scope, frozenset({reachable.replace("/", ":")}))
+        bound = em.digest(original.encode())
+        self.write(em.SUPPORT_ROUTES, original.replace('"gcomp"', '"basis"'))
+        checker = em.Checker(self.root, {})
+        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, original.encode())):
+            self.assertTrue(checker.same_support_routes_as_bound(bound, manifest, scope))
+            self.assertFalse(checker.same_support_routes_as_bound("0" * 64, manifest, scope))
+            self.write(em.SUPPORT_ROUTES, original.replace('"linear"', '"aipw"'))
+            self.assertFalse(checker.same_support_routes_as_bound(bound, manifest, scope))
+        self.assertIsNone(em.support_route_scope({}))
+
     def test_another_targets_declaration_is_not_an_input_of_a_binary(self):
         git = lambda *args: subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True, text=True)  # noqa: E731
         base = ('[package]\nname = "c"\nautotests = false\n\n[features]\nslow = []\n\n'

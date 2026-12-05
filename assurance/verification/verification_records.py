@@ -441,7 +441,7 @@ def publication_observations(root: Path, info: dict, binary: Path) -> dict:
 
     path = trace_file(root, info["selector"])
     facts = observations(path, binary.stem, {info["libtest"]})["tests"][info["libtest"]]
-    return {name: facts[name] for name in ("executed", "declared", "returned") if facts.get(name)}
+    return {name: facts[name] for name in ("executed", "declared", "returned", "refused") if facts.get(name)}
 
 
 def capture_one(root: Path, binary: str, info: dict, env: dict[str, str], run=subprocess.run,

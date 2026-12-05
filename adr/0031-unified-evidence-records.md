@@ -97,6 +97,9 @@ A verification judgment binds the prior receipt, the assertion declaration and t
 current dependency projection. Rust item and resolution bindings use the same digests as
 receipt currency checks. An opaque input keeps its whole-file or tree binding. Derived
 admission and standing tables are assurance outputs and are excluded from both checks.
+The compiler route inventory supplies default estimators. For an exact verification receipt,
+only its observed matrix coordinates and parent coordinates of observed constructions bind
+rows in that inventory. Receipts without publication observations keep the whole-file binding.
 
 A written structural trace review binds the original passing receipt digest, its source key
 and the exact current source key for the same target. The review explains why the input
