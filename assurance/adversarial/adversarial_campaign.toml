@@ -21,10 +21,11 @@ command = ["cargo", "test", "--locked", "--no-fail-fast"]
 
 # Facade (antecedent crate) tests: its lib unit tests and the standing integration tests (modules
 # standing_demand and standing_support_transport of the suite_engineering_10 binary), one case per
-# invocation, filtered by test name.
+# invocation, filtered by test name. A development build, as the adversarial workspace uses: a
+# release build refuses every route whose records are owed before a site law can run.
 [runners.facade]
 directory = "."
-command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "suite_engineering_10", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--features", "development", "--lib", "--test", "suite_engineering_10", "--no-fail-fast"]
 case_args = ["--", "{test}"]
 timeout = 3600
 
@@ -3760,7 +3761,7 @@ caught_by = ["surface.decision_draws_identity"]
 id = "surface_draws_repeated_candidate_id_accepted"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
 old = 'if is_blank(&candidate.id) || !ids.insert(candidate.id.as_str()) {'
-new = 'if is_blank(&candidate.id) {'
+new = 'if is_blank(&candidate.id) || !(ids.insert(candidate.id.as_str()) || true) {'
 caught_by = ["surface.decision_draws_identity"]
 
 [[mutations]]
@@ -3904,7 +3905,7 @@ caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 id = "surface_cluster_contrast_single_cluster_arm_accepted"
 file = "crates/antecedent-estimate/src/randomized_joint.rs"
 old = '|| treated_clusters < 2'
-new = '|| false && treated_clusters < 2'
+new = '|| treated_clusters < 3'
 caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 
 [[mutations]]
@@ -4805,7 +4806,7 @@ caught_by = ["surface.predictive_assessment_refusals_and_order"]
 id = "surface_predictive_assessment_repeated_predictor_admitted"
 file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
 old = 'if names.windows(2).any(|pair| pair[0] == pair[1]) {'
-new = 'if false && names.windows(2).any(|pair| pair[0] == pair[1]) {'
+new = 'if names.windows(2).any(|pair| pair[0] != pair[1]) {'
 caught_by = ["surface.predictive_assessment_refusals_and_order"]
 
 [[mutations]]
@@ -4854,7 +4855,7 @@ caught_by = ["surface.pooled_differential_request_refused"]
 id = "surface_pooled_differential_target_labelled_source_admitted"
 file = "crates/antecedent-estimate/src/measurement_transport_pooled.rs"
 old = 'if source.population == request.target_population || !labels.insert(&source.population) {'
-new = 'if false && source.population == request.target_population || !labels.insert(&source.population) {'
+new = 'if !labels.insert(&source.population) {'
 caught_by = ["surface.pooled_differential_request_refused"]
 
 [[mutations]]
@@ -5234,7 +5235,7 @@ caught_by = ["surface.simultaneous_band_level_and_draws"]
 id = "surface_batch_band_draws_unchecked"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if u64::from(draws) < min_draws {'
-new = 'if false && u64::from(draws) < min_draws {'
+new = 'if u64::from(draws) <= min_draws {'
 caught_by = ["surface.simultaneous_band_level_and_draws"]
 
 [[mutations]]

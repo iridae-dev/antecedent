@@ -259,6 +259,25 @@ proptest! {
         identification in identification_section(),
         support in support_slot(),
     ) {
+        // Each mass outside identification alone keeps a point-identifying status from being
+        // identified, whatever the random slots happen to cover.
+        for [unidentified, unevaluable, incomplete] in [[0.25, 0.0, 0.0], [0.0, 0.25, 0.0], [0.0, 0.0, 0.25]] {
+            let slot = IdentificationSlotWire {
+                status: "nonparametrically_identified".to_owned(),
+                identified_mass: 0.75,
+                unidentified_mass: unidentified,
+                unevaluable_mass: unevaluable,
+                incomplete_search_mass: incomplete,
+                full_mass_scope: true,
+                search_capped: incomplete > 0.0,
+                weight_basis: None,
+            };
+            let section = SlotSectionWire { value: Some(slot), unavailable: None };
+            prop_assert_eq!(
+                claim_domain_statuses_of_section(support.as_ref(), &section).identification,
+                DomainStatus::Unknown
+            );
+        }
         let domains = claim_domain_statuses_of_section(support.as_ref(), &identification);
         let not_claimed = identification.value.is_none()
             && identification.unavailable.as_deref() == Some(IDENTIFICATION_NOT_CLAIMED);

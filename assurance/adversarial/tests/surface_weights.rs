@@ -44,6 +44,10 @@ fn sampling_weights_retained_refuses_misaligned_and_non_positive_rows() {
     }
 
     let declared = SamplingWeights::new(vec![1.0, 0.0, 3.0]).expect("a valid declaration");
+    // A declaration covers exactly the table's rows: fewer or more rows are refused.
+    refused_sampling(declared.require_rows(2), "a table shorter than the declaration");
+    refused_sampling(declared.require_rows(4), "a table longer than the declaration");
+    declared.require_rows(3).expect("a table of the declared rows");
     // A mask of another length than the declaration.
     refused_sampling(declared.retained(&[true, true], 0), "mask shorter than the declaration");
     refused_sampling(

@@ -22,8 +22,8 @@ use antecedent_core::{
 };
 use antecedent_data::{DataError, PanelData, PanelUnit, TableView, TabularData, TimeSeriesData};
 use antecedent_design::decision_reliability::{
-    CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment, SourceParadigm,
-    StreamId, StreamPurpose, WithinStreamDependence,
+    CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
+    ReliabilityError, SourceParadigm, StreamId, StreamPurpose, WithinStreamDependence,
 };
 use antecedent_estimate::nested_markov_binary::{BinaryCells, FitOptions, fit_nested_markov};
 use antecedent_estimate::overlap::OverlapPolicy;
@@ -367,7 +367,15 @@ fn decision_draws_keep_identity_under_reordering_and_refuse_invalid_carriers() {
     assert!(non_finite.validate().is_err(), "a NaN utility");
     non_finite.candidates[0].utilities[0] = f64::INFINITY;
     assert!(non_finite.validate().is_err(), "an infinite utility");
-    assert!(draws(&["a", "a"]).validate().is_err(), "a repeated candidate id");
+    // The repeated id is refused by the identity check itself, not by a later shape check.
+    assert!(
+        matches!(
+            draws(&["a", "a"]).validate(),
+            Err(ReliabilityError::InvalidInput { slot: "candidate_id", .. })
+        ),
+        "a repeated candidate id"
+    );
+    assert!(draws(&["a", "b"]).validate().is_ok(), "two distinct ids");
     let mut unknown = forward.clone();
     unknown.coupling = CandidateCoupling::Unknown;
     assert!(unknown.validate().is_err(), "undeclared candidate coupling");

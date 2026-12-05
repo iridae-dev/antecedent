@@ -323,6 +323,16 @@ fn cluster_and_quantile_inputs_that_cannot_be_analysed_are_refused() {
         .is_none(),
         "one treated cluster"
     );
+    // Two clusters in each arm are enough: the arm variances have one degree of freedom each.
+    let two_each: &[f64] = &[1.0, 2.0, 4.0, 6.0];
+    let smallest = decision_evidence::complete_cluster_joint_contrast(
+        &[two_each],
+        &[true, true, false, false],
+        8,
+    )
+    .expect("two clusters in each arm");
+    // Arm means 1.5 and 5, scaled by clusters / rows = 1/2.
+    assert!(close(smallest.effects[0], -1.75), "{}", smallest.effects[0]);
     assert!(
         decision_evidence::complete_cluster_joint_contrast(&[&totals[..5]], &assigned, 12)
             .is_none(),

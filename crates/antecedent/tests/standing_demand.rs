@@ -118,6 +118,7 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/compiled_choice_interval.rs", "lower", "MeasuredIntervalProgram", "point"),
     ("analysis/compiled_cohort_interval.rs", "lower", "MeasuredIntervalProgram", "point"),
     ("analysis/compiled_count_fitted_interval.rs", "lower", "MeasuredIntervalProgram", "point"),
+    ("analysis/compiled_discovered_temporal_transport.rs", "lower", "ClaimDemand", "none"),
     ("analysis/compiled_discovered_transport.rs", "lower", "ClaimDemand", "none"),
     ("analysis/compiled_dose_grid_bias_aware.rs", "lower", "ClaimDemand", "response"),
     ("analysis/compiled_external_feedback.rs", "lower", "PointProgram", "point"),
@@ -777,7 +778,7 @@ fn publication(kind: &str) -> String {
     format!("derived:{}", kinds.join(","))
 }
 
-/// Route families by program cell, read from the generator table.
+/// Route families by program cell, read from the generator table (rows `Cell => Family;`).
 fn families() -> BTreeMap<String, String> {
     let text = std::fs::read_to_string(src().join("analysis/lowering/program_families.rs"))
         .expect("the program family table");
@@ -785,7 +786,7 @@ fn families() -> BTreeMap<String, String> {
     for line in text.lines() {
         let line = line.trim();
         let Some((cell, rest)) = line.split_once(" => ") else { continue };
-        let Some((family, _)) = rest.split_once(", unit") else { continue };
+        let Some(family) = rest.strip_suffix(';') else { continue };
         if cell.bytes().all(is_ident) && family.bytes().all(is_ident) {
             out.insert(cell.to_owned(), family.to_owned());
         }

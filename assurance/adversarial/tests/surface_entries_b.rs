@@ -584,9 +584,18 @@ fn a_predictive_assessment_refuses_what_it_documents_and_ignores_case_order() {
         Some(ScoreIntervalRequest { level: 0.95, method: "bootstrap".into() });
     assert!(calibration_diagnostics(&interval, &ctx).is_err(), "a score interval is refused");
 
+    // Two predictors of distinct names are assessed together; the same name twice is refused.
+    let mut two = assessment(&forward);
+    two.predictors.push(predictor("other", &forward));
+    let both = calibration_diagnostics(&two, &ctx).expect("two distinctly named predictors");
+    assert_eq!(both.predictors.len(), 2);
     let mut repeated = assessment(&forward);
     repeated.predictors.push(predictor("model", &forward));
-    assert!(calibration_diagnostics(&repeated, &ctx).is_err(), "a repeated predictor name");
+    let refusal = format!("{:?}", calibration_diagnostics(&repeated, &ctx).err());
+    assert!(
+        refusal.contains("predictor names must be distinct"),
+        "a repeated predictor name: {refusal}"
+    );
 
     let mut unscored = assessment(&forward);
     unscored.scores.clear();
@@ -824,9 +833,13 @@ fn pooled_differential_transport_refuses_requests_outside_its_stated_domain() {
 
     assert!(run(&[first.clone()], 30, 100, 1000).is_err(), "one source");
     assert!(run(&[first.clone(), first.clone()], 30, 100, 1000).is_err(), "a repeated source");
+    let labelled = format!(
+        "{:?}",
+        run(&[first.clone(), validation("t", [80, 20, 90, 10])], 30, 100, 1000).err()
+    );
     assert!(
-        run(&[first.clone(), validation("t", [80, 20, 90, 10])], 30, 100, 1000).is_err(),
-        "a source labelled as the target"
+        labelled.contains("source populations must be distinct and differ from the target"),
+        "a source labelled as the target: {labelled}"
     );
     assert!(
         run(&[first.clone(), validation("c", [0, 0, 90, 10])], 30, 100, 1000).is_err(),

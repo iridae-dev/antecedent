@@ -153,6 +153,14 @@ fn close(a: f64, b: f64) -> bool {
 fn prior_hyperparameters_and_kernel_names_are_refused_outside_their_domain() {
     let beta = admitted("beta moments", BetaHyperparameters::from_moments(0.5, 0.05));
     assert!(close(beta.mean(), 0.5) && close(beta.variance(), 0.05));
+    // A mean outside (0, 1) is refused as a mean, before its variance is read.
+    for mean in [0.0, 1.0, -0.5, f64::NAN] {
+        refused_with(
+            "beta moments",
+            BetaHyperparameters::from_moments(mean, 0.1),
+            "mean must be finite and strictly inside (0, 1)",
+        );
+    }
     for (mean, variance) in [
         (0.0, 0.1),
         (1.0, 0.1),
@@ -1980,9 +1988,11 @@ fn a_schedule_decision_over_other_evidence_or_program_is_refused_and_the_retaine
         nodes[at] = swapped_node;
     });
     assert_ne!(changed_target, embedded(&nodes, "target"));
-    refused(
+    // Refused because the terminal names other parents than the evidence it is bundled with.
+    refused_with(
         "the terminal over other target evidence",
         consume_program_schedule_bundle(&substituted, &substituted_identity, PROGRAM, &ctx()),
+        "schedule decision parent identity changed",
     );
 
     // Evidence bytes in the terminal's place.

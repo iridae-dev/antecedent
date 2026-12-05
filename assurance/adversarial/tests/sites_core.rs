@@ -60,12 +60,15 @@ proptest! {
         })?;
     }
 
-    /// Dynamic schedules are sets of offsets.
+    /// Dynamic schedules are sets of offsets: the digest and the schedule itself.
     #[test]
     fn site_core_dynamic_schedule((items, shuffled) in common::distinct_permuted(-5i32..20, 1..6)) {
-        common::set_laws(&items, &shuffled, |list| {
-            Some(digest(&TemporalPolicy::dynamic(DynamicRuleId::from_raw(1), list.to_vec())))
-        })?;
+        let schedule = |list: &[i32]| TemporalPolicy::dynamic(DynamicRuleId::from_raw(1), list.to_vec());
+        common::set_laws(&items, &shuffled, |list| Some(digest(&schedule(list))))?;
+        let mut repeated = items.clone();
+        repeated.push(items[0]);
+        prop_assert_eq!(schedule(&repeated), schedule(&items), "a repeated offset changed the schedule");
+        prop_assert_eq!(schedule(&shuffled), schedule(&items), "a reordering changed the schedule");
     }
 
     /// Callback levels are sets of finite reals.

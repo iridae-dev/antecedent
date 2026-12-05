@@ -569,11 +569,19 @@ fn sealing_a_propagation_record_applies_its_changes_and_binds_them_in_its_identi
         .is_err(),
         "a source withdrawn twice"
     );
-    let short = ChainChangeWire::Reweight { source: "effect".into(), log_weights: vec![0; 3] };
-    assert!(
-        PropagationChainRecordWire::seal(chain_draft(vec![short]), &ctx).is_err(),
-        "one log weight per draw row"
-    );
+    for rows in [3, 23, 25] {
+        let misaligned = ChainChangeWire::Reweight {
+            source: "effect".into(),
+            log_weights: vec![0.0_f64.to_bits(); rows],
+        };
+        assert!(
+            refused_with(
+                PropagationChainRecordWire::seal(chain_draft(vec![misaligned]), &ctx),
+                "one finite log weight per row of the draw table"
+            ),
+            "one log weight per draw row, not {rows}"
+        );
+    }
     let aligned = ChainChangeWire::Reweight {
         source: "effect".into(),
         log_weights: vec![0.0_f64.to_bits(); 24],
@@ -689,8 +697,16 @@ fn a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digest
         quantity: bridge_quantity("trial:survival", "log_hazard"),
         threshold: 0.0,
     };
-    assert!(BridgeImageRequest::evaluate(&nested, &ctx).is_err());
-    assert!(BridgeImageRequest::replay_image(&nested, &ctx).is_err());
+    // Refused as a threshold source, not by whatever reading another threshold would fail on.
+    for result in [
+        BridgeImageRequest::evaluate(&nested, &ctx),
+        BridgeImageRequest::replay_image(&nested, &ctx),
+    ] {
+        assert!(
+            refused_with(result, "supply a posterior or trial confidence interval"),
+            "a threshold of a threshold"
+        );
+    }
 
     // A stored image opens under its own digests and no others.
     let program = SemanticDigest::from_bytes([3; 32]);
@@ -902,7 +918,14 @@ fn a_batch_retarget_family_is_refused_when_its_declaration_does_not_describe_the
         CompletedBatch::retarget(&completed, &with(vec![claim("up", &up), short], vec![]), &ctx),
     );
     assert!(partial.claims[0].outcome.is_ok());
-    assert!(partial.claims[1].outcome.is_err(), "weights aligned with the common rows");
+    let misaligned =
+        partial.claims[1].outcome.as_ref().err().expect("weights aligned with the rows");
+    assert_eq!(misaligned.detail.as_deref(), Some(batch_retarget::INCOMPATIBLE_TARGET));
+    assert!(
+        misaligned.message.contains(&format!("declares {} weights", down.len() - 1)),
+        "the member names its misaligned weights: {}",
+        misaligned.message
+    );
     assert_eq!(
         partial.complete_family().err().map(|error| error.detail),
         Some(batch_retarget::PARTIAL_FAMILY)
@@ -965,11 +988,20 @@ fn a_simultaneous_band_refuses_an_invalid_level_or_too_few_draws() {
             "level {level}"
         );
     }
-    assert_eq!(
-        BatchRetargetReport::simultaneous_interval(&report, 0.95, 5, 1, &ctx)
-            .err()
-            .map(|error| error.detail),
-        Some(batch_retarget::MAX_T_DRAWS_OUT_OF_RANGE)
+    // A 0.95 empirical quantile needs 19 draws: 18 is refused although its quantile would be
+    // finite, and 19 is admitted.
+    for draws in [1, 18] {
+        assert_eq!(
+            BatchRetargetReport::simultaneous_interval(&report, 0.95, 5, draws, &ctx)
+                .err()
+                .map(|error| error.detail),
+            Some(batch_retarget::MAX_T_DRAWS_OUT_OF_RANGE),
+            "{draws} draws"
+        );
+    }
+    admitted(
+        "the fewest draws for a 0.95 band",
+        BatchRetargetReport::simultaneous_interval(&report, 0.95, 5, 19, &ctx),
     );
 }
 
@@ -1101,10 +1133,11 @@ fn a_cohort_source_is_refused_when_it_does_not_match_its_model() {
             vec![0.2, 0.3, 0.5],
         ),
     );
-    assert_eq!(
-        detail(CohortDecisionSource::build(&model, &two_features, "mmHg", &options, &ctx)),
-        Some(cohort_decision::FEATURE_SCHEMA_MISMATCH)
-    );
+    let extra = CohortDecisionSource::build(&model, &two_features, "mmHg", &options, &ctx)
+        .err()
+        .expect("a cohort with an extra feature is refused");
+    assert_eq!(extra.detail, cohort_decision::FEATURE_SCHEMA_MISMATCH);
+    assert_eq!(extra.subject, "w", "the refusal names the feature the model does not have");
     let outside = cohort("target", &[-1.0, 1.5, 2.0], &[0.2, 0.3, 0.5]);
     assert_eq!(
         detail(CohortDecisionSource::build(&model, &outside, "mmHg", &options, &ctx)),
@@ -1172,11 +1205,17 @@ fn a_single_partial_correlation_test_refuses_what_leaves_the_statistic_undefined
             .is_err()
     );
     // Shapes.
-    assert!(test.test_one(&[&x], &[], SignificanceMethod::Analytic, &mut workspace, &ctx).is_err());
-    assert!(
-        test.test_one(&[&x, &y[..4]], &[], SignificanceMethod::Analytic, &mut workspace, &ctx)
-            .is_err()
-    );
+    assert!(refused_with(
+        test.test_one(&[&x], &[], SignificanceMethod::Analytic, &mut workspace, &ctx),
+        "need X and Y columns"
+    ));
+    let ragged_sets: [&[&[f64]]; 2] = [&[&x, &y[..4]], &[&x, &y, &z[..4]]];
+    for ragged in ragged_sets {
+        assert!(refused_with(
+            test.test_one(ragged, &[], SignificanceMethod::Analytic, &mut workspace, &ctx),
+            "column length mismatch"
+        ));
+    }
     // Three rows and one conditioning column leave no residual degrees of freedom.
     let (x3, y3, z3) = ([1.0, 2.0, 3.0], [2.0, 1.0, 3.0], [1.0, 3.0, 2.0]);
     assert!(
@@ -1329,7 +1368,13 @@ fn cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs() {
         run(&regressor, &classifier, &y[..n - 1], &t, 2, folds.clone(), None),
     );
     refused("short folds", run(&regressor, &classifier, &y, &t, 2, folds[..n - 1].to_vec(), None));
-    refused("one fold", run(&regressor, &classifier, &y, &t, 1, vec![0; n], None));
+    assert!(
+        refused_with(
+            run(&regressor, &classifier, &y, &t, 1, vec![0; n], None),
+            "misaligned AIPW cross-fit inputs"
+        ),
+        "one fold"
+    );
     refused(
         "more folds than rows",
         run(&regressor, &classifier, &y, &t, n + 1, folds.clone(), None),
@@ -1348,13 +1393,16 @@ fn cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs() {
     );
     let mut not_finite = y.clone();
     not_finite[5] = f64::NAN;
-    refused(
-        "a non-finite outcome",
-        run(&regressor, &classifier, &not_finite, &t, 2, folds.clone(), None),
+    assert!(
+        refused_with(
+            run(&regressor, &classifier, &not_finite, &t, 2, folds.clone(), None),
+            "AIPW targets must be finite"
+        ),
+        "a non-finite outcome"
     );
-    refused(
-        "learners in the wrong roles",
-        run(&classifier, &regressor, &y, &t, 2, folds.clone(), None),
+    assert!(
+        refused_with(run(&classifier, &regressor, &y, &t, 2, folds.clone(), None), "task mismatch"),
+        "learners in the wrong roles"
     );
     refused(
         "weights for learners that do not declare them",
