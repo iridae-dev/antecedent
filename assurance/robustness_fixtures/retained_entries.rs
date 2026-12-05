@@ -30,7 +30,11 @@ pub fn is_marked_cancellation(error: &EventError) -> bool {
 }
 
 pub fn is_measurement_cancellation(error: &FittedDependentMeasurementError) -> bool {
-    matches!(error, FittedDependentMeasurementError::Observation(refusal) if refusal.code() == "cancelled")
+    matches!(
+        error,
+        FittedDependentMeasurementError::Observation(refusal)
+            if refusal.code() == antecedent_core::reason_code!("cancelled_no_claim")
+    )
 }
 
 pub fn marked_draw(
