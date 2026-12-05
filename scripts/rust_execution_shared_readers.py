@@ -745,7 +745,7 @@ _CHAIN_DECISION_ROUTES = {
     ),
     'crates/antecedent/src/analysis/joint_transport_effect_decision.rs': (
         'joint_transport', 'JointTransport', 'effect',
-        '6953143094fe21d4fc89977e90f8ad18a3a0f6c7994a8bdab8797c6385019d76',
+        '4898c8bdc45f554bf026fd6a8e0f0f69e62ea0ba59fbf129d6c59f1ba8420ec0',
     ),
     'crates/antecedent/src/analysis/joint_transport_predictive_decision.rs': (
         'joint_transport', 'JointTransport', 'predictive',
@@ -756,9 +756,9 @@ _CHAIN_DECISION_DEPENDENCIES = {
     'crates/antecedent/src/analysis/propagation_chain.rs':
         '47bccbcf18401c80dc874b57a3ef4d9a80f0d089698b5f2b8ca2383192c36d1f',
     'crates/antecedent/src/analysis/propagation_chain_decision.rs':
-        '5e7faabc66b6ae0182e928a95e313a2c69734a3da9fe2cfde7178c0eef0b0530',
+        '40308fff249c4c3132118ff12980d5ba1f9da0005a38efab83065bbd048053b4',
     'crates/antecedent/src/analysis/program_handle.rs':
-        '45075ca3dd705643c382a2419df6a40d1b6a468735a0ce982772dd7e813f0219',
+        '3527d374a0fe76c005e6b8af265a9bbb3ad8b5c43afa1c54e5a922068c6042de',
 }
 
 _CHAIN_DECISION_PRODUCTS = {
