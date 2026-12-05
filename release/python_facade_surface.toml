@@ -333,6 +333,12 @@ status = "missing"
 reason = "No Python entry calls it: only Rust tests do. python/src/effect_constancy_review_api.rs calls ConstancyConsumers::rank_prior_sources directly, which this function wraps with a support publication."
 
 [[entry]]
+rust = "antecedent::analysis::effect_constancy_consumers::published_transport_diagnostic"
+kind = "fn"
+status = "missing"
+reason = "The Python transport_diagnostic calls ConstancyConsumers::transport_diagnostic directly. This Rust wrapper adds the support publication."
+
+[[entry]]
 rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution"
 kind = "fn"
 status = "bound"
@@ -2657,6 +2663,12 @@ rust = "antecedent::support::unit_calibration"
 kind = "fn"
 status = "internal"
 reason = "the calibration state of a result's unit; Python reads it on each result through StudyResult::calibration_state and has no separate call"
+
+[[entry]]
+rust = "antecedent::support::unit_measurement"
+kind = "fn"
+status = "bound"
+python = "antecedent.measurement.Measurement.of_unit"
 
 [[entry]]
 rust = "antecedent::support::support_cell_named"
