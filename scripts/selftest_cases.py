@@ -3,18 +3,16 @@
 
     python3 scripts/selftest_cases.py docs     # generate_claim_inventory.py --check
     python3 scripts/selftest_cases.py schema   # check_registry_integrity.py
-    python3 scripts/selftest_cases.py measurement  # measurement_status.py --check
+    python3 scripts/selftest_cases.py measurement  # measurement record schema
 
-These build an overlay of the whole repository per case and take minutes, so they are
-release-candidate checks, not part of the fast script tests.
-
-Each case builds a disposable overlay of the repo (files are hard linked where
+The docs and schema suites are release-candidate checks. Each case builds a disposable overlay of the repo (files are hard linked where
 possible; ignored build products under `python/` are linked to reuse the built
 extension), copies the files it
 breaks into it, runs the unchanged gate script from the overlay, and requires
 the gate to fail with the case's expected message. A positive control (the overlay with no mutation) must pass, so a gate
 that fails on everything cannot satisfy its self-test. The working tree is
-never modified.
+never modified. The measurement suite exercises the same record validator as the
+release gate with synthetic records and the repository's real Rust selectors.
 """
 
 from __future__ import annotations
@@ -311,10 +309,12 @@ def gridded_record(
     governing = min([p for p in grid if p[2]] or grid, key=lambda p: p[1])
     rid = "cov.average_effect.dag.frequentist.analytic_se.l95"
     return f"""[[record]]
-id = "{rid}.linear_adjustment_analytic_ci_coverage.selftest"
+id = "{rid}.linear_adjustment_analytic_ci_coverage.v2_validation_none.selftest"
 query = "AverageEffect"
 graph_class = "Dag"
 structure = "fixed"
+validation = "none"
+validation_schema = 2
 modality = "tabular"
 inference = "Frequentist"
 estimator = "linear.adjustment.ate"
@@ -422,146 +422,79 @@ def schema_cases() -> list[bool]:
 
 
 def calibration_cases() -> list[bool]:
-    g = "measurement_status.py --check"
+    import tomllib
+
+    import collect_coverage_records as collector
+    from measurement_status import record_shape_problems
+
+    def check(name: str, record: str, expected: str | None = None) -> bool:
+        row, = tomllib.loads(record)["record"]
+        problems = record_shape_problems(row, collector, ROOT)
+        passed = not problems if expected is None else any(expected in problem for problem in problems)
+        if not passed:
+            print(f"SELF-TEST FAIL: {name}: expected {expected!r}, got {problems}")
+            return False
+        print(f"self-test ok: {name}")
+        return True
+
+    passing = [(150, 0.95, False), (300, 0.9475, False), (600, 0.95, False)]
+    boundary = [(150, 0.9, True), *passing[1:]]
+    confidence = {1: 0.95, 2: 0.9525}
     return [
-        case(g, "control", {}, [], must_fail=False),
-        case(
-            g,
+        check("control", gridded_record(passing, False)),
+        check(
             "record_grid_missing_a_point",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record([(150, 0.95, False), (300, 0.9475, False)], False)
-                )
-            },
-            ["grid must hold one measurement per sample-size grid point"],
+            gridded_record(passing[:2], False),
+            "grid must hold one measurement per sample-size grid point",
         ),
-        case(
-            g,
+        check(
             "record_grid_failing_point_averaged_into_a_pass",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)], False
-                    )
-                )
-            },
-            ["boundary must be true exactly when a grid point is"],
+            gridded_record(boundary, False),
+            "boundary must be true exactly when a grid point is",
         ),
-        case(
-            g,
+        check(
             "record_grid_that_does_not_scale_its_sample_size",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(300, 0.95, False), (300, 0.9475, False), (600, 0.95, False)], False
-                    )
-                )
-            },
-            ["grid sample sizes must strictly increase point to point"],
+            gridded_record([(300, 0.95, False), *passing[1:]], False),
+            "grid sample sizes must strictly increase point to point",
         ),
-        case(
-            g,
+        check(
             "confirmed_passing_range_of_a_boundary_record",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
-                        True,
-                        role="reported_level",
-                        confirmation={1: 0.95, 2: 0.9525},
-                        confirmed_range=(300, 600),
-                    )
-                )
-            },
-            [],
-            must_fail=False,
+            gridded_record(boundary, True, role="reported_level", confirmation=confidence,
+                           confirmed_range=(300, 600)),
         ),
-        case(
-            g,
+        check(
             "confirmed_passing_range_wider_than_the_confirmation",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
-                        True,
-                        role="reported_level",
-                        confirmation={1: 0.95, 2: 0.9525},
-                        confirmed_range=(150, 600),
-                    )
-                )
-            },
-            ["confirmed_passing_range must be the contiguous passing run"],
+            gridded_record(boundary, True, role="reported_level", confirmation=confidence,
+                           confirmed_range=(150, 600)),
+            "confirmed_passing_range must be the contiguous passing run",
         ),
-        case(
-            g,
+        check(
             "confirmed_passing_range_without_a_confirmation",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
-                        True,
-                        role="reported_level",
-                        confirmed_range=(300, 600),
-                    )
-                )
-            },
-            ["confirmed_passing_range without the confirmation behind it"],
+            gridded_record(boundary, True, role="reported_level", confirmed_range=(300, 600)),
+            "confirmed_passing_range without the confirmation behind it",
         ),
-        case(
-            g,
+        check(
             "confirmation_on_a_record_with_nothing_to_recover",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.95, False), (300, 0.9475, False), (600, 0.95, False)],
-                        False,
-                        confirmation={1: 0.95, 2: 0.9525},
-                    )
-                )
-            },
-            ["a confirmation belongs to a boundary record"],
+            gridded_record(passing, False, confirmation=confidence),
+            "a confirmation belongs to a boundary record",
         ),
-        case(
-            g,
+        check(
             "nominal_method_cannot_take_conservative_point_role",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.99, False), (300, 0.985, False), (600, 1.0, False)],
-                        False,
-                        role="conservative_point",
-                    )
-                )
-            },
-            ["conservative_point requires the Gaussian study-mean theorem and target"],
+            gridded_record(passing, False, role="conservative_point"),
+            "conservative_point requires the Gaussian study-mean theorem and target",
         ),
-        case(
-            g,
+        check(
             "one_sided_record_without_side_and_target",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.99, False), (300, 0.985, False), (600, 1.0, False)],
-                        False,
-                        role="one_sided",
-                    )
-                )
-            },
-            ["a one_sided record must state one_sided"],
+            gridded_record(passing, False, role="one_sided"),
+            "a one_sided record must state one_sided",
         ),
-        case(
-            g,
+        check(
             "one_sided_statement_on_a_gated_record",
-            {
-                "assurance/measurement/records.toml": append(
-                    gridded_record(
-                        [(150, 0.95, False), (300, 0.9475, False), (600, 0.95, False)],
-                        False,
-                        one_sided='{ side = "upper", target = "true upper extremal bound" }',
-                    )
-                )
-            },
-            ["one_sided on a gated record"],
+            gridded_record(
+                passing, False,
+                one_sided='{ side = "upper", target = "true upper extremal bound" }',
+            ),
+            "one_sided on a gated record",
         ),
     ]
 
