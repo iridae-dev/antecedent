@@ -531,8 +531,11 @@ fn exceedance_level_refutation_refits_the_exceedance_target() {
     }
 }
 
+/// A prepared handle refutes a prior response result by re-running its study under the new
+/// suite, served the base fit the handle already computed, so the refuted run's estimate is
+/// the prior's.
 #[test]
-fn prepared_response_refute_is_refused() {
+fn prepared_response_refute_reruns_the_handle_under_the_suite() {
     let (data, graph, query) = mean_curve_study();
     let ctx = ExecutionContext::for_tests(50);
     let prepared = Study::tabular(data.clone())
@@ -545,10 +548,19 @@ fn prepared_response_refute_is_refused() {
         .prepare(&ctx)
         .unwrap();
     let prior = prepared.estimate(&data, &ctx).unwrap();
-    let err = prepared.refute(&prior, &data, RefuteSuite::Cheap, &ctx).unwrap_err();
-    let msg = err.to_string();
-    assert!(msg.starts_with("reason=route_not_supported:"), "{msg}");
-    assert!(msg.contains("AverageEffect and scalar InterventionResponse"), "{msg}");
+    let refuted = prepared.refute(&prior, &data, RefuteSuite::Cheap, &ctx).unwrap();
+    let curve = |result: &antecedent::StudyResult| match &result.response().unwrap().estimate {
+        ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) => {
+            mean.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        }
+        other => panic!("expected a point-identified response surface, got {other:?}"),
+    };
+    assert_eq!(
+        curve(&refuted),
+        curve(&prior),
+        "the suite changes only which refuters run after the estimate"
+    );
+    assert!(!refuted.refutations.is_empty(), "the Cheap suite ran its refuters");
 }
 
 #[test]

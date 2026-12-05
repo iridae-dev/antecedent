@@ -369,7 +369,8 @@ fn independently_bound_prior_transfer_body() {
     let (replayed, work) =
         count_bayesian_work(|| execute_bayesian_with_receipt(&mut fresh, &target, &ctx).unwrap());
     assert_eq!(work.model_fits, 2);
-    assert_eq!(work.posterior_draws, 768);
+    // The source replay draws `SOURCE_DRAWS`; the target draws the 256 set above.
+    assert_eq!(work.posterior_draws, SOURCE_DRAWS as u64 + 256);
     assert_eq!(replayed.law, out.law);
     let fresh_consumed = replay_analysis_result(&fresh.export_result(&ctx).unwrap()).unwrap();
     assert!(
@@ -423,7 +424,8 @@ fn assert_corrupted_source_refused(
         Err(RecalcRunError::Request(RecalcRequestCode::BayesianPriorSourceUnverified))
     ));
     assert_eq!(work.model_fits, 1);
-    assert_eq!(work.posterior_draws, 512);
+    // The producer replay draws the source posterior again, `SOURCE_DRAWS` draws.
+    assert_eq!(work.posterior_draws, SOURCE_DRAWS as u64);
     assert_eq!(
         execute_bayesian_with_receipt(session, target, ctx).unwrap().receipt.totals().total(),
         0

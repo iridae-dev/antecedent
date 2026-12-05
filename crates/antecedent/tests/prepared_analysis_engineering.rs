@@ -1141,8 +1141,10 @@ fn prepare_supports_path_specific_and_conditional_on_admg() {
     assert_eq!(study.support_status().unwrap().as_str(), "supported");
 }
 
-/// `PreparedStudy::refute` is supported for `AverageEffect` only; a prepared
-/// `ConditionalEffect` handle must refuse cleanly (`route_not_supported`), not panic.
+/// `PreparedStudy::refute` re-runs the handle's study under the new suite and accepts only a
+/// prior result that answers the prepared query. A conditional effect is identified through its
+/// average-effect projection, so its prior answers another query: the refusal is a clean
+/// compile error naming that, not a panic.
 #[test]
 fn refute_on_prepared_conditional_effect_refuses_cleanly() {
     let (data, dag, query) = conditional_effect_fixture();
@@ -1158,11 +1160,10 @@ fn refute_on_prepared_conditional_effect_refuses_cleanly() {
     let first = prepared.estimate(&data, &ctx).unwrap();
     let err = prepared.refute(&first, &data, RefuteSuite::Cheap, &ctx).unwrap_err();
     match err {
-        antecedent::CausalError::Unsupported { message } => {
-            assert!(message.starts_with("reason=route_not_supported: "), "{message}");
-            assert!(message.contains("AverageEffect"), "{message}");
+        antecedent::CausalError::Compile { message } => {
+            assert_eq!(message, "refute prior result does not answer the prepared query");
         }
-        other => panic!("expected Unsupported, got {other:?}"),
+        other => panic!("expected Compile, got {other:?}"),
     }
 }
 

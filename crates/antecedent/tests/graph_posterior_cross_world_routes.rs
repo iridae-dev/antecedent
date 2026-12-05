@@ -97,6 +97,15 @@ fn counted_total() -> f64 {
         - count(Some(0.0), None, Some(1.0)) / count(Some(0.0), None, None)
 }
 
+/// The reported effect of a Bayesian-bootstrap run is the mean of its draws, which sits at the
+/// counted plug-in up to the Monte-Carlo error of that mean, `sd / sqrt(n_draws)` with `sd` the
+/// posterior sd the run reports (the shift of the posterior mean from the plug-in is of relative
+/// order `1 / n`, negligible beside it). The tolerance is five such errors, a two-sided failure
+/// probability of about 6e-7.
+fn draw_mean_tolerance(posterior: &antecedent::CausalPosterior) -> f64 {
+    5.0 * posterior.summaries.sd[0] / (posterior.draws.n_draws as f64).sqrt()
+}
+
 fn counted_direct() -> f64 {
     [0.0, 1.0].into_iter().map(|m| (e_y(1.0, m) - e_y(0.0, m)) * p_m(m, 0.0)).sum()
 }
@@ -603,7 +612,11 @@ fn a_bayesian_mixture_keeps_one_atoms_posterior_and_pools_several() {
         .unwrap();
         let posterior = single.posterior.as_ref().expect("the atom's own posterior");
         assert_eq!(posterior.draws.n_draws, 400);
-        assert!((single.effect() - counted_direct()).abs() < 0.005, "{}", single.effect());
+        assert!(
+            (single.effect() - counted_direct()).abs() < draw_mean_tolerance(posterior),
+            "{}",
+            single.effect()
+        );
 
         // With posterior mass the identifier refuses, the aggregate is conditional on the
         // atoms that identify; the one contributing atom carries its own posterior, with the
@@ -624,7 +637,11 @@ fn a_bayesian_mixture_keeps_one_atoms_posterior_and_pools_several() {
             posterior.unidentified_mass
         );
         assert_eq!(lost.identification.status, IdentificationStatus::GraphDependent);
-        assert!((lost.effect() - counted_total()).abs() < 0.005, "{}", lost.effect());
+        assert!(
+            (lost.effect() - counted_total()).abs() < draw_mean_tolerance(posterior),
+            "{}",
+            lost.effect()
+        );
 
         // Several contributing atoms run in one context, so draw `d` of each is the same draw of
         // the row weights and the pooled posterior is the draw-wise weighted mixture.
@@ -641,7 +658,11 @@ fn a_bayesian_mixture_keeps_one_atoms_posterior_and_pools_several() {
         assert_eq!(posterior.draws.n_draws, 400);
         let front = front_door_probability(1.0) - front_door_probability(0.0);
         let expected = 0.5 * (counted_total() + front);
-        assert!((pooled.effect() - expected).abs() < 0.005, "{} vs {expected}", pooled.effect());
+        assert!(
+            (pooled.effect() - expected).abs() < draw_mean_tolerance(posterior),
+            "{} vs {expected}",
+            pooled.effect()
+        );
         assert!((posterior.summaries.mean[0] - pooled.effect()).abs() < 1e-9);
     });
 }
