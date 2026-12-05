@@ -540,8 +540,10 @@ mod tests {
         let (n, d) = (7, 3);
         let x: Vec<f64> = (0..n * d).map(|k| ((k * 37 % 11) as f64 - 5.0) / 3.0).collect();
         let w = [0.0, 0.4, -0.3, 0.0, 0.0, 0.8, 0.1, 0.0, 0.0];
-        let mut ws = NotearsWorkspace::default();
-        ws.free_idx = (0..d * d).filter(|idx| idx % (d + 1) != 0).collect();
+        let mut ws = NotearsWorkspace {
+            free_idx: (0..d * d).filter(|idx| idx % (d + 1) != 0).collect(),
+            ..Default::default()
+        };
         ws.prepare(d, ws.free_idx.len(), 8);
         form_xtx_over_n(&x, n, d, &mut ws.xtx);
         for (k, &idx) in ws.free_idx.iter().enumerate() {

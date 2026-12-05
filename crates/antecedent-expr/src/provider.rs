@@ -1141,6 +1141,8 @@ impl DenseTableProvider {
     }
 }
 
+type DenseTableView<'a> = (&'a [Arc<[Value]>], &'a [f64]);
+
 impl DenseTableProvider {
     /// The declared domain of `var`.
     pub(crate) fn domain_of(&self, var: VariableId) -> Option<&Arc<[Value]>> {
@@ -1148,7 +1150,7 @@ impl DenseTableProvider {
     }
 
     /// The table [`DistributionProvider::probability`] reads for `spec`.
-    pub(crate) fn table_of(&self, spec: &FactorSpec<'_>) -> Option<(&[Arc<[Value]>], &[f64])> {
+    pub(crate) fn table_of(&self, spec: &FactorSpec<'_>) -> Option<DenseTableView<'_>> {
         self.tables
             .iter()
             .find(|t| t.identity.describes(spec))

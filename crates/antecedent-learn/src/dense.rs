@@ -113,6 +113,6 @@ mod tests {
                 want[r] += packed[c * rows + r] * beta[c];
             }
         }
-        assert_eq!(got, want);
+        assert_eq!(got.map(f64::to_bits), want.map(f64::to_bits));
     }
 }

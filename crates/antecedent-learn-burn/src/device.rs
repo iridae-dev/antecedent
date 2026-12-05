@@ -911,7 +911,7 @@ mod tests {
         let gathered = gather_colmajor(&x, 4, 2, &rows);
         let mut packed = [0.0; 3];
         model.predict(&gathered, 3, 2, &mut packed).unwrap();
-        assert_eq!(in_place, packed);
+        assert_eq!(in_place.map(f64::to_bits), packed.map(f64::to_bits));
         assert!(model.predict_rows(&x, 4, 2, &[4], &mut [0.0]).is_err());
     }
 

@@ -482,7 +482,7 @@ mod validity_copy_tests {
         for _ in 0..200 {
             let start = (next() % 150) as usize;
             let count = (next() % 300) as usize;
-            let src: Vec<u8> = (0..count.div_ceil(8) + 1).map(|_| next() as u8).collect();
+            let src: Vec<u8> = (0..=count.div_ceil(8)).map(|_| next().to_le_bytes()[0]).collect();
             let size = (start + count).div_ceil(8) + 1;
             let mut fast = vec![0u8; size];
             let mut slow = vec![0u8; size];

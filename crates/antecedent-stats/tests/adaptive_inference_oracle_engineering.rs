@@ -219,7 +219,7 @@ fn simulated_epsilon_greedy_trials_recover_the_contrast_with_calibrated_variance
         estimates.push(fit.estimate);
         variances.push(fit.variance);
     }
-    assert_eq!(estimates.len(), replicates as usize);
+    assert_eq!(estimates.len(), usize::try_from(replicates).unwrap());
     assert!(estimates.iter().all(|e| e.is_finite()));
     assert!(variances.iter().all(|v| v.is_finite() && *v > 0.0));
 }

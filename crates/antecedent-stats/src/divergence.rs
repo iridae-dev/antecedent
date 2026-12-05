@@ -727,6 +727,7 @@ fn rbf(x: f64, y: f64, bandwidth: f64) -> f64 {
     (-0.5 * d * d).exp()
 }
 
+#[cfg(test)]
 fn fisher_yates_shuffle(xs: &mut [f64], rng: &mut CausalRng) {
     antecedent_kernels::shuffle(rng, xs);
 }

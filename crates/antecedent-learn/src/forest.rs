@@ -856,9 +856,10 @@ mod tests {
         let mut packed = vec![0.0; m * 2];
         let mut packed_y = vec![0.0; m];
         for (r, &id) in ids.iter().enumerate() {
-            packed[r] = matrix[id as usize];
-            packed[m + r] = matrix[n + id as usize];
-            packed_y[r] = outcomes[id as usize];
+            let id = usize::try_from(id).unwrap();
+            packed[r] = matrix[id];
+            packed[m + r] = matrix[n + id];
+            packed_y[r] = outcomes[id];
         }
         for extra in [false, true] {
             let forest = ForestLearner::new(spec(8, 2, extra), PredictionTask::Regression);

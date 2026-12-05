@@ -431,9 +431,9 @@ const fn paradigm_subsets() -> [([InferenceParadigm; 6], usize); 64] {
 }
 
 /// The paradigms the analyzers that handle `cell` report, in [`InferenceParadigm::ALL`] order.
-fn paradigms_of(cell: &ProcedureCell) -> &'static [InferenceParadigm] {
+fn paradigms_of(cell: ProcedureCell) -> &'static [InferenceParadigm] {
     let mut mask = 0usize;
-    for analyzer in ADAPTIVE_ANALYZERS.iter().filter(|analyzer| analyzer.handles(cell)) {
+    for analyzer in ADAPTIVE_ANALYZERS.iter().filter(|analyzer| analyzer.handles(&cell)) {
         for paradigm in analyzer.paradigms {
             let index = InferenceParadigm::ALL.iter().position(|p| p == paradigm).unwrap_or(0);
             mask |= 1 << index;
@@ -451,7 +451,7 @@ fn paradigms_of(cell: &ProcedureCell) -> &'static [InferenceParadigm] {
 #[must_use]
 pub fn procedure_status(cell: &ProcedureCell) -> CellStatus {
     procedure_refusal(cell).map_or_else(
-        || CellStatus::Supported { paradigms: paradigms_of(cell) },
+        || CellStatus::Supported { paradigms: paradigms_of(*cell) },
         ProcedureRefusal::status,
     )
 }

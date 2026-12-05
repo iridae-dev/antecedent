@@ -1147,6 +1147,10 @@ impl TemplateTerms {
     /// The terms of `cmask`, or `None` when every template on it is refused. `None` too when a
     /// target's lag-parent sets do not fit one machine word, which the template listing could
     /// not reach anyway.
+    #[allow(
+        clippy::option_option,
+        reason = "The outer option selects table scoring and the inner option admits the mask."
+    )]
     fn build(
         cmask: &AdjacencyMask,
         target: &DbnTarget<'_>,
@@ -1720,14 +1724,16 @@ mod tests {
             lagged_only.temporal.min_lag = Lag::from_raw(1);
             lagged_only.temporal.max_lag = Lag::from_raw(1);
             priors.push(GraphPrior::uniform().with_constraints(lagged_only));
-            let mut forbidding = crate::constraints::DiscoveryConstraints::default();
-            forbidding.forbidden = Arc::from([crate::result::LaggedLink {
-                source: vars[0],
-                source_lag: Lag::from_raw(1),
-                target: vars[1],
-                target_lag: Lag::CONTEMPORANEOUS,
-            }]);
-            forbidding.max_parents = Some(1);
+            let forbidding = crate::constraints::DiscoveryConstraints {
+                forbidden: Arc::from([crate::result::LaggedLink {
+                    source: vars[0],
+                    source_lag: Lag::from_raw(1),
+                    target: vars[1],
+                    target_lag: Lag::CONTEMPORANEOUS,
+                }]),
+                max_parents: Some(1),
+                ..Default::default()
+            };
             priors.push(GraphPrior::uniform().with_constraints(forbidding));
             for &max_lag in lags {
                 let (score_data, _) =

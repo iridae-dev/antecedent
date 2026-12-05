@@ -243,7 +243,6 @@ fn pair_infos(
 
 /// Backtracking enumeration of the sub-ADMGs of the dominating pool whose MAG is the target.
 struct CandidateSearch<'a> {
-    nodes: usize,
     pool: &'a [PoolEdge],
     target: &'a [MagPair],
     blank: &'a Admg,
@@ -351,7 +350,7 @@ impl CandidateSearch<'_> {
         let upper_info = pair_infos(&upper, &mut self.ws)?;
         let lower = self.graph(include, decided, false)?;
         let lower_info = pair_infos(&lower, &mut self.ws)?;
-        let n = self.nodes;
+        let n = self.blank.node_count();
         for i in 0..n {
             for j in (i + 1)..n {
                 let target = self.target[i * n + j];
@@ -508,7 +507,6 @@ impl GeneralizedAdjustmentIdentifier {
         let (pool, target) = pool_of(mag)?;
         let blank = blank_admg(mag)?;
         let mut search = CandidateSearch {
-            nodes: mag.node_count(),
             pool: &pool,
             target: &target,
             blank: &blank,
@@ -759,7 +757,6 @@ mod candidate_context_tests {
                 let blank = blank_admg(&mag).unwrap();
                 for max_states in [usize::MAX, 7] {
                     let search = || CandidateSearch {
-                        nodes: mag.node_count(),
                         pool: &pool,
                         target: &target,
                         blank: &blank,

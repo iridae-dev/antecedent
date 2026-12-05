@@ -283,6 +283,10 @@ fn terms_of<'f>(functional: &'f CounterfactualFunctional, out: &mut Vec<&'f CfTe
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "One fixture compares both table representations across all cells."
+)]
 fn dense_factor_tables_answer_exactly_as_the_keyed_tables() {
     // Front door with three-level mediator, X <-> Y; the law puts no mass on M = 2 under
     // X = 0, so the conditionals on that cell exercise every null-event extension.

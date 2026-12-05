@@ -249,6 +249,10 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
         Ok(radices.into())
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The match binds each evaluator operation in one place."
+    )]
     fn bind_op(&self, op: &EvalOp) -> Option<BoundOp<'p>> {
         let arena = self.arena;
         Some(match op {
@@ -374,13 +378,15 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
     }
 }
 
+type MemoKey = (usize, bool, Box<[Option<Code>]>);
+
 /// One evaluation: the code-form scratch assignment, the lookup tally, and the values of
 /// hoisted slots by slot, error-scale tracking and free-variable codes.
 struct Run<'b, 'e, 'p> {
     binding: &'b DenseBinding<'e, 'p>,
     env: Vec<Option<Code>>,
     tally: Tally,
-    memo: HashMap<(usize, bool, Box<[Option<Code>]>), Quantity>,
+    memo: HashMap<MemoKey, Quantity>,
 }
 
 impl Run<'_, '_, '_> {
@@ -409,12 +415,12 @@ impl Run<'_, '_, '_> {
                 BoundOp::Distribution { checks, interventions, symbolic_radices, tables },
             ) => {
                 let mut table = 0usize;
-                let mut digit = 0;
-                for bound in interventions.iter().filter(|b| b.constant.is_none()) {
+                for (digit, bound) in
+                    interventions.iter().filter(|b| b.constant.is_none()).enumerate()
+                {
                     let code =
                         self.env[bound.local].ok_or(EvalError::MissingBinding(bound.variable))?;
                     table = table * symbolic_radices[digit] + code as usize;
-                    digit += 1;
                 }
                 // Interventions bind their targets for the lookup, restored after it.
                 let saved = SavedCodes::save(&self.env, interventions.iter().map(|b| b.local));
@@ -555,7 +561,8 @@ impl Run<'_, '_, '_> {
         let mut total = QuantitySum::new(track);
         for _ in 0..rows {
             for (&local, &digit) in vars.iter().zip(&digits) {
-                self.env[local] = Some(digit as Code);
+                self.env[local] =
+                    Some(Code::try_from(digit).expect("bound supports fit the code type"));
             }
             total.add(term(self, ())?);
             for position in (0..digits.len()).rev() {
@@ -749,13 +756,15 @@ mod tests {
         provider
     }
 
+    type EvaluationSummary = (Result<u64, EvalError>, String, [(u64, u64, u64); 2]);
+
     /// Value, static work and operation counts of one evaluation.
     fn run(
         compiled: &CompiledEvaluator,
         arena: &CausalExprArena,
         provider: &dyn DistributionProvider,
         env: &Assignment,
-    ) -> (Result<u64, EvalError>, String, [(u64, u64, u64); 2]) {
+    ) -> EvaluationSummary {
         let attempt = observe_execution(|| {
             Ok::<_, ()>(count_static_work(|| {
                 compiled.evaluate_with(arena, provider, &EvalContext::default(), env)

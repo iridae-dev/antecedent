@@ -13,6 +13,7 @@ use faer::linalg::qr::col_pivoting::solve::{
     solve_lstsq_in_place_scratch, solve_lstsq_in_place_with_conj,
 };
 use faer::linalg::svd::{ComputeSvdVectors, SvdError, svd, svd_scratch};
+use faer::reborrow::{Reborrow, ReborrowMut};
 use faer::{Conj, Mat, MatMut, MatRef, Spec};
 
 use crate::error::StatsError;
@@ -257,7 +258,6 @@ fn solve_row_scaled(
         }
         *scale = if largest == 0.0 { 1.0 } else { largest };
     }
-    use faer::reborrow::{Reborrow, ReborrowMut};
     let scope = serial_scope();
     let mut scratch = FactorScratch::new();
     // The equilibrated factor lives in the workspace's own scratch vector, which keeps its size

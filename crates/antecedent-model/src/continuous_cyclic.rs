@@ -303,6 +303,8 @@ where
     })
 }
 
+type DormandPrinceStep = (Vec<f64>, Vec<f64>, Vec<f64>, Option<Vec<f64>>);
+
 /// One Dormand-Prince 5(4) attempt from `y` with first stage `k1 = f(y)`. Returns the
 /// proposal, the error estimate, `k1` back, and `f(proposal)` when the seventh stage point
 /// is bitwise the proposal (the method's first-same-as-last property), so an accepted step
@@ -313,7 +315,7 @@ fn dormand_prince<F>(
     stage: &mut Vec<f64>,
     k1: Vec<f64>,
     mut eval: F,
-) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Option<Vec<f64>>), EquilibriumError>
+) -> Result<DormandPrinceStep, EquilibriumError>
 where
     F: FnMut(&[f64]) -> Result<Vec<f64>, EquilibriumError>,
 {

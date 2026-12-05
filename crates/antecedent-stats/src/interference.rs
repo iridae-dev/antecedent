@@ -1219,7 +1219,9 @@ mod tests {
         // Two-unit clusters, half of 400 treated; each unit reads its partner.
         let pairs: Vec<Vec<(usize, f64)>> = (0..n).map(|unit| vec![(unit ^ 1, 1.0)]).collect();
         let clusters = AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from((0..n).map(|unit| (unit / 2) as u32).collect::<Vec<_>>()),
+            clusters: Arc::from(
+                (0..n).map(|unit| u32::try_from(unit / 2).unwrap()).collect::<Vec<_>>(),
+            ),
             treated_clusters: n / 4,
         };
         let (work, exact) = exposure_probability_level_work(

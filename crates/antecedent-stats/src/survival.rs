@@ -1024,7 +1024,7 @@ mod tests {
             }
             let (mut all_events, mut target_events) = (0, 0);
             for ((&exit, &cause), &assignment) in duration.iter().zip(event_code).zip(treated) {
-                if assignment == arm && exit == time && cause > 0 {
+                if assignment == arm && exit.to_bits() == time.to_bits() && cause > 0 {
                     all_events += 1;
                     if endpoint == SurvivalEndpoint::Survival
                         || matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { target_cause } if cause == target_cause)
@@ -1075,7 +1075,7 @@ mod tests {
             let exit = 1.0 + (next() % 40) as f64 * 0.5;
             duration.push(exit);
             entry.push(if next() % 3 == 0 { 0.0 } else { (next() % 30) as f64 * 0.5 * 0.9 });
-            event_code.push((next() % 4) as i64 % 3);
+            event_code.push(i64::try_from(next() % 4).unwrap() % 3);
             treated.push(next() % 2 == 0);
         }
         for (e, x) in entry.iter_mut().zip(&duration) {

@@ -194,7 +194,7 @@ mod tests {
         let n = draws.len() as f64;
         let mut counts = vec![0.0_f64; pmf.len()];
         for &d in draws {
-            counts[d as usize] += 1.0;
+            counts[usize::try_from(d).expect("the sample fits the reference PMF")] += 1.0;
         }
         let (mut stat, mut cells) = (0.0, 0);
         let (mut tail_e, mut tail_o) = (0.0, 0.0);

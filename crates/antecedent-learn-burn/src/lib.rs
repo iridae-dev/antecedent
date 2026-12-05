@@ -208,7 +208,8 @@ impl TrainedMlp {
         if x_colmajor.len() < nrows.saturating_mul(ncols) {
             return Err(LearnBurnError::PredictBuffer);
         }
-        self.predict_selected(x_colmajor, nrows, None, out)
+        self.predict_selected(x_colmajor, nrows, None, out);
+        Ok(())
     }
 
     /// Write one prediction per entry of `rows`, reading those physical rows of the
@@ -232,7 +233,8 @@ impl TrainedMlp {
         {
             return Err(LearnBurnError::PredictBuffer);
         }
-        self.predict_selected(x_colmajor, stride, Some(rows), out)
+        self.predict_selected(x_colmajor, stride, Some(rows), out);
+        Ok(())
     }
 
     fn predict_selected(
@@ -241,10 +243,10 @@ impl TrainedMlp {
         stride: usize,
         rows: Option<&[usize]>,
         out: &mut [f64],
-    ) -> Result<(), LearnBurnError> {
+    ) {
         let ncols = self.ncols;
         if out.is_empty() {
-            return Ok(());
+            return;
         }
         let mut row = vec![0.0f32; ncols];
         let mut h1 = vec![0.0f32; self.l1.dout];
@@ -268,7 +270,6 @@ impl TrainedMlp {
                 *slot = f64::from(yhat) * self.y_scale + self.y_center;
             }
         }
-        Ok(())
     }
 }
 
