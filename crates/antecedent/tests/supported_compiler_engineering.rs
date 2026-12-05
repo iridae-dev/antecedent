@@ -3317,8 +3317,8 @@ fn the_linear_adjustment_route_matches_an_independent_regression_and_its_publish
         observed.effect,
         reference.beta[1]
     );
-    // The truth is 0.8 plus a smooth component that z only partly absorbs.
-    assert!((reference.beta[1] - 0.8).abs() < 0.2);
+    // That this regression recovers the planted 0.8 is an accuracy claim, measured by
+    // `average_effect_dag_frequentist_given_primary` in `grid_static_measurement.rs`.
     // The published standard error is the one its recorded formula defines.
     let expected_se = reference.published_se(1, observed.se_kind);
     assert!(
@@ -3444,7 +3444,8 @@ fn the_sharp_regression_discontinuity_route_recovers_the_jump_a_local_fit_measur
     let cell = cell_support(estimator);
     let observed = observe(optional_estimator_setup(cell, id).expect("setup")).expect("runs");
     assert_eq!(observed.estimator, estimator);
-    assert!((observed.effect - 1.5).abs() < 0.1, "{} vs truth 1.5", observed.effect);
+    // That the route recovers the planted jump of 1.5 is an accuracy claim, measured by
+    // `average_effect_dag_frequentist_given_rd_sharp` in `grid_static_measurement.rs`.
     assert!(
         (observed.effect - local_jump).abs() < 0.06,
         "route {} vs local linear jump {local_jump}",

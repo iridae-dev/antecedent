@@ -12,9 +12,15 @@ use antecedent::analysis::multi_level_treatment::{
     AdjustmentColumn, MultiLevelSpecWire, MultiLevelTargetWire, MultiLevelTreatment,
     MultiLevelTreatmentRequest,
 };
-use antecedent_core::ExecutionContext;
+use antecedent::{
+    ColumnPriority, EstimatorId, PreflightInput, RankDropPolicy, estimate_with_rank_drop,
+};
+use antecedent_core::{CausalRng, ExecutionContext, StreamDomain, VariableId};
+use antecedent_data::TabularData;
+use antecedent_kernels::standard_normal;
 use serde_json::Value;
 
+use common::measurement;
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
@@ -233,4 +239,101 @@ fn three_level_contrast_se_matches_the_fixture() {
         tally.record_exact_fixture(&returned, matched);
     }
     tally.assert_exact_fixture("within_1e-5_relative_of_the_fixed_fold_influence_se");
+}
+
+const N: usize = 600;
+
+fn stream(seed: u64) -> CausalRng {
+    ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 1)
+}
+
+fn named(columns: &[(&str, &Vec<f64>)]) -> TabularData {
+    let borrowed: Vec<(&str, &[f64])> =
+        columns.iter().map(|(name, values)| (*name, values.as_slice())).collect();
+    TabularData::from_f64_columns(borrowed).unwrap()
+}
+
+fn id(data: &TabularData, name: &str) -> VariableId {
+    data.schema().id_of(name).unwrap()
+}
+
+struct Fixture {
+    t: Vec<f64>,
+    y: Vec<f64>,
+    a: Vec<f64>,
+    b: Vec<f64>,
+    /// Exact combination `2a - 3b + 1` of the others.
+    c: Vec<f64>,
+}
+
+/// Binary treatment driven by `a`, outcome linear in `t`, `a`, `b` plus noise; `c` is an exact
+/// linear function of `a` and `b`.
+fn fixture(seed: u64) -> Fixture {
+    let mut rng = stream(seed);
+    let a: Vec<f64> = (0..N).map(|_| standard_normal(&mut rng)).collect();
+    let b: Vec<f64> = (0..N).map(|_| standard_normal(&mut rng)).collect();
+    let c: Vec<f64> = a.iter().zip(&b).map(|(x, z)| 2.0 * x - 3.0 * z + 1.0).collect();
+    let t: Vec<f64> = a
+        .iter()
+        .map(|x| {
+            let p = 1.0 / (1.0 + (-0.8 * x).exp());
+            f64::from(rng.next_f64() < p)
+        })
+        .collect();
+    let y: Vec<f64> =
+        (0..N).map(|i| 1.5 * t[i] + a[i] + 0.5 * b[i] + 0.3 * standard_normal(&mut rng)).collect();
+    Fixture { t, y, a, b, c }
+}
+
+fn policy(order: ColumnPriority) -> RankDropPolicy {
+    RankDropPolicy { priority: order }
+}
+
+/// Coverage of the effect `1.5` by the cross-fitted AIPW estimate on the reduced adjustment set.
+///
+/// Design: the [`fixture`] law at `N = 600` rows (`t` is Bernoulli with logit `0.8 a`, `y = 1.5 t
+/// + a + 0.5 b + 0.3 e`), reduced from `{a, b, c}` to `{a, b}` by the default priority. The
+/// effect is constant and the outcome mean is linear in the kept columns, so the estimator's
+/// asymptotic variance is the semiparametric efficiency bound
+/// `sigma^2 E[1 / (e (1 - e))] / N` with `sigma = 0.3` and propensity `e = logistic(0.8 a)`;
+/// `1 / (e (1 - e)) = 2 + exp(0.8 a) + exp(-0.8 a)` with `E exp(+-0.8 a) = exp(0.32)` for
+/// `a ~ N(0, 1)`. The band `estimate +- 1.96 * se_design` is scored against `1.5` at level `0.95`.
+#[doc = "antecedent-measurement-group 2585 once"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn aipw_on_the_reduced_adjustment_set_covers_the_effect_l95() {
+    let rows = f64::from(u32::try_from(N).expect("small row count"));
+    let design_se = 0.3 * ((2.0 + 2.0 * 0.32_f64.exp()) / rows).sqrt();
+    let mut tally = measurement::CoverageTally::new(
+        "aipw_on_the_reduced_adjustment_set_covers_the_effect_l95",
+        0.95,
+    );
+    let bands = measurement::map_replicates(measurement::n_sim(), |rep| {
+        let f = fixture(measurement::grid_seed(0x4A_0000 + rep));
+        let data = named(&[("t", &f.t), ("y", &f.y), ("a", &f.a), ("b", &f.b), ("c", &f.c)]);
+        let (ia, ib, ic) = (id(&data, "a"), id(&data, "b"), id(&data, "c"));
+        let input = PreflightInput::binary_effect(
+            &data,
+            id(&data, "t"),
+            id(&data, "y"),
+            &[ia, ib, ic],
+            0.0,
+            1.0,
+        );
+        let result = estimate_with_rank_drop(
+            &input,
+            &policy(ColumnPriority::AdjustmentOrder),
+            EstimatorId::Aipw,
+            &ExecutionContext::for_tests(3),
+        )
+        .ok()?;
+        measurement::normal_interval(result.ate, Some(design_se), measurement::Z95)
+    });
+    for band in bands {
+        match band {
+            Some(_) => tally.record(band, 1.5),
+            None => tally.skip(),
+        }
+    }
+    tally.assert();
 }

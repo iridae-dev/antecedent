@@ -18,14 +18,19 @@
 
 mod common;
 
-use antecedent::{RefuteSuite, Study, StudyResult};
-use antecedent_core::{CausalQuery, ExecutionContext, ResponseUncertainty};
+use antecedent::{BayesianConfig, ClassPrior, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent_core::{
+    CausalQuery, ExecutionContext, ResponseIdentification, ResponseUncertainty, ResponseValue,
+};
+use antecedent_graph::TemporalCpdag;
 use common::measurement::{
     CoverageTally, RecordKey, Z95, gaussian, grid_n, map_replicates, n_sim, normal_interval,
     stream_seed,
 };
 use common::measurement_bind::bind;
-use common::panel_dgp::{UnitSpec, curve_query, lagged_ty_dag, panel, pulse_query, unit_series};
+use common::panel_dgp::{
+    UnitSpec, curve_query, lagged_ty_dag, panel, pulse_query, sustained_query, unit_series,
+};
 
 /// Persistent within-unit design: 30 units of 80 rows, φ = ρ = 0.9.
 const PERSISTENT: UnitSpec = UnitSpec { n: 80, beta: 0.8, gz: 0.0, phi: 0.9, rho: 0.9 };
@@ -182,4 +187,94 @@ fn panel_response_between_unit_band_n10_nominal_95_coverage() {
         10,
         640_000,
     );
+}
+
+/// Row count of a three-unit panel and the standard deviation of the lagged treatment given
+/// the other lagged regressors of the fit: the treatment innovation `0.4 z + u` has variance
+/// `0.16 + 1 = 1.16`, and conditioning a persistent treatment on its own lag leaves exactly
+/// that, so the slope's design standard deviation is `sqrt(1 / 1.16)` per root row whether or
+/// not the fit also adjusts for the second lag.
+const SLOPE_UNIT_SD: f64 = 0.928_476_690_885_259_1;
+
+/// Point accuracy of the Bayesian panel response on a flat prior.
+///
+/// Design: three iid units of 120 rows, `y_t = 1 + 0.8 t_{t-1} + e_t`, `e ~ N(0, 1)`, treatment
+/// innovation variance 1.16. The equal-weight unit-average contrast between doses 1 and 0 is the
+/// mean of three independent unit slopes, each with standard error `1 / sqrt(120 * 1.16)`, so the
+/// design standard error is `SLOPE_UNIT_SD / sqrt(360)`. A replicate is accurate when the
+/// posterior-mean contrast is within three design standard errors of the generating 0.8.
+#[doc = "antecedent-measurement-group 2589 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_panel_response_flat_prior_contrast_recovers_the_slope() {
+    const TRUTH: f64 = 0.8;
+    const UNITS: u64 = 3;
+    let n = grid_n(120);
+    let tolerance = 3.0 * SLOPE_UNIT_SD / ((UNITS as f64) * n as f64).sqrt();
+    let mut tally = CoverageTally::new("bayesian_panel_response_flat_prior_contrast", 0.95);
+    let contrasts = map_replicates(n_sim(), |rep| {
+        let units = (0..UNITS)
+            .map(|unit| unit_series(UnitSpec::iid(n, TRUTH), stream_seed(650_000 + rep, unit)))
+            .collect();
+        let result = Study::panel(panel(units))
+            .graph(lagged_ty_dag())
+            .query(CausalQuery::Response(curve_query(vec![1])))
+            .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(rep + 1))
+            .unwrap();
+        let ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) =
+            &result.response().unwrap().estimate
+        else {
+            panic!("a Bayesian panel response publishes a point surface");
+        };
+        mean[1] - mean[0]
+    });
+    for contrast in contrasts {
+        // `record` scores `|contrast - truth| <= tolerance` as containment of the truth.
+        tally.record(Some((contrast - tolerance, contrast + tolerance)), TRUTH);
+    }
+    tally.assert_at_least();
+}
+
+/// Point accuracy of the Bayesian panel class Sustained effect under a one-completion class prior.
+///
+/// Design: three units of 200 rows with persistent treatment (`phi = 0.5`), iid outcome noise and
+/// `y_t = 1 + 0.8 t_{t-1} + e_t`; the single completion is the lagged DAG, and the covariate
+/// carries no outcome effect, so the sustained window has effect 0.8. The pooled slope's design
+/// standard error is `SLOPE_UNIT_SD / sqrt(600)` (conservatively, as if the second lag were also
+/// adjusted). A replicate is accurate when the posterior-mean effect is within three design
+/// standard errors of 0.8.
+#[doc = "antecedent-measurement-group 2590 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_panel_class_sustained_recovers_the_slope() {
+    const TRUTH: f64 = 0.8;
+    const UNITS: u64 = 3;
+    let n = grid_n(200);
+    let tolerance = 3.0 * SLOPE_UNIT_SD / ((UNITS as f64) * n as f64).sqrt();
+    let spec = UnitSpec { n, beta: TRUTH, gz: 0.0, phi: 0.5, rho: 0.0 };
+    let mut tally = CoverageTally::new("bayesian_panel_class_sustained", 0.95);
+    let effects = map_replicates(n_sim(), |rep| {
+        let units = (0..UNITS).map(|unit| unit_series(spec, stream_seed(660_000 + rep, unit)));
+        let result = Study::panel(panel(units.collect()))
+            .graph(TemporalCpdag::from_temporal_dag(&lagged_ty_dag()))
+            .temporal_query(sustained_query())
+            .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
+            .class_prior(ClassPrior::from_ordered([1.0]).unwrap())
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(rep + 1))
+            .unwrap();
+        result.estimate().as_effect().unwrap().ate
+    });
+    for effect in effects {
+        tally.record(Some((effect - tolerance, effect + tolerance)), TRUTH);
+    }
+    tally.assert_at_least();
 }

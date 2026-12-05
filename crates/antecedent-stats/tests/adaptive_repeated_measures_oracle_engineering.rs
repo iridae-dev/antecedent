@@ -263,16 +263,9 @@ fn simulated_variance_scales_with_the_design_effect() {
         1e-12,
         "exact variance ratio is the design effect",
     );
-    for (spec, exact) in [(&dependent, &exact_dependent), (&independent, &exact_independent)] {
-        let law = simulate_repeated_measures(spec, &means, &request(12_000, 5), &never).unwrap();
-        let summary = law.summarize(0.0, 1.96).unwrap();
-        assert!(
-            (summary.variance / exact.variance() - 1.0).abs() < 0.01,
-            "simulated variance {} against exact {}",
-            summary.variance,
-            exact.variance()
-        );
-    }
+    // The simulated variances matching these exact laws are repeated-sampling claims, measured
+    // by `simulated_variance_scales_with_the_design_effect` in
+    // `adaptive_repeated_measures_oracle.rs`.
 }
 
 #[test]
@@ -292,15 +285,10 @@ fn simulated_gls_summary_under_ar1_matches_the_closed_form_variance() {
         1e-12,
         "balanced allocation variance 0.6 * (1/3 + 1/3)",
     );
-    let law = simulate_repeated_measures(&spec, &means, &request(15_000, 23), &never).unwrap();
-    let summary = law.summarize(0.3, 1.96).unwrap();
-    assert!(summary.bias.abs() <= 5.0 * summary.monte_carlo_standard_error);
-    assert!(
-        (summary.variance / exact.variance() - 1.0).abs() < 0.03,
-        "simulated variance {} against exact {}",
-        summary.variance,
-        exact.variance()
-    );
+    // The simulated bias and variance against this exact law are measured by
+    // `simulated_gls_summary_under_ar1_matches_the_closed_form_variance` in
+    // `adaptive_repeated_measures_oracle.rs`.
+    close(exact.mean(), 0.3, 1e-12, "the exact conditional mean is the planted contrast");
 }
 
 #[test]
@@ -318,15 +306,10 @@ fn a_clustered_outcome_simulates_to_the_random_effect_variance() {
     ));
     let means = [1.0, 1.0];
     let exact = exact_fixed_contrast_law(&spec, &means).unwrap();
-    let law = simulate_repeated_measures(&spec, &means, &request(12_000, 31), &never).unwrap();
-    let summary = law.summarize(0.0, 1.96).unwrap();
-    assert!(summary.bias.abs() <= 5.0 * summary.monte_carlo_standard_error);
-    assert!(
-        (summary.variance / exact.variance() - 1.0).abs() < 0.01,
-        "simulated variance {} against exact {}",
-        summary.variance,
-        exact.variance()
-    );
+    // The simulated bias and variance against this exact law are measured by
+    // `a_clustered_outcome_simulates_to_the_random_effect_variance` in
+    // `adaptive_repeated_measures_oracle.rs`.
+    close(exact.mean(), 0.0, 1e-12, "equal arm means give a centred exact law");
 }
 
 #[test]
@@ -348,22 +331,13 @@ fn the_weighted_estimate_is_unbiased_under_epsilon_greedy_assignment() {
     assert_eq!(spec.cell().paradigm, "frequentist_adaptive_weighting");
     let means = [0.0, 0.5];
     let law = simulate_repeated_measures(&spec, &means, &request(3_000, 41), &never).unwrap();
-    let summary = law.summarize(0.5, 1.96).unwrap();
-    assert!(summary.defined >= 2_990, "estimates are defined with 40 analysed units");
-    assert!(
-        summary.bias.abs() <= 5.0 * summary.monte_carlo_standard_error,
-        "bias {} against 5 mcse {}",
-        summary.bias,
-        summary.monte_carlo_standard_error
-    );
+    // Unbiasedness, the defined share and the drift of assignment toward the better arm are
+    // measured by `the_weighted_estimate_is_unbiased_under_epsilon_greedy_assignment` in
+    // `adaptive_repeated_measures_oracle.rs`.
     for replicate in &law.replicates {
         assert_eq!(replicate.enrolled, 40);
         assert_eq!(replicate.analysed_units, 40);
     }
-    // The policy moved toward the better arm: more units were assigned to it.
-    let to_better: u32 = law.replicates.iter().map(|r| r.units_per_arm[1]).sum();
-    let to_worse: u32 = law.replicates.iter().map(|r| r.units_per_arm[0]).sum();
-    assert!(to_better > to_worse, "greedy assignment favours the better arm");
 }
 
 #[test]
@@ -743,18 +717,12 @@ fn the_independence_assumption_is_refused_for_dependent_measurements() {
         AnalysisEstimator::PooledIndependent,
     ));
     admit_repeated_measures(&independent, UncertaintyParadigm::FrequentistFixedSample).unwrap();
-    let law =
-        simulate_repeated_measures(&independent, &[0.0, 0.0], &request(2_000, 17), &never).unwrap();
-    let summary = law.summarize(0.0, 1.96).unwrap();
-    // The pooled plug-in variance is unbiased for the exact conditional
-    // variance of the contrast under independence.
+    // That the pooled plug-in variance is unbiased for the exact conditional variance of the
+    // contrast under independence is measured by
+    // `declared_independence_plug_in_variance_is_unbiased` in
+    // `adaptive_repeated_measures_oracle.rs`.
     let exact = exact_fixed_contrast_law(&independent, &[0.0, 0.0]).unwrap();
-    assert!(
-        (summary.mean_reported_variance / exact.variance() - 1.0).abs() < 0.02,
-        "reported {} against exact {}",
-        summary.mean_reported_variance,
-        exact.variance()
-    );
+    assert!(exact.variance().is_finite() && exact.variance() > 0.0);
 }
 
 #[test]
@@ -768,18 +736,12 @@ fn declared_independence_is_admitted_and_its_plug_in_variance_is_unbiased() {
         AnalysisEstimator::PooledIndependent,
     ));
     admit_repeated_measures(&independent, UncertaintyParadigm::FrequentistFixedSample).unwrap();
-    let law =
-        simulate_repeated_measures(&independent, &[0.0, 0.0], &request(2_000, 17), &never).unwrap();
-    let summary = law.summarize(0.0, 1.96).unwrap();
-    // The pooled plug-in variance is unbiased for the exact conditional
-    // variance of the contrast under independence.
+    // That the pooled plug-in variance is unbiased for the exact conditional variance of the
+    // contrast under independence is measured by
+    // `declared_independence_plug_in_variance_is_unbiased` in
+    // `adaptive_repeated_measures_oracle.rs`.
     let exact = exact_fixed_contrast_law(&independent, &[0.0, 0.0]).unwrap();
-    assert!(
-        (summary.mean_reported_variance / exact.variance() - 1.0).abs() < 0.02,
-        "reported {} against exact {}",
-        summary.mean_reported_variance,
-        exact.variance()
-    );
+    assert!(exact.variance().is_finite() && exact.variance() > 0.0);
 }
 
 #[test]

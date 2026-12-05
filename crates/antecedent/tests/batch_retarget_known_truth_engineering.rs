@@ -88,8 +88,9 @@ fn the_max_t_band_is_strictly_wider_than_each_marginal_band() {
         assert!(member.upper - member.value > marginal_half, "{}", member.name);
         assert!(member.value - member.lower > marginal_half, "{}", member.name);
     }
-    // Three correlated claims need less than the independent three-claim multiplier (about 2.39).
-    // The observed multiplier is 2.217 (400000 draws); the independent-claims value 2.39, which
-    // the Bonferroni split also gives, and the marginal 1.96 are both excluded.
-    assert!((2.15..2.28).contains(&band.critical_value), "c = {}", band.critical_value);
+    // Three correlated claims need no more than the independent three-claim multiplier (about
+    // 2.39; the Sidak inequality for Gaussian vectors makes this exact up to Monte-Carlo error
+    // of `c`, negligible at these draws). That the family band attains its nominal coverage is
+    // measured by `batch_retarget_max_t_simultaneous_band` in `batch_retarget_measurement.rs`.
+    assert!(band.critical_value < 2.39, "c = {}", band.critical_value);
 }

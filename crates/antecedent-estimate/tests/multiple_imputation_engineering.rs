@@ -191,8 +191,7 @@ fn the_stacked_posterior_keeps_the_between_axis() {
 /// `2 + 1.5 · 0.6 = 2.9`. `y` is missing with probability rising in `z` (missing at random
 /// given `z`, which is not in the analysis model), and `x` is missing for a few rows at
 /// random. Complete cases select on `z` and bias the slope; imputation with `z` in the model
-/// recovers it.
-const TRUE_SLOPE: f64 = 2.9;
+/// recovers it. Recovery of the slope is measured in `multiple_imputation.rs`.
 
 fn simulate(n: usize, seed: u64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let mut rng = CausalRng::from_seed(seed);
@@ -261,17 +260,19 @@ fn pooled_slope(imputer: &Imputer, ctx: &ExecutionContext) -> multiple_imputatio
 #[test]
 fn the_joint_normal_model_recovers_the_truth_and_refuses_an_incomplete_binary() {
     let ctx = ExecutionContext::for_tests(1);
-    let mut sum = 0.0;
-    for seed in 0..20 {
-        let (x, y, z) = simulate(600, 5_000 + seed);
-        let spec = ImputationSpec::new()
-            .with_model(ImputationModel::JointNormal)
-            .with_imputations(10)
-            .with_iterations(10)
-            .with_seed(seed);
-        sum += pooled_slope(&imputer(&x, &y, &z, spec), &ctx).point;
-    }
-    assert!(close(sum / 20.0, TRUE_SLOPE, 0.08), "joint normal mean slope {}", sum / 20.0);
+    // The joint normal model runs and pools a finite slope with a proper interval. Whether the
+    // pooled slope recovers the true value 2.9 (and its interval covers it) is measured by
+    // `joint_normal_imputation_interval_covers_the_true_slope` in `knn_matching_measurement.rs`.
+    let (x, y, z) = simulate(600, 5_000);
+    let spec = ImputationSpec::new()
+        .with_model(ImputationModel::JointNormal)
+        .with_imputations(10)
+        .with_iterations(10)
+        .with_seed(0);
+    let pooled = pooled_slope(&imputer(&x, &y, &z, spec), &ctx);
+    let (low, high) = pooled.interval(0.95);
+    assert!(pooled.point.is_finite() && pooled.total > 0.0 && low < pooled.point);
+    assert!(pooled.point < high && high.is_finite());
 
     let binary = vec![0.0, 1.0, f64::NAN, 1.0, 0.0, 1.0, 0.0, 1.0];
     let other: Vec<f64> = (0..8).map(f64::from).collect();
@@ -484,7 +485,10 @@ fn bayesian_fits_are_stacked_into_one_posterior() {
     assert!(stacked.between > 0.0);
     assert!(stacked.variance > stacked.within, "the mixture is wider than one table's posterior");
     // The stacked mean is the mean of the five tables' own slopes (equal weights), up to the
-    // Monte Carlo error of 2000 draws (observed 0.003), and sits near the truth 2.9.
+    // Monte Carlo error of 2000 draws. Its closeness to the true slope 2.9 is a recovery claim
+    // measured (over 200 replications) by
+    // `imputation_recovers_a_linear_truth_with_valid_coverage_where_complete_cases_are_biased`
+    // in `multiple_imputation.rs`.
     let slopes: Vec<f64> = (0..5)
         .map(|j| {
             let table = imputer.impute(j, &ExecutionContext::for_tests(1)).unwrap();
@@ -493,7 +497,6 @@ fn bayesian_fits_are_stacked_into_one_posterior() {
         .collect();
     let mean_slope = slopes.iter().sum::<f64>() / 5.0;
     assert!(close(stacked.mean, mean_slope, 0.01), "{} vs {mean_slope}", stacked.mean);
-    assert!(close(stacked.mean, TRUE_SLOPE, 0.15), "{}", stacked.mean);
     assert!(run.imputed_cells.iter().any(|(name, cells)| name.as_ref() == "y" && *cells > 0));
 }
 

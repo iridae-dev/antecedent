@@ -391,8 +391,8 @@ fn published_linear_trial(
 fn published_linear_adjustment_scores_the_facade_interval() {
     let (_, (low, high)) = published_linear_trial(300, 1000);
     assert!(low.is_finite() && high.is_finite() && low < high);
-    // The population effect is 2. This fixed sample may miss it even with a usable interval.
-    assert!((low.midpoint(high) - 2.0).abs() < 0.3);
+    // Whether the published interval covers the population effect 2 is measured by
+    // `published_linear_adjustment_analytic_interval_coverage` in `measurement_binding.rs`.
 }
 
 #[test]

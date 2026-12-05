@@ -43,11 +43,12 @@ use antecedent_contract::evidence_ledger::EvidenceLedger;
 use antecedent_core::ExecutionContext;
 use antecedent_design::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, EvaluationLimits,
-    FiniteSequentialModel, HistoryKey, LoggedStep, LoggedTrajectory, evaluate_off_policy,
+    FiniteSequentialModel, HistoryKey, LoggedStep, LoggedTrajectory, RolloutConfig,
+    evaluate_off_policy, rollout_policy,
 };
 use measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
-    map_replicates, n_sim, stream_seed, unit_uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, Z95, gaussian, grid_n, grid_seed,
+    map_replicates, n_sim, normal_interval, stream_seed, unit_uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -186,6 +187,71 @@ fn off_policy_importance_weighted_wald_interval() {
             "not_applicable",
         );
         tally.record(Some(band), TRUTH);
+    }
+    tally.assert();
+}
+
+/// One decision between two commit actions whose immediate utility depends on the latent state:
+/// `left` pays `1` in `sound` and `3` in `faulty`, `right` pays `5` and `7`.
+fn rollout_model() -> FiniteSequentialModel {
+    let commit = |label: &str, immediate: [f64; 2]| ActionSpec {
+        label: label.into(),
+        role: ActionRole::Commit,
+        utility_cost: 0.0,
+        resource_use: 0.0,
+        transition: vec![1.0, 0.0, 0.0, 1.0],
+        channel: None,
+        immediate_utility: immediate.to_vec(),
+        delayed: None,
+    };
+    FiniteSequentialModel {
+        actions: vec![commit("left", [1.0, 3.0]), commit("right", [5.0, 7.0])],
+        ..model()
+    }
+}
+
+/// Coverage of the Monte Carlo band `mean +- Z95 * monte_carlo_standard_error` of
+/// `rollout_policy` at the enumerated value of the policy.
+///
+/// Design: states `sound` and `faulty` are equally likely and the policy takes `left` with
+/// probability `4/5`, so the enumerated value is
+/// `0.5 * (0.8 * 1 + 0.2 * 5) + 0.5 * (0.8 * 3 + 0.2 * 7) = 2.8` exactly. The rollouts are iid
+/// draws of the total utility (finite variance, support `{1, 3, 5, 7}`), so the sample mean is
+/// asymptotically normal with standard deviation `sd / sqrt(R)`, which the reported standard
+/// error estimates; at `R = 2000` rollouts (`grid_n`) the band `mean +- 1.96 se` has nominal
+/// level `0.95`, the level asserted. The standard error is labelled an uncalibrated diagnostic
+/// by the library, so this measures how well the diagnostic describes its own Monte Carlo
+/// error; nothing is claimed beyond that.
+#[doc = "antecedent-measurement-group 2574 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn rollout_monte_carlo_band_covers_the_enumerated_value() {
+    let rollouts = grid_n(2_000) as u64;
+    let target = policy("target_v1", TARGET_LEFT, 1.0 - TARGET_LEFT);
+    let truth = 0.5 * (TARGET_LEFT + (1.0 - TARGET_LEFT) * 5.0)
+        + 0.5 * (TARGET_LEFT * 3.0 + (1.0 - TARGET_LEFT) * 7.0);
+    assert!((truth - 2.8).abs() < 1e-12);
+    let mut tally =
+        CoverageTally::new("rollout_monte_carlo_band_covers_the_enumerated_value", LEVEL);
+    let bands = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(SEED_BASE + 0x10_000 + rep);
+        rollout_policy(
+            &rollout_model(),
+            &target,
+            RolloutConfig { seed, rollouts },
+            &ExecutionContext::for_tests(seed),
+        )
+        .ok()
+        .and_then(|estimate| {
+            normal_interval(estimate.mean, Some(estimate.monte_carlo_standard_error), Z95)
+        })
+    });
+    for band in bands {
+        if band.is_none() {
+            tally.skip();
+            continue;
+        }
+        tally.record(band, truth);
     }
     tally.assert();
 }

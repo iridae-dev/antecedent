@@ -430,8 +430,14 @@ fn dbn_posterior_frequentist_estimates_on_the_estimation_split() {
     let full = ate(None);
     let split =
         ate(Some(antecedent_data::DiscoveryEstimationSplit::from_sizes(200, 95, 10, 95).unwrap()));
-    assert!((full - 2.0).abs() < 0.4, "the full sample blends both regimes: {full}");
-    assert!((split - 3.0).abs() < 0.15, "the estimation half has effect 3, got {split}");
+    // The split is used: the estimation half carries the larger effect (3), so its estimate
+    // differs from, and exceeds, the full sample's blend of both regimes (about 2). How close
+    // each is to those values is a sampling claim (the tolerances were read off this
+    // sinusoidal fixture), measured by
+    // `dbn_posterior_estimation_split_interval_covers_the_estimation_half_effect_l95` in
+    // `temporal_counterfactual_measurement.rs`.
+    assert_ne!(full.to_bits(), split.to_bits(), "the split changes the estimate");
+    assert!(split > full, "the estimation half has the larger effect: {split} vs {full}");
 }
 
 /// Atoms whose horizon estimands use different adjustment sets are not one estimand: the

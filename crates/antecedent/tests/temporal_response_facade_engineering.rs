@@ -556,19 +556,14 @@ fn pulse_sustained_and_surface_share_study_bootstrap_ses() {
         .se_bootstrap()
         .expect("sustained bootstrap SE");
     assert!(se_sustained_b.is_finite() && se_sustained_b > 0.0);
-    // y = 0.8 t[-1] + 0.35 e with sd(t) = 0.4 and 199 aligned rows: the sampling SE of the lag
-    // coefficient is 0.35 / (0.4 sqrt(199)) = 0.062. A 40-replicate block bootstrap scatters by
-    // about a tenth of that, so a factor of 0.7..1.4 holds the SE to the truth, not just to
-    // "finite and positive".
-    let reference_se = 0.35 / (0.4 * 199.0_f64.sqrt());
-    for (label, se) in [("pulse", se_pulse_b), ("sustained", se_sustained_b)] {
-        assert!(
-            (0.7 * reference_se..=1.4 * reference_se).contains(&se),
-            "{label} bootstrap SE {se} vs sampling SE {reference_se}"
-        );
-    }
+    // That these bootstrap standard errors have the size of the sampling error (here
+    // `0.35 / (0.4 sqrt(199))`) and that the pulse effect recovers the planted 0.8 are
+    // repeated-sampling claims, measured by `average_effect_temporal_dag_frequentist_given_coverage`
+    // (group 861, pulse, circular block standard error and point accuracy) and
+    // `sustained_effect_temporal_dag_frequentist_given_coverage` (group 885) in
+    // `grid_temporal_effect_measurement.rs`.
     let pulse_ate = pulse_boot.estimate().as_effect().unwrap().ate;
-    assert!((pulse_ate - 0.8).abs() < 4.0 * reference_se, "pulse effect {pulse_ate} vs 0.8");
+    assert!(pulse_ate.is_finite(), "pulse effect {pulse_ate}");
 
     // The surface follows the same rule: no replicates, no band.
     let surface_analytic = run_surface(0);
@@ -581,12 +576,8 @@ fn pulse_sustained_and_surface_share_study_bootstrap_ses() {
     );
     let hw_b = pointwise_halfwidths(&run_surface(40));
     assert!(hw_b.iter().all(|w| w.is_finite() && *w > 0.0), "bootstrap surface bands={hw_b:?}");
-    let z = 1.959_963_984_540_054;
-    let surface_se = hw_b.iter().copied().fold(0.0_f64, f64::max) / z;
-    assert!(
-        (0.7 * reference_se..=1.4 * reference_se).contains(&surface_se),
-        "dose×horizon surface SE {surface_se} vs sampling SE {reference_se}"
-    );
+    // The surface band's size against the sampling error is measured by the `MeanCurve`
+    // `TemporalDag` rows of `grid_temporal_response_measurement.rs`.
 }
 
 // ---- GAP3: fixture keys that exist but were never read ----

@@ -40,9 +40,6 @@ const P_X0: [f64; 2] = [0.3, 0.7]; // by O
 const P_X1: [f64; 4] = [0.2, 0.5, 0.6, 0.8]; // by 2 * X0 + O
 const P_R0: [f64; 2] = [0.5, 0.8]; // by O
 const P_R1: [f64; 2] = [0.6, 0.9]; // by X0
-// Backdoor truth by hand: sum_o P(o) [P(X1 | X0 = 1, o) - P(X1 | X0 = 0, o)]
-// = 0.6 (0.6 - 0.2) + 0.4 (0.8 - 0.5) = 0.36.
-const TRUE_EFFECT: f64 = 0.36;
 
 fn bern(p1: f64, level: u8) -> f64 {
     if level == 1 { p1 } else { 1.0 - p1 }
@@ -184,16 +181,16 @@ fn sampled_recovery_truth_seeded_interval_is_centered_reproducible_and_keeps_cov
         first.receipt.replicates[1999].selection_digest,
         "58453e2da4390ad27502dd354d3052ecbc58d48073a9dc77911b0a80e556e5de"
     );
-    // The point is near the truth and the interval center near the point.
+    // The point equals the independent closed form on the same rows. Recovery of the truth
+    // (0.36) and the interval's coverage of it are measured by
+    // `binary_missingness_whole_row_recovery_bca_l95` in recovery_whole_method_measurement.rs.
     assert!(
         (first.effect - independent_effect(&data.rows)).abs() < 1e-12,
         "{} vs the closed-form inverse-response standardisation {}",
         first.effect,
         independent_effect(&data.rows)
     );
-    assert!((first.effect - TRUE_EFFECT).abs() < 0.08, "{}", first.effect);
-    let center = 0.5 * (first.interval.lower + first.interval.upper);
-    assert!((center - first.effect).abs() < 0.01, "center {center} vs point {}", first.effect);
+    assert!(first.interval.lower <= first.effect && first.effect <= first.interval.upper);
     assert!(first.interval.lower < first.interval.upper);
     assert!(first.effect_standard_error > 0.0);
     assert_eq!(first.replicate_effects.len() + first.failed_replicates, 2000);

@@ -26,8 +26,6 @@ use common::measurement::{REPORTED_LEVEL, gaussian, grid_seed};
 const BASE_ROWS: usize = 400;
 const SEED_COMPOSED: u64 = 0x3C0A_0001;
 const SEED_TRANSPORTED: u64 = 0x3C0A_0002;
-const COMPOSED_TRUTH: f64 = 13.5;
-const TRANSPORTED_TRUTH: f64 = 7.5;
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
@@ -295,17 +293,18 @@ fn transported_interval(n: usize, seed: u64) -> Option<(f64, f64)> {
     Some((band.lower, band.upper))
 }
 
-/// One replicate of each construction, quickly: the interval is ordered and finite, and its
-/// centre sits within a few half-widths of the closed-form interventional mean.
+/// One replicate of each construction, quickly: the interval is ordered and finite. That its
+/// coverage of the closed-form interventional mean is nominal is measured by
+/// `composed_linear_gaussian_mechanisms_first_order_interval` and group 794
+/// (`transported_linear_gaussian_mechanisms_first_order_interval`) in
+/// `mechanism_composition_interval_measurement.rs`.
 #[test]
-fn one_replicate_reports_a_valid_interval_near_the_closed_form_mean() {
-    for (band, truth) in [
-        (composed_interval(BASE_ROWS, grid_seed(SEED_COMPOSED)), COMPOSED_TRUTH),
-        (transported_interval(BASE_ROWS, grid_seed(SEED_TRANSPORTED)), TRANSPORTED_TRUTH),
+fn one_replicate_reports_a_valid_interval() {
+    for band in [
+        composed_interval(BASE_ROWS, grid_seed(SEED_COMPOSED)),
+        transported_interval(BASE_ROWS, grid_seed(SEED_TRANSPORTED)),
     ] {
         let (lower, upper) = band.expect("the composition runs");
         assert!(lower.is_finite() && upper.is_finite() && lower < upper, "[{lower}, {upper}]");
-        let (centre, half) = (0.5 * (lower + upper), 0.5 * (upper - lower));
-        assert!((centre - truth).abs() < 5.0 * half, "centre {centre} vs {truth}, half {half}");
     }
 }

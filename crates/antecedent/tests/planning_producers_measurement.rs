@@ -61,7 +61,15 @@ use antecedent_design::{
 };
 use antecedent_graph::{Admg, DenseNodeId};
 
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
+use antecedent::analysis::planning::compile_planning;
+use antecedent::design::{
+    ArmComparison, FactorialContrast, FamilyPower, Multiplicity, NormalPrior, PlannedDesign,
+    PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest, SpendingFunction,
+    StratumSpec, SuccessCriterion,
+};
+use common::measurement::{
+    grid_seed, map_replicates, n_sim, Construction, CoverageTally, RecordKey, ScopeFacts,
+};
 
 const LEVEL: f64 = 0.95;
 
@@ -536,4 +544,325 @@ fn fallback_evidence_needs_name_the_experiment_a_hedge_requires() {
         &got,
         &[1.0; 6],
     );
+}
+
+// --- experiment planning: analytic criterion against whole-procedure simulation -------------------
+
+/// A declared planned design whose analytic criterion is scored against simulation of the declared
+/// data-generating process, the real analysis estimator and the planned decision.
+struct PlanCase {
+    units: u64,
+    request: PlanningRequest,
+    replicates: u32,
+    /// Allowance for the normal approximations of the analytic law: absolute in criterion units, or
+    /// a share of the analytic value when `relative`.
+    slack: f64,
+    relative: bool,
+    /// Multiples of the simulated criterion's Monte Carlo standard error the gap may use.
+    mc_multiplier: f64,
+    /// The effect the simulated estimates must average to, when the design states one.
+    mean_effect: Option<f64>,
+    /// Allowance in enrolled units for the sequential expected size, when the design is sequential.
+    sequential_slack: Option<f64>,
+}
+
+fn plan_case(
+    units: u64,
+    request: PlanningRequest,
+    replicates: u32,
+    slack: f64,
+    criterion: PlanningCriterion,
+) -> PlanCase {
+    let request = PlanningRequest { criterion, ..request };
+    PlanCase {
+        units,
+        request,
+        replicates,
+        slack,
+        relative: false,
+        mc_multiplier: 4.0,
+        mean_effect: None,
+        sequential_slack: None,
+    }
+}
+
+fn plan_cases() -> Vec<PlanCase> {
+    let power = PlanningCriterion::Power { target: 0.8 };
+    let request = |design: PlannedDesign, assumptions: PlanningAssumptions, units: u64| {
+        PlanningRequest::new(design, assumptions, power, PlanningGoal::Evaluate { units })
+    };
+    let mut cases = vec![
+        plan_case(
+            200,
+            request(
+                PlannedDesign::Bernoulli,
+                PlanningAssumptions::continuous(1.0).with_effect(0.3).with_covariates(0.4, 1),
+                200,
+            ),
+            2_000,
+            0.025,
+            power,
+        ),
+        plan_case(
+            300,
+            request(
+                PlannedDesign::Complete,
+                PlanningAssumptions::binary(0.3).with_effect(0.15).with_attrition(0.05),
+                300,
+            ),
+            2_000,
+            0.025,
+            power,
+        ),
+        plan_case(
+            300,
+            request(
+                PlannedDesign::Stratified {
+                    strata: vec![
+                        StratumSpec { share: 0.5, within: 1.0 },
+                        StratumSpec { share: 0.5, within: 2.0 },
+                    ],
+                },
+                PlanningAssumptions::continuous(1.5).with_effect(0.4),
+                300,
+            ),
+            2_000,
+            0.025,
+            power,
+        ),
+        plan_case(
+            400,
+            request(
+                PlannedDesign::Factorial { contrast: FactorialContrast::Interaction },
+                PlanningAssumptions::continuous(1.0).with_effect(0.6),
+                400,
+            ),
+            2_000,
+            0.025,
+            power,
+        ),
+        plan_case(
+            40,
+            request(
+                PlannedDesign::Cluster { mean_cluster_size: 10.0, icc: 0.05, cluster_size_cv: 0.0 },
+                PlanningAssumptions::continuous(1.0).with_effect(0.3),
+                40,
+            ),
+            2_000,
+            0.025,
+            power,
+        ),
+        plan_case(
+            40,
+            request(
+                PlannedDesign::Cluster { mean_cluster_size: 30.0, icc: 0.03, cluster_size_cv: 0.4 },
+                PlanningAssumptions::continuous(1.0).with_effect(0.25).with_control_mean(1.0),
+                40,
+            ),
+            1_500,
+            0.03,
+            power,
+        ),
+    ];
+    for comparison in [
+        ArmComparison::ManyToOne { multiplicity: Multiplicity::Dunnett, power: FamilyPower::Any },
+        ArmComparison::ManyToOne {
+            multiplicity: Multiplicity::Holm,
+            power: FamilyPower::PerComparison,
+        },
+        ArmComparison::ManyToOne {
+            multiplicity: Multiplicity::Bonferroni,
+            power: FamilyPower::All,
+        },
+        ArmComparison::Omnibus,
+    ] {
+        cases.push(plan_case(
+            240,
+            request(
+                PlannedDesign::MultiArm { treatment_arms: 3, comparison },
+                PlanningAssumptions::continuous(1.0).with_effect(0.45),
+                240,
+            ),
+            2_000,
+            0.025,
+            power,
+        ));
+    }
+    let mut switchback = plan_case(
+        40,
+        request(
+            PlannedDesign::Switchback {
+                sequences: 12,
+                periods_per_block: 4,
+                autocorrelation: 0.5,
+                carryover: 0.3,
+                washout_periods: 1,
+            },
+            PlanningAssumptions::continuous(1.0).with_effect(0.5).with_control_mean(2.0),
+            40,
+        ),
+        1_500,
+        0.03,
+        power,
+    );
+    switchback.mean_effect = Some(0.5);
+    cases.push(switchback);
+    let mut sequential = plan_case(
+        400,
+        request(
+            PlannedDesign::GroupSequential {
+                information_fractions: vec![1.0 / 3.0, 2.0 / 3.0, 1.0],
+                spending: SpendingFunction::OBrienFlemingType,
+            },
+            PlanningAssumptions::continuous(1.0).with_effect(0.3),
+            400,
+        ),
+        2_000,
+        0.025,
+        power,
+    );
+    sequential.sequential_slack = Some(8.0);
+    cases.push(sequential);
+    let design_prior = NormalPrior { mean: 0.3, sd: 0.15 };
+    let analysis_prior = NormalPrior { mean: 0.0, sd: 1.0 };
+    for criterion in [
+        PlanningCriterion::Assurance {
+            design_prior,
+            success: SuccessCriterion::Posterior {
+                analysis_prior,
+                threshold: 0.0,
+                probability: 0.95,
+            },
+            target: 0.6,
+        },
+        PlanningCriterion::Assurance {
+            design_prior,
+            success: SuccessCriterion::Significance,
+            target: 0.6,
+        },
+        PlanningCriterion::CorrectDecision {
+            design_prior,
+            analysis_prior,
+            threshold: 0.1,
+            probability: 0.8,
+            target: 0.6,
+        },
+    ] {
+        cases.push(plan_case(
+            200,
+            request(PlannedDesign::Complete, PlanningAssumptions::continuous(1.0), 200),
+            4_000,
+            0.02,
+            criterion,
+        ));
+    }
+    let mut precision = plan_case(
+        200,
+        request(PlannedDesign::Complete, PlanningAssumptions::continuous(1.0), 200),
+        1_000,
+        0.02,
+        PlanningCriterion::PosteriorPrecision {
+            analysis_prior: NormalPrior { mean: 0.0, sd: 0.5 },
+            max_posterior_sd: 0.15,
+        },
+    );
+    precision.relative = true;
+    precision.mc_multiplier = 0.0;
+    cases.push(precision);
+    cases
+}
+
+/// The simulated and analytic criterion of one independent simulation of `case`, and whether they
+/// agree: within `mc_multiplier` Monte Carlo standard errors plus the declared allowance for the
+/// analytic law's normal approximation, the simulated estimates average to the stated effect
+/// within four standard errors of their mean, and a sequential design's simulated expected size
+/// is within four standard errors plus its allowance of the analytic one.
+fn simulated_plan_agrees(case: &PlanCase, seed: u64) -> Option<(f64, f64, bool)> {
+    let ctx = ExecutionContext::for_tests(11);
+    let request = case.request.clone().with_simulation(case.replicates, seed);
+    let result = compile_planning(&request, &ctx).ok()?.execute(&ctx).ok()?.result;
+    let simulated = result.simulation.as_ref()?;
+    let gap = (simulated.value - result.analytic.value).abs();
+    let slack = if case.relative { case.slack * result.analytic.value } else { case.slack };
+    let mut agrees = gap <= case.mc_multiplier * simulated.monte_carlo_se + slack;
+    if let Some(effect) = case.mean_effect {
+        let se = simulated.estimate_sd / f64::from(case.replicates).sqrt();
+        agrees &= (simulated.mean_estimate - effect).abs() <= 4.0 * se;
+    }
+    if let (Some(allowance), Some(analytic), Some(sequential)) = (
+        case.sequential_slack,
+        result.analytic.sequential.as_ref(),
+        simulated.sequential.as_ref(),
+    ) {
+        agrees &= (sequential.expected_units - analytic.expected_units_alternative).abs()
+            <= 4.0 * sequential.expected_units_se + allowance;
+    }
+    Some((simulated.value, result.analytic.value, agrees))
+}
+
+/// The analytic criterion of each planned design (two-arm, stratified, factorial, cluster,
+/// multi-arm, switchback, group-sequential, Bayesian assurance and precision) agrees with the
+/// whole-procedure simulation of that design, at every replicate seed.
+///
+/// A simulated rate has Monte Carlo standard error `sqrt(p (1 - p) / R)` (reported by the plan),
+/// so four standard errors fail an exact analytic value with probability about 6e-5 per
+/// replicate. The `slack` of each case is the allowance of the design checks for the normal
+/// approximation of the analytic law at the stated size; it is a stated allowance, not a
+/// quantity derived from the design. The switchback mean is scored at four standard errors of the
+/// mean of `R` estimates, `sd / sqrt(R)`.
+#[doc = "antecedent-measurement-group 2591 once"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn planned_criteria_agree_with_whole_procedure_simulation() {
+    antecedent::evidence_unit!("capability", "planning.experiment_planning");
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "planned_criteria_agree_with_whole_procedure_simulation",
+            dgp: "declared_design_simulation",
+            interval: "none",
+        },
+        LEVEL,
+    )
+    .labelled("declared_design_simulation")
+    .measures("capability", "planning.experiment_planning")
+    .for_product("planning.experiment_planning.simulation_agreement");
+    let construction = Construction {
+        query: "experiment_planning".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some("capability\tplanning.experiment_planning".into()),
+    };
+    for case in plan_cases() {
+        let runs = map_replicates(n_sim(), |replicate| {
+            simulated_plan_agrees(&case, grid_seed(0x91a0_0000 + replicate))
+        });
+        for run in runs {
+            let Some((simulated, analytic, agrees)) = run else {
+                tally.skip();
+                continue;
+            };
+            tally.bind_validation(
+                &construction,
+                ScopeFacts {
+                    row_count: case.units,
+                    replicates_ok: None,
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+            tally.record_performance(&[simulated, analytic][..], agrees);
+        }
+    }
+    tally.assert_performance("analytic_criterion_agrees_with_whole_procedure_simulation");
 }

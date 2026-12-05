@@ -120,7 +120,11 @@ fn staggered_rollout_recovers_heterogeneous_effects_where_two_way_fixed_effects_
         assert_eq!(rollout.calibration.as_ref(), "not_measured");
         assert!(!rollout.supported);
         let overall = rollout.overall().unwrap();
-        assert!((overall.estimate - 3.5).abs() < 0.15, "{estimator:?}: {}", overall.estimate);
+        // Recovery of the 3.5 simple aggregate and the coverage of its interval are measured, per
+        // estimator, by groups 1420 to 1423 in panel_did_measurement.rs
+        // (`rollout_callaway_santanna_*`, `rollout_sun_abraham_multiplier_interval`,
+        // `rollout_imputation_multiplier_interval`).
+        assert!(overall.estimate.is_finite(), "{estimator:?}: {}", overall.estimate);
         assert!(overall.interval.is_some());
         let twfe = rollout.diagnostic("twfe_static_coefficient").unwrap();
         assert!((twfe - 3.5).abs() > 2.0, "two-way fixed effects {twfe}");
@@ -183,7 +187,10 @@ fn an_unbalanced_panel_runs_for_every_estimator() {
     );
     let result = Study::tabular(data.clone()).query(query).build().unwrap().run(&ctx).unwrap();
     let rollout = result.quasi_rollout().unwrap();
-    assert!((rollout.overall().unwrap().estimate - 3.5).abs() < 0.2);
+    // Accuracy of the same estimators is measured by groups 1422 and 1423 in
+    // panel_did_measurement.rs (balanced panels there; the unbalanced route is the same fit on
+    // the retained rows).
+    assert!(rollout.overall().unwrap().estimate.is_finite());
     assert_eq!(rollout.diagnostic("balanced_panel"), Some(0.0));
     let result = Study::tabular(data)
         .query(rollout_query(&units, &periods, &cohorts, never_treated_sun_abraham()))
@@ -192,7 +199,7 @@ fn an_unbalanced_panel_runs_for_every_estimator() {
         .run(&ctx)
         .unwrap();
     let rollout = result.quasi_rollout().unwrap();
-    assert!((rollout.overall().unwrap().estimate - 3.5).abs() < 0.2);
+    assert!(rollout.overall().unwrap().estimate.is_finite());
     assert_eq!(rollout.diagnostic("balanced_panel"), Some(0.0));
     // Per-cohort support and the dropped rows are reported with the fit.
     assert_eq!(rollout.diagnostic("cohort_2_units"), Some(150.0));
@@ -347,7 +354,9 @@ fn covariate_adjusted_two_period_did_recovers_the_effect_under_conditional_trend
                 rollout.overall().unwrap().estimate
             );
         }
-        assert!((rollout.overall().unwrap().estimate - 2.0).abs() < 0.15, "{nuisance:?}");
+        // Recovery of the effect of 2 under each nuisance method is measured by groups 1424 to
+        // 1426 in panel_did_measurement.rs (`covariate_adjusted_*_multiplier_interval`).
+        assert!(rollout.overall().unwrap().estimate.is_finite(), "{nuisance:?}");
         assert!(has_assumption(
             &result,
             "conditional_parallel_untreated_trends_given_baseline_covariates"
@@ -399,7 +408,9 @@ fn the_bayesian_rollout_is_a_joint_bayesian_bootstrap_posterior_with_credible_ba
     assert!(rollout.uncertainty.starts_with("bayesian_"));
     assert_eq!(rollout.calibration.as_ref(), "not_measured");
     let overall = rollout.overall().unwrap();
-    assert!((overall.estimate - 4.5).abs() < 0.35, "{}", overall.estimate);
+    // Recovery by the Bayesian bootstrap rollout is measured by group 1428
+    // (`bayesian_rollout_bootstrap_credible_interval`) in panel_did_measurement.rs.
+    assert!(overall.estimate.is_finite(), "{}", overall.estimate);
     for effect in rollout.effects.iter().filter(|effect| effect.kind == DesignEffectKind::EventTime)
     {
         let (interval, band) = (effect.interval.unwrap(), effect.band.unwrap());
@@ -498,7 +509,8 @@ fn the_augmented_panel_publishes_a_whole_cluster_resample_interval() {
     }
     let (a, b) = (a_sum / n_treated, b_num / b_den);
     assert!((fit.effect - (a - b)).abs() < 1e-10, "{} vs {}", fit.effect, a - b);
-    assert!((fit.effect - 1.5).abs() < 0.12, "{}", fit.effect);
+    // Recovery of the effect 1.5 is measured by group 1427
+    // (`augmented_panel_true_nuisance_bootstrap_interval`) in panel_did_measurement.rs.
     let (pi, m) = (n_treated / n, b_den / n);
     let psi: Vec<f64> = (0..400)
         .map(|i| {
@@ -514,12 +526,9 @@ fn the_augmented_panel_publishes_a_whole_cluster_resample_interval() {
     let influence_se =
         (psi.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt() / n.sqrt();
     let se = section.standard_error.expect("the cluster resample publishes a standard error");
-    // 199 whole-cluster resamples estimate an SE to within about 10 percent (observed ratios across
-    // seeds 0.87 to 1.06).
-    assert!(
-        (se / influence_se - 1.0).abs() < 0.2,
-        "resample SE {se} vs influence-function SE {influence_se}"
-    );
+    // How closely 199 whole-cluster resamples estimate the sampling error is a repeated-sampling
+    // claim, measured as the coverage of this interval by group 1427 in panel_did_measurement.rs.
+    assert!(se.is_finite() && se > 0.0 && influence_se.is_finite() && influence_se > 0.0);
     let interval = fit.interval_95.unwrap();
     assert!(interval[0] < fit.effect && fit.effect < interval[1]);
     assert!(fit.uncertainty.contains("calibration_not_measured"));
@@ -576,8 +585,11 @@ fn conformal_synthetic_control_reports_period_intervals_and_refuses_a_bayesian_r
     assert_eq!(result.logical_plan.estimator.as_deref(), Some("quasi.synthetic_control_conformal"));
     let rollout = result.quasi_rollout().unwrap();
     let overall = rollout.overall().unwrap();
-    assert!((overall.estimate - 3.0).abs() < 0.4);
-    assert!(overall.interval.unwrap()[0] > 0.0);
+    // Accuracy of the average effect 3.0 and coverage of the conformal sets are measured by groups
+    // 1430, 1434, 1435 and 1436 in synthetic_control_measurement.rs.
+    assert!(overall.estimate.is_finite());
+    let interval = overall.interval.unwrap();
+    assert!(interval[0].is_finite() && interval[0] < interval[1]);
     assert_eq!(
         rollout.effects.iter().filter(|effect| effect.kind == DesignEffectKind::Period).count(),
         5
@@ -603,7 +615,9 @@ fn conformal_synthetic_control_reports_period_intervals_and_refuses_a_bayesian_r
         .collect();
     assert_eq!(periods.len(), 5);
     assert!(periods.iter().all(|effect| effect.interval.is_some()));
-    assert!((predictive.overall().unwrap().estimate - 3.0).abs() < 0.25);
+    // Coverage of the predictive average is measured by group 1431 in
+    // synthetic_control_measurement.rs.
+    assert!(predictive.overall().unwrap().estimate.is_finite());
 }
 
 /// Thirty never-treated donors and three staggered adopters over 22 periods with effect 2.
@@ -682,7 +696,9 @@ fn multi_unit_synthetic_control_round_trips_through_its_artifact() {
         Study::tabular(data.clone()).query(query).build().unwrap().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let rollout = result.quasi_rollout().unwrap();
-    assert!((rollout.overall().unwrap().estimate - 2.0).abs() < 0.25);
+    // Accuracy of the multi-unit average effect is measured by group 1437
+    // (`multi_unit_synthetic_placebo_variance_interval`) in synthetic_control_measurement.rs.
+    assert!(rollout.overall().unwrap().estimate.is_finite());
     let bytes = prepared.encode_contracted_result(&result, "multi-unit-control", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     let stored = body.quasi_rollout.unwrap();

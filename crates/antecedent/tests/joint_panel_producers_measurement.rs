@@ -248,11 +248,23 @@ fn scope(rows: usize) -> ScopeFacts {
     }
 }
 
-/// The 95% interval of the interaction contrast over a published draw set, or none.
-fn draw_interval(result: &JointPanelResult) -> Option<(f64, f64)> {
+/// The 95% interval of a contrast of the four worlds' terminal responses over a published draw
+/// set, or none.
+fn draw_interval(result: &JointPanelResult, contrast: fn(&[f64]) -> f64) -> Option<(f64, f64)> {
     let values: Vec<f64> =
-        result.draws.iter().flatten().map(|draw| interaction_of(&terminal_means(draw))).collect();
+        result.draws.iter().flatten().map(|draw| contrast(&terminal_means(draw))).collect();
     quantile_interval(&values, LEVEL)
+}
+
+/// Terminal response change of the joint world over the reference world.
+fn joint_change_of(terminal: &[f64]) -> f64 {
+    terminal[3] - terminal[0]
+}
+
+/// Planted joint change at dose 4 on both channels: the response curve there minus its value at
+/// no dose; the group intercept, confounder and season cancel.
+fn planted_joint_change() -> f64 {
+    planted_curve(4.0, 4.0) - planted_curve(0.0, 0.0)
 }
 
 /// Score the draw interval of a panel route over independent panels.
@@ -262,11 +274,33 @@ fn score_draw_coverage(
     query: &str,
     temporal: Option<TemporalPanelSpec>,
 ) {
+    score_contrast_draw_coverage(
+        unit,
+        test,
+        query,
+        temporal,
+        "interaction_contrast",
+        interaction_of,
+        planted_interaction(),
+    );
+}
+
+/// Score the draw interval of a contrast of the worlds' terminal responses against its planted
+/// value over independent panels.
+fn score_contrast_draw_coverage(
+    unit: &'static str,
+    test: &'static str,
+    query: &str,
+    temporal: Option<TemporalPanelSpec>,
+    label: &'static str,
+    contrast: fn(&[f64]) -> f64,
+    truth: f64,
+) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "lag_zero_saturating_panel", interval: DRAW_INTERVAL },
         LEVEL,
     )
-    .labelled("interaction_contrast")
+    .labelled(label)
     .measures("capability", unit)
     .for_product(PRODUCT);
     let construction = interval_construction(query, DRAW_INTERVAL, "local_gaussian_draws", unit);
@@ -279,9 +313,8 @@ fn score_draw_coverage(
             fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: DRAW_COUNT });
         request.temporal = temporal.clone();
         let result = Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
-        draw_interval(&result)
+        draw_interval(&result, contrast)
     });
-    let truth = planted_interaction();
     for interval in runs {
         tally.bind_validation(&construction, scope(g * 48), "not_applicable");
         tally.record(interval, truth);
@@ -302,6 +335,26 @@ fn joint_panel_response_draw_interval_covers_the_planted_interaction() {
         "joint_panel_response_draw_interval_covers_the_planted_interaction",
         "JointPanelResponse",
         None,
+    );
+}
+
+/// The fitted joint response change (joint world over the reference world, at dose 4 on both
+/// channels) is covered by the draw interval at the planted closed-form value, `b_a s(4) +
+/// b_b s(4) + b_ab s(4)^2`.
+#[doc = "antecedent-measurement-group 2586 grid"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_response joint_response.interval_readings.values.1 cov.joint_panel_response.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_response_draw_interval_covers_the_planted_joint_change.v2_validation_not_applicable.joint_response_change"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn joint_panel_response_draw_interval_covers_the_planted_joint_change() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_response");
+    score_contrast_draw_coverage(
+        "joint_panel.joint_panel_response",
+        "joint_panel_response_draw_interval_covers_the_planted_joint_change",
+        "JointPanelResponse",
+        None,
+        "joint_response_change",
+        joint_change_of,
+        planted_joint_change(),
     );
 }
 

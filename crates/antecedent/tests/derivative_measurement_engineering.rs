@@ -38,10 +38,6 @@ fn mu(a: f64) -> f64 {
     5.0 + 2.0 * a.sin()
 }
 
-fn mu_prime(a: f64) -> f64 {
-    2.0 * a.cos()
-}
-
 /// Columns `a`(0), `x`(1), `y`(2): X ~ N(0,1); A = 0.5X + N(0,1);
 /// Y = 5 + 2 sin A + X + N(0,1). A | X is homoskedastic Gaussian.
 fn point_data(n: usize, seed: u64) -> TabularData {
@@ -102,10 +98,7 @@ fn gam_graph() -> Dag {
 }
 
 const GAM_AT: [f64; 2] = [0.5, 0.0];
-/// Row-major outcomes × treatments at `GAM_AT`.
-const JACOBIAN_TRUTH: [f64; 4] = [2.0, -0.5, 0.25, 1.5];
 const DIRECTION: [f64; 2] = [1.0, 2.0];
-const DIRECTIONAL_TRUTH: [f64; 2] = [1.0, 3.25];
 
 fn point_query(scale: DerivativeScale) -> F {
     F::PointDerivative { outcome: vid(2), treatment: vid(0), at: AT, order: 1, scale }
@@ -297,14 +290,14 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
             .any(|w| w.code.as_ref() == "response.no_derivative_interval_method")
     };
     // Each transform publishes a Confidence scalar. Elasticity uses Fieller
-    // bounds; the remaining transforms use a delta-method interval.
-    for (label, functional, truth) in [
-        ("elasticity", point_query(DerivativeScale::LogLog), Some(AT * mu_prime(AT) / mu(AT))),
-        (
-            "semi_elasticity_log_outcome",
-            point_query(DerivativeScale::LogOutcome),
-            Some(mu_prime(AT) / mu(AT)),
-        ),
+    // bounds; the remaining transforms use a delta-method interval. That these intervals
+    // cover the true value over repeated samples is measured in `derivative_measurement.rs`
+    // (`elasticity_dag_frequentist_nominal_90_coverage`,
+    // `semi_elasticity_log_outcome_frequentist_nominal_90_coverage`; the order-2
+    // log-treatment case has no closed-form truth here).
+    for (label, functional) in [
+        ("elasticity", point_query(DerivativeScale::LogLog)),
+        ("semi_elasticity_log_outcome", point_query(DerivativeScale::LogOutcome)),
         (
             "semi_elasticity_log_treatment_order_2",
             F::PointDerivative {
@@ -314,7 +307,6 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
                 order: 2,
                 scale: DerivativeScale::LogTreatment,
             },
-            None,
         ),
     ] {
         let response = run(&data, &graph, functional, Some(BANDWIDTH), None, 7).unwrap();
@@ -322,18 +314,9 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
         let (lower, upper) =
             scalar_interval(&response).unwrap_or_else(|| panic!("{label}: interval must publish"));
         assert!(lower <= upper, "{label}: interval must be ordered");
-        if let Some(truth) = truth {
-            let value = scalar_value(&response);
+        let value = scalar_value(&response);
+        if label != "semi_elasticity_log_treatment_order_2" {
             assert!(lower <= value && value <= upper, "{label}: the point lies in its interval");
-            assert!(
-                lower <= truth && truth <= upper,
-                "{label}: the interval ({lower}, {upper}) covers the true {truth}"
-            );
-            let half = (upper - lower) / 2.0;
-            assert!(
-                (value - truth).abs() <= half,
-                "{label}: {value} vs truth {truth}, half {half}"
-            );
         }
         assert!(
             matches!(
@@ -357,26 +340,18 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
         assert!(note, "{label}: must disclose the interval construction");
         assert!(no_withheld(&response), "{label}: must not withhold");
     }
-    // The identity / log-treatment order-1 cases keep their direct-SE interval.
-    for (label, functional, truth) in [
-        (
-            "semi_elasticity_log_treatment",
-            point_query(DerivativeScale::LogTreatment),
-            AT * mu_prime(AT),
-        ),
-        ("point_derivative", point_query(DerivativeScale::Identity), mu_prime(AT)),
+    // The identity / log-treatment order-1 cases keep their direct-SE interval; their coverage
+    // is measured by `point_derivative_frequentist_curvature_nominal_90_coverage` and
+    // `semi_elasticity_log_treatment_frequentist_nominal_90_coverage` in `derivative_measurement.rs`.
+    for (label, functional) in [
+        ("semi_elasticity_log_treatment", point_query(DerivativeScale::LogTreatment)),
+        ("point_derivative", point_query(DerivativeScale::Identity)),
     ] {
         let response = run(&data, &graph, functional, Some(BANDWIDTH), None, 7).unwrap();
         let (lower, upper) =
             scalar_interval(&response).unwrap_or_else(|| panic!("{label}: interval is published"));
         let value = scalar_value(&response);
         assert!(lower <= value && value <= upper, "{label}: the point lies in its interval");
-        assert!(
-            lower <= truth && truth <= upper,
-            "{label}: the interval ({lower}, {upper}) covers the true {truth}"
-        );
-        let half = (upper - lower) / 2.0;
-        assert!((value - truth).abs() <= half, "{label}: {value} vs truth {truth}, half {half}");
     }
     // The multivariate GAM plug-in reports its coefficient-sandwich band around the published
     // point; the band is not disclosed as withheld.
@@ -412,13 +387,11 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
         for ((lo, hi), value) in lower.iter().zip(upper.iter()).zip(values.iter()) {
             assert!(lo <= value && value <= hi, "{label}: {lo} <= {value} <= {hi}");
         }
-        let truth: &[f64] = if label == "jacobian" { &JACOBIAN_TRUTH } else { &DIRECTIONAL_TRUTH };
-        assert_eq!(values.len(), truth.len(), "{label}: dimension");
-        for (value, truth) in values.iter().zip(truth) {
-            // n = 3,000 spline plug-in (observed error at most 0.08; it shrinks to 0.05 at
-            // 20,000 rows): a transposed or sign-flipped Jacobian is off by 0.5 or more.
-            assert!((value - truth).abs() < 0.15, "{label}: {value} vs truth {truth}");
-        }
+        // Closeness of the Jacobian / directional point to the generating values, and the
+        // band's coverage, are measured by `response_jacobian_dag_frequentist_nominal_90_coverage`
+        // and `directional_derivative_dag_frequentist_nominal_90_coverage` in
+        // `derivative_measurement.rs`.
+        assert!(values.iter().all(|value| value.is_finite()), "{label}: finite point");
         assert!(bands.iter().zip(&internal).all(|(&(lo, hi), &v)| lo < v && v < hi));
     }
 }

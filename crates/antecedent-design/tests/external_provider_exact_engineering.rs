@@ -217,23 +217,26 @@ fn payoff() -> DecisionContract {
 }
 
 /// The provider's seeded sample (the declared `sample` operation) is consumed as an equally
-/// weighted law. Its mean, `P(Y > 0)` and expected utility of A estimate the hand values 1/4, 1/4
-/// and 0; with n = 20000 draws the standard deviation of the mean is `sqrt(3/16 / n)`, and the
-/// band is five of them (and 4 times five for A, whose utility is 4y - 1).
+/// weighted law: its mean, `P(Y > 0)` and expected utility of A (utility `4y - 1`) equal the
+/// empirical values of the very draws handed over, exactly. Closeness of a seeded sample to the
+/// hand values 1/4, 1/4 and 0 is a property of the generator, not of the consumer, so it is not
+/// asserted here.
 #[test]
-fn a_seeded_sample_from_the_provider_estimates_the_hand_values_within_five_sigma() {
+fn a_seeded_sample_from_the_provider_is_consumed_as_an_equally_weighted_law() {
     let n = 20_000_usize;
     let mut rng = CausalRng::from_seed(11);
     let draws: Vec<f64> = (0..n).map(|_| f64::from(u8::from(rng.next_f64() >= 0.75))).collect();
+    let empirical_mean = draws.iter().sum::<f64>() / n as f64;
+    let empirical_above = draws.iter().filter(|y| **y > 0.0).count() as f64 / n as f64;
     let sample = bernoulli_artifact(None, draws, DistributionCalibration::NotMeasured);
-    let band = 5.0 * (3.0 / 16.0 / n as f64).sqrt();
     let mean = sample.mean(0).unwrap();
-    assert!((mean - 0.25).abs() <= band, "sample mean {mean}");
+    assert!((mean - empirical_mean).abs() <= 1e-12, "sample mean {mean}");
     let above = sample.interventional_probability_above(0, 0.0).unwrap();
-    assert!((above - 0.25).abs() <= band, "P(Y>0) {above}");
+    assert!((above - empirical_above).abs() <= 1e-12, "P(Y>0) {above}");
     let expectation =
         evaluate_functional(&payoff(), "A", DecisionFunctional::Expectation, &sample).unwrap();
-    assert!(expectation.value.abs() <= 4.0 * band, "E[U_A] {}", expectation.value);
+    let want = 4.0 * empirical_mean - 1.0;
+    assert!((expectation.value - want).abs() <= 1e-9, "E[U_A] {}", expectation.value);
     assert_eq!(expectation.standard_error, None);
     // Another seed is another stream.
     let mut other = CausalRng::from_seed(12);

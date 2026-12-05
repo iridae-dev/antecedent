@@ -188,3 +188,53 @@ fn batch_retarget_max_t_simultaneous_band() {
     }
     tally.assert();
 }
+
+/// Point accuracy of the batched AIPW estimates (`BatchStudy::estimate_many`) on the fixture.
+///
+/// Design: `fixture(n)` with constant additive effects, so the truths are 2.0 for `(t1, y1)`,
+/// -1.0 for `(t1, y2)` and 0.5 for `(t2, y1)`. The AIPW design standard deviation of
+/// `sqrt(n) (estimate - truth)` is `sqrt(E[Var(Y | T, Z) (1/e + 1/(1 - e))])` (the efficient
+/// influence function variance; the effect is constant, so the heterogeneity term is zero), with
+/// `1/e + 1/(1 - e) = 2 + exp(a) + exp(-a)` for propensity logit `a = c + b z`, `z ~ N(0, 1)`,
+/// whose mean is `2 + exp(c + b^2/2) + exp(-c + b^2/2)`: 4.8095 for `t1` (`c = -0.2`, `b = 0.8`)
+/// and 4.4064 for `t2` (`c = 0.1`, `b = -0.6`). `Var(Y | T, Z)` is the noise `0.09` plus the
+/// other treatment's `coefficient^2 * Var(T_other | Z)`, at most `coefficient^2 / 4`: 0.1525 for
+/// `(t1, y1)`, 0.6525 for `(t1, y2)` and 1.09 for `(t2, y1)`. The standard deviations are
+/// `sqrt(0.1525 * 4.8095) = 0.857`, `sqrt(0.6525 * 4.8095) = 1.772` and
+/// `sqrt(1.09 * 4.4064) = 2.192`. A replicate is accurate when all three points are within three
+/// design standard errors (`3 * sd / sqrt(n)`) of their truths.
+#[doc = "antecedent-measurement-group 2578 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn batch_estimate_many_aipw_recovers_the_constant_effects() {
+    /// `(treatment, outcome, truth, design sd)`.
+    const CASES: [(u32, u32, f64, f64); 3] =
+        [(T1, Y1, 2.0, 0.857), (T1, Y2, -1.0, 1.772), (T2, Y1, 0.5, 2.192)];
+    let n = grid_n(600);
+    let queries: Vec<AverageEffectQuery> = CASES.iter().map(|&(t, y, ..)| ate(t, y)).collect();
+    let mut tally = CoverageTally::new("batch_estimate_many_aipw_point_accuracy", 0.95);
+    let runs = map_replicates(n_sim(), |rep| {
+        let fx = fixture(n, grid_seed(52_000 + rep));
+        let ctx = ExecutionContext::for_tests(rep + 1);
+        let results = BatchStudy::new(fx.data, fx.graph)
+            .estimator(EstimatorId::Aipw)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .estimate_many(&queries, &ctx)
+            .ok()?;
+        Some(results.iter().map(|r| r.estimate().as_effect().unwrap().ate).collect::<Vec<f64>>())
+    });
+    for points in runs {
+        let Some(points) = points else {
+            tally.skip();
+            continue;
+        };
+        let accurate = points.len() == CASES.len()
+            && points.iter().zip(CASES).all(|(&point, (_, _, truth, sd))| {
+                (point - truth).abs() <= 3.0 * sd / (n as f64).sqrt()
+            });
+        // Containment of 0.5 in `[0, 1]` is an accurate replicate; in the miss case it is not.
+        tally.record(Some((0.0, 1.0)), if accurate { 0.5 } else { 2.0 });
+    }
+    tally.assert_at_least();
+}

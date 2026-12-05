@@ -37,9 +37,14 @@ use antecedent_identify::experiment_regime::{
     DependencePremise, ExperimentRegime, PopulationId, RegimeContract, RegimeIntervention,
     SourceIdentity, UnitMask,
 };
-use antecedent_identify::experimental_recovery::RecoveredCoefficientUncertainty;
+use antecedent_identify::experimental_recovery::{
+    DirectCoefficient, RecoveredCoefficientUncertainty,
+};
 use antecedent_kernels::standard_normal;
-use measurement::{CoverageTally, grid_n, grid_seed, map_replicates, n_sim, quantile_interval};
+use measurement::{
+    CoverageTally, Z95, grid_n, grid_seed, map_replicates, n_sim, normal_interval,
+    quantile_interval,
+};
 
 const EVIDENCE: &str = "held-out-regime-evidence";
 const SOURCE: &str = "clamp-experiment-recovery";
@@ -78,6 +83,9 @@ fn cyclic_truth() -> Truth {
 
 /// A null regime and one single-unit clamp per node.
 const SINGLE: &[&[usize]] = &[&[], &[0], &[1], &[2]];
+
+/// Overlapping multi-unit clamps: some constraint blocks are overdetermined.
+const MULTIPLE: &[&[usize]] = &[&[0, 1], &[1, 2], &[0, 2], &[0]];
 
 const CLAMP_SD: f64 = 1.5;
 
@@ -307,7 +315,18 @@ fn held_out_interval(
     clamp: &[(usize, f64)],
     outcome: usize,
 ) -> Option<(f64, f64)> {
-    let data = Dataset::simulate(&cyclic_truth(), SINGLE, rows, seed);
+    held_out_interval_trained_on(SINGLE, law, rows, seed, clamp, outcome)
+}
+
+fn held_out_interval_trained_on(
+    designs: &[&[usize]],
+    law: Law,
+    rows: usize,
+    seed: u64,
+    clamp: &[(usize, f64)],
+    outcome: usize,
+) -> Option<(f64, f64)> {
+    let data = Dataset::simulate(&cyclic_truth(), designs, rows, seed);
     let fit =
         data.with_rows(|r| fit_experimental_recovery(r, &ExperimentalFitOptions::default()).ok())?;
     let estimate = match law {
@@ -373,4 +392,85 @@ fn held_out_joint_regime_mean_of_a_cycle_member_covers_l95() {
         &[1, 2],
         0,
     );
+}
+
+/// Coverage of the held-out interventional mean when the training regimes are the overlapping
+/// joint clamps `{0,1}`, `{1,2}`, `{0,2}` and `{0}` (some constraint blocks overdetermined) and
+/// the held-out regimes are single clamps no training regime ran.
+///
+/// Design: the same cyclic linear truth and equal-tailed 95% interval of the per-draw
+/// interventional mean as the single-clamp designs above, at `grid_n(400)` rows per regime and
+/// asymptotic-normal draws; the truth is the equilibrium solved independently. A replicate that
+/// withholds mass reports no interval and counts as a miss. Each `(clamp, outcome)` pair is its
+/// own tally at the nominal level `0.95`.
+#[doc = "antecedent-measurement-group 2576 grid"]
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn held_out_single_clamp_mean_covers_with_overlapping_joint_training_l95() {
+    let rows = grid_n(400);
+    for (index, (clamped, outcome)) in
+        [(&[1_usize][..], 0_usize), (&[1][..], 2), (&[2][..], 0), (&[2][..], 1)].into_iter().enumerate()
+    {
+        assert!(!MULTIPLE.contains(&clamped), "{clamped:?} is a training regime");
+        let clamp = clamp_at(clamped, |unit| PROBE_VALUES[unit]);
+        let truth = truth_equilibrium(&cyclic_truth(), &clamp)[outcome];
+        let mut tally = CoverageTally::new(
+            format!("recovery_held_out_overlapping_training_clamp{clamped:?}_outcome{outcome}"),
+            REPORTED_LEVEL,
+        );
+        let seed_base = 0x74_0000 + 0x1000 * u64::try_from(index).expect("small index");
+        let intervals = map_replicates(n_sim(), |replicate| {
+            held_out_interval_trained_on(
+                MULTIPLE,
+                Law::AsymptoticNormal,
+                rows,
+                grid_seed(seed_base + replicate),
+                &clamp,
+                outcome,
+            )
+        });
+        for interval in intervals {
+            tally.record(interval, truth);
+        }
+        tally.assert();
+    }
+}
+
+/// Coverage of the Wald interval of a recovered direct effect whose equation the design covers.
+///
+/// Design: regimes `{}`, `{0}`, `{1}` (node 2 is never clamped), so only the equation into node 2
+/// is resolved (the equations into 0 and 1 lack pair coverage and stay unresolved). The covered
+/// coefficients `2 <- 0` and `2 <- 1` are scored with their reported standard errors, interval
+/// `estimate +- 1.96 se`, nominal level `0.95`, against the structural values `-0.3` and `0.5`.
+#[doc = "antecedent-measurement-group 2577 grid"]
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn the_covered_equation_of_an_uncovered_design_has_wald_intervals_that_cover_l95() {
+    let rows = grid_n(1_000);
+    let designs: &[&[usize]] = &[&[], &[0], &[1]];
+    let truth = cyclic_truth();
+    for (index, from) in [0_usize, 1].into_iter().enumerate() {
+        let coefficient = DirectCoefficient { into: node_at(2), from: node_at(from) };
+        let mut tally = CoverageTally::new(
+            format!("recovery_uncovered_design_covered_equation_from{from}"),
+            REPORTED_LEVEL,
+        );
+        let seed_base = 0x75_0000 + 0x1000 * u64::try_from(index).expect("small index");
+        let intervals = map_replicates(n_sim(), |replicate| {
+            let data = Dataset::simulate(
+                &cyclic_truth(),
+                designs,
+                rows,
+                grid_seed(seed_base + replicate),
+            );
+            let fit = data.with_rows(|r| {
+                fit_experimental_recovery(r, &ExperimentalFitOptions::default()).ok()
+            })?;
+            normal_interval(fit.coefficient(coefficient)?, fit.standard_error(coefficient), Z95)
+        });
+        for interval in intervals {
+            tally.record(interval, truth.effect(2, from));
+        }
+        tally.assert();
+    }
 }

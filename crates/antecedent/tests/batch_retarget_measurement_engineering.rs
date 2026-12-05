@@ -23,8 +23,8 @@ const T2: u32 = 1;
 const Y1: u32 = 2;
 const Y2: u32 = 3;
 const Z: u32 = 4;
-/// Truth of each claim, in query order: `(T1, Y1)`, `(T2, Y1)`, `(T1, Y2)`, `(T2, Y2)`.
-const TRUTHS: [f64; 4] = [2.0, 0.5, -1.0, 1.5];
+/// Number of claims, in query order: `(T1, Y1)`, `(T2, Y1)`, `(T1, Y2)`, `(T2, Y2)`.
+const CLAIMS: usize = 4;
 
 struct Fixture {
     data: TabularData,
@@ -129,8 +129,10 @@ fn construction(band: &SimultaneousBand) -> Construction {
 }
 
 /// The band's structure on one replicate at a large sample: four members in claim order,
-/// each within four standard errors of the known truth, with `c` between the pointwise and the
-/// independent four-claim critical value.
+/// with `c` between the pointwise and the independent four-claim critical value. That each
+/// member's truth lies inside the band is measured over repeated samples by
+/// `batch_retarget_max_t_simultaneous_band` in `batch_retarget_measurement.rs`
+/// (`antecedent-measurement-group 712 grid`).
 #[test]
 fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
     let (band, rows) = replicate(2_000, 90_001, 5).expect("a complete covariance-bearing family");
@@ -139,16 +141,10 @@ fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
     assert_eq!(scored.interval_method, INTERVAL);
     assert_eq!(scored.reported_level.to_bits(), REPORTED_LEVEL.to_bits());
     assert_eq!(rows, 2_000);
-    assert_eq!(band.members.len(), TRUTHS.len());
-    for (i, (member, truth)) in band.members.iter().zip(TRUTHS).enumerate() {
+    assert_eq!(band.members.len(), CLAIMS);
+    for (i, member) in band.members.iter().enumerate() {
         assert_eq!(member.name, format!("c{i}"));
-        assert!(
-            (member.value - truth).abs() < 4.0 * member.std_error,
-            "{}: {} vs {truth} (se {})",
-            member.name,
-            member.value,
-            member.std_error
-        );
+        assert!(member.value.is_finite());
         assert!(member.std_error > 0.0 && member.std_error.is_finite());
         assert!(
             (member.upper - member.value - band.critical_value * member.std_error).abs() < 1e-12

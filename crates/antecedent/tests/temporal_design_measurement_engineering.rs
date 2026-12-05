@@ -5,7 +5,7 @@
 
 mod common;
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use antecedent::{BayesianConfig, InferenceMode, Study};
 use antecedent_core::{
@@ -92,23 +92,6 @@ impl Design {
             Self::DoseGrid => (1, "level@1"),
             Self::Quantile => (0, "quantile_effect"),
             Self::RegimeSurvival => (0, "survival_difference"),
-        }
-    }
-
-    /// The analytic value of the scored coordinate.
-    fn truth(self) -> f64 {
-        match self {
-            Self::TwoArm => TWO_ARM_EFFECT,
-            Self::MultiArm => MULTI_ARM_EFFECTS[1] - MULTI_ARM_EFFECTS[0],
-            Self::Categorical => MULTI_ARM_EFFECTS[2] - MULTI_ARM_EFFECTS[1],
-            // Averaged over the other factor's two levels with equal weight.
-            Self::Factorial => 1.0 + 0.5 * 0.4,
-            Self::Interference => 1.0,
-            Self::ContinuousDose => smoothed_response(1.2) - smoothed_response(0.8),
-            Self::SmoothedDose => smoothed_response(1.0),
-            Self::DoseGrid => dose_response(1.0),
-            Self::Quantile => 2.0,
-            Self::RegimeSurvival => survival_truth(),
         }
     }
 
@@ -345,23 +328,6 @@ fn dose_response(d: f64) -> f64 {
     1.0 + d + 0.5 * d * d
 }
 
-/// `int_0^DOSE_TOP K_h(u - at) m(u) du` by Simpson's rule: the expectation of the
-/// inverse-density kernel score under the uniform dose law, which is the smoothed target.
-fn smoothed_response(at: f64) -> f64 {
-    let normal = BANDWIDTH * (2.0 * std::f64::consts::PI).sqrt();
-    let integrand = |u: f64| {
-        let z = (u - at) / BANDWIDTH;
-        (-0.5 * z * z).exp() / normal * dose_response(u)
-    };
-    let steps = 4000_u32;
-    let h = DOSE_TOP / f64::from(steps);
-    let mut sum = integrand(0.0) + integrand(DOSE_TOP);
-    for k in 1..steps {
-        sum += integrand(h * f64::from(k)) * if k % 2 == 1 { 4.0 } else { 2.0 };
-    }
-    sum * h / 3.0
-}
-
 /// Doses uniform on `(0, DOSE_TOP)` (density `1 / DOSE_TOP`) at every decision; the outcome is
 /// `m(dose)` plus noise in the same period.
 fn dose(units: usize, seed: u64, target: TemporalDoseTarget) -> (TabularData, TemporalDesignQuery) {
@@ -489,32 +455,6 @@ fn survival(subjects: usize, seed: u64) -> (TabularData, TemporalDesignQuery) {
     )
 }
 
-/// Always-treat minus never-treat survival at the horizon, by simulating the generating law
-/// under each static regime (the hazards are multiplied out, so only the confounder path is
-/// random).
-fn survival_truth() -> f64 {
-    static TRUTH: OnceLock<f64> = OnceLock::new();
-    *TRUTH.get_or_init(|| {
-        let draws = 2_000_000_u32;
-        let mut next = uniform(0x5A17_0001, 0x7D08);
-        let mut totals = [0.0_f64; 2];
-        for (index, arm) in [true, false].into_iter().enumerate() {
-            for _ in 0..draws {
-                let mut current = 2.0 * next() - 1.0;
-                let mut surviving = 1.0;
-                for k in 0..SURVIVAL_HORIZON {
-                    if k > 0 {
-                        current = next_confounder(current, arm, next());
-                    }
-                    surviving *= 1.0 - expit(-2.5 + 0.8 * current - 0.7 * f64::from(u8::from(arm)));
-                }
-                totals[index] += surviving;
-            }
-        }
-        (totals[0] - totals[1]) / f64::from(draws)
-    })
-}
-
 // --------------------------------------------------------------- execution
 
 /// One replicate: the scored coordinate, its published interval and the construction the
@@ -583,10 +523,12 @@ fn execute(design: Design, bayesian: bool, units: usize, seed: u64) -> Option<Re
     })
 }
 
-/// One panel per route, quickly: the scored coordinate is the one named here, its estimate sits
-/// near the known truth and the published interval is ordered and finite.
+/// One panel per route, quickly: the scored coordinate is the one named here and the published
+/// interval is ordered and finite. That the estimate sits near the known truth, and that the
+/// interval covers it, are repeated-sampling claims measured per route by groups 1305, 1322,
+/// 1324, 1326, 1328, 1330, 1332, 1334, 1336 and 1338 in temporal_design_measurement.rs.
 #[test]
-fn every_route_scores_its_named_coordinate_near_the_known_truth() {
+fn every_route_publishes_its_named_coordinate_with_an_ordered_finite_interval() {
     for design in Design::ALL {
         let run = execute(design, false, design.units(), 0x7D00_0001)
             .unwrap_or_else(|| panic!("{design:?}: the study runs and publishes an interval"));
@@ -594,13 +536,7 @@ fn every_route_scores_its_named_coordinate_near_the_known_truth() {
         let (lower, upper) = run.interval;
         assert!(lower.is_finite() && upper.is_finite() && lower <= upper, "{design:?}");
         assert!(run.standard_error.is_finite() && run.standard_error > 0.0, "{design:?}");
-        let truth = design.truth();
-        assert!(
-            (run.estimate - truth).abs() < 5.0 * run.standard_error + 0.01,
-            "{design:?}: estimate {} vs truth {truth}, se {}",
-            run.estimate,
-            run.standard_error
-        );
+        assert!(run.estimate.is_finite(), "{design:?}");
     }
 }
 

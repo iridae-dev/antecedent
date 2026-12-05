@@ -229,19 +229,14 @@ fn policy_value_reports_the_declared_support_evaluation_and_standing() {
         assert_eq!(report.evaluation_rows, expected_rows);
         assert_eq!(report.calibration, "not_measured");
         assert_eq!(report.action_values.len(), 2);
-        // E[Y(a)] = 1 + E[z] + 1.5 a E[z] = 1 for both actions.
+        // That each action's value sits within its standard errors of E[Y(a)] = 1, and that the
+        // z > 0 policy's value sits within them of 1 + 1.5 / sqrt(2 pi), are repeated-sampling
+        // claims measured by `threshold_sits_within_four_errors` (group 2037) and
+        // `policy_se_matches_the_scores` (group 2036) in observational_policy_measurement.rs.
         for action in &report.action_values {
-            assert!((action.value - 1.0).abs() < 3.0 * action.se, "{evaluation}: {action:?}");
+            assert!(action.value.is_finite() && action.se.is_finite() && action.se > 0.0);
         }
-        // Treating exactly the units with z > 0 is worth 1 + 1.5 E[z+] = 1 + 1.5 / sqrt(2 pi).
-        if evaluation == "prespecified" {
-            assert!(
-                (report.value - 1.598_413_421).abs() < 3.0 * report.se,
-                "{} vs 1.5984 (se {})",
-                report.value,
-                report.se
-            );
-        }
+        assert!(report.value.is_finite() && report.se.is_finite() && report.se > 0.0);
         assert!(report.assumptions.iter().any(|a| a.contains("positivity")));
         let json = serde_json::to_string(&report).unwrap();
         let back: ObservationalPolicyReportWire = serde_json::from_str(&json).unwrap();

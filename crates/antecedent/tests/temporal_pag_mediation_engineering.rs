@@ -168,6 +168,37 @@ fn contemporaneous_series(rows: f64) -> TimeSeriesData {
     frame([&columns[0], &columns[1], &columns[2], &columns[3], &columns[4]])
 }
 
+/// The two-period (lagged) counterpart of [`contemporaneous_series`]: the rows `(c(t-1), x, w, m, y)`
+/// of the windows are exactly the cells of the within-period joint, `rows` of them in cell order,
+/// so the window law is the population law up to count rounding. Row `t` carries the next cell's
+/// `c`, which the following window reads as its lagged `c`; row `0` only supplies that first lag.
+/// Returns the series and its number of windows.
+fn lagged_table_series(rows: f64) -> (TimeSeriesData, usize) {
+    let p_c = |c: usize| bern(0.45, c);
+    let p_x = |x: usize, c: usize| bern(0.25 + 0.5 * c as f64, x);
+    let mut cells: Vec<[usize; 5]> = Vec::new();
+    for cell in 0..32_usize {
+        let level = |position: usize| (cell >> (4 - position)) & 1;
+        let (c, x, w, m, y) = (level(0), level(1), level(2), level(3), level(4));
+        let probability = p_c(c) * p_x(x, c) * p_w(w) * p_m(m, x, w) * p_y(y, x, m);
+        let count = (rows * probability).round() as usize;
+        cells.extend(std::iter::repeat_n([c, x, w, m, y], count));
+    }
+    let windows = cells.len();
+    let mut columns: Vec<Vec<f64>> = vec![Vec::with_capacity(windows + 1); 5];
+    // Warm-up row 0: only its `c` is read (as the first window's lagged `c`).
+    for (column, value) in columns.iter_mut().zip([cells[0][0], 0, 0, 0, 0]) {
+        column.push(value as f64);
+    }
+    for (t, cell) in cells.iter().enumerate() {
+        let next_c = cells.get(t + 1).map_or(0, |next| next[0]);
+        for (column, value) in columns.iter_mut().zip([next_c, cell[1], cell[2], cell[3], cell[4]]) {
+            column.push(value as f64);
+        }
+    }
+    (frame([&columns[0], &columns[1], &columns[2], &columns[3], &columns[4]]), windows)
+}
+
 fn query(contrast: MediationContrast) -> MediationQuery {
     MediationQuery::binary(var(X), var(Y), [var(M)], contrast)
 }
@@ -218,13 +249,14 @@ fn a_window_reproduces_the_structural_decomposition_of_its_series() {
         seed: u64,
         series: TimeSeriesData,
         template: TemporalPag,
-        /// The largest deviation from the structural effects. The 60 000-row lagged series
-        /// deviates by at most 0.0054.
+        /// The largest deviation from the structural effects: both series are the exact
+        /// population table at 100 000 windows, so only count rounding remains.
         tolerance: f64,
         periods: f64,
         history: f64,
         windows: Option<f64>,
     }
+    let (lagged, lagged_windows) = lagged_table_series(100_000.0);
     let cases = [
         // A window of one period: no lag, so no history.
         Window {
@@ -241,12 +273,12 @@ fn a_window_reproduces_the_structural_decomposition_of_its_series() {
         Window {
             label: "lagged window",
             seed: 72,
-            series: lagged_series(60_000, 17),
+            series: lagged,
             template: lagged_template(),
-            tolerance: 0.01,
+            tolerance: 1e-3,
             periods: 2.0,
             history: 1.0,
-            windows: Some(59_999.0),
+            windows: Some(lagged_windows as f64),
         },
     ];
     for case in cases {
@@ -313,14 +345,10 @@ fn uncertainty_resamples_blocks_never_shorter_than_the_window_into_an_identified
     let mixture = result.structural_response.as_ref().expect("the identified-set mixture");
     let interval = mixture.identified_set_interval.as_ref().expect("an identified-set interval");
     assert!(interval.lower <= interval.bound_lower && interval.bound_upper <= interval.upper);
-    assert!(
-        interval.lower - 0.02 <= structural_indirect()
-            && structural_indirect() <= interval.upper + 0.02,
-        "[{}, {}] against {}",
-        interval.lower,
-        interval.upper,
-        structural_indirect()
-    );
+    // That this interval covers the structural indirect effect is measured by
+    // `temporal_mediation_effect_temporal_pag_given_frequentist_coverage`
+    // (`antecedent-measurement-group 847`) in `grid_functional_effect_measurement.rs`.
+    assert!(interval.lower.is_finite() && interval.upper.is_finite());
 }
 
 #[test]
@@ -362,7 +390,9 @@ fn a_request_for_two_horizons_is_refused_as_unsupported() {
 }
 
 /// A contracted result of `built` that an independent consumer reads back, for both
-/// inferences. `truth_tolerance` also pins the effect against the structural direct effect.
+/// inferences. `truth_tolerance` also pins the frequentist effect against the structural direct
+/// effect (only an exact population-table series makes that deterministic; a Bayesian posterior
+/// mean over a few draws is a sampled quantity).
 fn assert_artifact_a_consumer_reads(
     label: &str,
     ctx: &ExecutionContext,
@@ -374,9 +404,10 @@ fn assert_artifact_a_consumer_reads(
         InferenceMode::Frequentist,
         InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(8)),
     ] {
+        let frequentist = matches!(inference, InferenceMode::Frequentist);
         let prepared = built(inference).prepare(ctx).unwrap();
         let result = prepared.estimate_retained(ctx).unwrap();
-        if let Some(tolerance) = truth_tolerance {
+        if let (Some(tolerance), true) = (truth_tolerance, frequentist) {
             assert!(
                 (result.effect() - structural_direct()).abs() < tolerance,
                 "{label}: {}",
@@ -430,12 +461,16 @@ fn a_temporal_decomposition_publishes_an_artifact_a_consumer_reads() {
     for (from, to) in [(c1, x0), (x0, m0), (w0, m0), (m0, y0), (x0, y0)] {
         graph.insert_directed(from, to).unwrap();
     }
-    let series = lagged_series(6_000, 31);
+    // The exact two-period population table: the frequentist effect is the structural direct
+    // effect up to count rounding. The Bayesian posterior mean of the same route is measured by
+    // the `temporal_mediation_effect_temporal_admg_*` designs of
+    // `grid_functional_effect_measurement.rs`.
+    let (series, _) = lagged_table_series(100_000.0);
     assert_artifact_a_consumer_reads(
         "temporal ADMG two-period",
         &ctx,
         "temporal-admg-mediation",
-        Some(0.05),
+        Some(1e-3),
         |inference| {
             Study::series(series.clone())
                 .graph(graph.clone())

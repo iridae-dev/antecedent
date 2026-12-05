@@ -292,7 +292,9 @@ fn assert_supported_design(
     let [lower, upper] = overall.interval.unwrap();
     assert!((lower - (overall.estimate - Z * se)).abs() < 1e-9, "{label}");
     assert!((upper - (overall.estimate + Z * se)).abs() < 1e-9, "{label}");
-    assert!((overall.estimate - 2.0).abs() < 4.0 * se, "{label}: {}", overall.estimate);
+    // Closeness of the estimate to the generating ratio and the interval's coverage are measured by
+    // groups 1360, 1361, 1362, 1940 and 1941 in `local_designs_measurement.rs`.
+    assert!(overall.estimate.is_finite() && se > 0.0, "{label}: {}", overall.estimate);
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     let wire = body.quasi_rollout.as_ref().unwrap();
     assert!(wire.supported && wire.calibration == "not_measured", "{label}");
@@ -385,7 +387,9 @@ fn supported_temporal_local_ratio_round_trips_and_refuses_forgery() {
     );
     assert!(supported(&result));
     let (estimate, se, [lower, upper]) = time_interval(&result);
-    assert!((estimate - 1.0).abs() < 4.0 * se, "{estimate} {se}");
+    // Coverage of the calendar-time jump interval is measured by group 1363
+    // (`temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump`) in `local_designs_measurement.rs`.
+    assert!(estimate.is_finite() && se > 0.0, "{estimate} {se}");
     assert!(lower < estimate && estimate < upper);
     let rollout = result.quasi_rollout().unwrap();
     assert_eq!(
@@ -449,7 +453,6 @@ fn supported_bayesian_temporal_local_ratio_round_trips_and_refuses_forgery() {
         let label = if kink { "bayesian-temporal-kink" } else { "bayesian-temporal-jump" };
         let (sample, cutoff, bandwidth) =
             if kink { time_kink(25, 4_000) } else { time_jump(25, 2_000, 0.0) };
-        let truth = if kink { 2.0 } else { 1.0 };
         let (prepared, result, ctx, _) = run(
             &sample,
             query(cutoff, bandwidth, kink, Some(in_time(199))),
@@ -470,7 +473,9 @@ fn supported_bayesian_temporal_local_ratio_round_trips_and_refuses_forgery() {
         let overall = rollout.overall().unwrap();
         let [lower, upper] = overall.interval.unwrap();
         let posterior_sd = rollout.diagnostic("posterior_sd").unwrap();
-        assert!((overall.estimate - truth).abs() < 4.0 * posterior_sd, "{label}");
+        // Coverage of the block posterior is measured by groups 1367 and 1368 in
+        // `local_designs_measurement.rs`.
+        assert!(overall.estimate.is_finite() && posterior_sd > 0.0, "{label}");
         assert!(lower < overall.estimate && overall.estimate < upper, "{label}");
         let (names, body) = artifact(&prepared, &result, &ctx, label);
         assert!(body.posterior_artifact.is_some(), "{label}");
@@ -550,7 +555,9 @@ fn assert_supported_posterior(label: &str, kink: bool, design: &str) {
     let column = posterior.effect_column().unwrap();
     let (lower, upper) = (posterior.summaries.q025[column], posterior.summaries.q975[column]);
     assert!(lower < upper && upper - lower < 1.5, "{label}: {lower} {upper}");
-    assert!((result.effect() - 2.0).abs() < 2.0 * (upper - lower), "{label}: {}", result.effect());
+    // Coverage of the fixed-bandwidth posterior is measured by groups 1365 and 1366 in
+    // `local_designs_measurement.rs`.
+    assert!(result.effect().is_finite(), "{label}: {}", result.effect());
 
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.posterior_artifact.is_some(), "{label}");

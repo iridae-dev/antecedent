@@ -1288,7 +1288,10 @@ fn bayesian_panel_response_applies_the_caller_prior_to_every_unit() {
     };
     let flat = run(BayesianConfig::conjugate().n_draws(64));
     let informed = run(BayesianConfig::conjugate().n_draws(64).prior(prior));
-    assert!((flat - 0.8).abs() < 0.3, "flat contrast {flat}");
+    // The flat-prior contrast's closeness to the generating 0.8 is measured by
+    // `bayesian_panel_response_flat_prior_contrast_recovers_the_slope` in `panel_measurement.rs`.
+    assert!(flat.is_finite(), "flat contrast {flat}");
+    assert!(informed - flat > 1.0, "the caller prior was dropped: {informed} vs flat {flat}");
     assert!((informed - 5.0).abs() < 0.2, "the caller prior was dropped: contrast {informed}");
 }
 
@@ -1414,9 +1417,10 @@ fn bayesian_panel_class_multi_step_sustained_follows_the_class_prior_contract() 
         "{}",
         mixed.estimate().as_effect().unwrap().ate
     );
+    // The mixed estimate's closeness to the generating 0.8 is measured by
+    // `bayesian_panel_class_sustained_recovers_the_slope` in `panel_measurement.rs`.
     assert!(
-        mixed.estimate().as_effect().unwrap().ate.is_finite()
-            && (mixed.estimate().as_effect().unwrap().ate - 0.8).abs() < 0.06,
+        mixed.estimate().as_effect().unwrap().ate.is_finite(),
         "{}",
         mixed.estimate().as_effect().unwrap().ate
     );
@@ -1566,13 +1570,14 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
             .contains(&"panel.estimand.equal_weight_unit_average".to_owned())
     );
     // The two estimands really differ on this panel: the pooled effect leans to the
-    // long unit, the unit average sits midway.
+    // long unit (slope 0.2), the unit average sits midway between the slopes. The equal-weight
+    // average's own accuracy is measured by `panel_response_between_unit_band_n3_nominal_95_coverage`
+    // in `panel_measurement.rs`.
     assert!(
-        (pulse.estimate().as_effect().unwrap().ate - 0.2).abs() < 0.2,
-        "pooled ate={}",
+        contrast - pulse.estimate().as_effect().unwrap().ate > 0.1,
+        "pooled ate={} unit-average contrast={contrast}",
         pulse.estimate().as_effect().unwrap().ate
     );
-    assert!((contrast - 0.8).abs() < 0.3, "unit-average contrast={contrast}");
 
     // A unit too short to fit on its own is refused, not averaged with weight 1/N.
     let short = unit_series(UnitSpec::iid(8, 0.8), 162);

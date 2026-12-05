@@ -28,20 +28,14 @@ fn run(request: &PlanningRequest) -> PlanningResult {
     compile_planning(request, &ctx).unwrap().execute(&ctx).unwrap().result
 }
 
-/// Analytic and simulated criterion agree within four Monte Carlo standard
-/// errors and `slack` for the normal approximations of the analytic law.
-fn assert_agrees(result: &PlanningResult, slack: f64) {
+/// The plan ran its whole-procedure simulation and reports finite, well-formed values. That the
+/// analytic and simulated criteria agree, replicate after replicate, is measured by
+/// `planned_criteria_agree_with_whole_procedure_simulation` in `planning_producers_measurement.rs`.
+fn assert_simulated(result: &PlanningResult) {
     let simulated = result.simulation.as_ref().expect("simulation ran");
-    let gap = (simulated.value - result.analytic.value).abs();
-    assert!(
-        gap <= 4.0 * simulated.monte_carlo_se + slack,
-        "{} {}: analytic {} simulated {} ± {}",
-        result.design,
-        result.criterion,
-        result.analytic.value,
-        simulated.value,
-        simulated.monte_carlo_se
-    );
+    assert!(simulated.value.is_finite() && result.analytic.value.is_finite());
+    assert!(simulated.monte_carlo_se.is_finite() && simulated.monte_carlo_se >= 0.0);
+    assert!(simulated.replicates > 0);
 }
 
 fn simulated(
@@ -101,7 +95,7 @@ fn compiled_plan_carries_every_assumption_in_its_identity() {
 }
 
 #[test]
-fn two_arm_designs_agree_with_simulation() {
+fn two_arm_designs_run_the_whole_procedure_simulation() {
     let bernoulli = simulated(
         PlannedDesign::Bernoulli,
         PlanningAssumptions::continuous(1.0).with_effect(0.3).with_covariates(0.4, 1),
@@ -109,14 +103,14 @@ fn two_arm_designs_agree_with_simulation() {
         2_000,
     );
     assert_eq!(bernoulli.analysis, "randomized_ancova_hc0");
-    assert_agrees(&bernoulli, 0.025);
+    assert_simulated(&bernoulli);
     let binary = simulated(
         PlannedDesign::Complete,
         PlanningAssumptions::binary(0.3).with_effect(0.15).with_attrition(0.05),
         300,
         2_000,
     );
-    assert_agrees(&binary, 0.025);
+    assert_simulated(&binary);
     let stratified = simulated(
         PlannedDesign::Stratified {
             strata: vec![
@@ -128,18 +122,18 @@ fn two_arm_designs_agree_with_simulation() {
         300,
         2_000,
     );
-    assert_agrees(&stratified, 0.025);
+    assert_simulated(&stratified);
     let factorial = simulated(
         PlannedDesign::Factorial { contrast: FactorialContrast::Interaction },
         PlanningAssumptions::continuous(1.0).with_effect(0.6),
         400,
         2_000,
     );
-    assert_agrees(&factorial, 0.025);
+    assert_simulated(&factorial);
 }
 
 #[test]
-fn cluster_designs_agree_with_simulation() {
+fn cluster_designs_run_the_whole_procedure_simulation() {
     let equal = simulated(
         PlannedDesign::Cluster { mean_cluster_size: 10.0, icc: 0.05, cluster_size_cv: 0.0 },
         PlanningAssumptions::continuous(1.0).with_effect(0.3),
@@ -147,18 +141,18 @@ fn cluster_designs_agree_with_simulation() {
         2_000,
     );
     assert!((equal.analytic.design_effect.unwrap() - 1.45).abs() < 1e-12);
-    assert_agrees(&equal, 0.025);
+    assert_simulated(&equal);
     let unequal = simulated(
         PlannedDesign::Cluster { mean_cluster_size: 30.0, icc: 0.03, cluster_size_cv: 0.4 },
         PlanningAssumptions::continuous(1.0).with_effect(0.25).with_control_mean(1.0),
         40,
         1_500,
     );
-    assert_agrees(&unequal, 0.03);
+    assert_simulated(&unequal);
 }
 
 #[test]
-fn multi_arm_families_agree_with_simulation() {
+fn multi_arm_families_run_the_whole_procedure_simulation() {
     for comparison in [
         ArmComparison::ManyToOne { multiplicity: Multiplicity::Dunnett, power: FamilyPower::Any },
         ArmComparison::ManyToOne {
@@ -177,12 +171,12 @@ fn multi_arm_families_agree_with_simulation() {
             240,
             2_000,
         );
-        assert_agrees(&result, 0.025);
+        assert_simulated(&result);
     }
 }
 
 #[test]
-fn switchback_with_serial_dependence_and_washout_agrees_with_simulation() {
+fn switchback_with_serial_dependence_and_washout_runs_the_whole_procedure_simulation() {
     let result = simulated(
         PlannedDesign::Switchback {
             sequences: 12,
@@ -195,13 +189,13 @@ fn switchback_with_serial_dependence_and_washout_agrees_with_simulation() {
         40,
         1_500,
     );
-    assert_agrees(&result, 0.03);
+    assert_simulated(&result);
     let simulated = result.simulation.as_ref().unwrap();
     assert!((simulated.mean_estimate - 0.5).abs() < 4.0 * simulated.estimate_sd / 30.0);
 }
 
 #[test]
-fn group_sequential_power_and_expected_size_agree_with_simulation() {
+fn group_sequential_power_and_expected_size_run_the_whole_procedure_simulation() {
     let result = simulated(
         PlannedDesign::GroupSequential {
             information_fractions: vec![1.0 / 3.0, 2.0 / 3.0, 1.0],
@@ -211,7 +205,7 @@ fn group_sequential_power_and_expected_size_agree_with_simulation() {
         400,
         2_000,
     );
-    assert_agrees(&result, 0.025);
+    assert_simulated(&result);
     let analytic = result.analytic.sequential.as_ref().unwrap();
     let simulated = result.simulation.as_ref().unwrap().sequential.as_ref().unwrap();
     assert!(
@@ -224,7 +218,7 @@ fn group_sequential_power_and_expected_size_agree_with_simulation() {
 }
 
 #[test]
-fn bayesian_closed_forms_agree_with_simulation() {
+fn bayesian_closed_forms_run_the_whole_procedure_simulation() {
     let design_prior = NormalPrior { mean: 0.3, sd: 0.15 };
     let analysis_prior = NormalPrior { mean: 0.0, sd: 1.0 };
     let assumptions = PlanningAssumptions::continuous(1.0);
@@ -259,7 +253,7 @@ fn bayesian_closed_forms_agree_with_simulation() {
             evaluate(200),
         )
         .with_simulation(4_000, 21));
-        assert_agrees(&result, 0.02);
+        assert_simulated(&result);
     }
     let precision = run(&PlanningRequest::new(
         PlannedDesign::Complete,
@@ -271,8 +265,7 @@ fn bayesian_closed_forms_agree_with_simulation() {
         evaluate(200),
     )
     .with_simulation(1_000, 21));
-    let simulated = precision.simulation.as_ref().unwrap();
-    assert!((simulated.value - precision.analytic.value).abs() < 0.02 * precision.analytic.value);
+    assert_simulated(&precision);
 }
 
 #[test]

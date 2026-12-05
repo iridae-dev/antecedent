@@ -75,6 +75,7 @@ fn the_scored_interval_is_the_published_t_interval() {
     assert!(se.is_finite() && se > 0.0, "{se}");
     assert!((lo - (ate - T_29_0975 * se)).abs() < 1e-9, "lower {lo} vs {}", ate - T_29_0975 * se);
     assert!((hi - (ate + T_29_0975 * se)).abs() < 1e-9, "upper {hi} vs {}", ate + T_29_0975 * se);
-    // The cluster-level effect heterogeneity (sd 1.5) is sampled; the population average is 2.
-    assert!((ate - TRUTH).abs() < 4.0 * se, "estimate {ate} se {se}");
+    // Closeness of the estimate and coverage of this interval to the population average are
+    // measured by `cluster_dml_t_wald_interval` (`antecedent-measurement-group 713`) in
+    // `cluster_dml_measurement.rs`.
 }

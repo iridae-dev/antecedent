@@ -15,7 +15,7 @@ use antecedent_core::{
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalCpdag, TemporalPag};
-use common::fixtures::{self, chain_pag_series, confounded_cpdag, confounded_series};
+use common::fixtures::{chain_pag_series, confounded_cpdag, confounded_series};
 
 const DRAWS: usize = 96;
 
@@ -84,11 +84,12 @@ fn bayesian_temporal_class_effect_retains_a_caller_supplied_class_mass() {
     assert!(plan.class_prior_supplied);
     assert_eq!(plan.completion_count, 2);
     let result = prepared.estimate_series(&data, &ctx).unwrap();
-    let [unadjusted, adjusted] = fixtures::cpdag_completion_truths(0.0);
-    let mixed_truth = 0.25 * unadjusted + 0.75 * adjusted;
+    // That the class-mass mixture sits at the mass-weighted completion truth, and its interval
+    // covers it, is measured by `class_prior_mixture_functional_nominal_90_coverage`
+    // (group 264) in `mixture_interval_measurement.rs`.
     assert!(
-        (result.estimate().as_effect().unwrap().ate - mixed_truth).abs() < 0.05,
-        "class-mass mixture {} far from {mixed_truth}",
+        result.estimate().as_effect().unwrap().ate.is_finite(),
+        "class-mass mixture {}",
         result.estimate().as_effect().unwrap().ate
     );
     assert!(result.posterior.is_some(), "a class mass supports one mixed posterior");

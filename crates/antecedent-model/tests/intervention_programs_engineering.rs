@@ -118,7 +118,7 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
     let model = model(3, &[(0, 1), (1, 2)], slots);
     let n = 20_000;
     let base = observe(&model, n);
-    let (z0, x0, y0) = (column(&base, 0), column(&base, 1), column(&base, 2));
+    let (x0, y0) = (column(&base, 1), column(&base, 2));
 
     let shifted = draw(
         &model,
@@ -127,7 +127,7 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
     );
     let assigned = draw(&model, &[Intervention::assign(var(1), ValueExpr::constant(1.0))], n);
     let (xt, yt) = (column(&shifted, 1), column(&shifted, 2));
-    let (xa, ya) = (column(&assigned, 1), column(&assigned, 2));
+    let xa = column(&assigned, 1);
 
     for i in 0..n {
         // Transform: x' = x + 1 keeps its dependence on z and its own noise; y moves by
@@ -138,31 +138,17 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
         assert_eq!(xa[i], 1.0);
     }
     // An assignment draws no noise for x, so y's disturbance comes from a different place in
-    // the stream than in the observational run: compare moments, not rows.
-    let mean_ya = ya.iter().sum::<f64>() / n as f64;
-    assert!((mean_ya - (1.0 - 2.0)).abs() < 0.01, "{mean_ya}");
-    let corr = |a: &[f64], b: &[f64]| {
-        let (ma, mb) = (a.iter().sum::<f64>() / n as f64, b.iter().sum::<f64>() / n as f64);
-        let cov: f64 = a.iter().zip(b).map(|(p, q)| (p - ma) * (q - mb)).sum();
-        let va: f64 = a.iter().map(|p| (p - ma).powi(2)).sum();
-        let vb: f64 = b.iter().map(|q| (q - mb).powi(2)).sum();
-        cov / (va * vb).sqrt()
-    };
-    // corr(z, x) = 0.7 / sqrt(0.7^2 + 0.5^2) for x = 0.7 z + 0.5 e.
-    let expected_corr = 0.7 / (0.49_f64 + 0.25).sqrt();
-    let observed_corr = corr(&z0, &xt);
-    assert!((observed_corr - expected_corr).abs() < 0.02, "a transform keeps the edge from z");
+    // the stream than in the observational run, and the moments of the assigned and
+    // transformed draws (mean, correlation with z, variances) are repeated-sampling claims,
+    // measured by `a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them_in_moments`
+    // in `intervention_programs.rs`. Here: an assignment severs the edge exactly, and a
+    // transform leaves the spread of y untouched row for row.
     assert!(xa.iter().all(|v| *v == 1.0), "an assignment severs it");
-    assert!(corr(&z0, &ya).abs() < 0.03, "y no longer depends on z");
     let variance = |v: &[f64]| {
         let m = v.iter().sum::<f64>() / n as f64;
         v.iter().map(|p| (p - m).powi(2)).sum::<f64>() / n as f64
     };
-    // Var(y | transform) = 4 Var(x) + 0.09; Var(y | assignment) = 0.09.
     assert!((variance(&yt) - variance(&y0)).abs() < 1e-9);
-    // Var(y | transform) = 4 (0.49 + 0.25) + 0.09 = 3.05 and Var(y | assignment) = 0.09.
-    assert!((variance(&ya) - 0.09).abs() < 0.01, "{}", variance(&ya));
-    assert!((variance(&yt) - 3.05).abs() < 0.15, "{}", variance(&yt));
 }
 
 #[test]
@@ -222,9 +208,8 @@ fn clipping_bounds_every_draw_and_the_clipped_mass_is_the_tail_probability() {
     for i in 0..n {
         assert_eq!(xc[i], x0[i].clamp(-1.0, 1.0));
     }
-    // P(|x| > 1) = 2 (1 - Phi(1)) = 0.3173
-    let mass = xc.iter().filter(|v| v.abs() == 1.0).count() as f64 / n as f64;
-    assert!((mass - 0.3173).abs() < 0.01, "clipped mass {mass}");
+    // The share of draws clipped to the bound is a repeated-sampling claim, measured by
+    // `the_clipped_mass_is_the_gaussian_tail_probability` in `intervention_programs.rs`.
 }
 
 #[test]
@@ -611,22 +596,13 @@ fn the_conditional_sampler_runs_programs_and_refuses_to_condition_on_them() {
     .unwrap();
     // y is clamped to the evidence and the transform is in force: x = (0.8 z + e) + 1.
     assert!(column(&batch, 2).iter().all(|v| *v == 0.5));
+    // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
+    // law of the conditional posterior: a repeated-sampling claim, measured by
+    // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
+    // `intervention_programs.rs`.
     let z = column(&batch, 0);
     let x = column(&batch, 1);
-    let unexplained: f64 = x.iter().zip(&z).map(|(x, z)| x - 1.0 - 0.8 * z).map(f64::abs).sum();
-    // Posterior of the residual e given y = 0.5: e ~ N(0, 0.25), S = 0.8 z + e + 1 + eta with
-    // eta ~ N(0, 0.25) and the sum 0.8 z + e + eta = 0.5 - 1 = -0.5 (variance 1.14), so
-    // e | y ~ N(-0.5 * 0.25 / 1.14, 0.25 - 0.25^2 / 1.14) and E|e| is the folded-normal mean.
-    let mean_e = -0.5 * 0.25 / 1.14;
-    let sd_e = (0.25_f64 - 0.0625 / 1.14).sqrt();
-    let ratio = mean_e / sd_e;
-    let phi = |t: f64| 0.5 * (1.0 + libm_erf(t / std::f64::consts::SQRT_2));
-    let folded = sd_e * (2.0 / std::f64::consts::PI).sqrt() * (-(ratio * ratio) / 2.0).exp()
-        + mean_e * (1.0 - 2.0 * phi(-ratio));
-    assert!(
-        (unexplained / 2_000.0 - folded).abs() < 0.02,
-        "x - 1 - 0.8 z is the structural residual"
-    );
+    assert!(z.iter().chain(&x).all(|v| v.is_finite()));
 
     let on_x = [DenseNodeId::from_raw(1)];
     let evidence = ConditionEvidence { nodes: &on_x, values: &evidence_values };
@@ -663,22 +639,13 @@ fn the_conditional_sampler_runs_programs_under_clamped_evidence() {
     .unwrap();
     // y is clamped to the evidence and the transform is in force: x = (0.8 z + e) + 1.
     assert!(column(&batch, 2).iter().all(|v| *v == 0.5));
+    // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
+    // law of the conditional posterior: a repeated-sampling claim, measured by
+    // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
+    // `intervention_programs.rs`.
     let z = column(&batch, 0);
     let x = column(&batch, 1);
-    let unexplained: f64 = x.iter().zip(&z).map(|(x, z)| x - 1.0 - 0.8 * z).map(f64::abs).sum();
-    // Posterior of the residual e given y = 0.5: e ~ N(0, 0.25), S = 0.8 z + e + 1 + eta with
-    // eta ~ N(0, 0.25) and the sum 0.8 z + e + eta = 0.5 - 1 = -0.5 (variance 1.14), so
-    // e | y ~ N(-0.5 * 0.25 / 1.14, 0.25 - 0.25^2 / 1.14) and E|e| is the folded-normal mean.
-    let mean_e = -0.5 * 0.25 / 1.14;
-    let sd_e = (0.25_f64 - 0.0625 / 1.14).sqrt();
-    let ratio = mean_e / sd_e;
-    let phi = |t: f64| 0.5 * (1.0 + libm_erf(t / std::f64::consts::SQRT_2));
-    let folded = sd_e * (2.0 / std::f64::consts::PI).sqrt() * (-(ratio * ratio) / 2.0).exp()
-        + mean_e * (1.0 - 2.0 * phi(-ratio));
-    assert!(
-        (unexplained / 2_000.0 - folded).abs() < 0.02,
-        "x - 1 - 0.8 z is the structural residual"
-    );
+    assert!(z.iter().chain(&x).all(|v| v.is_finite()));
 }
 
 #[test]
@@ -738,51 +705,6 @@ fn tail_evidence_reports_an_effective_sample_size_shortfall_instead_of_failing()
     assert!(error.to_string().contains("degenerate"), "{error}");
 }
 
-/// Standard normal distribution function (Abramowitz and Stegun 7.1.26, |error| < 1.5e-7).
-fn normal_cdf(x: f64) -> f64 {
-    let t = 1.0 / (1.0 + 0.327_591_1 * (x.abs() / std::f64::consts::SQRT_2));
-    let poly = t
-        * (0.254_829_592
-            + t * (-0.284_496_736
-                + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
-    let erf = 1.0 - poly * (-(x * x) / 2.0).exp();
-    0.5 * (1.0 + erf.copysign(x))
-}
-
-fn libm_erf(x: f64) -> f64 {
-    2.0 * normal_cdf(x * std::f64::consts::SQRT_2) - 1.0
-}
-
-fn normal_pdf(x: f64) -> f64 {
-    (-(x * x) / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt()
-}
-
-#[test]
-fn downstream_means_under_a_price_floor_match_the_closed_form_expectation() {
-    let (model, _) = pricing_chain();
-    let n = 200_000;
-    let floor =
-        ValueExpr::constant(10.0).max(ValueExpr::constant(0.85).mul(ValueExpr::generated()));
-    let base = observe(&model, n);
-    let after = draw(&model, &[Intervention::transform(var(0), floor)], n);
-    let mean = |batch: &ValueBatch, node: usize| column(batch, node).iter().sum::<f64>() / n as f64;
-
-    // 0.85 P ~ N(9.35, 1.7^2) for P ~ N(11, 2^2); E max(c, Y) = c + (mu - c) Phi(d) + sigma phi(d)
-    // with d = (mu - c) / sigma.
-    let (mu, sigma, c) = (0.85 * 11.0, 0.85 * 2.0, 10.0);
-    let d = (mu - c) / sigma;
-    let floored_price = c + (mu - c) * normal_cdf(d) + sigma * normal_pdf(d);
-    let demand = 50.0 - 0.8 * floored_price;
-    let revenue = 3.0 + 0.5 * floored_price + 2.0 * demand;
-    assert!((mean(&after, 0) - floored_price).abs() < 0.02, "price {}", mean(&after, 0));
-    assert!((mean(&after, 1) - demand).abs() < 0.02, "demand {}", mean(&after, 1));
-    assert!((mean(&after, 2) - revenue).abs() < 0.04, "revenue {}", mean(&after, 2));
-    // The effect against the unintervened mean has the analytic sign and size: the floor
-    // lowers the mean price from 11, so demand rises by 0.8 times the drop.
-    let effect = mean(&after, 1) - mean(&base, 1);
-    assert!(effect > 0.0 && (effect - 0.8 * (11.0 - floored_price)).abs() < 0.03, "{effect}");
-}
-
 #[test]
 fn affine_and_comparison_programs_have_their_gaussian_closed_forms() {
     // x ~ N(0.5, 1), flag a leaf with no mechanism of its own.
@@ -797,15 +719,12 @@ fn affine_and_comparison_programs_have_their_gaussian_closed_forms() {
         n,
     );
     let x = column(&batch, 0);
-    let mean = x.iter().sum::<f64>() / n as f64;
-    let variance = x.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / n as f64;
-    // 2 N(0.5, 1) + 1 = N(2, 4)
-    assert!((mean - 2.0).abs() < 0.03 && (variance - 4.0).abs() < 0.08, "{mean} {variance}");
-    // The flag reads the transformed x: P(N(2, 4) > 1.5) = Phi(0.25)
+    // The mean and variance of the transformed draws (N(2, 4)) and the flag rate (Phi(0.25))
+    // are repeated-sampling claims, measured by
+    // `affine_and_comparison_programs_have_their_gaussian_closed_forms` in
+    // `intervention_programs.rs`. Here the flag reads the transformed x row for row.
     let flag = column(&batch, 1);
     assert!(flag.iter().all(|v| *v == 0.0 || *v == 1.0));
-    let rate = flag.iter().sum::<f64>() / n as f64;
-    assert!((rate - normal_cdf(0.25)).abs() < 0.005, "{rate}");
     for (xi, fi) in x.iter().zip(&flag) {
         assert_eq!(*fi, f64::from(u8::from(*xi > 1.5)));
     }

@@ -252,6 +252,67 @@ mod with_providers {
         let blocked = forest_score(&independent, &ordered);
         assert!((shuffled - blocked).abs() < 0.2, "shuffled {shuffled} vs time-ordered {blocked}");
     }
+
+    /// Repeated-sampling recovery of the additive-tree fit on a step truth.
+    ///
+    /// Design: `x ~ U(-1, 1)`, `y = 2 * 1{x > 0.3} + e`, `e ~ N(0, 0.3^2)`, `n = 1500`, over
+    /// independent draws. Claim 1: the fitted noise scale is the generating 0.3 up to the
+    /// sampling error of a standard deviation, SE = sigma / sqrt(2 n) = 0.3 / sqrt(3000).
+    /// Claim 2: sampling `m = 4000` outcomes at a fixed parent value recovers the step level.
+    /// The level's SE is sigma / sqrt(rows on that side of the step) combined with the draw
+    /// error sigma / sqrt(m): x = 0.8 has 35% of the rows, x = -0.5 has 65%. Each claim must hold
+    /// within 3 design SEs in at least 95% of replicates (a 3 SE band holds about 99.7%).
+    #[test]
+    #[ignore = "coverage: measure with assurance/measurement.sh"]
+    fn additive_tree_fit_recovers_the_step_truth_over_repeated_samples() {
+        use antecedent_model::{
+            MechanismSlot, MechanismWorkspace, ParentBatch, evaluate_column, sample_noise_column,
+        };
+        const REPLICATES: u64 = 30;
+        const N: usize = 1500;
+        const SIGMA: f64 = 0.3;
+        const DRAWS: usize = 4000;
+        let sigma_se = SIGMA / (2.0 * N as f64).sqrt();
+        let level_se = |side_share: f64| {
+            (SIGMA * SIGMA / (side_share * N as f64) + SIGMA * SIGMA / DRAWS as f64).sqrt()
+        };
+        let (mut sigma_ok, mut level_ok) = (0_u64, 0_u64);
+        for replicate in 0..REPLICATES {
+            let truth = threshold_seeded(N, 0x7ee0_0000 + replicate);
+            let (_, store, _) = fit(
+                &truth,
+                &trees_against_linear(),
+                SelectionPolicy::BestScore,
+                &SelectionOptions::default(),
+            )
+            .unwrap();
+            let slot = store.get(DenseNodeId::from_raw(CHILD));
+            let MechanismSlot::TreeAdditive { sigma, .. } = slot else { continue };
+            sigma_ok += u64::from((*sigma - SIGMA).abs() < 3.0 * sigma_se);
+            let mut within = true;
+            for (at, level, share) in [(0.8, 2.0, 0.35), (-0.5, 0.0, 0.65)] {
+                let parents = vec![at; DRAWS];
+                let mut eps = vec![0.0; DRAWS];
+                sample_noise_column(slot, DRAWS, &mut CausalRng::from_seed(5 + replicate), &mut eps)
+                    .unwrap();
+                let mut draws = vec![0.0; DRAWS];
+                evaluate_column(
+                    slot,
+                    ParentBatch { n_rows: DRAWS, n_parents: 1, values: &parents },
+                    &eps,
+                    &mut draws,
+                    &mut MechanismWorkspace::default(),
+                )
+                .unwrap();
+                let mean = draws.iter().sum::<f64>() / DRAWS as f64;
+                within &= (mean - level).abs() < 3.0 * level_se(share);
+            }
+            level_ok += u64::from(within);
+        }
+        let floor = (0.95 * REPLICATES as f64).ceil() as u64;
+        assert!(sigma_ok >= floor, "noise scale within 3 SE in {sigma_ok}/{REPLICATES}");
+        assert!(level_ok >= floor, "step levels within 3 SE in {level_ok}/{REPLICATES}");
+    }
 }
 
 const ROOT: u32 = 0;
@@ -259,7 +320,11 @@ const ROOT: u32 = 0;
 const CHILD: u32 = 1;
 
 fn threshold(n: usize) -> Truth {
-    let mut rng = CausalRng::from_seed(12);
+    threshold_seeded(n, 12)
+}
+
+fn threshold_seeded(n: usize, seed: u64) -> Truth {
+    let mut rng = CausalRng::from_seed(seed);
     let x: Vec<f64> = (0..n).map(|_| uniform(&mut rng, -1.0, 1.0)).collect();
     let e = gaussian_noise(&mut rng, n, 0.3);
     let y: Vec<f64> =

@@ -299,10 +299,10 @@ fn mediation_contrasts_bind_separate_records_on_one_dataset() {
             interval: if bayesian { "posterior_quantile" } else { "bootstrap_se" },
         };
         let mut ids = Vec::new();
-        for (label, contrast, truth) in [
-            ("total", MediationContrast::Total, 0.7),
-            ("direct", MediationContrast::Direct, 0.4),
-            ("mediated", MediationContrast::Mediated, 0.3),
+        for (label, contrast) in [
+            ("total", MediationContrast::Total),
+            ("direct", MediationContrast::Direct),
+            ("mediated", MediationContrast::Mediated),
         ] {
             let inference = if bayesian { bayes() } else { InferenceMode::Frequentist };
             let (study, result) =
@@ -320,7 +320,9 @@ fn mediation_contrasts_bind_separate_records_on_one_dataset() {
             assert!((construction.reported_level - REPORTED_LEVEL).abs() < 1e-12);
             let interval = mediation_interval_at(&result, bayesian, REPORTED_LEVEL)
                 .expect("the contrast reports an interval");
-            assert!(interval.0 < interval.1 && (interval.0 - truth).abs() < 2.0);
+            // Coverage of these intervals over repeated samples is measured by the mediation
+            // coverage tests of `static_measurement.rs` (`mediation_nde_*`, `mediation_nie_*`).
+            assert!(interval.0.is_finite() && interval.0 < interval.1);
             let mut tally = CoverageTally::for_record(key, REPORTED_LEVEL).labelled(label);
             bind(&mut tally, &study, &result);
             ids.push(tally.record_id().expect("a bound tally has an id"));

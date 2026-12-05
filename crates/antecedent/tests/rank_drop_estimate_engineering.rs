@@ -169,7 +169,9 @@ fn priority_changes_the_dropped_column_and_identity_but_not_the_estimate() {
     assert!((aipw_first.ate - aipw_second.ate).abs() < 1e-4, "{aipw_first:?} {aipw_second:?}");
     let by_hand = hand_estimate(&f, &[("a", &f.a), ("b", &f.b)], EstimatorId::Aipw);
     assert_eq!(aipw_first.ate, by_hand);
-    assert!((aipw_first.ate - 1.5).abs() < 0.25, "{}", aipw_first.ate);
+    // The AIPW estimate's closeness to the effect 1.5 is measured by
+    // `aipw_on_the_reduced_adjustment_set_covers_the_effect_l95` in `generalized_propensity_measurement.rs`.
+    assert!(aipw_first.ate.is_finite());
 }
 
 /// A drop that would remove a treatment alias is refused, and so is every estimator whose

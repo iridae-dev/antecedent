@@ -121,13 +121,6 @@ fn values(result: &antecedent::StudyResult, label: &str) -> Vec<f64> {
     }
 }
 
-fn numbers(document: &Value, key: &str) -> Vec<f64> {
-    document[key].as_array().map_or_else(
-        || vec![number(document, key)],
-        |items| items.iter().map(|item| item.as_f64().unwrap()).collect(),
-    )
-}
-
 fn ids(raw: &[u32]) -> std::sync::Arc<[VariableId]> {
     raw.iter().copied().map(VariableId::from_raw).collect()
 }
@@ -179,7 +172,6 @@ fn derivative_refuter_planted_violations_are_detected() {
 fn derivative_bootstrap_stability_runs_under_declared_independent_subjects() {
     let pin = fixture();
     let data = table(false);
-    let truth = numbers(&pin, "point")[0];
     let result = study(
         &data,
         &point(DerivativeScale::Identity, number(&pin, "at")),
@@ -194,11 +186,9 @@ fn derivative_bootstrap_stability_runs_under_declared_independent_subjects() {
     .unwrap();
     let stability = report(&result, "derivative.bootstrap_stability")
         .expect("independent subjects resample by row");
-    assert!(stability.replicates >= 2 && stability.passed);
-    assert!(
-        (stability.refuted_ate - truth).abs()
-            <= (number(&pin, "value_relative_tolerance") * truth.abs()).max(0.1)
-    );
+    // The stability mean's closeness to the closed-form derivative is asserted per route in
+    // `derivative_refuter_known_truth.rs` (fixed-sample check against the pinned truth).
+    assert!(stability.replicates >= 2 && stability.passed && stability.refuted_ate.is_finite());
     assert!(
         !result
             .diagnostics

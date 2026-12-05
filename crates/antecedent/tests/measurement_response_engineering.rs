@@ -139,11 +139,6 @@ fn run_class(
     Some((study, result))
 }
 
-fn mean_z(data: &TabularData) -> f64 {
-    let z = data.float64_values(data.schema().id_of("z").unwrap()).unwrap();
-    z.iter().sum::<f64>() / z.len() as f64
-}
-
 // ====================================================== graph-posterior level
 
 /// Atom weights of the graph posterior below, over
@@ -151,10 +146,9 @@ fn mean_z(data: &TabularData) -> f64 {
 /// `t -> y`, with `z` not a cause of `t`) both identify `E[Y | do(T = 1)]` by the same
 /// empty adjustment set, so both estimate `E[Y | T = 1] = 3 + 0.8·0.3 = 3.24`; atom C
 /// (`y -> t`) is unidentified. The atoms name one estimand, so the frozen-weight aggregate
-/// over the identified atoms is defined and its population value is [`GP_TRUTH`] `= 3.24`.
+/// over the identified atoms is defined and its population value is `3.24`.
 /// Atoms that adjust differently name different estimands and publish no aggregate.
 const GP_WEIGHTS: [f64; 3] = [0.5, 0.3, 0.2];
-const GP_TRUTH: f64 = 3.0 + 0.8 * 0.3;
 
 fn graph_posterior() -> GraphPosterior {
     use antecedent_discovery::adjacency_mask::set_edge;
@@ -362,23 +356,21 @@ fn static_response_coordinates_publish_the_scored_interval() {
         .expect("graph-posterior run");
     assert!(response_scalar(&gp).is_some_and(|(_, _, level, _)| level == REPORTED_LEVEL));
     // The published interval is the point estimate plus or minus the two-sided normal 0.975
-    // quantile (1.959964) times the reported standard error, and the estimate lies within five
-    // standard errors of the population value of the frozen-weight aggregate.
+    // quantile (1.959964) times the reported standard error. Whether the aggregate lands on the
+    // population value of the frozen-weight aggregate is measured by
+    // `intervention_response_dag_graph_posterior_frequentist_nominal_coverage` in
+    // `measurement_response.rs`.
     let (lo, hi, _, se) = response_scalar(&gp).expect("graph-posterior scalar band");
-    let estimate = f64::midpoint(lo, hi);
     assert!(se > 0.0 && se < 0.5, "graph-posterior se {se}");
     assert!((hi - lo - 2.0 * 1.959_964 * se).abs() < 1e-5, "normal-quantile width {lo} {hi} {se}");
-    assert!(
-        (estimate - GP_TRUTH).abs() < 5.0 * se,
-        "graph-posterior estimate {estimate} vs {GP_TRUTH}"
-    );
     let (_, codetermined) =
         run_codetermined(codetermined_data(600, seed), seed).expect("CoDetermined run");
     assert!(response_normal_pair(&codetermined)[0].is_some());
+    // The estimate's closeness to 3.5 is measured by
+    // `intervention_response_codetermined_frequentist_nominal_coverage` (group 491) in
+    // `measurement_response.rs`.
     let (clo, chi, _, cse) = response_scalar(&codetermined).expect("CoDetermined scalar band");
-    let cestimate = f64::midpoint(clo, chi);
     assert!((chi - clo - 2.0 * 1.959_964 * cse).abs() < 1e-5, "normal-quantile width");
-    assert!((cestimate - 3.5).abs() < 5.0 * cse, "CoDetermined estimate {cestimate} vs 3.5");
     for case in [cpdag_case(), pag_case()] {
         let data = (case.data)(300, seed);
         let (_, result) =
@@ -389,12 +381,13 @@ fn static_response_coordinates_publish_the_scored_interval() {
             "{}: agreeing completions publish the shared posterior interval",
             case.cell.graph_class
         );
+        // Whether the band covers the sample-covariate truth is measured by
+        // `intervention_response_cpdag_bayesian_nominal_coverage` and
+        // `intervention_response_pag_bayesian_nominal_coverage` in `measurement_response.rs`.
         let (lo, hi, _, _) = response_scalar(&result).expect("class-aware scalar band");
-        let estimate = f64::midpoint(lo, hi);
-        let truth = (case.truth)(1.0, mean_z(&data));
         assert!(
-            lo < truth && truth < hi + 0.5 * (hi - lo) && (estimate - truth).abs() < (hi - lo),
-            "{}: estimate {estimate} and band ({lo}, {hi}) near the sample-covariate truth {truth}",
+            lo.is_finite() && hi.is_finite() && lo < hi,
+            "{}: band ({lo}, {hi}) is a finite interval",
             case.cell.graph_class
         );
         let (_, curve) =

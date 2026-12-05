@@ -235,7 +235,6 @@ fn graph_posterior_derivative_lost_mass_is_stated_and_the_identified_mixture_is_
     let weights = numbers(&pin["atoms"], "weights");
     let (identified, unidentified) =
         (number(&pin["atoms"], "identified_mass"), number(&pin["atoms"], "unidentified_mass"));
-    let truth = number(&pin, "point");
     for bayesian in [false, true] {
         let label = format!("bayesian={bayesian}");
         let gp = posterior(&[&PLAIN_EDGES, &CONFOUNDED_EDGES, &CYCLIC_EDGES], &weights);
@@ -248,7 +247,12 @@ fn graph_posterior_derivative_lost_mass_is_stated_and_the_identified_mixture_is_
         assert!((mixture.unidentified_mass - unidentified).abs() < 1e-9, "{label}");
         assert_eq!(result.identification.status, IdentificationStatus::GraphDependent, "{label}");
         let values = published(&result, &label);
-        assert!((values[0] - truth).abs() <= 0.1 * truth, "{label}: {} vs {truth}", values[0]);
+        // That the mixture over the identified atoms lands near the fixture's structural
+        // derivative is asserted against the fixture's pinned tolerance by
+        // `graph_posterior_derivative_mixtures_and_refuter_states_known_truth` in
+        // `graph_posterior_derivative_known_truth.rs`.
+        assert_eq!(values.len(), 1, "{label}");
+        assert!(values[0].is_finite(), "{label}: {}", values[0]);
     }
 }
 

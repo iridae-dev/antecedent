@@ -533,6 +533,28 @@ fn sampled_latent_district() {
     );
 }
 
+/// Calibration design. Claim: the 95% delta-method Wald interval of the sampled
+/// effect of treatment on the treated, transported to a selected target
+/// population, covers the enumerated target truth. Whole method and sizes as
+/// `sampled_mediation_covariate_shift`. Truth: the finite SCM of
+/// `effect_of_treatment_on_treated_with_selection`, enumerated by the oracle.
+/// Dependence: independent units per table. A replicate whose estimated tables
+/// leave a cell unseen refuses and is skipped, so the claim is over replicates
+/// the estimator answers.
+#[cfg(feature = "measurement-internal")]
+#[test]
+#[ignore = "measurement: final measurement only"]
+fn sampled_ett_selection() {
+    measure_sampled_transport_coverage(
+        "effect_of_treatment_on_treated_with_selection",
+        "P(Y_{x1}=1 | X=0)",
+        "sampled_ett_selection",
+        "finite_scm_ett_with_selection",
+        0x71a3_0000,
+        "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_ett_selection",
+    );
+}
+
 // -- exact multiprecision delta-method reference ---------------------------------------------------
 // `oracle_data/sampled_transport_delta_reference.py` evaluates the chain functional
 // P(y = 1 | do(x = 1)) = sum_m P(m | x = 1) P(y = 1 | m) on given cell counts, differentiates its

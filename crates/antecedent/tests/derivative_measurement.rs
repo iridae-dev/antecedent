@@ -675,6 +675,24 @@ fn semi_elasticity_log_treatment_bayesian_nominal_90_coverage() {
     .assert();
 }
 
+#[doc = "antecedent-measurement-group 2579 grid"]
+#[doc = "antecedent-measurement-assay matrix:SemiElasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:SemiElasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn semi_elasticity_log_outcome_frequentist_nominal_90_coverage() {
+    scalar_coverage(
+        "semi_elasticity_log_outcome_frequentist",
+        point_record("semi_elasticity_log_outcome_frequentist_nominal_90_coverage", false),
+        point_data,
+        &point_query(DerivativeScale::LogOutcome),
+        Some(BANDWIDTH),
+        false,
+        mu_prime(AT) / mu(AT),
+    )
+    .assert();
+}
+
 #[doc = "antecedent-measurement-group 312 grid"]
 #[doc = "antecedent-measurement-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none"]

@@ -71,20 +71,6 @@ fn transport_data(n: usize, seed: u64) -> TabularData {
     .unwrap()
 }
 
-/// `1 − 2·E[x σ(0.5x)]` by the trapezoid rule on `[−12, 12]`.
-fn transport_truth() -> f64 {
-    let steps = 240_000;
-    let h = 24.0 / f64::from(steps);
-    let mut acc = 0.0;
-    for k in 0..=steps {
-        let x = -12.0 + h * f64::from(k);
-        let w = if k == 0 || k == steps { 0.5 } else { 1.0 };
-        let phi = (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt();
-        acc += w * x * sigmoid(0.5 * x) * phi;
-    }
-    1.0 - 2.0 * acc * h
-}
-
 /// The study and its result, so a scored replicate can be bound to its tally.
 fn run_transport(data: TabularData, seed: u64) -> Option<(Study, StudyResult)> {
     // Selection diagram: S -> x, x -> y, a -> y (S-admissible standardization over x).
@@ -190,23 +176,17 @@ fn design_coordinates_publish_the_scored_interval() {
             && transport.estimate().as_effect().unwrap().se_analytic() > 0.0,
         "the transported IPW must publish its SE"
     );
-    // The estimate is the target-population ATE within sampling error (observed 0.52 vs 0.764,
-    // se 0.27), with a standard error of the order the ratio-of-means delta method gives.
-    let (ate, se) = {
-        let effect = transport.estimate().as_effect().unwrap();
-        (effect.ate, effect.se_analytic())
-    };
-    assert!((ate - transport_truth()).abs() < 3.5 * se, "ate {ate} se {se}");
-    assert!((0.15..0.45).contains(&se), "se {se}");
+    // Closeness of the transported ATE to the target-population ATE, and the size of its
+    // standard error, are repeated-sampling claims measured by
+    // `transport_admg_trial_ipw_frequentist_nominal_coverage` in measurement_design.rs (group 552).
+    let se = transport.estimate().as_effect().unwrap().se_analytic();
+    assert!(se.is_finite() && se > 0.0, "se {se}");
     assert!(scalar_normal_pair(&transport)[0].is_some());
     let (_, interference) = run_interference(&alpha(), 5).expect("the interference study must run");
-    // Conservative Young bound: the interval is very wide (observed se 12 for an estimate
-    // 1.59 of a true contrast 2) but must still cover the true direct effect.
-    let (ate, se) = {
-        let effect = interference.estimate().as_effect().unwrap();
-        (effect.ate, effect.se_analytic())
-    };
-    assert!((ate - DIRECT_EFFECT).abs() < 3.5 * se, "ate {ate} se {se}");
-    assert!((5.0..30.0).contains(&se), "se {se}");
+    // That the conservative Young bound still covers the true direct effect is measured by
+    // `interference_dag_bernoulli_neighbor_count_conservative_bound_boundary` in
+    // measurement_design.rs (group 553).
+    let se = interference.estimate().as_effect().unwrap().se_analytic();
+    assert!(se.is_finite() && se > 0.0, "se {se}");
     assert!(scalar_normal_pair(&interference)[0].is_some());
 }

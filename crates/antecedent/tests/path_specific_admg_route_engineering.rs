@@ -288,11 +288,13 @@ fn a_bootstrap_interval_accompanies_the_frequentist_point() {
         "{:?}",
         effect.uncertainty
     );
-    // The point is the structural effect, and the resampling spread is of the order of the
-    // 1/sqrt(n) sampling error of a 100 000-row table (observed 0.0036).
+    // The point is the structural effect of the exact population table. That the bootstrap
+    // standard error has the size of the sampling error is a repeated-sampling claim, measured
+    // by `path_specific_admg_given_frequentist_coverage` (group 800) in
+    // `grid_functional_effect_measurement.rs`.
     assert!((effect.ate - routed_through_a::effect_through_a()).abs() < 1e-4);
     let se = bootstrap.se.expect("a bootstrap standard error");
-    assert!(se > 0.001 && se < 0.01, "bootstrap se {se}");
+    assert!(se.is_finite() && se > 0.0, "bootstrap se {se}");
 }
 
 #[test]

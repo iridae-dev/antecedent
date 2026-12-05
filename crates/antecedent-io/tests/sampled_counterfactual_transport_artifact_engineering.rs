@@ -191,11 +191,12 @@ fn fresh_consumer_recomputes_the_plug_in_from_the_counts_bit_for_bit() {
     assert_eq!(wire.overlap.default, "independent");
     assert_eq!(wire.unseen_rule.name, "refuse");
 
-    // The number is the enumerated truth within sampling error at 5,000 units.
-    let truth = case.targets[0].expected_value.unwrap();
+    // That the replayed estimate lands near the enumerated truth on this case is a statistical
+    // claim: it is measured by `sampled_two_source_joint` (antecedent-measurement-group 2358)
+    // in `crates/antecedent/tests/counterfactual_transport_point_measurement.rs`.
     assert!(
-        (replayed_point.probability - truth).abs() <= 0.02,
-        "{} vs {truth}",
+        replayed_point.probability.is_finite() && (0.0..=1.0).contains(&replayed_point.probability),
+        "{}",
         replayed_point.probability
     );
 

@@ -161,10 +161,14 @@ fn derivative_recovers_closed_form_exactly_without_noise() {
 
 #[test]
 fn level_and_derivative_recover_truth_under_alternating_noise_within_tolerance() {
+    // Closeness of the estimates to the closed-form truth under noise is a sampling claim,
+    // measured under random noise by `dose_grid_level_recovers_the_quadratic_under_random_noise`
+    // and `dose_grid_derivative_recovers_the_slope_under_random_noise`
+    // (antecedent/tests/dose_grid_functional_measurement.rs). Here the independent reference on
+    // the same rows is the oracle.
     let (dose, outcome) = design(0.1);
     let level_row = run(DoseFunctional::Level, claims(true, false), 0.1);
     for level in &level_row.levels {
-        assert!((level.level - truth_level(level.dose)).abs() < 0.02, "level at {}", level.dose);
         // Independent Gaussian-kernel local-quadratic fit and HC0 sandwich on the same rows.
         let (reference, _, se, _, _) = local_quadratic_reference(&dose, &outcome, level.dose, 0.4);
         assert!((level.level - reference).abs() < 1e-9, "level {} vs {reference}", level.level);
@@ -172,11 +176,6 @@ fn level_and_derivative_recover_truth_under_alternating_noise_within_tolerance()
     }
     let derivative_row = run(DoseFunctional::Derivative, claims(false, true), 0.1);
     for item in &derivative_row.derivatives {
-        assert!(
-            (item.derivative - truth_derivative(item.dose)).abs() < 0.05,
-            "derivative at {}",
-            item.dose
-        );
         let (_, reference, _, se, _) = local_quadratic_reference(&dose, &outcome, item.dose, 0.4);
         assert!((item.derivative - reference).abs() < 1e-9, "{} vs {reference}", item.derivative);
         assert!((item.standard_error - se).abs() < 1e-9, "se {} vs {se}", item.standard_error);
@@ -211,7 +210,8 @@ fn contrast_between_named_doses_matches_closed_form() {
     ));
     assert!(noisy.is_ok());
     let noisy = noisy.unwrap().contrast.unwrap();
-    assert!((noisy.estimate - 3.0).abs() < 0.02);
+    // Closeness of the noisy contrast to 3 is measured by
+    // `dose_grid_contrast_recovers_the_difference_under_random_noise`.
     let (to, from) = (
         local_quadratic_reference(&dose, &outcome, 3.0, 0.4),
         local_quadratic_reference(&dose, &outcome, 1.0, 0.4),

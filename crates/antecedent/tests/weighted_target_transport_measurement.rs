@@ -23,7 +23,10 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::inference::{KernelFamily, TransportKernel};
-use antecedent::{RefuteSuite, Study, TransportTrialSpec, WeightedTargetDeclaration};
+use antecedent::{
+    BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult, TransportTrialSpec,
+    WeightedTargetDeclaration,
+};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
     StreamDomain, TransportQuery, VariableId,
@@ -42,9 +45,15 @@ const Z95: f64 = 1.959_963_984_540_054;
 const BASE_ROWS: usize = 3000;
 const SEED_BASE: u64 = 0x7B1A_C0DE;
 
-/// One replicate: the Wald interval the compiled transport query publishes for the weighted
-/// target, or `None` when the overlap gates refuse the target at build.
-fn interval(centre: f64, bandwidth: f64, n: usize, seed: u64) -> Option<(f64, f64)> {
+/// One replicate's study result for the weighted target (frequentist, or the Laplace
+/// posterior when `bayesian`), or `None` when the overlap gates refuse the target at build.
+fn weighted_result(
+    centre: f64,
+    bandwidth: f64,
+    n: usize,
+    seed: u64,
+    bayesian: bool,
+) -> Option<StudyResult> {
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0x42);
     let (mut z, mut y) = (vec![0.0; n], vec![0.0; n]);
     let (mut treatment, mut trial) = (vec![0.0; n], vec![0.0; n]);
@@ -86,7 +95,7 @@ fn interval(centre: f64, bandwidth: f64, n: usize, seed: u64) -> Option<(f64, f6
         ),
     });
     let query = TransportQuery::new(response, "trial", "target", [VariableId::from_raw(0)]);
-    let result = Study::tabular(data)
+    let mut builder = Study::tabular(data)
         .graph(dag)
         .query(CausalQuery::Transport(query))
         .selection_targets(Arc::<[VariableId]>::from(Vec::new()))
@@ -97,11 +106,18 @@ fn interval(centre: f64, bandwidth: f64, n: usize, seed: u64) -> Option<(f64, f6
         })
         .weighted_target(declaration)
         .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .ok()?
-        .run(&ExecutionContext::for_tests(seed))
-        .ok()?;
+        .bootstrap_replicates(0);
+    if bayesian {
+        builder =
+            builder.inference(InferenceMode::Bayesian(BayesianConfig::laplace().n_draws(2_000)));
+    }
+    builder.build().ok()?.run(&ExecutionContext::for_tests(seed)).ok()
+}
+
+/// One replicate: the Wald interval the compiled transport query publishes for the weighted
+/// target, or `None` when the overlap gates refuse the target at build.
+fn interval(centre: f64, bandwidth: f64, n: usize, seed: u64) -> Option<(f64, f64)> {
+    let result = weighted_result(centre, bandwidth, n, seed, false)?;
     let effect = result.estimate().as_effect()?;
     let half = Z95 * effect.se_analytic();
     Some((effect.ate - half, effect.ate + half))
@@ -178,4 +194,58 @@ fn weighted_target_transport_interval_covers_under_thin_overlap() {
         2.5,
         &[0.8, 1.0],
     );
+}
+
+/// The Laplace posterior of the weighted-target contrast on the moderate-overlap design
+/// (centre 1, bandwidth 0.8; closed-form truth 2). A replicate succeeds when the posterior mean
+/// sits within `z_0.975` posterior standard deviations of the closed form; the success rate is
+/// then held to the nominal `0.95`, so a posterior mean that missed the truth by more than its
+/// own spread would fail the criterion. The tolerance is the nominal Wald half-width of the
+/// published spread, derived from the posterior itself and never read off an output.
+// Record key: the point-accuracy record of the weighted-target transport capability
+// (interval method `none`, Bayesian laplace); the assay line is declared with the coordinator's
+// numbering.
+#[doc = "antecedent-measurement-group 2606 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_weighted_target_transport_posterior_mean_within_posterior_spread() {
+    let test = "bayesian_weighted_target_transport_posterior_mean_within_posterior_spread";
+    let (centre, bandwidth) = (1.0, 0.8);
+    let h2 = bandwidth * bandwidth;
+    let truth = 1.0 + (1.0 + centre / h2) / (1.0 + 1.0 / h2);
+    let n = grid_n(BASE_ROWS);
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: DGP, interval: "none" },
+        REPORTED_LEVEL,
+    )
+    .labelled(format!("centre {centre} bandwidth {bandwidth} laplace"));
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(SEED_BASE + 0x100 + rep);
+        let result = weighted_result(centre, bandwidth, n, seed, true)?;
+        result.posterior.as_ref()?;
+        let effect = result.estimate().as_effect()?;
+        Some((effect.ate, effect.se_analytic()))
+    });
+    for run in runs {
+        let Some((mean, sd)) = run else {
+            tally.skip();
+            continue;
+        };
+        let mut bound = construction();
+        bound.inference = "Bayesian".into();
+        bound.interval_method = "none".into();
+        tally.bind_validation(
+            &bound,
+            ScopeFacts {
+                row_count: n as u64,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        let success = sd.is_finite() && sd > 0.0 && (mean - truth).abs() <= Z95 * sd;
+        tally.record_performance(&vec![mean, sd], success);
+    }
+    tally.assert_performance("posterior_mean_within_z975_posterior_standard_deviations");
 }

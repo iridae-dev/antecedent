@@ -479,11 +479,30 @@ fn a_declared_sampling_premise_reads_the_independent_unit_bootstrap_of_a_cluster
     let identity = &law.metadata().identity;
     assert_eq!(identity.rng_id, independent_unit_recipe("cluster", 99, 5));
     assert_eq!(identity.provider_id, "antecedent.native_joint_design");
-    // Every refit keeps the arms' 0.7 per-row benefit gap within the wobble's reach, and the
-    // harm is exactly twice the benefit in every refit.
+    // The refits resample the clusters of each arm, so every refit's per-row benefit gap sits
+    // within six standard errors of the design's own gap, where the standard error is the exact
+    // bootstrap one of two arm means, `sqrt(var_t / n_t + var_c / n_c)` over the cluster means
+    // (population variances). This is a check of the resampler's law against its closed form
+    // on this fixed table, not a claim about an estimator on sampled data. The harm is exactly
+    // twice the benefit in every refit.
+    let (assigned, totals, _) = sampled_totals();
+    let per_row = |treated: bool| -> Vec<f64> {
+        assigned
+            .iter()
+            .zip(&totals)
+            .filter(|(a, _)| **a == treated)
+            .map(|(_, total)| total / SIZE as f64)
+            .collect()
+    };
+    let (treated, control) = (per_row(true), per_row(false));
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    let spread = |v: &[f64]| v.iter().map(|x| (x - mean(v)).powi(2)).sum::<f64>() / v.len() as f64;
+    let design_gap = mean(&treated) - mean(&control);
+    let bootstrap_se =
+        (spread(&treated) / treated.len() as f64 + spread(&control) / control.len() as f64).sqrt();
     let rows = law.draws().chunks(4);
     for row in rows {
-        assert!((row[0] - row[2] - 0.7).abs() < 0.25, "{row:?}");
+        assert!((row[0] - row[2] - design_gap).abs() < 6.0 * bootstrap_se, "{row:?}");
         close(row[1], 2.0 * row[0], 1e-12);
         close(row[3], 2.0 * row[2], 1e-12);
     }

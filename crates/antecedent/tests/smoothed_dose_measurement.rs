@@ -189,6 +189,59 @@ fn smoothed_dose_transport_independent_samples_psi_h() {
     );
 }
 
+/// Coverage of `psi_h(2)` by the smoothed dose transport interval when the rows carry sampling
+/// weights unrelated to the outcome.
+///
+/// Design: the nested-cohort quadratic curve at the base sizes, with weights `0.6 + 0.3 (i mod 5)`
+/// (and weight zero on every 97th row, which the route deletes and counts) assigned by row
+/// position, hence independent of the outcome and the dose. Such weights leave the smoothed
+/// target `psi_h` unchanged, so the percentile interval of the weighted route is scored against the
+/// same truth as the unweighted record, at level 0.95.
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-measurement-group 2592 grid"]
+fn smoothed_dose_transport_weighted_rows_cover_psi_h() {
+    let n = sizes();
+    let truth = Scenario::Good.truth(2.0, H);
+    let mut tally = CoverageTally::new("smoothed_dose_transport_weighted_rows_cover_psi_h", 0.95);
+    let rows = map_replicates(n_sim(), |rep| {
+        let (diagram, names) = diagram();
+        let mut input =
+            draw(Design::NestedCohort, Scenario::Good, n.0, n.1, stream_seed(rep, 0x5D06));
+        let len = input.source.len();
+        input.sampling_weights = Some(
+            (0..len)
+                .map(|i| {
+                    if i % 97 == 5 {
+                        0.0
+                    } else {
+                        0.6 + f64::from(u8::try_from(i % 5).unwrap()) * 0.3
+                    }
+                })
+                .collect(),
+        );
+        let ctx = ExecutionContext::for_tests(rep);
+        let run = StudyBuilder::smoothed_dose_transport(
+            diagram,
+            query(&[2.0], H),
+            input,
+            options(),
+            names,
+            &ctx,
+        )
+        .and_then(|prepared| prepared.interval(&ctx))
+        .ok()?;
+        run.intervals().first().copied().flatten()
+    });
+    for band in rows {
+        match band {
+            Some(band) => tally.record(Some(band), truth),
+            None => tally.skip(),
+        }
+    }
+    tally.assert();
+}
+
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[expect(clippy::cast_possible_truncation, reason = "counts are at most n_sim(), a u32")]

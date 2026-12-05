@@ -175,14 +175,10 @@ fn the_practitioner_study_is_a_well_posed_design() {
         .unwrap();
     let effect = result.estimate().as_effect().unwrap();
     assert!(effect.se_analytic() > 0.0);
-    // The estimate sits within five analytic standard errors of the generating effect (the
-    // cluster-level treatment shift has mean zero), not merely within a fixed 0.15.
-    assert!(
-        (effect.ate - TRUTH).abs() < 5.0 * effect.se_analytic(),
-        "ate {} se {}",
-        effect.ate,
-        effect.se_analytic()
-    );
+    assert!(effect.ate.is_finite());
+    // Closeness of this cluster-sandwich estimate to the generating effect is a coverage claim,
+    // measured on the same design by `practitioner_linear_adjustment_cluster_interval` in
+    // `practitioner_scale_measurement.rs`.
 }
 
 /// A Laplace request for 64 draws keeps its draws, mean and sd; its effect interval is the

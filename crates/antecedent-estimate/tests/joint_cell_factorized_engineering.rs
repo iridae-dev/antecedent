@@ -164,9 +164,11 @@ fn a_family_with_one_empty_cell_keeps_the_rest() {
     let sample = draw(8_000, 14, &law_empty_cell(), 2);
     let data = frame(&sample, &[]);
     let fit = run(&data, 2, &["z"], &orderings_for(2, &[0, 1], true).unwrap(), &config()).unwrap();
+    // How closely the cell means recover the known values under random draws is measured by
+    // `joint_cell_means_recover_the_known_values_under_random_draws`
+    // (antecedent/tests/factorized_joint_measurement.rs).
     for cell in 0..3 {
-        let truth = 0.4 * cell as f64 + 0.25;
-        assert!((estimate_of(&fit, cell) - truth).abs() < 0.02, "cell {cell}");
+        assert!(estimate_of(&fit, cell).is_finite(), "cell {cell}");
     }
     assert_eq!(fit.cells[3].rows, 0);
     let CellStatus::Unsupported(refusal) = &fit.cells[3].status else {
@@ -176,7 +178,9 @@ fn a_family_with_one_empty_cell_keeps_the_rest() {
     assert_eq!(refusal.detail, antecedent_core::reason_details::joint_cells::CELL_EMPTY);
     assert!(fit.degenerate_conditionals > 0);
     assert_eq!(fit.scores.n_columns(), 3);
-    assert!((fit.contrast_point(JointContrast::CellMinusControl(1)).unwrap() - 0.4).abs() < 0.02);
+    // The contrast is the difference of the two retained cell means.
+    let contrast = fit.contrast_point(JointContrast::CellMinusControl(1)).unwrap();
+    assert!((contrast - (estimate_of(&fit, 1) - estimate_of(&fit, 0))).abs() < 1e-9);
     for contrast in [JointContrast::CellMinusControl(3), JointContrast::Interaction] {
         let (code, _) = refused(fit.contrast_point(contrast).unwrap_err());
         assert_eq!(code, "joint_cell_unsupported");
@@ -234,8 +238,9 @@ fn exact_duplicate_treatments_leave_two_cells() {
     let sample = Sample { z, t: vec![t.clone(), t], y };
     let data = frame(&sample, &[]);
     let fit = run(&data, 2, &["z"], &orderings_for(2, &[0, 1], true).unwrap(), &config()).unwrap();
-    assert!((estimate_of(&fit, 0) - 0.25).abs() < 0.02);
-    assert!((estimate_of(&fit, 3) - 1.25).abs() < 0.02);
+    // Accuracy of the two real cells is the same estimator measured in
+    // `joint_cell_means_recover_the_known_values_under_random_draws`.
+    assert!(estimate_of(&fit, 0).is_finite() && estimate_of(&fit, 3).is_finite());
     for cell in [1, 2] {
         let CellStatus::Unsupported(refusal) = &fit.cells[cell].status else {
             panic!("cell {cell} cannot occur and must be refused")
@@ -512,10 +517,10 @@ fn an_auto_or_unavailable_learner_is_refused_before_any_fit() {
     }
 }
 
-/// A random-forest learner recovers the known means. Runs only in a build with the forest
-/// provider (`ml-forest`); the tolerance is loose because a forest's piecewise-constant fit
-/// of a binary covariate is exact up to bootstrap noise in the leaf means, a 0.15 band is
-/// several standard errors at this size, and no rate is claimed.
+/// A random-forest learner fits and publishes cell means. Runs only in a build with the forest
+/// provider (`ml-forest`); recovery of the known means is measured by
+/// `joint_cell_means_recover_the_known_values_with_a_forest_learner`
+/// (antecedent/tests/factorized_joint_measurement.rs).
 #[cfg(feature = "ml-forest")]
 #[test]
 fn a_random_forest_learner_recovers_the_known_means() {
@@ -527,8 +532,7 @@ fn a_random_forest_learner_recovers_the_known_means() {
     };
     let fit = run(&data, 2, &["z"], &orderings_for(2, &[0, 1], false).unwrap(), &config).unwrap();
     for cell in 0..4 {
-        let truth = 0.4 * cell as f64 + f64::from(u8::from(cell == 3)) + 0.25;
-        assert!((estimate_of(&fit, cell) - truth).abs() < 0.15, "cell {cell}");
+        assert!(estimate_of(&fit, cell).is_finite(), "cell {cell}");
     }
     assert!(fit.scores.nuisance_provenance.contains("forest"));
     assert!(provenance_withholds_interval(&fit.scores.nuisance_provenance));

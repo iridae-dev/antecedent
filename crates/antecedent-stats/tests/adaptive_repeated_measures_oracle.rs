@@ -25,8 +25,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_stats::adaptive_inference::{
-    AnalysisEstimator, FinalAnalysis, OutcomeStructure, RepeatedMeasuresDeclaration,
-    RepeatedMeasuresRequest, RepeatedMeasuresSpec, StoppingRule, UnitAssignment, UnitSummary,
+    AnalysisEstimator, FinalAnalysis, OutcomeModelPrior, OutcomeStructure,
+    RepeatedMeasuresDeclaration, RepeatedMeasuresRequest, RepeatedMeasuresSpec,
+    RepeatedMeasuresSummary, StoppingRule, UnitAssignment, UnitSummary, WeightScheme,
     WithinUnitCorrelation, exact_fixed_contrast_law, simulate_repeated_measures,
 };
 
@@ -164,3 +165,172 @@ fn simulated_cluster_robust_contrast_matches_the_exact_mixture_under_compound_sy
 // -- Cells -----------------------------------------------------------------------------------------
 
 // -- Negative witnesses ----------------------------------------------------------------------------
+
+// -- Measurement designs: simulated summaries against the exact laws ---------------------------------
+//
+// Each design runs `BATCHES` independent simulations (distinct seeds) and compares the mean of a
+// per-batch statistic with its target. The tolerance is four standard errors of that mean, the
+// batch-to-batch standard deviation over `sqrt(BATCHES)`, so it comes from the design's own
+// replication and not from the closeness observed on one seed.
+
+const BATCHES: u64 = 20;
+
+/// One per-batch statistic for each of `BATCHES` simulations of `per_batch` replicates.
+fn batch_statistics(
+    spec: &RepeatedMeasuresSpec,
+    means: &[f64],
+    truth: f64,
+    per_batch: u32,
+    seed: u64,
+    statistic: impl Fn(&RepeatedMeasuresSummary) -> f64,
+) -> Vec<f64> {
+    (0..BATCHES)
+        .map(|batch| {
+            let law = simulate_repeated_measures(
+                spec,
+                means,
+                &request(per_batch, seed + batch),
+                &never,
+            )
+            .unwrap();
+            statistic(&law.summarize(truth, 1.96).unwrap())
+        })
+        .collect()
+}
+
+/// `|mean(values) - target| <= 4 sd(values) / sqrt(BATCHES)`.
+fn batch_mean_within_four_se(what: &str, values: &[f64], target: f64) {
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let sd = (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+    let tolerance = 4.0 * sd / n.sqrt();
+    assert!(
+        (mean - target).abs() <= tolerance,
+        "{what}: batch mean {mean} against {target} (4 se = {tolerance})"
+    );
+}
+
+/// n = 20 units, m = 4: rho = 0.8 inflates the contrast variance by 3.4 against independence.
+/// The statistic is the ratio of the simulated variance to the exact variance (target 1), over
+/// 20 batches of 600 replicates (12 000 in all).
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn simulated_variance_scales_with_the_design_effect() {
+    let means = [0.0, 0.0];
+    for rho in [0.8, 0.0] {
+        let spec = fixed_spec(20, 4, rho, UnitSummary::Mean);
+        let exact = exact_fixed_contrast_law(&spec, &means).unwrap();
+        let ratios = batch_statistics(&spec, &means, 0.0, 600, 5_000, |s| {
+            s.variance / exact.variance()
+        });
+        batch_mean_within_four_se(&format!("rho {rho}: simulated over exact variance"), &ratios, 1.0);
+    }
+}
+
+/// AR(1), m = 3, rho = 0.5, GLS unit summary, n = 6 units: the contrast is unbiased for the
+/// planted 0.3 and its simulated variance matches the exact law's. 20 batches of 750.
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn simulated_gls_summary_under_ar1_matches_the_closed_form_variance() {
+    let spec = spec_of(declaration(
+        even(),
+        vec![6],
+        repeated(3, 1.0, Some(autoregressive(0.5))),
+        cluster_robust(UnitSummary::Gls),
+    ));
+    let means = [0.0, 0.3];
+    let exact = exact_fixed_contrast_law(&spec, &means).unwrap();
+    let bias = batch_statistics(&spec, &means, 0.3, 750, 23_000, |s| s.bias);
+    batch_mean_within_four_se("bias", &bias, 0.0);
+    let ratios =
+        batch_statistics(&spec, &means, 0.3, 750, 23_000, |s| s.variance / exact.variance());
+    batch_mean_within_four_se("simulated over exact variance", &ratios, 1.0);
+}
+
+/// tau^2 = 0.5, sigma^2 = 1.5, m = 5, n = 12 units: cluster-mean contrast, equal arm means.
+/// 20 batches of 600.
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn a_clustered_outcome_simulates_to_the_random_effect_variance() {
+    let spec = spec_of(declaration(
+        even(),
+        vec![12],
+        OutcomeStructure::Hierarchical {
+            members: 5,
+            between_variance: Some(0.5),
+            within_variance: Some(1.5),
+        },
+        cluster_robust(UnitSummary::Mean),
+    ));
+    let means = [1.0, 1.0];
+    let exact = exact_fixed_contrast_law(&spec, &means).unwrap();
+    let bias = batch_statistics(&spec, &means, 0.0, 600, 31_000, |s| s.bias);
+    batch_mean_within_four_se("bias", &bias, 0.0);
+    let ratios =
+        batch_statistics(&spec, &means, 0.0, 600, 31_000, |s| s.variance / exact.variance());
+    batch_mean_within_four_se("simulated over exact variance", &ratios, 1.0);
+}
+
+/// 40 units enrolled one at a time under epsilon-greedy over unit means; the augmented score is
+/// a martingale difference under any history-dependent policy, so the uniform weighted contrast
+/// is unbiased for the planted 0.5. The assignment drifts to the better arm: the share of units
+/// given it exceeds one half by more than four binomial standard errors, `0.5 / sqrt(units)`.
+/// 20 batches of 150 replicates (3 000 in all); estimates are defined in at least 2 990 of them.
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn the_weighted_estimate_is_unbiased_under_epsilon_greedy_assignment() {
+    let spec = spec_of(declaration(
+        UnitAssignment::EpsilonGreedy {
+            epsilon: 0.4,
+            prior: OutcomeModelPrior { mean: 0.0, strength: 1.0 },
+        },
+        vec![1; 40],
+        repeated(3, 1.0, Some(compound(0.5))),
+        AnalysisEstimator::AdaptivelyWeighted {
+            summary: UnitSummary::Mean,
+            scheme: WeightScheme::Uniform,
+            prior: OutcomeModelPrior { mean: 0.0, strength: 1.0 },
+            probability_floor: 0.05,
+        },
+    ));
+    let means = [0.0, 0.5];
+    let bias = batch_statistics(&spec, &means, 0.5, 150, 41_000, |s| s.bias);
+    batch_mean_within_four_se("bias", &bias, 0.0);
+    let defined: f64 =
+        batch_statistics(&spec, &means, 0.5, 150, 41_000, |s| s.defined as f64).iter().sum();
+    assert!(defined >= 2_990.0, "estimates are defined with 40 analysed units, got {defined}");
+    let (mut to_better, mut to_worse) = (0_u64, 0_u64);
+    for batch in 0..BATCHES {
+        let law =
+            simulate_repeated_measures(&spec, &means, &request(150, 41_000 + batch), &never)
+                .unwrap();
+        for replicate in &law.replicates {
+            to_better += u64::from(replicate.units_per_arm[1]);
+            to_worse += u64::from(replicate.units_per_arm[0]);
+        }
+    }
+    let units = (to_better + to_worse) as f64;
+    let share = to_better as f64 / units;
+    assert!(
+        share - 0.5 > 4.0 * 0.5 / units.sqrt(),
+        "greedy assignment favours the better arm: share {share}"
+    );
+}
+
+/// Declared independence (rho = 0), 10 units of 4 measurements, pooled plug-in variance: its
+/// mean is unbiased for the exact conditional variance of the contrast. 20 batches of 100.
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn declared_independence_plug_in_variance_is_unbiased() {
+    let independent = spec_of(declaration(
+        even(),
+        vec![10],
+        repeated(4, 1.0, Some(compound(0.0))),
+        AnalysisEstimator::PooledIndependent,
+    ));
+    let exact = exact_fixed_contrast_law(&independent, &[0.0, 0.0]).unwrap();
+    let ratios = batch_statistics(&independent, &[0.0, 0.0], 0.0, 100, 17_000, |s| {
+        s.mean_reported_variance / exact.variance()
+    });
+    batch_mean_within_four_se("mean reported over exact variance", &ratios, 1.0);
+}

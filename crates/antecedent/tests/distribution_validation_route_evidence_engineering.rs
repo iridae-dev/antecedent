@@ -126,8 +126,14 @@ fn a_high_leverage_table_is_flagged_or_the_refuter_says_it_did_not_run() {
             .unwrap_or_else(|error| panic!("unvalidated bayesian={bayesian}: {error}"));
         assert!(plain.refutations.is_empty());
         let got = probability_of(&plain, 1.0);
-        let tolerance = if bayesian { 0.2 } else { 1e-9 };
-        assert!((got - truth).abs() < tolerance, "bayesian={bayesian}: {got} vs {truth}");
+        if bayesian {
+            // That the posterior mean lands near the front-door law of this table is a
+            // repeated-sampling claim, measured by `distribution_admg_bayesian_given` (group
+            // 1226) in `grid_static_measurement.rs`.
+            assert!((0.0..=1.0).contains(&got), "bayesian={bayesian}: {got}");
+        } else {
+            assert!((got - truth).abs() < 1e-9, "bayesian={bayesian}: {got} vs {truth}");
+        }
         let validated = study_of(&data, &query, bayesian, RefuteSuite::Full)
             .graph(graph.clone())
             .build()

@@ -33,14 +33,14 @@ use antecedent::{
     StudyResult,
 };
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ContinuousDomain, CounterfactualQuery, ExecutionContext,
-    GridSpec, Intervention, InterventionalDistributionQuery, MediationContrast, MediationQuery,
-    PathSpecificEffectQuery, ResponseFunctional, ResponseIdentification, ResponseQuery,
-    ResponseUncertainty, ResponseValue, Value, VariableId,
+    AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
+    ExecutionContext, GridSpec, Intervention, InterventionalDistributionQuery, MediationContrast,
+    MediationQuery, OutcomeFunctional, PathSpecificEffectQuery, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseUncertainty, ResponseValue, Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::ContinuousResponseOptions;
-use antecedent_graph::{Cpdag, Dag, DenseNodeId, TieredBackground, WithinTier};
+use antecedent_graph::{Cpdag, Dag, DenseNodeId, Pag, TieredBackground, WithinTier};
 
 use common::measurement::{
     CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n,
@@ -1845,4 +1845,517 @@ fn bayesian_gcomp_misspecification_probe() {
     }
     gated.assert();
     gated_reported.emit();
+}
+
+// ======================================================================
+// Estimator accuracy on seeded samples, as coverage of the published analytic interval
+// ======================================================================
+//
+// Each design below is a repeated-sampling form of a claim that single seeded runs used to
+// assert as "the estimate lands within a tolerance of the truth". The truth is the closed
+// form of the generating equations (derived next to each generator) and the level is the
+// nominal 0.95 of the published `ate ± 1.96 se_analytic` interval, so no tolerance is read
+// off an observed output. A replicate whose fit refuses or publishes no standard error is a
+// skip and a miss, like the sibling cells.
+
+/// Fit `query` with `estimator` (the facade default when `None`) on `data` under `graph`.
+fn run_effect(
+    data: TabularData,
+    graph: impl antecedent::IntoGraphInput,
+    query: CausalQuery,
+    estimator: Option<EstimatorId>,
+    seed: u64,
+) -> Option<StudyResult> {
+    let mut builder = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0);
+    if let Some(estimator) = estimator {
+        builder = builder.estimator(estimator);
+    }
+    builder.build().ok()?.run(&ExecutionContext::for_tests(seed)).ok()
+}
+
+/// Score `truths[k]` against the analytic interval of the `k`-th result of each replicate.
+fn wald_coverage(
+    test: &'static str,
+    truths: &[f64],
+    run: impl Fn(u64) -> Option<Vec<StudyResult>> + Sync,
+) {
+    let mut tallies: Vec<CoverageTally> = truths
+        .iter()
+        .enumerate()
+        .map(|(k, _)| CoverageTally::new(format!("{test}::target{k}::l95_gate"), 0.95))
+        .collect();
+    let runs = map_replicates(n_sim(), run);
+    for replicate in &runs {
+        for (k, tally) in tallies.iter_mut().enumerate() {
+            match replicate.as_ref().and_then(|results| results.get(k)) {
+                Some(result) => {
+                    let fit = result.estimate().as_effect().unwrap();
+                    tally.record(normal_interval(fit.ate, Some(fit.se_analytic()), Z95), truths[k]);
+                }
+                None => tally.skip(),
+            }
+        }
+    }
+    for tally in &tallies {
+        tally.assert();
+    }
+}
+
+fn bernoulli_half(u: &mut impl FnMut() -> f64) -> f64 {
+    bernoulli(u, 0.5)
+}
+
+fn median_query(modifiers: bool) -> CausalQuery {
+    let effect = AverageEffectQuery::binary_ate(v(0), v(1))
+        .with_outcome_functional(OutcomeFunctional::quantile(0.5));
+    if modifiers {
+        CausalQuery::ConditionalEffect(
+            ConditionalEffectQuery::try_new(effect.with_effect_modifiers([v(2)])).unwrap(),
+        )
+    } else {
+        CausalQuery::AverageEffect(effect)
+    }
+}
+
+/// Columns `t, y, z`: `z ~ N(0,1)`, `t ~ Bern(1/2)`, `y = 2t + 0.3z + sigma e`. The median
+/// effect of `t` is the location shift 2 (Gaussian noise, symmetric about its mean).
+fn location_shift_data(n: usize, sigma: f64, seed: u64) -> TabularData {
+    let mut g = gaussian(seed);
+    let mut u = uniform(seed);
+    let (mut t, mut y, mut z) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        z[i] = g();
+        t[i] = bernoulli_half(&mut u);
+        y[i] = 2.0 * t[i] + 0.3 * z[i] + sigma * g();
+    }
+    table(&[("t", &t), ("y", &y), ("z", &z)])
+}
+
+/// The AIPW median treatment effect of a location shift, retargeted or not.
+#[doc = "antecedent-measurement-group 2593 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn aipw_median_effect_nominal_95_coverage() {
+    // Design: `sigma = 0.4`, `n = grid_n(1200)`; truth 2 (the location shift).
+    let graph = dag(3, &[(2, 0), (2, 1), (0, 1)]);
+    wald_coverage("aipw_median_effect_nominal_95_coverage", &[2.0], |rep| {
+        let seed = 61_000 + rep;
+        let data = location_shift_data(grid_n(1_200), 0.4, seed);
+        Some(vec![run_effect(
+            data,
+            graph.clone(),
+            median_query(false),
+            Some(EstimatorId::Aipw),
+            seed,
+        )?])
+    });
+}
+
+/// The modifier-conditional median effect on the same location-shift law.
+#[doc = "antecedent-measurement-group 2594 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn conditional_median_effect_nominal_95_coverage() {
+    // Design: `sigma = 0.5`, `n = grid_n(1200)`; the effect does not vary with the modifier
+    // `z`, so the modifier-averaged median effect is 2.
+    let graph = dag(3, &[(2, 0), (2, 1), (0, 1)]);
+    wald_coverage("conditional_median_effect_nominal_95_coverage", &[2.0], |rep| {
+        let seed = 62_000 + rep;
+        let data = location_shift_data(grid_n(1_200), 0.5, seed);
+        Some(vec![run_effect(data, graph.clone(), median_query(true), None, seed)?])
+    });
+}
+
+/// A heavy-tailed outcome whose arms share the median 1 and differ in the mean: the median
+/// effect is 0 while the mean effect is `exp(.5) - exp(.02)`, so a route that returned the mean
+/// effect would miss.
+#[doc = "antecedent-measurement-group 2595 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn conditional_median_effect_of_a_lognormal_outcome_nominal_95_coverage() {
+    // Design: `y = exp((0.2 + 0.8 t) e)` with `e ~ N(0,1)`: each arm's median is `exp(0) = 1`.
+    let graph = dag(3, &[(2, 0), (2, 1), (0, 1)]);
+    wald_coverage(
+        "conditional_median_effect_of_a_lognormal_outcome_nominal_95_coverage",
+        &[0.0],
+        |rep| {
+            let seed = 63_000 + rep;
+            let n = grid_n(1_600);
+            let mut g = gaussian(seed);
+            let mut u = uniform(seed);
+            let (mut t, mut y, mut z) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+            for i in 0..n {
+                t[i] = bernoulli_half(&mut u);
+                z[i] = g();
+                y[i] = ((0.2 + 0.8 * t[i]) * g()).exp();
+            }
+            let data = table(&[("t", &t), ("y", &y), ("z", &z)]);
+            Some(vec![run_effect(data, graph.clone(), median_query(true), None, seed)?])
+        },
+    );
+}
+
+/// The `cell.aipw` median of a requested joint cell.
+#[doc = "antecedent-measurement-group 2596 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn cell_aipw_joint_median_nominal_95_coverage() {
+    // Design: columns `t1, t2, y, z`; `z ~ N(0,1)`, independent fair coins `t1, t2`,
+    // `y = 1.2 t1 + 0.8 t2 + 1.5 t1 t2 + 0.3 z + 0.8 e`. The cell `(t1, t2 = 1)` has the
+    // symmetric law `N(0.8 + 2.7 t1, .)`, so its median is 0.8 at `t1 = 0` and 3.5 at `t1 = 1`.
+    let graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 2), (1, 2)]);
+    wald_coverage("cell_aipw_joint_median_nominal_95_coverage", &[0.8, 3.5], |rep| {
+        let seed = 64_000 + rep;
+        let n = grid_n(1_600);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut t1, mut t2, mut y, mut z) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = g();
+            t1[i] = bernoulli_half(&mut u);
+            t2[i] = bernoulli_half(&mut u);
+            y[i] = 1.2 * t1[i] + 0.8 * t2[i] + 1.5 * t1[i] * t2[i] + 0.3 * z[i] + 0.8 * g();
+        }
+        let data = table(&[("t1", &t1), ("t2", &t2), ("y", &y), ("z", &z)]);
+        [0.0, 1.0]
+            .into_iter()
+            .map(|level| {
+                let mut query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+                    outcome: v(2),
+                    interventions: Arc::from([
+                        Intervention::set(v(0), Value::f64(level)),
+                        Intervention::set(v(1), Value::f64(1.0)),
+                    ]),
+                });
+                query.outcome_functional = OutcomeFunctional::quantile(0.5);
+                run_effect(
+                    data.clone(),
+                    graph.clone(),
+                    CausalQuery::Response(query),
+                    Some(EstimatorId::CellAipw),
+                    seed,
+                )
+            })
+            .collect()
+    });
+}
+
+/// The mean path misses a variance-only shift and the exceedance functional recovers it.
+#[doc = "antecedent-measurement-group 2597 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn exceedance_variance_shift_nominal_95_coverage() {
+    // Design: columns `t, y`; `t ~ Bern(1/2)`, `y = (1 + 0.4 t) e`, so the mean effect is 0 and
+    // the exceedance effect at the standard-normal 90% quantile `q` is
+    // `P(Y1 > q) - P(Y0 > q)`, read from the pinned reference.
+    let pin: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/estimate/exceedance_variance/expected.json"
+    ))
+    .unwrap();
+    let delta = pin["exceedance_delta"].as_f64().unwrap();
+    let q90 = 1.281_551_565_544_600_4;
+    let graph = dag(2, &[(0, 1)]);
+    wald_coverage("exceedance_variance_shift_nominal_95_coverage", &[0.0, delta], |rep| {
+        let seed = 65_000 + rep;
+        let n = grid_n(3_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut t, mut y) = (vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            t[i] = bernoulli_half(&mut u);
+            y[i] = g() * (1.0 + 0.4 * t[i]);
+        }
+        let data = table(&[("t", &t), ("y", &y)]);
+        let mean = AverageEffectQuery::binary_ate(v(0), v(1));
+        let exceedance = mean.clone().with_outcome_functional(OutcomeFunctional::exceedance(q90));
+        Some(vec![
+            run_effect(
+                data.clone(),
+                graph.clone(),
+                CausalQuery::AverageEffect(mean),
+                Some(EstimatorId::Aipw),
+                seed,
+            )?,
+            run_effect(
+                data,
+                graph.clone(),
+                CausalQuery::AverageEffect(exceedance),
+                Some(EstimatorId::Aipw),
+                seed,
+            )?,
+        ])
+    });
+}
+
+/// Standard-normal CDF by Abramowitz-Stegun 7.1.26 (absolute error below `1.5e-7`).
+fn normal_cdf(x: f64) -> f64 {
+    let z = x.abs() / std::f64::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.327_591_1 * z);
+    let poly = t
+        * (0.254_829_592
+            + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+    let erf = 1.0 - poly * (-z * z).exp();
+    if x >= 0.0 { 0.5 * (1.0 + erf) } else { 0.5 * (1.0 - erf) }
+}
+
+/// The per-arm exceedance CDF of an exceedance grid, scored entry by entry.
+#[doc = "antecedent-measurement-group 2598 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn exceedance_grid_cdf_nominal_95_coverage() {
+    // Design: columns `t, y, z`; `z ~ N(0,1)`, `t ~ Bern(sigma(-0.3 + 0.9 z))`,
+    // `y = (1 + z) t + 0.4 z + 0.35 e`. Then `Y(0) = 0.4 z + 0.35 e ~ N(0, 0.16 + 0.1225)` and
+    // `Y(1) = 1 + 1.4 z + 0.35 e ~ N(1, 1.96 + 0.1225)`, so `F_a(c)` is the normal CDF. Entries
+    // are `(arm 0, c), (arm 1, c)` per threshold, scored against `cdf ± 1.96 se` with `se` from
+    // the joint influence-function covariance of the same entries.
+    const THRESHOLDS: [f64; 3] = [0.0, 0.5, 1.0];
+    let graph = dag(3, &[(2, 0), (2, 1), (0, 1)]);
+    let (sd0, sd1) = ((0.16_f64 + 0.1225).sqrt(), (1.96_f64 + 0.1225).sqrt());
+    let truths: Vec<f64> = THRESHOLDS
+        .iter()
+        .flat_map(|c| [normal_cdf(c / sd0), normal_cdf((c - 1.0) / sd1)])
+        .collect();
+    let test = "exceedance_grid_cdf_nominal_95_coverage";
+    let mut tally = CoverageTally::new(format!("{test}::l95_gate"), 0.95);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 66_000 + rep;
+        let n = grid_n(1_200);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut t, mut y, mut z) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = g();
+            t[i] = bernoulli(&mut u, sigmoid(-0.3 + 0.9 * z[i]));
+            y[i] = (1.0 + z[i]) * t[i] + 0.4 * z[i] + 0.35 * g();
+        }
+        let query = AverageEffectQuery::binary_ate(v(0), v(1))
+            .with_outcome_functional(OutcomeFunctional::exceedance_grid(THRESHOLDS));
+        run_effect(
+            table(&[("t", &t), ("y", &y), ("z", &z)]),
+            graph.clone(),
+            CausalQuery::AverageEffect(query),
+            Some(EstimatorId::Aipw),
+            seed,
+        )
+    });
+    for result in &runs {
+        let published = result.as_ref().and_then(|result| {
+            let joint = &result.estimate().as_effect()?.joint;
+            Some((joint.exceedance_cdf.clone()?, joint.covariance.clone()?))
+        });
+        let Some((cdf, covariance)) = published else {
+            tally.skip();
+            continue;
+        };
+        for (i, truth) in truths.iter().enumerate() {
+            tally.record(normal_interval(cdf[i], Some(covariance.se(i)), Z95), *truth);
+        }
+    }
+    tally.assert();
+}
+
+/// `cell.aipw` on a joint cell of three binary interventions.
+#[doc = "antecedent-measurement-group 2599 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn cell_aipw_three_interventions_nominal_95_coverage() {
+    // Design: columns `a, b, c, y, z`; independent fair coins, `z ~ N(0,1)`,
+    // `y = 0.9 a b c + 0.2 z + 0.25 e`; `E[Y | do(a = b = c = 1)] = 0.9`.
+    let graph = dag(5, &[(4, 0), (4, 1), (4, 2), (4, 3), (0, 3), (1, 3), (2, 3)]);
+    let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: v(3),
+        interventions: Arc::from([
+            Intervention::set(v(0), Value::f64(1.0)),
+            Intervention::set(v(1), Value::f64(1.0)),
+            Intervention::set(v(2), Value::f64(1.0)),
+        ]),
+    }));
+    wald_coverage("cell_aipw_three_interventions_nominal_95_coverage", &[0.9], |rep| {
+        let seed = 67_000 + rep;
+        let n = grid_n(1_600);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let cols = (0..5).map(|_| vec![0.0; n]).collect::<Vec<_>>();
+        let [mut a, mut b, mut c, mut y, mut z] = <[Vec<f64>; 5]>::try_from(cols).unwrap();
+        for i in 0..n {
+            z[i] = g();
+            a[i] = bernoulli_half(&mut u);
+            b[i] = bernoulli_half(&mut u);
+            c[i] = bernoulli_half(&mut u);
+            y[i] = 0.9 * a[i] * b[i] * c[i] + 0.2 * z[i] + 0.25 * g();
+        }
+        let data = table(&[("a", &a), ("b", &b), ("c", &c), ("y", &y), ("z", &z)]);
+        Some(vec![run_effect(data, graph.clone(), query.clone(), Some(EstimatorId::CellAipw), seed)?])
+    });
+}
+
+/// `cell.aipw` on the cells of a pure two-way interaction.
+#[doc = "antecedent-measurement-group 2600 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn cell_aipw_interaction_design_nominal_95_coverage() {
+    // Design: columns `a, d, y, z`; fair coins `a, d`, `z ~ N(0,1)`,
+    // `y = 1.5 a d + 0.25 z + 0.3 e`: the cell `(1, 1)` has mean 1.5 and `(0, 0)` has mean 0.
+    let graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 2), (1, 2)]);
+    let cell = |a: f64, d: f64| {
+        CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: v(2),
+            interventions: Arc::from([
+                Intervention::set(v(0), Value::f64(a)),
+                Intervention::set(v(1), Value::f64(d)),
+            ]),
+        }))
+    };
+    wald_coverage("cell_aipw_interaction_design_nominal_95_coverage", &[1.5, 0.0], |rep| {
+        let seed = 68_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut a, mut d, mut y, mut z) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = g();
+            a[i] = bernoulli_half(&mut u);
+            d[i] = bernoulli_half(&mut u);
+            y[i] = 1.5 * a[i] * d[i] + 0.25 * z[i] + 0.3 * g();
+        }
+        let data = table(&[("a", &a), ("d", &d), ("y", &y), ("z", &z)]);
+        Some(vec![
+            run_effect(
+                data.clone(),
+                graph.clone(),
+                cell(1.0, 1.0),
+                Some(EstimatorId::CellAipw),
+                seed,
+            )?,
+            run_effect(data, graph.clone(), cell(0.0, 0.0), Some(EstimatorId::CellAipw), seed)?,
+        ])
+    });
+}
+
+/// The staged PAG intervention level is a single-arm mean, not the effect contrast.
+#[doc = "antecedent-measurement-group 2601 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn pag_adjustment_response_means_nominal_95_coverage() {
+    // Design: columns `t, y, z, r`; `r, z ~ N(0,1)`, `t ~ Bern(sigma(-0.2 + 0.8 r + 0.9 z))`,
+    // `y = 0.3 + 0.6 t + 0.4 z + 0.15 e`. `r -> t` witnesses the visibility of `t -> y` and `z`
+    // is the backdoor, so `E[Y | do(t = 0)] = 0.3` and `E[Y | do(t = 1)] = 0.9` (not the 0.6
+    // contrast).
+    let mut pag = Pag::with_variables(4);
+    for (from, to) in [(3, 0), (2, 0), (2, 1), (0, 1)] {
+        pag.insert_directed(d(from), d(to)).unwrap();
+    }
+    let level = |level: f64| {
+        CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: v(1),
+            interventions: Arc::from([Intervention::set(v(0), Value::f64(level))]),
+        }))
+    };
+    wald_coverage("pag_adjustment_response_means_nominal_95_coverage", &[0.3, 0.9], |rep| {
+        let seed = 69_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut r, mut z, mut t, mut y) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            r[i] = g();
+            z[i] = g();
+            t[i] = bernoulli(&mut u, sigmoid(-0.2 + 0.8 * r[i] + 0.9 * z[i]));
+            y[i] = 0.3 + 0.6 * t[i] + 0.4 * z[i] + 0.15 * g();
+        }
+        let data = table(&[("t", &t), ("y", &y), ("z", &z), ("r", &r)]);
+        Some(vec![
+            run_effect(data.clone(), pag.clone(), level(0.0), None, seed)?,
+            run_effect(data, pag.clone(), level(1.0), None, seed)?,
+        ])
+    });
+}
+
+/// The conditional median effect on a PAG whose class has two completions.
+#[doc = "antecedent-measurement-group 2602 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn pag_two_atom_conditional_median_effect_nominal_95_coverage() {
+    // Design: columns `t, y, z, r`; `r, z ~ N(0,1)`, `t ~ Bern(sigma(0.5 r + 0.4 z))`,
+    // `y = 1.6 t + 0.4 z + 0.5 e`; the effect does not vary with the modifier, so the
+    // conditional median effect is 1.6.
+    let mut pag = Pag::with_variables(4);
+    for (from, to) in [(3, 0), (2, 1), (0, 1)] {
+        pag.insert_directed(d(from), d(to)).unwrap();
+    }
+    pag.insert_circle_arrow(d(2), d(0)).unwrap();
+    wald_coverage("pag_two_atom_conditional_median_effect_nominal_95_coverage", &[1.6], |rep| {
+        let seed = 70_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut r, mut z, mut t, mut y) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            r[i] = g();
+            z[i] = g();
+            t[i] = bernoulli(&mut u, sigmoid(0.5 * r[i] + 0.4 * z[i]));
+            y[i] = 1.6 * t[i] + 0.4 * z[i] + 0.5 * g();
+        }
+        let data = table(&[("t", &t), ("y", &y), ("z", &z), ("r", &r)]);
+        Some(vec![run_effect(data, pag.clone(), median_query(true), None, seed)?])
+    });
+}
+
+/// `cell.aipw` of a joint cell under a co-determined tier whose same-tier treatments share a
+/// latent cause.
+#[doc = "antecedent-measurement-group 2603 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn tiered_cell_aipw_joint_cell_nominal_95_coverage() {
+    // Design: columns `z, t1, t2, y`; `z, w ~ N(0,1)` with `w` unobserved,
+    // `t1 ~ Bern(sigma(-0.2 + 0.9 z + 0.7 w))`, `t2 ~ Bern(sigma(-0.1 + 0.8 z + 0.65 w))`,
+    // `y = 1.2 t1 + 0.8 t2 + 1.5 t1 t2 + 0.55 z + 0.3 e`. The latent confounds only the two
+    // treatments, so `E[Y | do(t1 = 1, t2 = 1)] = 1.2 + 0.8 + 1.5 + 0.55 E[z] = 3.5`.
+    let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: v(3),
+        interventions: Arc::from([
+            Intervention::set(v(1), Value::f64(1.0)),
+            Intervention::set(v(2), Value::f64(1.0)),
+        ]),
+    }));
+    wald_coverage("tiered_cell_aipw_joint_cell_nominal_95_coverage", &[3.5], |rep| {
+        let seed = 71_000 + rep;
+        let n = grid_n(2_000);
+        let mut g = gaussian(seed);
+        let mut u = uniform(seed);
+        let (mut z, mut t1, mut t2, mut y) =
+            (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        for i in 0..n {
+            z[i] = g();
+            let latent = g();
+            t1[i] = bernoulli(&mut u, sigmoid(-0.2 + 0.9 * z[i] + 0.7 * latent));
+            t2[i] = bernoulli(&mut u, sigmoid(-0.1 + 0.8 * z[i] + 0.65 * latent));
+            y[i] = 1.2 * t1[i] + 0.8 * t2[i] + 1.5 * t1[i] * t2[i] + 0.55 * z[i] + 0.3 * g();
+        }
+        let data = table(&[("z", &z), ("t1", &t1), ("t2", &t2), ("y", &y)]);
+        let background = TieredBackground::from_named(
+            data.schema(),
+            &[vec!["z"], vec!["t1", "t2"], vec!["y"]],
+            WithinTier::CoDetermined,
+        )
+        .ok()?;
+        let study = Study::tabular(data)
+            .tiered_background(background)
+            .ok()?
+            .query(query.clone())
+            .estimator(EstimatorId::CellAipw)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?;
+        Some(vec![study.run(&ExecutionContext::for_tests(seed)).ok()?])
+    });
 }
