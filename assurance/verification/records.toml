@@ -705,6 +705,26 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::attribution_refuter_known_truth::change_refuter_distinguishes_a_population_shift_from_one_deciding_row"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "a45fa3165ec75b8d97bd9c7b4fed2f68fdb9bed471caf6953c51eb1b9baceb29"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::attribution_refuter_known_truth::change_refuter_distinguishes_a_population_shift_from_one_deciding_row"
+
+[[record]]
+test = "antecedent::attribution_refuter_known_truth::dag_change_attribution_validation_preserves_the_known_shift"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "a45fa3165ec75b8d97bd9c7b4fed2f68fdb9bed471caf6953c51eb1b9baceb29"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::attribution_refuter_known_truth::dag_change_attribution_validation_preserves_the_known_shift"
+
+[[record]]
 test = "antecedent::attribution_refuter_known_truth::temporal_anomaly_attribution_refuter_states_known_truth"
 roles = ["verification"]
 passed = true
@@ -1043,6 +1063,16 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::class_attribution_known_truth::class_change_attribution_validation_refits_the_same_population_contrast"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "0c068b6a05b19cd6b47ec222924717e343795c15e9fc219b20049c4ed94dd892"
+recorded_at = "2026-12-05T21:02:09Z"
+dependency_manifest = "pass:verification:antecedent::class_attribution_known_truth::class_change_attribution_validation_refits_the_same_population_contrast"
+
+[[record]]
 test = "antecedent::class_attribution_known_truth::graph_posterior_anomaly_attribution_refuter_states_known_truth"
 roles = ["verification"]
 passed = true
@@ -1280,6 +1310,16 @@ carry = [
   { kind = "judgment", from_fingerprint = "5c9f67c06a3770d9bc5962c905d59b381125d4dfd9921cd7f4c90935952cb61f", to_fingerprint = "9c121d894caddb623b7bccd10c476d6cb2b95a6d675c412a70c2ccc06dbf628d", reason = "Reproduce the previous judgment at 4b3a03d2a7 and confirm its projected inputs still match.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
   { kind = "judgment", from_fingerprint = "9c121d894caddb623b7bccd10c476d6cb2b95a6d675c412a70c2ccc06dbf628d", to_fingerprint = "f22929579b58cf359431d611fb4d2c04bbec720c22c373593014eae153932263", reason = "Reproduced the prior pass and compared its projected inputs with 8bc3e77d10. These changes select estimators and validation paths for previously uncompiled coordinates. The previously admitted routes, estimators and refuters exercised by this pass retain their numerical and publication behavior. The overlapping-population bootstrap applies to the newly admitted change validation suites. The existing assertion and fixtures are unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
 ]
+
+[[record]]
+test = "antecedent::codetermined_bayesian_response_truth::codetermined_joint_level_validation_preserves_the_additive_world"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "81b3ea34e376c777d666d87c439d16d6c9b5cf31960592e563d43fc9e96c5139"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::codetermined_bayesian_response_truth::codetermined_joint_level_validation_preserves_the_additive_world"
 
 [[record]]
 test = "antecedent::cohort_decision_facade_truth::a_cohort_of_another_population_is_published_only_under_a_declared_shift"
@@ -3741,6 +3781,16 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::cross_world_class_truth::pag_counterfactual_validates_the_factual_treated_population"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "cacd4468eff3adc02ccfbce14b36b5685c48a9e31f2e0cf85fdddc91364ee5e8"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::cross_world_class_truth::pag_counterfactual_validates_the_factual_treated_population"
+
+[[record]]
 test = "antecedent::cross_world_counterfactual_posterior_truth::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"
 roles = ["verification"]
 passed = true
@@ -3773,6 +3823,16 @@ carry = [
   { kind = "judgment", from_fingerprint = "397109740602f91d1ac8e7303e0585b0881d7add5e146647e2152187efc02d1f", to_fingerprint = "4461be6689730ff9e3d92e83c065e85fe703c65bf18863acc460cfd9e08b0f43", reason = "Reproduce the previous judgment at 4b3a03d2a7 and confirm its projected inputs still match.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
   { kind = "judgment", from_fingerprint = "4461be6689730ff9e3d92e83c065e85fe703c65bf18863acc460cfd9e08b0f43", to_fingerprint = "2bc001899642e9c9ab62a65d3aebab342c393bf44a51110b232033a5dbda1f8c", reason = "Reproduced the prior pass and compared its projected inputs with 8bc3e77d10. These changes select estimators and validation paths for previously uncompiled coordinates. The previously admitted routes, estimators and refuters exercised by this pass retain their numerical and publication behavior. The overlapping-population bootstrap applies to the newly admitted change validation suites. The existing assertion and fixtures are unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
 ]
+
+[[record]]
+test = "antecedent::cross_world_counterfactual_posterior_truth::pag_posterior_counterfactual_validates_the_factual_treated_population"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "2e3c3004b27306de74ffdefb0fab33a86d361d24bacb062058598cae5191a38d"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::cross_world_counterfactual_posterior_truth::pag_posterior_counterfactual_validates_the_factual_treated_population"
 
 [[record]]
 test = "antecedent::cross_world_dag_validation_truth::counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope"
@@ -3894,6 +3954,16 @@ carry = [
   { kind = "judgment", from_fingerprint = "ac714677404b1f0b0497e0ed9012a2c0f4f4b8506d2ef8097342da6166d8d655", to_fingerprint = "c2d9e2e81205cf32d6459d42ea38241ce24404b0a52c5eb27e13d0b82ff6deb6", reason = "The compile-time registries now bind the 3.1.0 lock. The antecedent-py build script is the same one already reviewed as complete-source; only its package version changed. That does not change the value this assertion checks.", author = "charles" },
   { kind = "judgment", from_fingerprint = "c2d9e2e81205cf32d6459d42ea38241ce24404b0a52c5eb27e13d0b82ff6deb6", to_fingerprint = "e0f867edb97bc6dd42872f5ea2b4efbaa71fd42ca4775eb6b00713c3419a1e3a", reason = "Reproduce the previous judgment at 4b3a03d2a7 and confirm its projected inputs still match.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
 ]
+
+[[record]]
+test = "antecedent::cross_world_posterior_truth::full_nested_dag_posterior_uses_finite_discrete_placebo_outcomes"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "52452ca0ab1e2bee37e6cd88181502c5bb6b629fb3b3d8ca141e6ee14c504ed2"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::cross_world_posterior_truth::full_nested_dag_posterior_uses_finite_discrete_placebo_outcomes"
 
 [[record]]
 test = "antecedent::cross_world_posterior_truth::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"
@@ -20026,6 +20096,16 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::suite_07::temporal_attribution_route_evidence::temporal_dag_change_validation_keeps_the_two_lag_aligned_populations"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "d2200d22a615c2bf858779312df691903b75ed082fa4dae5da7b85328f0b7f2d"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::suite_07::temporal_attribution_route_evidence::temporal_dag_change_validation_keeps_the_two_lag_aligned_populations"
+
+[[record]]
 test = "antecedent::suite_07::temporal_class_bayesian_envelope::temporal_class_bayesian_pulse_with_class_prior_mixes"
 roles = ["verification"]
 passed = true
@@ -20797,6 +20877,16 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::suite_10::cells_04_joint_intervention::codetermined_weighted_joint_cell_refits_the_weighted_contrast"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "5ad1616dda31d13f184c9eafc70fca88b59568f8c8b9f3164a4f4608d31c00d6"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::suite_10::cells_04_joint_intervention::codetermined_weighted_joint_cell_refits_the_weighted_contrast"
+
+[[record]]
 test = "antecedent::suite_10::cells_04_joint_intervention::the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_and_its_sandwich_variances"
 roles = ["verification"]
 passed = true
@@ -21067,6 +21157,16 @@ carry = [
   { kind = "judgment", from_fingerprint = "50631a9e28364b383029da68896547fa0974a7b2006f59d39ac567cc4a4f8ab2", to_fingerprint = "f98f42afb4c089ab3dd84cc5428494d05510f2612843d7636bb5f5a573f5f8f5", reason = "Reproduce the previous judgment at 4b3a03d2a7 and confirm its projected inputs still match.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
   { kind = "judgment", from_fingerprint = "f98f42afb4c089ab3dd84cc5428494d05510f2612843d7636bb5f5a573f5f8f5", to_fingerprint = "7c51fb6f2e0821bad913e32a56e7c74bfef35dbbd7c40404c7f14fcd1e4af508", reason = "Reproduced the prior pass and compared its projected inputs with 8bc3e77d10. These changes select estimators and validation paths for previously uncompiled coordinates. The previously admitted routes, estimators and refuters exercised by this pass retain their numerical and publication behavior. The overlapping-population bootstrap applies to the newly admitted change validation suites. The existing assertion and fixtures are unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
 ]
+
+[[record]]
+test = "antecedent::suite_12::mechanism_refit_bootstrap_construction::validation_preserves_the_change_attribution_refit_bootstrap_construction"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "4423a703777f00865c9140b97c53d1bf660ef05f4d3c6f6050c5bcfbd658b44c"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::suite_12::mechanism_refit_bootstrap_construction::validation_preserves_the_change_attribution_refit_bootstrap_construction"
 
 [[record]]
 test = "antecedent::suite_12::missing_imputation_estimator_families::graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked"
@@ -27899,6 +27999,16 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::tiered_average_effect_closed_form::tiered_average_validation_preserves_the_known_contrasts"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "754a51b0664174f756dc030a7c17a0491d4741ced9257f1852dd630b9def7155"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::tiered_average_effect_closed_form::tiered_average_validation_preserves_the_known_contrasts"
+
+[[record]]
 test = "antecedent::tiered_average_effect_closed_form::unknown_tier_order_average_effects_match_the_scenario_functionals"
 roles = ["verification"]
 passed = true
@@ -28543,6 +28653,26 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::transport_interference_cell_evidence::interference_on_supplied_temporal_contexts_matches_the_exact_network_design"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "0b5ada0767d8e9cb54752fd733d011193790c76b7024e7528f34e0d757ac336b"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::transport_interference_cell_evidence::interference_on_supplied_temporal_contexts_matches_the_exact_network_design"
+
+[[record]]
+test = "antecedent::transport_interference_cell_evidence::interference_on_temporal_posteriors_keeps_lagged_atom_membership"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "0b5ada0767d8e9cb54752fd733d011193790c76b7024e7528f34e0d757ac336b"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::transport_interference_cell_evidence::interference_on_temporal_posteriors_keeps_lagged_atom_membership"
+
+[[record]]
 test = "antecedent::transport_interference_cell_evidence::interference_pag_posterior_cells_carry_the_design_contrast_and_the_atom_mass"
 roles = ["verification"]
 passed = true
@@ -28712,6 +28842,36 @@ carry = [
   { kind = "judgment", from_fingerprint = "bc493a3c5effb45a196e56abeb0218079c0dfe4fac3d3c04022e8c8ef59c0641", to_fingerprint = "8479a8833dabe8ee1296f1987d3c4760e87f4e7675851f1166271afb198ccd93", reason = "Reproduce the previous judgment at 4b3a03d2a7 and confirm its projected inputs still match.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
   { kind = "judgment", from_fingerprint = "8479a8833dabe8ee1296f1987d3c4760e87f4e7675851f1166271afb198ccd93", to_fingerprint = "b35793c19dbe29ea24ab06e77e32495e8f7b1f730e5006d41074f81a67892774", reason = "Reproduced the prior pass and compared its projected inputs with 8bc3e77d10. These changes select estimators and validation paths for previously uncompiled coordinates. The previously admitted routes, estimators and refuters exercised by this pass retain their numerical and publication behavior. The overlapping-population bootstrap applies to the newly admitted change validation suites. The existing assertion and fixtures are unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
 ]
+
+[[record]]
+test = "antecedent::transport_interference_cell_evidence::transport_on_active_lag_posteriors_uses_the_named_treatment_column"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "6cb66245ad49ba58f4d8593ec31c70ce6bf0a7d97520dd019ed443c4a5e36ecf"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::transport_interference_cell_evidence::transport_on_active_lag_posteriors_uses_the_named_treatment_column"
+
+[[record]]
+test = "antecedent::transport_interference_cell_evidence::transport_on_supplied_temporal_selection_diagrams_matches_the_aligned_table"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "6cb66245ad49ba58f4d8593ec31c70ce6bf0a7d97520dd019ed443c4a5e36ecf"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::transport_interference_cell_evidence::transport_on_supplied_temporal_selection_diagrams_matches_the_aligned_table"
+
+[[record]]
+test = "antecedent::transport_interference_cell_evidence::transport_on_temporal_posteriors_preserves_the_contemporaneous_atom_mixture"
+roles = ["verification"]
+passed = true
+commit = "99c96187a8e4a3f1dd773a7f9f6ceeaf3e96518e"
+dirty = false
+fingerprint = "6cb66245ad49ba58f4d8593ec31c70ce6bf0a7d97520dd019ed443c4a5e36ecf"
+recorded_at = "2026-12-05T20:51:35Z"
+dependency_manifest = "pass:verification:antecedent::transport_interference_cell_evidence::transport_on_temporal_posteriors_preserves_the_contemporaneous_atom_mixture"
 
 [[record]]
 test = "antecedent::transport_interference_cell_evidence::transport_pag_posterior_cells_state_the_mass_sid_does_not_certify"
