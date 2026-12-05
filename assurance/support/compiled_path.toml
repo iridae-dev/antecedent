@@ -5861,13 +5861,13 @@ witness = "replay_choice_result(contract, spec, ctx)"
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
 source = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
 disposition = "computed"
-witness = "let result = replay_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, result)?; encode_meta(&meta, artifact_id)"
+witness = "let result = replay_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?; encode_meta(&meta, artifact_id)"
 
 [[rust_result]]
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
 source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 disposition = "computed"
-witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, result)?; encode_meta(&meta, artifact_id)"
+witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?; encode_meta(&meta, artifact_id)"
 
 [[rust_result]]
 path = "antecedent::PreparedPredictiveAssessment::expected_score_interval_with_context"
@@ -6168,3 +6168,221 @@ path = "antecedent::analysis::joint_law_propagation::published_loaded_joint_mome
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
 witness = "published_loaded_joint_moments(bound, expected, ctx)"
+
+# Reviewed declarations for facade execution and retained artifact paths.
+
+[[rust_result]]
+path = "antecedent::PreparedCpdagCompletionScenarios::estimate"
+source = "crates/antecedent/src/analysis/cpdag_scenarios.rs"
+disposition = "computed"
+witness = "let report = self.inner.evaluate(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::PreparedMechanismComposition::transport_compiled"
+source = "crates/antecedent/src/analysis/transported_mechanism.rs"
+disposition = "forwarded"
+witness = "let inner = compiled.execute(ctx).map_err(model_error)?;"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::estimate_checked"
+source = "crates/antecedent/src/analysis/statistical.rs"
+disposition = "forwarded"
+witness = "self.publish_retained(ctx,"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::estimate_grid"
+source = "crates/antecedent/src/analysis/statistical/grid.rs"
+disposition = "computed"
+witness = "self.publish_statistical("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::estimate_retained"
+source = "crates/antecedent/src/analysis/statistical/estimation.rs"
+disposition = "forwarded"
+witness = "self.publish_retained(ctx,"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rank_designs_bound"
+source = "crates/antecedent/src/analysis/contract.rs"
+disposition = "forwarded"
+witness = "crate::design::rank_designs_bound(&self.contract()?,"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::refresh"
+source = "crates/antecedent/src/analysis/statistical/retarget.rs"
+disposition = "forwarded"
+witness = "candidate.publish_retained(ctx,"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::save_compiled_study"
+source = "crates/antecedent/src/analysis/compiled_study.rs"
+disposition = "computed"
+witness = "write(StudyParts { invariant: &invariant, bodies: &bodies, claim: Some(&claim_bytes) })"
+
+[[rust_result]]
+path = "antecedent::Study::validate_discovery"
+source = "crates/antecedent/src/analysis/discovery_validation.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(Ok(DiscoveryValidation { lowered, check, report }))"
+
+[[rust_result]]
+path = "antecedent::analysis::ParticipantProcedure::run"
+source = "crates/antecedent/src/analysis/adaptive_participant_procedure.rs"
+disposition = "computed"
+witness = "if report.run.complete { publication.returned(); }"
+
+[[rust_result]]
+path = "antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact"
+source = "crates/antecedent/src/analysis/adaptive_inference.rs"
+disposition = "consumer"
+witness = "AdaptiveInferenceResultArtifact::from_bytes(bytes, retained_identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::compile_action_world_chain_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "prepared"
+witness = "compile_chain_decision_with_worlds(draft, contract, ctx, true)"
+
+[[rust_result]]
+path = "antecedent::analysis::compile_chain_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "prepared"
+witness = "compile_chain_decision_with_worlds(draft, contract, ctx, false)"
+
+[[rust_result]]
+path = "antecedent::analysis::compile_chain_robust_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"
+disposition = "prepared"
+witness = "prepare_robust_decision(&compile_propagation_chain(draft, ctx)?, contract)"
+
+[[rust_result]]
+path = "antecedent::analysis::compile_transported_law_chain_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "prepared"
+witness = "let mut plan = compile_chain_decision(draft, contract, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledChainBundleRecomputation::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "computed"
+witness = "bundle_receipt(ProgramCell::BundleRecomputation, Ok(ChainBundleRecomputationReceipt {"
+
+[[rust_result]]
+path = "antecedent::analysis::consume_chain_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "consumer"
+witness = "replay_chain_decision(bytes, expected_program, ctx,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_transport_effect_decision::CompiledJointTransportEffectDecision::export"
+source = "crates/antecedent/src/analysis/joint_transport_effect_decision.rs"
+disposition = "computed"
+witness = "chain_artifact: chain.export(&result.decision, artifact_id)?,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_transport_effect_decision::consume_joint_transport_effect_decision"
+source = "crates/antecedent/src/analysis/joint_transport_effect_decision.rs"
+disposition = "consumer"
+witness = "let (producer, fit) = JointBayesianArtifactWire::consume_with_limits("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_transport_predictive_decision::CompiledJointTransportPredictiveDecision::export"
+source = "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs"
+disposition = "computed"
+witness = "chain_artifact: chain.export(&result.decision, artifact_id)?,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_transport_predictive_decision::consume_joint_transport_predictive_decision"
+source = "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs"
+disposition = "consumer"
+witness = "let (producer, fit) = JointBayesianArtifactWire::consume_with_limits("
+
+[[rust_result]]
+path = "antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast::action_marginal"
+source = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
+disposition = "forwarded"
+witness = "propagate_mixture(&components, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::latent_soft_intervention::replay_forecast"
+source = "crates/antecedent/src/analysis/latent_soft_intervention/artifact.rs"
+disposition = "consumer"
+witness = "if expectation(&fitted, &wire.context, &forecast)? != expected {"
+
+[[rust_result]]
+path = "antecedent::analysis::measured_exposure::PreparedMeasuredExposure::structure_posterior"
+source = "crates/antecedent/src/analysis/measured_exposure.rs"
+disposition = "forwarded"
+witness = "spec.pooled_posterior(&tables, variables, Some(&source), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_joint_bayesian::execute_joint_bayesian_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_joint_bayesian.rs"
+disposition = "computed"
+witness = "publication.returned();"
+
+[[rust_result]]
+path = "antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest::run"
+source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(self.run_with_schema("
+
+[[rust_result]]
+path = "antecedent::analysis::sample_split_analysis::discover_on_split"
+source = "crates/antecedent/src/analysis/sample_split_analysis.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(Ok(SplitDiscovery {"
+
+[[rust_result]]
+path = "antecedent::analysis::sensitivity_source::SourceBackedSensitivity::checked_with_limits"
+source = "crates/antecedent/src/analysis/sensitivity_source.rs"
+disposition = "consumer"
+witness = "let original = JointSensitivityArtifactWire::consume(source, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::sensitivity_source::SourceBackedSensitivity::consume_with_limits"
+source = "crates/antecedent/src/analysis/sensitivity_source.rs"
+disposition = "consumer"
+witness = "Self::checked_with_limits(&wire.source, &surface, ctx, limits)"
+
+[[rust_result]]
+path = "antecedent::analysis::sequential_evaluation::evaluate"
+source = "crates/antecedent/src/analysis/sequential_evaluation.rs"
+disposition = "forwarded"
+witness = "compiled.evaluate(ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::sequential_evaluation::seal"
+source = "crates/antecedent/src/analysis/sequential_evaluation.rs"
+disposition = "forwarded"
+witness = "compiled.seal(ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::source_evidence::SourceResolution::execute"
+source = "crates/antecedent/src/analysis/source_evidence.rs"
+disposition = "computed"
+witness = "publication.finish_without_product(Ok(Self {"
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_predictive_decision::CompiledTrialIpwPredictiveDecision::export"
+source = "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs"
+disposition = "computed"
+witness = "chain_artifact: chain.export(&live.decision, artifact_id)?,"
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_predictive_decision::consume_trial_ipw_predictive_decision"
+source = "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs"
+disposition = "consumer"
+witness = "let chain = consume_chain_decision("
+
+[[rust_result]]
+path = "antecedent::design::rank_designs_bound"
+source = "crates/antecedent/src/design.rs"
+disposition = "computed"
+witness = "if !result.ranked.is_empty() { publication.returned(); }"
+
+[[rust_result]]
+path = "antecedent::design::rank_studies_bound"
+source = "crates/antecedent/src/design.rs"
+disposition = "computed"
+witness = "if !result.ranking.ranked.is_empty() { publication.returned(); }"
