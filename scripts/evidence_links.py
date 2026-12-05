@@ -22,6 +22,8 @@ decisions could be attributed to none:
                                                            a result bound to its compiled route,
                                                            the unit it carries (`- -` for none) and
                                                            the units decided since the last route
+    route-outside-graphless-scope <binary> <test> <route>  the checked graphless scope did not
+                                                           admit a supported publication
 
 `link` projects structural and measurement diagnostics into `assurance/evidence_links.json`.
 The verification ledger uses exact Nix publication receipts for current standing.
@@ -75,11 +77,14 @@ TRACE_FEATURE = "evidence-trace"
 # A target that exceeds its time budget cannot provide a successful receipt.
 TIMEOUT_SECONDS = 1800
 # Optimized, with the test profile's assertions: a test reaches its support decisions in a
-# fraction of the debug time. Defined on the command line, not in Cargo.toml, whose profile
+# fraction of the debug time. Only the facade is unoptimized, so a change to its publication
+# code does not spend the trace run optimizing orchestration. Defined on the command line,
+# not in Cargo.toml, whose profile
 # tables are an input of every evidence manifest; its artifacts sit in target/evidence-links/.
 PROFILE = [
     "--config", 'profile.evidence-links.inherits="dev"',
     "--config", "profile.evidence-links.opt-level=2",
+    "--config", "profile.evidence-links.package.antecedent.opt-level=0",
     "--config", "profile.evidence-links.debug=false",
     "--config", "profile.evidence-links.debug-assertions=true",
     "--config", "profile.evidence-links.overflow-checks=true",
