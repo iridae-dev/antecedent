@@ -114,6 +114,10 @@ fn cell_interval(
     let summary = payload.estimate.terms.first()?.posterior?;
     let contract = study.inspect().ok()?;
     let (base, scope, _) = constructions(&contract, &result).into_iter().next()?;
+    let owner = format!("capability\t{}", count_unit(functional));
+    if base.unit.as_deref() != Some(owner.as_str()) {
+        return None;
+    }
     let construction = Construction {
         structure: "design".into(),
         interval_method: POSTERIOR_INTERVAL.into(),
@@ -121,8 +125,6 @@ fn cell_interval(
         dependence: "iid".into(),
         functional: functional.into(),
         reported_level: REPORTED_LEVEL,
-        // The record's owner: the capability this association route publishes for.
-        unit: Some(format!("capability\t{}", count_unit(functional))),
         ..base
     };
     let scope = ScopeFacts { replicates_ok: None, posterior_draws: None, ..scope };

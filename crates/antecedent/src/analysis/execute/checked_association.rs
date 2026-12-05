@@ -174,11 +174,22 @@ impl Study {
         let estimate = estimator.estimate(&prepared, ctx)?;
         let row =
             crate::analysis::design_section_rows::association_slope_row(physical, query, &estimate);
+        let conjugate_unit = estimate.posterior.and_then(|posterior| match posterior.method {
+            "conjugate_beta_binomial" => {
+                Some(crate::support::units_generated::ASSOCIATIONAL_POWER_PRIOR_BETA_SELECTION)
+            }
+            "conjugate_gamma_poisson" => {
+                Some(crate::support::units_generated::ASSOCIATIONAL_POWER_PRIOR_GAMMA_SELECTION)
+            }
+            _ => None,
+        });
+        let conjugate_owner = conjugate_unit.map(crate::support::UnitRef::Capability);
         let supported = row.is_some();
         let calibration = self
             .support_unit
             .as_ref()
             .or(row.as_ref())
+            .or(conjugate_owner.as_ref())
             .map_or(crate::support::NOT_MEASURED, crate::support::unit_calibration);
         let scores = estimate
             .prediction
@@ -237,9 +248,18 @@ impl Study {
             self.declared.population_registry.as_ref(),
             &[],
         );
-        // The section's row decides the slope's interval when the study decided no unit.
+        // A count posterior publishes under the exact conjugate family that was fitted.
+        // Slope uncertainty keeps its separately admitted graphless row.
         if result.extras.unit.is_none() {
-            result.set_unit(row);
+            if let Some(unit) = conjugate_unit {
+                result.decide_capability(
+                    ctx,
+                    unit.as_str(),
+                    "antecedent.association.conjugate_counts",
+                )?;
+            } else {
+                result.set_unit(row);
+            }
         }
         Ok(result)
     }

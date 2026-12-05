@@ -494,7 +494,7 @@ def test_a_count_prior_belongs_to_the_association_route() -> None:
         Association(outcome="y", predictors=("x",), functional="conditional", threshold=0.5)
 
 
-def test_a_conjugate_association_stays_a_noncausal_unsupported_description() -> None:
+def test_a_conjugate_association_is_a_supported_noncausal_description() -> None:
     result = require_success(
         ant.analyze(
             _cells(),
@@ -508,7 +508,8 @@ def test_a_conjugate_association_stays_a_noncausal_unsupported_description() -> 
     )
     section = result.association
     assert section is not None
-    assert section.supported is False and section.calibration == "not_measured"
+    assert section.supported is True
+    assert result.evidence_status == "supported"
     assert section.ranks_actions is False and section.is_intervention_effect is False
     assert all(term.conjugate is not None for term in section.terms)
 

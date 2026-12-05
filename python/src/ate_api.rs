@@ -706,7 +706,8 @@ pub(crate) fn ate_result_from_analysis(
             #[allow(deprecated)]
             let calibration = result.calibration_state();
             let mut section = crate::association_api::AssociationSection::of(value, calibration);
-            section.supported = result.states_section_row();
+            section.supported = result.states_section_row()
+                || result.support_status() == Some(antecedent::CellStatus::Supported);
             section
         }),
         quasi_rollout: result.quasi_rollout().map(Into::into),
