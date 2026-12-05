@@ -376,48 +376,29 @@ pub(crate) fn lower_entry(
     })
 }
 
-/// The publication of an entry that runs as the program of its family: the program's own, or,
-/// inside a lowered dispatch, the family unit's publication within the enclosing program.
-pub(crate) enum FamilyPublication {
-    /// The entry ran as its own compiled program, under the support decision of its route's
-    /// unit.
-    Program(ProgramPublication, Option<crate::support::unit::UnitDecision>),
-    /// The entry ran as one step of an enclosing program.
-    Nested(crate::support::unit::UnitPublication),
-}
+/// A family's publication inside or outside another compiled program.
+pub(crate) struct FamilyPublication(ProgramPublication, Option<crate::support::unit::UnitDecision>);
 
 impl FamilyPublication {
-    /// The support decision of the unit the entry publishes under, which results stamp as their
-    /// status. `None` only for a route no unit is bound to.
+    /// The support decision of the publishing unit, which results stamp as their status.
+    /// `None` only for a route with no bound unit.
     pub(crate) fn decision(&self) -> Option<&crate::support::unit::UnitDecision> {
-        match self {
-            Self::Program(_, decision) => decision.as_ref(),
-            Self::Nested(publication) => Some(publication.decision()),
-        }
+        self.1.as_ref()
     }
 
     /// Record the result's publication and return it.
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
-        match self {
-            Self::Program(publication, _) => publication.finish(result),
-            Self::Nested(publication) => publication.finish(result),
-        }
+        self.0.finish(result)
     }
 
     /// Record the result's publication, with no interval, and return it.
     pub(crate) fn finish_without_interval<T, E>(self, result: Result<T, E>) -> Result<T, E> {
-        match self {
-            Self::Program(publication, _) => publication.finish_without_interval(result),
-            Self::Nested(publication) => publication.finish_without_interval(result),
-        }
+        self.0.finish_without_interval(result)
     }
 
     /// Record the result's publication, which carries no scorable product, and return it.
     pub(crate) fn finish_without_product<T, E>(self, result: Result<T, E>) -> Result<T, E> {
-        match self {
-            Self::Program(publication, _) => publication.finish_without_product(result),
-            Self::Nested(publication) => publication.finish_without_product(result),
-        }
+        self.0.finish_without_product(result)
     }
 
     /// Record that the entry returned its result.
@@ -427,10 +408,7 @@ impl FamilyPublication {
 
     /// Record that the entry returned its result with an interval produced by `method`.
     pub(crate) fn returned_interval(self, method: &str) {
-        match self {
-            Self::Program(publication, _) => publication.returned_interval(method),
-            Self::Nested(publication) => publication.returned_interval(method),
-        }
+        self.0.returned_interval(method);
     }
 }
 
@@ -450,11 +428,7 @@ pub(crate) fn enter_family(
 ) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
     let route = cell.plan_route();
     let nested = |ctx: &ExecutionContext| {
-        let key = crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-            route.unit().unwrap_or(route.as_str()),
-        ));
-        crate::support::unit::begin_publication(Some(ctx), &key, route.as_str())
-            .map(|publication| (ctx.clone(), FamilyPublication::Nested(publication)))
+        nested_family(Some(ctx), cell).map(|publication| (ctx.clone(), publication))
     };
     if ctx.lowered_dispatch().is_some() {
         return nested(ctx);
@@ -475,7 +449,7 @@ pub(crate) fn enter_family(
             let route = lowered.route();
             let decision = crate::support::unit::route_decision(route);
             crate::analysis::program_handle::gate_with_decision(ctx, route, decision.clone())
-                .map(|publication| (ctx.clone(), FamilyPublication::Program(publication, decision)))
+                .map(|publication| (ctx.clone(), FamilyPublication(publication, decision)))
         }
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
@@ -518,7 +492,7 @@ pub(crate) fn enter_family_unscoped(
     let decision = crate::support::unit::route_decision(route.as_str());
     let route = lowered.as_ref().map_or(route.as_str(), |lowered| lowered.route());
     crate::analysis::program_handle::gate_with_decision_unscoped(route, decision.clone())
-        .map(|publication| FamilyPublication::Program(publication, decision))
+        .map(|publication| FamilyPublication(publication, decision))
 }
 
 /// Publish one unit of a program that is already running: the family `cell` names the unit,
@@ -536,6 +510,11 @@ pub(crate) fn nested_family(
     let key = crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
         route.unit().unwrap_or(route.as_str()),
     ));
-    crate::support::unit::begin_publication(ctx, &key, route.as_str())
-        .map(FamilyPublication::Nested)
+    crate::support::unit::begin_publication(ctx, &key, route.as_str()).map(|publication| {
+        let decision = publication.decision().clone();
+        FamilyPublication(
+            ProgramPublication::family_step(route.as_str(), &decision.unit),
+            Some(decision),
+        )
+    })
 }

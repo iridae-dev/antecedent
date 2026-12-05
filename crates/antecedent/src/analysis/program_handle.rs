@@ -43,6 +43,18 @@ impl ProgramPublication {
         }
     }
 
+    /// Identify an attributed step that publishes its own result inside another program.
+    pub(crate) fn family_step(route: &'static str, unit: &crate::support::UnitRef) -> Self {
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = (route, unit);
+        Self {
+            #[cfg(feature = "evidence-trace")]
+            route: Some(route),
+            #[cfg(feature = "evidence-trace")]
+            unit: Some(unit.clone()),
+        }
+    }
+
     /// Finish an execution. A refusal or a failed kernel returned no scientific result.
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
         #[cfg(feature = "evidence-trace")]
