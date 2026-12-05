@@ -5,7 +5,17 @@ const FORMATS: &[FormatStanding] = &[
 ];
 
 const ENTRY_GROUPS: &[&str] = &[
+    "surface records not current for 1 entry surface(s) reaching this unit: entry:BinaryNestedMarkovPilot+6~44662a086c (python3 scripts/surfaces.py report --owed)",
+    "surface records not current for 1 entry surface(s) reaching this unit: entry:FittedDependentMeasuredObservation (python3 scripts/surfaces.py report --owed)",
 ];
 
 const UNIT_ENTRIES: &[UnitEntries] = &[
+    UnitEntries { unit: "capability:discovery.binary_nested_markov_pilot", group: 0 },
+    UnitEntries { unit: "capability:propagation_chain.propagation_chain", group: 0 },
+    UnitEntries { unit: "capability:structural.event_process", group: 0 },
+    UnitEntries { unit: "capability:structural.fitted_dependent_measured_observation", group: 1 },
+    UnitEntries { unit: "capability:structural.hawkes_excitation", group: 0 },
+    UnitEntries { unit: "capability:structural.hawkes_parameter_bridge", group: 0 },
+    UnitEntries { unit: "capability:structural.marked_event_process", group: 0 },
+    UnitEntries { unit: "capability:temporal.event_count_interval", group: 0 },
 ];

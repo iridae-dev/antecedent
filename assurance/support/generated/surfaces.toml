@@ -298,6 +298,16 @@ fuzz = ["transport_identify_entries"]
 cases = ["surface.s5_binary_nested_markov_pilot_refuses_tables_outside_the_pilot_scope"]
 
 [[surface]]
+id = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+kind = "entry"
+crate = "antecedent"
+entry_points = ["antecedent::analysis::events::PreparedMarkedDraw::execute"]
+files = ["crates/antecedent/src/analysis/events/marked.rs"]
+lowers_to = ["BinaryNestedMarkovPilot", "PropagationChain", "structural.event_process", "structural.hawkes_excitation", "structural.hawkes_parameter_bridge", "structural.marked_event_process", "temporal.event_count_interval"]
+units = 7
+mutations = ["surface_marked_fit_iteration_bound_unchecked", "surface_marked_fit_zero_cap_admitted"]
+
+[[surface]]
 id = "entry:CategoricalPosteriorCandidate"
 kind = "entry"
 crate = "antecedent"
@@ -861,12 +871,21 @@ cases = ["surface.s3_finite_action_decision_hostile_problem"]
 id = "entry:FiniteActionInverse"
 kind = "entry"
 crate = "antecedent"
-entry_points = ["antecedent::analysis::api::classify_inverse_outcome"]
+entry_points = ["antecedent::analysis::CompiledInverseOutcome::execute", "antecedent::analysis::api::classify_inverse_outcome"]
 files = ["crates/antecedent/src/analysis/inverse_outcome.rs"]
 lowers_to = ["FiniteActionInverse"]
 units = 1
 fuzz = ["inference_event_entries"]
 cases = ["surface.s3_finite_action_inverse_hostile_query_and_actions"]
+
+[[surface]]
+id = "entry:FittedDependentMeasuredObservation"
+kind = "entry"
+crate = "antecedent"
+entry_points = ["antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement::execute"]
+files = ["crates/antecedent/src/analysis/fitted_dependent_measurement.rs"]
+lowers_to = ["FittedDependentMeasuredObservation"]
+units = 1
 
 [[surface]]
 id = "entry:FittedMechanismTransport"

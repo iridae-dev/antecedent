@@ -4836,3 +4836,35 @@ outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[carry]]
+surface = "boundary:antecedent-io-core"
+evidence = "fuzz"
+from_fingerprint = "b0b1db933b1884c26d816674c813254f5734a7713fee7b0edd8d3feb7a7342ca"
+to_fingerprint = "d148e997255dcae248a5038ad43c78d3d677d6995174c9b26fd199a0d3635306"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-io-core"
+evidence = "adversarial"
+from_fingerprint = "198c93416d8da61677ca58a4a29739a8b9061baf56072481f6e2955dd3194860"
+to_fingerprint = "bbeecf8a6fe4bd331fced007b02f0b39d4a62cb472b04a0702b9101531b9dba6"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TrialBridgePercentileInterval"
+evidence = "fuzz"
+from_fingerprint = "db1a59d2c9a82618b514ae1132fa5b4b7ffdd73fda386400080e7e48b6b21030"
+to_fingerprint = "0a0f11c21e9dd0bd2225eda2a33f602d98a92cc5ee0d036a8a3a41c1c4966e9d"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TrialBridgePercentileInterval"
+evidence = "adversarial"
+from_fingerprint = "3bf8617edbdb236d3914c3153078ef53fa30aba7d954bf66d0d67f65df0ebe64"
+to_fingerprint = "832868430df0470f544d72b23219ee2bb4c1265f1f39e1a9bba84bdbb0971754"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
