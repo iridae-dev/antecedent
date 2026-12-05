@@ -482,6 +482,24 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "adversarial"
+fingerprint = "35e5a142ce30af9ecf317d91784a4afc1f1e3b8596d5fcd983c494188073a202"
+outcome = "eba7c9f411884f088646a06aa0b702d221dbfca25ab7bee6b92299b59e2c746d"
+ran = "{\"cases\": [\"surface.prepared_marked_draw_refuses_a_cancelled_context\"], \"detected_by\": {\"surface_marked_fit_iteration_bound_unchecked\": [\"surface.marked_event_queries_refused\"], \"surface_marked_fit_zero_cap_admitted\": [\"surface.marked_event_queries_refused\"]}}"
+commit = "033bcd69eed4fd5ab29c96a0b8ae6796a0e120fd"
+recorded_at = "2026-12-05T20:46:37+00:00"
+
+[[record]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "fuzz"
+fingerprint = "31af4a205d5e1796e4105684785240e7c0a734429d3e3472225e415eac198741"
+outcome = "3b603556c4cd768bf67fcdabf3062a51865fc186f3223ae45a2ab9cc7035803b"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"retained_entries\"]}"
+commit = "033bcd69eed4fd5ab29c96a0b8ae6796a0e120fd"
+recorded_at = "2026-12-05T20:46:37+00:00"
+
+[[record]]
 surface = "entry:CategoricalPosteriorCandidate"
 evidence = "adversarial"
 fingerprint = "9296be19535c70b916a69cfef0f62f1e7b63035737b472ecce8990147e943bed"
@@ -1398,6 +1416,24 @@ outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
 commit = "9e45872786b2a7052e2235cb9f853f962bfa44bd"
 recorded_at = "2026-12-05T13:06:06+00:00"
+
+[[record]]
+surface = "entry:FittedDependentMeasuredObservation"
+evidence = "adversarial"
+fingerprint = "6a19771cc86bbbc0ef2401996ba5be59cbc501bf407745ba48cb7719bb71701f"
+outcome = "7b624a132b42271b8b2fd17449b76ab6c342a6fde843c26341c395d9fabcbfbc"
+ran = "{\"cases\": [\"surface.fitted_dependent_measurement_refuses_a_cancelled_context\"], \"detected_by\": {}}"
+commit = "033bcd69eed4fd5ab29c96a0b8ae6796a0e120fd"
+recorded_at = "2026-12-05T20:46:37+00:00"
+
+[[record]]
+surface = "entry:FittedDependentMeasuredObservation"
+evidence = "fuzz"
+fingerprint = "028fc30bff6e299b99dcd774d1a6f51020b9e281259bd0e268f55182178766ed"
+outcome = "3b603556c4cd768bf67fcdabf3062a51865fc186f3223ae45a2ab9cc7035803b"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"retained_entries\"]}"
+commit = "033bcd69eed4fd5ab29c96a0b8ae6796a0e120fd"
+recorded_at = "2026-12-05T20:46:37+00:00"
 
 [[record]]
 surface = "entry:FittedMechanismTransport"
@@ -4839,6 +4875,14 @@ recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[carry]]
 surface = "boundary:antecedent-io-core"
+evidence = "adversarial"
+from_fingerprint = "198c93416d8da61677ca58a4a29739a8b9061baf56072481f6e2955dd3194860"
+to_fingerprint = "bbeecf8a6fe4bd331fced007b02f0b39d4a62cb472b04a0702b9101531b9dba6"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-io-core"
 evidence = "fuzz"
 from_fingerprint = "b0b1db933b1884c26d816674c813254f5734a7713fee7b0edd8d3feb7a7342ca"
 to_fingerprint = "d148e997255dcae248a5038ad43c78d3d677d6995174c9b26fd199a0d3635306"
@@ -4846,10 +4890,10 @@ reason = "The prior run's checked inputs reproduce at its recorded commit. The o
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "boundary:antecedent-io-core"
+surface = "entry:TrialBridgePercentileInterval"
 evidence = "adversarial"
-from_fingerprint = "198c93416d8da61677ca58a4a29739a8b9061baf56072481f6e2955dd3194860"
-to_fingerprint = "bbeecf8a6fe4bd331fced007b02f0b39d4a62cb472b04a0702b9101531b9dba6"
+from_fingerprint = "3bf8617edbdb236d3914c3153078ef53fa30aba7d954bf66d0d67f65df0ebe64"
+to_fingerprint = "832868430df0470f544d72b23219ee2bb4c1265f1f39e1a9bba84bdbb0971754"
 reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
 author = "charles.hinshaw@iridae.com"
 
@@ -4862,9 +4906,17 @@ reason = "The prior run's checked inputs reproduce at its recorded commit. The o
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TrialBridgePercentileInterval"
+surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "bcb6c340fa34f10da60b97b6b0702a077aca8d9d5e3df5c383471bfd5885996f"
+reason = "The prior boundary source and harness hashes reproduce. The only new boundary input is the shared retained entry harness and its fixture. Both entry records now bind the passing 120-second run of that harness, so the existing boundary coverage carries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
 evidence = "adversarial"
-from_fingerprint = "3bf8617edbdb236d3914c3153078ef53fa30aba7d954bf66d0d67f65df0ebe64"
-to_fingerprint = "832868430df0470f544d72b23219ee2bb4c1265f1f39e1a9bba84bdbb0971754"
-reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "ff41ad746626c83b5cd269e11050bf84f36e400df302c0844305802aa740ea04"
+reason = "The prior boundary source, case and mutation hashes reproduce. The only added boundary case exercises cancellation at PreparedMarkedDraw::execute using the shared fixture. Its new direct adversarial record binds the passing case and detected mutations, so the existing boundary coverage carries."
 author = "charles.hinshaw@iridae.com"
