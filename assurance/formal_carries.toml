@@ -20,8 +20,8 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_expected_identity"]
 from_receipt = "8cc0e9199a3165f033a89527f740f9cff6c0b1095a2c5e81a472b639b074aa82"
-to_fingerprint = "0fa6423c4238c9eb8e54e80edd5ceb51bbda7694fd17a4d82898a28b67323c78"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
+to_fingerprint = "263f0ac0d3685ae8887c0281e6dd097d2b8395733a7a537a0905a2717e257dc9"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."contract.transformations_keep_obligations"]
@@ -62,6 +62,6 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_artifact"]
 from_receipt = "54ea41c996b7672855aa79b79ad82a4ee73bee9b538d916bccd116b179d16ea0"
-to_fingerprint = "9906f5dc057440a740e73c74ac6336667960f82e14705f39ceb5365677cdc774"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
+to_fingerprint = "2489a65efff3fc5c55fe023f0be61dcc65de9d2ca12844fed9f3bfefe0b751b7"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged."
 author = "charles.hinshaw@iridae.com"
