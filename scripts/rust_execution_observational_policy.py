@@ -97,7 +97,7 @@ def classify_observational_policy(root, fn, definition, body):
         _digest(body) == expected and _helpers_match(root, helpers)
         and "usecrate::analysis::program_handle::gate_program;" in source
         and 'constRELEASED_POLICY_CALIBRATIONS:[&str;2]=[LEGACY_WIRE_STATUS,"calibrated"];' in source
-        and "constSUBSAMPLING_UNIT:UnitId=units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING;" in source
+        and "constSUBSAMPLING_UNIT:UnitId=units_generated::DESIGN_BASED_POLICY_SUBSAMPLING;" in source
     ):
         return dict(disposition=disposition, source=_SOURCE, witness=witness)
     return None
