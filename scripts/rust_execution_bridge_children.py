@@ -263,7 +263,7 @@ def _replay_numeric_stage(root, source: str) -> bool:
             decision.assumptions.push decision.set_method_provenance declared_transport_receipt
             execute_demand_admitted methods.note_unlinked_source row_bytes.saturating_mul
             self.contract.actions.len self.coordinates.clone self.coordinates.len self.input_methods.as_ref
-            self.input_methods.is_none self.lowered.identity self.result_method_provenance source.draw_count
+            self.input_methods.is_none self.lowered.identity self.result_method_provenance self.stamp_decision_unit source.draw_count
         """)
     else:
         score_checked = _entry(score, (
@@ -310,8 +310,8 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
     )
     checked_reader = "consume_chain_robust_decision" if robust else "consume_chain_decision"
     checked_body = (
-        "ee6ea6af97fdb94a88f9f0128870ef7c290334e086555ec551d7750abf8591b8"
-        if robust else "22316cefe82247366a93170a4d90c657200ce66d8f0cbcb74596ecc66cf2d6bb"
+        "51fd1bc856b557c692d9432df2fc645b6aa8a754c7951cc1ede2a343a486e5c6"
+        if robust else "75515eeb839a0102ee6711c6cf9be441d0864072171c6b28b38d5f7a021afa46"
     )
     if robust:
         wrapper = "replay_chain_robust_decision(bytes,expected_program,ctx,compile_chain_robust_decision)"
@@ -358,7 +358,7 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
         compact == admission + wrapper
         and _digest(_item_contents(root, source, None, checked_reader)) == checked_body
         and _digest(_item_contents(root, _DECISION, None, "admit_chain_dependency"))
-        == "29655e5c75a357c99bc42dbfebf90924a0ec74b990b1dc2dbb5e17d297d7deb1"
+        == "44b529202b02a426df82f3f179d6d4f2a337bcc758205795d1d3ff47b154bb21"
         and _prepare_chain(root, robust) and _replay_numeric_stage(root, source)
         and _entry(_local(root, source, name), parts, """
             .as_bytes .clone .identity .map_err ChainDecisionError::Chain ChainDecisionError::Coordinate
