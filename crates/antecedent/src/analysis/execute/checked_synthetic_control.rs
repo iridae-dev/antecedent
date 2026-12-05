@@ -280,8 +280,15 @@ impl CheckedSyntheticControlOperation {
             window.as_ref().map(|(_, _, _, support)| support),
         ));
         result.treatment = None;
-        publication.returned();
-        Ok(result)
+        if let Some(decision) = publication.decision() {
+            result.stamp_support(Some(decision.status), Some(decision.unit.clone()));
+            #[cfg(feature = "evidence-trace")]
+            {
+                result.extras.publication_family =
+                    Some(crate::planner::PlanRoute::SyntheticControlPoint);
+            }
+        }
+        publication.finish_without_interval(Ok(result))
     }
 
     /// Exact unit-randomization test of the declared sharp null, when uniform assignment was declared.
