@@ -622,11 +622,7 @@ mod site_tests {
             .unwrap();
         let ctx = ExecutionContext::for_tests(31);
         if plan.gate(&ctx).is_err() {
-            #[allow(
-                clippy::assertions_on_constants,
-                reason = "Pinned attribution builds must admit this fixture so the assertion can observe its publication."
-            )]
-            assert!(!cfg!(antecedent_trace_attribution));
+            assert!(!std::hint::black_box(cfg!(antecedent_trace_attribution)));
             return;
         }
         let live = plan.execute(&ctx).unwrap();

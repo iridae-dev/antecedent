@@ -538,6 +538,10 @@ fn known_band_truth(incidence: bool, time: f64) -> f64 {
     sign * (0.05 * f64::from(time >= 1.0) + 0.05 * f64::from(time >= 2.0))
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn survival_study(
     data: TabularData,
     query: SurvivalQuery,

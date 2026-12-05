@@ -383,7 +383,7 @@ fn compiled_excursion_update_matches_the_gaussian_likelihood() {
     let y: Vec<_> = (0..n)
         .map(|i| {
             1.0 + (i / periods) as f64 * 0.01
-                + if i % periods > 0 && assignment[i - 1] { 0.2 } else { 0.0 }
+                + if !i.is_multiple_of(periods) && assignment[i - 1] { 0.2 } else { 0.0 }
         })
         .collect();
     let design = compile_joint_excursion(JointExcursionDesign {
@@ -571,7 +571,7 @@ fn joint_excursion_update_matches_the_bivariate_likelihood() {
     let periods = 3usize;
     let n = units * periods;
     let assignment: Vec<_> = (0..n).map(|i| (i * 7 + i / periods) % 11 < 5).collect();
-    let treated_before = |i: usize| i % periods > 0 && assignment[i - 1];
+    let treated_before = |i: usize| !i.is_multiple_of(periods) && assignment[i - 1];
     let first: Vec<_> = (0..n)
         .map(|i| {
             1.0 + (i / periods) as f64 * 0.01
@@ -1113,6 +1113,10 @@ fn bridge_carries_the_affine_map_of_the_kernel_direct_mass() {
     );
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The parameter-bridge route reads the fitted kernel's direct mass of activity from one release
 /// over horizon `h` as `alpha (1 - exp(-beta h))`, written out here from the kernel's own `1 <- 0`
 /// entries, and under the declared affine map with intercept 0 and slope 2 publishes twice it.

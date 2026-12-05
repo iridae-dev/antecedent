@@ -37,6 +37,7 @@
 
 pub mod fixtures;
 
+use std::fmt::Write as _;
 use std::panic::AssertUnwindSafe;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -194,21 +195,25 @@ pub fn run(query: SupportQuery) {
     if !outcome.missing.is_empty() {
         outcome.missing.sort();
         outcome.missing.dedup();
-        report.push_str(&format!(
+        write!(
+            report,
             "{} recipe(s) of {} have no known-truth fixture (producer gap):\n{}\n",
             outcome.missing.len(),
             query.as_str(),
             outcome.missing.join("\n")
-        ));
+        )
+        .unwrap();
     }
     if !outcome.failures.is_empty() {
-        report.push_str(&format!(
+        write!(
+            report,
             "{} of {} case(s) of {} did not hold:\n{}\n",
             outcome.failures.len(),
             outcome.cases,
             query.as_str(),
             outcome.failures.join("\n")
-        ));
+        )
+        .unwrap();
     }
     assert!(report.is_empty(), "{report}");
 }
@@ -262,6 +267,10 @@ fn run_case(fixture: &fixtures::Fixture, case: &Case) -> Option<String> {
     }
 }
 
+#[allow(
+    clippy::single_match_else,
+    reason = "The fixture keeps its typed case and the oracle for each side together."
+)]
 /// The validation suite's contract on a result.
 pub fn validation_contract(case: &Case, result: &StudyResult) {
     match case.suite() {

@@ -413,6 +413,10 @@ fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
     );
 }
 
+#[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
 #[doc = "antecedent-measurement-group 2048 once"]
 #[doc = "antecedent-measurement-assay capability:raw_native.evaluate_binary_policy_doubly_robust raw_native.evaluate_binary_policy_doubly_robust.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_binary_policy_doubly_robust_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
@@ -537,6 +541,10 @@ fn evaluate_sequential_gformula_matches_the_independent_reference() {
     );
 }
 
+#[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
 #[doc = "antecedent-measurement-group 2051 once"]
 #[doc = "antecedent-measurement-assay capability:raw_native.evaluate_sequential_doubly_robust raw_native.evaluate_sequential_doubly_robust.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_sequential_doubly_robust_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]

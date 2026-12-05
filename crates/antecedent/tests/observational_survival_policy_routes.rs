@@ -248,9 +248,9 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
     let replay = consume_policy_subsampling(&bytes, plan.lowered().identity(), &ctx)
         .expect("independent recompilation and refits");
     assert_eq!(replay.report, candidate.report);
-    assert_eq!(replay.interval.lower, candidate.interval.lower);
-    assert_eq!(replay.interval.upper, candidate.interval.upper);
-    assert_eq!(replay.interval.level, candidate.interval.level);
+    assert_eq!(replay.interval.lower.to_bits(), candidate.interval.lower.to_bits());
+    assert_eq!(replay.interval.upper.to_bits(), candidate.interval.upper.to_bits());
+    assert_eq!(replay.interval.level.to_bits(), candidate.interval.level.to_bits());
     assert_eq!(replay.interval.calibration, "not_measured");
     assert_eq!(replay.publication_unit(), None);
     // The artifact is bound to its split seed and to the compiled schedule.

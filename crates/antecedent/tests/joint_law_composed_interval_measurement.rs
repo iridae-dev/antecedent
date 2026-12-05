@@ -26,6 +26,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+#![allow(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     reason = "bounded replicate indices in a calibration fixture"
@@ -417,6 +421,7 @@ fn a_violated_declared_independence_under_covers_and_emits_no_record() {
     });
 }
 
+#[cfg(feature = "development")]
 const LINEAR_CONTRAST: &str = "joint_law.composed_interval.linear_contrast";
 
 #[cfg(feature = "development")]

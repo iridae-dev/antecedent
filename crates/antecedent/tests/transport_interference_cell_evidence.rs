@@ -1526,6 +1526,10 @@ fn temporal_network_context(builder: StudyBuilder, class: &str, accepted: bool) 
     }
 }
 
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "Unexpected identification variants must report the full observed verdict."
+)]
 fn assert_temporal_interference_unit(
     result: &StudyResult,
     class: &str,
@@ -1662,6 +1666,10 @@ fn interference_on_temporal_posteriors_keeps_lagged_atom_membership() {
     });
 }
 
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "Unexpected identification variants must report the full observed verdict."
+)]
 fn assert_temporal_transport_unit(
     result: &StudyResult,
     class: &str,

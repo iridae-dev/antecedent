@@ -42,6 +42,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+#![allow(
     clippy::single_match_else,
     reason = "a reported and an unreported replicate are scored differently"
 )]

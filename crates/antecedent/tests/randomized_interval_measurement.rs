@@ -1426,6 +1426,8 @@ fn switchback_student_interval() {
     measure_switchback();
 }
 
+type SlotDraw = Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)>;
+
 /// One labelled interval from a replicate that shares the runtime's calibration bases.
 struct Slot {
     label: &'static str,
@@ -1438,7 +1440,7 @@ fn measure_slots(
     test: &'static str,
     dgp: &'static str,
     seed_base: u64,
-    draw: impl Fn(u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> + Sync,
+    draw: impl Fn(u64) -> SlotDraw + Sync,
 ) {
     let runs = map_replicates(n_sim(), |rep| draw(grid_seed(seed_base + rep)));
     let Some(sample) = runs.iter().flatten().next() else {
@@ -1509,9 +1511,7 @@ fn run_query_adjusted(
 
 /// Complete cluster randomization of the route's per-row effect `1.4`. The enumerated
 /// cluster law says this estimator's mean is the unadjusted per-row ITT.
-fn cluster_neyman_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn cluster_neyman_draw(seed: u64) -> SlotDraw {
     let clusters = grid_n(120);
     let per = 4;
     let n = clusters * per;
@@ -1562,9 +1562,7 @@ fn cluster_neyman_draw(
     ))
 }
 
-fn cluster_fixed_cuped_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn cluster_fixed_cuped_draw(seed: u64) -> SlotDraw {
     let clusters = grid_n(120);
     let per = 4;
     let n = clusters * per;
@@ -1617,9 +1615,7 @@ fn cluster_fixed_cuped_draw(
 
 /// Block-weighted ITT. Every row's treatment effect is 2, which is the mean effect the
 /// blocked enumeration recovers.
-fn stratified_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn stratified_draw(seed: u64) -> SlotDraw {
     let n = grid_n(240);
     let blocks_n = 4;
     let block = n / blocks_n;
@@ -1691,9 +1687,7 @@ fn factorial_slots(fit: &antecedent::RandomizedEffectEstimate) -> Vec<Slot> {
 
 /// Fixed-cell 2×2. Potential outcomes are `1 + 2 A + B + 0.5 A B` plus a unit baseline, so the
 /// four-cell contrasts are 2.25, 1.25 and 0.5.
-fn factorial_cell_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn factorial_cell_draw(seed: u64) -> SlotDraw {
     let n = grid_n(240);
     let cell = n / 4;
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xFAC0);
@@ -1734,9 +1728,7 @@ fn factorial_cell_draw(
 
 /// Independent factors at one half. Every unit's cell means are 2, 2, 2 and 6, the hand-computed
 /// contrasts 2, 2 and 4.
-fn factorial_bernoulli_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn factorial_bernoulli_draw(seed: u64) -> SlotDraw {
     let n = grid_n(480);
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xFAC1);
     let primary = (0..n).map(|_| rng.next_f64() < 0.5).collect::<Vec<_>>();
@@ -1778,7 +1770,7 @@ fn factorial_bernoulli_draw(
 )]
 /// Three-action potential outcomes from the enumeration table, tiled, with equal probabilities.
 /// Contrasts against action 0 are 3/7 and 11.5/7.
-fn multi_arm_draw(seed: u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn multi_arm_draw(seed: u64) -> SlotDraw {
     const Y: [[f64; 3]; 7] = [
         [0.0, 2.0, 5.0],
         [1.0, 0.5, 4.0],
@@ -1845,9 +1837,7 @@ fn multi_arm_draw(seed: u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts
 /// averages to 1606/413.
 const ESTIMATED_CLUSTER_CONTRAST: f64 = 1606.0 / 413.0;
 
-fn cluster_estimated_cuped_draw(
-    seed: u64,
-) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+fn cluster_estimated_cuped_draw(seed: u64) -> SlotDraw {
     const COPIES: usize = 10;
     const TYPES: [(f64, f64, f64); 6] = [
         (0.0, 1.0, 1.0),

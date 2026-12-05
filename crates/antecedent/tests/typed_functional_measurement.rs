@@ -137,7 +137,7 @@ fn contract(actions: Vec<DecisionAction>) -> DecisionContract {
 fn functionals_match_the_finite_law() {
     let y = quantity("y");
     let rows: [&[f64]; 4] = [&[0.0], &[2.0], &[2.0], &[2.0]];
-    let declared = law(&[y.clone()], &rows);
+    let declared = law(std::slice::from_ref(&y), &rows);
     let contract = contract(vec![
         action("Y", vec![y.clone()], UtilityExpr::Input(0)),
         action("Z", vec![y], UtilityExpr::product(UtilityExpr::Const(0.0), UtilityExpr::Input(0))),

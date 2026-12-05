@@ -96,7 +96,8 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in [compute()] {
+    {
+        let returned = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
         assert!(matched, "{label}: {returned:?} vs {truth:?} ± {tolerance}");

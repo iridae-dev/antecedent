@@ -66,7 +66,8 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in [compute()] {
+    {
+        let returned = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
@@ -1071,7 +1072,7 @@ fn sequence_fixed_truth_design(test: &'static str, dgp: &'static str, contrast: 
                 missed = true;
             }
             last = Some((scalar.lower, scalar.upper));
-            last_basis = scalar.calibration.basis.clone();
+            last_basis.clone_from(&scalar.calibration.basis);
         }
         let interval = if missed { Some((target + 1.0, target + 2.0)) } else { last };
         Some((interval, last_basis?))

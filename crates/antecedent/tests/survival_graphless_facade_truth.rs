@@ -900,7 +900,7 @@ fn facade_piecewise_survival_posterior_matches_the_exact_gamma_mixture_moments()
     for (label, arm) in [("control", &control), ("treated", &treated)] {
         for (k, &(shape, rate, events, exposure)) in arm.iter().enumerate() {
             let vector = |name: &str| row.vectors[&format!("{label}_{name}")][k];
-            assert_eq!(vector("events"), events, "{label} events {k}");
+            assert_eq!(vector("events").to_bits(), events.to_bits(), "{label} events {k}");
             close(vector("exposure"), exposure, 1e-12, &format!("{label} exposure {k}"));
             close(vector("shape"), shape, 1e-12, &format!("{label} shape {k}"));
             close(vector("rate"), rate, 1e-12, &format!("{label} rate {k}"));

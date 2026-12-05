@@ -403,11 +403,8 @@ fn attribution_study(n: usize, inference: InferenceMode, replicates: u32) -> Stu
     let half: usize = n / 2;
     let change = ChangeAttributionQuery::new(
         v(1),
-        PopulationSelector::TimeRange { start: 0, end: half.try_into().unwrap() },
-        PopulationSelector::TimeRange {
-            start: half.try_into().unwrap(),
-            end: n.try_into().unwrap(),
-        },
+        PopulationSelector::TimeRange { start: 0, end: half },
+        PopulationSelector::TimeRange { start: half, end: n },
     );
     let estimator = ChangeEstimator::Sampled {
         measure: ChangeMeasure::MeanDifference,
@@ -986,7 +983,9 @@ fn trimmed_series(columns: &[(&str, &[f64])]) -> TimeSeriesData {
 }
 
 /// A temporal graph from `((variable, lag), (variable, lag))` edges.
-fn temporal_dag_of(edges: &[((u32, u32), (u32, u32))]) -> TemporalDag {
+type LaggedEdge = ((u32, u32), (u32, u32));
+
+fn temporal_dag_of(edges: &[LaggedEdge]) -> TemporalDag {
     let mut graph = TemporalDag::empty();
     for &((from, from_lag), (to, to_lag)) in edges {
         let a = ensure_lagged(&mut graph, v(from), Lag::from_raw(from_lag)).unwrap();
@@ -1148,6 +1147,11 @@ fn interference_cluster_study(clusters: usize, suite: RefuteSuite) -> Study {
     let mut stream = Stream(0xC1A5_7E25);
     let mut order: Vec<usize> = (0..clusters).collect();
     for i in (1..clusters).rev() {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "The uniform draw is in [0, 1) and the sampled index is bounded by the fixture size."
+        )]
         let j = ((stream.uniform() * (i + 1) as f64) as usize).min(i);
         order.swap(i, j);
     }
@@ -1163,7 +1167,7 @@ fn interference_cluster_study(clusters: usize, suite: RefuteSuite) -> Study {
             assignment.push(arm);
         }
     }
-    let labels: Vec<u32> = (0..2 * clusters).map(|unit| (unit / 2) as u32).collect();
+    let labels: Vec<u32> = (0..2 * clusters).map(|unit| u32::try_from(unit / 2).unwrap()).collect();
     let edges = (0..clusters as u64)
         .flat_map(|c| {
             [NetworkEdge::new(2 * c, 2 * c + 1, 1.0), NetworkEdge::new(2 * c + 1, 2 * c, 1.0)]

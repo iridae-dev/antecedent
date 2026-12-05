@@ -478,6 +478,10 @@ fn step(t: f64) -> f64 {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn external_candidate(id: &str, law: serde_json::Value, cost: f64) -> serde_json::Value {
     json!({
         "semantic_id": id,
@@ -504,6 +508,10 @@ fn external_candidate(id: &str, law: serde_json::Value, cost: f64) -> serde_json
     })
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn ranking_wire(candidates: Vec<serde_json::Value>) -> DesignRankingRequestWire {
     serde_json::from_value(json!({
         "decision": {
@@ -784,6 +792,10 @@ fn frozen_signal_truth() -> (f64, f64) {
     (posterior_value - prior_value, perfect_value - prior_value)
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn guess_ranking_wire(candidate: serde_json::Value) -> DesignRankingRequestWire {
     serde_json::from_value(json!({
         "decision": {

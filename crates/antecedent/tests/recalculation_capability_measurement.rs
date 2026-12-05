@@ -444,6 +444,10 @@ fn interaction_frame() -> (Columns, Vec<f64>) {
     (vec![("a".into(), a), ("d".into(), d), ("y".into(), y), ("z".into(), z)].into(), confounder)
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn cell_request(columns: Columns, confounder: &[f64], weighted: bool) -> CellRequest {
     let target = weighted.then(|| TargetWeights {
         weights: confounder.iter().map(|z| (0.4 * z).exp()).collect(),

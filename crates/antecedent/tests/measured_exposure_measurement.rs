@@ -372,11 +372,11 @@ fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> O
 fn planted_cases() -> (Vec<f64>, bool) {
     let mut values = Vec::new();
     for (scenario, rows, seed, draw_seed) in [
-        (Scenario::Shared, 3000, 11, 11 ^ 0xA5),
+        (Scenario::Shared, 3000, 11, 0xB ^ 0xA5),
         (Scenario::Differential, 6000, 21, 77),
-        (Scenario::Soft, 3000, 41, 41 ^ 0xA5),
-        (Scenario::Detected, 3000, 51, 51 ^ 0xA5),
-        (Scenario::Repeat, 3000, 61, 61 ^ 0xA5),
+        (Scenario::Soft, 3000, 41, 0x29 ^ 0xA5),
+        (Scenario::Detected, 3000, 51, 0x33 ^ 0xA5),
+        (Scenario::Repeat, 3000, 61, 0x3D ^ 0xA5),
     ] {
         let Some(point) = planted_case(scenario, rows, seed, draw_seed) else {
             return (values, false);

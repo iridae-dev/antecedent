@@ -34,6 +34,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
@@ -880,6 +885,10 @@ enum PoolKind {
     DerSimonianLaird,
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn pooled_estimate(estimates: &[f64], variances: &[f64], kind: PoolKind) -> f64 {
     use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
     use antecedent::{

@@ -446,6 +446,10 @@ pub fn measure_reported_from(
 }
 
 #[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
+#[allow(
     clippy::too_many_lines,
     reason = "This fixture checks one complete procedure against its independent reference."
 )]

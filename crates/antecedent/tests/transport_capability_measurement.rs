@@ -665,7 +665,7 @@ fn joint_bayesian_posterior_matches_the_conjugate() {
         "joint_bayesian_transport",
         "cov.joint_bayesian_transport.not_applicable.frequentist.none.l95.joint_bayesian_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value",
         ROWS_N as u64,
-        Some(DRAWS as u32),
+        Some(u32::try_from(DRAWS).unwrap()),
         &got,
         &want,
     );
@@ -709,7 +709,7 @@ fn joint_bayesian_disagreement_matches_the_source_posteriors() {
         "joint_bayesian_diagnostics",
         "cov.joint_bayesian_diagnostics.not_applicable.frequentist.none.l95.joint_bayesian_disagreement_matches_the_source_posteriors.v2_validation_not_applicable.hand_value",
         (ROWS_N * 2) as u64,
-        Some(DRAWS as u32),
+        Some(u32::try_from(DRAWS).unwrap()),
         &got,
         &want,
     );
@@ -773,7 +773,7 @@ fn learned_joint_posterior_matches_the_quadratic_truth() {
         "learned_joint_transport",
         "cov.learned_joint_transport.not_applicable.frequentist.none.l95.learned_joint_posterior_matches_the_quadratic_truth.v2_validation_not_applicable.hand_value",
         ROWS_N as u64,
-        Some(DRAWS as u32),
+        Some(u32::try_from(DRAWS).unwrap()),
         &got,
         &want,
     );

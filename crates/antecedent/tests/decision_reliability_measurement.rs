@@ -6,6 +6,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::decision_reliability_programs::{
@@ -67,7 +72,8 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in [compute()] {
+    {
+        let returned = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");

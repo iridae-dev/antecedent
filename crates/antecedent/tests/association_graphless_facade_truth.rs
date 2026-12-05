@@ -366,6 +366,10 @@ fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream(
 }
 
 #[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
+#[allow(
     clippy::items_after_statements,
     reason = "The local reference declarations sit with the calculation they check."
 )]

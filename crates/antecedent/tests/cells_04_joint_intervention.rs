@@ -174,9 +174,8 @@ enum Structure {
 impl Structure {
     const fn name(self) -> &'static str {
         match self {
-            Self::Explicit => "explicit",
+            Self::Explicit | Self::CoDetermined => "explicit",
             Self::Accepted => "accepted",
-            Self::CoDetermined => "explicit",
         }
     }
 

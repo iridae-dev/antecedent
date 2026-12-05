@@ -1855,6 +1855,10 @@ fn joint_validation_table() -> TabularData {
 }
 
 #[allow(
+    clippy::if_not_else,
+    reason = "The order follows the independent fixture cases, with their matching oracle first."
+)]
+#[allow(
     clippy::too_many_lines,
     reason = "one arm per support-matrix cell maps the cell to its builder setup"
 )]

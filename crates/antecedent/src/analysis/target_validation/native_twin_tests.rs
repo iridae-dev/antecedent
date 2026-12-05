@@ -18,10 +18,9 @@ use crate::RefuteSuite;
 use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::Dag;
 
-/// `y = 5 + 2a - 0.5b + e`, `a` confounded by `b`; the derivative of `E[y | do(a)]` is 2.
-
 type PerturbationCase = (&'static str, fn(u32) -> TargetPerturbation);
 
+/// `y = 5 + 2a - 0.5b + e`, `a` confounded by `b`; the derivative of `E[y | do(a)]` is 2.
 fn fixture(n: u32) -> (TabularData, Dag) {
     let b: Vec<f64> = (0..n).map(|i| (f64::from(i) * 1.13).cos()).collect();
     let a: Vec<f64> = (0..n)

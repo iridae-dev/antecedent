@@ -27,7 +27,7 @@ use serde_json::Value;
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
-const ORACLE: [f64; 3] = [1.478086318057225, 5.122896086152956, 9.171_712_667_235_408];
+const ORACLE: [f64; 3] = [1.478_086_318_057_225, 5.122_896_086_152_956, 9.171_712_667_235_408];
 
 fn case() -> Value {
     serde_json::from_str::<Value>(include_str!(

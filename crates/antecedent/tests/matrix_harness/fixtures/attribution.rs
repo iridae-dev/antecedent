@@ -355,7 +355,7 @@ const LAG_ONE_IT_SCORES: [f64; 19] = [
     1.271_160_559_766_433_3,
     1.064_142_177_867_212,
     0.871_575_107_810_935_6,
-    0.693_147_180_559_945_3,
+    std::f64::consts::LN_2,
     0.528_516_907_824_258_3,
     0.377_311_326_521_408_14,
     0.239_123_964_199_094_54,
@@ -365,7 +365,7 @@ const LAG_ONE_IT_SCORES: [f64; 19] = [
     0.239_123_964_199_094_54,
     0.377_311_326_521_408_14,
     0.528_516_907_824_258_3,
-    0.693_147_180_559_945_3,
+    std::f64::consts::LN_2,
     0.871_575_107_810_935_6,
     1.064_142_177_867_212,
     1.271_160_559_766_433_3,
@@ -448,6 +448,10 @@ fn dag_anomaly(accepted: bool, bayesian: bool) -> Run {
     })
 }
 
+#[allow(
+    clippy::if_not_else,
+    reason = "The order follows the independent fixture cases, with their matching oracle first."
+)]
 fn dag_change(accepted: bool, bayesian: bool) -> Run {
     let query = if bayesian {
         change_query()
@@ -610,6 +614,10 @@ fn refuter_series(truth: &Value, planted: bool) -> TimeSeriesData {
     TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1).unwrap()
 }
 
+#[allow(
+    clippy::fn_params_excessive_bools,
+    reason = "Each flag selects an independent validation factor in this fixture."
+)]
 fn refuter_builder(
     truth: &Value,
     temporal: bool,

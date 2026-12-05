@@ -80,7 +80,8 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for (returned, truth) in [compute()] {
+    {
+        let (returned, truth) = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(&truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");

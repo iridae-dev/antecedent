@@ -46,6 +46,10 @@ fn monte_carlo() -> serde_json::Value {
 
 // ------------------------------------------------------------------ ranking artifact
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn external_candidate(id: &str, law: serde_json::Value, cost: f64) -> serde_json::Value {
     json!({
         "semantic_id": id,
@@ -78,6 +82,10 @@ fn external_candidate(id: &str, law: serde_json::Value, cost: f64) -> serde_json
 
 // ------------------------------------------------------------------ external signal
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn guess_ranking_wire(candidate: serde_json::Value) -> DesignRankingRequestWire {
     serde_json::from_value(json!({
         "decision": {

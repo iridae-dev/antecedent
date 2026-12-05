@@ -532,6 +532,10 @@ fn iv_interval(n: usize, seed: u64, bayesian: bool) -> Option<([f64; 2], Reporte
     Some(([interval.lower, interval.upper], reported))
 }
 
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "Unexpected identification variants must report the full observed verdict."
+)]
 fn measure_iv(test: &'static str, bayesian: bool, side: CoverageSide, seed_base: u64) {
     let n = grid_n(IV_ROWS);
     let law = mixture_population_law();

@@ -272,8 +272,9 @@ fn matching_and_stratification_pooled_intervals_cover_the_effect_l95() {
 /// Coverage of the mediated effect `0.6 * 0.5 = 0.3` by Rubin's pooled interval of the static
 /// mediation decomposition under multiple imputation with a within-table bootstrap.
 ///
-/// Design: `z -> t, m, y`, `t -> m, y`, `m -> y` (`m = 0.6 t + 0.2 z + 0.3 e`, `y = 0.4 t + 0.5 m
-/// + 0.3 z + 0.2 e`), `y` missing with probability logistic in `z - 0.8` and `m` for 8% of rows,
+/// Design: `z -> t, m, y`, `t -> m, y`, `m -> y`. The equations are
+/// `m = 0.6 t + 0.2 z + 0.3 e` and `y = 0.4 t + 0.5 m + 0.3 z + 0.2 e`. The outcome is missing
+/// with probability logistic in `z - 0.8`, and the mediator is missing in 8% of rows.
 /// six imputations each with a 40-replicate bootstrap standard error pooled by Rubin's rules; the
 /// band is `pooled +- t(0.975, df) sqrt(total)` scored against `0.3` at level `0.95`.
 #[doc = "antecedent-measurement-group 2588 once"]

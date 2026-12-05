@@ -245,6 +245,10 @@ fn the_two_period_posterior_matches_the_exact_student_reference() {
 }
 
 #[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
+#[allow(
     clippy::items_after_statements,
     reason = "The local reference declarations sit with the calculation they check."
 )]

@@ -75,7 +75,8 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in [compute()] {
+    {
+        let returned = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
@@ -90,7 +91,7 @@ fn score(
     reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
 )]
 fn count(arms: &[(f64, usize)], value: f64) -> f64 {
-    arms.iter().find(|(arm, _)| *arm == value).map(|(_, n)| *n as f64).unwrap_or(0.0)
+    arms.iter().find(|(arm, _)| *arm == value).map_or(0.0, |(_, n)| *n as f64)
 }
 
 fn two_column_study(diagnostics: Option<DataDiagnostics>) -> Study {

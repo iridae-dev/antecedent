@@ -54,6 +54,10 @@ fn target_for(probabilities: [f64; 7]) -> Scm {
     target
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn prepare(
     target: Scm,
     count_per_law: Option<f64>,

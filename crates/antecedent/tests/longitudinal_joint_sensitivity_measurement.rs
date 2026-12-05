@@ -115,6 +115,10 @@ fn measure(seed: u64, n: usize) -> Option<Measurement> {
     })
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis, reading: Reading, unit: &str) {
     let construction = Construction {
         query: basis.query.to_string(),

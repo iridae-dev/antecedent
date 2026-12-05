@@ -58,6 +58,10 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(SEED)
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties() {
     antecedent::evidence_unit!("capability", "structural.root_cause_ranking");

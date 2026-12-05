@@ -432,6 +432,10 @@ fn has_structural_aggregation_policy(result: &StudyResult) -> bool {
     })
 }
 
+#[allow(
+    clippy::if_not_else,
+    reason = "The order follows the independent fixture cases, with their matching oracle first."
+)]
 fn posterior(case: &Case) -> Result<Run, String> {
     let fixture = known_truth();
     let pin = &fixture["temporal_mediation"];

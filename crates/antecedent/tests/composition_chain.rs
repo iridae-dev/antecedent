@@ -449,12 +449,14 @@ fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() 
 }
 
 /// Seed family of the pooled-interval replicates.
+#[cfg(feature = "development")]
 const POOLED_FAMILY: u64 = 0x1970_0000;
 
 /// One replicate of the pooled interval: an independent planted dataset of `rows` rows drawn
 /// from the replicate's own stream, with imputation, search and study seeds of that stream.
 /// Returns `(truth, lower, upper)`; the truth is the replicate's own closed-form
 /// kernel-weighted effect on its planted rows.
+#[cfg(feature = "development")]
 fn pooled_effect_interval(replicate: u64, rows: usize) -> (f64, f64, f64) {
     let seed = stream_seed(POOLED_FAMILY, replicate);
     let planted = plant_rows(seed, rows);

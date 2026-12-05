@@ -44,6 +44,10 @@ use antecedent_validate::RefutationReport;
 
 use crate::matrix_harness::{Case, Run};
 
+#[allow(
+    clippy::duplicate_mod,
+    reason = "The two fixture families use the same known-truth cells in separate namespaces."
+)]
 #[path = "../../known_truth_cells/mod.rs"]
 mod cells;
 

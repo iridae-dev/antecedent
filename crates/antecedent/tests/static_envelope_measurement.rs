@@ -1152,6 +1152,7 @@ fn unknown_two_scenario_joint_band_nominal_95_coverage() {
 /// Each envelope is a deterministic exact-law computation with no sampling, so it is scored
 /// once as an exact fixture (interval method `none`): repeating it would record one
 /// computation as many repeated-sampling replicates.
+#[cfg(feature = "development")]
 fn score_structural_envelope(
     label: &'static str,
     unit: &'static str,
@@ -1174,6 +1175,7 @@ fn score_structural_envelope(
 }
 
 #[allow(clippy::too_many_arguments, reason = "one record key and its scope")]
+#[cfg(feature = "development")]
 fn score_structural_envelope_in(
     test: &'static str,
     label: &'static str,
@@ -1221,12 +1223,14 @@ fn score_structural_envelope_in(
     tally.assert_exact_fixture("the fixture truth lies inside the envelope");
 }
 
+#[cfg(feature = "development")]
 fn finite_scenario_envelope() -> ((f64, f64), f64) {
     finite_scenario_envelope_through(false)
 }
 
 /// The conditional chain-scenario envelope and its truth, evaluated by the prepared set, or by
 /// its compiled program (`Study::compile_transport_scenarios`) when `compiled`.
+#[cfg(feature = "development")]
 fn finite_scenario_envelope_through(compiled: bool) -> ((f64, f64), f64) {
     use std::sync::Arc;
 
@@ -1303,6 +1307,7 @@ fn finite_scenario_envelope_through(compiled: bool) -> ((f64, f64), f64) {
     ((mean.lower, mean.upper), truth)
 }
 
+#[cfg(feature = "development")]
 fn cpdag_completion_envelope() -> (f64, f64) {
     use std::sync::Arc;
 
@@ -1404,6 +1409,7 @@ fn cpdag_completion_envelope() -> (f64, f64) {
     clippy::too_many_lines,
     reason = "This fixture checks one complete procedure against its independent reference."
 )]
+#[cfg(feature = "development")]
 fn scenario_invariance_envelope() -> (f64, f64) {
     use std::sync::Arc;
 

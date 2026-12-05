@@ -354,6 +354,10 @@ fn dag_run(case: &Case, is_nested: bool) -> Run {
     }
 }
 
+#[allow(
+    clippy::if_not_else,
+    reason = "The order follows the independent fixture cases, with their matching oracle first."
+)]
 fn assert_dag_counterfactual(
     case: &Case,
     clean: &StudyResult,
@@ -847,6 +851,10 @@ fn sampling() -> SamplingSummary {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn gp(n: usize, kind: GraphPosteriorAtomKind, w: &[f64], masks: Vec<u64>) -> GraphPosterior {
     let mut g = GraphPosterior::new(
         n,

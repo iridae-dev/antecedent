@@ -586,6 +586,10 @@ fn assert_posterior(
     assert_posterior_masses(result, expected, bayesian);
 }
 
+#[allow(
+    clippy::single_match_else,
+    reason = "The fixture keeps its typed case and the oracle for each side together."
+)]
 /// The transport cases of a graph class.
 pub fn prepare(case: &Case) -> Result<Run, String> {
     // The estimator follows the inference mode: the trial inverse-odds weighting for the

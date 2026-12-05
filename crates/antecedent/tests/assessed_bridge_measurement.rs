@@ -70,7 +70,7 @@ fn equally_spaced(index: usize, len: usize, radius: f64) -> f64 {
 }
 
 fn fixed_noise(index: usize, len: usize, magnitude: f64) -> f64 {
-    if index.min(len - 1 - index) % 2 == 0 { magnitude } else { -magnitude }
+    if index.min(len - 1 - index).is_multiple_of(2) { magnitude } else { -magnitude }
 }
 
 fn pairs(len: usize, intercept: f64, noise: f64) -> Vec<(f64, f64)> {

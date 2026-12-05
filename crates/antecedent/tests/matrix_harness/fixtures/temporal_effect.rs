@@ -256,7 +256,7 @@ fn posterior(case: &Case) -> Result<Run, String> {
         (true, EstimatorId::BayesianTemporalGcomp) => (false, true),
         _ => return Err(case.no_design()),
     };
-    debug_assert!(frequentist != bayesian);
+    debug_assert_ne!(frequentist, bayesian);
     let fixture = mixtures();
     let pin = &fixture["temporal_effect"];
     let weights = floats(&pin["posterior_weights"]);

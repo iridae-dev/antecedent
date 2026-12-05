@@ -703,6 +703,10 @@ fn intervention_response_cell_aipw_nominal_95_coverage() {
     tally.assert();
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn unit_weights(data: TabularData, n: usize) -> TabularData {
     data.with_weights(Arc::from(vec![1.0; n])).expect("unit observation weights")
 }

@@ -131,6 +131,10 @@ fn type_7(sorted: &[f64], p: f64) -> f64 {
     }
 }
 
+#[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
 fn score_intervals(
     unit: &str,
     test: &'static str,

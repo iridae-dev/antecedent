@@ -232,6 +232,10 @@ fn run_policy(
 }
 
 #[test]
+#[allow(
+    clippy::no_effect_underscore_binding,
+    reason = "The inert probe exercises evidence carry without changing the asserted result."
+)]
 fn binary_net_value_route_is_unbiased_over_every_bernoulli_assignment() {
     // Inert. A change here flags this pass. The values below do not depend on it,
     // so a rerun can carry the recorded output digest.

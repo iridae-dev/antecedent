@@ -266,6 +266,10 @@ fn external_candidate(
     })
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn ranking_wire(
     candidates: Vec<serde_json::Value>,
     cost_unit: &str,

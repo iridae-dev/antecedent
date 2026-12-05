@@ -572,6 +572,10 @@ fn circle_pag() -> Pag {
     graph
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 /// Two atoms of weight 0.65 and 0.35 over the same graph.
 fn pair_posterior(
     n: usize,
@@ -1200,6 +1204,10 @@ fn level_cpdag() -> Cpdag {
     graph
 }
 
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "Unexpected identification variants must report the full observed verdict."
+)]
 /// Every level the response publishes: a point, the ends of an identified set, or the levels of
 /// the completions a graph-dependent result keeps apart.
 fn levels(result: &StudyResult) -> Vec<f64> {

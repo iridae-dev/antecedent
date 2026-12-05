@@ -286,6 +286,7 @@ fn a_compiled_refresh_rebinds_the_laws_as_the_direct_refresh_does() {
 }
 
 /// One single-intervention component: `P(outcome | do(treatment = level))` from `population`.
+#[cfg(feature = "development")]
 struct Component {
     diagram: SelectionDiagram,
     functional: BoundZTransportFunctional,
@@ -293,6 +294,7 @@ struct Component {
     request: Assignment,
 }
 
+#[cfg(feature = "development")]
 fn component(
     graph: &SelectionDiagram,
     population: &str,
@@ -370,6 +372,7 @@ fn component(
     }
 }
 
+#[cfg(feature = "development")]
 fn prepare_both(
     component: Component,
     ctx: &ExecutionContext,

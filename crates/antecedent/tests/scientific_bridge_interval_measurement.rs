@@ -730,6 +730,10 @@ fn independent_studies_compiled_trial_bridge_interval_l95() {
 // Each simulation redraws both the trial-level association and the source observations.
 // Shared evidence uses the actual validation trials for both fits. In the independent
 // study the source distribution has a different center and an independent random stream.
+#[allow(
+    dead_code,
+    reason = "The test documentation links to this independent whole-trial reference."
+)]
 fn score_trial_bootstrap(shared: bool, n: usize, seed: u64) -> Option<Scored> {
     use antecedent_contract::bridge::SourceMappingDependence;
     use antecedent_io::bridge_trial_interval::{

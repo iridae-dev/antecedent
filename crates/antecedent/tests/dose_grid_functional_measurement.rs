@@ -206,6 +206,10 @@ fn point_construction() -> Construction {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 /// Score one functional over `n_sim()` independent samples against its exact values.
 /// `read` turns a result into the published points; `truths` are the exact values and
 /// `unit_sd` the design standard deviation of `sqrt(n) * error`.

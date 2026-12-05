@@ -820,8 +820,7 @@ mod window_contrast {
 
     #[test]
     fn the_bayesian_form_shares_one_dirichlet_weight_per_block() {
-        let (x, y, w, data) = series(300);
-        let counted = counted_contrast(&x, &y, &w);
+        let (_, _, _, data) = series(300);
         let ctx = ExecutionContext::for_tests(31_003);
         let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400));
         let result = study(&data, template(false), next_period(), inference, 0).run(&ctx).unwrap();

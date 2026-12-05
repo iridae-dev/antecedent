@@ -1198,6 +1198,10 @@ fn run_joint_horizon_study(
     (study, result)
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 #[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_coverage<G>(
     test: &'static str,
@@ -1566,6 +1570,10 @@ fn dose_horizon_posterior() -> GraphPosterior {
     .unwrap()
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 #[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_posterior_coverage(
     test: &'static str,

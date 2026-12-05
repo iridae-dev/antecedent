@@ -882,7 +882,7 @@ fn path_product_matches_the_fitted_chain() {
     else {
         panic!("{test}: paths publish a change attribution");
     };
-    let path = change.path_breakdown.first().map(|item| item.contribution).unwrap_or(f64::NAN);
+    let path = change.path_breakdown.first().map_or(f64::NAN, |item| item.contribution);
     let mechanisms = result.attribution().expect("payload").mechanisms.len();
     let values = [change.total_change, path, mechanisms as f64];
     let passed =

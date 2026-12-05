@@ -285,6 +285,10 @@ fn score_draw_coverage(
     );
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 /// Score the draw interval of a contrast of the worlds' terminal responses against its planted
 /// value over independent panels.
 fn score_contrast_draw_coverage(
@@ -311,7 +315,7 @@ fn score_contrast_draw_coverage(
         let data = lag_zero_panel(g, seed);
         let mut request =
             fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: DRAW_COUNT });
-        request.temporal = temporal.clone();
+        request.temporal.clone_from(&temporal);
         let result = Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
         draw_interval(&result, contrast)
     });

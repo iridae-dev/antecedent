@@ -372,6 +372,10 @@ fn joint_outcome_bridge_maps_each_weighted_row() {
     );
 }
 
+#[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
 /// Posterior rows `(x, a, b)` of the line `y = x` shifted by `(a, b)`: the atom of a row is
 /// `a + (1 + b) x`, and the equal-tailed interval at mass `level` is the pair of weighted
 /// quantiles that first reach `(1 - level) / 2` and `(1 + level) / 2` of the atom masses.

@@ -234,7 +234,7 @@ fn closed_form_sits_within_four_errors() {
                 active_rmst - control_rmst,
             ),
         ];
-        flags.map(|flag| f64::from(flag)).to_vec()
+        flags.map(f64::from).to_vec()
     }) {
         let matched = returned.len() == 6 && returned.iter().all(|flag| *flag == 1.0);
         assert!(matched, "closed form: {returned:?}");

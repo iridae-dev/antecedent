@@ -7,6 +7,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::result_large_err,
+    reason = "These fixtures preserve the public structured refusal while comparing kernels."
+)]
+
 use antecedent::analysis::native_claims::{
     NativeDecisionInput, NativeDecisionSource, NativeResponseClaim,
 };

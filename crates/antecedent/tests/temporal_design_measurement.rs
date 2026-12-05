@@ -130,7 +130,7 @@ impl Design {
     /// Index and name of the scored coordinate.
     fn coordinate(self) -> (usize, &'static str) {
         match self {
-            Self::TwoArm => (0, "excursion_effect"),
+            Self::TwoArm | Self::ObservationalExcursion => (0, "excursion_effect"),
             Self::MultiArm => (0, "contrast:mid-low"),
             Self::Categorical => (2, "step:high-mid"),
             Self::Factorial => (0, "main_effect:first"),
@@ -140,7 +140,6 @@ impl Design {
             Self::DoseGrid | Self::DoseGridNarrow => (1, "level@1"),
             Self::Quantile => (0, "quantile_effect"),
             Self::RegimeSurvival => (0, "survival_difference"),
-            Self::ObservationalExcursion => (0, "excursion_effect"),
             Self::RegimeDoublyRobust | Self::RegimeGFormula => (0, "regime_effect"),
         }
     }

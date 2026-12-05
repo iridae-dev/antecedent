@@ -62,6 +62,10 @@ impl CaptureGuard {
         Self(PUBLISHED.with(|capture| capture.replace(Capture::Empty)))
     }
 
+    #[allow(
+        clippy::unused_self,
+        reason = "A live capture guard is required to read its publisher."
+    )]
     fn publisher(&self) -> Option<Publisher> {
         PUBLISHED.with(|capture| match capture.replace(Capture::Empty) {
             Capture::One(evidence) => {

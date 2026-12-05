@@ -546,11 +546,13 @@ fn recursive_frontdoor_nominal_coverage() {
 }
 
 /// Posterior draws of each Bayesian statistical-transport replicate.
+#[cfg(feature = "development")]
 const POSTERIOR_DRAWS: u32 = 2048;
 
 /// The equal-tailed posterior interval of `P(Y = 1 | do(X = 1))` in the target from one sample
 /// of the shared joint `P(X = 1) = 0.5`, `P(Y = 1 | X) = 0.3 + 0.4 X`; `None` when the route
 /// refuses the sample or publishes no interval.
+#[cfg(feature = "development")]
 fn posterior_mean_interval(
     estimator: EmpiricalTableEstimator,
     n: usize,
@@ -585,6 +587,7 @@ fn posterior_mean_interval(
 
 /// Repeated-sampling coverage of one Bayesian estimator's posterior interval of the target
 /// interventional mean, whose truth is the generating law's `0.7`. A refusal is a skip (a miss).
+#[cfg(feature = "development")]
 fn score_posterior(
     label: &'static str,
     unit: &'static str,

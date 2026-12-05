@@ -603,10 +603,6 @@ mod tradeoff {
         .unwrap()
     }
 
-    pub fn law() -> DistributionArtifact {
-        law_scaled(1.0)
-    }
-
     pub fn structure(id: &str, scale: f64) -> SuppliedClaim {
         SuppliedClaim {
             id: id.into(),

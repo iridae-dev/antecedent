@@ -836,6 +836,10 @@ fn binary_query(
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The fixture owns its inputs and forwards their values to the checked entry point."
+)]
 fn execute_policy(
     data: TabularData,
     query: PolicyValueQuery,
@@ -1288,7 +1292,7 @@ fn finite_class_regret(n: usize, seed: u64) -> Option<Batch> {
         (0..n).map(|i| i % 2 == 1).collect::<Vec<_>>(),
     ]
     .into_iter()
-    .map(|actions| Arc::<[bool]>::from(actions))
+    .map(Arc::<[bool]>::from)
     .collect::<Vec<_>>();
     let mut query = binary_query(assignment, vec![true; n], Vec::new(), Vec::new(), false, false);
     query.costs = Arc::from([0.2]);

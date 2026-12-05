@@ -491,6 +491,10 @@ fn level_query(history: Option<u32>) -> CausalQuery {
     )
 }
 
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "Unexpected identification variants must report the full observed verdict."
+)]
 /// Every level the response publishes: a point, the ends of an identified set, or the levels of
 /// the completions a graph-dependent result keeps apart.
 fn levels(result: &StudyResult) -> Vec<f64> {

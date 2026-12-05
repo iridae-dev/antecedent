@@ -886,6 +886,10 @@ fn conditional_levels(n: usize, x: &[usize], w: &[usize]) -> Vec<usize> {
         .collect()
 }
 
+#[allow(
+    clippy::option_option,
+    reason = "The outer option represents unavailable evidence and the inner option represents a refused answer."
+)]
 /// Decide `P*(y | do(x), w)` and, when identified, publish it through the prepared facade
 /// route on `data` at every level of `x ∪ w`. `None` when not identified; `Some(None)` when a
 /// release build refuses the unit.

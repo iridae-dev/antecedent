@@ -296,6 +296,10 @@ fn solve(mut a: Vec<Vec<f64>>, mut rhs: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
 }
 
 #[allow(
+    clippy::manual_midpoint,
+    reason = "Keep the independent oracle in the algebraic form of the reference calculation."
+)]
+#[allow(
     clippy::items_after_statements,
     reason = "The local reference declarations sit with the calculation they check."
 )]
