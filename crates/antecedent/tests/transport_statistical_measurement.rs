@@ -26,8 +26,8 @@ use antecedent_identify::{
     identify_classical_transport,
 };
 use common::measurement::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
-    map_replicates, n_sim, stream_seed, unit_uniform,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
+    n_sim, stream_seed, unit_uniform,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";
@@ -606,7 +606,11 @@ fn score_posterior(
     .labelled(label)
     .measures("capability", unit);
     let runs = map_replicates(n_sim(), |rep| {
-        posterior_mean_interval(estimator, n, grid_seed(stream_seed(seed_base, rep)))
+        posterior_mean_interval(
+            estimator,
+            n,
+            common::measurement::grid_seed(stream_seed(seed_base, rep)),
+        )
     });
     for run in runs {
         let Some(interval) = run else {

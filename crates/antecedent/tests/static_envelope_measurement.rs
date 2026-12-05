@@ -40,9 +40,11 @@ use antecedent_graph::{
 };
 use antecedent_prob::InferenceDiagnostics;
 
+#[cfg(feature = "development")]
+use common::measurement::{Construction, ScopeFacts};
 use common::measurement::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, Z90, Z95, gaussian, grid_n,
-    map_replicates, n_sim, normal_interval, quantile_interval,
+    CoverageTally, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n, map_replicates, n_sim,
+    normal_interval, quantile_interval,
 };
 use common::measurement_bind::bind_all;
 // The six-variable envelope PAG is measured by the Bayesian static suite too;

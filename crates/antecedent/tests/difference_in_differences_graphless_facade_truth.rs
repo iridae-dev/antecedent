@@ -279,7 +279,7 @@ fn the_two_period_posterior_at_the_rows_size_matches_the_exact_student_law() {
         case["variance_shape"].as_f64().unwrap(),
         case["variance_scale"].as_f64().unwrap(),
     );
-    assert_eq!(c, 100.0);
+    assert_eq!(c.to_bits(), 100.0_f64.to_bits());
     let n = 2 * PER_ARM;
     let treated: Vec<bool> = (0..n).map(|i| i >= PER_ARM).collect();
     let pre: Vec<f64> = (0..n).map(|i| ((i * 5 + 3) % 13) as f64 / 6.0).collect();

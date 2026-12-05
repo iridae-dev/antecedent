@@ -310,10 +310,10 @@ fn render_route_table() -> String {
     );
     for route in routes {
         let key = route.key();
-        let thresholds: String = set_thresholds(route)
-            .into_iter()
-            .map(|(name, literal, _)| format!(", {name}: {literal}"))
-            .collect();
+        let mut thresholds = String::new();
+        for (name, literal, _) in set_thresholds(route) {
+            let _ = write!(thresholds, ", {name}: {literal}");
+        }
         let _ = writeln!(
             text,
             "    GraphlessRouteRow {{ cell: \"{}\", key: (\"{}\", \"{}\", \"{}\", \"{}\"), thresholds: GraphlessThresholds {{ assignment_unit: \"{}\"{thresholds}, ..GraphlessThresholds::NONE }} }},",

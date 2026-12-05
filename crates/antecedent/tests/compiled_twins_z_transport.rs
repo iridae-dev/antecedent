@@ -32,10 +32,11 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
-    BoundZTransportFunctional, SidLimits, ZTransportDecision, ZTransportQuery,
-    ZTransportResult as Identified, bind_z_transport_catalog, decide_z_transport_with_catalog,
-    identify_z_transport,
+    BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult as Identified,
+    bind_z_transport_catalog, identify_z_transport,
 };
+#[cfg(feature = "development")]
+use antecedent_identify::{ZTransportDecision, decide_z_transport_with_catalog};
 
 const W: VariableId = VariableId::from_raw(0);
 const Z: VariableId = VariableId::from_raw(1);

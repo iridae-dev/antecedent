@@ -172,7 +172,7 @@ fn the_published_wald_interval_is_the_exact_standard_error_and_normal_quantile()
     assert!(rel(fit.contrast, centre), "{} vs {centre}", fit.contrast);
     assert!(rel(fit.active_mean, mean(&fit.active_scores)));
     assert!(rel(fit.control_mean, mean(&fit.control_scores)));
-    assert_eq!(fit.coverage, 0.95);
+    assert_eq!(fit.coverage.to_bits(), 0.95_f64.to_bits());
     let published = fit.standard_error.expect("a normal-interval report");
     assert!(rel(published, standard_error), "{published} vs {standard_error}");
     let [lower, upper] = fit.interval.expect("a normal interval");

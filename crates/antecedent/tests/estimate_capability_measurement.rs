@@ -807,6 +807,10 @@ struct StudyFit {
 }
 
 /// One repetition of one coefficient-and-contrast cell.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Each field records an independent rejection criterion for this draw."
+)]
 struct ContrastDraw {
     /// The fit under the partial null.
     fit: StudyFit,

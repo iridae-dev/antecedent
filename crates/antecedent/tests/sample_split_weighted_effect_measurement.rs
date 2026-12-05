@@ -310,24 +310,22 @@ fn measure_weighted_split(version: u32, mut tally: CoverageTally) {
     let mut reported = 0_u32;
     let runs = map_replicates(n_sim(), |i| replicate(i, version));
     let total = u32::try_from(runs.len()).expect("replicate count fits u32");
-    for run in runs {
-        // A refused replicate published nothing, so only a reported interval binds the unit.
-        if let Some((interval, truth)) = run {
-            tally.bind_validation(
-                &construction_for_protocol(version),
-                ScopeFacts {
-                    row_count: rows as u64,
-                    replicates_ok: None,
-                    posterior_draws: None,
-                    unidentified_mass: 0.0,
-                },
-                "not_applicable",
-            );
-            reported += 1;
-            widths.push(interval.1 - interval.0);
-            magnitudes.push(truth.abs());
-            tally.record(Some(interval), truth);
-        }
+    // A refused replicate published nothing, so only a reported interval binds the unit.
+    for (interval, truth) in runs.into_iter().flatten() {
+        tally.bind_validation(
+            &construction_for_protocol(version),
+            ScopeFacts {
+                row_count: rows as u64,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        reported += 1;
+        widths.push(interval.1 - interval.0);
+        magnitudes.push(truth.abs());
+        tally.record(Some(interval), truth);
     }
     let share = f64::from(reported) / f64::from(total.max(1));
     widths.sort_by(f64::total_cmp);

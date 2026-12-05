@@ -506,7 +506,7 @@ fn facade_python_built_joint_law_reports_the_enumerated_moments_and_refuses_a_ch
     // The Rust-built twin reports the same moments under the same identity.
     let rust = rust_built_law().to_bytes("joint-law").unwrap();
     let rust_moments = published_loaded_joint_moments(&rust, &expected_identity(), &ctx()).unwrap();
-    assert_eq!(rust_moments, python_moments);
+    assert_eq!(rust_moments.map(f64::to_bits), python_moments.map(f64::to_bits));
 
     // A changed semantic ID or a wrong distribution meaning refuses with the shared detail.
     for changed in [

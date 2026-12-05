@@ -14,7 +14,8 @@ mod common;
 
 use antecedent::BayesianConfig;
 use antecedent::analysis::recalc_bayesian::{
-    BayesianModel, BayesianRequest, BayesianSession, execute_bayesian_with_receipt,
+    BayesianModel, BayesianRequest, BayesianSession, PosteriorSummarySpec,
+    execute_bayesian_with_receipt,
 };
 use antecedent::analysis::recalc_receipt::{Columns, UtilitySpec};
 use antecedent::analysis::{
@@ -167,7 +168,7 @@ fn cost_request(prior_scale: f64) -> BayesianRequest {
         outcome: VariableId::from_raw(1),
         model: BayesianModel::Gaussian,
         inference: BayesianConfig::conjugate().n_draws(128).prior_scale(prior_scale),
-        summary: Default::default(),
+        summary: PosteriorSummarySpec::default(),
         utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.0 },
     }
 }

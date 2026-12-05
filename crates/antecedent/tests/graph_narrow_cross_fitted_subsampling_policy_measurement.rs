@@ -152,9 +152,9 @@ fn replicate(seed: u64, n: usize) -> Option<ScoredReplicate> {
     assert_eq!(published.as_str(), UNIT);
     let artifact = plan.export(&candidate, &ctx).ok()?;
     let replay = consume_policy_subsampling(&artifact, plan.lowered().identity(), &ctx).ok()?;
-    assert_eq!(replay.interval.lower, candidate.interval.lower);
-    assert_eq!(replay.interval.upper, candidate.interval.upper);
-    assert_eq!(replay.interval.level, candidate.interval.level);
+    assert_eq!(replay.interval.lower.to_bits(), candidate.interval.lower.to_bits());
+    assert_eq!(replay.interval.upper.to_bits(), candidate.interval.upper.to_bits());
+    assert_eq!(replay.interval.level.to_bits(), candidate.interval.level.to_bits());
     assert_eq!(replay.publication_unit(), None);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
     assert_eq!(candidate.basis.key.interval_method, INTERVAL);

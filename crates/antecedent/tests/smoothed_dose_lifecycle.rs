@@ -454,7 +454,7 @@ fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
             .unwrap()
             .estimate(&ctx)
             .unwrap();
-        assert_eq!(run.unit().map(|unit| unit.as_str()), Some(UNIT));
+        assert_eq!(run.unit().map(antecedent::support::UnitId::as_str), Some(UNIT));
         let result = run.estimate();
         let fitted = evaluate_smoothed_dose_models(
             &q,
@@ -515,7 +515,7 @@ fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
         let input = draw(design, scenario, 20_000, 15_000, 42);
         let ctx = ExecutionContext::for_tests(42);
         let run = prepare(q.clone(), input.clone(), options(), 42).unwrap().estimate(&ctx).unwrap();
-        assert_eq!(run.unit().map(|unit| unit.as_str()), Some(UNIT));
+        assert_eq!(run.unit().map(antecedent::support::UnitId::as_str), Some(UNIT));
         let result = run.estimate();
         let fitted = evaluate_smoothed_dose_models(
             &q,

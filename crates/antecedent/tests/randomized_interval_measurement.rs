@@ -1470,6 +1470,10 @@ fn measure_slots(
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "The trial fixture passes its owned generated table to this execution helper."
+)]
 fn run_query(
     data: TabularData,
     query: RandomizedEffectQuery,
@@ -1477,11 +1481,11 @@ fn run_query(
     estimator: &str,
     estimator_id: Option<EstimatorId>,
 ) -> (antecedent::RandomizedEffectEstimate, Vec<(Construction, ScopeFacts, &'static str)>) {
-    run_query_adjusted(data, query, seed, estimator, estimator_id, None)
+    run_query_adjusted(&data, query, seed, estimator, estimator_id, None)
 }
 
 fn run_query_adjusted(
-    data: TabularData,
+    data: &TabularData,
     query: RandomizedEffectQuery,
     seed: u64,
     estimator: &str,
@@ -1501,7 +1505,7 @@ fn run_query_adjusted(
         .expect("the trial declares a valid design")
         .prepare(&ctx)
         .expect("the trial prepares");
-    let result = prepared.estimate(&data, &ctx).expect("the route runs");
+    let result = prepared.estimate(data, &ctx).expect("the route runs");
     assert_eq!(result.logical_plan.estimator.as_deref(), Some(estimator));
     let contract = prepared.contract_for_result(&result).expect("execution contract");
     let reported = constructions(&contract, &result);
@@ -1728,6 +1732,10 @@ fn factorial_cell_draw(seed: u64) -> SlotDraw {
 
 /// Independent factors at one half. Every unit's cell means are 2, 2, 2 and 6, the hand-computed
 /// contrasts 2, 2 and 4.
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "The shared grid uses None for refused draws. This fixture always returns a draw."
+)]
 fn factorial_bernoulli_draw(seed: u64) -> SlotDraw {
     let n = grid_n(480);
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xFAC1);
@@ -1880,7 +1888,7 @@ fn cluster_estimated_cuped_draw(seed: u64) -> SlotDraw {
         ("control", "treated"),
     );
     let (fit, reported) = run_query_adjusted(
-        data,
+        &data,
         query,
         seed,
         "randomized.cluster_estimated_cuped_itt",

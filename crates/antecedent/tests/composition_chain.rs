@@ -55,7 +55,9 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::measurement::{REPORTED_LEVEL, gaussian, stream_seed, uniform};
+#[cfg(feature = "development")]
+use common::measurement::{REPORTED_LEVEL, stream_seed};
+use common::measurement::{gaussian, uniform};
 
 const ROWS: usize = 4_000;
 const VALIDATION_ROWS: usize = 800;

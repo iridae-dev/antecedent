@@ -147,7 +147,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
     let masses = left.columns()[0].mass_bounds.as_ref().expect("recovery masses");
     assert_eq!(weights.len(), masses.len());
     for (weight, mass) in weights.iter().zip(masses) {
-        assert_eq!(*weight, mass.lower);
+        assert_eq!(weight.to_bits(), mass.lower.to_bits());
     }
     let mut expected = Vec::new();
     for row in 0..DRAWS {

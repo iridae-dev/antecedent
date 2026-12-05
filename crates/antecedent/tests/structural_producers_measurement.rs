@@ -1588,7 +1588,7 @@ fn general_temporal_world_means_match_the_hand_abduction() {
             / 2.0
     };
     let want = [world_mean(1.0, 1.0), world_mean(0.0, 0.0)];
-    assert_eq!(want, [3.25, 0.75]);
+    assert_eq!(want.map(f64::to_bits), [3.25_f64, 0.75].map(f64::to_bits));
     score_exact(
         "temporal.general_temporal_counterfactual",
         "counterfactual.general_temporal.world_means.1",

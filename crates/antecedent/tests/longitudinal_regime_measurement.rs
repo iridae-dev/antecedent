@@ -333,21 +333,17 @@ fn score_sequential(
     )
     .labelled(label);
     for run in runs {
-        if let Some((bounds, mut reported)) = run {
-            if let Some([lo, hi]) = bounds {
-                if let Some((construction, scope, _)) = reported.first_mut() {
-                    if construction.interval_method == "none" {
-                        construction.interval_method = "analytic_se".into();
-                    }
-                    if construction.query == "Unknown" {
-                        construction.query = "LongitudinalRegime".into();
-                    }
-                    tally.bind_validation(construction, *scope, "not_applicable");
+        if let Some((Some([lo, hi]), mut reported)) = run {
+            if let Some((construction, scope, _)) = reported.first_mut() {
+                if construction.interval_method == "none" {
+                    construction.interval_method = "analytic_se".into();
                 }
-                tally.record(Some((lo, hi)), truth);
-            } else {
-                tally.skip();
+                if construction.query == "Unknown" {
+                    construction.query = "LongitudinalRegime".into();
+                }
+                tally.bind_validation(construction, *scope, "not_applicable");
             }
+            tally.record(Some((lo, hi)), truth);
         } else {
             tally.skip();
         }

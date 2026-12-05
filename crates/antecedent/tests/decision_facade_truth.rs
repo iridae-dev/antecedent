@@ -3,7 +3,7 @@
 //!
 //! * `propagation_chain.contract_law_decision` (`ContractLawDecision`): actions A (utility `x * y`) and B (the constant
 //!   1) on the joint rows `(x, y) = (0, 2), (2, 0)`: `E[U_A] = 0`, `E[U_B] = 1`, EVPI 0, regrets 1
-//!   and 0, B uniquely optimal (independent marginals would wrongly give E[x]E[y] = 1).
+//!      and 0, B uniquely optimal (independent marginals would wrongly give E[x]E[y] = 1).
 //! * `propagation_chain.decision_functional_value` (`DecisionFunctionalValue`): the finite law P(Y = 0) = 1/4,
 //!   P(Y = 2) = 3/4: E[Y] = 3/2, E[Y^2] = 3, Var(Y) = 3 - 9/4 = 3/4, standard error 0.
 //! * `propagation_chain.inverse_query_decision` (`InverseQueryDecision`): Bernoulli(1/4, 1/2, 3/4) actions on

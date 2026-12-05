@@ -313,8 +313,9 @@ fn the_compiled_surrogate_bounds_are_the_exhaustive_coupling_extrema() {
         assert_eq!(bounds.lower_numerator, 4 * u64::from(lower));
         assert_eq!(bounds.upper_numerator, 4 * u64::from(upper));
         assert_eq!(
-            bounds.endpoints(),
+            bounds.endpoints().map(f64::to_bits),
             [f64::from(lower) / f64::from(improvers), f64::from(upper) / f64::from(improvers)]
+                .map(f64::to_bits)
         );
         tied += usize::from(lower == upper);
         ambiguous += usize::from(lower < upper);
