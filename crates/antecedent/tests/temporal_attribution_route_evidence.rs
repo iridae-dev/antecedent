@@ -1,4 +1,4 @@
-//! Lag-aligned `TemporalDag` attribution: known truth, checked execution, typed refusals.
+//! Lag-aligned `TemporalDag` attribution: known truth, checked execution, and support.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -7,7 +7,7 @@ use std::sync::Arc;
 use antecedent::analysis::RetainedOperation;
 use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode,
-    RefuteSuite, Study, SupportCell, classify, refused_message,
+    RefuteSuite, Study, SupportCell, classify,
 };
 use antecedent_core::{
     AnomalyAttributionQuery, CausalQuery, ChangeAttributionQuery, ExecutionContext, IntervalMethod,
@@ -103,11 +103,6 @@ fn staged_attribution() -> serde_json::Value {
         "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap()
-}
-
-fn refuse(cell: SupportCell, reason: &str) {
-    assert!(matches!(classify(cell), CellStatus::NotSupported));
-    assert!(refused_message(cell).contains(reason), "refusal was {}", refused_message(cell));
 }
 
 /// Independent check previously cited by the claim of capability `structural.gcm_attribute_dag`,
@@ -258,7 +253,7 @@ fn frequentist_body() {
         .inference(InferenceMode::Frequentist)
         .refute(RefuteSuite::Cheap)
         .build();
-    // Cheap and full validation are the functional refuter state: an executing, unsupported cell.
+    // Cheap and full validation run through the functional refuter state.
     assert!(cheap.is_ok(), "{:?}", cheap.err());
     let full = Study::series(anomaly.clone())
         .graph(temporal_chain())
@@ -276,7 +271,7 @@ fn frequentist_body() {
     // An accepted TemporalDag is attributed as a supplied one.
     assert!(accepted.is_ok(), "{:?}", accepted.err());
     // The class and posterior cells are supported by their own known-truth evidence
-    // (class_attribution_known_truth); only a change attribution's validation is refused.
+    // (class_attribution_known_truth).
     let supported = |query, graph, structure, inference, validation| {
         let cell = SupportCell::from_labels(query, graph, structure, inference, validation)
             .expect("support axis");
@@ -285,17 +280,7 @@ fn frequentist_body() {
     supported("AnomalyAttribution", "TemporalCpdag", "explicit", "Frequentist", "none");
     supported("ChangeAttribution", "TemporalPag", "explicit", "Bayesian", "none");
     supported("AnomalyAttribution", "TemporalCpdag", "graph_posterior", "Frequentist", "none");
-    refuse(
-        SupportCell::from_labels(
-            "ChangeAttribution",
-            "TemporalPag",
-            "explicit",
-            "Bayesian",
-            "cheap",
-        )
-        .expect("support axis"),
-        "Cheap and full validation of a change attribution",
-    );
+    supported("ChangeAttribution", "TemporalPag", "explicit", "Bayesian", "cheap");
 }
 
 /// An accepted `TemporalDag` is attributed as a supplied one: the accepted record is the
