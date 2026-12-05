@@ -822,11 +822,7 @@ fn mechanism_posterior_covers_the_noise_shares() {
             seed,
             "gcm.fit.bayesian",
         );
-        posterior_columns(&result, 3, &[0, 1, 2])
-            .into_iter()
-            .zip(INFLUENCE_TRUTH)
-            .map(|(pair, truth)| (pair, truth))
-            .collect()
+        posterior_columns(&result, 3, &[0, 1, 2]).into_iter().zip(INFLUENCE_TRUTH).collect()
     });
     score_runs(
         test,
@@ -967,7 +963,6 @@ fn row_weight_posterior_covers_the_declared_targets() {
         attribute_posterior(test, data, query, seed, 3, &[0, 1, 2])
             .into_iter()
             .zip([total, 0.0, total])
-            .map(|(pair, truth)| (pair, truth))
             .collect()
     });
     score_runs(
@@ -1273,7 +1268,6 @@ fn policy_posterior_covers_the_closed_form_means() {
             posterior_columns(&result, 3, &[0, 1, 2])
                 .into_iter()
                 .zip([effect, 0.0, effect])
-                .map(|(pair, truth)| (pair, truth))
                 .collect::<Vec<_>>()
         };
         let mut scored = run(do_t, 1.5);

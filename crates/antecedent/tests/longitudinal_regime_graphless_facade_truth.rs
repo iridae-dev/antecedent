@@ -64,7 +64,7 @@ fn assert_close(got: f64, want: f64, relative: f64, what: &str) {
 }
 
 fn unit_id(result: &StudyResult) -> Option<String> {
-    result.unit().map(|unit| unit.record_id().to_string())
+    result.unit().map(antecedent::support::UnitRef::record_id)
 }
 
 fn run(data: &TabularData, query: LongitudinalRegimeQuery, seed: u64) -> StudyResult {

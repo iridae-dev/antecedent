@@ -526,7 +526,7 @@ fn execute(design: Design, bayesian: bool, units: usize, seed: u64) -> Option<Re
 /// One panel per route, quickly: the scored coordinate is the one named here and the published
 /// interval is ordered and finite. That the estimate sits near the known truth, and that the
 /// interval covers it, are repeated-sampling claims measured per route by groups 1305, 1322,
-/// 1324, 1326, 1328, 1330, 1332, 1334, 1336 and 1338 in temporal_design_measurement.rs.
+/// 1324, 1326, 1328, 1330, 1332, 1334, 1336 and 1338 in `temporal_design_measurement.rs`.
 #[test]
 fn every_route_publishes_its_named_coordinate_with_an_ordered_finite_interval() {
     for design in Design::ALL {

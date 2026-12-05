@@ -278,7 +278,7 @@ fn contract_attached_decision_matches_the_hand_utilities() {
         assert!(close(action.expected_utility, want), "{}: {}", action.id, action.expected_utility);
     }
     assert_eq!(result.verdict, Verdict::UniquelyOptimal("high".into()));
-    let mut values = means.means.to_vec();
+    let mut values = means.means.clone();
     values.extend(result.actions.iter().map(|action| action.expected_utility));
     score(
         "propagation_chain.contract_attached_decision",

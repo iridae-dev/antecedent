@@ -223,7 +223,7 @@ fn a_posterior_interval_on_an_empirical_table_at_the_law_keeps_the_enumerated_po
             .unwrap();
             let result = prepared.estimate_bayesian(provider, 399, &ctx).unwrap();
             assert_eq!(
-                result.publication_unit().map(|unit| unit.as_str()),
+                result.publication_unit().map(antecedent::support::UnitId::as_str),
                 Some("design_based.z_transport_estimate")
             );
             let risk = y_risk(&result);

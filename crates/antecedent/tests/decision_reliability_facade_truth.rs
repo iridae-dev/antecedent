@@ -265,8 +265,8 @@ fn sampled_decision_route_recovers_the_autocorrelation_time_of_an_ar1_stream() {
     let dependent = route(WithinStreamDependence::Autocorrelated);
     let naive = route(WithinStreamDependence::Independent);
     let sigma2 = 1.0 / (1.0 - phi * phi);
-    let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
-    let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);
+    let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * f64::from(n))).sqrt();
+    let theory_ess = f64::from(n) * (1.0 - phi) / (1.0 + phi);
     // Predeclared 20% band: about 447 batches give the batch variance a relative standard
     // error near 7%, so the band is near three of them.
     assert!((dependent.standard_error / theory_se - 1.0).abs() < 0.20);
@@ -274,7 +274,7 @@ fn sampled_decision_route_recovers_the_autocorrelation_time_of_an_ar1_stream() {
     assert!(matches!(dependent.method, StandardErrorMethod::BatchMeans { .. }));
     // Ignoring the dependence understates the error by about sqrt(19).
     assert!(dependent.standard_error > 3.0 * naive.standard_error);
-    assert!((naive.effective_sample_size - n as f64).abs() < 1e-9);
+    assert!((naive.effective_sample_size - f64::from(n)).abs() < 1e-9);
 }
 
 #[test]
@@ -292,7 +292,7 @@ fn selection_correction_route_selects_a_clear_optimum_and_bounds_below_its_true_
         n_draws: 100,
         method: StandardErrorMethod::IidSampleVariance,
     };
-    let two = [unit_se.clone(), unit_se];
+    let two = [unit_se, unit_se];
     let exact =
         selection_aware_winners_curse(&two, 2, NoiseDependence::IndependentStreams, 0.0, &ctx)
             .unwrap();

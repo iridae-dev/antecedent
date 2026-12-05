@@ -594,7 +594,7 @@ fn panel_change_score_interval(seed: u64) -> Option<Scored> {
                 clusters.push(Arc::<str>::from(format!("cluster-{cluster}")));
                 treated.push(active);
                 post.push(after);
-                baseline.push(cluster as f64 * 0.01 + subject as f64 * 0.1);
+                baseline.push(cluster as f64 * 0.01 + f64::from(subject) * 0.1);
             }
         }
     }

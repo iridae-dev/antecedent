@@ -108,7 +108,7 @@ fn simultaneous_construction(reported: Reported) -> Reported {
         .map(|(mut construction, scope, validation)| {
             construction.interval_method = "simultaneous_band".into();
             construction.dependence = "iid".into();
-            construction.se_kind = "".into();
+            construction.se_kind = String::new();
             construction.reported_level = REPORTED_LEVEL;
             (construction, scope, validation)
         })

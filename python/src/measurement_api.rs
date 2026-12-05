@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 pub(crate) fn measurement_value(measurement: &Measurement) -> Value {
     json!({
         "unit": measurement.unit(),
-        "reason": measurement.not_measured_reason().map(|reason| reason.as_str()),
+        "reason": measurement.not_measured_reason().map(antecedent::NotMeasuredReason::as_str),
         "products": measurement.products().iter().map(product_value).collect::<Vec<_>>(),
     })
 }
@@ -26,7 +26,7 @@ fn product_value(row: &ProductMeasurement) -> Value {
         "product": row.product(),
         "record_id": row.record_id(),
         "currency": row.currency().as_str(),
-        "kind": row.kind().map(|kind| kind.as_str()),
+        "kind": row.kind().map(antecedent::MeasurementKind::as_str),
         "target": row.target(),
         "measured": row.measured(),
         "monte_carlo_error": row.monte_carlo_error(),

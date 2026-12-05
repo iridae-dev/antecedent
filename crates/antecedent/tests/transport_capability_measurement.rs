@@ -1159,7 +1159,7 @@ fn outcome_posterior_interval(rep: u64) -> Option<Covered> {
     };
     let posterior = prepared.posterior_with_context(model, &ctx).ok()?;
     assert_eq!(
-        posterior.unit().map(|unit| unit.as_str()),
+        posterior.unit().map(antecedent::support::UnitId::as_str),
         Some("design_based.smoothed_dose_outcome_posterior")
     );
     let result = posterior.result();

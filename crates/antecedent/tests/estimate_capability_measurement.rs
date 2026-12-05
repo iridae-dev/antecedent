@@ -4228,7 +4228,7 @@ fn temporal_pag_window_indirect_point_is_centred_on_the_structural_effect() {
             .iter()
             .find(|r| r.refuter.starts_with("mediation.placebo_mediator_indirect"))?
             .original_ate;
-        original.is_finite().then(|| original - STRUCTURAL_INDIRECT)
+        original.is_finite().then_some(original - STRUCTURAL_INDIRECT)
     });
     score_centred_at_zero("temporal_pag_window_indirect_point_centred", &values);
 }

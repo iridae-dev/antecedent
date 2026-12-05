@@ -44,7 +44,7 @@ fn render() -> String {
         match recipe(cell) {
             Ok(found) => {
                 let mut estimators: Vec<&str> =
-                    found.estimators().iter().map(|estimator| estimator.as_str()).collect();
+                    found.estimators().iter().map(antecedent::EstimatorId::as_str).collect();
                 estimators.sort_unstable();
                 let listed =
                     estimators.iter().map(|id| format!("\"{id}\"")).collect::<Vec<_>>().join(", ");

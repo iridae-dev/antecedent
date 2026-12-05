@@ -730,9 +730,7 @@ fn doubly_robust_scores_match_the_structural_effect() {
                 edges: vec![(2, 0), (2, 1), (0, 1)],
                 treatment: 0,
                 outcome: 1,
-                estimator: DrEstimator::Dml(
-                    DmlAte::new().with_outcome(learner.clone()).with_folds(4),
-                ),
+                estimator: DrEstimator::Dml(DmlAte::new().with_outcome(learner).with_folds(4)),
                 target: None,
                 utility: utility(2.0, 0.5),
             };

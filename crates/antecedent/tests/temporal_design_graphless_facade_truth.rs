@@ -13,7 +13,7 @@
 //! * the cluster Bayesian bootstraps on panels of two unit types (every unit of a type has the
 //!   same decisions and outcomes, and the same number of pairs): a draw is then
 //!   `W theta_1 + (1 - W) theta_2` with `W`, the Dirichlet(1, ..., 1) mass of the first type,
-//!   distributed Beta(n_1, n_2). Its mean and spread are closed forms and its distribution
+//!   distributed `Beta(n_1, n_2)`. Its mean and spread are closed forms and its distribution
 //!   function is the binomial tail `I_w(a, b) = P(Binomial(a + b - 1, w) >= a)`; the published
 //!   endpoints must sit at the 2.5% and 97.5% points of that law within five binomial standard
 //!   errors of the draw count. This is the two-cluster uniform law of the kernel checks with
@@ -1637,7 +1637,7 @@ struct StatementFit {
     covariance: Vec<Vec<f64>>,
 }
 
-/// A uniform on `(-1/2, 1/2)` from the SplitMix64 finalizer of `key`.
+/// A uniform on `(-1/2, 1/2)` from the `SplitMix64` finalizer of `key`.
 fn pseudo_uniform(key: u64) -> f64 {
     let mut z = key.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);

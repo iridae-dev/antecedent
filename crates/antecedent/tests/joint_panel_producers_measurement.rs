@@ -196,7 +196,7 @@ fn lag_zero_panel(groups: usize, seed: u64) -> PanelData {
             let a: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();
             let b: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();
             let z: Vec<f64> = (0..48).map(|_| stream.normal()).collect();
-            let season: Vec<f64> = (0..48).map(|t| (t % 4) as f64).collect();
+            let season: Vec<f64> = (0..48).map(|t| f64::from(t % 4)).collect();
             let y: Vec<f64> = (0..48)
                 .map(|t| {
                     let (sa, sb) = (saturate(a[t]), saturate(b[t]));

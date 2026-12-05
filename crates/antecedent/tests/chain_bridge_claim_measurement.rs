@@ -382,7 +382,7 @@ fn sampling_distribution_bridge_matches_the_closed_form_law() {
     for (y, x) in mapped.iter().zip(&source) {
         near(*y, 0.5 + 2.0 * x, 1e-12);
     }
-    let mut sorted = mapped.to_vec();
+    let mut sorted = mapped.clone();
     sorted.sort_by(f64::total_cmp);
     near(sorted[2_000], 2.5, 1e-9);
     near(sorted[3_900], 0.5 + 2.0 * (1.0 + 0.3 * 1.959_964), 0.02);

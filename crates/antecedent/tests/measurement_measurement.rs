@@ -116,7 +116,7 @@ fn analysis_binding(structure: ErrorStructure) -> MeasurementAnalysisBinding {
 }
 
 fn estimate_model(model: MeasurementModel, input: MeasurementInput) -> MeasurementEstimate {
-    let structure = model.structure.clone();
+    let structure = model.structure;
     StudyBuilder::measurement_model(model, analysis_binding(structure), input, None, &ctx())
         .unwrap()
         .estimate(&ctx())

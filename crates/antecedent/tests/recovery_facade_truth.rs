@@ -580,7 +580,7 @@ fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference(
 /// `recovered_effect`, whose point equals to 1e-12 the effect of X0 on X1 recomputed here from
 /// the row counts alone (`independent_effect`: the delete-one normalized complete-case table
 /// standardized over the fully observed O), on the enumerated m-graph SCM's 2000 seeded rows. Its
-/// interval is the source's BCa interval (which the sampled-recovery truth test checks against
+/// interval is the source's `BCa` interval (which the sampled-recovery truth test checks against
 /// the every-row delete-one reference) and brackets the point; with weighted rows declared the
 /// replay reports calibration `not_measured`.
 #[test]

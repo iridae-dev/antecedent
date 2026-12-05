@@ -296,22 +296,31 @@ fn forward_source_evaluate(
     };
     let demand = InverseDemand { interval_region };
     let inner = &source.inner;
-    Ok(match py.detach(|| on_route(query, inner, demand, |program, ctx| program.execute(ctx)))? {
-        Ok(sourced) => {
-            let result = InverseResultWire::from(&sourced.result);
-            (
-                Some(
-                    json!({
-                        "result": serde_json::to_value(&result).unwrap_or(Json::Null),
-                        "source": origin_json(&source.inner),
-                    })
-                    .to_string(),
-                ),
-                None,
+    Ok(
+        match py.detach(|| {
+            on_route(
+                query,
+                inner,
+                demand,
+                antecedent::analysis::input_decision_programs::CompiledSourcedInverse::execute,
             )
-        }
-        Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
-    })
+        })? {
+            Ok(sourced) => {
+                let result = InverseResultWire::from(&sourced.result);
+                (
+                    Some(
+                        json!({
+                            "result": serde_json::to_value(&result).unwrap_or(Json::Null),
+                            "source": origin_json(&source.inner),
+                        })
+                        .to_string(),
+                    ),
+                    None,
+                )
+            }
+            Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
+        },
+    )
 }
 
 /// Evaluate and seal a query on a source that has one claim for every action, binding the
@@ -330,10 +339,19 @@ fn forward_source_seal(
     };
     let demand = InverseDemand { interval_region };
     let inner = &source.inner;
-    Ok(match py.detach(|| on_route(query, inner, demand, |program, ctx| program.seal(ctx)))? {
-        Ok(artifact) => (Some(PyInverseQueryArtifact::from_sealed(artifact)), None),
-        Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
-    })
+    Ok(
+        match py.detach(|| {
+            on_route(
+                query,
+                inner,
+                demand,
+                antecedent::analysis::input_decision_programs::CompiledSourcedInverse::seal,
+            )
+        })? {
+            Ok(artifact) => (Some(PyInverseQueryArtifact::from_sealed(artifact)), None),
+            Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
+        },
+    )
 }
 
 /// Evaluate and seal one single-action artifact per answered action.
@@ -353,7 +371,7 @@ fn forward_source_seal_per_action(
     let inner = &source.inner;
     Ok(
         match py.detach(|| {
-            on_route(query, inner, demand, |program, ctx| program.seal_per_action(ctx))
+            on_route(query, inner, demand, antecedent::analysis::input_decision_programs::CompiledSourcedInverse::seal_per_action)
         })? {
             Ok(sealed) => (
                 Some(

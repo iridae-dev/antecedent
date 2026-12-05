@@ -283,7 +283,7 @@ fn certified_enclosure_matches_the_hand_margins() {
     let passed = invariant.verdict == CertifiedVerdict::NecessarilyBest("A".into())
         && tight(a, 6.0, 10.0, 1e-9)
         && tight(b, 5.0, 6.0, 1e-9)
-        && b_regret.is_some_and(|(low, high)| low <= 4.0 && 4.0 <= high && high < 4.0 + 1e-9)
+        && b_regret.is_some_and(|(low, high)| low <= 4.0 && (4.0..4.0 + 1e-9).contains(&high))
         && maximin.verdict == CertifiedVerdict::WorstCaseChoice("A".into())
         && regret.verdict == CertifiedVerdict::MinimaxRegretChoice("A".into());
     let (a, b) = (a.unwrap_or((f64::NAN, f64::NAN)), b.unwrap_or((f64::NAN, f64::NAN)));

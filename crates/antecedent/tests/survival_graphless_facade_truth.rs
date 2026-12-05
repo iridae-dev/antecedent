@@ -11,7 +11,7 @@
 //!   each endpoint must sit at the exact 2.5% or 97.5% quantile within six Monte-Carlo
 //!   standard deviations of the empirical distribution function at the draw count.
 //! * Delayed-entry bands. The supremum-band radius is recomputed by hand: the arm curves of
-//!   each redrawn count vector, resampled by the same arm-stratified SplitMix stream the route
+//!   each redrawn count vector, resampled by the same arm-stratified `SplitMix` stream the route
 //!   draws from (the route seeds its band with the master seed `^ 0x5A7A_BA4D`).
 //! * Two-arm bands. The common radius is the exact 95% quantile of the supremum law.
 //! * Piecewise-exponential posterior. Gamma updates, closed-form posterior means of horizon

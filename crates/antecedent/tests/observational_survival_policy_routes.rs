@@ -236,7 +236,10 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
         return;
     }
     let candidate = plan.execute(&ctx).expect("one hundred full-refit subsamples");
-    assert_eq!(candidate.publication_unit().map(|unit| unit.as_str()), Some(unit.unit()));
+    assert_eq!(
+        candidate.publication_unit().map(antecedent::support::UnitId::as_str),
+        Some(unit.unit())
+    );
     assert_eq!(candidate.report.evaluation_rows, rows as u64);
     assert!(candidate.interval.lower <= candidate.interval.upper);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
@@ -319,7 +322,7 @@ fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
     let scale = (2.0_f64 / 3.0).sqrt();
     let result = plan.execute(&ctx).expect("the live subsampling interval");
     assert_eq!(
-        result.publication_unit().map(|unit| unit.as_str()),
+        result.publication_unit().map(antecedent::support::UnitId::as_str),
         Some("design_based.policy_subsampling")
     );
     assert_eq!(result.basis.scope.replicates_ok, Some(100));

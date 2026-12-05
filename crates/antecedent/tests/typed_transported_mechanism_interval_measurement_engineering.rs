@@ -172,7 +172,7 @@ fn interval(n: usize, seed: u64) -> Option<(f64, f64)> {
 /// One replicate, quickly: the interval is ordered and finite. That it covers the closed-form
 /// interventional mean at the nominal level is a repeated-sampling claim, measured by
 /// `typed_transported_poisson_mechanism_first_order_interval` (group 795) in
-/// typed_transported_mechanism_interval_measurement.rs.
+/// `typed_transported_mechanism_interval_measurement.rs`.
 #[test]
 fn one_replicate_reports_a_valid_interval_near_the_closed_form_mean() {
     let (lower, upper) =

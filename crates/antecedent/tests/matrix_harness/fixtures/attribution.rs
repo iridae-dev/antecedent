@@ -5,7 +5,7 @@
 //! (a least-squares mechanism per node, the abducted residuals as noise, the exact Shapley value
 //! over the members' players, the mean-level mechanism-swap game for a change, and a Dirichlet
 //! row-weight posterior in closed form) and, under cheap and full validation, to
-//! `class_attribution_refuter_states`. A supplied or accepted DAG and TemporalDag are held to
+//! `class_attribution_refuter_states`. A supplied or accepted DAG and `TemporalDag` are held to
 //! `staged_attribution` (a planted outlier whose information-theoretic scores are evaluated with
 //! the Gaussian tail outside the engine, and a planted y-only intercept shift whose Shapley
 //! contribution is exact) and, under validation, to `attribution_refuter_states` (a clean chain
@@ -39,7 +39,7 @@ use crate::matrix_harness::{Case, Run};
 
 /// The execution seed of the pinned class designs and the staged chains.
 const SEED: u64 = 13;
-/// The execution seed of the DAG and TemporalDag refuter-state designs.
+/// The execution seed of the DAG and `TemporalDag` refuter-state designs.
 const REFUTER_SEED: u64 = 31;
 
 fn inference_of(bayesian: bool, draws: usize) -> InferenceMode {
