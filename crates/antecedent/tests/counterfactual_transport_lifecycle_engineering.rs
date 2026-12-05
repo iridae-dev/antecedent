@@ -902,6 +902,10 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
 // A fresh process holding only the file and the expected identity.
 // ---------------------------------------------------------------------------
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn a_fresh_process_consumes_only_the_bytes_and_matches_the_oracle() {
     antecedent::evidence_unit!("capability", "design_based.counterfactual_transport_evaluation");

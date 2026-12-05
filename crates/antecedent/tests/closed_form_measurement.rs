@@ -32,6 +32,10 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     label: &'static str,
     unit: &'static str,
@@ -104,6 +108,14 @@ fn quantity() -> ScientificQuantity {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 1999 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.missing_outcome_departure_sensitivity mnar_sensitivity.1 cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.transport_assumption_range transport.assumption_range.values.1 cov.transport_range.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.range"]

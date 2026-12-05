@@ -210,6 +210,10 @@ fn close(got: f64, want: f64, what: &str) {
     );
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn the_compiled_compatible_set_relations_are_the_exact_rational_option_terms() {
     antecedent::evidence_unit!("capability", "associational.preference_compatible_set");

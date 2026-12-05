@@ -139,6 +139,10 @@ fn law_of(outcome: &CallbackOutcome) -> ForecastLaw {
     forecast_law_from_sample(output).expect("a sample")
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The provider's draws are {0, 1, 1, 4}: the empirical CDF is 1/4 on [0,1), 3/4 on [1,4) and 1
 /// from 4. The CRPS of that law at y is `(1/4) sum |x - y| - (1/32) sum_ij |x_i - x_j|`, and the
 /// ordered-pair sum is 2 * (1 + 1 + 4 + 0 + 3 + 3) = 24, so the second term is 3/4:

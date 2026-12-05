@@ -10,6 +10,10 @@ use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use std::sync::Arc;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// Independent check previously cited by the claim of matrix
 /// Counterfactual/Dag/explicit/Frequentist/none, matrix
 /// `MediationEffect/Dag/accepted/Frequentist/cheap`, matrix

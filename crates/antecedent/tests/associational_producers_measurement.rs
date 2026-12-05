@@ -65,6 +65,10 @@ fn tempered(m0: f64, v0: f64, parts: &[(f64, f64, f64)]) -> (f64, f64) {
     (weighted / precision, 1.0 / precision)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2503 once"]
 #[doc = "antecedent-measurement-assay capability:associational.external_prior_transport prior.external_transport.values.1 cov.prior_transport.not_applicable.frequentist.none.l95.prior_transport_matches_the_reweighting_and_overlap_formulas.v2_validation_not_applicable.hand_value"]
 #[test]

@@ -157,6 +157,10 @@ fn matched_pairs_match_the_rational_oracle() {
     );
 }
 
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "The reference counts and exponents are bounded by the generated fixture."
+)]
 #[doc = "antecedent-measurement-group 2083 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.joint_excursion_evidence decision_evidence.excursion.values.1 cov.excursion.not_applicable.frequentist.none.l95.excursion_matches_the_rational_oracle.v2_validation_not_applicable.hand_value"]
 #[test]

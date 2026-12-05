@@ -607,6 +607,10 @@ fn reference_normal_inverse(p: f64) -> f64 {
     f64::midpoint(lo, hi)
 }
 
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 #[doc = "antecedent-measurement-group 2323 once"]
 #[doc = "antecedent-measurement-assay capability:structural.sampled_observation_recovery sampled_observation_recovery.bca cov.sampled_observation_recovery.not_applicable.frequentist.none.l95.bca_interval_matches_the_every_row_reference.v2_validation_not_applicable.known_truth"]
 #[test]

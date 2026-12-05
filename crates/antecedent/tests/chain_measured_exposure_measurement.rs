@@ -48,6 +48,10 @@ fn pooled_interval(seed: u64, rows: usize) -> (f64, f64, f64) {
     (planted.truth, lower, upper)
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
 fn measure(unit: &'static str, test: &'static str, product: &'static str, base: u64) {
     let rows = grid_n(ROWS);
     let mut tally = CoverageTally::for_record(

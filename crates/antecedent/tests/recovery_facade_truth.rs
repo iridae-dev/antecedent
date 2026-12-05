@@ -510,6 +510,10 @@ fn reference_normal_inverse(p: f64) -> f64 {
     f64::midpoint(lo, hi)
 }
 
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 #[test]
 fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference() {
     antecedent::evidence_unit!("capability", "structural.sampled_observation_recovery");

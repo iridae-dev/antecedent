@@ -47,6 +47,10 @@ fn close(actual: f64, expected: f64, tol: f64, what: &str) {
     );
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
     antecedent::evidence_unit!("capability", "design_based.smoothed_dose_response");

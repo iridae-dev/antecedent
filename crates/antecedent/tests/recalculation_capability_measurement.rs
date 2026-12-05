@@ -85,6 +85,10 @@ fn on_large_stack<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -
         .expect("bayesian fit")
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn exact(
     unit: &'static str,
     product: &'static str,

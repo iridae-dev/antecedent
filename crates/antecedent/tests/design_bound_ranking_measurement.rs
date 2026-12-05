@@ -86,6 +86,10 @@ fn evsi(n: f64) -> f64 {
     0.9 * scale * gain
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     test: &'static str,
     label: &'static str,
@@ -256,6 +260,10 @@ fn family() -> BackdoorRepairFamily {
     BackdoorRepairFamily::try_new(dag, v(0), v(1), "pop", [v(0), v(1)], &[]).unwrap()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2014 once"]
 #[doc = "antecedent-measurement-assay capability:planning.repair_bound_design_ranking design.repair_bound_ranking.product.1 cov.repair_bound_ranking.not_applicable.frequentist.none.l95.repair_bound_matches_the_fixture.v2_validation_not_applicable.confounder"]
 #[test]

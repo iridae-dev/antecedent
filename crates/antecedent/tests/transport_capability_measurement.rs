@@ -124,6 +124,10 @@ const DRAWS: usize = 32;
 const PRIOR_VAR: f64 = 4.0;
 const ROWS_N: usize = 60;
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_exact(
     unit: &'static str,
     product: &'static str,
@@ -1938,6 +1942,10 @@ fn discovered_temporal_point_matches_the_stationary_target() {
 
 // -- empirical transport grid ---------------------------------------------------------------------
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2280 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.transport_grid_empirical transport.grid_empirical.point cov.transport_grid_empirical.not_applicable.frequentist.none.l95.grid_empirical_points_match_the_sample_means.v2_validation_not_applicable.hand_value"]
 #[test]

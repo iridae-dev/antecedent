@@ -263,6 +263,10 @@ fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity()
 
 // -------------------------------------------------------------- propagation_chain.inverse_query_decision
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn compiled_inverse_query_selects_the_least_action_reaching_the_target_mean() {
     antecedent::evidence_unit!("capability", "propagation_chain.inverse_query_decision");

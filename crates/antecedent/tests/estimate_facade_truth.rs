@@ -1071,6 +1071,10 @@ fn observational_policy_route_publishes_the_recorded_split_reference() {
 
 // ------------------------------------------------------------------ observational survival
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn observational_survival_route_replicate_average_matches_the_closed_form_truth() {
     antecedent::evidence_unit!("capability", "design_based.observational_survival_effect");
@@ -1247,6 +1251,10 @@ fn responder_weighted_itt_publishes_the_poststratified_arm_means() {
 
 // ---------------------------------------------------------------- randomized quantile effect
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn published_quantile_on_the_pooled_grid_recovers_the_location_shift_at_three_levels() {
     antecedent::evidence_unit!("capability", "design_based.randomized_quantile_grid");
@@ -1745,6 +1753,10 @@ fn standardized_risk(counts: &[u64; 8], arm: usize) -> f64 {
         .sum()
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The finite-discrete contrast of a supplied frequency table is the arm-standardized risk
 /// difference, and over two equally weighted draws its posterior mean is their average and its
 /// equal-tailed bounds are the draws' extremes.

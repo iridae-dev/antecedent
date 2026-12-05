@@ -43,6 +43,10 @@ use serde_json::Value;
 const LEVEL: f64 = 0.95;
 const TEST: &str = "measurement_point_matches_the_fixture";
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_components(
     label: &'static str,
     unit: &'static str,
@@ -56,6 +60,10 @@ fn score_components(
     score_named(TEST, label, unit, product, dgp, query, rows, compute, truth);
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_named(
     test: &'static str,
     label: &'static str,
@@ -191,6 +199,14 @@ fn rates(se: f64, sp: f64, se_var: f64, sp_var: f64) -> BinaryErrorRates {
     BinaryErrorRates::new(se, sp, se_var, sp_var).unwrap()
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 1988 grid"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.point.1 cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.probabilistic_categorical_measurement measurement.probabilistic_categorical.point.1 cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"]

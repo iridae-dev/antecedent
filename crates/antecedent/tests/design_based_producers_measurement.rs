@@ -746,6 +746,10 @@ fn split_construction(basis: &CalibrationBasis) -> (Construction, ScopeFacts) {
     )
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 /// One replicate's interval of the treatment's effect, the structural coefficient and its key;
 /// `None` when the procedure reported no interval.
 fn split_replicate(rep: u64) -> Option<((f64, f64), f64, (Construction, ScopeFacts))> {

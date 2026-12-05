@@ -84,6 +84,10 @@ fn flag(matched: bool) -> f64 {
     if matched { 1.0 } else { 0.0 }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     test: &'static str,
     label: &'static str,
@@ -873,6 +877,10 @@ fn prior_source(id: &str, draws: &[f64], observations: &[&str]) -> PriorSourceIn
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2214 once"]
 #[doc = "antecedent-measurement-assay capability:planning.prior_signal_adaptation prior_signal_decision_planning.1 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.pooled_prior_evsi_matches_the_enumeration.v2_validation_not_applicable.draws"]
 #[test]
@@ -1095,6 +1103,10 @@ fn normal_probability(x: f64) -> f64 {
     0.5 + h * sum / 3.0
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2303 once"]
 #[doc = "antecedent-measurement-assay capability:planning.prior_signal_adaptation prior_signal_decision_planning.2 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.adaptive_rank_selects_the_separated_best_design.v2_validation_not_applicable.separated"]
 #[test]

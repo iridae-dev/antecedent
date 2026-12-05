@@ -184,6 +184,10 @@ fn run_trial(
     (study, result, units.effect)
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 /// The interval the route publishes for one simulated trial (`None` when it withholds it), the
 /// diagnostics it reports, the known average effect and the supported unit the result names.
 fn published(
@@ -1768,6 +1772,10 @@ fn factorial_bernoulli_draw(
     Some((slots, reported))
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 /// Three-action potential outcomes from the enumeration table, tiled, with equal probabilities.
 /// Contrasts against action 0 are 3/7 and 11.5/7.
 fn multi_arm_draw(seed: u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {

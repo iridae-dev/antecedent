@@ -347,6 +347,10 @@ fn target_value_by_hand(p_faulty: f64) -> f64 {
     total
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() {
@@ -394,6 +398,10 @@ fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() 
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_period_shift_is_published_at_the_hand_value_of_the_target_period() {
@@ -482,6 +490,10 @@ fn adaptive_declaration() -> AdaptiveDesignDeclaration {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_adaptive_arm_means_weight_by_the_recorded_probabilities() {
@@ -758,6 +770,10 @@ fn surrogate_bridge(
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The kernel check derives a claim in the validated population; the published route is a
 /// transported response, so it carries a claim into `children` and refuses the native claim as
 /// not transported. The truth is the same trial-level line.
@@ -799,6 +815,10 @@ fn the_published_bridge_value_is_the_hand_trial_level_line() {
 // Assumption range
 // ---------------------------------------------------------------------------
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_proportional_range_scales_with_the_magnitude_of_a_negative_point() {
@@ -1568,6 +1588,10 @@ fn invariance_scenario(name: &str, selections: &[u32]) -> TransportScenario {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
@@ -1768,6 +1792,10 @@ fn shared_row_spec() -> CovarianceSpec {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_shared_row_covariance_is_the_closed_form() {
@@ -1817,6 +1845,10 @@ fn the_published_shared_row_covariance_is_the_closed_form() {
     near(out.means[0], 1.0 / 6.0, 1e-12);
     near(out.means[1], 1.0 / 6.0, 1e-12);
 }
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The declared-scenario route (`StudyBuilder::scenario_shared_covariance`) on the same six
 /// shared rows: every entry is the multinomial covariance of the two scores, written out as
 /// `17/216` on the diagonal and `11/216` off it, and both means are `1/6`.
@@ -2170,6 +2202,10 @@ fn assert_moments(fit: &Moments<'_>, o: &Oracle, degree: usize, raws: &[&Raw], t
     near(fit.target_effect_variance, quad(&o.cov, t, t), 1e-9);
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The compiled Gaussian route measures a four-row target (its declared input bound); the
 /// kernel check's target has forty rows. The closed form reads the target only through its
 /// covariate mean, so the same oracle applies.
@@ -2248,6 +2284,10 @@ fn the_joint_posterior_moves_toward_a_tighter_prior_by_the_analytic_amount() {
     assert!(gaps[0] > gaps[1] && gaps[1] > gaps[2], "gaps {gaps:?}");
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// With a degree-one basis the learned provider is the joint Gaussian model; its published
 /// moments are checked against the hand-written closed form (the kernel check's independent
 /// anchor), for every varying-block and sharing configuration.
@@ -2367,6 +2407,10 @@ fn standardizing_diagram(
     (diagram, query, names)
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_point_scores_and_nuisances_match_the_recorded_reference() {

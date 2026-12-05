@@ -73,6 +73,10 @@ fn decision(effect: &ScientificQuantity) -> DecisionContract {
     }
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis, Option<String>)> {
     let mut source_random = uniform(seed, 0xA01C_E001);
     let mut target_random = uniform(seed, 0xA01C_E002);

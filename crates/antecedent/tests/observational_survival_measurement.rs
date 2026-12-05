@@ -194,6 +194,10 @@ fn survival_se_matches_the_scores() {
     );
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2031 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.observational_survival_effect estimate.observational_survival_effect.point.1 cov.observational_survival.not_applicable.frequentist.none.l95.closed_form_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]

@@ -34,6 +34,10 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 const TEST: &str = "diagnostic_fixtures_match";
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     label: &'static str,
     unit: &'static str,
@@ -81,6 +85,10 @@ fn score(
     tally.assert_exact_fixture(criterion);
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 fn count(arms: &[(f64, usize)], value: f64) -> f64 {
     arms.iter().find(|(arm, _)| *arm == value).map(|(_, n)| *n as f64).unwrap_or(0.0)
 }
@@ -167,6 +175,10 @@ fn derivative_fixture(n: u32) -> (TabularData, Dag) {
     (data, graph)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2000 once"]
 #[doc = "antecedent-measurement-assay capability:associational.retained_data_diagnostics data.diagnostics.diagnostic cov.data_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.moments"]
 #[doc = "antecedent-measurement-assay capability:associational.prepared_data_diagnostics data.diagnostics_prepared.diagnostic cov.prepared_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.arms"]

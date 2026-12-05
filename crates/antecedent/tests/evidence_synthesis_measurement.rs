@@ -689,6 +689,10 @@ fn historical_hksj_candidate_covers_the_strong_heterogeneity_mean() {
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 /// Point against the constant the existing fixture already asserts.
 fn score_known_point(
     label: &'static str,
@@ -738,6 +742,10 @@ fn score_known_point(
     tally.assert_exact_fixture("absolute_error_of_the_published_point_at_most_1e-12");
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 1978 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_equal_study_gaussian evidence_ledger.equal_study_gaussian.product.1 cov.study_mean.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.equal_study_gaussian"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_statistical_pooling evidence_ledger.statistical_pooling.point.1 cov.fixed_effect.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.inverse_variance"]
@@ -995,6 +1003,10 @@ fn ledger_source(label: &str, start: u32, end: u32) -> SourceDeclaration {
     SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(rows)
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_published(
     test: &'static str,
     label: &'static str,

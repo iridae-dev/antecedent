@@ -170,6 +170,10 @@ fn efficacy() -> (StoppingRuleKind, StoppingSpec) {
 
 // -- propagation_chain.adaptive_live_bayesian_posterior ------------------------------------------------------
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 #[test]
 fn the_published_posterior_superiority_matches_the_closed_forms_and_the_integer_sum() {
     // Uniform priors. Arm 0: 2 successes, 1 failure -> Beta(3, 2); arm 1: 1 and 3 -> Beta(2, 4):

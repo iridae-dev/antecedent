@@ -51,6 +51,10 @@ fn request() -> DoseGridRequestWire {
     }
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2033 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.dose_grid_functional_estimate dose_grid_functional.1 cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic"]
 #[test]

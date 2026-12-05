@@ -323,6 +323,10 @@ fn change_refuter_distinguishes_a_population_shift_from_one_deciding_row() {
     });
 }
 
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// The exact two-population shift is retained while the requested suites refit the complete
 /// attribution vector on a supplied or accepted single-variable DAG.
 #[test]

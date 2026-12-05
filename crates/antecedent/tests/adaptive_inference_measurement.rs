@@ -26,6 +26,10 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 const TEST: &str = "adaptive_point_matches_the_fixture";
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_components(
     label: &'static str,
     unit: &'static str,

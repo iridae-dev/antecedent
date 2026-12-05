@@ -86,6 +86,10 @@ fn measure(
     measure_as(test, dgp, capability, None, interval, truth, seed_base, replicate);
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 /// `product` is the scored product and the label that keeps its record distinct among the
 /// products one test emits.
 fn measure_as(

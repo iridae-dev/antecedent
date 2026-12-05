@@ -29,6 +29,10 @@ const LEVEL: f64 = 0.95;
 const TEST: &str = "predictive_score_matches_the_fixture";
 const TOL: f64 = 1e-12;
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_components(
     label: &'static str,
     unit: &'static str,
@@ -89,6 +93,10 @@ fn target() -> PredictiveTarget {
     PredictiveTarget::new("outcome", Horizon::Contemporaneous, "cohort", "mmHg")
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 1989 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.predictive_proper_scores predictive_assessment.proper_scores.point.1 cov.proper_score.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.scores"]
 #[doc = "antecedent-measurement-assay capability:design_based.predictive_score_differences predictive_assessment.score_differences.point.1 cov.score_difference.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.differences"]

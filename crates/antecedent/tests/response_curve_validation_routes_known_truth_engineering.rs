@@ -114,6 +114,10 @@ fn on_grid(result: &StudyResult, grid: &[f64]) -> Vec<(f64, f64)> {
     values.into_iter().zip(grid.iter().copied()).collect()
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 fn assert_curve_owner(
     label: &str,
     result: &StudyResult,

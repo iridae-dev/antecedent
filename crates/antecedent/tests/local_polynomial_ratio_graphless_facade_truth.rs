@@ -497,6 +497,10 @@ impl PairLaw {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The facade's joint local-linear posterior at the row's prior scale 100 against the closed
 /// form of the coefficient pair's bivariate Normal law, on the frozen reference data of the
 /// strong fuzzy jump and the regression kink (the weak case withholds its interval and has no

@@ -128,6 +128,10 @@ fn measure(
     tally_of(test, dgp, capability, interval, truth, seed_base, replicate).assert();
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 /// Score a declared assay of `capability` under `product` and assert nominal coverage.
 fn measure_assay(
     test: &'static str,
@@ -146,6 +150,10 @@ fn measure_assay(
     tally.assert();
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 /// One product of `measurement_correction_wald_products`: the record is keyed on that test, the
 /// selector the runner checks every returned record against, and labelled by `label`.
 fn measure_product(

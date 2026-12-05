@@ -256,6 +256,10 @@ fn gate_at_least(tallies: &[CoverageTally], target: &str) {
     assert!(failures.is_empty(), "{}", failures.join("; "));
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_runs(
     test: &'static str,
     dgp: &'static str,
@@ -291,6 +295,10 @@ fn score_runs(
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn exact(
     unit: &'static str,
     product: &'static str,
@@ -705,6 +713,10 @@ fn chain_shares_match_the_squared_effects() {
     );
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 #[doc = "antecedent-measurement-group 2218 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_z"]
 #[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_t"]

@@ -26,6 +26,10 @@ use common::measurement::{Construction, CoverageTally, RecordKey, SampleGrid, Sc
 
 const LEVEL: f64 = 0.95;
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_components(
     test: &'static str,
     label: &'static str,

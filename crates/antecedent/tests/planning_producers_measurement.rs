@@ -603,6 +603,10 @@ impl PlanCase {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// The planned designs, each scored against whole-procedure simulation.
 ///
 /// Exact cases (`exact()`, scored in their own tally at four Monte Carlo standard errors with no

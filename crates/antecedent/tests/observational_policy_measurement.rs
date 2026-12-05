@@ -137,6 +137,10 @@ fn policy_se_matches_the_scores() {
     tally.assert_performance("closed_form_policy_value_within_z975_published_standard_errors");
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2037 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.observational_policy estimate.observational_policy_value.point.1 cov.observational_policy.not_applicable.frequentist.none.l95.threshold_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]

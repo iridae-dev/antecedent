@@ -186,6 +186,10 @@ fn ranking_flags() -> Vec<f64> {
     ]
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2029 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.caller_repair_ranking design.caller_repair_ranking.product.1 cov.repair_ranking.not_applicable.frequentist.none.l95.joint_experiment_ranks_first.v2_validation_not_applicable.enumeration"]
 #[test]

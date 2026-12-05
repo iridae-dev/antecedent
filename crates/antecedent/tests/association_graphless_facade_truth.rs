@@ -316,6 +316,10 @@ fn table_leverage_student_slope_error_equals_the_hand_influence_error() {
     assert_eq!(unit_of(&result).as_deref(), Some(STATIC_STANDARD_ERROR));
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// facade test runs the unit through Study on its kernel-check fixture and asserts the published
 /// values against exact enumeration, closed form, hand computation or a frozen reference
 /// (`table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream`)
@@ -361,6 +365,10 @@ fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream(
     assert_eq!(unit_of(&result).as_deref(), Some(STATIC_STUDENTIZED_SPREAD));
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// facade test runs the unit through Study on its kernel-check fixture and asserts the published
 /// values against exact enumeration, closed form, hand computation or a frozen reference
 /// (`table_conjugate_slope_interval_equals_the_closed_form_student_t_marginal`)

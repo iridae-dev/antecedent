@@ -445,6 +445,10 @@ pub fn measure_reported_from(
     );
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[track_caller]
 #[allow(
     clippy::too_many_arguments,

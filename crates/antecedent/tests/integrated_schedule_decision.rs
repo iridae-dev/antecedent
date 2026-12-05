@@ -87,6 +87,10 @@ fn true_optima(structure: ScheduleStructure, costs: [f64; 4]) -> Vec<u8> {
     (0_u8..4).filter(|&i| utilities[i as usize] == best).collect()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// An eight-cell rational oracle checks the target utility of each schedule under each
 /// structural/preference state, including an exact tie. The compiled route reproduces the final
 /// joint optimum set and rejects replaced or disconnected target evidence.

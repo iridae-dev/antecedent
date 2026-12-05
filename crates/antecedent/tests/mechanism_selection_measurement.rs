@@ -51,6 +51,10 @@ fn constant_column() -> TabularData {
     )
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2024 once"]
 #[doc = "antecedent-measurement-assay capability:structural.gcm_mechanism_selection gcm.model.mechanism_selection.selection_record cov.mechanism_selection.not_applicable.frequentist.none.l95.constant_tie_matches_the_fixture.v2_validation_not_applicable.exact_tie"]
 #[test]

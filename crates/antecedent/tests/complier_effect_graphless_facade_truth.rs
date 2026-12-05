@@ -169,6 +169,10 @@ fn the_one_sided_complier_effect_publishes_the_score_delta_method_interval() {
     assert_published_wald(&run(&outcomes, query, None), truth, "bernoulli_one_sided");
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The facade's Bayesian-bootstrap complier posterior on the frozen ten-row cases (a known and
 /// a row-varying assignment probability): the ratio and intention-to-treat draws follow the
 /// exact Dirichlet-weighted distribution functions, the frozen 2.5% and 97.5% ratio points

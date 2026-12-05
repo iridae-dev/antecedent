@@ -103,6 +103,14 @@ fn live_learned_continuous_analytic_matches_hand_design_variance() {
     }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 fn hand_percentiles(replicates: &[(u32, f64)]) -> (f64, f64) {
     let mut sorted = replicates.iter().map(|(_, value)| *value).collect::<Vec<_>>();
     sorted.sort_by(f64::total_cmp);
@@ -114,6 +122,10 @@ fn hand_percentiles(replicates: &[(u32, f64)]) -> (f64, f64) {
     (interpolate(0.025), interpolate(0.975))
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
     antecedent::evidence_unit!("capability", "design_based.learned_continuous_trial_bootstrap");
@@ -135,6 +147,10 @@ fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
     assert!((reported.1 - expected.1).abs() < 1e-12);
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn live_learned_trial_bootstrap_matches_hand_percentiles() {
     antecedent::evidence_unit!("capability", "design_based.learned_trial_aipw_bootstrap");

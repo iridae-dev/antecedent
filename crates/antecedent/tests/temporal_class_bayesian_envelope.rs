@@ -568,6 +568,10 @@ fn mixed_id_series(n: usize) -> TimeSeriesData {
     .unwrap()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// Every supported Bayesian `TemporalPag` Pulse and single-step Sustained
 /// coordinate (explicit and accepted structure × none / cheap / full) runs on the
 /// mixed-identification PAG under the fixture's `ClassPrior` and must reproduce the

@@ -499,6 +499,10 @@ fn compiled_counterfactual_id_evaluation_equals_the_direct_evaluation() {
 
 // --- typed mechanisms carried under a selection diagram --------------------------------------
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
     use std::collections::BTreeMap;

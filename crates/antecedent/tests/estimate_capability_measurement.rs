@@ -79,6 +79,10 @@ fn close(got: f64, want: f64, tol: f64) -> bool {
     (got - want).abs() <= tol
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     unit: &str,
     product: &'static str,
@@ -1781,6 +1785,10 @@ fn mediation_data(seed: u64) -> MediationDataWire {
     data
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 /// Point estimates, bootstrap standard errors and percentile intervals of one replicate.
 fn mediation_replicate(seed: u64) -> Option<([f64; 3], [f64; 3], [(f64, f64); 3])> {
     let fitted = mediation_fit(seed)?;
@@ -1898,6 +1906,10 @@ fn bootstrap_se_study(
     )
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 /// Score a bootstrap standard-error study as one deterministic comparison per coordinate:
 /// the variance ratio within `SE_STUDY_VARIANCE_TOLERANCE` of one and the bias within
 /// `SE_STUDY_BIAS_MCSE`. A failed study fails every coordinate.
@@ -3206,6 +3218,14 @@ fn cohort_draw(
     CohortDraw { features, treatment, outcome, effect }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// One replicate through the compiled cohort interval: the published interval, the cohort's
 /// true mean effect and the calibration basis the route reports. `None` when it refuses.
 fn cohort_replicate(
@@ -3606,6 +3626,14 @@ fn aipw_lasso_refit_bootstrap_ci_coverage() {
 // disclosure's component means.
 // ---------------------------------------------------------------------------------------------
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// `n` rows drawn uniformly with replacement from the rows of `columns`.
 fn mediation_sample(columns: &[Vec<f64>], n: usize, seed: u64) -> Vec<Vec<f64>> {
     let mut next = uniform(seed, 0x4D45_4449);
@@ -3884,6 +3912,14 @@ const DISTRIBUTION_CELLS: [(f64, f64, f64, usize); 8] = [
     (1.0, 1.0, 1.0, 21),
 ];
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// The posterior mean of the interventional distribution's mean (the Bayesian route, 128 draws,
 /// prior scale 1000) recovers the back-door adjusted mean `sum_z P(z) P(y = 1 | t = 1, z)`.
 ///

@@ -91,6 +91,10 @@ fn expand_contingency(pin: &serde_json::Value) -> TabularData {
     TabularData::from_f64_columns(pairs).unwrap()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// Independent check previously cited by the claim of matrix
 /// `PathSpecificEffect/Dag/accepted/Bayesian/cheap`, matrix
 /// `PathSpecificEffect/Dag/accepted/Bayesian/full`, matrix
@@ -314,6 +318,10 @@ fn admg_frontdoor_bayesian_all_structures_and_validation() {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// Independent check previously cited by the claim of matrix
 /// Counterfactual/Dag/explicit/Bayesian/none; kept a scientific row after the per-unit citation
 /// fields were removed.

@@ -92,6 +92,14 @@ fn query_from_pin(pin: &serde_json::Value) -> AverageEffectQuery {
     )
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// `E[Y | do(t)] = sum_m P(m | t) sum_t' P(t') P(Y = 1 | t', m)` over the fixture counts.
 fn frontdoor_interventional_mean(pin: &serde_json::Value, level: f64) -> f64 {
     let mut count = std::collections::BTreeMap::<(u8, u8, u8), f64>::new();
@@ -158,6 +166,10 @@ fn bayesian_tolerance(pin: &serde_json::Value) -> f64 {
     5.0 * sd / (DRAWS as f64).sqrt() + sd * sd
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// The front-door functional of the ADMG on `Admg` and `TemporalAdmg`, under every structure.
 pub fn prepare(case: &Case) -> Result<Run, String> {
     if case.estimator != EstimatorId::FunctionalEffect {

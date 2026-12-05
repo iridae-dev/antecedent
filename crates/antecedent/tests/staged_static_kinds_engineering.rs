@@ -104,6 +104,10 @@ fn ols_coefficients(columns: &[&[f64]], y: &[f64]) -> Vec<f64> {
     aug.iter().map(|r| r[k]).collect()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn confounded_static_kinds_are_not_the_observational_association() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

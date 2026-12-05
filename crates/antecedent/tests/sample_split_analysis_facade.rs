@@ -198,6 +198,10 @@ fn the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size(
     assert!((rescaled.effective_sample_size - record.effective_sample_size).abs() < 1e-9 * kish);
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
 #[test]
 fn clustered_split_uses_grouped_scores_under_either_public_request() {
     antecedent::evidence_unit!("capability", "design_based.sample_split_effect_cluster");

@@ -92,6 +92,10 @@ fn scope(rows: u64) -> ScopeFacts {
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     unit: &'static str,
     product: &'static str,
@@ -187,6 +191,10 @@ fn screening_posterior_matches_the_hand_update() {
     );
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2039 once"]
 #[doc = "antecedent-measurement-assay capability:structural.observation_evidence_requirement observation_query.evidence_requirement.exact.1 cov.observation_evidence.not_applicable.frequentist.none.l95.evidence_counts_match_the_closed_form.v2_validation_not_applicable.closed_form"]
 #[test]

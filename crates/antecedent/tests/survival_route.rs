@@ -50,6 +50,10 @@ fn conditional_survival_without_censoring_weights(rows: &[[f64; 6]], delayed: bo
     treated - control
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn fitted_conditional_survival_identifies_the_pre_entry_population() {
     use conditional_survival_fixture as fixture;

@@ -55,6 +55,10 @@ const FACTORIAL_BERNOULLI: &str = "randomized_effect:factorial_2x2_bernoulli:ind
 /// least 30 rows per cell).
 const HELD: usize = 124;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn factorial_contrasts_are_unbiased_over_the_full_independent_factor_law() {
     antecedent::evidence_unit!("graphless", FACTORIAL_BERNOULLI);

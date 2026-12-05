@@ -1282,6 +1282,10 @@ fn conjugate_posterior_mean(design: &[Vec<f64>], y: &[f64], m0: &[f64], v0: &[f6
     solve_small(normal, rhs)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// A transferred effect prior mapped onto the treatment slope reaches every atom of a graph
 /// posterior, including atoms that adjust for different sets, and each atom's posterior mean of
 /// the intervention level equals the independent conjugate calculation for its own design.

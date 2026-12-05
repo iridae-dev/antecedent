@@ -109,6 +109,14 @@ fn single_coordinate(meaning: DistributionMeaningWire, draws: &[f64]) -> Distrib
     .unwrap()
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// The type-7 quantile of `sorted` at probability `p`: linear between the order statistics at
 /// position `(n - 1) p`.
 fn type_7(sorted: &[f64], p: f64) -> f64 {

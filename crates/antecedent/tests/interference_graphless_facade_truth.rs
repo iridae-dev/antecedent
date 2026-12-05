@@ -278,6 +278,14 @@ fn observational_known_exposure_facade_cluster_t_interval_matches_the_hand_compu
     assert_student_interval(interval.lower, interval.upper, ht, se, g - 1.0);
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// facade test runs the unit through Study on its kernel-check fixture and asserts the published
 /// values against exact enumeration, closed form, hand computation or a frozen reference
 /// (`saturation_facade_pointwise_interval_matches_the_cluster_neyman_welch_construction`)

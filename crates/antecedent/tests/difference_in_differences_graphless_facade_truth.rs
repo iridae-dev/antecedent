@@ -244,6 +244,10 @@ fn the_two_period_posterior_matches_the_exact_student_reference() {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// The same posterior at the row's size: sixty subjects, thirty per group, whose change scores
 /// are `0.5 + 2 [treated] + noise` with a deterministic noise on a pre-period level of its own.
 /// The exact Normal-Inverse-Gamma posterior of the group coefficient of the change score on
@@ -593,6 +597,10 @@ fn every_rollout_estimator_publishes_the_hand_computed_contrasts() {
     );
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// One cohort against never-treated units (thirty and forty hand units, each repeated five
 /// times): the flat-Dirichlet posterior of the difference of two weighted means has the
 /// plug-in contrast as its mean and, for each arm of `m` units, the variance

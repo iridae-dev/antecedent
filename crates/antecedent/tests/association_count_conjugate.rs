@@ -331,6 +331,10 @@ fn gaussian_coefficients(mean: f64, variance: f64) -> PriorSet {
     prior
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 /// hand-written one-coefficient Gaussian power prior with residual variance 1: at each `alpha`
 /// the prior precision is `1 / 100 + alpha / v`, the log marginal likelihood of `y ~ N(x m,
 /// I + x x' / precision)` is written out with the matrix determinant lemma and Sherman-Morrison,

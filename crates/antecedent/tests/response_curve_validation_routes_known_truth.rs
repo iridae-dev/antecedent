@@ -228,6 +228,10 @@ fn fixed_structure(accepted: bool) -> &'static str {
     if accepted { "accepted" } else { "explicit" }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 fn assert_curve_owner(
     label: &str,
     result: &StudyResult,

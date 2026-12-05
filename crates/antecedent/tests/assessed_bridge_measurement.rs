@@ -122,6 +122,10 @@ fn premise() -> TransportabilityPremise {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 2143 once"]
 #[doc = "antecedent-measurement-assay capability:structural.assessed_bridge_transport_decision transport.bridge_decision.assessed.values.1 cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value"]
 #[test]

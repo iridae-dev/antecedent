@@ -266,6 +266,10 @@ fn dr_first_unchanged_utility_and_weighted_laws_match_known_truth_and_fresh_fits
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() {
     use antecedent::analysis::recalc_dr::DrSession;

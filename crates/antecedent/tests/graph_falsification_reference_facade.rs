@@ -70,6 +70,10 @@ fn falsified(
     compiled.into_report()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[test]
 fn published_falsification_matches_the_exact_reference() {
     antecedent::evidence_unit!("capability", "structural.graph_falsification");

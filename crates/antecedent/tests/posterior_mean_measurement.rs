@@ -54,6 +54,10 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(7)
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score_components(
     test: &'static str,
     label: &'static str,

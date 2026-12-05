@@ -174,6 +174,10 @@ const STRATIFIED_CLUSTER: &str = "bonferroni_basic_stratified_cluster_bootstrap"
 const STRATIFIED_MOVING_BLOCK: &str = "bonferroni_basic_stratified_moving_block_bootstrap";
 const PANEL_BLOCK: &str = "bonferroni_basic_panel_block_bootstrap";
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn measure(
     unit: &'static str,
     test: &'static str,

@@ -749,6 +749,10 @@ fn counterfactual_transport_equals_the_compiled_identification_on_every_named_ca
 
 // --- observation recovery ----------------------------------------------------------------------
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn observation_recovery_equals_the_compiled_identification() {
     use recovery_scm::{MModel, v as rv};

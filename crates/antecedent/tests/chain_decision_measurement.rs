@@ -49,6 +49,10 @@ fn outcome(variable_id: &str, variable: &str, functional: &str) -> ScientificQua
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     test: &'static str,
     label: &'static str,

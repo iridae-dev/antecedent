@@ -320,6 +320,10 @@ fn effect_decision(effect: &ScientificQuantity) -> DecisionContract {
     }
 }
 
+#[allow(
+    clippy::type_complexity,
+    reason = "The fixture records the independent reference inputs and answers together."
+)]
 /// One replicate of the confounded route: treatment depends on the pre-treatment covariate, the
 /// outcome is missing at random given treatment, and truth is the effect over that replicate's
 /// empirical target frame.

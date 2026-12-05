@@ -232,6 +232,10 @@ fn run_prepared(
     (fresh, click, refreshed)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// Independent check previously cited by the claim of matrix
 /// `AverageEffect/Cpdag/accepted/Frequentist/cheap`, matrix
 /// `AverageEffect/Cpdag/accepted/Frequentist/full`, matrix

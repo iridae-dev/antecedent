@@ -172,6 +172,18 @@ fn the_history_outcome_model_posterior_matches_the_exact_reference() {
     }
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "The reference indexes and counts are nonnegative in the generated fixture."
+)]
 /// The period interval at the row's size: eight periods of thirty matched pairs, every unit
 /// carrying the same history so that each treated unit meets a control of its own period, and
 /// every control of a period carrying one outcome, so the matched difference of a pair is its
@@ -283,6 +295,14 @@ fn solve(mut a: Vec<Vec<f64>>, mut rhs: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     rhs
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 /// The outcome model at the row's size, on the frozen reference's generator
 /// (`history_outcome_model_reference.py`: three histories, calendar periods 10, 20 and 30, a
 /// treated share of three sevenths, an outcome linear in the history score within a period with

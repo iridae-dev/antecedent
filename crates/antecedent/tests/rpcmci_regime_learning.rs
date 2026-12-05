@@ -112,6 +112,10 @@ fn independent_changing_graphs_recover_labels_and_replay() {
     assert_ne!(first.lowered_identity(), selected.lowered_identity());
 }
 
+#[allow(
+    clippy::items_after_statements,
+    reason = "The local reference declarations sit with the calculation they check."
+)]
 #[test]
 fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
     antecedent::evidence_unit!("capability", "discovery.discover_temporal");

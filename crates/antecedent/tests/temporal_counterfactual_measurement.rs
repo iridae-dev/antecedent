@@ -137,6 +137,10 @@ fn request() -> TemporalCounterfactualRequestWire {
     }
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2032 once"]
 #[doc = "antecedent-measurement-assay capability:temporal.temporal_fixed_population temporal_fixed_population_counterfactual.1 cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise"]
 #[test]

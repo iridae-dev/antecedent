@@ -25,6 +25,10 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 const TEST: &str = "adaptive_procedure_matches_the_fixture";
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The fixture names each input of its independent reference calculation."
+)]
 fn score(
     label: &'static str,
     unit: &'static str,
@@ -103,6 +107,14 @@ fn radius(count: f64, alpha: f64, tuning: f64) -> f64 {
     0.5 * ((count + tuning) * ((count + tuning) / (tuning * alpha * alpha)).ln()).sqrt() / count
 }
 
+#[allow(
+    clippy::cast_possible_wrap,
+    reason = "The reference counts and exponents are bounded by the generated fixture."
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 #[doc = "antecedent-measurement-group 1998 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_bayesian_martingale_gap adaptive_inference.procedure_bayesian_martingale_gap.values.1 cov.martingale_gap.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.gap"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_decision_report adaptive_inference.procedure_decision_report.values.1 cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"]

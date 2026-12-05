@@ -95,6 +95,10 @@ fn close(actual: f64, expected: f64, tol: f64) -> bool {
     (actual - expected).abs() < tol
 }
 
+#[allow(
+    clippy::float_cmp,
+    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
+)]
 #[doc = "antecedent-measurement-group 2065 once"]
 #[doc = "antecedent-measurement-assay capability:structural.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
 #[test]
@@ -268,6 +272,10 @@ fn transport_posterior(base: f64, effect: f64) -> ([f64; 2], [f64; 4]) {
     (mean, covariance)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 fn transport_request(base: f64, effect: f64) -> JointTransportEffectDecisionRequest {
     let treatment = VariableId::from_raw(0);
     let outcome = VariableId::from_raw(2);
@@ -498,6 +506,10 @@ fn ipw_request(outcomes: Vec<f64>, cost: f64) -> TrialIpwTransportDecisionReques
     }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The reference indexes and counts are bounded by the generated fixture."
+)]
 #[doc = "antecedent-measurement-group 2068 once"]
 #[doc = "antecedent-measurement-assay capability:structural.trial_ipw_transport_decision transport.trial_ipw_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value"]
 #[test]

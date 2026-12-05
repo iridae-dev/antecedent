@@ -1400,6 +1400,10 @@ fn cpdag_completion_envelope() -> (f64, f64) {
     (mean.lower, mean.upper)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "This fixture checks one complete procedure against its independent reference."
+)]
 fn scenario_invariance_envelope() -> (f64, f64) {
     use std::sync::Arc;
 
