@@ -28,6 +28,10 @@ antecedent-estimate = { path = "../../crates/antecedent-estimate" }
 antecedent-identify = { path = "../../crates/antecedent-identify" }
 antecedent-prob = { path = "../../crates/antecedent-prob" }
 antecedent-validate = { path = "../../crates/antecedent-validate" }
+antecedent-learn = { path = "../../crates/antecedent-learn" }
+antecedent-attribution = { path = "../../crates/antecedent-attribution" }
+antecedent-counterfactual = { path = "../../crates/antecedent-counterfactual" }
+antecedent-stats = { path = "../../crates/antecedent-stats" }
 serde_json = "1"
 arrow-array = { version = "60", default-features = false }
 arrow-buffer = { version = "60", default-features = false }
@@ -442,6 +446,41 @@ bench = false
 [[bin]]
 name = "identification_kernels"
 path = "fuzz_targets/identification_kernels.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decision_design_entries"
+path = "fuzz_targets/decision_design_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "inference_event_entries"
+path = "fuzz_targets/inference_event_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "transport_identify_entries"
+path = "fuzz_targets/transport_identify_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "model_gcm_entries"
+path = "fuzz_targets/model_gcm_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "estimate_panel_entries"
+path = "fuzz_targets/estimate_panel_entries.rs"
 test = false
 doc = false
 bench = false
