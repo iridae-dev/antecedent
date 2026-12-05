@@ -412,6 +412,25 @@ fn publish_consumer<T>(
     publication.finish(value)
 }
 
+/// The same transport contrast, published as `temporal.effect_constancy_consumers`.
+///
+/// # Errors
+///
+/// The support refusal of that unit, or any refusal of [`ConstancyConsumers::transport_diagnostic`].
+pub fn published_transport_diagnostic(
+    consumers: &ConstancyConsumers,
+    left: &str,
+    right: &str,
+    ctx: &ExecutionContext,
+) -> Result<TransportConstancyDiagnostic, ConstancyConsumerError> {
+    publish_consumer(
+        ctx,
+        "transport_diagnostic",
+        &[&left, &right],
+        consumers.transport_diagnostic(left, right),
+    )
+}
+
 /// The same source ranking, published as `temporal.effect_constancy_consumers`.
 ///
 /// # Errors

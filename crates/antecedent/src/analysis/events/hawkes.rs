@@ -960,10 +960,14 @@ mod offspring_tests {
     #[test]
     fn univariate_horizon_is_the_closed_form_and_not_the_discounted_resolvent() {
         crate::evidence_unit!("capability", "structural.hawkes_excitation");
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
         let parameters =
             HawkesParameters { baseline: vec![0.5], branching: vec![0.4], decay: vec![1.0] };
         let horizon = 2.0;
-        let offspring = parameters.excitation_offspring(0, horizon).unwrap();
+        let offspring = crate::Study::prepare_excitation_offspring(parameters, 0, horizon, &ctx)
+            .unwrap()
+            .execute(&ctx)
+            .unwrap();
         let alpha = 0.4;
         let direct = alpha * (1.0 - (-horizon).exp());
         assert!((offspring.direct[0] - direct).abs() < 1e-12);
@@ -978,12 +982,16 @@ mod offspring_tests {
     #[test]
     fn resolvent_descendants_exclude_the_initiating_event() {
         crate::evidence_unit!("capability", "structural.hawkes_excitation");
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
         let parameters = HawkesParameters {
             baseline: vec![0.2, 0.3],
             branching: vec![0.1, 0.2, 0.3, 0.05],
             decay: vec![1.0, 2.0, 1.5, 0.5],
         };
-        let offspring = parameters.excitation_offspring(0, 1.0).unwrap();
+        let offspring = crate::Study::prepare_excitation_offspring(parameters, 0, 1.0, &ctx)
+            .unwrap()
+            .execute(&ctx)
+            .unwrap();
         let determinant = 0.9 * 0.95 - 0.2 * 0.3;
         assert!((offspring.lifetime_descendants[0] - (0.95 / determinant - 1.0)).abs() < 1e-9);
         assert!((offspring.lifetime_descendants[1] - 0.3 / determinant).abs() < 1e-9);

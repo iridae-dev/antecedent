@@ -25,13 +25,13 @@
 
 use std::sync::Arc;
 
+use antecedent::Study;
+use antecedent_core::ExecutionContext;
 use antecedent_prob::{
-    BetaHyperparameters, ExternalPriorSource, ExternalPriorWeight, GammaHyperparameters,
-    GaussianCoefficientPrior, KernelFamily, PriorSet, PriorSpec, TransportAdjustment,
-    TransportContext, TransportKernel, TransportPolicy, WeightedTarget, apply_transport,
-    apply_weighted_target_transport, compose_beta_power_priors, compose_external_priors,
-    compose_gamma_power_priors, compose_with_transport, compose_with_weighted_target_transport,
-    kernel_bandwidth_sensitivity,
+    BandwidthSensitivityRow, BetaHyperparameters, ComposedPrior, ExternalPriorSource,
+    ExternalPriorWeight, GammaHyperparameters, GaussianCoefficientPrior, KernelFamily, PriorSet,
+    PriorSpec, TargetOverlap, TransportAdjustment, TransportContext, TransportKernel,
+    TransportOutcome, TransportPolicy, WeightedTarget,
 };
 
 fn close(got: f64, want: f64, what: &str) {
@@ -62,6 +62,122 @@ fn power(alpha: f64) -> ExternalPriorWeight {
     ExternalPriorWeight::power(alpha).unwrap()
 }
 
+fn run_ctx() -> ExecutionContext {
+    ExecutionContext::for_tests(1)
+}
+
+/// The composition route, which stamps `associational.external_prior_composition`.
+fn compiled_gaussian(sources: &[ExternalPriorSource], baseline: &PriorSet) -> ComposedPrior {
+    let ctx = run_ctx();
+    Study::compile_external_prior_composition(sources.to_vec(), baseline.clone(), &ctx)
+        .unwrap()
+        .compose(&ctx)
+        .unwrap()
+}
+
+fn compiled_beta(base: BetaHyperparameters, sources: &[(u64, u64, f64)]) -> BetaHyperparameters {
+    let ctx = run_ctx();
+    Study::compile_beta_power_prior_composition(base, sources.to_vec(), &ctx)
+        .unwrap()
+        .compose(&ctx)
+        .unwrap()
+}
+
+fn compiled_gamma(base: GammaHyperparameters, sources: &[(u64, f64, f64)]) -> GammaHyperparameters {
+    let ctx = run_ctx();
+    Study::compile_gamma_power_prior_composition(base, sources.to_vec(), &ctx)
+        .unwrap()
+        .compose(&ctx)
+        .unwrap()
+}
+
+/// The transport route, which stamps `associational.external_prior_transport`.
+fn compiled_tag_apply(
+    sources: &[ExternalPriorSource],
+    context: &TransportContext<'_>,
+) -> (Vec<ExternalPriorSource>, Vec<TransportOutcome>) {
+    let ctx = run_ctx();
+    // `apply_transport` does not read the baseline the program also carries.
+    Study::compile_prior_tag_transport(sources.to_vec(), gaussian(&[0.0], &[1.0]), context, &ctx)
+        .unwrap()
+        .apply_transport(&ctx)
+        .unwrap()
+}
+
+fn compiled_tag_compose(
+    sources: &[ExternalPriorSource],
+    baseline: &PriorSet,
+    context: &TransportContext<'_>,
+) -> (ComposedPrior, Vec<TransportOutcome>) {
+    let ctx = run_ctx();
+    Study::compile_prior_tag_transport(sources.to_vec(), baseline.clone(), context, &ctx)
+        .unwrap()
+        .compose_with_transport(&ctx)
+        .unwrap()
+}
+
+fn compiled_weighted_apply(
+    sources: &[ExternalPriorSource],
+    policy: TransportPolicy,
+    target: &WeightedTarget,
+    coef_index: Option<usize>,
+) -> (Vec<ExternalPriorSource>, TargetOverlap) {
+    let ctx = run_ctx();
+    Study::compile_prior_weighted_target_transport(
+        sources.to_vec(),
+        gaussian(&[0.0], &[1.0]),
+        policy,
+        target.clone(),
+        coef_index,
+        &ctx,
+    )
+    .unwrap()
+    .apply_weighted_target_transport(&ctx)
+    .unwrap()
+}
+
+fn compiled_weighted_compose(
+    sources: &[ExternalPriorSource],
+    baseline: &PriorSet,
+    policy: TransportPolicy,
+    target: &WeightedTarget,
+    coef_index: Option<usize>,
+) -> (ComposedPrior, TargetOverlap) {
+    let ctx = run_ctx();
+    Study::compile_prior_weighted_target_transport(
+        sources.to_vec(),
+        baseline.clone(),
+        policy,
+        target.clone(),
+        coef_index,
+        &ctx,
+    )
+    .unwrap()
+    .compose_with_weighted_target_transport(&ctx)
+    .unwrap()
+}
+
+fn compiled_bandwidth(
+    family: KernelFamily,
+    bandwidths: &[f64],
+    distances: &[f64],
+    unit_effects: &[f64],
+    min_ess_fraction: f64,
+) -> Vec<BandwidthSensitivityRow> {
+    let ctx = run_ctx();
+    Study::compile_kernel_bandwidth_sensitivity(
+        family,
+        bandwidths.to_vec(),
+        distances.to_vec(),
+        unit_effects.to_vec(),
+        min_ess_fraction,
+        &ctx,
+    )
+    .unwrap()
+    .sensitivity(&ctx)
+    .unwrap()
+}
+
 fn moments(prior: &PriorSet) -> (Vec<f64>, Vec<f64>) {
     let coef = prior.gaussian_coefficients().unwrap();
     (coef.mean.to_vec(), coef.variance.to_vec())
@@ -84,11 +200,10 @@ fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weight
     antecedent::evidence_unit!("capability", "associational.external_prior_composition");
     // One source: baseline N(0, 4), source N(2, 1) at alpha 1/2. Precision 1/4 + 1/2 = 3/4,
     // mean (1/2 * 2) / (3/4) = 4/3, variance 4/3. Prior-strength ESS 1/2 * 40 = 20.
-    let one = compose_external_priors(
+    let one = compiled_gaussian(
         &[source("a", &[2.0], &[1.0], power(0.5), Some(40.0))],
         &gaussian(&[0.0], &[4.0]),
-    )
-    .unwrap();
+    );
     let (mean, variance) = moments(&one.prior);
     close(mean[0], 4.0 / 3.0, "one-source mean");
     close(variance[0], 4.0 / 3.0, "one-source variance");
@@ -105,7 +220,7 @@ fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weight
         source("a", &[2.0, -1.0], &[1.0, 0.5], power(0.5), Some(40.0)),
         source("b", &[3.0, 0.0], &[2.0, 1.0], power(0.25), Some(80.0)),
     ];
-    let two = compose_external_priors(&sources, &gaussian(&[0.0, 1.0], &[4.0, 2.0])).unwrap();
+    let two = compiled_gaussian(&sources, &gaussian(&[0.0, 1.0], &[4.0, 2.0]));
     let (mean, variance) = moments(&two.prior);
     close(mean[0], 11.0 / 7.0, "two-source mean 0");
     close(variance[0], 8.0 / 7.0, "two-source variance 0");
@@ -129,11 +244,10 @@ fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weight
     assert_eq!(two.source_ids.iter().map(|id| &**id).collect::<Vec<&str>>(), ["a", "b"]);
 
     // A discount of zero drops the source: the composition is the baseline itself.
-    let dropped = compose_external_priors(
+    let dropped = compiled_gaussian(
         &[source("a", &[2.0], &[1.0], power(0.0), Some(40.0))],
         &gaussian(&[0.5], &[4.0]),
-    )
-    .unwrap();
+    );
     let (mean, variance) = moments(&dropped.prior);
     close(mean[0], 0.5, "dropped mean");
     close(variance[0], 4.0, "dropped variance");
@@ -145,30 +259,27 @@ fn beta_and_gamma_count_power_priors_add_the_discounted_counts() {
     antecedent::evidence_unit!("capability", "associational.external_prior_composition");
     // Beta(1, 1) with sources (30 of 100, alpha 1/2) and (12 of 40, alpha 1/4):
     // a = 1 + 15 + 3 = 19 and b = 1 + 35 + 7 = 43.
-    let beta = compose_beta_power_priors(
+    let beta = compiled_beta(
         BetaHyperparameters { alpha: 1.0, beta: 1.0 },
         &[(30, 100, 0.5), (12, 40, 0.25)],
-    )
-    .unwrap();
+    );
     close(beta.alpha, 19.0, "beta a");
     close(beta.beta, 43.0, "beta b");
     close(beta.alpha / (beta.alpha + beta.beta), 19.0 / 62.0, "beta prior mean");
     // Gamma(2, 1) (shape, rate) with sources (50 events over exposure 25, alpha 0.4) and
     // (10 events over exposure 8, alpha 1): shape = 2 + 20 + 10 = 32, rate = 1 + 10 + 8 = 19.
-    let gamma = compose_gamma_power_priors(
+    let gamma = compiled_gamma(
         GammaHyperparameters { shape: 2.0, rate: 1.0 },
         &[(50, 25.0, 0.4), (10, 8.0, 1.0)],
-    )
-    .unwrap();
+    );
     close(gamma.shape, 32.0, "gamma shape");
     close(gamma.rate, 19.0, "gamma rate");
     close(gamma.shape / gamma.rate, 32.0 / 19.0, "gamma prior mean");
     // A zero discount leaves the base; no source leaves the base.
     let base = BetaHyperparameters { alpha: 2.5, beta: 0.5 };
-    let unchanged = compose_beta_power_priors(base, &[(7, 9, 0.0)]).unwrap();
+    let unchanged = compiled_beta(base, &[(7, 9, 0.0)]);
     assert_eq!((unchanged.alpha, unchanged.beta), (2.5, 0.5));
-    let empty =
-        compose_gamma_power_priors(GammaHyperparameters { shape: 3.0, rate: 2.0 }, &[]).unwrap();
+    let empty = compiled_gamma(GammaHyperparameters { shape: 3.0, rate: 2.0 }, &[]);
     assert_eq!((empty.shape, empty.rate), (3.0, 2.0));
 }
 
@@ -189,7 +300,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
         adjustment: Some(&adjustment),
         coef_index: None,
     };
-    let (moved, outcomes) = apply_transport(&sources, &context).unwrap();
+    let (moved, outcomes) = compiled_tag_apply(&sources, &context);
     let (mean, variance) = moments(&moved[0].prior);
     // The default coefficient is the last one; the other is untouched.
     close(mean[1], 12.0, "transported mean");
@@ -200,7 +311,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
     assert_eq!(outcomes[0].alpha_override, None);
     // Composed with the baseline N(0, 100) at alpha 1/2: the precision-weighted closed form.
     let baseline = gaussian(&[0.0, 0.0], &[100.0, 100.0]);
-    let (composed, _) = compose_with_transport(&sources, &baseline, &context).unwrap();
+    let (composed, _) = compiled_tag_compose(&sources, &baseline, &context);
     let (mean, variance) = moments(&composed.prior);
     let (m1, v1) = tempered_product(0.0, 100.0, &[(12.0, 2.48, 0.5)]);
     let (m0, v0) = tempered_product(0.0, 100.0, &[(0.3, 0.7, 0.5)]);
@@ -211,7 +322,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
 
     // A declared coefficient index rewrites that coefficient instead.
     let first = TransportContext { coef_index: Some(0), ..context.clone() };
-    let (moved, _) = apply_transport(&sources, &first).unwrap();
+    let (moved, _) = compiled_tag_apply(&sources, &first);
     let (mean, variance) = moments(&moved[0].prior);
     close(mean[0], 12.0, "indexed mean");
     close(variance[0], 0.7 + 2.08, "indexed variance");
@@ -220,7 +331,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
     // A known residual variance of 2 converts the absolute sampling variance to V0 units.
     let mut scaled = sources[0].clone();
     scaled.prior.push(PriorSpec::KnownResidualVariance(2.0));
-    let (moved, _) = apply_transport(&[scaled], &context).unwrap();
+    let (moved, _) = compiled_tag_apply(&[scaled], &context);
     close(moments(&moved[0].prior).1[1], 0.4 + 2.08 / 2.0, "residual-scaled variance");
 
     // The same population needs no transport: the source is returned unchanged.
@@ -231,7 +342,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
         adjustment: None,
         coef_index: None,
     };
-    let (kept, outcomes) = apply_transport(&sources, &same).unwrap();
+    let (kept, outcomes) = compiled_tag_apply(&sources, &same);
     assert!(!outcomes[0].required);
     assert_eq!(kept[0], sources[0]);
 
@@ -239,7 +350,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
     // the composition is the baseline.
     let thin = TransportAdjustment::new(vec![1.0; 15], vec![1.0; 15]).unwrap();
     let thin_context = TransportContext { adjustment: Some(&thin), ..context.clone() };
-    let (composed, outcomes) = compose_with_transport(&sources, &baseline, &thin_context).unwrap();
+    let (composed, outcomes) = compiled_tag_compose(&sources, &baseline, &thin_context);
     assert_eq!(outcomes[0].alpha_override, Some(0.0));
     assert_eq!(&*composed.alphas_requested, &[0.5]);
     assert_eq!(&*composed.alphas_applied, &[0.0]);
@@ -279,7 +390,7 @@ fn weighted_target_transport_composes_to_the_hand_computed_moments_and_overlap()
     let target = WeightedTarget::from_row_weights(effects, weights).unwrap();
     let policy = TransportPolicy::InvariantEffectModifiers;
     let (moved, overlap) =
-        apply_weighted_target_transport(std::slice::from_ref(&src), policy, &target, None).unwrap();
+        compiled_weighted_apply(std::slice::from_ref(&src), policy, &target, None);
     let (mean, variance) = moments(&moved[0].prior);
     let v0_hand = 0.25 + mean_variance_hand / 2.0;
     close(mean[0], 1.25, "transported mean");
@@ -292,14 +403,8 @@ fn weighted_target_transport_composes_to_the_hand_computed_moments_and_overlap()
     close(overlap.max_weight_share, 2.0 / 90.0, "max share");
 
     let baseline = gaussian(&[0.0], &[10.0]);
-    let (composed, overlap_again) = compose_with_weighted_target_transport(
-        std::slice::from_ref(&src),
-        &baseline,
-        policy,
-        &target,
-        None,
-    )
-    .unwrap();
+    let (composed, overlap_again) =
+        compiled_weighted_compose(std::slice::from_ref(&src), &baseline, policy, &target, None);
     assert_eq!(overlap_again, overlap);
     let (mean, variance) = moments(&composed.prior);
     let (m, v) = tempered_product(0.0, 10.0, &[(1.25, v0_hand, 0.5)]);
@@ -315,14 +420,7 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     let effects: Vec<f64> = (0..50).map(|i| 1.0 + 0.2 * f64::from(i)).collect();
     let bandwidths = [0.05, 0.5, 2.0];
     let floor = 0.05;
-    let rows = kernel_bandwidth_sensitivity(
-        KernelFamily::Gaussian,
-        &bandwidths,
-        &distances,
-        &effects,
-        floor,
-    )
-    .unwrap();
+    let rows = compiled_bandwidth(KernelFamily::Gaussian, &bandwidths, &distances, &effects, floor);
     assert_eq!(rows.len(), 3);
     for (row, &h) in rows.iter().zip(&bandwidths) {
         assert_eq!(row.bandwidth, h);
@@ -364,9 +462,7 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
 
     // A compact kernel with no row inside its support reports no mean and fails the check.
     let far: Vec<f64> = (0..50).map(|i| 1.0 + 0.1 * f64::from(i)).collect();
-    let empty =
-        kernel_bandwidth_sensitivity(KernelFamily::Epanechnikov, &[0.5], &far, &effects, floor)
-            .unwrap();
+    let empty = compiled_bandwidth(KernelFamily::Epanechnikov, &[0.5], &far, &effects, floor);
     assert_eq!(empty[0].weighted_mean, None);
     assert_eq!(empty[0].mean_variance, None);
     assert_eq!(empty[0].overlap.unwrap().n_support, 0);
@@ -375,13 +471,12 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     // A declared kernel target gives the same transported mean as the hand weights.
     let kernel = TransportKernel::new(KernelFamily::Gaussian, 2.0).unwrap();
     let target = WeightedTarget::from_kernel(effects, &distances, kernel).unwrap();
-    let (moved, _) = apply_weighted_target_transport(
+    let (moved, _) = compiled_weighted_apply(
         &[source("s", &[0.0], &[1.0], power(1.0), None)],
         TransportPolicy::InvariantConditionalOutcome,
         &target,
         None,
-    )
-    .unwrap();
+    );
     close(moments(&moved[0].prior).0[0], rows[2].weighted_mean.unwrap(), "kernel target mean");
 }
 

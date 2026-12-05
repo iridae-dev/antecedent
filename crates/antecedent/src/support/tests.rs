@@ -1578,7 +1578,10 @@ fn a_capability_route_runs_only_as_an_entry_point_of_a_supported_unit() {
     // A listed unit's route runs exactly when the derived status supports the unit. A
     // development build supports it on its admitted compile recipe and records what a release
     // build would refuse while its records are owed.
-    for unit in [crate::support::units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION.as_str(), "design_based.observational_policy"] {
+    for unit in [
+        crate::support::units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION.as_str(),
+        "design_based.observational_policy",
+    ] {
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
         let gated = require_capability_route(&ctx, unit, "antecedent.test.route");
         assert_eq!(gated.is_ok(), capability_supported(unit) || cfg!(feature = "development"));

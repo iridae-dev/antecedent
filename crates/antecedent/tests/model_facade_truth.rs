@@ -154,7 +154,7 @@ fn contrast_at(
 
 #[test]
 fn facade_closed_form_agrees_and_the_computed_bound_holds_and_shrinks() {
-    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_scm");
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_bridge");
     let mut errors = Vec::new();
     let mut bounds = Vec::new();
     for n in [4_usize, 16, 64] {
@@ -185,7 +185,7 @@ fn facade_closed_form_agrees_and_the_computed_bound_holds_and_shrinks() {
 
 #[test]
 fn facade_one_edge_two_levels_matches_the_hand_computed_table_mean() {
-    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_scm");
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_bridge");
     let (x, result) = contrast_at(edge(), 2, |_| DiscreteContrast {
         outcome: "Y".into(),
         arms: vec![DiscreteArm { weight: 1.0, interventions: vec![("X".into(), 1)] }],

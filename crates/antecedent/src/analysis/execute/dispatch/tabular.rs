@@ -20,6 +20,21 @@ impl super::super::Study {
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         self.refuse_unread_sampling_weights_for_route(data)?;
+        // A prepared click does not pass through `execute_on_table`, where a declared
+        // sampling-weight estimator publishes `design_based.sampling_weights_estimate`.
+        let weights = match self
+            .declared
+            .estimator_spec
+            .as_deref()
+            .and_then(|spec| spec.sampling_weights_calibration_label())
+        {
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::SamplingWeightsEstimate,
+            )
+            .map(Some),
+            None => Ok(None),
+        }?;
         let lowered =
             physical.require_lowered(crate::analysis::lowering::expected_cell(self))?.identity();
         let ctx = &ctx.enter_lowered_dispatch(lowered);
@@ -39,6 +54,9 @@ impl super::super::Study {
         )?);
         crate::analysis::target_validation::stamp_route_refutations(&mut result);
         result.trace_publication(lowered.route());
+        if let Some(publication) = weights {
+            publication.returned();
+        }
         Ok(result)
     }
 

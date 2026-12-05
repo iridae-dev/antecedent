@@ -341,12 +341,15 @@ fn graph_predictive_fit_chain_and_decision_replay() {
         "capability",
         "propagation_chain.graph_imputation_predictive_node_decision_bundle_recomputation"
     );
+    crate::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_bernoulli_predictive_world_decision"
+    );
     use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
     use crate::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision;
     use antecedent_core::graph_imputation_contract::GraphSupport;
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
-    crate::evidence_unit!("capability", "graph_imputation.graph_imputation_effect_decision");
     let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
     let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
     let y: Vec<_> = (0..96)

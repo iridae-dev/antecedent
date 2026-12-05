@@ -131,7 +131,10 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis, 
     let candidate = plan.calibration_candidate(&ctx).ok()?;
     assert_eq!(candidate.basis.interval_method.as_ref(), INTERVAL);
     assert_eq!(candidate.unit().kind(), "capability");
-    assert_eq!(candidate.unit().record_id(), "graph_imputation.graph_imputation_transport_decision");
+    assert_eq!(
+        candidate.unit().record_id(),
+        "graph_imputation.graph_imputation_transport_decision"
+    );
     let unit =
         candidate.admitted_unit().map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
     Some((candidate.interval, truth, candidate.basis, unit))

@@ -369,9 +369,11 @@ pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_EFFECT_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_effect_decision");
 pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_PREDICTIVE_CLUSTER_BOOTSTRAP_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision");
-pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_TARGET_PREDICTIVE_WORLD_DECISION: UnitId =
+pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_TARGET_PREDICTIVE_WORLD_DECISION:
+    UnitId =
     UnitId::new("graph_imputation.graph_imputation_gaussian_target_predictive_world_decision");
-pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_CLUSTER_BOOTSTRAP_DECISION: UnitId =
+pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_CLUSTER_BOOTSTRAP_DECISION:
+    UnitId =
     UnitId::new("graph_imputation.graph_imputation_kernel_transport_cluster_bootstrap_decision");
 pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_kernel_transport_decision");
@@ -464,7 +466,8 @@ pub(crate) const PROPAGATION_CHAIN_ADAPTIVE_WEIGHTING_SIMULATION: UnitId =
     UnitId::new("propagation_chain.adaptive_weighting_simulation");
 pub(crate) const PROPAGATION_CHAIN_ALIGNED_DRAW_MOMENTS: UnitId =
     UnitId::new("propagation_chain.aligned_draw_moments");
-pub(crate) const PROPAGATION_CHAIN_ASSESSED_BRIDGE_POSTERIOR_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
+pub(crate) const PROPAGATION_CHAIN_ASSESSED_BRIDGE_POSTERIOR_NODE_DECISION_BUNDLE_RECOMPUTATION:
+    UnitId =
     UnitId::new("propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_BINARY_MISCLASSIFICATION: UnitId =
     UnitId::new("propagation_chain.binary_misclassification");
@@ -526,7 +529,8 @@ pub(crate) const PROPAGATION_CHAIN_CYCLIC_POSTERIOR_BUNDLE_RECOMPUTATION: UnitId
     UnitId::new("propagation_chain.cyclic_posterior_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_CYCLIC_POSTERIOR_NODE_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.cyclic_posterior_node_bundle_recomputation");
-pub(crate) const PROPAGATION_CHAIN_CYCLIC_TARGET_FEEDBACK_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
+pub(crate) const PROPAGATION_CHAIN_CYCLIC_TARGET_FEEDBACK_NODE_DECISION_BUNDLE_RECOMPUTATION:
+    UnitId =
     UnitId::new("propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_DECISION_DRAWS_RANKING: UnitId =
     UnitId::new("propagation_chain.decision_draws_ranking");
@@ -636,7 +640,8 @@ pub(crate) const PROPAGATION_CHAIN_JOINT_SCENARIO_ATTACHED_DECISION: UnitId =
     UnitId::new("propagation_chain.joint_scenario_attached_decision");
 pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_EFFECT_NODE_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.joint_transport_effect_node_bundle_recomputation");
-pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_PREDICTIVE_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
+pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_PREDICTIVE_NODE_DECISION_BUNDLE_RECOMPUTATION:
+    UnitId =
     UnitId::new("propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_LEDGER_POOLED_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.ledger_pooled_decision_bundle_recomputation");

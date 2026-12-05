@@ -13,8 +13,8 @@ use antecedent::analysis::dose_grid_functional::{
 use antecedent_core::ExecutionContext;
 
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed, map_replicates,
-    n_sim, stream_seed, uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
+    map_replicates, n_sim, stream_seed, uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -159,8 +159,7 @@ fn sampled_request(
     let mut next = uniform(seed, 0xD05E);
     let mut noise = gaussian(stream_seed(seed, 0xE44));
     let dose: Vec<f64> = (0..rows).map(|_| 4.0 * next()).collect();
-    let outcome: Vec<f64> =
-        dose.iter().map(|&dose| quadratic(dose) + NOISE_SD * noise()).collect();
+    let outcome: Vec<f64> = dose.iter().map(|&dose| quadratic(dose) + NOISE_SD * noise()).collect();
     DoseGridRequestWire {
         design: "randomized_dose".into(),
         quadratic_mean: false,
@@ -212,13 +211,11 @@ fn measure_sampled_accuracy(
 ) {
     let n = grid_n(SAMPLED_ROWS);
     let tolerance = 3.0 * unit_sd / (n as f64).sqrt();
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: SAMPLED_DGP, interval: "none" },
-        LEVEL,
-    )
-    .labelled("closed_form")
-    .measures("capability", "design_based.dose_grid_functional_estimate")
-    .for_product("dose_grid_functional.1");
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: SAMPLED_DGP, interval: "none" }, LEVEL)
+            .labelled("closed_form")
+            .measures("capability", "design_based.dose_grid_functional_estimate")
+            .for_product("dose_grid_functional.1");
     let runs = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(stream_seed(0xD05E_0000, rep));
         let request = sampled_request(n, seed, functional.clone(), grid.to_vec(), claims);

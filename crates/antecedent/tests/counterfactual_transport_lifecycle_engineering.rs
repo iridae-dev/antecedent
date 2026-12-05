@@ -95,8 +95,10 @@ fn identified(case: &Case, target: &Target) -> PreparedCounterfactualTransport {
 
 fn live_counterfactual_supported() -> bool {
     cfg!(feature = "development")
-        || antecedent_io_core::unit_support::capability_status("design_based.counterfactual_transport_evaluation")
-            .is_some_and(|(admitted, _)| admitted)
+        || antecedent_io_core::unit_support::capability_status(
+            "design_based.counterfactual_transport_evaluation",
+        )
+        .is_some_and(|(admitted, _)| admitted)
 }
 
 fn refusal(error: &IoError) -> (&'static str, String) {

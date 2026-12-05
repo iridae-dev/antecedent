@@ -35,13 +35,13 @@ mod common;
 
 use std::sync::Arc;
 
-use admg_conditional_scm::{query as scenario_query, request as scenario_request, Scm};
+use admg_conditional_scm::{Scm, query as scenario_query, request as scenario_request};
 use antecedent::analysis::bridge_transport_decision::{
     compile_assessed_bridge_robust_decision, compile_assessed_bridge_transport_decision,
     compile_bridge_transport_decision,
 };
 use antecedent::analysis::bridge_transport_premise_assessment::{
-    compile_bridge_transport_premise_assessment, BridgeTransportPremiseAssessmentRequest,
+    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
 };
 use antecedent::analysis::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use antecedent::analysis::model_operation::ModelOperationAnswer;
@@ -94,8 +94,8 @@ use antecedent_identify::sid::scenarios::{
     ScenarioCoordinate, TransportScenario, TransportScenarioSet,
 };
 use antecedent_identify::{
-    bind_z_transport_catalog, identify_z_transport, BoundZTransportFunctional, SidLimits,
-    ZTransportQuery, ZTransportResult,
+    BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
+    bind_z_transport_catalog, identify_z_transport,
 };
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -282,11 +282,7 @@ fn equally_spaced(index: usize, len: usize, radius: f64) -> f64 {
 }
 
 fn fixed_noise(index: usize, len: usize, magnitude: f64) -> f64 {
-    if index.min(len - 1 - index) % 2 == 0 {
-        magnitude
-    } else {
-        -magnitude
-    }
+    if index.min(len - 1 - index) % 2 == 0 { magnitude } else { -magnitude }
 }
 
 fn trial_pairs(len: usize, intercept: f64, noise: f64) -> Vec<(f64, f64)> {

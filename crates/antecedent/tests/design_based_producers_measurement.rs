@@ -32,14 +32,14 @@ mod common;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use antecedent::Study;
+use antecedent::StudyBuilder;
 use antecedent::analysis::compiled_joint_cells_learners::JointCellsLearnersRequest;
 use antecedent::analysis::declared_learners::LearnerFactories;
 use antecedent::analysis::sample_split_effect::estimate_effect_on_split;
 use antecedent::analysis::sequential_policy_reliability::{
-    compile_sequential_policy_reliability, SequentialReliabilityMode,
+    SequentialReliabilityMode, compile_sequential_policy_reliability,
 };
-use antecedent::Study;
-use antecedent::StudyBuilder;
 use antecedent_core::{CalibrationBasis, ExecutionContext, VariableId};
 use antecedent_data::{TableView, TabularData};
 use antecedent_design::sequential_evaluation::{
@@ -47,15 +47,15 @@ use antecedent_design::sequential_evaluation::{
     HistoryKey, PolicySpec, RolloutConfig,
 };
 use antecedent_estimate::{
-    orderings_for, CellStatus, FactorizedJointConfig, LearnerSpec, LinearSpec, LogisticSpec,
-    RidgeTuning,
+    CellStatus, FactorizedJointConfig, LearnerSpec, LinearSpec, LogisticSpec, RidgeTuning,
+    orderings_for,
 };
 use antecedent_io::measured_inference::split_effect::FUNCTIONAL;
-use antecedent_learn::{resolve_for, LearnerFactory, PredictionTask};
-use common::measured_exposure_dgp::{analyse, plant, request, Scenario};
+use antecedent_learn::{LearnerFactory, PredictionTask, resolve_for};
+use common::measured_exposure_dgp::{Scenario, analyse, plant, request};
 use common::measurement::{
-    gaussian, grid_n, grid_seed, map_replicates, n_sim, stream_seed, uniform, Construction,
-    CoverageTally, RecordKey, ScopeFacts, REPORTED_LEVEL,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
+    grid_seed, map_replicates, n_sim, stream_seed, uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -639,11 +639,7 @@ fn draw_edges(seed: u64, shape: Layout) -> Edges {
     let mut next = uniform(seed, 0x57_17);
     let mut signed = move |low: f64, high: f64| {
         let magnitude = low + (high - low) * next();
-        if next() < 0.5 {
-            -magnitude
-        } else {
-            magnitude
-        }
+        if next() < 0.5 { -magnitude } else { magnitude }
     };
     loop {
         // The confounder's direct effect on the outcome opposes its path through the treatment

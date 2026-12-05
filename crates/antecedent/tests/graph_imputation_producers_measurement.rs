@@ -11,8 +11,8 @@ mod common;
 
 use antecedent::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
 use antecedent::analysis::graph_imputation_effect_decision::{
-    compile_graph_imputation_bernoulli_predictive_world_decision,
-    compile_graph_imputation_gaussian_target_predictive_world_decision, GaussianPredictivePolicy,
+    GaussianPredictivePolicy, compile_graph_imputation_bernoulli_predictive_world_decision,
+    compile_graph_imputation_gaussian_target_predictive_world_decision,
 };
 use antecedent::analysis::graph_imputation_transport_decision::compile_graph_imputation_confounded_transport_decision;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
@@ -25,8 +25,8 @@ use antecedent_design::decision_contract::{
 use antecedent_design::decision_eval::Verdict;
 use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
 use common::measurement::{
-    gaussian, grid_n, grid_seed, map_replicates, n_sim, uniform, Construction, CoverageTally,
-    RecordKey, ScopeFacts, REPORTED_LEVEL,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
+    grid_seed, map_replicates, n_sim, uniform,
 };
 use std::sync::Arc;
 

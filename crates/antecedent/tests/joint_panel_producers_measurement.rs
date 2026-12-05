@@ -46,11 +46,11 @@ mod fixture;
 
 use std::sync::Arc;
 
+use antecedent::Study;
 use antecedent::analysis::joint_panel::selection::{
     PreparedRandomizedSelection, RandomizedCandidateGeneration, RandomizedSelectionPolicy,
 };
 use antecedent::analysis::joint_panel::*;
-use antecedent::Study;
 use antecedent_contract::bridge::*;
 use antecedent_contract::evidence_ledger::*;
 use antecedent_core::{ExecutionContext, TargetForm, VariableId};
@@ -65,8 +65,8 @@ use antecedent_estimate::joint_panel::{PanelInference, PanelPrior};
 use antecedent_estimate::multiple_imputation::PooledVectorEstimate;
 
 use common::measurement::{
-    grid_n, grid_seed, map_replicates, n_sim, quantile_interval, Construction, CoverageTally,
-    RecordKey, ScopeFacts,
+    Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
+    quantile_interval,
 };
 
 const LEVEL: f64 = 0.95;
@@ -187,11 +187,7 @@ fn lag_zero_panel(groups: usize, seed: u64) -> PanelData {
         .map(|group| {
             let intercept = truth.group_sd * stream.normal();
             let dose = |stream: &mut Stream| {
-                if stream.uniform() < 0.25 {
-                    0.0
-                } else {
-                    10.0 * stream.uniform()
-                }
+                if stream.uniform() < 0.25 { 0.0 } else { 10.0 * stream.uniform() }
             };
             let a: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();
             let b: Vec<f64> = (0..48).map(|_| dose(&mut stream)).collect();

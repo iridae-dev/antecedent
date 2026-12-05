@@ -210,7 +210,6 @@ fn digest(table: &TabularData) -> String {
 
 #[test]
 fn projections_of_one_table_share_its_rows() {
-    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     let ctx = ExecutionContext::for_tests(5);
     let source = shared_table();
     let (t, b, h) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));

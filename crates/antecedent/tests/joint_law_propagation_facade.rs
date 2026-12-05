@@ -249,7 +249,6 @@ fn published_aligned_draw_moments_equal_the_enumerated_law() {
 #[test]
 fn published_causal_functional_posterior_interval_is_the_hand_type_7_quantiles() {
     antecedent::evidence_unit!("capability", "propagation_chain.posterior_interval_aligned_draws");
-    antecedent::evidence_unit!("capability", "propagation_chain.aligned_draw_moments");
     let posterior = single_coordinate(
         DistributionMeaningWire::CausalFunctionalPosterior,
         &[3.0, 1.0, 4.0, 0.0, 2.0],

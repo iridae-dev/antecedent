@@ -192,7 +192,8 @@ fn lagged_table_series(rows: f64) -> (TimeSeriesData, usize) {
     }
     for (t, cell) in cells.iter().enumerate() {
         let next_c = cells.get(t + 1).map_or(0, |next| next[0]);
-        for (column, value) in columns.iter_mut().zip([next_c, cell[1], cell[2], cell[3], cell[4]]) {
+        for (column, value) in columns.iter_mut().zip([next_c, cell[1], cell[2], cell[3], cell[4]])
+        {
             column.push(value as f64);
         }
     }

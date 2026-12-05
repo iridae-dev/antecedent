@@ -1724,9 +1724,6 @@ mod cell_weight_tests {
     #[test]
     #[allow(clippy::cast_precision_loss, reason = "counts and draw counts far below 2^53")]
     fn cell_gamma_draws_are_the_summed_row_weights_in_distribution() {
-        // The Bayesian uncertainty of the population-level ADMG counterfactual draws these
-        // cell weights.
-        crate::evidence_unit!("matrix", "Counterfactual/Admg/explicit/Bayesian/none");
         const DRAWS: usize = 20_000;
         let counts = [5_u64, 0, 1, 12, 3, 0, 7, 2];
         let rows: u64 = counts.iter().sum();

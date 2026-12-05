@@ -5,6 +5,7 @@ use antecedent::analysis::effect_constancy::{
 };
 use antecedent::analysis::effect_constancy_consumers::{
     ConstancyConsumers, PriorPartitionBinding, published_policy_review, published_prior_ranking,
+    published_transport_diagnostic,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
@@ -68,7 +69,8 @@ fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
         alpha: 0.05,
     };
     let original = EffectConstancy::evaluate(&req).unwrap();
-    let diagnostic = consumer(&original).transport_diagnostic("a", "b").unwrap();
+    let ctx = ExecutionContext::for_tests(1);
+    let diagnostic = published_transport_diagnostic(&consumer(&original), "a", "b", &ctx).unwrap();
     // Var(a-b)=.25+.25-2*.125=.25, not the independent .5.
     assert!((diagnostic.contrast.difference + 1.0).abs() < 1e-12);
     assert!((diagnostic.contrast.standard_error - 0.5).abs() < 1e-12);

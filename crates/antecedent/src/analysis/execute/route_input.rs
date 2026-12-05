@@ -7,8 +7,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    classify_analysis_route, AnalysisRoute, CausalError, CausalQuery, DataClassification,
-    DataInput, GraphClass, GraphRef, Study,
+    AnalysisRoute, CausalError, CausalQuery, DataClassification, DataInput, GraphClass, GraphRef,
+    Study, classify_analysis_route,
 };
 use crate::analysis::lowering::RouteCell;
 use crate::graph::{Admg, Cpdag, Dag, Pag, TemporalDag};

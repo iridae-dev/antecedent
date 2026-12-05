@@ -20,8 +20,9 @@
 use antecedent::analysis::decision_reliability::{
     CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
     IntervalMultiplicity, IntervalRequest, RankingRequest, ReliabilityRequest, SourceParadigm,
-    StreamId, StreamPurpose, WithinStreamDependence, derive_decision_uncertainty,
+    StreamId, StreamPurpose, WithinStreamDependence,
 };
+use antecedent::analysis::decision_reliability_programs::compile_decision_reliability_derivation;
 use antecedent_core::ExecutionContext;
 
 const SE_A: f64 = 0.080_064_076_902_543_43; // 0.5 / sqrt(39)
@@ -71,22 +72,17 @@ fn request() -> ReliabilityRequest {
 #[test]
 fn simultaneous_multiplicity_widens_every_numerical_interval() {
     antecedent::evidence_unit!("capability", "propagation_chain.decision_reliability_derivation");
-    let marginal = derive_decision_uncertainty(
-        &law(10),
-        None,
-        &request(),
-        &IntervalRequest::marginal(0.95),
-        &ctx(),
-    )
-    .unwrap();
-    let simultaneous = derive_decision_uncertainty(
-        &law(10),
-        None,
-        &request(),
-        &IntervalRequest { level: 0.95, multiplicity: IntervalMultiplicity::Simultaneous },
-        &ctx(),
-    )
-    .unwrap();
+    // The compiled derivation passes its unit's support gate and calls the derivation kernel
+    // with these inputs.
+    let derive = |interval: IntervalRequest| {
+        compile_decision_reliability_derivation(law(10), None, request(), interval, &ctx())
+            .unwrap()
+            .execute(&ctx())
+            .unwrap()
+    };
+    let marginal = derive(IntervalRequest::marginal(0.95));
+    let simultaneous =
+        derive(IntervalRequest { level: 0.95, multiplicity: IntervalMultiplicity::Simultaneous });
     let width = |d: &antecedent::analysis::decision_reliability::DerivedUncertainty| {
         let a = d.numerical.utilities.iter().find(|u| u.id == "A").unwrap();
         a.interval.upper - a.interval.lower

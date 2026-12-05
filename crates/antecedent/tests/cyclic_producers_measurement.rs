@@ -15,15 +15,15 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::Study;
+use antecedent::analysis::CyclicExecutionRequest;
 use antecedent::analysis::cyclic_action_world_decision::{
-    compile_cyclic_action_world_decision, CyclicDecisionOutput,
+    CyclicDecisionOutput, compile_cyclic_action_world_decision,
 };
 use antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionRequest;
 use antecedent::analysis::cyclic_target_feedback_decision::{
-    compile_cyclic_target_feedback_decision, CyclicTargetFeedbackRequest, TargetFeedbackFrame,
+    CyclicTargetFeedbackRequest, TargetFeedbackFrame, compile_cyclic_target_feedback_decision,
 };
-use antecedent::analysis::CyclicExecutionRequest;
-use antecedent::Study;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_contract::{
@@ -46,8 +46,8 @@ use antecedent_model::nonlinear_equilibrium::{
     SolvePolicy,
 };
 use common::measurement::{
-    gaussian, grid_n, grid_seed, map_replicates, n_sim, uniform, Construction, CoverageTally,
-    RecordKey, ScopeFacts,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
+    map_replicates, n_sim, uniform,
 };
 
 const LEVEL: f64 = 0.95;

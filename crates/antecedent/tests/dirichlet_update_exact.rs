@@ -8,7 +8,7 @@
 //! model (stratum masses and arm laws each updated as their own Dirichlet), at prior
 //! concentrations that move every number visibly off the plug-in law. Each route is exercised
 //! through its own entry point: the decision functionals, the inverse query, and
-//! `msm_dirichlet_posterior`. Nothing here uses a vanishing prior, so a route that skipped the
+//! `posterior_point::marginal_structural_model`, which publishes `msm_dirichlet_posterior`. Nothing here uses a vanishing prior, so a route that skipped the
 //! update would fail.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -31,7 +31,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
-use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_dirichlet_posterior};
+use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum};
 
 /// f64 rounding of a handful of operations on numbers of order one.
 const TOLERANCE: f64 = 1e-12;
@@ -276,6 +276,7 @@ fn hand_update(probabilities: &[f64], concentration: f64) -> Vec<f64> {
 #[test]
 fn msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws() {
     antecedent::evidence_unit!("capability", "design_based.marginal_structural_model_bayesian");
+    let ctx = ExecutionContext::for_tests(1);
     // Unequal masses and a three-atom arm with a structural zero make every piece of the update
     // matter: masses (0.2, 0.8) become (0.2 + c, 0.8 + c) / (1 + 2 c); a binary arm with rate r
     // becomes rate (r + c) / (1 + 2 c); the {0, 1, 2} treated law (1/5, 0, 4/5) keeps its zero
@@ -303,7 +304,7 @@ fn msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws() {
                 let e0: f64 = stratum.control.values.iter().zip(&control).map(|(v, p)| v * p).sum();
                 ate += mass * (e1 - e0);
             }
-            let produced = msm_dirichlet_posterior(case, request).unwrap();
+            let produced = posterior_point::marginal_structural_model(case, request, &ctx).unwrap();
             close(produced, ate, &format!("c = {concentration}"));
             // The plug-in identified ATE is different: the update must have moved it.
             let plug_in: f64 = case
@@ -319,7 +320,11 @@ fn msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws() {
         stratum(0.5, 0.5, binary(0.8), binary(0.4)),
         stratum(0.5, 0.25, binary(0.5), binary(0.3)),
     ];
-    let produced =
-        msm_dirichlet_posterior(&two, PosteriorRequest::IndependentNormal { scale: 1.0 }).unwrap();
+    let produced = posterior_point::marginal_structural_model(
+        &two,
+        PosteriorRequest::IndependentNormal { scale: 1.0 },
+        &ctx,
+    )
+    .unwrap();
     close(produced, 0.1, "hand 0.3 / 3");
 }

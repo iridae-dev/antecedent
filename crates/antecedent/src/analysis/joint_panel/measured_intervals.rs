@@ -80,10 +80,8 @@ fn joint_response_reading<T>(
     bounds: T,
     basis: antecedent_core::CalibrationBasis,
 ) -> JointResponseReading<T> {
-    let calibration = crate::analysis::joint_law_composed_basis::slot_for(
-        "joint_panel.joint_design",
-        &basis,
-    );
+    let calibration =
+        crate::analysis::joint_law_composed_basis::slot_for("joint_panel.joint_design", &basis);
     JointResponseReading { bounds, basis, calibration }
 }
 

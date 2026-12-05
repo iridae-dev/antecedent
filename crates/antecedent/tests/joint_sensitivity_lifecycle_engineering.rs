@@ -23,7 +23,7 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
-    bind_z_transport_catalog, identify_z_transport, SidLimits, ZTransportQuery, ZTransportResult,
+    SidLimits, ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_z_transport,
 };
 use antecedent_io::IoError;
 use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
@@ -252,7 +252,7 @@ fn refused(error: &IoError) -> (&'static str, String) {
 #[test]
 fn source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound() {
     use antecedent::analysis::sensitivity_source::{
-        SourceBackedSensitivity, SourceLimits, MAX_BYTES,
+        MAX_BYTES, SourceBackedSensitivity, SourceLimits,
     };
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_io::sensitivity_artifact::{ActionUtility, SensitivityArtifact, UtilityTerm};
@@ -343,7 +343,9 @@ fn interval_artifact_roundtrip_retains_seed_and_rejects_resealed_numeric_edits()
         antecedent_io_core::contract_section::CalibrationStatus::Calibrated
     );
     assert!(JointSensitivityArtifactWire::consume(&encoded, &ctx).is_err());
-    assert!(JointSensitivityIntervalArtifact::consume(&wire.range.export().unwrap(), &ctx).is_err());
+    assert!(
+        JointSensitivityIntervalArtifact::consume(&wire.range.export().unwrap(), &ctx).is_err()
+    );
     for field in 0..6 {
         let mut altered = wire.clone();
         match field {

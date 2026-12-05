@@ -38,6 +38,10 @@ fn fitted() -> CountFittedObservation {
 fn the_point_value_is_the_posterior_mean_of_the_fitted_conditional() {
     antecedent::evidence_unit!("capability", "structural.count_fitted_interval");
     // (30 + 1) / (40 + 2) under the uniform Dirichlet prior.
-    let point = fitted().point().unwrap();
+    let run = antecedent::Study::compile_count_fitted_interval(fitted(), 0.95)
+        .unwrap()
+        .execute(&antecedent_core::ExecutionContext::for_tests(0))
+        .expect("reported");
+    let point = run.measured.report().scalars[0].point;
     assert!((point - 31.0 / 42.0).abs() < 1e-12, "{point}");
 }

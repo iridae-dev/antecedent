@@ -10,9 +10,9 @@
 
 use std::sync::Arc;
 
+use antecedent::AcceptedGraph;
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
 use antecedent::io::encode_causal_posterior_bytes;
-use antecedent::AcceptedGraph;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CausalSchemaBuilder, ExecutionContext, IdentificationStatus, Intervention, Lag,
@@ -26,7 +26,7 @@ use antecedent_data::{
 };
 use antecedent_discovery::adjacency_mask::mask_is_dag;
 use antecedent_discovery::dbn_posterior::temporal_dag_from_dbn_atoms;
-use antecedent_graph::{ensure_lagged, TemporalDag};
+use antecedent_graph::{TemporalDag, ensure_lagged};
 use antecedent_identify::{
     IdentificationError, TemporalBackdoorIdentifier, TemporalMediationIdentifier,
 };
@@ -376,10 +376,12 @@ fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: R
             click.diagnostics.iter().any(|d| d.code.as_ref() == "refute.envelope.effect_mixture"),
             "DBN cheap/full must mix effect refuters across contributing atoms"
         );
-        assert!(click
-            .diagnostics
-            .iter()
-            .all(|d| d.code.as_ref() != "refute.dbn_posterior.effect_reference"));
+        assert!(
+            click
+                .diagnostics
+                .iter()
+                .all(|d| d.code.as_ref() != "refute.dbn_posterior.effect_reference")
+        );
     }
     if suite == RefuteSuite::Full {
         assert!(click_post.prior_sensitivity.is_some());
@@ -569,10 +571,12 @@ fn manufacturing_dbn_posterior_frequentist_mediation_withholds_se_without_replic
         .unwrap();
     assert!(result.estimate().as_effect().unwrap().se_bootstrap().is_none());
     assert!(result.estimate().as_effect().unwrap().se_analytic().is_nan());
-    assert!(result
-        .diagnostics
-        .iter()
-        .any(|d| d.code.as_ref() == "estimate.dbn_posterior.mediation.no_uncertainty_method"));
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "estimate.dbn_posterior.mediation.no_uncertainty_method")
+    );
     assert!(matches!(
         result.mediation_grid().unwrap().slices[0].uncertainty,
         antecedent_estimate::TemporalMediationUncertainty::Unavailable
@@ -787,7 +791,7 @@ fn dbn_posterior_intervention_response_cheap_and_full_mix_atom_refuters() {
 #[test]
 fn manufacturing_dbn_posterior_discovered_prepare_reuses_identification() {
     use antecedent::discovery::{
-        discover_dbn_posterior, BayesianDiscoverParams, GraphMcmcSchedule,
+        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
     };
 
     // A discovered posterior carries many atoms whose contemporaneous masks
@@ -852,11 +856,11 @@ fn manufacturing_dbn_posterior_discovered_prepare_reuses_identification() {
 #[test]
 fn manufacturing_dbn_envelope_composed_prior_conflict() {
     use antecedent::discovery::{
-        discover_dbn_posterior, BayesianDiscoverParams, GraphMcmcSchedule,
+        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
     };
     use antecedent_prob::{
-        compose_external_priors, ExternalPriorSource, ExternalPriorWeight,
-        GaussianCoefficientPrior, PriorSet, PriorSpec,
+        ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
+        compose_external_priors,
     };
     use antecedent_validate::ConflictPolicy;
 

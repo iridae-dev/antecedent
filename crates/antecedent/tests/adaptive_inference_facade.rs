@@ -16,15 +16,15 @@
 )]
 
 use antecedent::analysis::adaptive_inference::{
-    consume_adaptive_inference_result_artifact, consume_adaptive_monitoring_contract_artifact,
     AdaptiveDesignDeclaration, AdaptiveInferenceRefusal, AdaptiveInferenceSession, AdaptiveRequest,
     AssignmentFamily, BoundarySidedness, DelayMechanism, InferenceParadigm, InterimAnalysis,
     MonitoringStrategy, OutcomeAvailability, OutcomeStructure, PolicyEpoch, ProcedureCell,
     SpendingKind, StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
+    consume_adaptive_inference_result_artifact, consume_adaptive_monitoring_contract_artifact,
 };
 use antecedent_core::{CausalRng, ExecutionContext, SemanticDigest};
 use antecedent_kernels::standard_normal;
-use antecedent_stats::adaptive_inference::{best_arm_probabilities, BetaPosterior};
+use antecedent_stats::adaptive_inference::{BetaPosterior, best_arm_probabilities};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(3)

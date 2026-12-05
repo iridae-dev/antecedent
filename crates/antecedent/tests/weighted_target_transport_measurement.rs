@@ -214,11 +214,9 @@ fn bayesian_weighted_target_transport_posterior_mean_within_posterior_spread() {
     let h2 = bandwidth * bandwidth;
     let truth = 1.0 + (1.0 + centre / h2) / (1.0 + 1.0 / h2);
     let n = grid_n(BASE_ROWS);
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: DGP, interval: "none" },
-        REPORTED_LEVEL,
-    )
-    .labelled(format!("centre {centre} bandwidth {bandwidth} laplace"));
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: DGP, interval: "none" }, REPORTED_LEVEL)
+            .labelled(format!("centre {centre} bandwidth {bandwidth} laplace"));
     let runs = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(SEED_BASE + 0x100 + rep);
         let result = weighted_result(centre, bandwidth, n, seed, true)?;

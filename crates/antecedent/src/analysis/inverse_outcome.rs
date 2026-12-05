@@ -965,8 +965,17 @@ mod tests {
     #[test]
     fn forward_inverse_round_trip_matches_the_analytic_inverse() {
         crate::evidence_unit!("capability", "propagation_chain.finite_action_inverse");
+        let classify = |query: &InverseQuery| {
+            let ctx = antecedent_core::ExecutionContext::for_tests(1);
+            let forward = linear_forward(&GRID);
+            let actions = grid_actions(&GRID);
+            compile_inverse_outcome(query.clone(), forward, actions, None, 1e-12, &ctx)
+                .unwrap()
+                .execute(&ctx)
+                .unwrap()
+        };
         // E[Y | do(a)] = 1 + 2a >= 3 holds exactly when a >= (3 - 1) / 2 = 1.
-        let report = run(&at_least(3.0), &linear_forward(&GRID), &grid_actions(&GRID)).unwrap();
+        let report = classify(&at_least(3.0));
         for dose in GRID {
             let expected = if dose >= (3.0 - 1.0) / 2.0 {
                 ActionStatus::Feasible
@@ -982,7 +991,7 @@ mod tests {
         assert_eq!(boundary.reason, ActionReason::MeetsTarget);
         // An upper-side goal inverts the set: 1 + 2a <= 3 holds for a <= 1.
         let upper = InverseQuery::TargetMean { threshold: 3.0, direction: TargetDirection::AtMost };
-        let report = run(&upper, &linear_forward(&GRID), &grid_actions(&GRID)).unwrap();
+        let report = classify(&upper);
         assert_eq!(report.feasible, vec!["dose_0", "dose_0.5", "dose_1"]);
     }
 

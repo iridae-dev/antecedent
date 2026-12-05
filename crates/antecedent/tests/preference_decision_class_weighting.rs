@@ -314,7 +314,6 @@ fn uniform_body() {
 
 #[test]
 fn keyed_masses_are_read_by_member_fingerprint() {
-    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     on_large_stack(keyed_body);
 }
 

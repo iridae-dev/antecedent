@@ -215,7 +215,6 @@ mod conflict {
     /// design by name first gives exactly the result of the positional sources in design order.
     #[test]
     fn the_conflict_shrink_of_a_reindexed_prior_equals_the_positional_result() {
-        antecedent::evidence_unit!("capability", "associational.power_prior_linear_selection");
         let policy = ConflictPolicy::try_new(0.05, 1.0).unwrap();
         let spec = named_spec(Some(policy));
         let design = names(&["intercept", "coef_t", "coef_z"]);

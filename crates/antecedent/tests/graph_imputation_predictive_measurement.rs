@@ -214,7 +214,9 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tgraph_imputation.graph_imputation_effect_decision".to_owned()),
+                unit: Some(
+                    "capability\tgraph_imputation.graph_imputation_effect_decision".to_owned(),
+                ),
             };
             tally.bind_validation(
                 &construction,

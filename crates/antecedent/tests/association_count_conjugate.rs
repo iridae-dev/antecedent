@@ -71,7 +71,6 @@ fn exceedance_table() -> (TabularData, [(u64, u64); 2]) {
 
 #[test]
 fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
-    antecedent::evidence_unit!("capability", "associational.power_prior_beta_selection");
     let (data, cells) = exceedance_table();
     let query =
         AssociationQuery::new(v(1), [v(0)]).with_functional(AssociationFunctional::exceedance(0.5));
@@ -122,7 +121,6 @@ fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
 
 #[test]
 fn a_binary_outcomes_conditional_probability_is_the_same_posterior() {
-    antecedent::evidence_unit!("capability", "associational.power_prior_beta_selection");
     let (mut x, mut y) = (Vec::new(), Vec::new());
     for (level, rows, ones) in [(0.0, 50, 10), (1.0, 50, 30)] {
         for i in 0..rows {
@@ -152,7 +150,6 @@ fn a_binary_outcomes_conditional_probability_is_the_same_posterior() {
 
 #[test]
 fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form() {
-    antecedent::evidence_unit!("capability", "associational.power_prior_gamma_selection");
     let cell_counts: [Vec<u64>; 2] =
         [vec![0, 1, 1, 2, 0, 3, 1, 0, 2, 1], vec![4, 2, 5, 3, 6, 4, 3, 5, 2, 4, 3, 5]];
     let (mut x, mut y) = (Vec::new(), Vec::new());

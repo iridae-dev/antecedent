@@ -24,7 +24,10 @@ use antecedent_graph::SelectionDiagram;
 #[test]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn joint_transport_fit_node_refits_and_matches_live_chain() {
-    crate::evidence_unit!("capability", "propagation_chain.joint_transport_effect_node_bundle_recomputation");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.joint_transport_effect_node_bundle_recomputation"
+    );
     crate::evidence_unit!("capability", "structural.joint_transport_effect_decision");
     let treatment = VariableId::from_raw(0);
     let outcome = VariableId::from_raw(2);

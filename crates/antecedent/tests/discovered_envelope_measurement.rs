@@ -15,14 +15,14 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::Study;
 use antecedent::analysis::compiled_discovered_transport::{
     DiscoveredClassStage, DiscoveredClassTransportRequest,
 };
 use antecedent::analysis::discovered_transport::{
-    formula_kind, transport_discovered_structure_with_context, DiscoveredTransportReport,
-    EnvelopeStatus, MemberVerdict,
+    DiscoveredTransportReport, EnvelopeStatus, MemberVerdict, formula_kind,
+    transport_discovered_structure_with_context,
 };
-use antecedent::Study;
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,

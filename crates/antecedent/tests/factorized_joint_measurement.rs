@@ -17,8 +17,8 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{CellStatus, FactorizedJointConfig, RidgeTuning, orderings_for};
 
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed, map_replicates,
-    n_sim, stream_seed, uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
+    map_replicates, n_sim, stream_seed, uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -219,13 +219,11 @@ fn joint_point_construction() -> Construction {
 
 fn measure_sampled_cells(test: &'static str, learner: Option<antecedent_estimate::LearnerSpec>) {
     let n = grid_n(SAMPLED_ROWS);
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: SAMPLED_DGP, interval: "none" },
-        LEVEL,
-    )
-    .labelled("closed_form")
-    .measures("capability", "design_based.factorized_joint_cells")
-    .for_product("estimate.factorized_joint_cells.point.1");
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: SAMPLED_DGP, interval: "none" }, LEVEL)
+            .labelled("closed_form")
+            .measures("capability", "design_based.factorized_joint_cells")
+            .for_product("estimate.factorized_joint_cells.point.1");
     let runs = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(stream_seed(0xF1C7_0000, rep));
         let ctx = ExecutionContext::for_tests(seed);

@@ -1946,7 +1946,7 @@ fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_sup
 /// keyed by the smaller of the two samples, and replay.
 #[test]
 fn selected_value_readings_are_the_heldout_normal_interval() {
-    antecedent::evidence_unit!("capability", "joint_panel.joint_design");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_program_selection");
     use antecedent::analysis::joint_panel::selection::instrumented::replay_instrumented_selection;
     let ctx = ExecutionContext::for_tests(903);
     let prepared = randomized_selection(7, 240, 0.2);

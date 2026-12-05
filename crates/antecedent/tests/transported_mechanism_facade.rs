@@ -193,10 +193,11 @@ fn a_refit_replaces_the_carried_mechanism_and_is_never_averaged() {
     antecedent::evidence_unit!("capability", "structural.fitted_mechanism_transport");
     let source = prepare(chain(false), DependenceInput::Unknown, false);
     // No selection arrow at all: everything is carried unless a refit is supplied.
-    let carried = source.transport_to(&transport(&[], vec![]), &ctx()).unwrap();
+    let carried = source.transport_compiled(&transport(&[], vec![]), &ctx()).unwrap();
     near(carried.mean_contrast(&ate()).unwrap(), 6.5);
     assert_eq!(carried.transported_variables(), vec!["M", "X", "Y"]);
-    let replaced = source.transport_to(&transport(&[], vec![refit_m(1.5, None)]), &ctx()).unwrap();
+    let replaced =
+        source.transport_compiled(&transport(&[], vec![refit_m(1.5, None)]), &ctx()).unwrap();
     near(replaced.mean_contrast(&ate()).unwrap(), 2.0);
     assert_ne!(replaced.identity_hex(), carried.identity_hex());
 }

@@ -1264,17 +1264,21 @@ mod marked_tests {
         );
         let parameters =
             MarkedParameters { baseline: vec![2.0], excitation: vec![0.0], decay: vec![1.0] };
-        let value = log_likelihood(&observed, &parameters, &mut hawkes::Work::new(&ctx)).unwrap();
+        let prototypes = observed.prototypes.clone();
+        let value = crate::Study::prepare_marked_likelihood(observed, parameters, &ctx)
+            .unwrap()
+            .execute(&ctx)
+            .unwrap();
         assert!((value - (2.0 * 2.0_f64.ln() - 4.0)).abs() < 1e-12);
         let excited =
             MarkedParameters { baseline: vec![0.5], excitation: vec![0.4], decay: vec![1.0] };
-        let offspring = excited.excitation_offspring(&observed.prototypes, 0, 2.0).unwrap();
+        let offspring = excited.excitation_offspring(&prototypes, 0, 2.0).unwrap();
         let lifetime = 0.4 / 0.6;
         assert!((offspring.lifetime_descendants[0] - lifetime).abs() < 1e-9);
         assert!((offspring.direct[0] - 0.4 * (1.0 - (-2.0_f64).exp())).abs() < 1e-12);
         assert!(
             MarkedParameters { baseline: vec![0.5], excitation: vec![1.0], decay: vec![1.0] }
-                .validate(&observed.prototypes)
+                .validate(&prototypes)
                 .is_err()
         );
     }

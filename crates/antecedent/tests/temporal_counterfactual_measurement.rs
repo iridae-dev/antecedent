@@ -237,7 +237,6 @@ fn dbn_posterior(lag_masks: &[u64], weights: &[f64]) -> GraphPosterior {
     .unwrap()
 }
 
-
 /// A series whose lagged treatment effect is 1 on the first 100 periods and 3 on the last 100:
 /// `outcome[t] = effect(t) * treatment[t - 1] + 0.05 * e[t]` with `treatment` iid uniform on
 /// `[0, 1]` and `e` standard normal.
@@ -262,8 +261,9 @@ fn noisy_two_regime_series(seed: u64) -> TimeSeriesData {
     let schema = schema.build().unwrap();
     let n = 200_usize;
     let mut noise = measurement::gaussian(seed);
-    let treatment: Vec<f64> =
-        (0..n).map(|t| measurement::unit_uniform(measurement::stream_seed(seed, t as u64))).collect();
+    let treatment: Vec<f64> = (0..n)
+        .map(|t| measurement::unit_uniform(measurement::stream_seed(seed, t as u64)))
+        .collect();
     let confounder: Vec<f64> = (0..n).map(|_| noise()).collect();
     let mut outcome = vec![0.0; n];
     for t in 1..n {

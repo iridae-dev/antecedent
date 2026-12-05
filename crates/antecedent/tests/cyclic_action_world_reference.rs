@@ -100,7 +100,10 @@ fn coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets() {
     let plan = compile_cyclic_action_world_decision(request, outputs, contract, &ctx).unwrap();
     let result = plan.execute(&ctx).unwrap();
     assert_eq!(result.lowered_program_identity, plan.lowered().identity());
-    assert_eq!(plan.plan_view().unit_support().unwrap().unit(), "cyclic.cyclic_action_world_decision");
+    assert_eq!(
+        plan.plan_view().unit_support().unwrap().unit(),
+        "cyclic.cyclic_action_world_decision"
+    );
 
     // With c clamped, the coefficient matrix of the free coordinates is
     // [[.9, -.25], [-.2, .85]], with determinant .715. The nonzero disturbance

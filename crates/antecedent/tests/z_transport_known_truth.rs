@@ -228,7 +228,7 @@ fn the_prepared_route_recovers_the_enumerated_target_law_from_the_source_experim
     assert!((joint.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     let ctx = ExecutionContext::for_tests(3);
     for x in [false, true] {
-        let prepared = StudyBuilder::z_transport(
+        let compiled = antecedent::Study::compile_z_transport(
             diagram(),
             functional(),
             law(joint.clone(), None),
@@ -237,7 +237,7 @@ fn the_prepared_route_recovers_the_enumerated_target_law_from_the_source_experim
             &ctx,
         )
         .unwrap();
-        let result = prepared.estimate(&ctx).unwrap();
+        let result = compiled.estimate(&ctx).unwrap();
         let risk = y_risk(&result);
         assert!(
             (risk - truth(x)).abs() < 1e-12,
@@ -268,7 +268,7 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
     let frequencies: Vec<f64> = counts.iter().map(|count| *count as f64 / 10_000.0).collect();
     let ctx = ExecutionContext::for_tests(5);
     for x in [false, true] {
-        let prepared = StudyBuilder::z_transport_empirical(
+        let compiled = antecedent::Study::compile_z_transport_empirical(
             diagram(),
             functional(),
             law(frequencies.clone(), Some(counts.clone())),
@@ -277,7 +277,7 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
             &ctx,
         )
         .unwrap();
-        let result = prepared.estimate(&ctx).unwrap();
+        let result = compiled.estimate(&ctx).unwrap();
         let risk = y_risk(&result);
         assert!((risk - truth(x)).abs() < 1e-12, "plug-in P*(Y=1 | do(X={x})) = {risk}");
         assert_eq!(result.interval_method(), Some(antecedent_estimate::PERCENTILE_BOOTSTRAP));

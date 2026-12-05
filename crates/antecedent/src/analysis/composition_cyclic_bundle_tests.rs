@@ -196,7 +196,10 @@ fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
 /// identity are refused. This source assertion is unearned.
 #[test]
 fn embedded_fit_node_is_refitted_by_the_bundle_consumer() {
-    crate::evidence_unit!("capability", "propagation_chain.cyclic_posterior_node_bundle_recomputation");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.cyclic_posterior_node_bundle_recomputation"
+    );
     crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
     let ctx = ExecutionContext::for_tests(47);
     let producer = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
@@ -431,7 +434,10 @@ fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
     use antecedent_core::{VariableId, graph_imputation_contract::GraphSupport};
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
-    crate::evidence_unit!("capability", "propagation_chain.graph_imputation_transport_node_bundle_recomputation");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.graph_imputation_transport_node_bundle_recomputation"
+    );
     crate::evidence_unit!("capability", "graph_imputation.graph_imputation_transport_decision");
     let mut treatment = Vec::new();
     let mut outcome = Vec::new();

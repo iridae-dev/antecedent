@@ -1702,7 +1702,6 @@ mod tests {
 
     #[test]
     fn one_claim_is_the_two_sided_normal_quantile() {
-        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         let one = equicorrelation(1, 1.0);
         for level in [0.80, 0.90, 0.95, 0.99] {
             let c = critical(&one, level, 11);
@@ -1714,7 +1713,6 @@ mod tests {
     /// Independent claims: `P(max |Z_j| <= c) = (2 Φ(c) − 1)^k = level`.
     #[test]
     fn independent_claims_solve_the_product_equation() {
-        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         for k in 1..=5_usize {
             for level in [0.90, 0.95] {
                 let c = critical(&equicorrelation(k, 0.0), level, 21);

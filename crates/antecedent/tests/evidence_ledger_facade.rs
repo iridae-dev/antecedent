@@ -196,13 +196,18 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
             )
             .unwrap()
             .result;
-        let candidate = session.pooled_interval_candidate(fixed).unwrap();
+        let published = session.pooled_interval(fixed).unwrap();
         let z_half = 1.959_963_984_540_054 / sw.sqrt();
-        close(0.5 * (candidate.upper - candidate.lower), z_half, "fixed-effect half-width");
-        assert_eq!(candidate.method, "wald_z");
-        assert_eq!(candidate.basis.functional.as_ref(), "pooled_mean;fixed_effect;studies=5-30");
+        close(0.5 * (published.upper - published.lower), z_half, "fixed-effect half-width");
+        assert_eq!(published.method, "wald_z");
+        let basis = published.report.scalars[0]
+            .calibration
+            .basis
+            .as_ref()
+            .expect("a pooled interval reports its construction");
+        assert_eq!(basis.key.functional.as_str(), "pooled_mean;fixed_effect;studies=5-30");
         // The record is keyed by the smallest study, not by the total.
-        assert_eq!(candidate.basis.row_count, 17);
+        assert_eq!(basis.scope.row_count, 17);
         // Random effects: DerSimonian-Laird tau^2, Hartung-Knapp variance, t at k - 1.
         let mu_w = w.iter().zip(&y).map(|(a, b)| a * b).sum::<f64>() / sw;
         let q: f64 = w.iter().zip(&y).map(|(a, b)| a * (b - mu_w) * (b - mu_w)).sum();
@@ -217,19 +222,24 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
             .random_effects(pooling("random", summaries), BetweenStudy::DerSimonianLaird, &c)
             .unwrap()
             .result;
-        let candidate = session.pooled_interval_candidate(random).unwrap();
-        close(candidate.estimate, mu, "random-effects estimate");
+        let published = session.pooled_interval(random).unwrap();
+        close(published.estimate, mu, "random-effects estimate");
         // The tabulated quantile carries ten digits.
-        let half = 0.5 * (candidate.upper - candidate.lower);
+        let half = 0.5 * (published.upper - published.lower);
         let expected = t_975(k - 1) * hk_variance.sqrt();
         assert!(
             (half - expected).abs() <= 1e-9,
             "Hartung-Knapp half-width at {} degrees of freedom: expected {expected}, got {half}",
             k - 1
         );
-        assert_eq!(candidate.method, "hksj_t");
+        assert_eq!(published.method, "hksj_t");
+        let basis = published.report.scalars[0]
+            .calibration
+            .basis
+            .as_ref()
+            .expect("a pooled interval reports its construction");
         assert_eq!(
-            candidate.basis.functional.as_ref(),
+            basis.key.functional.as_str(),
             "pooled_mean;random_effects_dl;studies=5-30"
         );
     }

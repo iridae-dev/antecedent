@@ -236,7 +236,6 @@ fn compare(contract: &DecisionContract, inputs: &[DecisionInput]) -> SupportedDe
 
 #[test]
 fn acceptance_the_joint_law_decision_matches_the_hand_derived_values() {
-    antecedent::evidence_unit!("capability", "propagation_chain.composition_multi_source");
     let artifact = law("lab-2", "snap-e2", None);
     let result = evaluate_contract(&law_contract(), &artifact).unwrap();
     close(result.actions[0].expected_utility, 2.0);

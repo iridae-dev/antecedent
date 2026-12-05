@@ -17,6 +17,7 @@ mod common;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent::Study;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
     DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
 };
@@ -31,7 +32,6 @@ use antecedent::analysis::discovered_transport_trial::{
     TransportOutcomeSupport, TrialCompatibilityOptions, TrialCompatibleTransportConfidenceSet,
     TrialRandomization,
 };
-use antecedent::Study;
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,
@@ -47,8 +47,8 @@ use antecedent_stats::{
     FdrAdjustment, MultipleTestingMethod, PreparedCiTest, SparseDiscreteCi, StatsError,
 };
 use common::measurement::{
-    grid_n, map_replicates, n_sim, smoke, stream_seed, unit_uniform, validation_seed, Construction,
-    CoverageTally, RecordKey, ScopeFacts, REPORTED_LEVEL,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
+    n_sim, smoke, stream_seed, unit_uniform, validation_seed,
 };
 
 const INTERVAL: &str = "percentile_bootstrap_or_logical_support";
@@ -204,11 +204,7 @@ fn p_y(x: f64, z: f64, l: f64) -> f64 {
 
 /// `P(z = 1 | c, d)`: the mechanism that differs between the populations.
 fn p_z(c: f64, d: f64, target: bool) -> f64 {
-    if target {
-        0.85 - 0.3 * c - 0.3 * d
-    } else {
-        0.15 + 0.3 * c + 0.3 * d
-    }
+    if target { 0.85 - 0.3 * c - 0.3 * d } else { 0.15 + 0.3 * c + 0.3 * d }
 }
 
 fn study(rows: usize, target: bool, seed: u64) -> TabularData {

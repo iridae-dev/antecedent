@@ -214,7 +214,6 @@ fn a_portable_result_is_scored_by_the_hand_crps_of_its_stored_draws() {
 /// three trust levels with confirmation on and off: 48 cases, of which 6 are offered.
 #[test]
 fn a_callback_law_is_offered_exactly_when_replayable_complete_and_attested_or_confirmed() {
-    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_consumers");
     let replays = [
         ("pure", ReplayContract::DeterministicPure),
         ("seeded", ReplayContract::SeededStochastic { stream_id: "s".into() }),

@@ -85,6 +85,22 @@ impl SealedOperation for CheckedLinearOperation {
         if !self.sealed_for_direct_execution() {
             return Ok(None);
         }
+        // A sealed linear click returns before `execute_on_table`, where a declared
+        // sampling-weight estimator publishes `design_based.sampling_weights_estimate`.
+        let weights = match handle
+            .study()
+            .declared
+            .estimator_spec
+            .as_deref()
+            .and_then(|spec| spec.sampling_weights_calibration_label())
+        {
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::SamplingWeightsEstimate,
+            )
+            .map(Some),
+            None => Ok(None),
+        }?;
         let rebound = self.rebind_with_context(data, ctx)?;
         let result = rebound.execute(data, ctx)?;
         let result = handle.stamp_linear(
@@ -96,6 +112,9 @@ impl SealedOperation for CheckedLinearOperation {
         )?;
         rebound.publish_adjusted_fit_success(ctx)?;
         notes.record(Rebound::Linear(Box::new(rebound)));
+        if let Some(publication) = weights {
+            publication.returned();
+        }
         Ok(Some(result))
     }
 }

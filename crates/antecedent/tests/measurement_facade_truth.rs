@@ -578,7 +578,10 @@ fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_do
 
 #[test]
 fn published_declared_detection_function_recovers_the_planted_prevalence() {
-    antecedent::evidence_unit!("capability", "associational.detection_dependent_prevalence_correction");
+    antecedent::evidence_unit!(
+        "capability",
+        "associational.detection_dependent_prevalence_correction"
+    );
     // d(c) = 0.4, 0.6, 0.8, 1.0 at c = 0..=3; prevalence 0.3 gives 120, 180, 240, 300
     // detections of 1000 at each covariate value.
     let (mut detected, mut covariate) = (Vec::new(), Vec::new());
@@ -599,7 +602,10 @@ fn published_declared_detection_function_recovers_the_planted_prevalence() {
         &ctx(),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "associational.detection_dependent_prevalence_correction");
+    assert_plan_unit(
+        &compiled.plan_view(),
+        "associational.detection_dependent_prevalence_correction",
+    );
     let out = compiled.correct(&ctx()).unwrap();
     let DetectionAdjusted::Point(point) = &out.adjusted else {
         panic!("a fully declared function gives a point");

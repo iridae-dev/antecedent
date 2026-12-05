@@ -445,8 +445,7 @@ fn an_assay_keeps_only_the_exact_publisher_of_the_scored_bounds() {
 #[test]
 fn the_small_arm_interval_is_published_under_its_own_construction() {
     for adjustment in [Adjustment::Score, Adjustment::Ancova] {
-        let (study, result, _) =
-            run_trial(300, adjustment, Assignment::WeakArm { treated: 20 }, 7);
+        let (study, result, _) = run_trial(300, adjustment, Assignment::WeakArm { treated: 20 }, 7);
         let fit = result.randomized_effect().expect("a randomized effect result");
         let [lower, upper] = fit.interval_95.expect("a 20-participant arm publishes an interval");
         assert_eq!(fit.uncertainty.as_ref(), weak_arm_uncertainty(adjustment));
