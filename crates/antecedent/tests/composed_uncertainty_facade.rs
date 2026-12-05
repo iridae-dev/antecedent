@@ -230,13 +230,13 @@ fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
     reason = "one scenario kept in one body: the pinned reference, each propagation and its exact comparisons for the transported composition"
 )]
 fn a_transported_composition_equals_the_independent_moment_truth() {
-    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_transported");
     use antecedent::analysis::joint_law_propagation::propagate;
     use antecedent_contract::{
         InputAlignment, PropagationDependence, PropagationInput, PropagationRequest,
         RequestedReading,
     };
     use antecedent_io::joint_law_propagation_artifact::{PropagationRequestWire, float_bits};
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_transported");
 
     let pin: serde_json::Value = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/composition/transported_composition/expected.json"

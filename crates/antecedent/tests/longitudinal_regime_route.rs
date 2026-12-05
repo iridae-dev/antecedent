@@ -360,6 +360,12 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
 #[test]
 #[allow(clippy::too_many_lines, reason = "one shared fixture")]
 fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps() {
+    use antecedent::analysis::composition::{
+        BundleBuilder, SuppliedSources, consume, export_bundle,
+    };
+    use antecedent_core::{
+        FittedRegimeQ, LongitudinalCalibrationDesign, LongitudinalRegimeMethod, StreamDomain,
+    };
     antecedent::evidence_unit!(
         "graphless",
         "longitudinal_regime:fitted_q_binary_baseline_h2_external_split_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval"
@@ -368,12 +374,6 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
         "graphless",
         "longitudinal_regime:fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval"
     );
-    use antecedent::analysis::composition::{
-        BundleBuilder, SuppliedSources, consume, export_bundle,
-    };
-    use antecedent_core::{
-        FittedRegimeQ, LongitudinalCalibrationDesign, LongitudinalRegimeMethod, StreamDomain,
-    };
 
     let n = 800;
     let replicates = 199;

@@ -1099,11 +1099,11 @@ const SWITCHBACK_POSTERIOR: &str = "randomized_effect:switchback:compound_symmet
 /// the kernel check's interval tolerance.
 #[test]
 fn switchback_posterior_matches_the_exact_compound_symmetric_student_law() {
-    antecedent::evidence_unit!("graphless", SWITCHBACK_POSTERIOR);
     use antecedent_estimate::switchback_posterior::{
         CarryoverDeclaration, PeriodAdjustment, SequenceDependence, SwitchbackModel,
         SwitchbackPrior,
     };
+    antecedent::evidence_unit!("graphless", SWITCHBACK_POSTERIOR);
     let case: Value = serde_json::from_str(include_str!(
         "oracle_data/switchback_compound_posterior_reference.json"
     ))

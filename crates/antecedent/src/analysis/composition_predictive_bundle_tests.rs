@@ -337,6 +337,11 @@ fn joint_predictive_fit_chain_and_decision_replay() {
 /// assertion is unearned.
 #[test]
 fn graph_predictive_fit_chain_and_decision_replay() {
+    use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
+    use crate::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision;
+    use antecedent_core::graph_imputation_contract::GraphSupport;
+    use antecedent_data::{ImputationSpec, TabularData};
+    use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
     crate::evidence_unit!(
         "capability",
         "propagation_chain.graph_imputation_predictive_node_decision_bundle_recomputation"
@@ -345,11 +350,6 @@ fn graph_predictive_fit_chain_and_decision_replay() {
         "capability",
         "graph_imputation.graph_imputation_bernoulli_predictive_world_decision"
     );
-    use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
-    use crate::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision;
-    use antecedent_core::graph_imputation_contract::GraphSupport;
-    use antecedent_data::{ImputationSpec, TabularData};
-    use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
     let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
     let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
     let y: Vec<_> = (0..96)
@@ -448,13 +448,13 @@ fn graph_predictive_fit_chain_and_decision_replay() {
 /// and a corrupted producer are refused. This source assertion is unearned.
 #[test]
 fn cyclic_target_feedback_fit_chain_and_decision_replay() {
+    use crate::analysis::cyclic_target_feedback_decision::{
+        compile_cyclic_target_feedback_decision, tests::fixture,
+    };
     crate::evidence_unit!(
         "capability",
         "propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation"
     );
-    use crate::analysis::cyclic_target_feedback_decision::{
-        compile_cyclic_target_feedback_decision, tests::fixture,
-    };
     crate::evidence_unit!("capability", "cyclic.cyclic_target_feedback_decision");
     let ctx = ExecutionContext::for_tests(47);
     let (request, decision) = fixture();

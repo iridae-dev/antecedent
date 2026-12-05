@@ -1689,8 +1689,8 @@ fn penalized_propensity_study_recovers_the_planted_effect_and_publishes_its_scor
 /// `1 / (n1 p1 q1) + 1 / (n0 p0 q0)`.
 #[test]
 fn recipe_logistic_standardization_equals_the_two_by_two_table() {
-    antecedent::evidence_unit!("capability", "design_based.recipe_logistic_standardization");
     use antecedent::analysis::recipe_glm::{logistic_provider, logistic_standardized_effect};
+    antecedent::evidence_unit!("capability", "design_based.recipe_logistic_standardization");
     let treatment: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
     let response: Vec<f64> =
         (0..200).map(|i| f64::from((i % 100) < if i < 100 { 30 } else { 60 })).collect();
@@ -1774,12 +1774,12 @@ fn finite_discrete_contrast_equals_the_arm_standardized_table() {
 /// degrees of freedom, whose tail is `exp(-W / 2)`.
 #[test]
 fn categorical_treatment_publishes_the_group_mean_contrasts_and_omnibus() {
-    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     use antecedent::analysis::categorical_treatment::{
         CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest, CovarianceKindWire,
         LevelScaleWire,
     };
     use antecedent::analysis::vector_treatment::AdjustmentColumnRequest;
+    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     let rows = [
         ("c", 9.0),
         ("a", 1.0),

@@ -959,11 +959,11 @@ fn compiled_sampling_bridge_maps_every_replicate_and_obeys_resource_controls() {
 
 #[test]
 fn compiled_identified_set_bridge_reopens_the_sharp_target_interval() {
-    crate::evidence_unit!("capability", "propagation_chain.identified_set_bridge");
     use crate::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, consume_bridge_image,
     };
     use antecedent_contract::bridge::{FixedBridgeDomain, IdentifiedSetSource, ValueInterval};
+    crate::evidence_unit!("capability", "propagation_chain.identified_set_bridge");
     let ctx = ExecutionContext::for_tests(9);
     let mut bridge = contract(BridgeMapping::Affine { intercept: 1., slope: -2. }, None, None);
     bridge.source_value = ValueKind::IdentifiedSet;
@@ -1045,12 +1045,12 @@ fn weighted_joint_table(
 /// replays to the same identity.
 #[test]
 fn compiled_joint_outcome_bridge_maps_each_weighted_row_by_its_affine_terms() {
-    crate::evidence_unit!("capability", "propagation_chain.joint_outcome_bridge");
     use crate::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, JointOutcomeMap, JointOutcomeTerm,
         consume_bridge_image,
     };
     use antecedent_contract::bridge::{FixedBridgeDomain, ValueInterval};
+    crate::evidence_unit!("capability", "propagation_chain.joint_outcome_bridge");
     let inputs = [quantity("trial:biomarker", "mmol_per_l"), quantity("trial:cost", "usd")];
     let source = weighted_joint_table(
         DistributionMeaningWire::EmpiricalOutcome,
@@ -1104,11 +1104,11 @@ fn compiled_joint_outcome_bridge_maps_each_weighted_row_by_its_affine_terms() {
 #[test]
 #[allow(clippy::float_cmp, reason = "the hand atoms are exact in binary")]
 fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
-    crate::evidence_unit!("capability", "propagation_chain.posterior_affine_bridge");
     use crate::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, PosteriorAffineBridge, consume_bridge_image,
     };
     use antecedent_contract::bridge::{FixedBridgeDomain, ValueInterval};
+    crate::evidence_unit!("capability", "propagation_chain.posterior_affine_bridge");
     let bridge = contract(BridgeMapping::Affine { intercept: 0., slope: 1. }, None, None);
     let intercept_shift = quantity("intercept-shift", "log_hazard");
     let slope_shift = quantity("slope-shift", "log_hazard/mmol_per_l");
@@ -1153,8 +1153,6 @@ fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
 
 #[test]
 fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops() {
-    crate::evidence_unit!("capability", "propagation_chain.trial_bridge_percentile_interval");
-    crate::evidence_unit!("capability", "propagation_chain.bridge_interval_threshold");
     use crate::Study;
     use crate::analysis::composition::{
         BundleLimits, BundleStage, NodeStatus, SuppliedSources, export_bundle,
@@ -1165,6 +1163,8 @@ fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_
         TrialMeanStudy, consume_bridge_image,
     };
     use antecedent_io::bridge_interval_decision::BridgeIntervalReading;
+    crate::evidence_unit!("capability", "propagation_chain.trial_bridge_percentile_interval");
+    crate::evidence_unit!("capability", "propagation_chain.bridge_interval_threshold");
 
     let mut bridge = contract(
         BridgeMapping::TrialLevelLinear(TrialLevelValidation {

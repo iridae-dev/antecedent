@@ -1127,8 +1127,8 @@ fn multi_source_risks(data: ExactTransportData) -> Option<[f64; 2]> {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_identified_multi_source_formula_is_published_at_the_target_interventional_truth() {
-    antecedent::evidence_unit!("capability", "design_based.mz_transport_point");
     use transport_fixture::mz_fixture::{X, Y, evidence, source_b_scm, target_scm};
+    antecedent::evidence_unit!("capability", "design_based.mz_transport_point");
     antecedent::evidence_unit!("capability", "design_based.mz_transport_identification");
     let (_, data) = evidence();
     let Some(risks) = multi_source_risks(data) else {

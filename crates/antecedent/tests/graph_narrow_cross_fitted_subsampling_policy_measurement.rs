@@ -8,6 +8,11 @@
 //! subsampling law includes the variation of the conditional mean over the rows and the
 //! row-wise conditional means of the scored rows are not its target.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::multi_level_treatment::AdjustmentColumn;

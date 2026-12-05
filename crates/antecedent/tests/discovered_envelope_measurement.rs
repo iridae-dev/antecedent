@@ -9,6 +9,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
 #![allow(clippy::cast_precision_loss, reason = "small enumeration counts and row indices")]
 
 mod common;

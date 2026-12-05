@@ -3,6 +3,11 @@
 //! compiled program. The source and target mechanisms are equal by the stated
 //! shared-baseline premise.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use std::sync::Arc;

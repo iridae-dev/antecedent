@@ -5,6 +5,11 @@
 //! Rubin's rules across the completed tables. Truth is conditional on that
 //! replicate's observed empirical target frame.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use std::sync::Arc;

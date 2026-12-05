@@ -52,9 +52,9 @@ fn conditional_survival_without_censoring_weights(rows: &[[f64; 6]], delayed: bo
 
 #[test]
 fn fitted_conditional_survival_identifies_the_pre_entry_population() {
+    use conditional_survival_fixture as fixture;
     const CONDITIONAL_BAND: &str = "survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band";
     antecedent::evidence_unit!("graphless", CONDITIONAL_BAND);
-    use conditional_survival_fixture as fixture;
     const REPEATS: u32 = 32;
     const ARM_SIZE: usize = 2_048;
     let ctx = ExecutionContext::for_tests(9_732);

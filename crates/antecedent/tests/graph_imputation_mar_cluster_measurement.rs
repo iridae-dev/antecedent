@@ -4,6 +4,11 @@
 //! schedule, and compares its replicate order-statistic interval with analytic
 //! population truth.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use std::sync::Arc;

@@ -2,6 +2,11 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 use antecedent::analysis::bridge_transport_decision::{
     BridgeTargetPosteriorPremises, CompiledAssessedBridgePosteriorDecision,
     CompiledAssessedBridgeTransportDecision, CompiledBridgeTransportDecision,

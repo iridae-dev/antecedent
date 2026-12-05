@@ -26,6 +26,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(dead_code, reason = "each shard binary reaches a different part of the harness")]
+#![allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "The matrix fixture dispatch shares a borrowed case across all estimators."
+)]
 
 pub mod fixtures;
 

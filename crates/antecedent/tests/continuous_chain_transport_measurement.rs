@@ -3,6 +3,11 @@
 //! compiler refits both worlds on each paired bootstrap resample. This grid is
 //! ignored and does not establish coverage until run and reviewed.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::temporal_path_transport::{

@@ -1,6 +1,11 @@
 //! Repeated-sampling coverage for the Frequentist front-door distribution
 //! interval on an explicit or accepted ADMG.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study};

@@ -316,8 +316,8 @@ fn reversing_binary_world(x: usize, y: usize, do_x: Option<usize>, x_causes_y: b
 
 #[test]
 fn observationally_equal_two_vertex_models_have_different_do_laws() {
-    antecedent::evidence_unit!("capability", "structural.direct_pag_identification");
     use antecedent_graph::MarkedEdge;
+    antecedent::evidence_unit!("capability", "structural.direct_pag_identification");
 
     let left: [f64; 4] = std::array::from_fn(|i| reversing_binary_world(i / 2, i % 2, None, true));
     let right: [f64; 4] =

@@ -211,11 +211,11 @@ fn the_facade_variance_of_a_mean_difference_follows_the_declared_dependence() {
 /// artifact consumed against its retained identity replays the same report.
 #[test]
 fn the_sealed_assessment_publishes_the_hand_mean_crps_and_replays_from_its_artifact() {
-    antecedent::evidence_unit!("capability", "design_based.predictive_assessment_sealed_report");
     use antecedent::analysis::predictive_assessment::{
         PredictiveAssessmentConsumeLimits, PreparedPredictiveAssessment,
         consume_predictive_assessment_artifact,
     };
+    antecedent::evidence_unit!("capability", "design_based.predictive_assessment_sealed_report");
     let mut spec = PredictiveAssessmentSpec::new(
         observations(vec![Outcome::Real(0.0), Outcome::Real(1.0)]),
         vec![predictor("standard_normal", vec![ForecastLaw::gaussian(0.0, 1.0); 2])],

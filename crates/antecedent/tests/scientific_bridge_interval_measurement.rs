@@ -32,6 +32,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
 #![allow(clippy::neg_cmp_op_on_partial_ord, reason = "a NaN rate must fail the range test")]
 #![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(

@@ -1,6 +1,11 @@
 //! The time-ordered path transport of the covariate-shift mediation model returns
 //! the enumerated target probabilities 1/2 and 23/64 and their direct effect 9/64.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use std::sync::Arc;

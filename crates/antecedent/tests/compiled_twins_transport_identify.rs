@@ -652,11 +652,11 @@ fn mixed_source_search_and_its_binding_equal_the_compiled_identification() {
 
 #[test]
 fn admg_conditional_transport_equals_the_compiled_identification() {
+    use admg_conditional_scm::{Scm, query};
     antecedent::evidence_unit!(
         "capability",
         "design_based.admg_conditional_transport_identification"
     );
-    use admg_conditional_scm::{Scm, query};
     // `X(0) -> Y(1) -> W(2)`, `X <-> Y`, the target's `W` mechanism selected.
     let model = Scm {
         n: 3,
@@ -751,8 +751,8 @@ fn counterfactual_transport_equals_the_compiled_identification_on_every_named_ca
 
 #[test]
 fn observation_recovery_equals_the_compiled_identification() {
-    antecedent::evidence_unit!("capability", "design_based.observation_recovery_identification");
     use recovery_scm::{MModel, v as rv};
+    antecedent::evidence_unit!("capability", "design_based.observation_recovery_identification");
     // Treatment X0, outcome X1, confounder O; R0 <- O, R1 <- X0.
     const EDGES: [(u32, u32); 3] = [(2, 0), (2, 1), (0, 1)];
     let model = MModel::new(2, 1, &EDGES, &[vec![2], vec![0]], 17).unwrap();

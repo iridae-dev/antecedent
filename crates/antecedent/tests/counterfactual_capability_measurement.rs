@@ -18,6 +18,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 #[path = "common/mod.rs"]
 mod calibration_support;
 #[path = "../../antecedent-estimate/tests/common/mod.rs"]

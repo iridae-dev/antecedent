@@ -16,6 +16,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+#![allow(
     deprecated,
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]

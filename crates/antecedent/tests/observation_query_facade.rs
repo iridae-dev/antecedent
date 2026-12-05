@@ -253,10 +253,10 @@ fn quantile(sorted: &[f64], p: f64) -> f64 {
     reason = "the bounded reference fixture preserves its exact calculations and local structure"
 )]
 fn dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_spread() {
-    antecedent::evidence_unit!("capability", "structural.declared_observation");
     use antecedent_estimate::count_fitted_posterior::{
         CountFittedModel, CountNode, NodeTable, PosteriorQuery,
     };
+    antecedent::evidence_unit!("capability", "structural.declared_observation");
     let prepared = confounded();
     let draws = 8000;
     let claim = prepared

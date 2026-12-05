@@ -269,9 +269,9 @@ fn reentry_is_refused_inside_a_dispatch() {
 /// parent itself is refused inside another dispatch.
 #[test]
 fn imputation_runs_its_children_inside_its_own_dispatch() {
-    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_imputation");
     use antecedent_data::{ImputationDomain, ImputationSpec};
     use antecedent_estimate::multiple_imputation::PooledVectorEstimate;
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_imputation");
 
     let ctx = context();
     let data = fixture::source(false);

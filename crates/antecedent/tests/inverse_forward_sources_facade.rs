@@ -259,8 +259,8 @@ fn gaussian_outcome_actions() -> Vec<ComposedActionQuery> {
 /// against an independently expanded structural chain; no parameter interval is claimed.
 #[test]
 fn composed_gaussian_outcome_law_matches_independent_chain_reference() {
-    antecedent::evidence_unit!("capability", "propagation_chain.composed_forward_source");
     use antecedent::analysis::inverse_query::Tail;
+    antecedent::evidence_unit!("capability", "propagation_chain.composed_forward_source");
     let prepared =
         StudyBuilder::mechanism_composition(request_of(gaussian_chain()), &ctx()).unwrap();
     let source = prepared
@@ -338,12 +338,12 @@ fn grid_query(
 /// is met by the second action alone, at the declared value 3.
 #[test]
 fn a_transported_point_response_answers_the_hand_target_and_refuses_what_a_point_cannot() {
-    antecedent::evidence_unit!("capability", "propagation_chain.transported_source_inverse");
     use antecedent::analysis::inverse_query::{Comparison, FeasibilityStatus, InverseConstraint};
     use antecedent::analysis::inverse_sources::{
         ForwardSourceKind, ForwardSourceRefusal, InverseDemand, TransportDeclaration,
         TransportedResponse, TransportedRoute, transported_source,
     };
+    antecedent::evidence_unit!("capability", "propagation_chain.transported_source_inverse");
     let declaration = TransportDeclaration {
         route: TransportedRoute::Declared,
         source_identity: "transport-1".into(),
@@ -464,12 +464,12 @@ fn observed_law(
 /// the answer is associational, never ranks actions and never reads as an intervention effect.
 #[test]
 fn observational_scenarios_are_the_hand_conditional_masses_and_stay_associational() {
-    antecedent::evidence_unit!("capability", "propagation_chain.observational_scenario_inverse");
     use antecedent::analysis::inverse_sources::{
         ObservationalScenarioError, ObservationalScenarioQuery, OutcomeEvent, ScenarioCell,
         ScenarioCondition, verify_observational,
     };
     use antecedent_io::quantity_wire::DistributionMeaningWire;
+    antecedent::evidence_unit!("capability", "propagation_chain.observational_scenario_inverse");
     let query = ObservationalScenarioQuery {
         outcome: observed_outcome(),
         event: OutcomeEvent::AtLeast(1.0),

@@ -268,10 +268,10 @@ fn published_causal_functional_posterior_interval_is_the_hand_type_7_quantiles()
 /// `P(X > -1) = 1`; a parameter posterior's interval is the same hand quantile construction.
 #[test]
 fn published_meanings_answer_their_hand_thresholds_and_intervals() {
-    antecedent::evidence_unit!("capability", "propagation_chain.posterior_interval_meaning");
     use antecedent::analysis::joint_law_propagation::{
         published_interventional_probability_above, published_posterior_interval,
     };
+    antecedent::evidence_unit!("capability", "propagation_chain.posterior_interval_meaning");
     antecedent::evidence_unit!("capability", "propagation_chain.interventional_probability_above");
     let law = artifact("enumerated", DrawAlignment::Joint, &[0.0, 1.0], &[0.0, 2.0]);
     for (column, threshold, want) in [(1, 1.0, 0.5), (0, 0.5, 0.5), (0, 1.0, 0.0), (0, -1.0, 1.0)] {

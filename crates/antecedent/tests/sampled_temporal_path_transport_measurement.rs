@@ -3,6 +3,11 @@
 //! finite-SCM oracle, recompiles both edge-intervention worlds and
 //! differentiates their difference on the shared count stack.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]

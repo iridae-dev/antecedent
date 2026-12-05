@@ -20,6 +20,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+#![allow(
     clippy::cast_precision_loss,
     clippy::similar_names,
     clippy::too_many_lines,

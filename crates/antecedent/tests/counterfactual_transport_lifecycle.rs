@@ -255,10 +255,6 @@ fn joint_case() -> Exported {
     reason = "the fixture has finite dyadic masses; multiplying maps them to whole counts"
 )]
 fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
-    antecedent::evidence_unit!(
-        "capability",
-        "propagation_chain.counterfactual_transport_decision_bundle_recomputation"
-    );
     use antecedent::analysis::composition::{
         BundleBuilder, BundleStage, NodeKind, SuppliedSources, consume, describe_artifact,
         export_bundle, mean_decision_bytes,
@@ -274,6 +270,10 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
         SampledTransportLimits, SampledTransportRequest, SamplingDesign, UnseenCellRule,
     };
     use antecedent_io::sampled_counterfactual_transport_artifact::sampled_counterfactual_transport_artifact;
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.counterfactual_transport_decision_bundle_recomputation"
+    );
 
     if !live_counterfactual_supported() {
         // A traced evidence run that skipped here would record a pass with no assertion.

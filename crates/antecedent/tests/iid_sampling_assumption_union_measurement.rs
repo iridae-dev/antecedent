@@ -5,6 +5,11 @@
 //! `union_lower <= 1 && union_upper >= 2`, represented as containment of 1
 //! in `[union_lower, union_upper - 1]` for the scalar coverage tally.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::propagation_chain::PropagationChain;
