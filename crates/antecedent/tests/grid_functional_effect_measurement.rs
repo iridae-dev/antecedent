@@ -2337,10 +2337,19 @@ impl ValidationNoise {
 
 /// `z -> t -> y`, `z -> y`, slope 2, the validation fixture's mean unit effect 3.
 fn validation_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery) {
-    let n = 240_u32;
+    validation_dag_table(240, 20_241_029)
+}
+
+/// Rows of the validation design: `z_i = sin(1.37 i)`, `t_i = 0.6 z_i + cos(0.91 i)`,
+/// `y_i = 1 + 2 t_i + z_i + 0.4 e_i` with standard-normal `e` drawn from `noise_seed`.
+fn validation_dag_table(
+    n: u32,
+    noise_seed: u64,
+) -> (TabularData, Structure, antecedent_core::CausalQuery) {
     let z: Vec<f64> = (0..n).map(|i| (f64::from(i) * 1.37).sin()).collect();
     let t: Vec<f64> = (0..n).zip(&z).map(|(i, z)| 0.6 * z + (f64::from(i) * 0.91).cos()).collect();
-    let mut noise = ValidationNoise(20_241_029);
+    // A zero xorshift state never moves.
+    let mut noise = ValidationNoise(noise_seed.max(1));
     let y: Vec<f64> =
         t.iter().zip(&z).map(|(t, z)| 1.0 + 2.0 * t + z + 0.4 * noise.next()).collect();
     let data = TabularData::from_f64_columns([
@@ -2437,7 +2446,7 @@ fn counterfactual_dag_given_none_frequentist_point() {
     );
 }
 
-#[doc = "antecedent-measurement-group 1921 once"]
+#[doc = "antecedent-measurement-group 1921 grid"]
 #[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_full"]
@@ -2446,22 +2455,59 @@ fn counterfactual_dag_given_none_frequentist_point() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_dag_given_validation_frequentist_point() {
-    let (data, structure, query) = validation_dag_counterfactual();
-    gcm_given(
-        "counterfactual_dag_given_validation_frequentist_point",
-        "cross_world_dag_validation",
-        0xFE30_0015,
-        3.0,
-        0.05,
-        &[
-            (Explicit, RefuteSuite::Cheap),
-            (Accepted, RefuteSuite::Cheap),
-            (Explicit, RefuteSuite::Full),
-            (Accepted, RefuteSuite::Full),
-        ],
-        data,
-        structure,
-        query,
+    // Repeated sampling of the validation design: the covariate and treatment rows are fixed,
+    // the outcome noise is redrawn each replicate. The published mean unit effect of setting
+    // `t = 1.5` against `t = 0` under the fitted linear mechanism is `1.5 * b`, `b` the OLS
+    // slope of `y` on `t` given `z`. `Var(b) = 0.4^2 / sum r_i^2`, `r` the residual of `t` on
+    // `(1, z)`; `cos(0.91 i)` is close to orthogonal to `(1, sin(1.37 i))`, so
+    // `sum r_i^2 ~ n / 2` and `sd(sqrt(n) (1.5 b - 3)) = 1.5 * 0.4 * sqrt(2) = 0.85`, declared
+    // 1.0. At the base 240 rows the tolerance is `3 * 1.0 / sqrt(240) = 0.19`. The former
+    // 0.05 on the single seeded table was under one standard error (0.055): it held at that
+    // seed, not by the design.
+    let test = "counterfactual_dag_given_validation_frequentist_point";
+    let variants = [
+        (Explicit, RefuteSuite::Cheap),
+        (Accepted, RefuteSuite::Cheap),
+        (Explicit, RefuteSuite::Full),
+        (Accepted, RefuteSuite::Full),
+    ];
+    let family = 0xFE30_0015;
+    measure_published_scalar(
+        Cell {
+            test,
+            dgp: "cross_world_dag_validation",
+            interval: "none",
+            estimator: "gcm.fit",
+            variants: variants.len(),
+        },
+        &Target::new(3.0),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let execution = variants[variant];
+            let n = u32::try_from(grid_rows(240)).unwrap();
+            let (data, structure, query) = validation_dag_table(n, seed);
+            let study = structure
+                .attach(
+                    Study::tabular(data)
+                        .query(query)
+                        .inference(InferenceMode::Frequentist)
+                        .refute(execution.1)
+                        .bootstrap_replicates(0),
+                    execution.0,
+                )
+                .build()
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            let result = run_variant(&study, &ExecutionContext::for_tests(seed))
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            (study, result)
+        },
+        |_| vec![[None, None]],
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: PointTolerance::design_se(1.0),
+            criterion: "absolute_effect_error_within_three_design_standard_errors",
+            point: StudyResult::effect,
+        },
     );
 }
 

@@ -27,7 +27,6 @@ use common::measurement::{
 };
 
 const INTERVAL: &str = "analytic_se";
-const TRUTH: f64 = 1.0;
 const T: VariableId = VariableId::from_raw(0);
 const Y: VariableId = VariableId::from_raw(1);
 const Z: VariableId = VariableId::from_raw(2);
@@ -593,9 +592,21 @@ fn scored(fit: Option<EffectEstimate>, rows: usize) -> Option<((f64, f64), u64)>
     Some((interval(&fit?)?, rows as u64))
 }
 
-/// Every scored interval is finite, ordered and centred near the population effect.
+/// Every scored interval is finite and ordered, and the sampling weights enter the fit.
+///
+/// Whether the centres land near the population effect and the intervals hold it is a
+/// statistical claim about these estimators under informative sampling. It is measured by
+/// repeated sampling in `weighted_interval_measurement.rs`, one group per route
+/// (`weighted_linear_adjustment_hc1_interval`, `weighted_linear_adjustment_cluster_interval`,
+/// `weighted_ipw_hajek_interval`, `weighted_ipw_hajek_cluster_interval`,
+/// `weighted_aipw_interval`, `weighted_stratification_interval`, `weighted_matching_interval`,
+/// `weighted_randomized_itt_interval`, `weighted_distance_matching_interval`,
+/// `weighted_dml_aipw_interval`, `weighted_dr_learner_interval`,
+/// `weighted_glm_gaussian_interval`, `weighted_aipw_att_interval`,
+/// `weighted_aipw_trimmed_interval`, `weighted_aipw_cluster_dml_interval` and
+/// `weighted_panel_did_interval`), not read off these fixed seeds.
 #[test]
-fn the_scored_intervals_are_ordered_and_centred_near_the_population_effect() {
+fn the_scored_intervals_are_ordered_and_the_weights_enter_the_fit() {
     let heterogeneous = sample(3_000, 91_001, Effect::Heterogeneous, false);
     let constant = sample(3_000, 91_002, Effect::Constant, false);
     let clustered = sample(3_000, 91_003, Effect::Heterogeneous, true);
@@ -626,17 +637,28 @@ fn the_scored_intervals_are_ordered_and_centred_near_the_population_effect() {
     for fit in fits {
         let ((lo, hi), _) = fit.expect("a weighted fit");
         assert!(lo.is_finite() && hi.is_finite() && lo < hi);
-        // At these seeds every centre is within 0.08 of the population effect and every
-        // interval holds it. Ignoring the weights speaks for the over-sampled high-z units and
-        // lands near 1.2, outside this band.
-        let centre = f64::midpoint(lo, hi);
-        assert!((centre - TRUTH).abs() < 0.12, "centre {centre}");
-        assert!(lo < TRUTH && TRUTH < hi, "interval [{lo}, {hi}] misses the population effect");
     }
     let ((lo, hi), rows) = panel(40, 91_005).expect("a weighted panel fit");
     assert!(rows > 320 && rows % 2 == 0);
-    assert!(lo < hi && (f64::midpoint(lo, hi) - TRUTH).abs() < 0.15);
-    assert!(lo < TRUTH && TRUTH < hi, "panel interval [{lo}, {hi}] misses the population effect");
+    assert!(lo.is_finite() && hi.is_finite() && lo < hi);
+
+    // The same rows with unit weights: the weights are read, so the fits differ.
+    let unweighted = Sample {
+        t: heterogeneous.t.clone(),
+        y: heterogeneous.y.clone(),
+        z: heterogeneous.z.clone(),
+        w: vec![1.0; heterogeneous.w.len()],
+        cluster: heterogeneous.cluster.clone(),
+    };
+    for (weighted, plain) in [
+        (linear(&heterogeneous, false), linear(&unweighted, false)),
+        (weighting(&heterogeneous, false), weighting(&unweighted, false)),
+        (aipw(&heterogeneous), aipw(&unweighted)),
+    ] {
+        let (weighted, plain) = (weighted.expect("a weighted fit"), plain.expect("a unit fit"));
+        assert!(weighted.ate.is_finite() && plain.ate.is_finite());
+        assert_ne!(weighted.ate.to_bits(), plain.ate.to_bits(), "the weights are ignored");
+    }
 }
 
 #[test]
