@@ -578,12 +578,7 @@ fn mapped_posterior_transfer(r: &mut Reader) {
     if let Ok(posterior) = BetaBinomialPosterior::new(prior, successes, trials) {
         let updated = posterior.posterior();
         let _ = (updated.alpha, updated.beta, posterior.mean());
-        // A beta posterior with parameters near 1e300 makes the incomplete-beta series run for an
-        // effectively unbounded count (reported as a production finding); smaller ones are run.
-        let level = r.unit();
-        if updated.alpha.max(updated.beta) < 1e12 {
-            let _ = posterior.credible_interval(level);
-        }
+        let _ = posterior.credible_interval(r.unit());
     }
     let gamma = GammaHyperparameters { shape: r.wild(), rate: r.wild() };
     let total = u64::from(r.byte());

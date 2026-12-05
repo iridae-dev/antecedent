@@ -625,4 +625,29 @@ mod tests {
     fn gaussian_fit_refuses_a_count_prior() {
         assert!(beta_set(1.0, 1.0).reject_count_priors().is_err());
     }
+
+    /// A Beta(1e300, 1e300) prior is valid; its credible interval used to run the
+    /// incomplete-beta fraction for 1e10 terms per bisection step. The law is a point mass at
+    /// 1/2 to double precision, and the interval says so at once.
+    #[test]
+    fn beta_credible_interval_is_prompt_at_huge_prior_shapes() {
+        let started = std::time::Instant::now();
+        let prior = BetaHyperparameters { alpha: 1e300, beta: 1e300 };
+        let post = BetaBinomialPosterior::new(prior, 0, 0).unwrap();
+        let (lo, hi) = post.credible_interval(0.95).unwrap();
+        assert!((lo - 0.5).abs() < 1e-15 && (hi - 0.5).abs() < 1e-15, "({lo}, {hi})");
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    }
+
+    /// The same for a Gamma(1e300, 1e300) prior, whose incomplete-gamma series stopped
+    /// shrinking once `x / (a + n)` rounded to 1.
+    #[test]
+    fn gamma_credible_interval_is_prompt_at_huge_prior_shapes() {
+        let started = std::time::Instant::now();
+        let prior = GammaHyperparameters { shape: 1e300, rate: 1e300 };
+        let post = GammaPoissonPosterior::from_totals(prior, 0, 1.0).unwrap();
+        let (lo, hi) = post.credible_interval(0.95).unwrap();
+        assert!((lo - 1.0).abs() < 1e-12 && (hi - 1.0).abs() < 1e-12, "({lo}, {hi})");
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    }
 }

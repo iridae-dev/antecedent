@@ -242,6 +242,11 @@ pub fn ln_beta(a: f64, b: f64) -> f64 {
 }
 
 /// Regularized incomplete beta `I_x(a, b)`.
+///
+/// Bounded work for all finite positive shapes: a continued fraction of at most
+/// `500 + 10 sqrt(min(a, b))` terms below `min(a, b) = 1e10` and `max(a, b) = 1e150`, Temme's
+/// uniform expansion when both shapes reach `1e10`, and the gamma limit when one reaches
+/// `1e150`. An infinite shape returns NaN.
 #[must_use]
 pub fn regularized_incomplete_beta(x: f64, a: f64, b: f64) -> f64 {
     regularized_incomplete_beta_with_complement(x, 1.0 - x, a, b)
@@ -278,6 +283,20 @@ fn regularized_incomplete_beta_with_complement(x: f64, y: f64, a: f64, b: f64) -
     // the Student-t survival function to exactly 1/2 for `|t| < 1e-8 sqrt(df)`.
     if y <= 0.0 {
         return 1.0;
+    }
+    if a > 0.0 && b > 0.0 {
+        // Shapes outside the positive reals keep the continued fraction below, whatever it
+        // returns for them; an infinite shape has no law, and the fraction returned NaN for it
+        // after running out its term budget.
+        if a.is_infinite() || b.is_infinite() {
+            return f64::NAN;
+        }
+        if a.min(b) >= BETA_UNIFORM_EXPANSION_FROM {
+            return beta_uniform_expansion(x, y, a, b);
+        }
+        if a.max(b) >= BETA_GAMMA_LIMIT_FROM {
+            return beta_gamma_limit(x, y, a, b);
+        }
     }
     // Use the symmetry I_x(a,b) = 1 - I_{1-x}(b,a) where the continued fraction
     // converges fastest (Numerical Recipes criterion).
@@ -318,18 +337,21 @@ fn regularized_incomplete_beta_with_complement(x: f64, y: f64, a: f64, b: f64) -
     let mut f = d;
     // A fixed cap silently returns a partially-converged value once `a`/`b` grow: at
     // x=0.5, a=b=1e6 the continued fraction needs ~420 terms, but a 200-term cap stops
-    // early and returns 0.4996679895 against a true value of 0.5 (rel. err 6.6e-4). Not
-    // reachable from `student_t_sf` today (it pins b=0.5, which the symmetry switch above
-    // routes to the fast side), but this is public API with no documented restriction on
-    // a/b. Scale the cap with sqrt(max(a,b)) the same way `gamma_p_series` does for an
-    // identical convergence-rate issue, so the tolerance break — not the cap — ends the
-    // loop across the practically reachable range.
+    // early and returns 0.4996679895 against a true value of 0.5 (rel. err 6.6e-4). The
+    // term count needed is governed by the smaller shape (about 0.2 sqrt(min(a, b)) at the
+    // mean, far fewer away from it), so the cap scales with sqrt(min(a, b)); with
+    // `min(a, b) < BETA_UNIFORM_EXPANSION_FROM` here it is at most about 1e6 terms. A scan
+    // of shapes from 1e-3 to 1e149 and arguments from the far tails to within 1e-6 standard
+    // deviations of the mean needed at most 17% of this cap, so the tolerance break, not
+    // the cap, ends the loop. Shapes outside the positive reals keep the previous
+    // `sqrt(max(a, b))` cap.
+    let cap_shape = if a > 0.0 && b > 0.0 { a.min(b) } else { a.max(b) };
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "the sqrt is of a value >= 1 and capped at 1e9, so it is positive and fits usize"
     )]
-    let max_iter = 500 + 10 * (a.max(b).max(1.0).sqrt().min(1.0e9) as usize);
+    let max_iter = 500 + 10 * (cap_shape.max(1.0).sqrt().min(1.0e9) as usize);
     for m in 1..max_iter {
         let m_f = m as f64;
         // Even step.
@@ -376,6 +398,90 @@ fn regularized_incomplete_beta_with_complement(x: f64, y: f64, a: f64, b: f64) -
     }
     let value = (front * f).clamp(0.0, 1.0);
     if complement { 1.0 - value } else { value }
+}
+
+/// Both shapes at or above this evaluate `I_x(a, b)` by [`beta_uniform_expansion`].
+///
+/// The continued fraction needs a term count growing with the smaller shape near the mean,
+/// and its prefactor `exp(a ln x + b ln y - ln B(a, b))` cancels terms of size `a ln a` to a
+/// result of size `ln a`; the expansion has neither cost and is accurate to below `1e-17`
+/// from here on.
+const BETA_UNIFORM_EXPANSION_FROM: f64 = 1.0e10;
+
+/// A shape at or above this, with the other below [`BETA_UNIFORM_EXPANSION_FROM`], evaluates
+/// `I_x(a, b)` by [`beta_gamma_limit`]. Above it the continued fraction's products
+/// `(a + m)(a + b + m)` overflow.
+const BETA_GAMMA_LIMIT_FROM: f64 = 1.0e150;
+
+/// `I_x(a, b)` by Temme's uniform asymptotic expansion for two large shapes, to first order.
+///
+/// With `s = a + b`, `mu = a / s`, `d = x - mu` and `w` the signed root of
+/// `w^2 / 2 = a (r_a - ln(1 + r_a)) + b (r_b - ln(1 + r_b))`, `r_a = d / mu`,
+/// `r_b = -d / (1 - mu)`, the integral substitution `t -> w` gives
+/// `I_x(a, b) = Phi(w) - phi(w) c_0(w) / sqrt(s) + O(phi(w) (ab / s)^(-3/2))`
+/// uniformly in `x` (Temme 1987; `DiDonato` and Morris 1992, BASYM; DLMF 8.18.ii). Against exact
+/// binomial sums at shapes from 50 to 5000 the remainder stayed below
+/// `3e-3 (ab / s)^(-3/2)`, which is below `1e-17` for `min(a, b) >= 1e10`.
+///
+/// `c_0 / sqrt(s) = (sigma / d)(1 - 1 / sqrt(Psi))` with `sigma^2 = mu (1 - mu) / s` and
+/// `Psi = (w sigma / d)^2` has a removable singularity at the mean; it is evaluated as
+/// `sigma K / ((sqrt(Psi) + 1) sqrt(Psi))` with `Psi - 1 = d K`, where `d` cancels exactly.
+/// Shapes are scaled by the larger one so nothing overflows for any finite shapes, and `d` is
+/// formed as `(x b - y a) / s` with the product residual carried, so its sign is right even
+/// when `x` is the double nearest the mean.
+fn beta_uniform_expansion(x: f64, y: f64, a: f64, b: f64) -> f64 {
+    let scale = a.max(b);
+    let (a_s, b_s) = (a / scale, b / scale);
+    let s_s = a_s + b_s;
+    let mu = a_s / s_s;
+    let nu = b_s / s_s;
+    let ya = y * a_s;
+    let ya_residual = y.mul_add(a_s, -ya);
+    let d = (x.mul_add(b_s, -ya) - ya_residual) / s_s;
+    let (r_a, r_b) = (d / mu, -d / nu);
+    let (chi_a, chi_b) = (deviance_ratio_slope(r_a), deviance_ratio_slope(r_b));
+    let psi = 1.0 + (nu * r_a * chi_a + mu * r_b * chi_b);
+    let root = psi.sqrt();
+    let sigma = (mu * nu).sqrt() / scale.sqrt() / s_s.sqrt();
+    let w = d / sigma * root;
+    let k = (b / a) * chi_a - (a / b) * chi_b;
+    let correction = sigma * k / ((root + 1.0) * root);
+    (antecedent_kernels::norm_cdf(w) - antecedent_kernels::norm_pdf(w) * correction).clamp(0.0, 1.0)
+}
+
+/// `I_x(a, b)` when one shape is at least [`BETA_GAMMA_LIMIT_FROM`] and the other is below
+/// [`BETA_UNIFORM_EXPANSION_FROM`]: `(a + b) X` for `X ~ Beta(lo, hi)` is `Gamma(lo, 1)` up to
+/// a relative `O(lo^2 / hi)`, below `1e-129` here.
+fn beta_gamma_limit(x: f64, y: f64, a: f64, b: f64) -> f64 {
+    let rate = a + b;
+    if a <= b {
+        gamma_p_split(a, rate * x)
+    } else {
+        // I_x(a, b) = 1 - I_y(b, a).
+        gamma_q_split(b, rate * y)
+    }
+}
+
+/// `chi(r) = (psi(r) - 1) / r` with `psi(r) = 2 (r - ln(1 + r)) / r^2`, for `r > -1`: the
+/// first-order shape of the deviance about its minimum, by its series
+/// `-2 (1/3 - r/4 + r^2/5 - ...)` for `|r| < 1/2`, where the closed form cancels.
+fn deviance_ratio_slope(r: f64) -> f64 {
+    if r.abs() < 0.5 {
+        let mut sum = 0.0;
+        let mut power = 1.0;
+        for j in 0..64_u32 {
+            let term = power / f64::from(j + 3);
+            sum += term;
+            if term.abs() <= 1e-17 * sum.abs() {
+                break;
+            }
+            power *= -r;
+        }
+        -2.0 * sum
+    } else {
+        let psi = 2.0 * (r - r.ln_1p()) / r / r;
+        (psi - 1.0) / r
+    }
 }
 
 /// `x = df / (df + t^2)` and `y = t^2 / (df + t^2)`, each accurate to relative 1e-16 on its own
@@ -540,14 +646,69 @@ pub fn chi_square_sf(statistic: f64, df: usize) -> f64 {
     gamma_q(f64::from(u32::try_from(df).unwrap_or(u32::MAX)) * 0.5, statistic * 0.5)
 }
 
+/// Shapes at or above this evaluate the incomplete gamma by [`gamma_q_uniform_expansion`]:
+/// the series and the fraction need `O(sqrt(a))` terms near `x = a` (and once `x / (a + n)`
+/// rounds to 1 the series stops shrinking), while the expansion is accurate to below `1e-18`
+/// from here on.
+const GAMMA_UNIFORM_EXPANSION_FROM: f64 = 1.0e10;
+
 /// Regularized upper incomplete gamma `Q(a, x)`.
 #[must_use]
 pub fn gamma_q(a: f64, x: f64) -> f64 {
+    if a >= GAMMA_UNIFORM_EXPANSION_FROM {
+        return gamma_q_uniform_expansion(a, x);
+    }
     if x < a + 1.0 {
         (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
     } else {
         gamma_q_cf(a, x).clamp(0.0, 1.0)
     }
+}
+
+/// `P(a, x)` for `a` below [`GAMMA_UNIFORM_EXPANSION_FROM`], from the side that keeps relative
+/// accuracy in its lower tail.
+fn gamma_p_split(a: f64, x: f64) -> f64 {
+    if x < a + 1.0 {
+        gamma_p_series(a, x).clamp(0.0, 1.0)
+    } else {
+        (1.0 - gamma_q_cf(a, x)).clamp(0.0, 1.0)
+    }
+}
+
+/// `Q(a, x)` for `a` below [`GAMMA_UNIFORM_EXPANSION_FROM`], from the side that keeps relative
+/// accuracy in its upper tail.
+fn gamma_q_split(a: f64, x: f64) -> f64 {
+    if x < a + 1.0 {
+        (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
+    } else {
+        gamma_q_cf(a, x).clamp(0.0, 1.0)
+    }
+}
+
+/// `Q(a, x)` by Temme's uniform asymptotic expansion to first order (DLMF 8.12.3-8.12.4):
+/// with `r = x / a - 1` and `w = sign(r) sqrt(2 a (r - ln(1 + r)))`,
+/// `Q(a, x) = Phi(-w) + phi(w) c_0 / sqrt(a) + O(phi(w) a^(-3/2))`, where
+/// `c_0 = 1 / r - sqrt(a) / w` is evaluated as `chi / ((sqrt(psi) + 1) sqrt(psi))` (see
+/// [`deviance_ratio_slope`]) so the removable singularity at `x = a` does not cancel. Against
+/// exact Poisson sums at shapes from 50 to 3200 the remainder stayed below `8e-4 a^(-3/2)`,
+/// below `1e-18` for `a >= 1e10`.
+fn gamma_q_uniform_expansion(a: f64, x: f64) -> f64 {
+    if x.is_nan() || a.is_infinite() {
+        return f64::NAN;
+    }
+    if x <= 0.0 {
+        return 1.0;
+    }
+    if x == f64::INFINITY {
+        return 0.0;
+    }
+    let r = (x - a) / a;
+    let chi = deviance_ratio_slope(r);
+    let root = (1.0 + r * chi).sqrt();
+    let sqrt_a = a.sqrt();
+    let w = r * sqrt_a * root;
+    let correction = chi / ((root + 1.0) * root) / sqrt_a;
+    (antecedent_kernels::norm_sf(w) + antecedent_kernels::norm_pdf(w) * correction).clamp(0.0, 1.0)
 }
 
 /// Lower regularized incomplete gamma `P(a, x)` by series expansion.
@@ -978,6 +1139,93 @@ mod tests {
         assert!((got2 - 0.5248).abs() < 1e-6, "I_0.4(2,3): got={got2}");
         let got3 = regularized_incomplete_beta(0.3, 0.5, 0.5);
         assert!((got3 - 0.369_010_119_565_545_36).abs() < 1e-6, "I_0.3(0.5,0.5): got={got3}");
+    }
+
+    /// The continued fraction at moderate shapes, against `P(Binomial(a + b - 1, x) >= a)`
+    /// summed in exact rational arithmetic (Python `fractions`, 40 digits printed).
+    #[test]
+    fn regularized_incomplete_beta_matches_exact_binomial_sums() {
+        let cases = [
+            (0.75, 30.0, 20.0, 0.989_144_271_893_759_2),
+            (0.400_000_000_372_529_03, 30.0, 20.0, 0.002_168_409_957_421_827_6),
+            (0.599_999_999_627_471, 30.0, 20.0, 0.492_299_798_208_532_8),
+        ];
+        for (x, a, b, expected) in cases {
+            let got = regularized_incomplete_beta(x, a, b);
+            assert!(
+                (got - expected).abs() <= 1e-13 * expected,
+                "I_{x}({a}, {b}) = {got}, exact {expected}"
+            );
+        }
+    }
+
+    /// The uniform expansion's remainder bound `3e-3 (ab / (a + b))^(-3/2)`, checked at shapes
+    /// small enough for exact binomial sums (Python `fractions`); the bound is what makes it
+    /// accurate to `1e-17` from `BETA_UNIFORM_EXPANSION_FROM` on.
+    #[test]
+    fn beta_uniform_expansion_stays_within_its_remainder_bound() {
+        let cases = [
+            (0.240_000_000_223_517_42, 800.0, 2400.0, 0.094_853_110_880_324_86),
+            (0.25, 800.0, 2400.0, 0.502_714_591_834_061_9),
+            (0.252_500_000_409_781_93, 800.0, 2400.0, 0.630_302_150_015_493_4),
+            (0.259_999_999_776_482_6, 800.0, 2400.0, 0.903_510_380_567),
+            (0.490_000_000_223_517_4, 2000.0, 2000.0, 0.102_943_103_404_236_87),
+            (0.5, 2000.0, 2000.0, 0.5),
+            (0.504_999_999_888_241_3, 2000.0, 2000.0, 0.736_447_620_736_63),
+        ];
+        for (x, a, b, expected) in cases {
+            let got = beta_uniform_expansion(x, 1.0 - x, a, b);
+            let bound = 3e-3 * (a * b / (a + b)).powf(-1.5);
+            assert!((got - expected).abs() <= bound, "I_{x}({a}, {b}) = {got}, exact {expected}");
+        }
+    }
+
+    /// Shapes of 1e300 made the continued fraction run for 1e10 terms per evaluation (and
+    /// overflow to NaN); the expansion answers at once, symmetric shapes give exactly 1/2 at the
+    /// mean, and the law is a point mass to double precision.
+    #[test]
+    fn regularized_incomplete_beta_is_bounded_at_huge_shapes() {
+        let started = std::time::Instant::now();
+        assert!((regularized_incomplete_beta(0.5, 1e300, 1e300) - 0.5).abs() < 1e-15);
+        assert!(
+            regularized_incomplete_beta(0.499_999_999_999_999_9, 1e300, 1e300) < f64::MIN_POSITIVE
+        );
+        assert!(
+            regularized_incomplete_beta(0.500_000_000_000_000_1, 1e300, 1e300) > 1.0 - f64::EPSILON
+        );
+        assert!((beta_quantile(0.025, 1e300, 1e300) - 0.5).abs() < 1e-15);
+        assert!((beta_quantile(0.975, f64::MAX, f64::MAX) - 0.5).abs() < 1e-15);
+        // One huge shape, one moderate: (a + b) X is Gamma(lo), so the CDF is P(lo, (a + b) x).
+        let got = regularized_incomplete_beta(3.0 / 1e200, 3.0, 1e200);
+        assert!((got - (1.0 - gamma_q(3.0, 3.0))).abs() < 1e-14, "{got}");
+        // x rounds to 1 here; the complement carries the argument.
+        let got = regularized_incomplete_beta_with_complement(1.0, 3.0 / 1e200, 1e200, 3.0);
+        assert!((got - gamma_q(3.0, 3.0)).abs() < 1e-14, "{got}");
+        assert!(regularized_incomplete_beta(0.5, f64::INFINITY, 2.0).is_nan());
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    }
+
+    /// The incomplete gamma's uniform expansion against exact Poisson sums (Python `decimal`,
+    /// 60 digits) at shapes small enough to sum, within its remainder bound `8e-4 a^(-3/2)`,
+    /// and bounded work at a shape of 1e300, where `x / (a + n)` rounds to 1 and the series
+    /// never shrank.
+    #[test]
+    fn gamma_q_uniform_expansion_is_accurate_and_bounded() {
+        let cases = [
+            (800.0, 800.0, 0.495_298_387_578_358_7),
+            (800.0, 760.0, 0.923_161_147_849_977_8),
+            (3200.0, 3250.0, 0.188_022_662_928_500_28),
+        ];
+        for (a, x, expected) in cases {
+            let got = gamma_q_uniform_expansion(a, x);
+            let bound = 8e-4 * f64::powf(a, -1.5);
+            assert!((got - expected).abs() <= bound, "Q({a}, {x}) = {got}, exact {expected}");
+        }
+        let started = std::time::Instant::now();
+        assert!((gamma_q(1e300, 1e300) - 0.5).abs() < 1e-15);
+        assert!(gamma_q(1e300, 0.999_999_999_999 * 1e300) > 1.0 - f64::EPSILON);
+        assert!(gamma_q(1e300, 1.000_000_000_001 * 1e300) < f64::MIN_POSITIVE);
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
     }
 
     #[test]
