@@ -668,8 +668,9 @@ fn a_temporal_pag_window_is_refuted_on_the_window_table_for_every_contrast() {
                     // `temporal_pag_window_mediator_placebo_is_centred_at_zero`
                     // (`estimate_capability_measurement.rs`). The window estimate's closeness to
                     // the structural indirect effect is a sampling claim, measured by
-                    // `temporal_mediation_effect_temporal_pag_given_frequentist_coverage`
-                    // (group 847) in `grid_functional_effect_measurement.rs`.
+                    // `temporal_pag_window_indirect_point_is_centred_on_the_structural_effect`
+                    // (`estimate_capability_measurement.rs`); group 847 scores coverage of the
+                    // identified-set interval instead.
                     assert!(placebo.refuted_ate.is_finite(), "{placebo:?}");
                     assert!(placebo.original_ate.is_finite(), "{placebo:?}");
                 }

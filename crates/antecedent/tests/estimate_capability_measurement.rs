@@ -41,8 +41,8 @@ use antecedent::analysis::vector_treatment::{
 };
 use antecedent::discovery::BayesianDiscoverParams;
 use antecedent::{
-    BatchStudy, BayesianConfig, EstimatorId, GraphSelectionPerImputation, InferenceMode,
-    RefuteSuite, Study, estimate_with_graph_selection_per_imputation,
+    BatchStudy, BayesianConfig, EstimatorId, GraphSelectionPerImputation, IdentifierId,
+    InferenceMode, RefuteSuite, Study, StudyResult, estimate_with_graph_selection_per_imputation,
 };
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, CausalRng, DerivativeScale, ExecutionContext, Lag,
@@ -4040,6 +4040,36 @@ fn temporal_mediation_series(len: usize, seed: u64) -> TimeSeriesData {
     .unwrap()
 }
 
+/// The natural-indirect study of [`temporal_mediation_series`] under the lagged temporal PAG
+/// template, frequentist, cheap suite; `None` when the route refuses.
+fn temporal_mediation_indirect_run(len: usize, seed: u64) -> Option<StudyResult> {
+    let mut graph = TemporalPag::empty();
+    let id = |raw: u32| VariableId::from_raw(raw);
+    let c1 = graph.add_lagged(id(0), Lag::from_raw(1)).unwrap();
+    let x0 = graph.add_lagged(id(1), Lag::CONTEMPORANEOUS).unwrap();
+    let w0 = graph.add_lagged(id(2), Lag::CONTEMPORANEOUS).unwrap();
+    let m0 = graph.add_lagged(id(3), Lag::CONTEMPORANEOUS).unwrap();
+    let y0 = graph.add_lagged(id(4), Lag::CONTEMPORANEOUS).unwrap();
+    for (from, to) in [(c1, x0), (x0, m0), (w0, m0), (m0, y0), (x0, y0)] {
+        graph.insert_directed(from, to).unwrap();
+    }
+    Study::series(temporal_mediation_series(len, seed))
+        .graph(graph)
+        .query(CausalQuery::Mediation(MediationQuery::binary(
+            id(1),
+            id(4),
+            [id(3)],
+            MediationContrast::NaturalIndirect,
+        )))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::Cheap)
+        .bootstrap_replicates(0)
+        .build()
+        .ok()?
+        .run(&ExecutionContext::for_tests(seed))
+        .ok()
+}
+
 /// The mediator placebo of a temporal PAG window decomposition removes the indirect effect.
 ///
 /// Design: `temporal_mediation_series(grid_n(6000))`, the lagged PAG template, the natural
@@ -4055,31 +4085,7 @@ fn temporal_pag_window_mediator_placebo_is_centred_at_zero() {
     let len = grid_n(6000);
     let values = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(stream_seed(0x504C_4D57, rep));
-        let mut graph = TemporalPag::empty();
-        let id = |raw: u32| VariableId::from_raw(raw);
-        let c1 = graph.add_lagged(id(0), Lag::from_raw(1)).unwrap();
-        let x0 = graph.add_lagged(id(1), Lag::CONTEMPORANEOUS).unwrap();
-        let w0 = graph.add_lagged(id(2), Lag::CONTEMPORANEOUS).unwrap();
-        let m0 = graph.add_lagged(id(3), Lag::CONTEMPORANEOUS).unwrap();
-        let y0 = graph.add_lagged(id(4), Lag::CONTEMPORANEOUS).unwrap();
-        for (from, to) in [(c1, x0), (x0, m0), (w0, m0), (m0, y0), (x0, y0)] {
-            graph.insert_directed(from, to).unwrap();
-        }
-        let result = Study::series(temporal_mediation_series(len, seed))
-            .graph(graph)
-            .query(CausalQuery::Mediation(MediationQuery::binary(
-                id(1),
-                id(4),
-                [id(3)],
-                MediationContrast::NaturalIndirect,
-            )))
-            .inference(InferenceMode::Frequentist)
-            .refute(RefuteSuite::Cheap)
-            .bootstrap_replicates(0)
-            .build()
-            .ok()?
-            .run(&ExecutionContext::for_tests(seed))
-            .ok()?;
+        let result = temporal_mediation_indirect_run(len, seed)?;
         let placebo: Vec<f64> = result
             .refutations
             .iter()
@@ -4185,4 +4191,225 @@ fn pulse_posterior_stretch_refit_is_centred_on_the_reported_effect() {
         difference.is_finite().then_some(difference)
     });
     score_centred_at_zero("pulse_posterior_stretch_refit_centred", &values);
+}
+
+/// The window point estimate of the natural indirect effect sits on the structural indirect effect.
+///
+/// Design: `temporal_mediation_series(grid_n(6000))` under the lagged temporal PAG template,
+/// frequentist, cheap suite; the point is the `original_ate` the mediator-placebo reports carry.
+/// The structural indirect effect follows from the generating law: `P(m = 1 | x)` is
+/// `0.15 + 0.4 x + 0.3 * 0.35` (`w` averaged out), so the natural-indirect contrast
+/// `sum_m P(y = 1 | x = 0, m) [P(m | x = 1) - P(m | x = 0)]` equals
+/// `(0.1 + 0.3) * 0.4 - 0.1 * 0.4 = 0.12`. The point's design sd has no closed form for the window
+/// refit, so it is the sample sd across the independent replicates (`score_centred_at_zero`): a
+/// replicate succeeds when `original_ate - 0.12` is within four design sds of zero, which a point
+/// centred on the truth does with probability at least `15/16` (Chebyshev) and about 0.9999 when
+/// near-normal, and a point displaced by more than four design sds fails in every replicate.
+/// (Group 847 scores coverage of the indirect effect's identified-set interval, a different
+/// quantity.)
+#[doc = "antecedent-measurement-group 2654 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_pag_window_indirect_point_is_centred_on_the_structural_effect() {
+    const STRUCTURAL_INDIRECT: f64 = 0.4 * 0.4 - 0.1 * 0.4;
+    let len = grid_n(6000);
+    let values = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x4F52_4154, rep));
+        let result = temporal_mediation_indirect_run(len, seed)?;
+        let original = result
+            .refutations
+            .iter()
+            .find(|r| r.refuter.starts_with("mediation.placebo_mediator_indirect"))?
+            .original_ate;
+        original.is_finite().then(|| original - STRUCTURAL_INDIRECT)
+    });
+    score_centred_at_zero("temporal_pag_window_indirect_point_centred", &values);
+}
+
+/// Replicate outcome of a Bayesian-bootstrap posterior: the mean and sd of its effect column.
+fn posterior_mean_sd(result: &StudyResult) -> Option<(f64, f64)> {
+    let posterior = result.posterior.as_ref()?;
+    let column = posterior.effect_column()?;
+    let (mean, sd) = (posterior.summaries.mean[column], posterior.summaries.sd[column]);
+    (mean.is_finite() && sd.is_finite() && sd > 0.0).then_some((mean, sd))
+}
+
+/// Score `mean +- k sd` against the generating value at nominal 0.95.
+///
+/// A posterior centred on the estimand whose sd is the error sd of its mean misses by more than
+/// `k` sds with probability at most `1 / k^2` (Chebyshev, any law); `k = sqrt(1 / (1 - 0.95))`
+/// makes that bound the nominal 0.05, and about `1e-5` when the error is near-normal.
+fn score_posterior_centring(name: &str, runs: &[Option<(f64, f64)>], truth: f64) {
+    let k = (1.0 / (1.0 - LEVEL)).sqrt();
+    let mut tally = CoverageTally::new(name, LEVEL);
+    for run in runs {
+        match run {
+            Some((mean, sd)) => tally.record(Some((mean - k * sd, mean + k * sd)), truth),
+            None => tally.skip(),
+        }
+    }
+    tally.assert_at_least();
+}
+
+/// Binary front-door law: `u ~ Bern(0.4)`, `t | u ~ Bern(0.2 + 0.4 u)`, `m | t ~ Bern(0.2 + 0.5 t)`,
+/// `y | m, u ~ Bern(0.1 + 0.4 m + 0.3 u)`, with `u` unobserved (the table carries `t, m, y`).
+fn frontdoor_table(len: usize, seed: u64) -> TabularData {
+    let mut draws = SeriesDraws(seed);
+    let (mut t, mut m, mut y) = (vec![0.0; len], vec![0.0; len], vec![0.0; len]);
+    for row in 0..len {
+        let u = draws.flip(0.4);
+        t[row] = draws.flip(0.2 + 0.4 * u);
+        m[row] = draws.flip(0.2 + 0.5 * t[row]);
+        y[row] = draws.flip(0.1 + 0.4 * m[row] + 0.3 * u);
+    }
+    TabularData::from_f64_columns([("t", t.as_slice()), ("m", m.as_slice()), ("y", y.as_slice())])
+        .unwrap()
+}
+
+/// Front-door effect of `frontdoor_table`: `sum_m [P(m | t=1) - P(m | t=0)] E_u P(y = 1 | m, u)`
+/// reduces to `0.5 * 0.4`, the shift of `m` times the coefficient of `m`.
+const FRONTDOOR_TRUTH: f64 = 0.5 * 0.4;
+
+/// The Bayesian block-bootstrap posterior of the temporal-ADMG front-door route is centred on the
+/// front-door effect.
+///
+/// Design: `frontdoor_table(grid_n(1500))` (rows i.i.d.; the route draws one Dirichlet weight per
+/// block of consecutive rows), `t -> m -> y` with `t <-> y`, the lifted `TemporalAdmg`,
+/// `GeneralId` and `FunctionalEffect`, 400 draws. A replicate succeeds when the front-door effect
+/// lies within `k = sqrt(20)` posterior sds of the posterior mean (`score_posterior_centring`).
+#[doc = "antecedent-measurement-group 2655 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_admg_frontdoor_bayesian_bootstrap_posterior_is_centred_on_the_effect() {
+    let len = grid_n(1500);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x4644_4F52, rep));
+        let mut graph = Admg::with_variables(3);
+        let node = |raw: u32| DenseNodeId::from_raw(raw);
+        graph.insert_directed(node(0), node(1)).unwrap();
+        graph.insert_directed(node(1), node(2)).unwrap();
+        graph.insert_bidirected(node(0), node(2)).unwrap();
+        let result = Study::tabular(frontdoor_table(len, seed))
+            .query(AverageEffectQuery::with_levels(
+                VariableId::from_raw(0),
+                VariableId::from_raw(2),
+                0.0,
+                1.0,
+            ))
+            .identifier(IdentifierId::GeneralId)
+            .estimator(EstimatorId::FunctionalEffect)
+            .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400)))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .graph(TemporalAdmg::from_static_contemporaneous(&graph).unwrap())
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        posterior_mean_sd(&result)
+    });
+    score_posterior_centring(
+        "temporal_admg_frontdoor_bayesian_bootstrap_centred",
+        &runs,
+        FRONTDOOR_TRUTH,
+    );
+}
+
+/// `x(t-1) -> y(t)` and `w(t-1) -> y(t)` window template (`x = 0`, `y = 1`, `w = 2`).
+fn pulse_window_template() -> TemporalAdmg {
+    let v = VariableId::from_raw;
+    let mut graph = TemporalAdmg::empty();
+    let x1 = graph.add_lagged(v(0), Lag::from_raw(1)).unwrap();
+    let w1 = graph.add_lagged(v(2), Lag::from_raw(1)).unwrap();
+    let y0 = graph.add_lagged(v(1), Lag::CONTEMPORANEOUS).unwrap();
+    graph.insert_directed(x1, y0).unwrap();
+    graph.insert_directed(w1, y0).unwrap();
+    graph
+}
+
+/// `x, w` i.i.d. `Bern(0.5)`, `y(t) | x(t-1), w(t-1) ~ Bern(0.1 + 0.6 x w + 0.1 w)` at `t - 1`.
+fn pulse_window_series(len: usize, seed: u64) -> TimeSeriesData {
+    let mut draws = SeriesDraws(seed);
+    let (mut x, mut y, mut w) = (vec![0.0; len], vec![0.0; len], vec![0.0; len]);
+    for t in 0..len {
+        x[t] = draws.flip(0.5);
+        w[t] = draws.flip(0.5);
+        y[t] = if t == 0 {
+            draws.flip(0.1)
+        } else {
+            draws.flip(0.1 + 0.6 * x[t - 1] * w[t - 1] + 0.1 * w[t - 1])
+        };
+    }
+    TimeSeriesData::from_f64_columns(
+        [("x", x.as_slice()), ("y", y.as_slice()), ("w", w.as_slice())],
+        1,
+    )
+    .unwrap()
+}
+
+/// Pulse effect of `pulse_window_series` on the next period: `sum_w P(w) [P(y | x=1, w) -
+/// P(y | x=0, w)] = 0.5 * 0.6`, the effect only acting through `w = 1`.
+const PULSE_WINDOW_TRUTH: f64 = 0.5 * 0.6;
+
+fn pulse_window_posterior(
+    len: usize,
+    seed: u64,
+    n_draws: usize,
+    suite: RefuteSuite,
+) -> Option<(f64, f64)> {
+    let query = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+        .with_horizon_steps(2);
+    let result = Study::series(pulse_window_series(len, seed))
+        .graph(pulse_window_template())
+        .temporal_query(query)
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(n_draws)))
+        .refute(suite)
+        .bootstrap_replicates(0)
+        .build()
+        .ok()?
+        .run(&ExecutionContext::for_tests(seed))
+        .ok()?;
+    posterior_mean_sd(&result)
+}
+
+/// The Bayesian block-bootstrap posterior of the temporal-ADMG pulse window is centred on the
+/// next-period pulse effect.
+///
+/// Design: `pulse_window_series(grid_n(1500))`, the window template, the pulse at horizon 2, no
+/// refuters, 400 draws; scored by `score_posterior_centring` against `0.3`.
+#[doc = "antecedent-measurement-group 2656 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_admg_pulse_bayesian_bootstrap_posterior_is_centred_on_the_effect() {
+    let len = grid_n(1500);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x504C_5345, rep));
+        pulse_window_posterior(len, seed, 400, RefuteSuite::None)
+    });
+    score_posterior_centring(
+        "temporal_admg_pulse_bayesian_bootstrap_centred",
+        &runs,
+        PULSE_WINDOW_TRUTH,
+    );
+}
+
+/// Running the window refuter suites does not move the pulse posterior off the effect.
+///
+/// Design: as the pulse test with 200 draws, the cheap and the full suite on the same replicate
+/// data, each scored by `score_posterior_centring` against `0.3`.
+#[doc = "antecedent-measurement-group 2657 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_admg_pulse_bayesian_bootstrap_posterior_is_centred_under_refuter_suites() {
+    let len = grid_n(1500);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x5355_4954, rep));
+        (
+            pulse_window_posterior(len, seed, 200, RefuteSuite::Cheap),
+            pulse_window_posterior(len, seed, 200, RefuteSuite::Full),
+        )
+    });
+    let (cheap, full): (Vec<_>, Vec<_>) = runs.into_iter().unzip();
+    score_posterior_centring("temporal_admg_pulse_cheap_suite_centred", &cheap, PULSE_WINDOW_TRUTH);
+    score_posterior_centring("temporal_admg_pulse_full_suite_centred", &full, PULSE_WINDOW_TRUTH);
 }
