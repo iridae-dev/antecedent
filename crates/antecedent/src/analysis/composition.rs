@@ -1053,11 +1053,12 @@ pub(crate) fn bundle_unit(cell: ProgramCell) -> UnitId {
 /// identities, digests and replayed dependencies of a recomputation and no computed value, so
 /// its return is traced as carrying no scorable product.
 pub(crate) fn bundle_receipt<T, E>(cell: ProgramCell, result: Result<T, E>) -> Result<T, E> {
-    result.inspect(|_| {
-        crate::support::unit::returned_without_product(&crate::support::UnitRef::Capability(
-            bundle_unit(cell),
-        ));
-    })
+    let unit = crate::support::UnitRef::Capability(bundle_unit(cell));
+    crate::analysis::program_handle::ProgramPublication::family_step(
+        cell.plan_route().as_str(),
+        &unit,
+    )
+    .finish_without_product(result)
 }
 
 /// Refuse a native-fit bundle entry point while the unit of its bundle route is not supported.

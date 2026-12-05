@@ -1651,6 +1651,26 @@ impl StudyResult {
                 } else {
                     self.decide_capability(ctx, unit.as_str(), entry)?;
                 }
+                #[cfg(feature = "evidence-trace")]
+                {
+                    use crate::planner::lowered::ProgramCell;
+
+                    // A declared modifier can own the result inside a matrix program.
+                    // Attribute that return to the owning family when it has its own route.
+                    let families = [
+                        ProgramCell::WeightedTargetEffect,
+                        ProgramCell::ClusteredDmlAipw,
+                        ProgramCell::PenalizedPropensityAipw,
+                        ProgramCell::PowerPriorLinearSelection,
+                    ];
+                    if let Some(family) = families
+                        .into_iter()
+                        .map(ProgramCell::plan_route)
+                        .find(|route| route.unit() == Some(unit.as_str()))
+                    {
+                        self.extras.publication_family = Some(family);
+                    }
+                }
             }
             modifiers => {
                 for (unit, entry) in modifiers {

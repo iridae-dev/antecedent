@@ -51,7 +51,10 @@ pub fn derive(
         "antecedent.decision_evidence.derive",
     )
     .map_err(|refusal| EvidenceRefusal::Invalid(refusal.to_string()))?;
-    antecedent_design::decision_evidence::derive(evidence, request, quantity)
+    let route = ProgramCell::DecisionMarginIntervalCandidates.plan_route();
+    let unit = crate::support::UnitRef::Capability(MARGIN_INTERVAL_UNIT);
+    crate::analysis::program_handle::ProgramPublication::family_step(route.as_str(), &unit)
+        .finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
 }
 
 /// Center fixed-coefficient pretreatment adjustment at the population pretreatment mean.
