@@ -45,10 +45,7 @@ fn s4_structure_identification_refuses_invalid_posteriors() {
     // Control: with latent confounding of T and Y the effect is not identified; without it, it is.
     let control = [sample(0.3, 10, true), sample(0.7, 11, false)];
     let posterior = antecedent::design::structure_posterior(&control, v(0), v(1)).unwrap();
-    assert_eq!(
-        &*posterior.identified,
-        &[GraphIdentFlag::Unidentified, GraphIdentFlag::Identified]
-    );
+    assert_eq!(&*posterior.identified, &[GraphIdentFlag::Unidentified, GraphIdentFlag::Identified]);
     assert_eq!(&*posterior.graph_keys, &[10, 11]);
 
     // An empty posterior, a non-finite weight and a negative weight are the invalid request.
