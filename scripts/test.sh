@@ -355,7 +355,8 @@ case "$suite" in
     # Owed coverage records only (--all: every group). Needs a clean committed tree.
     bash "$ROOT/assurance/measurement.sh" ${measurement_args[@]+"${measurement_args[@]}"}
     ;;
-  scripts) uv run --frozen --script "$ROOT/scripts/run_script_tests.py" "$@" ;;
+  scripts) env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_INCREMENTAL \
+    uv run --frozen --script "$ROOT/scripts/run_script_tests.py" "$@" ;;
   python-build) prepare_python_extension ;;
   python) python_engineering_tests "$@" ;;
   python-test|python-measurement-acceptance)
