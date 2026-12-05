@@ -35,7 +35,8 @@ const MAX_ITEMS: usize = 8;
 
 fn real(chunk: &[u8]) -> f64 {
     let mut raw = [0u8; 8];
-    raw[..chunk.len()].copy_from_slice(chunk);
+    let len = chunk.len().min(raw.len());
+    raw[..len].copy_from_slice(&chunk[..len]);
     f64::from_le_bytes(raw)
 }
 
