@@ -353,7 +353,12 @@ mod tests {
             &template,
             &parameters,
             &data,
-            OdePolicy::default(),
+            // The score fit compares two numerical integrations in its line search.
+            OdePolicy {
+                absolute_tolerance: 1e-12,
+                relative_tolerance: 1e-10,
+                ..OdePolicy::default()
+            },
             OdeFitPolicy { score_tolerance: 1e-5, ..Default::default() },
             &ctx,
         )
