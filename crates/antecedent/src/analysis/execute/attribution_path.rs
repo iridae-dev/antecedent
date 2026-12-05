@@ -1059,12 +1059,9 @@ impl super::Study {
         );
         // The detection flag and its p-values are the mechanism-change unit's frequentist
         // output.
-        result.decide_capability(
+        result.decide_family_capability(
             ctx,
-            crate::analysis::supplied_terminal::family_unit(
-                crate::planner::lowered::ProgramCell::MechanismChangeDetection,
-            )
-            .as_str(),
+            crate::planner::lowered::ProgramCell::MechanismChangeDetection,
             "antecedent.attribution.mechanism_change.detection",
         )?;
         Ok(result)
@@ -1096,12 +1093,9 @@ impl super::Study {
             },
         );
         // The per-unit parent contributions are the unit-change unit's output.
-        result.decide_capability(
+        result.decide_family_capability(
             ctx,
-            crate::analysis::supplied_terminal::family_unit(
-                crate::planner::lowered::ProgramCell::UnitChangeAttribution,
-            )
-            .as_str(),
+            crate::planner::lowered::ProgramCell::UnitChangeAttribution,
             "antecedent.attribution.unit_change.contributions",
         )?;
         Ok(result)

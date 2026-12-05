@@ -829,30 +829,21 @@ impl CheckedAttributionOperation {
             }),
         );
         if attribute_intrinsic_target(query) {
-            result.decide_capability(
+            result.decide_family_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
-                )
-                .as_str(),
+                crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
                 "antecedent.gcm.attribute_intrinsic_influence",
             )?;
         } else if self.inference.is_bayesian() && is_mechanism_change_query(query) {
-            result.decide_capability(
+            result.decide_family_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::MechanismChangeDetection,
-                )
-                .as_str(),
+                crate::planner::lowered::ProgramCell::MechanismChangeDetection,
                 "antecedent.attribution.mechanism_change.posterior_probability",
             )?;
         } else if is_mechanism_change_query(query) {
-            result.decide_capability(
+            result.decide_family_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::MechanismChangeDetection,
-                )
-                .as_str(),
+                crate::planner::lowered::ProgramCell::MechanismChangeDetection,
                 "antecedent.attribution.mechanism_change.detection",
             )?;
         } else if matches!(query, CausalQuery::UnitChange(_))
@@ -862,12 +853,9 @@ impl CheckedAttributionOperation {
         {
             // A unit change is the same point answer whether it is asked as a query of its own
             // or as an attribution target (which runs on the declared mechanism program).
-            result.decide_capability(
+            result.decide_family_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::UnitChangeAttribution,
-                )
-                .as_str(),
+                crate::planner::lowered::ProgramCell::UnitChangeAttribution,
                 "antecedent.attribution.unit_change.contributions",
             )?;
         } else if self.lag_aligned.is_some()

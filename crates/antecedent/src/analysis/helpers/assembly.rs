@@ -115,6 +115,8 @@ pub(crate) fn assemble_result(mut args: AssembleArgs<'_>) -> StudyResult {
             custom_validator_names: Vec::new(),
             would_refuse: Vec::new(),
             unit: None,
+            #[cfg(feature = "evidence-trace")]
+            publication_family: None,
             statement_units: Vec::new(),
         },
         executed_contract: None,

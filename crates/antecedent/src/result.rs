@@ -1275,6 +1275,9 @@ pub(crate) struct ResultExtras {
     pub(crate) would_refuse: Vec<antecedent_core::WouldRefuse>,
     /// The evidence unit whose decision produced [`StudyResult::support_status`].
     pub(crate) unit: Option<crate::support::UnitRef>,
+    /// The specific family that published the primary result inside the compiled dispatch.
+    #[cfg(feature = "evidence-trace")]
+    pub(crate) publication_family: Option<crate::planner::PlanRoute>,
     /// The supported units of the statements published beside the primary interval
     /// ([`StudyResult::statement_units`]).
     pub(crate) statement_units: Vec<crate::support::UnitRef>,
@@ -1546,6 +1549,22 @@ impl StudyResult {
         Ok(())
     }
 
+    /// Decide a result's family-specific publisher within the compiled dispatch.
+    pub(crate) fn decide_family_capability(
+        &mut self,
+        ctx: &antecedent_core::ExecutionContext,
+        family: crate::planner::lowered::ProgramCell,
+        entry: &'static str,
+    ) -> Result<(), crate::CausalError> {
+        let unit = crate::analysis::supplied_terminal::family_unit(family);
+        self.decide_capability(ctx, unit.as_str(), entry)?;
+        #[cfg(feature = "evidence-trace")]
+        if self.extras.unit.as_ref() == Some(&crate::support::UnitRef::Capability(unit)) {
+            self.extras.publication_family = Some(family.plan_route());
+        }
+        Ok(())
+    }
+
     /// Refuse support to the construction `key` this result ran in place of its cell's route:
     /// the unit becomes that construction on the cell, decided `not_supported`.
     pub(crate) fn refuse_construction(&mut self, key: &'static str) {
@@ -1667,6 +1686,15 @@ impl StudyResult {
     /// Record the unit and answer once this execution is ready to return it.
     pub(crate) fn trace_publication(&self, route: &str) {
         let returned = self.extras.unit.as_ref();
+        #[cfg(feature = "evidence-trace")]
+        let route = match (self.extras.publication_family, returned) {
+            (Some(family), Some(crate::support::UnitRef::Capability(unit)))
+                if family.unit() == Some(unit.as_str()) =>
+            {
+                family.as_str()
+            }
+            _ => route,
+        };
         let evidence = !self.composed_capability_evidence_owed();
         crate::support::trace_route(route, returned, evidence);
         if !evidence {

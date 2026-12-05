@@ -493,12 +493,9 @@ impl super::Study {
             }),
         );
         if super::checked_attribution::attribute_intrinsic_target(&self.query) {
-            result.decide_capability(
+            result.decide_family_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
-                )
-                .as_str(),
+                crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
                 "antecedent.gcm.attribute_intrinsic_influence",
             )?;
         }
