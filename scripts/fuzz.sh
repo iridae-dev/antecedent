@@ -19,7 +19,7 @@ EOF
 }
 
 build() {
-  cargo +nightly fuzz build
+  cargo +nightly fuzz build --fuzz-dir "$PWD"
 }
 
 run() {
@@ -29,11 +29,11 @@ run() {
   if [[ $# -eq 0 ]]; then
     while IFS= read -r target; do
       targets+=("$target")
-    done < <(cargo +nightly fuzz list)
+    done < <(cargo +nightly fuzz list --fuzz-dir "$PWD")
   fi
   for target in "${targets[@]}"; do
     echo "== ${target} (${seconds}s)"
-    cargo +nightly fuzz run "${target}" -- -max_total_time="${seconds}"
+    cargo +nightly fuzz run --fuzz-dir "$PWD" "${target}" -- -max_total_time="${seconds}"
   done
 }
 
