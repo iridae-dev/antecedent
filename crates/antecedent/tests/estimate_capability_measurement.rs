@@ -3986,9 +3986,10 @@ impl SeriesDraws {
 ///
 /// `values` are the per-replicate statistics `x_r`; their sample sd `s` across the independent
 /// replicates is the Monte-Carlo estimate of the statistic's design sd. A replicate succeeds when
-/// `|x_r| <= 4 s`: a statistic centred at zero does so with probability at least `1 - 1/16`
-/// (Chebyshev) and about 0.9999 when near-normal, against the 0.95 the record gates, while a
-/// centre displaced by more than `4 s` fails every replicate.
+/// `|x_r| <= k s` with `k = sqrt(1 / (1 - 0.95)) ~ 4.47`: a statistic centred at zero does so with
+/// probability at least `1 - 1/k^2 = 0.95` for any law (Chebyshev), the rate the record gates,
+/// and about 0.99999 when near-normal, while a centre displaced by more than `k s` fails every
+/// replicate.
 fn score_centred_at_zero(name: &str, values: &[Option<f64>]) {
     let present: Vec<f64> = values.iter().flatten().copied().collect();
     let mut tally = CoverageTally::new(name, 0.95);
@@ -3999,6 +4000,7 @@ fn score_centred_at_zero(name: &str, values: &[Option<f64>]) {
         tally.assert_at_least();
         return;
     }
+    let k = (1.0 / (1.0 - 0.95_f64)).sqrt();
     let count = present.len() as f64;
     let mean = present.iter().sum::<f64>() / count;
     let sd = (present.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
@@ -4008,7 +4010,7 @@ fn score_centred_at_zero(name: &str, values: &[Option<f64>]) {
             continue;
         };
         // Containment of 0.5 in `[0, 1]` is a centred replicate; in the miss case it is not.
-        tally.record(Some((0.0, 1.0)), if value.abs() <= 4.0 * sd { 0.5 } else { 2.0 });
+        tally.record(Some((0.0, 1.0)), if value.abs() <= k * sd { 0.5 } else { 2.0 });
     }
     tally.assert_at_least();
 }
@@ -4077,7 +4079,7 @@ fn temporal_mediation_indirect_run(len: usize, seed: u64) -> Option<StudyResult>
 /// whole windows, so the placebo indirect effect (the mean of the rotations' refits) is a
 /// statistic whose centre is zero. Its design sd has no closed form for the window refit, so it
 /// is estimated by the sample sd across the replicates (`score_centred_at_zero`): a replicate
-/// succeeds when the placebo mean is within four design sds of zero.
+/// succeeds when the placebo mean is within `k = sqrt(20)` design sds of zero.
 #[doc = "antecedent-measurement-group 2634 grid"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -4129,7 +4131,7 @@ fn temporal_atom_mask(entries: &[(u32, usize, usize)]) -> LagMask {
 /// `window.stretch_80` refit on a long contiguous stretch of the stationary series is centred on
 /// the reported effect, so `refuted_ate - original_ate` is centred at zero; its design sd is
 /// estimated by the sample sd across the replicates (`score_centred_at_zero`), and a replicate
-/// succeeds when the difference is within four design sds of zero.
+/// succeeds when the difference is within `k = sqrt(20)` design sds of zero.
 #[doc = "antecedent-measurement-group 2635 grid"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -4202,9 +4204,9 @@ fn pulse_posterior_stretch_refit_is_centred_on_the_reported_effect() {
 /// `sum_m P(y = 1 | x = 0, m) [P(m | x = 1) - P(m | x = 0)]` equals
 /// `(0.1 + 0.3) * 0.4 - 0.1 * 0.4 = 0.12`. The point's design sd has no closed form for the window
 /// refit, so it is the sample sd across the independent replicates (`score_centred_at_zero`): a
-/// replicate succeeds when `original_ate - 0.12` is within four design sds of zero, which a point
-/// centred on the truth does with probability at least `15/16` (Chebyshev) and about 0.9999 when
-/// near-normal, and a point displaced by more than four design sds fails in every replicate.
+/// replicate succeeds when `original_ate - 0.12` is within `k = sqrt(20)` design sds of zero, which a
+/// point centred on the truth does with probability at least 0.95 for any law (Chebyshev) and a
+/// point displaced by more than `k` design sds fails in every replicate.
 /// (Group 847 scores coverage of the indirect effect's identified-set interval, a different
 /// quantity.)
 #[doc = "antecedent-measurement-group 2654 grid"]
