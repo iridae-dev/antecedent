@@ -124,7 +124,15 @@
       ],
       "platform": null,
       "checksum": null,
-      "source_projection": "complete-source"
+      "source_projection": "complete-source",
+      "repo_source_review": {
+        "observed_package_source_inputs": [],
+        "categories": [
+          "host-interpreter-or-linker"
+        ],
+        "projection": "complete-source",
+        "reason": "Workspace build script locates a linker through cc/which on PATH and links libpython from the interpreter configuration into the test harness. Evidence for this unit keeps complete source; the extension identity is checked by native_build_identity.py."
+      }
     },
     {
       "name": "antecedent-py",
@@ -143,7 +151,15 @@
       ],
       "platform": null,
       "checksum": null,
-      "source_projection": "complete-source"
+      "source_projection": "complete-source",
+      "repo_source_review": {
+        "observed_package_source_inputs": [],
+        "categories": [
+          "host-interpreter-or-linker"
+        ],
+        "projection": "complete-source",
+        "reason": "Workspace build script locates a linker through cc/which on PATH and links libpython from the interpreter configuration into the test harness. Evidence for this unit keeps complete source; the extension identity is checked by native_build_identity.py."
+      }
     },
     {
       "name": "autocfg",
