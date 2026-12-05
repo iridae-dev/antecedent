@@ -1175,15 +1175,12 @@ fn s4_preference_choice_model_refuses_an_out_of_range_level() {
     let refused = draws.execute(&ctx).err().expect("zero draws are refused");
     assert!(matches!(refused.kernel(), Some(ChoiceModelError::DrawsMissing)));
 
-    // Control: the default options pass the option checks (the fit itself may still report what
-    // the records imply, but never an invalid level or a missing draw).
+    // Control: the default options pass the option checks and the records are fitted.
     let control = compile(ChoiceModelOptions::default());
-    if let Err(error) = control.execute(&ctx) {
-        assert!(!matches!(
-            error.kernel(),
-            Some(ChoiceModelError::LevelInvalid { .. } | ChoiceModelError::DrawsMissing)
-        ));
-    }
+    assert!(
+        control.execute(&ctx).is_ok(),
+        "the default options and the records are fitted without refusal"
+    );
 }
 
 // ---------------------------------------------------------------- trade-off decisions
@@ -1367,9 +1364,7 @@ fn s4_tradeoff_structural_decision_refuses_repeated_claim_identities() {
         .unwrap();
     assert_eq!(adapted.atoms.len(), 2);
     let distinct = compile(&["s1", "s2"]);
-    if let Err(error) = distinct.execute(&ctx) {
-        assert!(!matches!(error.kernel(), Some(TradeoffStructuralError::Adapter(_))));
-    }
+    assert!(distinct.execute(&ctx).is_ok(), "distinct scenario identities are decided");
 
     // Two scenarios under one identity are refused when the program runs.
     let repeated = compile(&["s1", "s1"]);

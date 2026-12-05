@@ -384,7 +384,7 @@ fn s2_evidence_ledger_refuses_a_tampered_head_and_a_foreign_container() {
 /// no node kind; a container of the claim kind is recognised as one.
 #[test]
 fn s2_external_claim_artifact_refuses_oversized_and_unreadable_bytes() {
-    use antecedent_design::composition_bundle::BundleStage;
+    use antecedent_design::composition_bundle::{BundleStage, NodeKind};
     use antecedent_design::composition_verifiers::{describe_artifact, detect_node_kind};
     use antecedent_io_core::external_claim_artifact::MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES;
 
@@ -567,9 +567,16 @@ fn s2_temporal_refresh_artifact_refuses_another_version() {
     let admitted =
         TemporalRefreshArtifactWire::decode(&version_only(TEMPORAL_REFRESH_ARTIFACT_VERSION));
     assert!(
-        matches!(admitted.err(), Some(error) if !matches!(error, IoError::UnsupportedVersion { .. }))
+        matches!(
+            admitted.err(),
+            Some(IoError::Cbor(failure)) if failure.message().contains("missing field `required_features`")
+        ),
+        "the supported version is refused on its payload"
     );
-    assert!(TemporalRefreshArtifactWire::decode(&[]).is_err());
+    assert!(matches!(
+        TemporalRefreshArtifactWire::decode(&[]).err(),
+        Some(IoError::Cbor(failure)) if failure.message().contains("UnexpectedEof")
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------

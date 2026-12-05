@@ -895,7 +895,15 @@ fn s7_graph_falsification_refuses_a_level_outside_the_unit_interval() {
     assert_eq!(compiled.report().n_implications, direct.n_implications);
     let report = compiled.into_report();
     assert_eq!(report.n_implications, direct.n_implications);
-    assert!(prepared.falsify_graph(&falsification_config(1.5), &context).is_err());
+    let refused = prepared
+        .falsify_graph(&falsification_config(1.5), &context)
+        .err()
+        .expect("a level above one is refused");
+    assert!(
+        matches!(&refused, CausalError::Model(antecedent_model::ModelError::Unsupported { message })
+            if message.contains(antecedent_core::reason_details::graph_falsification::INVALID_LEVEL)),
+        "{refused:?}"
+    );
 }
 
 // -- graph imputation --------------------------------------------------------------------

@@ -547,6 +547,7 @@ fn recovery_derivation() -> antecedent_identify::recovery::RecoveryDerivation {
         RecoveryLimits::default(),
         &ctx(),
     )
+    .map(|derivation| *derivation)
     .unwrap()
 }
 

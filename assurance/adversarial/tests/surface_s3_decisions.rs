@@ -263,8 +263,18 @@ fn prepared_search() -> PreparedAdaptivePolicySearch {
         (-1.0, 1.0),
     )
     .unwrap();
+    // A feedback family reads variable 0; an open-loop schedule reads nothing.
+    let threshold = AdaptivePolicyFamily::new(
+        "threshold",
+        vec![PolicyFeature::Current(VariableId::from_raw(0))],
+        &[(-4.0, 4.0)],
+        PolicyRule::Threshold { feature: 0 },
+        (0.0, 1.0),
+        (-1.0, 1.0),
+    )
+    .unwrap();
     PreparedAdaptivePolicySearch::compile(
-        vec![schedule],
+        vec![schedule, threshold],
         None,
         PolicyConstraints::default(),
         PolicyObjective::ExpectedUtility,
@@ -279,14 +289,23 @@ fn s3_adaptive_policy_search_execute_refuses_zero_horizon_unobserved_feature_and
     let context = ctx();
     let good = Source { horizon: 1, heldout: HeldOutDesign::IndependentDraws, observed: None };
     let result = search.execute(&good, &context).expect("the valid source is searched");
-    assert!(!result.families.is_empty());
+    assert_eq!(result.families.len(), 2, "both declared families are searched");
 
     // A source with no steps cannot simulate any policy.
     let flat = Source { horizon: 0, heldout: HeldOutDesign::IndependentDraws, observed: None };
     let refused = search.execute(&flat, &context).err().expect("a zero horizon is refused");
     assert!(matches!(refused, AdaptivePolicySearchError::Invalid(_)), "{refused:?}");
 
-    // The policy reads variable 0, which the source says is not observed when it acts.
+    // A source that observes variable 0 is searched, so the refusal below is the unobserved
+    // variable and nothing else.
+    let sighted = Source {
+        horizon: 1,
+        heldout: HeldOutDesign::IndependentDraws,
+        observed: Some(vec![VariableId::from_raw(0)]),
+    };
+    search.execute(&sighted, &context).expect("a source observing the read variable is searched");
+
+    // The threshold policy reads variable 0, which the source says is not observed when it acts.
     let blind = Source {
         horizon: 1,
         heldout: HeldOutDesign::IndependentDraws,

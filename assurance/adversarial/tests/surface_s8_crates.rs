@@ -254,7 +254,10 @@ fn s8_conditional_linear_adjustment_refuses_missing_modifiers_and_equal_levels()
         estimator.estimate_ate(&data, &frontdoor, &modified).expect_err("not adjustment shaped");
     assert!(matches!(error, EstimationError::IncompatibleEstimand { .. }), "{error:?}");
     // The wrapped query needs a modifier, and the route needs the explicit overlap override.
-    assert!(ConditionalEffectQuery::try_new(plain).is_err());
+    assert!(matches!(
+        ConditionalEffectQuery::try_new(plain).err(),
+        Some(antecedent_core::QueryError::EmptyEffectModifiers)
+    ));
     let conditional = ConditionalEffectQuery::try_new(modified.clone()).expect("one modifier");
     let propensity = ConditionalLinearAdjustment::new().with_overlap(OverlapPolicy::Default);
     let error = propensity

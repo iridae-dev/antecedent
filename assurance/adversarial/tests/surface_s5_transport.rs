@@ -39,11 +39,12 @@ use antecedent::identify::{
 use antecedent::inference;
 use antecedent::validate;
 use antecedent_core::{
-    CausalRng, CounterfactualEvent, CounterfactualEventQuery, DistributionAvailability,
-    Environment, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
-    ExogenousCoupling, RegimeBinding, RegimeId, RegimeKind, VariableId, WorldId, WorldSpec,
+    CausalRng, CounterfactualEvent, CounterfactualEventQuery, DependenceGroup,
+    DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind, EvidenceRegime,
+    ExecutionContext, ExogenousCoupling, RegimeBinding, RegimeId, RegimeKind, SamplingDesign,
+    VariableId, WorldId, WorldSpec,
 };
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::nested_markov_binary::NestedMarkovRefusal;
 use antecedent_estimate::{
     EstimationError, FactorizedJointConfig, LearnerSpec, LinearSpec, LogisticSpec, RidgeTuning,
@@ -262,7 +263,7 @@ fn s5_counterfactual_transport_refuses_an_undeclared_level_and_a_repeated_popula
 
 /// The multi-source limited-experiment route needs at least two distinct sources; one source is
 /// the single-source route and two sources of one population are not distinct. The control with
-/// two distinct sources is decided.
+/// two distinct sources and the target's observational regime is identified from the target alone.
 #[test]
 fn s5_mz_transport_identification_refuses_a_single_source() {
     let graph = admg(2, &[(0, 1)]);
@@ -314,14 +315,43 @@ fn s5_mz_transport_identification_refuses_a_single_source() {
         "{message}"
     );
 
-    identify::decide_mz_transport(
+    // The unconfounded effect is identified from the target's observational regime alone, so the
+    // control cites exactly that regime and uses no source.
+    let observational = EvidenceRegime::try_new(
+        RegimeId::from_raw(0),
+        RegimeKind::Observational,
+        EvidenceKind::Available,
+        Vec::<VariableId>::new(),
+        [],
+        vec![v(0), v(1)],
+        "target",
+        DistributionAvailability::Joint,
+    )
+    .unwrap();
+    let binding = RegimeBinding {
+        dataset_identity: None,
+        regime: observational.id,
+        snapshot_identity: Arc::from("target-snapshot"),
+        schema_names: Arc::from([]),
+        sampling: SamplingDesign::Independent,
+        weights: None,
+        dependence: DependenceGroup::IndependentStudies,
+    };
+    let observed_catalog =
+        EvidenceCatalog::try_new([], vec![observational], vec![binding], None).unwrap();
+    let decision = identify::decide_mz_transport(
         &graph,
         &query(vec![source_spec("alpha", &[0]), source_spec("beta", &[0])]),
-        &catalog,
+        &observed_catalog,
         MZ_TRANSPORT_DEFAULT_LIMITS,
         &ctx(),
     )
     .expect("two distinct sources are decided");
+    let identify::MzTransportDecision::Identified { derivation, cited } = decision else {
+        panic!("expected an identified decision, got {decision:?}");
+    };
+    assert_eq!(derivation.route(), &identify::MzTransportRoute::TargetOnly);
+    assert_eq!(&*cited, [RegimeId::from_raw(0)]);
 }
 
 // -- mixed-source ------------------------------------------------------------------------------
