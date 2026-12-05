@@ -6,7 +6,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-
 #![allow(deprecated, reason = "exercises the direct prepared MZ Rust publisher")]
 
 mod common;

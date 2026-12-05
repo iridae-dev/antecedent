@@ -36,7 +36,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-
 #![allow(
     clippy::float_cmp,
     clippy::cast_possible_truncation,

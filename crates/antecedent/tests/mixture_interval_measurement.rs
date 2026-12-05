@@ -27,7 +27,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-
 #![allow(
     unused_doc_comments,
     reason = "calibration declarations on macro invocations are read from the source text"
