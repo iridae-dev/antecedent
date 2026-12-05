@@ -76,6 +76,8 @@ pub(crate) use trace::interval_reported as trace_interval;
 pub(crate) use trace::no_product_reported as trace_no_product;
 #[cfg(feature = "evidence-trace")]
 pub(crate) use trace::output_produced as trace_output;
+#[cfg(feature = "evidence-trace")]
+pub(crate) use trace::outside_graphless_scope as trace_outside_graphless_scope;
 pub(crate) use trace::route_ran as trace_route;
 pub use trace::{TRACE_ENV, binary_name, caller_thread, declare_unit};
 pub(crate) use unit::release_record_refusals;

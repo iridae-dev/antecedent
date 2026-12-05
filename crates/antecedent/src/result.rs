@@ -1278,6 +1278,9 @@ pub(crate) struct ResultExtras {
     /// The specific family that published the primary result inside the compiled dispatch.
     #[cfg(feature = "evidence-trace")]
     pub(crate) publication_family: Option<crate::planner::PlanRoute>,
+    /// The graphless execution's actual data or declaration did not match a publishing row.
+    #[cfg(feature = "evidence-trace")]
+    pub(crate) outside_graphless_scope: bool,
     /// The supported units of the statements published beside the primary interval
     /// ([`StudyResult::statement_units`]).
     pub(crate) statement_units: Vec<crate::support::UnitRef>,
@@ -1477,6 +1480,31 @@ impl StudyResult {
             self.record_graphless_route(unit);
         }
         self.extras.unit = unit;
+    }
+
+    /// Record the outcome of an explicit graphless row decision.
+    pub(crate) fn set_graphless_admission(&mut self, unit: Option<crate::support::UnitRef>) {
+        #[cfg(feature = "evidence-trace")]
+        {
+            self.extras.outside_graphless_scope = unit.is_none();
+        }
+        self.set_unit(unit);
+    }
+
+    /// Record a declined graphless claim without changing any other result observation.
+    pub(crate) fn note_graphless_scope_declined(&mut self) {
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = self;
+        #[cfg(feature = "evidence-trace")]
+        {
+            self.extras.outside_graphless_scope = true;
+        }
+    }
+
+    /// Keep a section's standing in its graphless row rather than the primary status slot.
+    pub(crate) fn stamp_graphless_admission(&mut self, unit: Option<crate::support::UnitRef>) {
+        self.support_status = None;
+        self.set_graphless_admission(unit);
     }
 
     /// Record the graphless route `unit` names, when it names one, in a coded diagnostic: the
@@ -1706,6 +1734,17 @@ impl StudyResult {
     /// Record the unit and answer once this execution is ready to return it.
     pub(crate) fn trace_publication(&self, route: &str) {
         let returned = self.extras.unit.as_ref();
+        #[cfg(feature = "evidence-trace")]
+        if returned.is_none()
+            && self.extras.outside_graphless_scope
+            && self.support_status != Some(crate::support::CellStatus::Supported)
+        {
+            crate::support::trace_outside_graphless_scope(route);
+            if !self.composed_capability_evidence_owed() {
+                crate::support::trace_output(|| self.evidence_output(route));
+            }
+            return;
+        }
         #[cfg(feature = "evidence-trace")]
         let route = match (self.extras.publication_family, returned) {
             (Some(family), Some(crate::support::UnitRef::Capability(unit)))

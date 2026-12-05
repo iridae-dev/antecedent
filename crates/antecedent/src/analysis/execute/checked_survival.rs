@@ -216,7 +216,7 @@ impl CheckedSurvivalOperation {
             result.record_graphless_route(unit);
         }
         if result.extras.unit.is_none() {
-            result.set_unit(band_unit);
+            result.set_graphless_admission(band_unit);
         }
         result.rebind_interval(false);
         Ok(result)

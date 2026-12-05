@@ -957,6 +957,8 @@ impl CheckedPanelDidOperation {
                  whole_cluster_bootstrap_supplied_nuisance_held_fixed: the whole-cluster \
                  bootstrap interval, for supplied predictions held fixed",
             ));
+        } else {
+            result.note_graphless_scope_declined();
         }
         if incomplete {
             result.extras.missing_data = Some(self.missing_report(data, &post_ok, &keep)?);

@@ -197,6 +197,8 @@ impl super::CheckedPanelDidOperation {
                     ..Default::default()
                 },
             );
+        } else {
+            result.note_graphless_scope_declined();
         }
         Ok(result)
     }

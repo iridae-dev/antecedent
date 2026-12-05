@@ -504,7 +504,11 @@ impl super::CheckedRandomizedOperation {
                         ..Default::default()
                     },
                 );
+            } else {
+                result.note_graphless_scope_declined();
             }
+        } else {
+            result.note_graphless_scope_declined();
         }
         if let Some(observed) = observed {
             result.extras.missing_data = Some(self.missing_report(data, &observed)?);
@@ -801,7 +805,11 @@ impl super::CheckedRandomizedOperation {
                         ..Default::default()
                     },
                 );
+            } else {
+                result.note_graphless_scope_declined();
             }
+        } else {
+            result.note_graphless_scope_declined();
         }
         Ok(result)
     }

@@ -177,6 +177,7 @@ impl CheckedLongitudinalRegimeOperation {
         let owned = query.excluded_fold_predictions
             && query.prediction_fold_ids.as_deref() == Some(query.fold_ids.as_ref());
         if query.periods != 2 || !query.probabilities_known_by_design || !uncensored || !owned {
+            result.note_graphless_scope_declined();
             return;
         }
         // Smaller of the two action probabilities at any decision: 0.5 only for a fair coin.
@@ -207,6 +208,8 @@ impl CheckedLongitudinalRegimeOperation {
                     ..Default::default()
                 },
             );
+        } else {
+            result.note_graphless_scope_declined();
         }
         if result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code.as_ref() == antecedent_io::graphless_support::DESIGN_POSTERIOR_ROW_CODE

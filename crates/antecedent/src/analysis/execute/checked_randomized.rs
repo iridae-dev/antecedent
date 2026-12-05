@@ -415,6 +415,8 @@ impl CheckedRandomizedOperation {
         ));
         if let Some(unit) = self.graphless_support(&result, method, small_arm.is_some()) {
             result.stamp_supported(unit);
+        } else {
+            result.note_graphless_scope_declined();
         }
         result.rebind_interval(false);
         result.treatment = None;

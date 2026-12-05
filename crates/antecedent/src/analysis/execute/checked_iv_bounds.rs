@@ -182,7 +182,7 @@ impl CheckedIvBoundsOperation {
         );
         result.estimate = crate::PrimaryEstimate::NotAnEffect;
         result.treatment = None;
-        result.stamp_support(None, row);
+        result.stamp_graphless_admission(row);
         result.payload = crate::result::ResultPayload::IvBounds(Box::new(estimate));
         Ok(result)
     }

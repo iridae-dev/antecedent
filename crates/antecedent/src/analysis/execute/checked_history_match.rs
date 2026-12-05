@@ -188,7 +188,7 @@ impl CheckedHistoryMatchOperation {
         if row.is_some() {
             crate::analysis::design_section_rows::note_period_history_row(&mut result);
         }
-        result.stamp_support(None, row);
+        result.stamp_graphless_admission(row);
         result.payload = crate::result::ResultPayload::HistoryMatch(crate::HistoryMatchEstimate {
             contrast: estimate.contrast,
             standard_error: estimate.standard_error,

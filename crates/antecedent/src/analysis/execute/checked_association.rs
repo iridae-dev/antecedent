@@ -258,7 +258,7 @@ impl Study {
                     "antecedent.association.conjugate_counts",
                 )?;
             } else {
-                result.set_unit(row);
+                result.set_graphless_admission(row);
             }
         }
         Ok(result)

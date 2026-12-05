@@ -95,6 +95,18 @@ fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>, evid
     write_publication_line(path, &line);
 }
 
+/// Observe an explicit graphless scope decision without recording a publication.
+#[cfg(feature = "evidence-trace")]
+pub(crate) fn outside_graphless_scope(route: &str) {
+    if let Some(path) = std::env::var_os(TRACE_ENV) {
+        decided().remove(&test_name());
+        write_publication_line(
+            std::path::Path::new(&path),
+            &format!("route-outside-graphless-scope\t{}\t{route}", origin()),
+        );
+    }
+}
+
 /// Publish a product of a unit whose API has no separate compiled route cell.
 pub(crate) fn unit_returned(unit: &UnitRef) {
     #[cfg(feature = "evidence-trace")]

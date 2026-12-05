@@ -264,6 +264,7 @@ pub(super) fn state_row_with_resamples(
     if draws < DESIGN_ROW_MEASURED_DRAWS
         || !crate::support::admits_resampled(route, observed, resampled)
     {
+        result.note_graphless_scope_declined();
         return;
     }
     let key = route.key();

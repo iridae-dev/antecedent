@@ -147,6 +147,20 @@ class ReceiptTests(unittest.TestCase):
         self.assertFalse(decoded["passes"].get(selector))
         self.assertFalse(decoded["records"].get("cov.binding"))
 
+    def test_outside_graphless_scope_does_not_observe_or_credit_a_publication(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "trace.tsv"
+            path.write_text(
+                "route-outside-graphless-scope\tsuite\ttarget\tScopeDeclined\n"
+                "route\tsuite\ttarget\tMissingPublisher\t-\t-\n",
+                encoding="utf-8",
+            )
+            report = observations(path, "suite", {"target"})
+        self.assertEqual(report["tests"]["target"]["outside_graphless_scope"], ["ScopeDeclined"])
+        self.assertNotIn("ScopeDeclined", report["routes"])
+        self.assertEqual(report["unowned_routes"], ["MissingPublisher"])
+        self.assertFalse(report["tests"]["target"].get("returned"))
+
     def test_missing_evidence_is_not_an_observed_refusal(self):
         self.assertEqual(links.record_link({}, "r", set()), ({}, False))
         _, unadmitted = links.record_link({"records": {"r": []}}, "r", set())

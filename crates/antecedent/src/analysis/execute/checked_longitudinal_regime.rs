@@ -182,6 +182,8 @@ impl CheckedLongitudinalRegimeOperation {
         result.treatment = None;
         if let Some(unit) = graphless_unit {
             result.stamp_supported(unit);
+        } else {
+            result.note_graphless_scope_declined();
         }
         result.payload = crate::result::ResultPayload::LongitudinalRegime(self.regime_payload(
             &estimation,

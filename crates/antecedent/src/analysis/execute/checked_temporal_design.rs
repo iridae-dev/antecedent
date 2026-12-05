@@ -320,7 +320,7 @@ impl CheckedTemporalDesignOperation {
         );
         result.estimate = crate::PrimaryEstimate::NotAnEffect;
         result.treatment = None;
-        result.stamp_support(None, row);
+        result.stamp_graphless_admission(row);
         for unit in &statement_units {
             result.record_graphless_route(unit);
         }

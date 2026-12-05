@@ -263,6 +263,8 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                         test.setdefault("record_owners", {})[rid] = units[0]
                     else:
                         test.setdefault("records", {})[rid] = units
+                elif op == "route-outside-graphless-scope" and len(args) == 1:
+                    test.setdefault("outside_graphless_scope", set()).add(args[0])
                 elif op in ("route", "route-diagnostic") and len(args) >= 3 and len(args) % 2 == 1:
                     units = ["\t".join(args[i:i + 2]) for i in range(1, len(args), 2)]
                     owners = routes.setdefault(args[0], set())

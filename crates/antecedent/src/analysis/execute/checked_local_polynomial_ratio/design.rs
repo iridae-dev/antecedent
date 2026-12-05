@@ -68,6 +68,7 @@ fn local_design_state_support(
             &section,
         ),
     ) else {
+        result.note_graphless_scope_declined();
         return;
     };
     rollout.supported = true;
