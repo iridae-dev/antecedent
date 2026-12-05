@@ -306,8 +306,8 @@ fn ode_information_matches_expected_information_bootstraps_and_posterior() {
     let ctx = ExecutionContext::for_tests(5);
     let mut problem = decay_problem(5);
     // Keep integration error below the likelihood changes near the score tolerance.
-    problem.integration.absolute_tolerance = 1e-12;
-    problem.integration.relative_tolerance = 1e-10;
+    problem.integration.absolute_tolerance = 1e-14;
+    problem.integration.relative_tolerance = 1e-12;
     let fit = fit_ode_likelihood(
         &problem.template,
         &problem.parameters,
