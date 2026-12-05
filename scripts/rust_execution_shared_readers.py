@@ -122,7 +122,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/predictive_assessment_artifact.rs':
-                '64892e8aba3c0c2e3c9cbf485455da5cecd9d1febce7b4e05db38bd3aabf1d13',
+                '6c9b3bb3a1c1c006167b80596ebbcca602412129aaf4fbd990d951e4490531a3',
         },
     ),
     _review(
@@ -135,7 +135,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/adaptive_inference_result_artifact.rs':
-                '06b1e24661c3dbe222c13313fa73eb819b7221a7d78c28bde1cacf834ebd553d',
+                'dc4a01eea278f60206bb91da7f065c12e6827c5c2861d92f23ecaec511af28bd',
         },
     ),
     _review(
@@ -148,7 +148,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/categorical_treatment_artifact.rs':
-                '6bdbd7fdcc1337290f3a458b03b05679bb00e4ca026f5fcc4d1f691eed733748',
+                '508ca289b1bd00abad06ce9b6ca514e1ca0cec00e30977c346aa15ac936cf7d0',
         },
     ),
     _review(
@@ -161,7 +161,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/vector_treatment_artifact.rs':
-                'e8268d680176fa46b94a27969b2514f471e6890173bb179c57bcb0f3e5a25a32',
+                '859083f7eaf9d1e95a22c2f5f865e8d95d970cb67394c187ee41f9cf413c84a6',
         },
     ),
     _review(
@@ -174,7 +174,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/latent_class_artifact.rs':
-                '65db05b9d21174edde9cdeca2a4b308f428f58a5eb2f4b747316970d5c3d7f6b',
+                '433e883832a440e17488a03344f9e94b308acac8e7c6e0eb6c1425d65f34e50d',
         },
     ),
     _review(
@@ -187,7 +187,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/nonlinear_mediation_artifact.rs':
-                '803ce438e8ae305bcbd1f8d58097ef00c4634e2dcbdd35c27047897a02a2fb43',
+                '7d6d01cd6c251c6420888b0f97e7cb90408e8336712e456303edb5733101fd60',
         },
     ),
     _review(
@@ -200,7 +200,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-io/src/dose_grid_functional_artifact.rs':
-                '07d2565501773e36ceb65bff008848b5c925cd8b2431ca9ee74aae7145efeac2',
+                '028e7f153ebe7ce2fe087c0c0dd33e723dca5a9e0ee60383831aecd219c5b39d',
         },
     ),
     _review(
@@ -325,9 +325,9 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/counterfactual_id/artifact.rs':
-                '3ce58aaf8f05b3fb56d5db49d4c57dd8c6b0c8593dcd6f7b7068fefc6bd8fdc4',
+                '445b0c8daeeb020d736e7aa6bb9d6f663991b1780aff8dbd670aad7823df86ef',
             'crates/antecedent/src/counterfactual_id/mod.rs':
-                '6fd1d0d0dd09f59dfea88ba380d7ad045f6e34199851ae75ec4df7071c16ce42',
+                '1b00fff13c77af941ac032c31c477a471e46489e66b78a08a56ee463cd08e0ab',
         },
     ),
     _review(
@@ -357,7 +357,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/rpcmci_portable.rs':
-                '460036939f493144b228b2b6ad22214a2261c9bf21f651e530867fbff6a22328',
+                '99ed4cce92a595ae514d5f49c76be26dffe64b6f9b30d0941cc18d1ea7a725d1',
         },
     ),
     _review(
@@ -421,14 +421,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/array_fits.rs',
         'Returns cached bytes or budgeted serialization of the retained fit without fitting.',
-        '49e169c19bfbb3328e28c11252119fe0bcb8468f3558adcf9d868690c99a8ff7',
+        '9b94a5b212bf3026f82cde14aa0b0b6da2ff72a32b5130fe4d78588bf7fb1d54',
         {
             'antecedent::analysis::array_fits::ArrayFit::encoded_with_context':
                 'f04bd60dece289e2d8105e566f692c3c3bdff5650d683bb837d36273c9ef8293',
         },
         {
             'crates/antecedent/src/analysis/array_fits.rs':
-                '0440a09f317455345fede788ef91a2770bb14927a2a0eebbf83e4994b2668616',
+                'c27dff4772f97b0a2882519ad306bd36d20f8c8288553f5d18405b32417619cd',
         },
     ),
     _review(
@@ -441,13 +441,13 @@ _REVIEWS = (
             'antecedent::PreparedStudy::execution_record_with_quantity_labels':
                 '430e21b79aed37d1b480dffdbf7791b232c4605e9f5f1885aa12e93ea1113772',
             'antecedent::PreparedStudy::encode_contracted_result_with_quantity_labels':
-                'adc4d54e95aec73392e2bbc1b9da542a5b9c73ae375ab20f8f09af26f50f4e23',
+                '73e94a3c6996cacda0026015d642231dd3256cd9c29917bdb5c49c25ab83e947',
             'antecedent::PreparedStudy::encode_contracted_result_with_source':
-                '7806fc32575da59a56ef29227e0dfec7f4d6ce62251ee412e43bb94b6a750d06',
+                'a6da8c67c3203a56608ca751ecca3e50535848ce728b3ac89b14d73f706d0832',
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                '526343df2e54d3db443c3e710701c413bb3ecc70aeef6a4446454964619c773e',
+                'bfbdc3a5a6dca63c8dea54672c9699dca0ad8e39f7cda079f87cbab0abf81632',
             'crates/antecedent/src/analysis/contract/claim.rs':
                 'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
@@ -471,13 +471,13 @@ _REVIEWS = (
         'f9d316ee1294d2ec67e02b2a7b365edeb8df7cb72f1da354c51becdf5d3c4f9c',
         {
             'antecedent::PreparedStudy::save_compiled_study':
-                'fa76bf82fb31cf652023016c1a1ce6be0eaff09895d3f9d9bc6e20bd9607a228',
+                '44355af6c3c3cdbd65596016822e2fb7872343e1e1cfc56f2ec0c35c0d3c5c7f',
         },
         {
             'crates/antecedent/src/analysis/compiled_study.rs':
-                'b4c8cd20a90e4f674f7f2f69128adc6d7e4f374747685705c9cd732931684fff',
+                'f4f1706e37e1140df79718afd2e06b81dcb33d1250dd6c3a67da8e0ae8ef12f5',
             'crates/antecedent/src/analysis/contract.rs':
-                '526343df2e54d3db443c3e710701c413bb3ecc70aeef6a4446454964619c773e',
+                'bfbdc3a5a6dca63c8dea54672c9699dca0ad8e39f7cda079f87cbab0abf81632',
             'crates/antecedent/src/analysis/contract/claim.rs':
                 'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
@@ -492,7 +492,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                '526343df2e54d3db443c3e710701c413bb3ecc70aeef6a4446454964619c773e',
+                'bfbdc3a5a6dca63c8dea54672c9699dca0ad8e39f7cda079f87cbab0abf81632',
             'crates/antecedent/src/analysis/contract/claim.rs':
                 'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
@@ -533,7 +533,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/flagship_mixed.rs':
-                'e0166125dd22e5b479e729083b84e9853ed3c0cd4877811be5a4e4ce8ecb7b2b',
+                'ef014d46a74a20970f2d64d84ea4cbe8df82ce48dcae5751a79f4323868bac19',
         },
     ),
     _review(
@@ -561,9 +561,9 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/report.rs':
-                '3825cbbf3502352289616aa04e88c2f30f6ab58f2aa2d08836dbda4e990301ee',
+                '2f8b9dccb648e9304ed7cec4747466594fe4328af39e6a93afe1fd6ecdf06356',
             'crates/antecedent/src/analysis/contract.rs':
-                '526343df2e54d3db443c3e710701c413bb3ecc70aeef6a4446454964619c773e',
+                'bfbdc3a5a6dca63c8dea54672c9699dca0ad8e39f7cda079f87cbab0abf81632',
             'crates/antecedent/src/analysis/contract/claim.rs':
                 'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
@@ -591,7 +591,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/proposal_arrival.rs':
-                'cb1c84d4ce772ef8e523a0de66ec94d6c4e1105db7cc27b2f0bd059f3689111d',
+                '562043e2e59d38724dc679716268984d5495c637c49e5332a29e97140960334e',
         },
     ),
     _review(
@@ -604,7 +604,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/pag_identification.rs':
-                'ead27c7b961eb235c22cecb2f2f6abee8a85c4fee2531e539101fea165dfc9da',
+                '0740344a4af2cd093d52a7ea7e95abddecf76811a91a50e4b5717f4a9ce25425',
             'crates/antecedent-io-core/src/pag_identification.rs':
                 'de481a3affffbcc4d4f7714c26e5576643ba3a8cc6cc4315c284f525bc0f5a91',
         },
@@ -634,7 +634,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/transported_cohort.rs':
-                '99d3ada73aaeb3054ed72015adc0581020cc8ee353a27c1d6ad98048fbd2e25a',
+                '2b491c8724d05e85935189cb47b6b4be8ca3e063f50fe9a9935ebc93726f6af6',
             'crates/antecedent-learn/src/transported_effect.rs':
                 '53d41d5a9a77fd6c17d2b4ed16ac04278bb754f89ba4f837f11020a2ea300618',
         },
