@@ -104,5 +104,5 @@ def test_aipw_method_records_follow_the_evidence_into_an_affine_decision() -> No
     assert evaluated.method_provenance == result.method_provenance
     for record in study.method_provenance.records:
         assert result.method_provenance.record(record.id) == record
-    assert result.method_provenance.record("propagation_chain.contract_attached_decision") is not None
+    assert result.method_provenance.record("propagation_chain.contract_law_decision") is not None
     assert len(bibliography(study, evaluated)) == len(evaluated.citations())

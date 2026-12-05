@@ -93,6 +93,27 @@ reason = ""
 test = "python/tests/test_parameter_bindings.py::test_refute_reaches_plan"
 
 [[parameter]]
+name = "curve_refutation_replicates"
+entry_points = ["analyze", "prepare"]
+binding = "execution_control"
+reason = ""
+test = "python/tests/test_route_options_reach_rust.py::test_curve_refuter_takes_its_own_replicate_count"
+
+[[parameter]]
+name = "stability_replicates"
+entry_points = ["analyze", "prepare"]
+binding = "execution_control"
+reason = ""
+test = "python/tests/test_route_options_reach_rust.py::test_derivative_stability_takes_its_own_replicate_count"
+
+[[parameter]]
+name = "rerandomization_replicates"
+entry_points = ["analyze", "prepare"]
+binding = "execution_control"
+reason = ""
+test = "python/tests/test_route_options_reach_rust.py::test_interference_rerandomization_takes_its_own_replicate_count"
+
+[[parameter]]
 name = "validators"
 entry_points = ["analyze", "PreparedAnalysis.prepare"]
 binding = "contract"

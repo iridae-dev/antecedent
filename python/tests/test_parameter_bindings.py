@@ -146,12 +146,17 @@ def test_declared_learners_reach_the_fold_receipts():
         np.testing.assert_array_equal(prediction.estimate, staged_prediction.estimate)
 
 
-def test_every_row_names_a_test_here_that_reads_its_binding():
-    module = sys.modules[__name__]
+def test_every_row_names_a_test_that_reads_its_binding():
+    import test_route_options_reach_rust
+
+    modules = {
+        "python/tests/test_parameter_bindings.py": sys.modules[__name__],
+        "python/tests/test_route_options_reach_rust.py": test_route_options_reach_rust,
+    }
     for name, row in ROWS.items():
         path, _, test_name = row["test"].partition("::")
-        assert path == "python/tests/test_parameter_bindings.py", row
-        fn = getattr(module, test_name, None)
+        assert path in modules, row
+        fn = getattr(modules[path], test_name, None)
         assert callable(fn), f"{name}: {test_name} is not defined"
         if row["binding"] == "contract":
             source = inspect.getsource(fn)

@@ -104,11 +104,17 @@ def test_curve_refuter_takes_its_own_replicate_count() -> None:
 
     def placebo(**options: Any) -> Any:
         result = require_success(
-            ant.analyze(data, graph=graph, query=query, refute="full", bootstrap=60, **options)
+            ant.analyze(
+                data,
+                graph=graph,
+                query=query,
+                inference=ant.Frequentist(bootstrap=0),
+                **options,
+            )
         )
-        return next(r for r in result.validation.reports if r.refuter == "curve.placebo_treatment")
+        return next(c for c in result.validation.checks if c.id == "curve.placebo_treatment")
 
-    assert placebo().replicates == 48
+    assert placebo().replicates == 24
     assert placebo(curve_refutation_replicates=12).replicates == 12
 
 
@@ -192,9 +198,7 @@ def test_interference_rerandomization_takes_its_own_replicate_count() -> None:
 
     def unbiasedness(**options: Any) -> Any:
         result = require_success(ant.analyze(data, graph=[], query=query, refute="full", **options))
-        return next(
-            c for c in result.validation.checks if c.id == "interference.randomization_unbiasedness"
-        )
+        return result.validation["interference.randomization_unbiasedness"]
 
     assert unbiasedness(rerandomization_replicates=7) == unbiasedness()
     with pytest.raises(Exception, match="rerandomization_replicates"):

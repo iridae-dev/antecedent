@@ -511,7 +511,7 @@ def test_second_click_refutes_an_interference_contrast_without_refitting_it():
     result = _interference_result()
     refuted = require_success(result.study.refute(suite="full"))
     assert refuted.estimate.ate == result.estimate.ate
-    assert refuted.refutations
+    assert refuted.validation.reports
 
 
 def test_bootstrap_refuses_on_the_design_cells():
