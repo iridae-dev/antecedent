@@ -9,9 +9,12 @@ _TRIAL = "crates/antecedent/src/analysis/learned_trial.rs"
 _CONTINUOUS = "crates/antecedent/src/analysis/learned_continuous.rs"
 
 _TRIAL_UNITS = {}
+_FAMILIES = "crates/antecedent/src/analysis/lowering/program_families.rs"
+# The trial routes own no unit literal: a route's unit is `<family>.<route>` derived from the
+# program cell the registry places in that family.
 _TRIAL_EVALUATORS = (
-    '"design_based.learned_trial_aipw_point"',
-    '"design_based.learned_trial_aipw_bootstrap"',
+    "design_based.learned_trial_aipw_point",
+    "design_based.learned_trial_aipw_bootstrap",
 )
 _FAMILY_BINDINGS = (
     "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
@@ -75,6 +78,17 @@ _CONTINUOUS_FIT = (
 )
 
 
+def _snake(name):
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def registered_units(root):
+    """The `<family>.<route>` unit of every program cell the registry places in a family."""
+    text = lex((root / _FAMILIES).read_text(encoding="utf-8")).kept
+    return {f"{_snake(family)}.{_snake(cell)}"
+            for cell, family in re.findall(r"^\s*([A-Z]\w*)\s*=>\s*([A-Z]\w*)\s*;", text, re.M)}
+
+
 def _units(root, source, expected):
     text = lex((root / source).read_text(encoding="utf-8")).kept
     found = dict(re.findall(r'^const\s+(\w+):\s*UnitId\s*=\s*UnitId::new\("([^"\n]+)"\);', text, re.M))
@@ -85,8 +99,7 @@ def _trial_output(root):
     return (
         _units(root, _TRIAL, _TRIAL_UNITS)
         and _normalize(_local(root, _TRIAL, "fit_retained")) == _TRIAL_FIT
-        and all(evaluator in lex((root / _TRIAL).read_text(encoding="utf-8")).kept
-                for evaluator in _TRIAL_EVALUATORS)
+        and set(_TRIAL_EVALUATORS) <= registered_units(root)
         and _normalize(_local(root, _TRIAL, "fit_question")) == (
             "lettag=ifstate.options.bootstrap!=0{\"\"}else{\"\"};rendered_question(tag,&[&state.diagram,"
             "&state.query,&state.options,&state.seed,&input_identity(&state.input)])"

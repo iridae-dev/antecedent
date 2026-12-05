@@ -39,11 +39,8 @@ class LearnedTransportExecutionTests(unittest.TestCase):
                 self.assertEqual(result and result["disposition"], "computed")
 
     def test_static_publisher_inventory_can_resolve_every_owner(self):
-        families = (ROOT / "crates/antecedent/src/analysis/lowering/program_families.rs").read_text(
-            encoding="utf-8"
-        )
-        registered = set(re.findall(r'unit "([^"]+)";', families))
-        owners = {evaluator.strip('"') for evaluator in learned._TRIAL_EVALUATORS}
+        registered = learned.registered_units(ROOT)
+        owners = set(learned._TRIAL_EVALUATORS)
         owners |= set(learned._CONTINUOUS_UNITS.values())
         self.assertEqual(owners & registered, owners)
 
