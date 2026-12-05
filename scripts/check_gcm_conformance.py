@@ -121,7 +121,7 @@ def performance_problems(benches: Any, covered: set[str], root: Path) -> list[st
             package
             not in {
                 argument
-                for flag, argument in zip(command, command[1:])
+                for flag, argument in zip(command[:-1], command[1:], strict=True)
                 if flag == "--exclude"
             }
             for command in workspace_smokes
