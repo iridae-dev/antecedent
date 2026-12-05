@@ -1022,12 +1022,20 @@ pub fn audit_finite_mag_equivalence_refs_within(
     let Some(reference) = graphs.first().copied() else {
         return Ok(None);
     };
+    let limits = SearchLimits { operations: DEFAULT_COMPLETION_OPERATIONS, depth: usize::MAX };
+    let budget =
+        SearchBudget::new(limits, ctx).map_err(|receipt| audit_storage_error(receipt.stop))?;
     let n = reference.node_count();
     for graph in graphs {
         if ctx.cancellation.is_cancelled() {
             return Err(T::Cancelled.into());
         }
-        if graph.node_count() != n || !is_mag_completion(graph) {
+        if graph.node_count() != n {
+            return Ok(Some(false));
+        }
+        let _validation =
+            budget.lease_storage(mag_validation_bytes(graph)).map_err(audit_storage_error)?;
+        if !is_mag_completion(graph) {
             return Ok(Some(false));
         }
     }
@@ -1036,6 +1044,12 @@ pub fn audit_finite_mag_equivalence_refs_within(
     }
     // Every graph is a MAG, so the polynomial Markov equivalence criterion decides the audit
     // (ADR 0039); it never needs the exponential m-separation model.
+    let n = n as u64;
+    let table_bytes = n.saturating_mul(n).saturating_mul(2 * size_of::<Option<Endpoint>>() as u64);
+    let scratch_bytes = n.saturating_mul((2 * size_of::<bool>() + size_of::<usize>()) as u64);
+    let _comparison = budget
+        .lease_storage(table_bytes.saturating_add(scratch_bytes))
+        .map_err(audit_storage_error)?;
     for graph in &graphs[1..] {
         if ctx.cancellation.is_cancelled() {
             return Err(T::Cancelled.into());
@@ -1045,6 +1059,27 @@ pub fn audit_finite_mag_equivalence_refs_within(
         }
     }
     Ok(Some(true))
+}
+
+fn mag_validation_bytes(graph: &Pag) -> u64 {
+    let n = graph.node_count() as u64;
+    let half_edges = (0..graph.node_count()).fold(0u64, |total, i| {
+        total.saturating_add(graph.neighbors(DenseNodeId::from_index(i)).count() as u64)
+    });
+    // ADMG node and label storage, adjacency capacities, and linear traversal scratch.
+    let graph_and_scratch = n.saturating_mul(256).saturating_add(half_edges.saturating_mul(64));
+    // One bitset per node for strict ancestors, plus the reusable union.
+    let ancestor_words = n.saturating_add(1).saturating_mul(n.div_ceil(u64::BITS.into()));
+    graph_and_scratch.saturating_add(ancestor_words.saturating_mul(size_of::<u64>() as u64))
+}
+
+fn audit_storage_error(stop: SearchStop) -> GraphError {
+    use antecedent_core::TemporalMaterializationError as T;
+    match stop {
+        SearchStop::Cancelled => T::Cancelled,
+        _ => T::Limit { dimension: "bytes" },
+    }
+    .into()
 }
 
 #[cfg(test)]
@@ -1128,6 +1163,12 @@ mod tests {
                 antecedent_core::TemporalMaterializationError::Limit { dimension: "bytes" }
             ))
         ));
+        let pool =
+            antecedent_core::execution::AdmissionPool::fixed(1, mag_validation_bytes(&first));
+        let available = pool.available();
+        let admitted = ExecutionContext::for_tests(5).with_admission(pool.clone());
+        assert_eq!(audit_finite_mag_equivalence_refs_within(&refs, &admitted), Ok(Some(true)));
+        assert_eq!(pool.available(), available);
     }
 
     #[test]
@@ -1766,7 +1807,15 @@ mod tests {
             }
             let mut graph = pag.clone();
             checked += compare_assignment_checks(&mut graph, &sites, sites.len());
-            assert_eq!(graph, pag, "every assignment is undone");
+            assert_eq!(graph.nodes(), pag.nodes());
+            // Restoring an endpoint can reorder its adjacency list. The edge and both marks
+            // must still match for every pair.
+            for a in 0..pag.node_count() {
+                for b in a + 1..pag.node_count() {
+                    let (a, b) = (DenseNodeId::from_index(a), DenseNodeId::from_index(b));
+                    assert_eq!(graph.edge_between(a, b), pag.edge_between(a, b));
+                }
+            }
         }
         assert!(checked > 1_000, "only {checked} states compared");
     }
