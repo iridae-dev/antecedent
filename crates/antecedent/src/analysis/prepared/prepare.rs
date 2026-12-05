@@ -682,7 +682,13 @@ impl Study {
                 )));
             }
             (DataInput::Tabular(_), CausalQuery::Transport(_))
-                if matches!(self.graph.class(), GraphClass::Cpdag | GraphClass::Pag) =>
+                if matches!(
+                    self.graph.class(),
+                    GraphClass::Cpdag
+                        | GraphClass::Pag
+                        | GraphClass::TemporalCpdag
+                        | GraphClass::TemporalPag
+                ) =>
             {
                 // sID decides every member of the class on its own selection diagram.
                 push(self.identify_class_transport(ctx)?);

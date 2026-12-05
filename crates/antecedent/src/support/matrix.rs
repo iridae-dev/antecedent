@@ -70,10 +70,16 @@ pub fn supported_estimators(cell: SupportCell) -> &'static [&'static str] {
 
 /// Compiler-plan estimator for this geometric cell (`assurance/support/supported_routes.toml`).
 ///
-/// This is the default unbound compile path for the admitted cell.
+/// This is the default unbound compile path for the admitted cell. A newly compiled cell
+/// with a single estimator can select it before the first execution records its route.
 #[must_use]
 pub fn supported_route_estimator(cell: SupportCell) -> Option<EstimatorId> {
-    let wire = supported_row(cell)?.route_estimator?;
+    let row = supported_row(cell)?;
+    let wire = match (row.route_estimator, row.estimators) {
+        (Some(wire), _) => wire,
+        (None, [wire]) => *wire,
+        _ => return None,
+    };
     wire.parse().ok()
 }
 

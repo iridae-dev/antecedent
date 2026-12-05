@@ -17,9 +17,10 @@ pub(in crate::analysis) fn stub_accepted_graph_for(
     data: &DataInput,
     n_vars: usize,
     atom_kind: antecedent_discovery::GraphPosteriorAtomKind,
+    temporal_design: bool,
 ) -> Result<AcceptedGraph, CausalError> {
-    match data {
-        DataInput::Tabular(_) => {
+    match (data, temporal_design) {
+        (DataInput::Tabular(_), false) => {
             let n = u32::try_from(n_vars).map_err(|_| CausalError::Compile {
                 message: "too many variables for graph-posterior stub graph".into(),
             })?;
@@ -57,31 +58,35 @@ pub(in crate::analysis) fn stub_accepted_graph_for(
                 }),
             }
         }
-        DataInput::Temporal(_) | DataInput::Event(_) => match atom_kind {
-            antecedent_discovery::GraphPosteriorAtomKind::Dag => {
-                Ok(AcceptedGraph::temporal_dag(TemporalDag::empty()))
-            }
-            antecedent_discovery::GraphPosteriorAtomKind::Cpdag => {
-                AcceptedGraph::temporal_cpdag(TemporalCpdag::empty())
-            }
-            antecedent_discovery::GraphPosteriorAtomKind::Pag => {
-                Ok(AcceptedGraph::temporal_pag(TemporalPag::empty()))
-            }
-            // Lagged temporal-ADMG atoms: the posterior carries the templates; the stub only
-            // names their class.
-            antecedent_discovery::GraphPosteriorAtomKind::TemporalAdmg => {
-                Ok(AcceptedGraph::temporal_admg(antecedent_graph::TemporalAdmg::empty()))
-            }
-            antecedent_discovery::GraphPosteriorAtomKind::Admg => Err(CausalError::Unsupported {
-                message: "Admg graph posteriors require tabular data; a series posterior over \
+        (DataInput::Temporal(_) | DataInput::Event(_) | DataInput::Tabular(_), _) => {
+            match atom_kind {
+                antecedent_discovery::GraphPosteriorAtomKind::Dag => {
+                    Ok(AcceptedGraph::temporal_dag(TemporalDag::empty()))
+                }
+                antecedent_discovery::GraphPosteriorAtomKind::Cpdag => {
+                    AcceptedGraph::temporal_cpdag(TemporalCpdag::empty())
+                }
+                antecedent_discovery::GraphPosteriorAtomKind::Pag => {
+                    Ok(AcceptedGraph::temporal_pag(TemporalPag::empty()))
+                }
+                // Lagged temporal-ADMG atoms: the posterior carries the templates; the stub only
+                // names their class.
+                antecedent_discovery::GraphPosteriorAtomKind::TemporalAdmg => {
+                    Ok(AcceptedGraph::temporal_admg(antecedent_graph::TemporalAdmg::empty()))
+                }
+                antecedent_discovery::GraphPosteriorAtomKind::Admg => {
+                    Err(CausalError::Unsupported {
+                        message: "Admg graph posteriors require tabular data; a series posterior over \
                           latent-confounded templates is a lagged TemporalAdmg posterior",
-            }),
-            _ => Err(CausalError::Unsupported {
-                message: "graph-posterior stub supports only TemporalDag, TemporalCpdag, \
+                    })
+                }
+                _ => Err(CausalError::Unsupported {
+                    message: "graph-posterior stub supports only TemporalDag, TemporalCpdag, \
                           TemporalPag, or lagged TemporalAdmg atoms on temporal/event data",
-            }),
-        },
-        DataInput::MultiEnv(_) | DataInput::Panel(_) => Err(CausalError::Unsupported {
+                }),
+            }
+        }
+        (DataInput::MultiEnv(_) | DataInput::Panel(_), _) => Err(CausalError::Unsupported {
             message: "graph-posterior analysis supports tabular or temporal/event data only",
         }),
     }

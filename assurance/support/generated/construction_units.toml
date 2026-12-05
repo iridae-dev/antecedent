@@ -227,6 +227,8 @@ units = [
     "InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class",
     "InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class",
     "InterventionResponse/CoDetermined/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval",
+    "InterventionResponse/CoDetermined/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval",
+    "InterventionResponse/CoDetermined/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval",
     "AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
     "AnomalyAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
     "AnomalyAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",

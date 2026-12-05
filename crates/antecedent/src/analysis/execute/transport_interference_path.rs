@@ -117,7 +117,10 @@ impl super::Study {
         // A Cpdag or Pag names no single selection diagram: sID decides each member.
         if matches!(
             self.graph.class(),
-            crate::accepted::GraphClass::Cpdag | crate::accepted::GraphClass::Pag
+            GraphClass::Cpdag
+                | GraphClass::Pag
+                | GraphClass::TemporalCpdag
+                | GraphClass::TemporalPag
         ) {
             return self.execute_transport_class(data, query, physical, ctx);
         }

@@ -419,6 +419,7 @@ pub(crate) use dbn_route_posterior::{dbn_atoms, dbn_route_query, dbn_route_windo
 pub(crate) use temporal_admg_posterior::temporal_admg_posterior_window_namespace;
 mod interference_posterior;
 mod transport_class;
+pub(crate) use transport_class::transport_temporal_dag;
 mod transport_posterior;
 pub(crate) use transport_posterior::ipw_estimable;
 mod class_counterfactual;

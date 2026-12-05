@@ -153,9 +153,17 @@
 "AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorAverageEffect", estimators = ["functional.effect"] }
 "AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorAverageEffect", estimators = ["functional.effect"] }
 "AverageEffect/CoDetermined/explicit/Frequentist/none" = { route = "StaticAteMixed", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
+"AverageEffect/CoDetermined/explicit/Frequentist/cheap" = { route = "StaticAteMixed", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
+"AverageEffect/CoDetermined/explicit/Frequentist/full" = { route = "StaticAteMixed", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
 "AverageEffect/CoDetermined/explicit/Bayesian/none" = { route = "StaticAteMixed", estimators = ["bayesian.gcomp"] }
+"AverageEffect/CoDetermined/explicit/Bayesian/cheap" = { route = "StaticAteMixed", estimators = ["bayesian.gcomp"] }
+"AverageEffect/CoDetermined/explicit/Bayesian/full" = { route = "StaticAteMixed", estimators = ["bayesian.gcomp"] }
 "AverageEffect/Unknown/explicit/Frequentist/none" = { route = "StaticAtePag", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
+"AverageEffect/Unknown/explicit/Frequentist/cheap" = { route = "StaticAtePag", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
+"AverageEffect/Unknown/explicit/Frequentist/full" = { route = "StaticAtePag", estimators = ["aipw", "causal.forest", "distance.matching", "dml", "dr.learner", "glm.adjustment", "linear.adjustment.ate", "propensity.matching", "propensity.stratification", "propensity.weighting"] }
 "AverageEffect/Unknown/explicit/Bayesian/none" = { route = "StaticAtePag", estimators = ["bayesian.gcomp"] }
+"AverageEffect/Unknown/explicit/Bayesian/cheap" = { route = "StaticAtePag", estimators = ["bayesian.gcomp"] }
+"AverageEffect/Unknown/explicit/Bayesian/full" = { route = "StaticAtePag", estimators = ["bayesian.gcomp"] }
 "ConditionalEffect/Dag/explicit/Frequentist/none" = { route = "ConditionalDag", estimators = ["conditional.linear.adjustment"] }
 "ConditionalEffect/Dag/explicit/Frequentist/cheap" = { route = "ConditionalDag", estimators = ["conditional.linear.adjustment"] }
 "ConditionalEffect/Dag/explicit/Frequentist/full" = { route = "ConditionalDag", estimators = ["conditional.linear.adjustment"] }
@@ -301,11 +309,23 @@
 "Counterfactual/Cpdag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "Counterfactual/Cpdag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["gcm.fit"] }
 "Counterfactual/Pag/explicit/Frequentist/none" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/explicit/Frequentist/cheap" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/explicit/Frequentist/full" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
 "Counterfactual/Pag/explicit/Bayesian/none" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/explicit/Bayesian/cheap" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/explicit/Bayesian/full" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
 "Counterfactual/Pag/accepted/Frequentist/none" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/accepted/Frequentist/cheap" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/accepted/Frequentist/full" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
 "Counterfactual/Pag/accepted/Bayesian/none" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/accepted/Bayesian/cheap" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
+"Counterfactual/Pag/accepted/Bayesian/full" = { route = "CounterfactualClass", estimators = ["functional.effect"] }
 "Counterfactual/Pag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"Counterfactual/Pag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"Counterfactual/Pag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "Counterfactual/Pag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"Counterfactual/Pag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"Counterfactual/Pag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "Counterfactual/TemporalDag/explicit/Frequentist/none" = { route = "TemporalCrossWorldDag", estimators = ["temporal.linear.adjustment"] }
 "Counterfactual/TemporalDag/explicit/Frequentist/cheap" = { route = "TemporalCrossWorldDag", estimators = ["temporal.linear.adjustment"] }
 "Counterfactual/TemporalDag/explicit/Frequentist/full" = { route = "TemporalCrossWorldDag", estimators = ["temporal.linear.adjustment"] }
@@ -392,8 +412,10 @@
 "NestedCounterfactualEffect/Dag/accepted/Bayesian/full" = { route = "StaticMediationDag", estimators = ["mediation.linear"] }
 "NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
+"NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorCrossWorld", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Admg/explicit/Frequentist/none" = { route = "PathSpecificMixed", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Admg/explicit/Frequentist/cheap" = { route = "PathSpecificMixed", estimators = ["functional.effect"] }
 "NestedCounterfactualEffect/Admg/explicit/Frequentist/full" = { route = "PathSpecificMixed", estimators = ["functional.effect"] }
@@ -2411,7 +2433,11 @@
 "InterventionResponse/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorStaticResponse", estimators = ["functional.effect"] }
 "InterventionResponse/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorStaticResponse", estimators = ["functional.effect"] }
 "InterventionResponse/CoDetermined/explicit/Frequentist/none" = { route = "CodeterminedJoint", estimators = ["cell.aipw"] }
+"InterventionResponse/CoDetermined/explicit/Frequentist/cheap" = { route = "CodeterminedJoint", estimators = ["cell.aipw"] }
+"InterventionResponse/CoDetermined/explicit/Frequentist/full" = { route = "CodeterminedJoint", estimators = ["cell.aipw"] }
 "InterventionResponse/CoDetermined/explicit/Bayesian/none" = { route = "CodeterminedJoint", estimators = ["response.bayesian"] }
+"InterventionResponse/CoDetermined/explicit/Bayesian/cheap" = { route = "CodeterminedJoint", estimators = ["response.bayesian"] }
+"InterventionResponse/CoDetermined/explicit/Bayesian/full" = { route = "CodeterminedJoint", estimators = ["response.bayesian"] }
 "TransportQuery/Dag/explicit/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
 "TransportQuery/Dag/explicit/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
 "TransportQuery/Dag/explicit/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
@@ -2484,6 +2510,60 @@
 "TransportQuery/Pag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
 "TransportQuery/Pag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
 "TransportQuery/Pag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/explicit/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/explicit/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/explicit/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/explicit/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/explicit/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/explicit/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/accepted/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/accepted/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/accepted/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/accepted/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/accepted/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/accepted/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalDag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalDag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/explicit/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/explicit/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/explicit/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/explicit/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/explicit/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/explicit/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/accepted/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/accepted/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/accepted/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/accepted/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/accepted/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/accepted/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/explicit/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/explicit/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/explicit/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/explicit/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/explicit/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/explicit/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/accepted/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/accepted/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/accepted/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/accepted/Bayesian/none" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/accepted/Bayesian/cheap" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/accepted/Bayesian/full" = { route = "TransportMixed", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_ipw"] }
+"TransportQuery/TemporalPag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
+"TransportQuery/TemporalPag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTransport", estimators = ["transport.trial_bayesian_bootstrap"] }
 "TransportQuery/TemporalAdmg/explicit/Frequentist/none" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
 "TransportQuery/TemporalAdmg/explicit/Frequentist/cheap" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
 "TransportQuery/TemporalAdmg/explicit/Frequentist/full" = { route = "TransportMixed", estimators = ["transport.trial_ipw"] }
@@ -2574,6 +2654,60 @@
 "InterferenceQuery/Pag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
 "InterferenceQuery/Pag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
 "InterferenceQuery/Pag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/explicit/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/explicit/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/explicit/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/explicit/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/explicit/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/explicit/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/accepted/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/accepted/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/accepted/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/accepted/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/accepted/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/accepted/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/explicit/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/explicit/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/explicit/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/explicit/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/explicit/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/explicit/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/accepted/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/accepted/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/accepted/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/accepted/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/accepted/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/accepted/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/explicit/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/explicit/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/explicit/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/explicit/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/explicit/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/explicit/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/accepted/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/accepted/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/accepted/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/accepted/Bayesian/none" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/accepted/Bayesian/cheap" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/accepted/Bayesian/full" = { route = "InterferenceDag", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorInterference", estimators = ["interference.ht_hajek"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/none" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
+"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/full" = { route = "GraphPosteriorInterference", estimators = ["interference.bayesian_gaussian"] }
 "InterferenceQuery/TemporalAdmg/explicit/Frequentist/none" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
 "InterferenceQuery/TemporalAdmg/explicit/Frequentist/cheap" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
 "InterferenceQuery/TemporalAdmg/explicit/Frequentist/full" = { route = "InterferenceDag", estimators = ["interference.ht_hajek"] }
@@ -4102,140 +4236,6 @@
 "ChangeAttribution/Unknown/graph_posterior/Bayesian/full" = "support_recipe.unknown_tier_query"
 
 [refused]
-"AverageEffect/CoDetermined/explicit/Frequentist/cheap" = "support_recipe.tier_refuter_suite"
-"AverageEffect/CoDetermined/explicit/Frequentist/full" = "support_recipe.tier_refuter_suite"
-"AverageEffect/CoDetermined/explicit/Bayesian/cheap" = "support_recipe.tier_refuter_suite"
-"AverageEffect/CoDetermined/explicit/Bayesian/full" = "support_recipe.tier_refuter_suite"
-"AverageEffect/Unknown/explicit/Frequentist/cheap" = "support_recipe.tier_refuter_suite"
-"AverageEffect/Unknown/explicit/Frequentist/full" = "support_recipe.tier_refuter_suite"
-"AverageEffect/Unknown/explicit/Bayesian/cheap" = "support_recipe.tier_refuter_suite"
-"AverageEffect/Unknown/explicit/Bayesian/full" = "support_recipe.tier_refuter_suite"
-"Counterfactual/Pag/explicit/Frequentist/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/explicit/Frequentist/full" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/explicit/Bayesian/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/explicit/Bayesian/full" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/accepted/Frequentist/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/accepted/Frequentist/full" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/accepted/Bayesian/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/accepted/Bayesian/full" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/graph_posterior/Frequentist/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/graph_posterior/Frequentist/full" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/graph_posterior/Bayesian/cheap" = "support_recipe.pag_counterfactual_refuters"
-"Counterfactual/Pag/graph_posterior/Bayesian/full" = "support_recipe.pag_counterfactual_refuters"
-"NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/full" = "support_recipe.posterior_nested_full_suite"
-"NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/full" = "support_recipe.posterior_nested_full_suite"
-"InterventionResponse/CoDetermined/explicit/Frequentist/cheap" = "support_recipe.tier_refuter_suite"
-"InterventionResponse/CoDetermined/explicit/Frequentist/full" = "support_recipe.tier_refuter_suite"
-"InterventionResponse/CoDetermined/explicit/Bayesian/cheap" = "support_recipe.tier_refuter_suite"
-"InterventionResponse/CoDetermined/explicit/Bayesian/full" = "support_recipe.tier_refuter_suite"
-"TransportQuery/TemporalDag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalDag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalCpdag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"TransportQuery/TemporalPag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalDag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalCpdag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/explicit/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/accepted/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Frequentist/full" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/none" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/cheap" = "support_recipe.static_design_on_temporal_graph"
-"InterferenceQuery/TemporalPag/graph_posterior/Bayesian/full" = "support_recipe.static_design_on_temporal_graph"
 "ChangeAttribution/Dag/explicit/Frequentist/cheap" = "support_recipe.change_attribution_refuters"
 "ChangeAttribution/Dag/explicit/Frequentist/full" = "support_recipe.change_attribution_refuters"
 "ChangeAttribution/Dag/explicit/Bayesian/cheap" = "support_recipe.change_attribution_refuters"

@@ -48,6 +48,42 @@ use super::{
 use crate::analysis::IdentificationCache;
 use crate::analysis::prepared::{CachedCpdagIdentification, CachedPagIdentification};
 
+/// Re-label a finite temporal declaration onto the tabular columns it explicitly names.
+/// A repeated variable would need two columns for two times. Erasing that distinction
+/// would drop edges from the identification, so the declaration is refused.
+fn transport_column_labels(
+    nodes: &[antecedent_core::NodeRef],
+) -> Result<Vec<antecedent_core::NodeRef>, CausalError> {
+    use antecedent_core::NodeRef;
+    let mut seen = std::collections::BTreeSet::new();
+    nodes
+        .iter()
+        .map(|node| match *node {
+            NodeRef::Lagged { variable, .. } if seen.insert(variable) => {
+                Ok(NodeRef::Static(variable))
+            }
+            _ => Err(CausalError::Unsupported {
+                message: "TransportQuery needs one named column per temporal variable occurrence; \
+                      use an explicitly materialized window for a variable at several lags",
+            }),
+        })
+        .collect()
+}
+
+pub(crate) fn transport_temporal_dag(
+    temporal: &antecedent_graph::TemporalDag,
+) -> Result<antecedent_graph::Admg, CausalError> {
+    let labels = transport_column_labels(temporal.nodes())?;
+    let mut dag = antecedent_graph::Dag::empty();
+    for label in labels {
+        dag.add_node(label).map_err(CausalError::rejected)?;
+    }
+    for edge in temporal.edges() {
+        dag.insert_directed(edge.a, edge.b).map_err(CausalError::rejected)?;
+    }
+    antecedent_graph::Admg::from_dag(&dag).map_err(CausalError::rejected)
+}
+
 impl super::Study {
     /// Identify a transport query over every member of the supplied CPDAG or PAG, retaining the
     /// sID outcome of each case beside the envelope. `None` when the structure is neither.
@@ -67,7 +103,34 @@ impl super::Study {
             .unwrap_or_default();
         let identifier = crate::strategy_table::class_identifier_in_context(Some(ctx));
         let target = CausalQuery::Transport(query.clone());
-        Ok(match self.graph.graph_ref() {
+        let temporal_cpdag;
+        let temporal_pag;
+        let graph = match self.graph.graph_ref() {
+            GraphRef::TemporalCpdag(temporal) => {
+                let mut projected = antecedent_graph::Cpdag::empty();
+                for label in transport_column_labels(temporal.nodes())? {
+                    projected.add_node(label).map_err(CausalError::rejected)?;
+                }
+                for edge in temporal.edges() {
+                    projected.insert_marked(edge).map_err(CausalError::rejected)?;
+                }
+                temporal_cpdag = projected;
+                GraphRef::Cpdag(&temporal_cpdag)
+            }
+            GraphRef::TemporalPag(temporal) => {
+                let mut projected = antecedent_graph::Pag::empty();
+                for label in transport_column_labels(temporal.nodes())? {
+                    projected.add_node(label).map_err(CausalError::rejected)?;
+                }
+                for edge in temporal.edges() {
+                    projected.insert_marked(edge).map_err(CausalError::rejected)?;
+                }
+                temporal_pag = projected;
+                GraphRef::Pag(&temporal_pag)
+            }
+            graph => graph,
+        };
+        Ok(match graph {
             GraphRef::Cpdag(cpdag) => {
                 let class = identifier.identify_cpdag_transport_envelope(cpdag, &targets, query)?;
                 let identification = envelope_to_identification_result_for(&class.envelope, target);
@@ -161,12 +224,12 @@ impl super::Study {
         ctx: &ExecutionContext,
     ) -> Result<(IdentificationCache, bool), CausalError> {
         match self.graph.graph_ref() {
-            GraphRef::Cpdag(_) => {
+            GraphRef::Cpdag(_) | GraphRef::TemporalCpdag(_) => {
                 if let Some((cache, prepared)) = self.reuse_cpdag_identification(physical) {
                     return Ok((IdentificationCache::Cpdag(cache), prepared));
                 }
             }
-            GraphRef::Pag(_) => {
+            GraphRef::Pag(_) | GraphRef::TemporalPag(_) => {
                 if let Some((cache, prepared)) = self.reuse_pag_identification(physical) {
                     return Ok((IdentificationCache::Pag(cache), prepared));
                 }

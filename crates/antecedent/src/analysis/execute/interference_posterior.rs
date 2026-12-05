@@ -30,8 +30,8 @@ impl super::Study {
     ///
     /// # Errors
     ///
-    /// A posterior whose atoms do not cover the unit schema or that carries DBN lag structure,
-    /// a posterior with no atom that is a member of its graph class, or any refusal of the
+    /// A posterior whose atoms do not cover the unit schema, a posterior with no atom that
+    /// is a member of its graph class, or any refusal of the
     /// declared assignment design's executor.
     pub(super) fn execute_interference_graph_posterior(
         &self,

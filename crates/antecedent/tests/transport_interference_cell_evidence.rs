@@ -1503,3 +1503,367 @@ fn interference_pag_posterior_cells_carry_the_design_contrast_and_the_atom_mass(
         );
     });
 }
+
+fn temporal_network_context(builder: StudyBuilder, class: &str, accepted: bool) -> StudyBuilder {
+    use antecedent_core::Lag;
+    use antecedent_graph::{TemporalCpdag, TemporalDag, TemporalPag};
+
+    macro_rules! context {
+        ($graph:ty) => {{
+            let mut graph = <$graph>::empty();
+            let y = VariableId::from_raw(0);
+            let parent = graph.add_lagged(y, Lag::from_raw(1)).unwrap();
+            let endpoint = graph.add_lagged(y, Lag::CONTEMPORANEOUS).unwrap();
+            graph.insert_directed(parent, endpoint).unwrap();
+            if accepted { builder.graph(AcceptedGraph::from(graph)) } else { builder.graph(graph) }
+        }};
+    }
+    match class {
+        "TemporalDag" => context!(TemporalDag),
+        "TemporalCpdag" => context!(TemporalCpdag),
+        "TemporalPag" => context!(TemporalPag),
+        _ => panic!("unexpected network context {class}"),
+    }
+}
+
+fn assert_temporal_interference_unit(
+    result: &StudyResult,
+    class: &str,
+    structure: &str,
+    bayesian: bool,
+    suite: RefuteSuite,
+) {
+    let inference = if bayesian { "Bayesian" } else { "Frequentist" };
+    let validation = match suite {
+        RefuteSuite::None => "none",
+        RefuteSuite::Cheap => "cheap",
+        RefuteSuite::Full => "full",
+        _ => unreachable!("only matrix suites"),
+    };
+    let unit @ antecedent::support::UnitRef::Matrix(_) =
+        result.unit().expect("interference publishes a matrix unit")
+    else {
+        panic!("expected a matrix unit");
+    };
+    assert_eq!(
+        unit.record_id(),
+        format!("InterferenceQuery/{class}/{structure}/{inference}/{validation}")
+    );
+    antecedent::evidence_unit!("matrix", &unit.record_id());
+}
+
+/// The temporal causal context keeps its full lag shape. The declared network and assignment
+/// still determine the exact one-outcome-per-unit exposure contrast and its native refuters.
+#[test]
+fn interference_on_supplied_temporal_contexts_matches_the_exact_network_design() {
+    on_large_stack(|| {
+        let (bernoulli, gaussian) = (bernoulli_pin(), gaussian_pin());
+        let ctx = ExecutionContext::for_tests(35);
+        for class in ["TemporalDag", "TemporalCpdag", "TemporalPag"] {
+            for accepted in [false, true] {
+                for bayesian in [false, true] {
+                    let (data, spec) = if bayesian {
+                        (&gaussian.data, &gaussian.spec)
+                    } else {
+                        (&bernoulli.data, &bernoulli.spec)
+                    };
+                    for suite in SUITES {
+                        let study =
+                            temporal_network_context(Study::tabular(data.clone()), class, accepted)
+                                .query(CausalQuery::Interference(bernoulli_query()))
+                                .interference(spec.clone())
+                                .inference(interference_inference(bayesian))
+                                .refute(suite)
+                                .build()
+                                .unwrap();
+                        let result = study.run(&ctx).unwrap();
+                        assert_interference_point(&result, bayesian, class);
+                        assert_interference_suite(&result, suite, bayesian, class);
+                        let structure = if accepted { "accepted" } else { "explicit" };
+                        assert_temporal_interference_unit(
+                            &result, class, structure, bayesian, suite,
+                        );
+                    }
+                }
+            }
+        }
+    });
+}
+
+/// Membership reads the full lag template. Equal instantaneous graphs with distinct valid lags
+/// keep distinct atom keys, and an instantaneous cycle remains unidentified mass.
+#[test]
+fn interference_on_temporal_posteriors_keeps_lagged_atom_membership() {
+    on_large_stack(|| {
+        use antecedent_discovery::{LagMask, with_lagged_edge};
+        let (bernoulli, gaussian) = (bernoulli_pin(), gaussian_pin());
+        let ctx = ExecutionContext::for_tests(37);
+        let lag = with_lagged_edge(0_u64, 3, 1, 0, 0, true).unwrap();
+        let other_lag = with_lagged_edge(0_u64, 3, 1, 0, 1, true).unwrap();
+        let edges = set_edge(0_u64, 3, 0, 1, true);
+        let cycle = set_edge(set_edge(edges, 3, 1, 2, true), 3, 2, 0, true);
+        for (class, kind) in [
+            ("TemporalDag", GraphPosteriorAtomKind::Dag),
+            ("TemporalCpdag", GraphPosteriorAtomKind::Cpdag),
+            ("TemporalPag", GraphPosteriorAtomKind::Pag),
+        ] {
+            let posterior = GraphPosterior::new(
+                3,
+                vec![0.4, 0.3, 0.3],
+                vec![edges, edges, cycle],
+                vec![0.0; 9],
+                vec![0.0; 9],
+                sampling("temporal_interference"),
+            )
+            .unwrap()
+            .with_atom_kind(kind)
+            .with_lagged_marginals(1, vec![0.0; 9])
+            .unwrap()
+            .with_lag_masks([lag.clone(), other_lag.clone(), LagMask::EMPTY])
+            .unwrap();
+            for bayesian in [false, true] {
+                let (outcomes, spec) = if bayesian {
+                    (&gaussian.outcomes, &gaussian.spec)
+                } else {
+                    (&bernoulli.outcomes, &bernoulli.spec)
+                };
+                for suite in SUITES {
+                    let result = Study::tabular(with_covariates(outcomes))
+                        .graph_posterior(posterior.clone())
+                        .query(CausalQuery::Interference(bernoulli_query()))
+                        .interference(spec.clone())
+                        .inference(interference_inference(bayesian))
+                        .refute(suite)
+                        .build()
+                        .unwrap()
+                        .run(&ctx)
+                        .unwrap();
+                    assert_interference_point(&result, bayesian, class);
+                    assert_interference_suite(&result, suite, bayesian, class);
+                    let mixture = result.structural_response.as_ref().unwrap();
+                    assert_eq!(mixture.atoms.len(), 3);
+                    assert!((mixture.unidentified_mass - 0.3).abs() < 1e-12);
+                    let mut identified = mixture.atoms.iter().filter(|atom| atom.value.is_some());
+                    assert_ne!(
+                        identified.next().unwrap().graph_key,
+                        identified.next().unwrap().graph_key
+                    );
+                    assert!(identified.next().is_none());
+                    assert_temporal_interference_unit(
+                        &result,
+                        class,
+                        "graph_posterior",
+                        bayesian,
+                        suite,
+                    );
+                }
+            }
+        }
+    });
+}
+
+fn assert_temporal_transport_unit(
+    result: &StudyResult,
+    class: &str,
+    structure: &str,
+    bayesian: bool,
+    suite: RefuteSuite,
+) {
+    let inference = if bayesian { "Bayesian" } else { "Frequentist" };
+    let validation = match suite {
+        RefuteSuite::None => "none",
+        RefuteSuite::Cheap => "cheap",
+        RefuteSuite::Full => "full",
+        _ => unreachable!("only matrix suites"),
+    };
+    let unit @ antecedent::support::UnitRef::Matrix(_) =
+        result.unit().expect("transport publishes its exact matrix unit")
+    else {
+        panic!("expected a matrix unit");
+    };
+    assert_eq!(
+        unit.record_id(),
+        format!("TransportQuery/{class}/{structure}/{inference}/{validation}")
+    );
+    antecedent::evidence_unit!("matrix", &unit.record_id());
+}
+
+/// The supplied selection diagram observes the lagged treatment in its own aligned column.
+/// Its finite sID formula is direct, and the influence uncertainty follows the declared series.
+#[test]
+fn transport_on_supplied_temporal_selection_diagrams_matches_the_aligned_table() {
+    use antecedent_core::Lag;
+    use antecedent_graph::{TemporalCpdag, TemporalDag, TemporalPag};
+
+    on_large_stack(|| {
+        let ctx = ExecutionContext::for_tests(8_111);
+        for (class, supplied) in
+            ["TemporalDag", "TemporalCpdag", "TemporalPag"].into_iter().flat_map(|class| {
+                [Supplied::Explicit, Supplied::Accepted].map(|supplied| (class, supplied))
+            })
+        {
+            for bayesian in [false, true] {
+                for suite in SUITES {
+                    let builder = Study::tabular(transport_data(0.5));
+                    macro_rules! diagram {
+                        ($graph:ty) => {{
+                            let mut graph = <$graph>::empty();
+                            for column in 0..NODES {
+                                let lag = if column == A {
+                                    Lag::from_raw(1)
+                                } else {
+                                    Lag::CONTEMPORANEOUS
+                                };
+                                graph.add_lagged(VariableId::from_raw(column), lag).unwrap();
+                            }
+                            graph.insert_directed(node(A), node(Y)).unwrap();
+                            match supplied {
+                                Supplied::Explicit => builder.graph(graph),
+                                Supplied::Accepted => builder.graph(AcceptedGraph::from(graph)),
+                            }
+                        }};
+                    }
+                    let builder = match class {
+                        "TemporalDag" => diagram!(TemporalDag),
+                        "TemporalCpdag" => diagram!(TemporalCpdag),
+                        "TemporalPag" => diagram!(TemporalPag),
+                        _ => unreachable!(),
+                    };
+                    let result = finish(declared_series(builder, true), &[], bayesian, suite)
+                        .run(&ctx)
+                        .unwrap_or_else(|err| {
+                            panic!("{class}/{supplied:?}/{bayesian}/{suite:?}: {err}")
+                        });
+                    let structure = match supplied {
+                        Supplied::Explicit => "explicit",
+                        Supplied::Accepted => "accepted",
+                    };
+                    let label = format!(
+                        "temporal_admg reference for {class}/{structure}/{bayesian}/{suite:?}"
+                    );
+                    assert_transport_point(&result, bayesian, &label);
+                    assert_transport_suite(&result, suite, &label);
+                    assert_temporal_transport_unit(&result, class, structure, bayesian, suite);
+                }
+            }
+        }
+    });
+}
+
+/// An empty lag template preserves the posterior selection diagrams, including the mass of atoms
+/// sID cannot evaluate or certify. Serial uncertainty still follows the declared sampling design.
+#[test]
+fn transport_on_temporal_posteriors_preserves_the_contemporaneous_atom_mixture() {
+    use antecedent_discovery::LagMask;
+
+    on_large_stack(|| {
+        let ctx = ExecutionContext::for_tests(8_112);
+        for (class, kind) in
+            [("TemporalDag", "dag"), ("TemporalCpdag", "cpdag"), ("TemporalPag", "pag")]
+        {
+            let case = posterior_case(kind);
+            let posterior = case
+                .posterior
+                .clone()
+                .with_lagged_marginals(1, vec![0.0; (NODES * NODES) as usize])
+                .unwrap()
+                .with_lag_masks(vec![LagMask::EMPTY; case.posterior.weights().len()])
+                .unwrap();
+            for bayesian in [false, true] {
+                for suite in SUITES {
+                    let label = format!("{class}/graph_posterior/{bayesian}/{suite:?}");
+                    let result = transport_posterior_study(
+                        posterior.clone(),
+                        true,
+                        &[Z],
+                        bayesian,
+                        suite,
+                        0.5,
+                    )
+                    .run(&ctx)
+                    .unwrap_or_else(|err| panic!("{label}: {err}"));
+                    assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    let effect = result.estimate().as_effect().unwrap();
+                    let pins = transport_pins();
+                    if bayesian {
+                        assert!((effect.ate - pins.mean).abs() < pins.mean_tolerance, "{label}");
+                    } else {
+                        assert!((effect.ate - pins.ipw).abs() < pins.ipw_tolerance, "{label}");
+                        assert!((effect.se_analytic() - newey_west_se()).abs() < 1e-12, "{label}");
+                    }
+                    assert_posterior_masses(&result, &case, bayesian, &label);
+                    assert_transport_suite(&result, suite, &label);
+                    assert_temporal_transport_unit(
+                        &result,
+                        class,
+                        "graph_posterior",
+                        bayesian,
+                        suite,
+                    );
+                }
+            }
+        }
+    });
+}
+
+/// The lagged treatment appears only once in the declared table. Projecting the active lag must
+/// retain the directed edge and keep the result on the temporal posterior coordinate.
+#[test]
+fn transport_on_active_lag_posteriors_uses_the_named_treatment_column() {
+    use antecedent_discovery::{LagMask, with_lagged_edge};
+
+    on_large_stack(|| {
+        let ctx = ExecutionContext::for_tests(8_113);
+        let n = NODES as usize;
+        let lag = with_lagged_edge(LagMask::EMPTY, n, 1, A as usize, Y as usize, true).unwrap();
+        for (class, kind) in [
+            ("TemporalDag", GraphPosteriorAtomKind::Dag),
+            ("TemporalCpdag", GraphPosteriorAtomKind::Cpdag),
+            ("TemporalPag", GraphPosteriorAtomKind::Pag),
+        ] {
+            let posterior = mask_posterior(
+                kind,
+                &[1.0],
+                &[Admg::with_variables(NODES)],
+                "one_aligned_lagged_treatment",
+            )
+            .with_lagged_marginals(1, vec![0.0; n * n])
+            .unwrap()
+            .with_lag_masks([lag.clone()])
+            .unwrap();
+            for bayesian in [false, true] {
+                for suite in SUITES {
+                    let label = format!("{class}/graph_posterior/{bayesian}/{suite:?}");
+                    let result = transport_posterior_study(
+                        posterior.clone(),
+                        true,
+                        &[],
+                        bayesian,
+                        suite,
+                        0.5,
+                    )
+                    .run(&ctx)
+                    .unwrap_or_else(|err| panic!("{label}: {err}"));
+                    assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    let effect = result.estimate().as_effect().unwrap();
+                    let pins = transport_pins();
+                    if bayesian {
+                        assert!((effect.ate - pins.mean).abs() < pins.mean_tolerance, "{label}");
+                    } else {
+                        assert!((effect.ate - pins.ipw).abs() < pins.ipw_tolerance, "{label}");
+                    }
+                    let mixture = result.structural_response.as_ref().unwrap();
+                    assert!((mixture.identified_mass - 1.0).abs() < 1e-12, "{label}");
+                    assert_transport_suite(&result, suite, &label);
+                    assert_temporal_transport_unit(
+                        &result,
+                        class,
+                        "graph_posterior",
+                        bayesian,
+                        suite,
+                    );
+                }
+            }
+        }
+    });
+}

@@ -195,10 +195,9 @@ pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
 ///
 /// # Errors
 ///
-/// The denotation, build and [`RecipeRefusal::NoRoute`] refusals of [`recipe`].
+/// The denotation and [`RecipeRefusal::NoRoute`] refusals of [`recipe`].
 pub(crate) fn route_of(cell: SupportCell) -> Result<RouteCell, RecipeRefusal> {
     denotes(cell)?;
-    built(cell)?;
     route_cell(cell).ok_or(RecipeRefusal::NoRoute)
 }
 
@@ -318,16 +317,6 @@ fn denotes(cell: SupportCell) -> Result<(), RecipeRefusal> {
     Ok(())
 }
 
-/// Coordinates that denote but whose route is not built yet.
-fn built(cell: SupportCell) -> Result<(), RecipeRefusal> {
-    if is_plain_temporal(cell.graph_class)
-        && matches!(cell.query, SupportQuery::TransportQuery | SupportQuery::InterferenceQuery)
-    {
-        return Err(RecipeRefusal::StaticDesignOnTemporalGraph);
-    }
-    Ok(())
-}
-
 /// Whether the coordinate's study reads a series rather than a table. A temporal contrast, and
 /// a query on a plain temporal class, reads a series; an average effect there is the lag-0
 /// pulse. On a temporal ADMG of a fixed structure a derivative reads the lagged template, and an
@@ -335,6 +324,11 @@ fn built(cell: SupportCell) -> Result<(), RecipeRefusal> {
 /// lag, both on a series; every other query reads the contemporaneous projection on a table. A
 /// graph posterior over temporal ADMG atoms is read on a table.
 fn reads_series(cell: SupportCell) -> bool {
+    if matches!(cell.query, SupportQuery::TransportQuery | SupportQuery::InterferenceQuery) {
+        // Transport reads one aligned column per graph variable. Interference reads one
+        // endpoint per network unit. Neither treats one row as a new longitudinal query.
+        return false;
+    }
     is_temporal_contrast(cell.query)
         || is_plain_temporal(cell.graph_class)
         || (cell.graph_class == SupportGraphClass::TemporalAdmg
@@ -458,12 +452,28 @@ fn table_cell(cell: SupportCell) -> Option<RouteCell> {
             Q::AnomalyAttribution | Q::ChangeAttribution,
             G::Admg | G::TemporalAdmg | G::Cpdag | G::Pag,
         ) => RouteCell::GcmClass,
-        (Q::TransportQuery, G::Dag | G::Admg | G::TemporalAdmg | G::Cpdag | G::Pag) => {
-            RouteCell::TransportMixed
-        }
-        (Q::InterferenceQuery, G::Dag | G::Admg | G::TemporalAdmg | G::Cpdag | G::Pag) => {
-            RouteCell::InterferenceDag
-        }
+        (
+            Q::TransportQuery,
+            G::Dag
+            | G::Admg
+            | G::Cpdag
+            | G::Pag
+            | G::TemporalDag
+            | G::TemporalAdmg
+            | G::TemporalCpdag
+            | G::TemporalPag,
+        ) => RouteCell::TransportMixed,
+        (
+            Q::InterferenceQuery,
+            G::Dag
+            | G::Admg
+            | G::Cpdag
+            | G::Pag
+            | G::TemporalDag
+            | G::TemporalAdmg
+            | G::TemporalCpdag
+            | G::TemporalPag,
+        ) => RouteCell::InterferenceDag,
         _ => return None,
     })
 }

@@ -163,7 +163,6 @@ fn bind_schema(input: FinishInput) -> Result<BoundSchema, CausalError> {
             (None, None) => {}
         }
     }
-    let design_based = query.as_ref().is_some_and(is_graphless_design);
     let discovered = match &query {
         Some(CausalQuery::Discover(search)) => Some(super::discovery_stub_class(&search.method)),
         _ => None,
@@ -179,7 +178,7 @@ fn bind_schema(input: FinishInput) -> Result<BoundSchema, CausalError> {
             }
             (super::discovery_stub_graph(&data, class)?, None)
         }
-        None => bind_graph(graph, graph_posterior, &data, design_based)?,
+        None => bind_graph(graph, graph_posterior, &data, query.as_ref())?,
     };
     Ok(BoundSchema(Spine {
         carry: Carry {
@@ -273,7 +272,7 @@ fn bind_graph(
     graph: Option<AcceptedGraph>,
     graph_posterior: Option<GraphPosterior>,
     data: &DataInput,
-    design_based: bool,
+    query: Option<&CausalQuery>,
 ) -> Result<(AcceptedGraph, Option<GraphPosterior>), CausalError> {
     Ok(match (graph, graph_posterior) {
         (Some(_), Some(_)) => {
@@ -288,10 +287,15 @@ fn bind_graph(
             (g, None)
         }
         (None, Some(gp)) => {
-            let stub = stub_accepted_graph_for(data, gp.n_vars(), gp.atom_kind())?;
+            let temporal_design =
+                matches!(query, Some(CausalQuery::Interference(_) | CausalQuery::Transport(_)))
+                    && gp.max_lag().is_some();
+            let stub = stub_accepted_graph_for(data, gp.n_vars(), gp.atom_kind(), temporal_design)?;
             (stub, Some(gp))
         }
-        (None, None) if design_based => (AcceptedGraph::randomized_trial(data_schema(data)), None),
+        (None, None) if query.is_some_and(is_graphless_design) => {
+            (AcceptedGraph::randomized_trial(data_schema(data)), None)
+        }
         (None, None) => return Err(CausalError::Missing { field: "graph" }),
     })
 }
@@ -2064,8 +2068,13 @@ fn bind_exposure(settled: ClassifiedSupport) -> Result<BoundExposure, CausalErro
             // A DAG is the ADMG with no latent confounding: the selection diagram of a DAG
             // is its ADMG embedding with the declared selection nodes.
             let admg = if spine.graph_posterior.is_some()
-                || matches!(spine.graph.class(), GraphClass::Cpdag | GraphClass::Pag)
-            {
+                || matches!(
+                    spine.graph.class(),
+                    GraphClass::Cpdag
+                        | GraphClass::Pag
+                        | GraphClass::TemporalCpdag
+                        | GraphClass::TemporalPag
+                ) {
                 // A graph posterior, a Cpdag and a Pag name no single graph: every atom or
                 // class member is run through sID on its own selection diagram when it is
                 // identified. The study keeps the declared selection targets on an edgeless
@@ -2082,10 +2091,13 @@ fn bind_exposure(settled: ClassifiedSupport) -> Result<BoundExposure, CausalErro
                     GraphRef::Dag(dag) => {
                         Some(antecedent_graph::Admg::from_dag(dag).map_err(CausalError::rejected)?)
                     }
+                    GraphRef::TemporalDag(dag) => {
+                        Some(crate::analysis::execute::transport_temporal_dag(dag)?)
+                    }
                     other => other.projected_admg()?,
                 }
                 .ok_or(CausalError::Unsupported {
-                    message: "TransportQuery requires a supplied Dag, Admg or TemporalAdmg",
+                    message: "TransportQuery requires a supplied DAG, mixed graph, or graph class",
                 })?
             };
             let targets = carry.exposure.selection_targets.clone().unwrap_or_default();

@@ -196,13 +196,20 @@ fn class_transport_atom(
 ///
 /// # Errors
 ///
-/// A posterior with DBN lag structure or temporal-class atoms, or a cancelled run.
+/// A posterior whose lag template cannot be bound to the named trial columns, or cancellation.
 pub(crate) fn build_transport_graph_posterior_identification_cache(
     posterior: &GraphPosterior,
     query: &TransportQuery,
     selection_targets: &[VariableId],
     ctx: &ExecutionContext,
 ) -> Result<CachedGraphPosteriorIdentification, CausalError> {
+    let projected;
+    let posterior = if let Some(max_lag) = posterior.max_lag() {
+        projected = project_temporal_transport_posterior(posterior, max_lag, ctx)?;
+        &projected
+    } else {
+        posterior
+    };
     refuse_lagged_atoms(posterior)?;
     let kind = posterior.atom_kind();
     if matches!(kind, GraphPosteriorAtomKind::Cpdag | GraphPosteriorAtomKind::Pag) {
@@ -242,6 +249,97 @@ pub(crate) fn build_transport_graph_posterior_identification_cache(
         atoms: Arc::from(atoms),
         class_atoms: Arc::from([]),
     })
+}
+
+/// Read each atom as a finite selection diagram over the table's aligned columns. A variable
+/// must refer to the same temporal occurrence across every atom that uses it. Keep every edge
+/// whose endpoints have distinct columns, including an oriented lagged edge in a class atom.
+fn project_temporal_transport_posterior(
+    posterior: &GraphPosterior,
+    max_lag: u32,
+    ctx: &ExecutionContext,
+) -> Result<GraphPosterior, CausalError> {
+    let lag_masks = posterior.lag_masks().ok_or(CausalError::Unsupported {
+        message: "temporal transport requires a complete lag template for each atom",
+    })?;
+    if posterior
+        .lag_bidirected_masks()
+        .is_some_and(|masks| masks.iter().any(|mask| !mask.words().is_empty()))
+    {
+        return Err(CausalError::Unsupported {
+            message: "lagged latent confounding in a transport posterior requires an explicitly materialized selection diagram",
+        });
+    }
+    if lag_masks.iter().all(|mask| mask.words().is_empty()) {
+        return Ok(posterior.clone().without_lag_template());
+    }
+    let mut budget = antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+    let n = posterior.n_vars();
+    let width = n.checked_mul(n).filter(|width| *width != 0).ok_or_else(|| {
+        CausalError::Resource { message: "temporal selection diagram width overflow".into() }
+    })?;
+    let conflict = || CausalError::Unsupported {
+        message: "TransportQuery needs one named column per temporal variable occurrence; \
+                  use a materialized selection diagram when atoms use one variable at several lags",
+    };
+    let mut columns = vec![None; n];
+    let mut bind = |variable: usize, lag: usize| {
+        let column = &mut columns[variable];
+        if column.is_some_and(|previous| previous != lag) {
+            return Err(conflict());
+        }
+        *column = Some(lag);
+        Ok(())
+    };
+    let mut atoms = Vec::with_capacity(posterior.n_graphs());
+    for (instantaneous, lagged) in posterior.atoms().iter().zip(lag_masks.iter()) {
+        if ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
+        }
+        let words = instantaneous.words().len().saturating_add(lagged.words().len());
+        budget
+            .charge_work((words as u64).saturating_mul(64))
+            .map_err(|error| CausalError::Resource { message: error.to_string() })?;
+        for bit in instantaneous.set_bits() {
+            let bit = bit as usize;
+            if bit >= width {
+                return Err(conflict());
+            }
+            bind(bit / n, 0)?;
+            bind(bit % n, 0)?;
+        }
+        let mut atom = instantaneous.clone();
+        for bit in lagged.set_bits() {
+            let bit = bit as usize;
+            let (lag, edge) = (bit / width + 1, bit % width);
+            let (from, to) = (edge / n, edge % n);
+            if lag > max_lag as usize {
+                return Err(conflict());
+            }
+            bind(from, lag)?;
+            bind(to, 0)?;
+            atom.set_bit(u32::try_from(edge).map_err(|_| conflict())?, true);
+        }
+        atoms.push(atom);
+    }
+    let sampling = antecedent_discovery::SamplingSummary {
+        ess: posterior.ess(),
+        diagnostics: posterior.diagnostics().clone(),
+        rejected_invalid: posterior.rejected_invalid(),
+    };
+    let projected = GraphPosterior::from_atoms(
+        n,
+        Arc::clone(posterior.weights()),
+        atoms,
+        Arc::clone(posterior.edge_marginals()),
+        Arc::clone(posterior.orientation_marginals()),
+        sampling,
+    )?
+    .with_atom_kind(posterior.atom_kind());
+    if let Some(marks) = posterior.mark_atoms() {
+        return Ok(projected.with_mark_atoms(marks.iter().cloned())?);
+    }
+    Ok(projected)
 }
 
 /// The transport identification of a Cpdag or Pag posterior: one class envelope of sID outcomes
@@ -311,8 +409,7 @@ fn atom_is_member(posterior: &GraphPosterior, index: usize) -> bool {
     }
 }
 
-/// The interference design identification for every member atom of a posterior of any
-/// static atom kind.
+/// The interference design identification for every member atom of the posterior.
 ///
 /// The exposure contrast is identified by the known assignment mechanism and the exposure
 /// mapping on the fixed network, so the identification is the same for every atom: the
@@ -321,19 +418,23 @@ fn atom_is_member(posterior: &GraphPosterior, index: usize) -> bool {
 ///
 /// # Errors
 ///
-/// A posterior with DBN lag structure, or a cancelled run.
+/// An unsupported temporal atom kind, a missing temporal template, resource refusal or
+/// cancellation.
 pub(crate) fn build_interference_graph_posterior_identification_cache(
     posterior: &GraphPosterior,
     query: &InterferenceQuery,
     inference: &crate::InferenceMode,
     ctx: &ExecutionContext,
 ) -> Result<CachedGraphPosteriorIdentification, CausalError> {
-    refuse_lagged_atoms(posterior)?;
-    crate::analysis::execute::report_identify_compute(ctx);
     let (identification, estimand) =
         crate::analysis::execute::CheckedInterferenceOperation::design_identification(
             query, inference,
         );
+    if posterior.max_lag().is_some() {
+        return identify_temporal_interference_atoms(posterior, &identification, &estimand, ctx);
+    }
+    refuse_lagged_atoms(posterior)?;
+    crate::analysis::execute::report_identify_compute(ctx);
     let member = map_posterior_graphs(posterior, ctx, |index, _inner| {
         Ok::<_, CausalError>(atom_is_member(posterior, index))
     })?;
@@ -351,6 +452,66 @@ pub(crate) fn build_interference_graph_posterior_identification_cache(
     })?;
     Ok(CachedGraphPosteriorIdentification {
         graphs,
+        atoms: Arc::from(atoms),
+        class_atoms: Arc::from([]),
+    })
+}
+
+/// The lagged template is checked for membership even though the assignment, exposure map
+/// and marginal endpoint do not read its edges. A pair with the same instantaneous masks
+/// and different lags must keep two keys, as on the other temporal posterior routes.
+fn identify_temporal_interference_atoms(
+    posterior: &GraphPosterior,
+    identification: &IdentificationResult,
+    estimand: &IdentifiedEstimand,
+    ctx: &ExecutionContext,
+) -> Result<CachedGraphPosteriorIdentification, CausalError> {
+    use super::{admitted_temporal_class_atom, admitted_temporal_dag_atom, dbn_envelope_key};
+
+    let n = u32::try_from(posterior.n_vars()).map_err(|_| CausalError::Compile {
+        message: "too many variables for the temporal interference template".into(),
+    })?;
+    let variables: Vec<_> = (0..n).map(VariableId::from_raw).collect();
+    crate::analysis::execute::report_identify_compute(ctx);
+    let membership = map_posterior_graphs(posterior, ctx, |index, inner| {
+        let mut budget =
+            antecedent_core::TemporalBudget::new(inner.temporal_materialization_limits());
+        match posterior.atom_kind() {
+            GraphPosteriorAtomKind::Dag => {
+                Ok(admitted_temporal_dag_atom(posterior, index, &variables, &mut budget, inner)?
+                    .is_some())
+            }
+            GraphPosteriorAtomKind::Cpdag | GraphPosteriorAtomKind::Pag => {
+                Ok(admitted_temporal_class_atom(posterior, index, &variables, &mut budget, inner)?
+                    .is_some())
+            }
+            _ => Err(CausalError::Unsupported {
+                message: "lagged interference context requires TemporalDag, TemporalCpdag or TemporalPag atoms",
+            }),
+        }
+    })?;
+    let keys = (0..membership.len()).map(dbn_envelope_key).collect::<Result<Vec<_>, _>>()?;
+    let mut flags = Vec::with_capacity(membership.len());
+    let mut atoms = Vec::new();
+    for (&key, is_member) in keys.iter().zip(membership) {
+        if is_member {
+            flags.push(GraphIdentFlag::Identified);
+            atoms.push(CachedGraphPosteriorAtomIdentification {
+                key,
+                estimand: estimand.clone(),
+                identification: identification.clone(),
+                transport: None,
+            });
+        } else {
+            flags.push(GraphIdentFlag::Unidentified);
+        }
+    }
+    Ok(CachedGraphPosteriorIdentification {
+        graphs: antecedent_prob::WeightedGraphSamples::new(
+            posterior.weights().to_vec(),
+            flags,
+            keys,
+        )?,
         atoms: Arc::from(atoms),
         class_atoms: Arc::from([]),
     })

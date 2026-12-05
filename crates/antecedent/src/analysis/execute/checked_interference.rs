@@ -936,10 +936,23 @@ type InterferenceArm = (
     Diagnostic,
 );
 
-/// The number of variables the structure covers, for any static class the exposure contrast is
-/// stated under. The structure binds the unit schema; the known assignment mechanism and the
-/// exposure mapping identify the contrast, so no class reads an edge of it.
+fn temporal_structure_nodes(graph: &AcceptedGraph) -> Option<&[antecedent_core::NodeRef]> {
+    match graph.graph_ref() {
+        GraphRef::TemporalDag(graph) => Some(graph.nodes()),
+        GraphRef::TemporalCpdag(graph) => Some(graph.nodes()),
+        GraphRef::TemporalPag(graph) => Some(graph.nodes()),
+        _ => None,
+    }
+}
+
+/// The number of variables the structure covers. Its labels bind the unit schema. The known
+/// assignment and exposure mapping identify the contrast without reading the graph's edges.
 fn structure_width(graph: &AcceptedGraph) -> Result<usize, CausalError> {
+    if let Some(nodes) = temporal_structure_nodes(graph) {
+        let variables: std::collections::BTreeSet<_> =
+            nodes.iter().map(|node| node.variable()).collect();
+        return Ok(variables.len());
+    }
     match graph.graph_ref() {
         GraphRef::Dag(dag) => Ok(dag.node_count()),
         GraphRef::Cpdag(cpdag) => Ok(cpdag.node_count()),
@@ -952,7 +965,7 @@ fn structure_width(graph: &AcceptedGraph) -> Result<usize, CausalError> {
             )
         }
         _ => Err(CausalError::Unsupported {
-            message: "interference reads a static Dag, Admg, Cpdag or Pag over the unit schema",
+            message: "interference requires a causal graph over the unit schema",
         }),
     }
 }
@@ -965,6 +978,11 @@ fn refuse_unsupported_interference_design(
     graph: &AcceptedGraph,
 ) -> Result<(), CausalError> {
     let width = structure_width(graph)?;
+    if let Some(nodes) = temporal_structure_nodes(graph) {
+        for node in nodes {
+            data.schema().get(node.variable())?;
+        }
+    }
     // The exposure contrast is identified by the known assignment and exposure mapping, so a
     // graph posterior leaves it unchanged: the posterior's stub structure binds only the unit
     // schema, as a supplied structure does.
