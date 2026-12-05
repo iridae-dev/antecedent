@@ -329,7 +329,7 @@ class EarnTest(unittest.TestCase):
             mock.patch.object(surfaces, "derive", return_value=list(self.ITEMS)),
             mock.patch.object(surfaces, "Fingerprints", FakeFingerprints),
             mock.patch.object(surfaces, "_clean_head", side_effect=lambda root: next(head_values)),
-            mock.patch.object(surfaces, "_build_fuzz", side_effect=lambda root: self.built.append(root) or True),
+            mock.patch.object(surfaces, "_build_fuzz", side_effect=lambda root, targets: self.built.append((root, targets)) or True),
             mock.patch.object(surfaces, "_run_fuzz_target", side_effect=run_target),
             mock.patch.object(surfaces, "_write_records", side_effect=lambda root, rows: self.writes.append(rows)),
             mock.patch.object(adversarial, "run_campaign", side_effect=run_campaign),
@@ -348,7 +348,7 @@ class EarnTest(unittest.TestCase):
 
     def test_each_fuzz_target_runs_once_and_a_failed_target_withholds_its_surfaces(self):
         status = self.earn(["entry:s1", "entry:s2", "entry:s3"], ["fuzz"], fuzz_failures={"t3"})
-        self.assertEqual(len(self.built), 1)
+        self.assertEqual(self.built, [(REPO_ROOT, ["t1", "t2", "t3"])])
         self.assertEqual(sorted(self.fuzzed), ["t1", "t2", "t3"])
         self.assertEqual(len(self.writes), 1)
         self.assertEqual(self.recorded(), [("entry:s1", "fuzz"), ("entry:s3", "fuzz")])
@@ -390,6 +390,7 @@ class EarnTest(unittest.TestCase):
                   "entry:s3": {"fuzz": "flagged", "adversarial": "owed"}}
         self.assertEqual(self.earn(["entry:s1", "entry:s3"], ["fuzz"], states=states), 0)
         self.assertEqual(self.fuzzed, ["t1"])
+        self.assertEqual(self.built, [(REPO_ROOT, ["t1"])])
         self.assertEqual(self.recorded(), [("entry:s3", "fuzz")])
 
     def test_a_dirty_or_moved_checkout_records_nothing(self):

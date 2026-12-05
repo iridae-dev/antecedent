@@ -61,8 +61,8 @@ records what a release build would refuse. The run-time check reads constants on
 
 `earn` runs on a development machine only (never under CI), on a clean committed tree, for the
 named surfaces or (`--all`) every surface in the closure whose records of that kind are owed or
-flagged. Each unit of work runs once for all of them: fuzz builds every target once
-(scripts/fuzz.sh build), then runs each target any of them names once for `--seconds`, `--jobs`
+flagged. Each unit of work runs once for all of them: fuzz builds the selected targets
+(scripts/fuzz.sh build), then runs each for `--seconds`, `--jobs`
 at a time; adversarial runs each needed case and then each needed mutation once in
 `--worktrees` disposable worktrees of the commit, kept between runs with their incremental builds
 (scripts/adversarial.py `run_campaign`). A surface whose records are current is not run again. A
@@ -1390,10 +1390,9 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def _build_fuzz(root: Path) -> bool:
-    """Build every fuzz target in one cargo invocation, so the parallel runs share a fresh build
-    and none of them builds (cargo fuzz shares one target directory across targets)."""
-    return subprocess.run(["bash", "scripts/fuzz.sh", "build"], cwd=root).returncode == 0
+def _build_fuzz(root: Path, targets: list[str]) -> bool:
+    """Build the selected harnesses before starting any parallel runs."""
+    return subprocess.run(["bash", "scripts/fuzz.sh", "build", *targets], cwd=root).returncode == 0
 
 
 def _run_fuzz_target(root: Path, target: str, seconds: int, log: Path) -> bool:
@@ -1412,11 +1411,11 @@ def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
     output goes to its own log; a failed run's log is named."""
     if not targets:
         return {}
-    if not _build_fuzz(root):
+    ordered = sorted(targets)
+    if not _build_fuzz(root, ordered):
         print("surfaces: the fuzz targets did not build", file=sys.stderr)
         return dict.fromkeys(targets, False)
     logs = Path(tempfile.mkdtemp(prefix="antecedent-fuzz-"))
-    ordered = sorted(targets)
     running: set[str] = set()
     results: dict[str, bool] = {}
     lock = threading.Lock()

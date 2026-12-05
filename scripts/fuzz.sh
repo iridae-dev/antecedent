@@ -6,10 +6,10 @@ cd "$ROOT/assurance/fuzz"
 
 usage() {
   cat <<'EOF'
-Usage: bash scripts/fuzz.sh [build | run [SECONDS] [TARGET...]]
+Usage: bash scripts/fuzz.sh [build [TARGET...] | run [SECONDS] [TARGET...]]
 
   (none)  Build every target, then run each for 60 seconds.
-  build   Build every target: the harnesses still compile against the current API.
+  build   Build the named targets, or every target when none are named.
   run     Run the named targets (default: all) for SECONDS each (default: 60).
 
 Needs a nightly toolchain and cargo-fuzz (`cargo +nightly install cargo-fuzz`).
@@ -20,7 +20,14 @@ EOF
 }
 
 build() {
-  cargo +nightly fuzz build --fuzz-dir "$PWD"
+  if [[ $# -eq 0 ]]; then
+    cargo +nightly fuzz build --fuzz-dir "$PWD"
+  else
+    local target
+    for target in "$@"; do
+      cargo +nightly fuzz build --fuzz-dir "$PWD" "$target"
+    done
+  fi
 }
 
 run() {
@@ -41,7 +48,7 @@ run() {
 
 case "${1:-}" in
   "") build && run 60 ;;
-  build) build ;;
+  build) shift && build "$@" ;;
   run) shift && run "$@" ;;
   -h | --help) usage ;;
   *) usage >&2 && exit 2 ;;
