@@ -259,16 +259,18 @@ def verification_state(required: set[str], recorded: set[str], current: set[str]
 def publication_link(facts: dict) -> dict[str, list[list[str]]]:
     """The units a Nix publication backs: results the test was handed, and its declarations.
 
-    A return counts when that unit executed. A declaration with no execution list still
-    names the unit the test asserted. A citation does not discard either.
+    A return counts when the unit executed or the test also declared that returned unit.
+    The paired observations cover dispatch paths that stamp the result without a separate
+    admission event. A declaration with no execution list still names the asserted unit.
     """
     executed = set(facts.get("executed") or ())
     returned = set(facts.get("returned") or ())
     declared = set(facts.get("declared") or ())
     if executed:
-        returned &= executed
-        if declared & executed:
-            declared &= executed
+        witnessed = executed | (returned & declared)
+        returned &= witnessed
+        if declared & witnessed:
+            declared &= witnessed
     entry: dict[str, list[list[str]]] = {}
     if returned:
         entry["returned"] = [unit.split("\t", 1) for unit in sorted(returned)]

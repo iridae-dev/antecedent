@@ -592,6 +592,15 @@ def earned(links):
 
 
 class ExecutableLinkCurrency(unittest.TestCase):
+    def test_return_and_declaration_together_witness_a_result_without_an_admission_event(self):
+        publication = unit_index.publication_link({
+            "executed": ["matrix\tbayesian"],
+            "returned": ["matrix\tbayesian", "matrix\tfrequentist", "matrix\tunconfirmed"],
+            "declared": ["matrix\tbayesian", "matrix\tfrequentist", "matrix\tuncorroborated"],
+        })
+        expected = [["matrix", "bayesian"], ["matrix", "frequentist"]]
+        self.assertEqual(publication, {"returned": expected, "declared": expected})
+
     def test_a_construction_digest_binds_the_actual_reference_definition(self):
         import unit_sources
 
