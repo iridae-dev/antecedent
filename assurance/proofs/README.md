@@ -66,8 +66,9 @@ attached to the entry points, artifact formats and operation boundaries it reach
 surface's record is earned by running its own cases and mutations. `earn --all` runs each case
 and each mutation the owed surfaces need once (mutations in disposable worktrees, never the
 source checkout) and writes every earned record at once. The whole campaign can
-still be run, recording nothing; it builds the extension using the interpreter in
-`assurance/proofs/python-version` and executes mutations inside a disposable checkout.
+still be run, recording nothing; it builds the extension with an interpreter that satisfies
+the package and executes mutations inside a disposable checkout. `assurance/proofs/python-version`
+is the patch the review-digest gate runs under, not the interpreter these cases require.
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations

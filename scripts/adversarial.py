@@ -31,8 +31,10 @@ The `aeneas` runner retranslates Rust and needs AENEAS_DIR (assurance/proofs/rus
 `facade` runner runs the in-crate site tests of the facade crate (unit tests named `site_*`, whose
 private identity functions no public crate reaches); the
 `kani` runner needs cargo kani at the pinned version (assurance/proofs/toolchain.toml) and checks one named
-harness per invocation under its timeout; the `python` runner runs in the pinned interpreter the
-review digests are bound under, with the extension already built into that environment. The
+harness per invocation under its timeout; the `python` runner builds the extension into an
+environment that satisfies the package (`requires-python`, ADR 0007). Review digests of Python
+items stay bound under `assurance/proofs/python-version`, because `ast.unparse` changes between
+patch releases; these cases call the library and do not hash syntax. The
 `facade` runner runs one named test of the antecedent crate (its unit tests and the standing
 integration tests) per invocation, for checks on production code the adversarial workspace
 cannot reach.
@@ -234,9 +236,11 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
     directory = root
     if runner == "python":
         directory = root / "python"
-        pin = (root / "assurance/proofs/python-version").read_text(encoding="utf-8").strip()
+        # An interpreter the package accepts. The patch in assurance/proofs/python-version is
+        # the one `ast.unparse` review digests were bound under; it is not a requirement of
+        # these cases or of Antecedent (ADR 0007, python/pyproject.toml requires-python).
         commands = [
-            ["uv", "sync", "--locked", "--python", pin, "--group", "dev", "--no-install-project"],
+            ["uv", "sync", "--locked", "--group", "dev", "--no-install-project"],
             ["uv", "run", "--no-sync", "maturin", "develop", "--locked", "--release", "--skip-install"],
             ["uv", "run", "--no-sync", "python", "-c",
              "import antecedent; assert antecedent.build_flavor() == 'release'"],

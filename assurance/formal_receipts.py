@@ -162,7 +162,8 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     if "bounded_model_check" in kinds:
         trees.add("assurance/proofs/kani")
     if "campaign" in kinds:
-        paths.update(("assurance/adversarial/adversarial_campaign.toml", "scripts/adversarial.py", "assurance/proofs/python-version"))
+        # The digest pin (assurance/proofs/python-version) binds review digests, not the campaign.
+        paths.update(("assurance/adversarial/adversarial_campaign.toml", "scripts/adversarial.py"))
         trees.update(("assurance/proofs/rust", "assurance/proofs/kani", "assurance/adversarial", "assurance/verification/conformance", "spec"))
     entries = [*(("file", path) for path in sorted(paths)),
                *(("tree", path) for path in sorted(trees))]
