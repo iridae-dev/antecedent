@@ -107,7 +107,7 @@ pub(crate) fn assemble_result(mut args: AssembleArgs<'_>) -> StudyResult {
         predictive_replicates: None,
         support_status: None,
 
-        extras: Default::default(),
+        extras: crate::result::ResultExtras::default(),
         executed_contract: None,
         compiled_method_provenance: None,
         lowered_identity: None,

@@ -57,10 +57,12 @@ serde_json = { workspace = true }
 [[test]]
 name = "direct_arrow_workloads"
 path = "tests/direct_arrow_workloads.rs"
+required-features = ["ipc", "parquet"]
 
 [[test]]
 name = "ipc_admission"
 path = "tests/ipc_admission.rs"
+required-features = ["ipc"]
 
 [[test]]
 name = "selected_columns_allocation"
