@@ -20,8 +20,8 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_expected_identity"]
 from_receipt = "8cc0e9199a3165f033a89527f740f9cff6c0b1095a2c5e81a472b639b074aa82"
-to_fingerprint = "df92f027683adb83d77004fc24e8bfd91189bf76282092181ebbcf70d976763f"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "0fa6423c4238c9eb8e54e80edd5ceb51bbda7694fd17a4d82898a28b67323c78"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
 author = "charles.hinshaw@iridae.com"
 
 [carry."contract.transformations_keep_obligations"]
@@ -32,8 +32,8 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."identity.static_graph_and_law_identities"]
 from_receipt = "a0f24a8a8270f346dd6477a038dbd8ff886061db6ef92c20e04f2d0e04e17e18"
-to_fingerprint = "da83ed47d8f2d6c90d71da31db530266f4c31c7ef78be1425522596b280d8a11"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "bd0eee7326112429c57f39a598bd9e81cd76f42935d9637f28ab64acf39b97cb"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
 author = "charles.hinshaw@iridae.com"
 
 [carry."claim_standing.derivations_never_raised"]
@@ -50,18 +50,18 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."revalidation.raised_only_by_recomputation"]
 from_receipt = "8b511b4b640c884355770804590867ee507c7930a75149e62769375c4fb42019"
-to_fingerprint = "be0190450cf82d7b8faad5975dad313a32378d35432642b28c4aa75792388747"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "22b989dd3e06b8097bb20e05e7dc3244ea47fb3b1429a31e079354f518d49a03"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
 author = "charles.hinshaw@iridae.com"
 
 [carry."support.summary_never_better_than_label"]
 from_receipt = "3fef9efe358d3ea4d830b95f0e52ab2da61cc5a715ba3e2f06be442c3070e2f9"
-to_fingerprint = "21662dde620675772a151e5b270924e7e29a37fceeaf686f8b5c11ac70b1b150"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "4a120d889a0dbd5bef672330d6a081617377338dc55e7da4a3c24cddc087db48"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
 author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_artifact"]
 from_receipt = "54ea41c996b7672855aa79b79ad82a4ee73bee9b538d916bccd116b179d16ea0"
-to_fingerprint = "5f6a5c7c29732a5d5befbea957a77041648f059dd369327003213e23f350ac69"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "9906f5dc057440a740e73c74ac6336667960f82e14705f39ceb5365677cdc774"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
 author = "charles.hinshaw@iridae.com"
