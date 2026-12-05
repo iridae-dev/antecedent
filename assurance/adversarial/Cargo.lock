@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-attribution",
  "antecedent-contract",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-attribution"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-counterfactual",
@@ -121,7 +121,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-contract"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "thiserror 2.0.20",
@@ -129,7 +129,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-core"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "blake3",
  "thiserror 2.0.20",
@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-counterfactual"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-contract",
  "antecedent-core",
@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-data"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -167,7 +167,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-design"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-contract",
  "antecedent-core",
@@ -185,7 +185,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-discovery"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-data",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-estimate"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-contract",
  "antecedent-core",
@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-expr"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -228,7 +228,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-graph"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "thiserror 2.0.20",
@@ -236,7 +236,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-identify"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-data",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-io"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-contract",
  "antecedent-core",
@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-io-core"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-contract",
  "antecedent-core",
@@ -301,14 +301,14 @@ dependencies = [
 
 [[package]]
 name = "antecedent-kernels"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
 ]
 
 [[package]]
 name = "antecedent-learn"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-learn-burn"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "blake3",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-model"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-data",
@@ -345,7 +345,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-prob"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-state"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -365,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-stats"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-kernels",
@@ -375,7 +375,7 @@ dependencies = [
 
 [[package]]
 name = "antecedent-validate"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "antecedent-core",
  "antecedent-data",

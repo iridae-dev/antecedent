@@ -484,3 +484,10 @@ path = "fuzz_targets/estimate_panel_entries.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "retained_entries"
+path = "fuzz_targets/retained_entries.rs"
+test = false
+doc = false
+bench = false

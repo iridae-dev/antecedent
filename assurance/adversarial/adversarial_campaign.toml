@@ -6102,6 +6102,18 @@ runner = "rust"
 test = "s7_marked_fit_refuses_an_invalid_scope_and_a_cancelled_context"
 
 [[cases]]
+id = "surface.prepared_marked_draw_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "prepared_marked_draw_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.fitted_dependent_measurement_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "fitted_dependent_measurement_refuses_a_cancelled_context"
+
+[[cases]]
 id = "surface.s7_identification_failure_obligations_refuse_an_identified_result"
 kind = "invalid"
 runner = "rust"
