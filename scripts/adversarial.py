@@ -1565,6 +1565,9 @@ def schemata_report(root: Path, build: bool = False, sample: int = 0, base: Path
             print(f"adversarial: {len(unmutated)} case(s) unmutated in {time.monotonic() - began:.0f} s: "
                   f"{dict(sorted(Counter(unmutated.values()).items()))}")
             for mutation in chosen:
+                if any(unmutated.get(c) != "passed" for c in mutation["caught_by"]):
+                    print(f"  not run    {mutation['id']} (a catching case did not pass unmutated)")
+                    continue
                 began = time.monotonic()
                 verdict = schema.mutants([mutation], final, 1, progress)[mutation["id"]]
                 print(f"  {verdict[0]:10} {mutation['id']} ({time.monotonic() - began:.1f} s; "
