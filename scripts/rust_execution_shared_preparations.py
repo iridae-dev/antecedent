@@ -184,7 +184,7 @@ _FAMILIES = (
     (
         'Binds the primary search and transport stage without running either', 'prepared',
         (
-            ('compiled_discovered_transport.rs', None, 'lower', '388d511e6805cbad766f27ed69278d199ca6a1281fd7aa29595d00e5e896d88c'),
+            ('compiled_discovered_transport.rs', None, 'lower', 'dfb572658d49f3f6e59e7aa6691ffc39135bdf9b5e8792f3f0908b4fedb496e8'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
             ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
@@ -269,7 +269,7 @@ _FAMILIES = (
     (
         'Verifies the sealed compact model and exact native training rows, then lowers the refit without fitting', 'prepared',
         (
-            ('composition_compact_refit.rs', None, 'compile_refit', '728ff3fb68b915f870d3c1c613eb7a1d0817a7e277d8b8760d4f796875c8ae1f'),
+            ('composition_compact_refit.rs', None, 'compile_refit', 'b3c35900cea890ae33481d156e93609e9be19f40726761d65988b5dfbf47e066'),
             ('compiled_native_cohort_fit.rs', None, 'lower_fit', '6f0d6473022d0d625fc30676f5ecb8eeede17bfdf853b5ed6d3e1da0f3d7e132'),
         ),
         {
@@ -419,7 +419,7 @@ _FAMILIES = (
         (
         ),
         {
-            'antecedent::counterfactual_id::prepare_counterfactual_id': ('crates/antecedent/src/counterfactual_id/mod.rs', '2e9b23eaceaa992a01a65eba30a99295b05fc79607d3e69b905eeacee979ec33'),
+            'antecedent::counterfactual_id::prepare_counterfactual_id': ('crates/antecedent/src/counterfactual_id/mod.rs', 'a74f9fc12eaa4ab5f9a7a75fe8309dec4ffa674763bc2c1d286c8c2a0433bc93'),
         },
     ),
     (
