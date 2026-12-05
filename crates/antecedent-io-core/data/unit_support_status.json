@@ -11521,6 +11521,9 @@
       "cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid": "owed"
     },
     "capability:design_based.dose_grid_functional_estimate": {
+      "cov.dose_grid_functional.not_applicable.frequentist.none.l95.dose_grid_contrast_recovers_the_difference_under_random_noise.v2_validation_not_applicable.closed_form": "owed",
+      "cov.dose_grid_functional.not_applicable.frequentist.none.l95.dose_grid_derivative_recovers_the_slope_under_random_noise.v2_validation_not_applicable.closed_form": "owed",
+      "cov.dose_grid_functional.not_applicable.frequentist.none.l95.dose_grid_level_recovers_the_quadratic_under_random_noise.v2_validation_not_applicable.closed_form": "owed",
       "cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic": "owed"
     },
     "capability:design_based.dose_grid_posterior_row": {
@@ -11535,6 +11538,8 @@
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.exposure_misclassification_draws_pooled_effect_rubin_l95.v2_validation_not_applicable.pooled_effect": "owed"
     },
     "capability:design_based.factorized_joint_cells": {
+      "cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cell_means_recover_the_known_values_under_random_draws.v2_validation_not_applicable.closed_form": "owed",
+      "cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cell_means_recover_the_known_values_with_a_forest_learner.v2_validation_not_applicable.closed_form": "owed",
       "cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cells_match_the_counted_means.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": {
@@ -12070,7 +12075,8 @@
       "cov.joint_panel_program_selection.not_applicable.frequentist.none.l95.joint_panel_program_selection_matches_the_balanced_hand_values.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:joint_panel.joint_panel_response": {
-      "cov.joint_panel_response.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_response_draw_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast": "owed"
+      "cov.joint_panel_response.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_response_draw_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast": "owed",
+      "cov.joint_panel_response.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_response_draw_interval_covers_the_planted_joint_change.v2_validation_not_applicable.joint_response_change": "owed"
     },
     "capability:joint_panel.joint_panel_time_varying": {
       "cov.joint_panel_time_varying.not_applicable.frequentist.gaussian_draws_percentile.l95.joint_panel_time_varying_draw_interval_covers_the_planted_interaction.v2_validation_not_applicable.interaction_contrast": "owed"
@@ -25667,7 +25673,9 @@
       "cov.semi_elasticity.dag.frequentist.none.l95.semi_elasticity_dag_given_frequentist_coverage.v2_validation_full": "owed"
     },
     "matrix:SemiElasticity/Dag/explicit/Frequentist/none": {
+      "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "owed",
       "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none": "owed",
+      "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "owed",
       "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none": "owed"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": {
