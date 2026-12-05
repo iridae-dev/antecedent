@@ -100,7 +100,9 @@ def test_sharp_rd_analytic_se_matches_the_rust_reference_pin(se, key):
     assurance/verification/conformance/estimate/rd_sharp (reference.py) at relative tolerance 1e-9; the
     facade must not rescale, round or re-derive them on the way out.
     """
-    block = load_json(REPO_ROOT / "assurance/verification/conformance/estimate/rd_sharp/expected.json")["se_reference"]
+    block = load_json(
+        REPO_ROOT / "assurance/verification/conformance/estimate/rd_sharp/expected.json"
+    )["se_reference"]
     running = block["running"]
     cutoff = block["cutoff"]
     data = {

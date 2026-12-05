@@ -9,7 +9,10 @@ from _repo_text import REPO_ROOT, load_json
 
 
 def test_observed_temporal_posterior_and_response_roundtrip_together():
-    pin = load_json(REPO_ROOT / "assurance/verification/conformance/bayesian/temporal_observed_response/expected.json")
+    pin = load_json(
+        REPO_ROOT
+        / "assurance/verification/conformance/bayesian/temporal_observed_response/expected.json"
+    )
     rng = np.random.default_rng(pin["seed"])
     x = rng.normal(size=pin["rows"])
     latent = (

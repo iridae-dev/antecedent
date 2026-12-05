@@ -93,7 +93,10 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
     measured = estimate()
     assert measured.direct_evidence is not None
     assert measured.direct_evidence.performance_evidence == "assay_specific"
-    assert measured.direct_evidence.performance_assays == {"point.bias": "current", "decision.regret": "owed"}
+    assert measured.direct_evidence.performance_assays == {
+        "point.bias": "current",
+        "decision.regret": "owed",
+    }
     assert measured.direct_evidence.calibration_state == "no_interval_reported"
     assert measured.support_status == "supported"
 

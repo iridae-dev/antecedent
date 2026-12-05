@@ -286,9 +286,7 @@ def test_small_view_reprs_name_their_contents():
     assert "500" in predictive, "predictive check"
 
     scales = repr(
-        PriorSensitivityReport(
-            scales=[0.5, 1.0, 2.0], effect_means=[1, 2, 3], effect_sds=[0.1] * 3
-        )
+        PriorSensitivityReport(scales=[0.5, 1.0, 2.0], effect_means=[1, 2, 3], effect_sds=[0.1] * 3)
     )
     assert "scales" in scales, "prior sensitivity scales"
     assert "n=3" in scales, "prior sensitivity scales"

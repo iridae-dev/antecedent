@@ -292,7 +292,10 @@ def test_the_producer_draws_and_diagnostic_recompute_as_one_bundle() -> None:
         cb.compile_sequential_reliability_node_bundle(bundle, execution=execution)
     )
     assert receipt.route == "SequentialPolicyReliabilityNodeBundleRecomputation"
-    assert receipt.unit_support()["unit"] == "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
+    assert (
+        receipt.unit_support()["unit"]
+        == "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
+    )
     assert receipt.bundle_identity == bundle.identity
     assert receipt.producer_program_identity == reliability.program_identity
     assert receipt.draws_digest == reliability.draws.digests()[0]

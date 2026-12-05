@@ -197,7 +197,9 @@ def test_a_malformed_or_off_matrix_coordinate_is_refused():
 def test_an_estimator_targets_a_cell_exactly_as_the_recipe_inventory_records():
     from _repo_text import REPO_ROOT, load_toml
 
-    recipes = load_toml(REPO_ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")["recipes"]
+    recipes = load_toml(REPO_ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")[
+        "recipes"
+    ]
     cells = [
         {"coordinate": ident.replace("/", ":"), "valid": row["estimators"]}
         for ident, row in recipes.items()

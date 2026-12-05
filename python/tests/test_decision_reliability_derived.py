@@ -290,9 +290,10 @@ def test_a_shared_law_carrier_ranks_the_same_draws() -> None:
     carrier = dr.reach_carrier(_cohort())
     assert carrier.joint_law["standing"] == "one_shared_law"
     request = dr.RankingRequest(baseline="wait", top_k=(1,))
-    assert require_success(carrier.rank(request)).to_dict() == require_success(
-        dr.rank(carrier.draws, request)
-    ).to_dict()
+    assert (
+        require_success(carrier.rank(request)).to_dict()
+        == require_success(dr.rank(carrier.draws, request)).to_dict()
+    )
 
 
 def test_off_policy_returns_carry_the_expected_utility_only() -> None:

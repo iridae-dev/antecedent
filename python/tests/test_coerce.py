@@ -65,9 +65,7 @@ _MAPPING = {"a": [1.0, 2.0, 3.0], "b": [4.0, 5.0, 6.0]}
 @pytest.mark.parametrize(
     ("data", "expected_names", "expected_cols"),
     [
-        pytest.param(
-            _MAPPING, ["a", "b"], [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], id="mapping"
-        ),
+        pytest.param(_MAPPING, ["a", "b"], [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], id="mapping"),
         pytest.param(
             (["a", "b"], [[1.0, 2.0], [3.0, 4.0]]),
             ["a", "b"],
@@ -252,7 +250,11 @@ def test_coerce_latency_accepts_none_enum_members_and_normalised_strings():
             id="refute_true",
         ),
         pytest.param(
-            _coerce.coerce_refute, 5, TypeError, "unsupported refute type", id="refute_unsupported_type"
+            _coerce.coerce_refute,
+            5,
+            TypeError,
+            "unsupported refute type",
+            id="refute_unsupported_type",
         ),
         pytest.param(
             _coerce.coerce_latency,

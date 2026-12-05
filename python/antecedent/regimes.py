@@ -44,10 +44,7 @@ class FittedRegimeQ:
     def __post_init__(self) -> None:
         if not isinstance(self.baseline, str) or not self.baseline.strip():
             raise CausalValueError("fitted Q needs a named binary baseline column")
-        if (
-            type(self.bootstrap_replicates) is not int
-            or self.bootstrap_replicates < 99
-        ):
+        if type(self.bootstrap_replicates) is not int or self.bootstrap_replicates < 99:
             raise CausalValueError("fitted Q needs at least 99 whole-subject bootstrap replicates")
         if self.external_training_fold is not None and (
             type(self.external_training_fold) is not int
@@ -268,10 +265,7 @@ class LongitudinalRegime:
                 raise CausalValueError(
                     "schedule_family must match the comparison or learning method"
                 )
-            if (
-                type(self.schedule_family.draws) is not int
-                or self.schedule_family.draws < 199
-            ):
+            if type(self.schedule_family.draws) is not int or self.schedule_family.draws < 199:
                 raise CausalValueError("schedule inference needs at least 199 whole-subject draws")
             self.schedule_family._wire()
         elif self.schedule_family is not None:

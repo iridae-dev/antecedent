@@ -12,7 +12,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_class_envelope" / "expected.json")
+_PIN = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "bayesian"
+    / "temporal_class_envelope"
+    / "expected.json"
+)
 
 
 def _series(pin: dict, *, two_lag: bool = False) -> dict[str, np.ndarray]:
@@ -350,7 +356,13 @@ def test_capped_audit_does_not_publish_a_full_class_mixture() -> None:
 def test_two_completion_sequence_and_soft_match_fixtures() -> None:
     from antecedent.intervention import Sequence, Set, Soft
 
-    dose = load_json(_ROOT / "assurance/verification/conformance" / "response" / "temporal_dose_horizon" / "expected.json")
+    dose = load_json(
+        _ROOT
+        / "assurance/verification/conformance"
+        / "response"
+        / "temporal_dose_horizon"
+        / "expected.json"
+    )
     n = int(dose["generation"]["n"])
     t = np.array([0.0 if i % 4 in (0, 2) else (1.0 if i % 4 == 1 else -1.0) for i in range(n)])
     y = np.array(
@@ -393,7 +405,11 @@ def test_two_completion_sequence_and_soft_match_fixtures() -> None:
     np.testing.assert_allclose(values, expected, atol=float(dose["tolerance"]["atol"]))
 
     soft = load_json(
-        _ROOT / "assurance/verification/conformance" / "response" / "temporal_soft_mean_mechanisms" / "expected.json"
+        _ROOT
+        / "assurance/verification/conformance"
+        / "response"
+        / "temporal_soft_mean_mechanisms"
+        / "expected.json"
     )
     n = int(soft["generation"]["n"])
     t = 1.0 + np.sin(np.arange(n) * 1.719)

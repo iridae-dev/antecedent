@@ -42,9 +42,7 @@ UNSUBSCRIBE = {0.0: 0.01, 2.0: 0.02, 4.0: 0.04}
 PER_ARM = 200
 LOW, HIGH = 5.0, 80.0
 
-quantiles = np.array(
-    [NormalDist().inv_cdf((k + 0.5) / PER_ARM) for k in range(PER_ARM)]
-)
+quantiles = np.array([NormalDist().inv_cdf((k + 0.5) / PER_ARM) for k in range(PER_ARM)])
 rng = np.random.default_rng(11)
 emails, margin, unsubscribe, assigned = [], [], [], []
 for _name, label, level in LEVELS:
@@ -72,9 +70,7 @@ design = MultiArmExperimentDesign(
 def fitted(outcome: str):
     result = require_success(ant.analyze(data, query=RandomizedEffect(outcome, design)))
     fit = result.randomized_effect
-    return result, {
-        label: value for label, value, _variance, _count in fit.multi_arm_values
-    }
+    return result, {label: value for label, value, _variance, _count in fit.multi_arm_values}
 
 
 results, means = {}, {}
@@ -153,9 +149,7 @@ assert decided.standing == "depends"
 assert decided.choice is None
 assert np.isclose(switch_at(decided, "two", "four"), 15.0)
 assert np.isclose(switch_at(decided, "none", "four"), 50.0)
-assert not any(
-    (item.first, item.second) == ("none", "two") for item in decided.switches
-)
+assert not any((item.first, item.second) == ("none", "two") for item in decided.switches)
 by_id = {item.id: item for item in decided.actions}
 assert by_id["none"].possibly_best is False
 assert by_id["two"].possibly_best is True
@@ -196,9 +190,7 @@ def prepared(table, outcome: str, grid, *, bayes: bool):
 
 
 grid = [level for _name, _label, level in LEVELS]
-studies = [
-    prepared(data, outcome, grid, bayes=False) for outcome in ("margin", "unsubscribe")
-]
+studies = [prepared(data, outcome, grid, bayes=False) for outcome in ("margin", "unsubscribe")]
 fitted = require_success(ant.estimate(studies[0]))
 assert fitted.identification
 assert list(fitted.identification.adjustment_set) == []
@@ -219,8 +211,7 @@ print("frequentist response decides the same threshold")
 holdout_rows = np.isin(data["emails"], (0.0, 4.0))
 holdout = {column: values[holdout_rows] for column, values in data.items()}
 holdout_studies = [
-    prepared(holdout, outcome, [0.0, 4.0], bayes=False)
-    for outcome in ("margin", "unsubscribe")
+    prepared(holdout, outcome, [0.0, 4.0], bayes=False) for outcome in ("margin", "unsubscribe")
 ]
 try:
     require_success(contract.compile(holdout_studies))
@@ -239,9 +230,7 @@ linear_fit = require_success(ant.estimate(linear_studies[0]))
 linear_margin = np.array(linear_fit.response.to_columns()["margin"])
 arm_margin = np.array([0.0, 1.2, 1.5])
 projection = np.array([0.15, 0.9, 1.65])
-assert np.linalg.norm(linear_margin - projection) < np.linalg.norm(
-    linear_margin - arm_margin
-)
+assert np.linalg.norm(linear_margin - projection) < np.linalg.norm(linear_margin - arm_margin)
 linear = require_success(require_success(contract.compile(linear_studies)).execute())
 assert linear.kind == "preference_dependent"
 assert np.isclose(switch_at(linear, "two", "four"), 50.0, atol=0.1)

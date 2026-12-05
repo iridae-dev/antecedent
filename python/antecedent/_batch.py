@@ -542,7 +542,9 @@ class BatchRetarget:
             for claim in self.claims
         )
         assessed = any(claim.support_status != "not_assessed" for claim in self.claims)
-        supported = bool(self.claims) and all(claim.support_status == "supported" for claim in self.claims)
+        supported = bool(self.claims) and all(
+            claim.support_status == "supported" for claim in self.claims
+        )
         refused = any(claim.support_status == "not_supported" for claim in self.claims)
         support_standing = (
             "supported"

@@ -6,7 +6,11 @@ import pytest
 from _repo_text import REPO_ROOT, load_json
 
 _CLASS_PIN = load_json(
-    REPO_ROOT / "assurance/verification/conformance" / "response" / "class_aware_envelope" / "expected.json"
+    REPO_ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "class_aware_envelope"
+    / "expected.json"
 )
 
 

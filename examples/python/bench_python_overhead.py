@@ -281,9 +281,7 @@ def route_cases(*, replicates: int = 8, draws: int = 16, rows: int = _N_ANALYZE)
             _pcmci_dict(rows),
             dict(
                 graph=ant.TemporalDag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)]),
-                query=ant.PulseEffect(
-                    treatment="x", outcome="y", treatment_lag=1, horizon_steps=1
-                ),
+                query=ant.PulseEffect(treatment="x", outcome="y", treatment_lag=1, horizon_steps=1),
                 inference=ant.Frequentist(bootstrap=0),
                 refute=False,
             ),
@@ -348,14 +346,10 @@ def run_routes(
             return antecedent.Execution(seed=1)
 
         def prepare(declarations: dict[str, Any] = declarations, data: Any = data) -> Any:
-            return require_success(
-                antecedent.prepare(data, execution=execution(), **declarations)
-            )
+            return require_success(antecedent.prepare(data, execution=execution(), **declarations))
 
         def analyze(declarations: dict[str, Any] = declarations, data: Any = data) -> Any:
-            return require_success(
-                antecedent.analyze(data, execution=execution(), **declarations)
-            )
+            return require_success(antecedent.analyze(data, execution=execution(), **declarations))
 
         prepared = prepare()
 

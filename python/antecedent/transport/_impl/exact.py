@@ -406,9 +406,7 @@ def _consume_exact(
     Uses embedded immutable laws; never fits models or fetches providers.
     """
     artifact = container_bytes(artifact)
-    _retained.admit(
-        artifact, retained_identity, "_consume_exact", "_consume_exact"
-    )
+    _retained.admit(artifact, retained_identity, "_consume_exact", "_consume_exact")
     from ... import _native
     from ...estimation import _Controls, _PreparedEngine
 

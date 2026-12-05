@@ -501,6 +501,7 @@ def test_a_retarget_cost_counts_the_reads_of_the_retained_scores_without_retarge
     with pytest.raises(CausalValueError):
         batch.retarget_cost([RetargetClaim("a", 0, plus, depends_on=["no_such_column"])])
 
+
 def test_member_reads_the_rust_verdict_even_when_the_computation_succeeds():
     from antecedent._batch import _retarget_member
 

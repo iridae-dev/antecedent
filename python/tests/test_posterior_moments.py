@@ -13,7 +13,9 @@ from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT, load_json
 
-FIXTURE = load_json(REPO_ROOT / "assurance/verification/conformance/bayesian/posterior_moments/expected.json")
+FIXTURE = load_json(
+    REPO_ROOT / "assurance/verification/conformance/bayesian/posterior_moments/expected.json"
+)
 
 
 def prepare(data, graph, query, *, accepted, scale=10.0, suite="none", bayesian=True):
@@ -221,7 +223,9 @@ def _temporal_response_surface(accepted, intervention):
 @pytest.mark.parametrize("accepted", [False, True])
 @pytest.mark.parametrize("intervention", [False, True])
 def test_temporal_response_surface_matches_the_pinned_conformance_values(accepted, intervention):
-    pin = load_json(REPO_ROOT / "assurance/verification/conformance/bayesian/response_surfaces/expected.json")
+    pin = load_json(
+        REPO_ROOT / "assurance/verification/conformance/bayesian/response_surfaces/expected.json"
+    )
     _, result = _temporal_response_surface(accepted, intervention)
     expected = pin["temporal_mean"][2:] if intervention else pin["temporal_mean"]
     assert np.asarray(result.response.values).flatten() == pytest.approx(

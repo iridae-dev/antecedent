@@ -384,9 +384,7 @@ def _glm_case():
     data = _clustered()
     data["y"] = np.where(np.isfinite(data["y"]), (np.nan_to_num(data["y"]) > 0.5) * 1.0, np.nan)
     named = _run(data, estimator=GlmAdjustment(se="cluster", cluster="site"))
-    by_ids = _run(
-        data, estimator=GlmAdjustment(se="cluster", cluster_ids=_aligned_codes(data))
-    )
+    by_ids = _run(data, estimator=GlmAdjustment(se="cluster", cluster_ids=_aligned_codes(data)))
     return named, by_ids
 
 

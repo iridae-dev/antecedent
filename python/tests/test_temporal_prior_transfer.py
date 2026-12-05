@@ -12,7 +12,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_prior_transfer" / "expected.json")
+_PIN = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "bayesian"
+    / "temporal_prior_transfer"
+    / "expected.json"
+)
 _EDGES = [("pressure", 1, "defect", 0)]
 _EDGES_W = [("pressure", 1, "defect", 0), ("w", 0, "defect", 0)]
 _TRUTH = float(_PIN["true_effect"])

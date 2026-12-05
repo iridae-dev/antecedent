@@ -894,7 +894,10 @@ def verify_discovered_transport_estimate(
     """
     artifact = container_bytes(artifact)
     _retained.admit(
-        artifact, retained_identity, "verify_discovered_transport_estimate", "verify_discovered_transport_estimate"
+        artifact,
+        retained_identity,
+        "verify_discovered_transport_estimate",
+        "verify_discovered_transport_estimate",
     )
     if not isinstance(artifact, (bytes, bytearray)):
         raise CausalTypeError("artifact must be bytes")

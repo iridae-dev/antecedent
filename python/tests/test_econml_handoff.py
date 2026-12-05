@@ -204,7 +204,13 @@ def test_analyze_result_handoff_matches_identify() -> None:
 
 
 def _partial_id_case():
-    pin = load_json(REPO_ROOT / "assurance/verification/conformance" / "estimate" / "cpdag_ate_envelope" / "expected.json")
+    pin = load_json(
+        REPO_ROOT
+        / "assurance/verification/conformance"
+        / "estimate"
+        / "cpdag_ate_envelope"
+        / "expected.json"
+    )
     graph = antecedent.Cpdag.from_directed_undirected(
         pin["columns"],
         [tuple(edge) for edge in pin["graph"]["directed_edges"]],

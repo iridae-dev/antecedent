@@ -7,7 +7,9 @@ from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT, load_json
 
-_PIN = load_json(REPO_ROOT / "assurance/verification/conformance/response/class_aware_envelope/joint.json")
+_PIN = load_json(
+    REPO_ROOT / "assurance/verification/conformance/response/class_aware_envelope/joint.json"
+)
 
 
 def _data():

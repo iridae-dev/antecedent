@@ -14,10 +14,18 @@ from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
 _CONFOUNDED = load_json(
-    _ROOT / "assurance/verification/conformance" / "response" / "temporal_confounded_pulse" / "expected.json"
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "temporal_confounded_pulse"
+    / "expected.json"
 )
 _SUPPORT = load_json(
-    _ROOT / "assurance/verification/conformance" / "response" / "temporal_horizon_support" / "expected.json"
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "temporal_horizon_support"
+    / "expected.json"
 )
 
 _CONFOUNDED_EDGES = [("z", 0, "t", 0), ("z", 1, "y", 0), ("t", 1, "y", 0)]

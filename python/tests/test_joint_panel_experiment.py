@@ -285,9 +285,10 @@ def test_native_target_experiment_update_decision_next_study_and_current_replay(
 
 def test_population_design_contrast_experiment_conditions_replays_and_refuses_withdrawal():
     fixture = json.loads(
-        (ROOT / "assurance/verification/conformance/response/joint_panel/population_reference.json").read_text(
-            encoding="utf-8"
-        )
+        (
+            ROOT
+            / "assurance/verification/conformance/response/joint_panel/population_reference.json"
+        ).read_text(encoding="utf-8")
     )
     coefficients = [-1.0] + [1.0 / 15.0] * 15
     contrast = {

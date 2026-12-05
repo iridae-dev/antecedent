@@ -162,9 +162,7 @@ def test_prepared_refresh_and_independent_artifact_consumption(
 ) -> None:
     """Checked estimators retain their identity and row binding across Python refreshes."""
     data = make_data()
-    prepared = ant.prepare(
-        data, refute="none", inference=ant.Frequentist(bootstrap=0), **options
-    )
+    prepared = ant.prepare(data, refute="none", inference=ant.Frequentist(bootstrap=0), **options)
     original = prepared.inspect()
     first = require_success(prepared.estimate())
     assert first.effect == pytest.approx(expected[0], abs=expected[1])

@@ -20,7 +20,11 @@ from _loaded_results import assert_answer_kept
 from _repo_text import REPO_ROOT, load_json
 
 TABLE1 = load_json(
-    REPO_ROOT / "assurance/verification/conformance" / "response" / "binary_iv_balke_pearl_table1" / "expected.json"
+    REPO_ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "binary_iv_balke_pearl_table1"
+    / "expected.json"
 )
 CELL_ORDER = ((0, 0), (1, 0), (0, 1), (1, 1))
 QUERY = IvBounds(outcome="y", treatment="d", instrument="z")

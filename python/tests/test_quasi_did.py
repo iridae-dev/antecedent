@@ -402,7 +402,10 @@ def test_selected_staggered_group_time_runs_through_retained_analyze(raw_native_
     assert "cohort_specific_parallel_untreated_trends" in result.panel_did.assumptions
     assert result.plan.estimator == "quasi.staggered_group_time_never_treated"
     assert require_success(antecedent.analyze(data, query=query)).panel_did == result.panel_did
-    if antecedent.build_flavor() == "development" or raw_native_support["raw_native.group_time_att"]:
+    if (
+        antecedent.build_flavor() == "development"
+        or raw_native_support["raw_native.group_time_att"]
+    ):
         direct = estimate_group_time_att(data, query)
         assert next(
             effect.estimate for effect in direct.effects if (effect.cohort, effect.period) == (3, 4)

@@ -166,9 +166,7 @@ raw = require_success(
 cuped = require_success(
     ant.analyze(
         data,
-        query=RandomizedEffect(
-            "y", bernoulli_design(n), estimated_cuped=EstimatedCUPED("pre")
-        ),
+        query=RandomizedEffect("y", bernoulli_design(n), estimated_cuped=EstimatedCUPED("pre")),
         refute="none",
     )
 ).randomized_effect
@@ -219,9 +217,7 @@ test = require_success(
             "assigned": small_assigned,
             "unit": np.array([f"u{i}" for i in range(m)]),
         },
-        query=RandomizedEffect(
-            "y", bernoulli_design(m), exact_randomization_test=True
-        ),
+        query=RandomizedEffect("y", bernoulli_design(m), exact_randomization_test=True),
         refute="none",
     )
 ).randomized_effect
@@ -246,9 +242,7 @@ try:
                 "assigned": np.ones(21, dtype=bool),
                 "unit": np.array([f"u{i}" for i in range(21)]),
             },
-            query=RandomizedEffect(
-                "y", bernoulli_design(21), exact_randomization_test=True
-            ),
+            query=RandomizedEffect("y", bernoulli_design(21), exact_randomization_test=True),
             refute="none",
         )
     )

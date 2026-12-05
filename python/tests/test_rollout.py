@@ -25,7 +25,9 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT
 
 PIN = json.loads(
-    (REPO_ROOT / "assurance/verification/conformance/composition/rollout/expected.json").read_text(encoding="utf-8")
+    (REPO_ROOT / "assurance/verification/conformance/composition/rollout/expected.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 

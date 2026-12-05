@@ -315,7 +315,10 @@ def test_a_process_local_callback_model_still_refuses_export():
 
 
 def test_fit_and_fixed_points_match_the_committed_independent_reference():
-    expected = load_json(REPO_ROOT / "assurance/verification/conformance/gcm/external_mechanism_feedback/expected.json")
+    expected = load_json(
+        REPO_ROOT
+        / "assurance/verification/conformance/gcm/external_mechanism_feedback/expected.json"
+    )
     report = export(make_registry()).report
     assert report["system"]["equations"][0]["parameters"][0] == pytest.approx(
         expected["fitted_gain"], abs=1e-6

@@ -937,9 +937,7 @@ _HYPERPARAMETER_REFUSAL_CASES = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("constructor", "args", "kwargs", "match"), _HYPERPARAMETER_REFUSAL_CASES
-)
+@pytest.mark.parametrize(("constructor", "args", "kwargs", "match"), _HYPERPARAMETER_REFUSAL_CASES)
 def test_hyperparameter_constructors_refuse_invalid_arguments(constructor, args, kwargs, match):
     with pytest.raises(ValueError, match=match):
         getattr(antecedent.priors, constructor)(*args, **kwargs)

@@ -44,7 +44,9 @@ def confounded_derivatives():
 
 
 def confounded_static():
-    pin = load_json(ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/confounded.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/confounded.json"
+    )
     i = np.arange(500, dtype=float)
     z = np.cos(i * 0.41)
     a = np.sin(i * 0.71) + 0.4 * z
@@ -63,7 +65,9 @@ def confounded_static():
 )
 @pytest.mark.parametrize("accepted", [False, True])
 def test_mediation_stages_and_artifacts(contrast, key, accepted):
-    pin = load_json(ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+    )
     data, dag = fixture()
     graph = ac.AcceptedGraph(dag) if accepted else dag
     q = ac.MediationEffect(
@@ -105,7 +109,9 @@ def test_mediation_stages_and_artifacts(contrast, key, accepted):
 
 
 def test_counterfactual_stages_and_artifact():
-    pin = load_json(ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+    )
     data, dag = fixture()
     q = ac.Counterfactual("a", "y", control_level=pin["control"], active_level=pin["active"])
     assert identify(graph=dag, query=q)
@@ -199,7 +205,9 @@ DERIVATIVE_ATOL = {
 )
 @pytest.mark.parametrize("accepted", [False, True])
 def test_derivative_stages_and_artifacts(kind, pin_key, accepted):
-    pin = load_json(ROOT / "assurance/verification/conformance/response/staged_derivatives/expected.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/response/staged_derivatives/expected.json"
+    )
     i = np.arange(800, dtype=float)
     a = 2 + np.sin(i * 0.71) + 0.2 * np.cos(i * 0.13)
     b = np.cos(i * 1.13)
@@ -292,7 +300,9 @@ def test_frequentist_plugin_gradient_reports_a_pointwise_band(kind):
 def test_observation_pair_fixture(kind, accepted):
     from antecedent import observation as obs
 
-    pin = load_json(ROOT / f"assurance/verification/conformance/response/observation_pairs/{kind}.json")
+    pin = load_json(
+        ROOT / f"assurance/verification/conformance/response/observation_pairs/{kind}.json"
+    )
     rng = np.random.default_rng(pin["seed"])
     a = rng.uniform(-1, 1, pin["rows"])
     z = rng.uniform(-1, 1, pin["rows"])
@@ -341,7 +351,9 @@ def test_observation_pair_fixture(kind, accepted):
 
 
 def test_static_mediation_refuter_pin():
-    pin = load_json(ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/refuters.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/refuters.json"
+    )
     data, graph = fixture()
     query = ac.MediationEffect(
         "a", "y", mediators=["m"], contrast="natural_indirect", control_level=0.2, active_level=0.8
@@ -360,7 +372,9 @@ def test_static_mediation_refuter_pin():
         assert actual == {k: v for k, v in expected.items() if k in actual}
     # The regression pin is anchored to the independent structural truth (indirect effect
     # 4 * 2 * (0.8 - 0.2) = 4.8): the unrefuted estimate, and a placebo mediator that has no effect.
-    truth = load_json(ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json")["indirect"]
+    truth = load_json(
+        ROOT / "assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+    )["indirect"]
     reports = [report.to_dict() for report in result.validation.reports]
     assert reports[0]["original_ate"] == pytest.approx(0.0, abs=1e-9)
     assert abs(reports[0]["refuted_ate"]) < 1e-3
@@ -407,7 +421,9 @@ def test_new_derivative_boundaries():
 
 @pytest.mark.parametrize("kind,pin_key", [("point", "point"), ("average", "average")])
 def test_confounded_derivatives_are_not_the_observational_slope(kind, pin_key):
-    pin = load_json(ROOT / "assurance/verification/conformance/response/staged_derivatives/confounded.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/response/staged_derivatives/confounded.json"
+    )
     data, graph = confounded_derivatives()
     naive = np.linalg.lstsq(
         np.column_stack([np.ones(len(data["a"])), data["a"]]), data["y"], rcond=None
@@ -489,7 +505,9 @@ def test_static_artifact_rejects_wrong_family_payload():
 def test_python_consumes_cox_oracle(left):
     from antecedent import observation as obs
 
-    pin = load_json(ROOT / "assurance/verification/conformance/response/conditional_ipcw/expected.json")
+    pin = load_json(
+        ROOT / "assurance/verification/conformance/response/conditional_ipcw/expected.json"
+    )
     rows = pin["data"]
     sign = -1 if left else 1
     observed = np.array(rows["time"])

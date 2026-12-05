@@ -52,7 +52,13 @@ def test_analyze_returns_analysis_and_claim():
 
 def _cpdag_envelope_result():
     """A partially identified result: the two MEC completions (0.40, 0.52) disagree."""
-    pin = load_json(REPO_ROOT / "assurance/verification/conformance" / "estimate" / "cpdag_ate_envelope" / "expected.json")
+    pin = load_json(
+        REPO_ROOT
+        / "assurance/verification/conformance"
+        / "estimate"
+        / "cpdag_ate_envelope"
+        / "expected.json"
+    )
     columns = {name: [] for name in pin["columns"]}
     for cell in pin["contingency_table"]:
         for name in columns:

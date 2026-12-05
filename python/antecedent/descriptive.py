@@ -476,7 +476,6 @@ def replay_descriptive_comparison(
     artifact: bytes | str,
     *,
     expected_identity: str | None = None,
-
     retained_identity: str | None = None,
 ) -> DescriptiveComparison:
     """Re-derive an exported comparison from its stored arm sufficient statistics.
@@ -492,7 +491,10 @@ def replay_descriptive_comparison(
         else artifact
     )
     _retained.admit(
-        artifact, retained_identity, "replay_descriptive_comparison", "replay_descriptive_comparison",
+        artifact,
+        retained_identity,
+        "replay_descriptive_comparison",
+        "replay_descriptive_comparison",
         bound=expected_identity is not None,
     )
     try:

@@ -122,6 +122,8 @@ class CausalUnsupportedError(_NativeUnsupported):
     :class:`CausalError` reads) when the refusal names none.
     """
 
+    reason_code: str | None
+
     def __init__(
         self,
         message: str = "",
@@ -144,6 +146,8 @@ class CausalValueError(CausalValidateError, ValueError):
     correctly-typed argument whose value is out of range, missing a required
     companion, or otherwise not acceptable) rather than type checks.
     """
+
+    reason_code: str | None
 
     def __init__(self, message: str = "", *, reason_code: str | None = None) -> None:
         super().__init__(message)

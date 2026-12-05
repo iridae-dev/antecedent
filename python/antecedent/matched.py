@@ -283,7 +283,10 @@ def replay_matched_case_control(
         else artifact
     )
     _retained.admit(
-        artifact, retained_identity, "replay_matched_case_control", "replay_matched_case_control",
+        artifact,
+        retained_identity,
+        "replay_matched_case_control",
+        "replay_matched_case_control",
         bound=expected_identity is not None,
     )
     try:

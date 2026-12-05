@@ -12,8 +12,20 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_ATE = load_json(_ROOT / "assurance/verification/conformance" / "estimate" / "cpdag_ate_envelope" / "expected.json")
-_CLASS = load_json(_ROOT / "assurance/verification/conformance" / "response" / "class_aware_envelope" / "expected.json")
+_ATE = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "estimate"
+    / "cpdag_ate_envelope"
+    / "expected.json"
+)
+_CLASS = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "class_aware_envelope"
+    / "expected.json"
+)
 
 
 def _expand_contingency(pin: dict[str, Any]) -> dict[str, np.ndarray]:

@@ -155,7 +155,10 @@ def consume_learned_rpcmci(
     """Rebuild from the embedded series and seed under the caller's resource controls."""
     data = container_bytes(data)
     _retained.admit(
-        data, retained_identity, "consume_learned_rpcmci", "consume_learned_rpcmci",
+        data,
+        retained_identity,
+        "consume_learned_rpcmci",
+        "consume_learned_rpcmci",
         bound=True,
     )
     policy = resolve_execution(execution)

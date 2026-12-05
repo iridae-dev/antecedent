@@ -220,9 +220,7 @@ def replay_study_plan(
     catalog to keep every stored base binding exactly.
     """
     artifact = container_bytes(artifact)
-    _retained.admit(
-        artifact, retained_identity, "replay_study_plan", "replay_study_plan"
-    )
+    _retained.admit(artifact, retained_identity, "replay_study_plan", "replay_study_plan")
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
     return TransportConsumption.from_checked_json(

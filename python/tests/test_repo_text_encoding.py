@@ -14,7 +14,11 @@ _HELPER_FUNCS = {"read_text", "write_text", "load_toml"}
 
 def test_class_prior_transfer_pin_keeps_the_times_sign_a_locale_decode_would_corrupt() -> None:
     pin_path = (
-        REPO_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
+        REPO_ROOT
+        / "assurance/verification/conformance"
+        / "bayesian"
+        / "temporal_class_prior_transfer"
+        / "expected.json"
     )
     raw = pin_path.read_bytes()
     assert "\u00d7".encode() in raw

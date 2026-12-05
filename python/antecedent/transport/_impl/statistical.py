@@ -288,9 +288,7 @@ def _consume_statistical(
     ``replace_snapshot`` may bind to the consumed handle.
     """
     artifact = container_bytes(artifact)
-    _retained.admit(
-        artifact, retained_identity, "_consume_statistical", "_consume_statistical"
-    )
+    _retained.admit(artifact, retained_identity, "_consume_statistical", "_consume_statistical")
     from ... import _native
     from ...estimation import _Controls, _PreparedEngine
 

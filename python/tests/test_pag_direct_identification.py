@@ -16,7 +16,11 @@ from antecedent import pag_identification as pid
 from antecedent.outcomes import require_success
 
 CASES = json.loads(
-    (Path(__file__).resolve().parents[2] / "assurance/verification/conformance" / "pag_direct_reference.json").read_text(encoding="utf-8")
+    (
+        Path(__file__).resolve().parents[2]
+        / "assurance/verification/conformance"
+        / "pag_direct_reference.json"
+    ).read_text(encoding="utf-8")
 )
 
 

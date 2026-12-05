@@ -22,7 +22,10 @@ from antecedent.errors import CausalTypeError, CausalValueError
 from _repo_text import load_json
 
 FIXTURE = (
-    Path(__file__).resolve().parents[2] / "assurance/verification/conformance" / "transport" / "typed_mechanism_shift"
+    Path(__file__).resolve().parents[2]
+    / "assurance/verification/conformance"
+    / "transport"
+    / "typed_mechanism_shift"
 )
 DATA = load_json(FIXTURE / "data.json")
 EXPECTED = load_json(FIXTURE / "expected.json")

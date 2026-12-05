@@ -176,7 +176,9 @@ def test_bayesian_counterfactual_unit_posterior():
 def test_bayesian_mediation_mapped_prior_is_used():
     from antecedent.priors import PriorMapping
 
-    pin = _load("assurance/verification/conformance/bayesian/static_mediation_prior_transfer/expected.json")
+    pin = _load(
+        "assurance/verification/conformance/bayesian/static_mediation_prior_transfer/expected.json"
+    )
     kinds = _load("assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
     i = np.arange(500, dtype=float)
     a = np.sin(i * 0.71)

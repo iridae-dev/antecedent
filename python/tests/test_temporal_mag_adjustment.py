@@ -7,7 +7,9 @@ from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT, load_json
 
-PIN = load_json(REPO_ROOT / "assurance/verification/conformance/estimate/temporal_class_envelope/latent.json")
+PIN = load_json(
+    REPO_ROOT / "assurance/verification/conformance/estimate/temporal_class_envelope/latent.json"
+)
 
 
 def case(mixed=False):

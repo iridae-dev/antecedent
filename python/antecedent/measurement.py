@@ -194,8 +194,9 @@ def measurement_of(source: Any) -> Measurement:
     if isinstance(body, Mapping) and isinstance(body.get("measurement"), Mapping):
         return Measurement._from_mapping(body["measurement"])
     performance = getattr(getattr(source, "_raw", None), "performance", None)
-    if isinstance(getattr(performance, "measurement_json", None), str):
-        return Measurement.from_json(performance.measurement_json)
+    measurement_json = getattr(performance, "measurement_json", None)
+    if isinstance(measurement_json, str):
+        return Measurement.from_json(measurement_json)
     names = ("_raw", "_inner", "_native", "_authority", "_handle")
     holders = (source, *(getattr(source, name, None) for name in names))
     for holder in holders:

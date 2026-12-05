@@ -92,7 +92,11 @@ def test_certificate_matches_schema():
         )
     )
     pin = load_json(
-        REPO_ROOT / "assurance/verification/conformance" / "estimate" / "temporal_class_envelope" / "identified_pag.json"
+        REPO_ROOT
+        / "assurance/verification/conformance"
+        / "estimate"
+        / "temporal_class_envelope"
+        / "identified_pag.json"
     )
     n = int(pin["n"])
     i = np.arange(n, dtype=float)

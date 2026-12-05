@@ -182,7 +182,11 @@ _IR = antecedent.InterventionResponse(
 # compare against, not just self-consistency between `analyze()` and `PreparedAnalysis`.
 _REPO_ROOT = REPO_ROOT
 _IR_FIXTURE = load_json(
-    _REPO_ROOT / "assurance/verification/conformance" / "response" / "intervention_response" / "expected.json"
+    _REPO_ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "intervention_response"
+    / "expected.json"
 )
 _IR_TRUE_RESPONSE = _IR_FIXTURE["contract"]["true_response"]
 _IR_TOLERANCE = _IR_FIXTURE["tolerance"]["truth_absolute"]

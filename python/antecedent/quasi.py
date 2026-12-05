@@ -1615,7 +1615,9 @@ def estimate_categorical_did(
     from .outcomes import require_success
 
     codes = {level: index for index, level in enumerate(levels)}
-    pairs = _native.categorical_did_groups([codes[_level_key(value)] for value in raw_group], len(levels), codes[reference])
+    pairs = _native.categorical_did_groups(
+        [codes[_level_key(value)] for value in raw_group], len(levels), codes[reference]
+    )
     contrasts: list[CategoricalDidContrast] = []
     for level in levels:
         if level == reference:
@@ -1651,9 +1653,7 @@ def estimate_categorical_did(
                 query.resampling,
                 query.replicates,
             )
-            fit = require_success(
-                analyze(subset, query=level_query, execution=execution)
-            ).panel_did
+            fit = require_success(analyze(subset, query=level_query, execution=execution)).panel_did
             estimate, standard_error = fit.estimate, getattr(fit, "standard_error", None)
             level_units, reference_units = fit.treated_subjects, fit.control_subjects
         contrasts.append(

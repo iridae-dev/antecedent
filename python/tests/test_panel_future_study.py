@@ -36,7 +36,9 @@ SAMPLER = {"chains": 2, "warmup": 20, "draws": 128, "proposal_scale": 0.01}
 
 
 def _declarations():
-    with (ROOT / "assurance/verification/conformance/response/joint_panel/randomized_interaction.csv").open() as source:
+    with (
+        ROOT / "assurance/verification/conformance/response/joint_panel/randomized_interaction.csv"
+    ).open() as source:
         rows = list(csv.DictReader(source))
     groups = {}
     scenarios = []

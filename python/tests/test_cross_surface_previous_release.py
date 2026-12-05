@@ -190,7 +190,16 @@ def manifest_methods() -> list[rm.CurrentMethod]:
     generated = REPO_ROOT / "assurance" / "support" / "generated"
     recipes = load_toml(generated / "matrix_recipes.toml")["recipes"]
     cells = [
-        {**dict(zip(("query", "graph_class", "structure", "inference", "validation"), coordinate.split("/"), strict=True)), "estimators": recipe["estimators"]}
+        {
+            **dict(
+                zip(
+                    ("query", "graph_class", "structure", "inference", "validation"),
+                    coordinate.split("/"),
+                    strict=True,
+                )
+            ),
+            "estimators": recipe["estimators"],
+        }
         for coordinate, recipe in recipes.items()
     ]
     rows = load_toml(generated / "graphless_units.toml")["unit"]

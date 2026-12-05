@@ -13,7 +13,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "assurance/verification/conformance" / "response" / "class_aware_envelope" / "expected.json")
+_PIN = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "class_aware_envelope"
+    / "expected.json"
+)
 
 
 def _expand_contingency(pin: dict[str, Any]) -> dict[str, np.ndarray]:

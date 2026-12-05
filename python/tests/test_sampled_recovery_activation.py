@@ -221,9 +221,7 @@ def _refuse_fake_stage():
     ],
     ids=["query_mismatch", "direct_construction", "fake_stage"],
 )
-def test_candidate_authority_is_refused_without_the_original_native_stage(
-    attempt, error, message
-):
+def test_candidate_authority_is_refused_without_the_original_native_stage(attempt, error, message):
     with pytest.raises(error, match=message):
         attempt()
 

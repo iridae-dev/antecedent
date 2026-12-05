@@ -30,7 +30,6 @@ CAPABILITIES = (
 
 
 def test_the_conformance_gate_covers_every_capability_and_is_registered():
-    import tomllib
 
     registry = tomllib.loads((REPO_ROOT / conformance.REGISTRY).read_text(encoding="utf-8"))
     rows_by_clause: dict[str, list[str]] = {}
@@ -57,7 +56,6 @@ def test_the_conformance_gate_covers_every_capability_and_is_registered():
 
 def test_the_registry_checker_rejects_a_clause_without_evidence():
     import copy
-    import tomllib
 
     registry = tomllib.loads((REPO_ROOT / conformance.REGISTRY).read_text(encoding="utf-8"))
     broken = copy.deepcopy(registry)

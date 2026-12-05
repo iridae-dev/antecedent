@@ -10,7 +10,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "assurance/verification/conformance" / "estimate" / "temporal_class_envelope" / "expected.json")
+_PIN = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "estimate"
+    / "temporal_class_envelope"
+    / "expected.json"
+)
 
 
 def _series(pin: dict) -> dict[str, np.ndarray]:

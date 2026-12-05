@@ -726,7 +726,9 @@ class RandomizedEffect:
                         "a CUPAC slope estimated from this trial requires Bernoulli or cluster "
                         "assignment and cannot combine with exact randomization inference"
                     )
-            elif not isinstance(self.design.assignment, (BernoulliAssignment, ClusterRandomization)):
+            elif not isinstance(
+                self.design.assignment, (BernoulliAssignment, ClusterRandomization)
+            ):
                 raise CausalValueError(
                     "CUPAC with a coefficient fixed outside the trial requires Bernoulli or "
                     "cluster assignment"

@@ -40,10 +40,22 @@ from _repo_text import REPO_ROOT, read_text
 
 ROOT = REPO_ROOT
 TRANSPORT_PIN = json.loads(
-    read_text(ROOT / "assurance/verification/conformance" / "estimate" / "staged_transport" / "expected.json")
+    read_text(
+        ROOT
+        / "assurance/verification/conformance"
+        / "estimate"
+        / "staged_transport"
+        / "expected.json"
+    )
 )
 INTERFERENCE_PIN = json.loads(
-    read_text(ROOT / "assurance/verification/conformance" / "response" / "randomized_interference" / "expected.json")
+    read_text(
+        ROOT
+        / "assurance/verification/conformance"
+        / "response"
+        / "randomized_interference"
+        / "expected.json"
+    )
 )
 
 TRANSPORT_NAMES = ["a", "y", "trial", "s", "e", "x"]

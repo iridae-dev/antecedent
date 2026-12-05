@@ -14,7 +14,7 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent.errors import CausalError
-from antecedent.estimators import Aipw, PropensityMatching, PropensityWeighting
+from antecedent.estimators import Aipw, PropensityWeighting
 from antecedent.outcomes import require_success
 
 from _refusal import assert_registered_refusal

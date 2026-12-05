@@ -24,9 +24,9 @@ class DirectEvidence:
     missing_evidence: tuple[str, ...]
     native: tuple[str, ...]
     #: Current standing of the declared performance assay, independent of interval calibration.
-    performance_evidence: Literal["current", "flagged", "owed", "not_applicable", "assay_specific"] = field(
-        default="not_applicable", compare=False
-    )
+    performance_evidence: Literal[
+        "current", "flagged", "owed", "not_applicable", "assay_specific"
+    ] = field(default="not_applicable", compare=False)
     performance_assays: Mapping[str, str] = field(default_factory=dict, compare=False)
 
 

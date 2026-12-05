@@ -142,6 +142,7 @@ def _run_token(token: Any, execution: Execution | None) -> Any:
         return policy.cancel
     return CallbackToken()
 
+
 KINDS = ("law", "posterior", "nested")
 OPERATIONS = ("mean", "sample", "cdf", "quantile", "posterior_update")
 DEPENDENCY_KINDS = (

@@ -35,7 +35,13 @@ from _repo_text import REPO_ROOT, read_text
 
 ROOT = REPO_ROOT
 PIN = json.loads(
-    read_text(ROOT / "assurance/verification/conformance" / "estimate" / "staged_attribution" / "expected.json")
+    read_text(
+        ROOT
+        / "assurance/verification/conformance"
+        / "estimate"
+        / "staged_attribution"
+        / "expected.json"
+    )
 )
 
 

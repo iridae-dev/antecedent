@@ -42,7 +42,9 @@ from antecedent.transport._temporal_extensions import (
 from _repo_text import REPO_ROOT, load_json
 from test_observation_recovery import REQUESTS, decide, observed_law, truth
 
-CASES = load_json(REPO_ROOT / "assurance/verification/conformance" / "cross_surface" / "slice_cases.json")
+CASES = load_json(
+    REPO_ROOT / "assurance/verification/conformance" / "cross_surface" / "slice_cases.json"
+)
 
 
 # The checked-operation reference the independent consumer leaves unresolved. Only the static

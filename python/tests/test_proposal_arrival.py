@@ -16,7 +16,9 @@ from _repo_text import REPO_ROOT
 from test_proposals import experiment, rank, semantic_ids, transport_contract
 
 EXPECTED = json.loads(
-    (REPO_ROOT / "assurance/verification/conformance/proposals/arrival/expected.json").read_text(encoding="utf-8")
+    (REPO_ROOT / "assurance/verification/conformance/proposals/arrival/expected.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 

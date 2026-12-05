@@ -207,6 +207,8 @@ def test_portable_replay_distinguishes_identity_memory_and_cancellation() -> Non
         (Execution(cancel=token), "cancelled_no_claim"),
     ]:
         with pytest.raises(LearnedRpcmciRefusal) as failure:
-            require_success(consume_learned_rpcmci(data, expected_identity="0" * 64, execution=policy))
+            require_success(
+                consume_learned_rpcmci(data, expected_identity="0" * 64, execution=policy)
+            )
         assert failure.value.reason_code == expected
         assert failure.value.detail == reason_details.rpcmci_learned.PORTABLE_REFUSAL

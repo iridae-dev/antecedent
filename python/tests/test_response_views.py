@@ -88,9 +88,7 @@ _ENVELOPE_REJECTIONS = {
         "examined completions",
     ),
     "short_bound": (
-        lambda: ResponseEnvelopeView(
-            ["a"], ["y"], [[0.0]], [[0.0, 1.0]], [[1.0]], 1.0, 0.0, 1
-        ),
+        lambda: ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0, 1.0]], [[1.0]], 1.0, 0.0, 1),
         "one value per outcome",
     ),
     "lower_above_upper": (
@@ -259,15 +257,18 @@ def test_validation_and_causal_response_repr_branches():
         pytest.param({"standard_error": _NAN}, "finite", id="nan_standard_error"),
         pytest.param({"standard_error": _INF}, "finite", id="inf_standard_error"),
         pytest.param(
-            {"lower": [[0.0, 1.0]], "upper": [[2.0]]}, "same width|ordered and cannot contain NaN",
+            {"lower": [[0.0, 1.0]], "upper": [[2.0]]},
+            "same width|ordered and cannot contain NaN",
             id="bounds_width",
         ),
         pytest.param(
-            {"lower": [[2.0]], "upper": [[1.0]]}, "same width|ordered and cannot contain NaN",
+            {"lower": [[2.0]], "upper": [[1.0]]},
+            "same width|ordered and cannot contain NaN",
             id="bounds_reversed",
         ),
         pytest.param(
-            {"lower": [[_NAN]], "upper": [[1.0]]}, "same width|ordered and cannot contain NaN",
+            {"lower": [[_NAN]], "upper": [[1.0]]},
+            "same width|ordered and cannot contain NaN",
             id="bounds_nan",
         ),
     ],

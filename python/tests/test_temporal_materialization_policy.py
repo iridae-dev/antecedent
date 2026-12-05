@@ -11,7 +11,6 @@ from antecedent.outcomes import require_success
 
 from test_temporal_response_api import _EDGES, _fixture_data
 
-
 _LIMIT_FIELDS = ("max_offsets", "max_work", "max_bytes", "max_graph_nodes", "max_graph_edges")
 _BAD_LIMITS = (
     (None, CausalTypeError),

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import antecedent
 import numpy as np
-import pytest
 from antecedent import Execution
 from antecedent.outcomes import require_success
 

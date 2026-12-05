@@ -28,7 +28,11 @@ def raw_native_support() -> dict[str, bool]:
     """Raw Rust admission recorded for the wheel built from this checkout."""
     status = REPO_ROOT / "crates/antecedent-io-core/data/unit_support_status.json"
     rows = json.loads(status.read_text(encoding="utf-8"))["capabilities"]
-    return {row["id"]: row["status"] == "supported" for row in rows if row["id"].startswith("raw_native.")}
+    return {
+        row["id"]: row["status"] == "supported"
+        for row in rows
+        if row["id"].startswith("raw_native.")
+    }
 
 
 @pytest.fixture

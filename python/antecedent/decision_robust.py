@@ -1004,7 +1004,10 @@ def replay(
     """
     data = container_bytes(data)
     _retained.admit(
-        data, retained_identity, "replay", "replay",
+        data,
+        retained_identity,
+        "replay",
+        "replay",
         bound=True,
     )
     payload, sources = _claims_payload(claims, kind)

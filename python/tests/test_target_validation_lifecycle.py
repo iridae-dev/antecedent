@@ -163,8 +163,7 @@ def test_bayesian_derivative_reports_unsupported_conjugate_and_checks_compatible
     assert reports["target.finite_difference_consistency"].passed
     assert "target.prior_sensitivity" not in reports
     assert any(
-        item.refuter == "target.prior_sensitivity"
-        and "reads no prior" in item.reason
+        item.refuter == "target.prior_sensitivity" and "reads no prior" in item.reason
         for item in report.refused
     )
     assert report.calibration == "not_measured"

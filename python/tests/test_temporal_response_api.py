@@ -14,7 +14,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_FIXTURE = load_json(_ROOT / "assurance/verification/conformance" / "response" / "temporal_dose_horizon" / "expected.json")
+_FIXTURE = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "temporal_dose_horizon"
+    / "expected.json"
+)
 
 
 def _fixture_data() -> dict[str, np.ndarray]:

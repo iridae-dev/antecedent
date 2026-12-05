@@ -13,7 +13,13 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "assurance/verification/conformance" / "response" / "temporal_observation" / "expected.json")
+_PIN = load_json(
+    _ROOT
+    / "assurance/verification/conformance"
+    / "response"
+    / "temporal_observation"
+    / "expected.json"
+)
 _EDGES = [("t", 1, "y", 0), ("t", 2, "y", 0)]
 _TRUTH = np.asarray(_PIN["surface"]["mean"], dtype=float)
 _ATOL = float(_PIN["atol"])  # declared fixture band, kept for reference

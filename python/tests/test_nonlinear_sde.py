@@ -32,7 +32,8 @@ from antecedent.outcomes import require_success
 
 REFERENCE = json.loads(
     (
-        Path(__file__).resolve().parents[2] / "assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"
+        Path(__file__).resolve().parents[2]
+        / "assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"
     ).read_text(encoding="utf-8")
 )
 E = SdeExpression

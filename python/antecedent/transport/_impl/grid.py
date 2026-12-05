@@ -188,9 +188,7 @@ def _consume_response_grid(
 ) -> _PreparedEngine[TransportResponseGrid]:
     """Verify a grid without fetching, fitting, or rebuilding raw samples."""
     artifact = container_bytes(artifact)
-    _retained.admit(
-        artifact, retained_identity, "_consume_response_grid", "_consume_response_grid"
-    )
+    _retained.admit(artifact, retained_identity, "_consume_response_grid", "_consume_response_grid")
     from ... import _native
     from ...estimation import _Controls, _PreparedEngine
 

@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def declarations():
-    with (ROOT / "assurance/verification/conformance/response/joint_panel/randomized_interaction.csv").open() as source:
+    with (
+        ROOT / "assurance/verification/conformance/response/joint_panel/randomized_interaction.csv"
+    ).open() as source:
         rows = list(csv.DictReader(source))
     groups = {}
     scenarios = []
@@ -830,7 +832,10 @@ def test_broader_family_posterior_uses_the_extra_priors():
 
 def whole_program_declarations():
     """Four independent groups, one per whole-program arm, with an exogenous context."""
-    with (ROOT / "assurance/verification/conformance/response/joint_panel/whole_program_interaction.csv").open() as source:
+    with (
+        ROOT
+        / "assurance/verification/conformance/response/joint_panel/whole_program_interaction.csv"
+    ).open() as source:
         rows = list(csv.DictReader(source))
     arms = [("reference", 0.0, 0.0), ("a", 4.0, 0.0), ("b", 0.0, 4.0), ("joint", 4.0, 4.0)]
     groups = {}

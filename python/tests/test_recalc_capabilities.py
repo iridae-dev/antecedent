@@ -21,7 +21,6 @@ from antecedent.recalc_capabilities import (
     Family,
     Operation,
     RetainedKind,
-    capability,
     capability_matrix,
     require_adapter,
     retained_kind,
