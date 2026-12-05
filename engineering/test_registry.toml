@@ -23870,6 +23870,13 @@ path = "assurance/measurement/test_measurement_status.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-interval-producers"
+crate = "scripts"
+cargo_target = "script"
+path = "assurance/measurement/test_interval_producers.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-evidence-fingerprint"
 crate = "scripts"
 cargo_target = "script"

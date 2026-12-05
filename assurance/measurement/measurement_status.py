@@ -22,9 +22,9 @@ What is flagged, and why, is the one list the measurement queue runs
 (`bash assurance/measurement.sh --owed`). A flagged item has one reason:
 
 * `no_record`           a registered coverage study lacks its own record, or an interval route has no coverage record of its own: a supported
-                        interval route with no measured record, whether the record is
-                        allocated to it or none is linked to its capability unit in
-                        `assurance/unit_index.json`; and an open ledger row
+                        interval route of a lowered unit with no measured record, whether
+                        records are linked to its capability unit in
+                        `assurance/unit_index.json` or none is; and an open ledger row
                         (`assurance/measurement/pending_measurement.toml`, `assurance/measurement/unmeasured_statements.toml`,
                         or a supported coordinate whose estimator grid is not measured) whose
                         named gate groups have produced no record yet, so the flagged run
@@ -36,9 +36,13 @@ What is flagged, and why, is the one list the measurement queue runs
 * `probe_mismatch`      a coverage record with a probe attestation that does not cover the
                         tree (a failing or other-tree probe row).
 
-A supported interval route is measured by the coverage records `assurance/unit_index.json` links
-to its capability unit (or its unit reports no interval); a route with neither is `unmapped` in
-`intervals` and cannot be queued. Calibration status never changes support and never refuses a route. Measurement is
+What is owed comes from what the compiler lowers: only a capability record that is a lowered
+unit (`derived_units.lowered`) owes its interval routes. A supported interval route is measured
+by the coverage records `assurance/unit_index.json` links to its capability unit (or its unit
+reports no interval); a route with neither is `unmapped` in `intervals` and cannot be queued. An
+interval route of a record that is not a lowered unit is resolved to the lowered unit producing
+its interval (`interval_producers.py`) and owes nothing of its own; one that does not resolve is a
+`--check` problem. Calibration status never changes support and never refuses a route. Measurement is
 measured on a development machine; CI and releases only check, through `--check`,
 that nothing is flagged.
 
@@ -56,7 +60,8 @@ that nothing is flagged.
 The `justify` command records a written carry in `assurance/measurement/measurement_judgments.toml`.
 It keeps the measurement, any bounded probe and the full judgment chain. Reports
 include the lengths of current chains. `--check` is the currency check CI and
-releases run: it exits 1 on a malformed coverage record and on any flagged item (a record whose
+releases run: it exits 1 on a malformed coverage record, on an interval route of a record that
+is not a lowered unit and resolves to none, and on any flagged item (a record whose
 inputs changed or that has no manifest, a probe that does not cover the tree, an interval
 route with no record). It executes nothing.
 """
@@ -283,6 +288,28 @@ def load_unit_index() -> dict[tuple[str, str], dict] | None:
     return unit_index.load(ROOT)
 
 
+def lowered_units() -> set[str]:
+    """The capability units the compiler lowers (`derived_units.lowered`)."""
+    import derived_units
+
+    return derived_units.lowered(ROOT)
+
+
+def interval_route_problems(root: Path = ROOT) -> list[str]:
+    """Interval routes of capability records that are not lowered units and do not resolve to
+    the lowered unit producing their interval (`interval_producers`): neither owed nor dropped,
+    reported here."""
+    import interval_producers
+
+    return [
+        f"capability_records.toml {route}: an interval route of a record that is not a lowered unit "
+        "resolves to no lowered unit (interval_producers.py)"
+        for route in interval_producers.unresolved_interval_routes(
+            interval_producers.load_capability(root), lowered_units(), interval_producers.load_code(root)
+        )
+    ]
+
+
 def interval_state(
     allocated: list[str],
     by_id: dict[str, dict],
@@ -348,16 +375,25 @@ def interval_routes(
     records: list[dict],
     index: dict[tuple[str, str], dict] | None = None,
     attesting_ids: set[str] | None = None,
+    lowered: set[str] | None = None,
 ) -> list[dict]:
-    """One row per supported route that reports an interval, with its annotation.
+    """One row per supported route of a lowered unit that reports an interval, with its
+    annotation.
 
-    Given the unit index, a route is measured by the coverage records linked to its
-    capability unit, and publishes no interval when its unit reports none. A capability
-    record the index does not hold, or any record without it, is measured by the records it
-    allocates. A route with no measured record is `unmapped`."""
+    Only a capability record that is a lowered unit (`lowered`, by default the capability units
+    of the unit index) has rows: what is owed comes from what the compiler lowers. Any other
+    record's interval route is resolved to the lowered unit producing it
+    (`interval_producers`), and one that does not resolve is a `--check` problem
+    (`interval_route_problems`). A route is measured by the coverage records the unit index
+    links to its unit, and publishes no interval when its unit reports none; a record's own
+    `coverage_records` list allocates nothing. A route with no measured record is `unmapped`."""
+    if lowered is None:
+        lowered = {ident for kind, ident in (index or {}) if kind == "capability"}
     by_id = {str(rec.get("id")): rec for rec in records}
     rows = []
     for rec in capability:
+        if str(rec["id"]) not in lowered:
+            continue
         claim = rec.get("inference_claim")
         unit = index.get(("capability", str(rec["id"]))) if index is not None else None
         current = attesting_ids
@@ -373,9 +409,7 @@ def interval_routes(
             no_interval = route.get("no_interval_reason") or (
                 unit is not None and unit["state"]["measurement"] == NO_INTERVAL_REPORTED
             )
-            allocated = unit["measurement"] if unit is not None else [
-                str(x) for x in rec.get("coverage_records") or []
-            ]
+            allocated = list(unit["measurement"]) if unit is not None else []
             if no_interval:
                 allocated = []
             else:
@@ -409,15 +443,13 @@ def cmd_intervals(args: argparse.Namespace) -> int:
     candidate_ids = set()
     for rec in capability:
         unit = index.get(("capability", str(rec["id"])))
-        if unit is None:
-            candidate_ids.update(rec.get("coverage_records") or [])
-        else:
+        if unit is not None:
             candidate_ids.update(unit.get("measurement_current", unit["measurement"]))
     # A measurement cannot attest a route unless its unit also has a current link.
     candidate_records = [record for record in records if record["id"] in candidate_ids
                          and record.get("interval_method") not in (None, "", "none")]
     current = set(current_ids(records=candidate_records)) if candidate_records else set()
-    rows = interval_routes(capability, records, index, current)
+    rows = interval_routes(capability, records, index, current, lowered_units())
     counts = collections.Counter(row["state"] for row in rows)
     if args.json:
         json.dump({"counts": dict(counts), "routes": rows}, sys.stdout, indent=2)
@@ -461,9 +493,9 @@ def owed_items(
     """Everything the measurement task owes, each item with exactly one reason.
 
     * a record not current (`inputs_changed`, or `probe_mismatch`);
-    * an interval route with no measured record (`no_record`): the route itself when no
-      record is linked to its capability unit and it allocates none, which nothing can queue
-      (`unwired`), or a slot id its capability record allocates and no record exists for."""
+    * an interval route of a lowered unit with no measured record (`no_record`): the route
+      itself when no record is linked to its capability unit (`unwired`), or a linked record id
+      no record exists for."""
     statuses = classify(records, attestations, fingerprints)
     by_record: dict[str, list[dict]] = {}
     for row in attestations:
@@ -580,7 +612,8 @@ def current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
     statuses = classify(records, attestations, fingerprints)
     capability = tomllib.loads(read_text(CAPABILITY_RECORDS)).get("record", [])
     route_rows = interval_routes(
-        capability, records, load_unit_index(), {rid for rid, row in statuses.items() if row.status == CURRENT}
+        capability, records, load_unit_index(), {rid for rid, row in statuses.items() if row.status == CURRENT},
+        lowered_units(),
     )
     items = owed_items(records, attestations, fingerprints, route_rows)
     items += ledger_items(ledger_rows() + backlog_rows(), records)
@@ -1105,10 +1138,12 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     CI and releases run this. An owed record (inputs changed or no manifest, a probe that
     does not cover the tree, or an interval route with no record) is measured on a development
-    machine (`bash scripts/test.sh measurement`) and committed. Measurement state still never
+    machine (`bash scripts/test.sh measurement`) and committed. An interval route of a record
+    that is not a lowered unit and resolves to no lowered unit (`interval_route_problems`) is a
+    problem, never owed and never dropped. Measurement state still never
     changes support or refuses a route; this check only requires the records to be current."""
     status = 0
-    problems = shape_problems()
+    problems = shape_problems() + interval_route_problems()
     if problems:
         print("coverage record shape violations:")
         for problem in problems:

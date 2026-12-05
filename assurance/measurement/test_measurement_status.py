@@ -419,14 +419,18 @@ class UnitIndexRouteTests(unittest.TestCase):
         below = [records[0], records[1] | {"boundary": True}]
         self.assertEqual(self.rows(below, index)["bootstrap"]["state"], status.MEASURED_BELOW_NOMINAL)
 
-    def test_a_record_outside_the_index_keeps_its_allocation(self):
-        for index in (None, {}):
+    def test_a_record_that_is_not_a_lowered_unit_owes_no_route(self):
+        records = [{"id": "cov.allocated", "interval_method": "analytic_se"}]
+        for index in (None, {}, {("capability", "other"): unit()}):
             with self.subTest(index=index):
-                records = [{"id": "cov.allocated", "interval_method": "analytic_se"}]
-                self.assertEqual(self.rows(records, index)["analytic"]["state"], status.CALIBRATED)
-                rows = self.rows([], index)
-                self.assertEqual(rows["analytic"]["state"], status.NOT_MEASURED)
-                self.assertEqual(rows["analytic"]["missing_slots"], ["cov.allocated"])
+                self.assertEqual(self.rows(records, index), {})
+                self.assertEqual(self.rows([], index), {})
+
+    def test_a_records_own_coverage_list_allocates_nothing(self):
+        records = [{"id": "cov.allocated", "interval_method": "analytic_se"}]
+        rows = {r["route"]: r for r in status.interval_routes(self.CAPABILITY, records, None, lowered={"cap"})}
+        self.assertEqual(rows["analytic"]["state"], status.UNMAPPED)
+        self.assertEqual((rows["analytic"]["allocated"], rows["analytic"]["missing_slots"]), (0, []))
 
     def test_a_unit_with_no_linked_record_reads_its_stated_measurement(self):
         self.assertEqual(self.rows([], {("capability", "cap"): unit()})["analytic"]["state"], status.NOT_MEASURED)
@@ -438,7 +442,7 @@ class UnitIndexRouteTests(unittest.TestCase):
 
     def test_a_route_with_no_allocation_and_no_index_is_unmapped(self):
         capability = [{"id": "c", "inference_claim": "interval", "routes": [{"name": "r"}]}]
-        (row_,) = status.interval_routes(capability, [])
+        (row_,) = status.interval_routes(capability, [], lowered={"c"})
         self.assertEqual(row_["state"], status.UNMAPPED)
 
     def test_a_refusal_does_not_inherit_its_capability_measurement(self):
@@ -477,6 +481,7 @@ class UnitIndexRouteTests(unittest.TestCase):
             patch.object(status.tomllib, "loads", return_value={"record": capability}),
             patch.object(status, "load_records", return_value=[]),
             patch.object(status, "load_unit_index", return_value=None),
+            patch.object(status, "lowered_units", return_value={"c"}),
             patch.object(status, "current_ids", return_value=[]),
             redirect_stdout(out),
         ):
@@ -513,7 +518,6 @@ class IntervalStateTests(unittest.TestCase):
             {
                 "id": "r",
                 "inference_claim": "interval",
-                "coverage_records": ["a"],
                 "routes": [
                     {"name": "est"},
                     {"name": "closed", "reason_code": "not_supported"},
@@ -521,7 +525,8 @@ class IntervalStateTests(unittest.TestCase):
                 ],
             }
         ]
-        rows = status.interval_routes(capability, [{"id": "a", "interval_method": "analytic_se"}])
+        index = {("capability", "r"): unit(["a"])}
+        rows = status.interval_routes(capability, [{"id": "a", "interval_method": "analytic_se"}], index)
         self.assertEqual([(r["route"], r["state"]) for r in rows], [("est", status.CALIBRATED)])
 
 
