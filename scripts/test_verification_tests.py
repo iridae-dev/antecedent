@@ -124,6 +124,31 @@ class DerivationTest(unittest.TestCase):
                 vt._engineering_suite_files.cache_clear()
         self.assertEqual({r["evidence_test"] for r in rows}, {"crates/p/tests/t.rs"})
 
+    def test_a_registered_measurement_simulation_is_not_derived(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "crates/p/tests"
+            tests.mkdir(parents=True)
+            (tests / "t.rs").write_text(SOURCE, encoding="utf-8")
+            (tests / "s.rs").write_text(SOURCE, encoding="utf-8")
+            (root / "crates/p/Cargo.toml").write_text(
+                '[package]\nname = "p"\nversion = "0.1.0"\n[[test]]\nname = "s"\n', encoding="utf-8")
+            (root / "engineering").mkdir()
+            (root / "engineering/test_registry.toml").write_text(
+                '[[test]]\nid = "s"\ncrate = "p"\ncargo_target = "s"\n'
+                'path = "crates/p/tests/s.rs"\n'
+                'measurement_simulation_assertions = ["through_a_helper"]\n', encoding="utf-8")
+            vt.crate_functions.cache_clear()
+            vt._engineering_suite_files.cache_clear()
+            try:
+                rows, _ = vt.derive(root)
+            finally:
+                vt.crate_functions.cache_clear()
+                vt._engineering_suite_files.cache_clear()
+        derived = {(r["evidence_test"], r["evidence_assertion"]) for r in rows}
+        self.assertIn(("crates/p/tests/t.rs", "through_a_helper"), derived)
+        self.assertNotIn(("crates/p/tests/s.rs", "through_a_helper"), derived)
+
     def test_the_returns_basis_reads_the_trace_receipts_without_a_record(self):
         import json
 

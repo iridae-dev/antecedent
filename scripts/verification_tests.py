@@ -30,8 +30,9 @@ in an assurance file, is. A test changes lane by moving between an assurance fil
 `<stem>_engineering.rs` sibling, never by what it declares; a new integration-test file no
 binary compiles yet is laid out as an assurance file when it declares a unit.
 
-A measurement test (ignored as `measurement` or `timing`) is measurement, never
-verification. No list of verification tests is written by hand; what the derivation
+A measurement test (ignored as `measurement` or `timing`, or registered in
+`engineering/test_registry.toml` as a measurement simulation or acceptance) is
+measurement, never verification. No list of verification tests is written by hand; what the derivation
 cannot produce comes from the test source:
 
 * `why` is the test's doc comment;
@@ -486,11 +487,27 @@ def traced_facts(root: Path = ROOT) -> dict[tuple[str, str], list[dict]]:
     return dict(out)
 
 
+def registered_measurement_tests(root: Path = ROOT) -> frozenset[tuple[str, str]]:
+    """(file, test) of every test the registry names as a measurement simulation or acceptance.
+
+    Such a test is measured by repeated sampling or accepted against a measured record, so the
+    unit its route returns does not make it a verification test: a test is one lane or the other."""
+    from test_evidence import registered_measurement_acceptance, registered_measurement_simulations
+
+    if not (root / "engineering/test_registry.toml").is_file():
+        return frozenset()
+    return frozenset(
+        (row["evidence_test"], row["evidence_assertion"])
+        for row in registered_measurement_acceptance(root) + registered_measurement_simulations(root)
+    )
+
+
 def derive(root: Path = ROOT) -> tuple[list[dict], list[str]]:
     declared = declared_tests(root)
     returned, unresolved = returned_tests(root)
+    measured = registered_measurement_tests(root)
     rows = []
-    for key in sorted(set(declared) | set(returned)):
+    for key in sorted((set(declared) | set(returned)) - measured):
         allowed = lane_bases(key[0], root)
         basis = [b for b, table in (("declares", declared), ("returns", returned))
                  if key in table and b in allowed]

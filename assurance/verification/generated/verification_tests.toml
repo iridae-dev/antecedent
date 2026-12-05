@@ -653,12 +653,6 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
-evidence_assertion = "a_group_sequential_repeated_interval_is_bound_to_its_record"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
 evidence_assertion = "a_measured_interval_names_the_measured_cell_and_refuses_every_other_procedure"
 basis = ["returns"]
 fixtures = []
@@ -666,18 +660,6 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
 evidence_assertion = "a_posterior_stopping_decision_follows_the_declared_expected_loss_rule"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
-evidence_assertion = "a_thompson_credible_interval_inside_the_measured_range_is_bound_to_its_record"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
-evidence_assertion = "a_weighted_contrast_and_a_confidence_sequence_are_bound_to_their_records"
 basis = ["returns"]
 fixtures = []
 
@@ -805,24 +787,6 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/adaptive_inference_facade_truth.rs"
 evidence_assertion = "the_published_weighted_estimates_match_the_exact_fraction_scores"
 basis = ["declares", "returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_participant_acceptance.rs"
-evidence_assertion = "adaptive_selected_alternative_data_chosen"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_participant_acceptance.rs"
-evidence_assertion = "adaptive_simultaneous_comparisons_against_control"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/adaptive_participant_facade.rs"
-evidence_assertion = "a_simulation_returns_a_receipt_and_labelled_measured_properties"
-basis = ["returns"]
 fixtures = []
 
 [[test]]
@@ -1004,13 +968,6 @@ fixtures = []
 why = "The family covariance the retarget publishes is the Gram matrix of the weighted influence values of the plan's own published scores: with `phi_r` the treated minus control score of row `r` and a claim's weights `w`, the claim's value is `theta = sum w phi / sum w` and its influence `xi_r = sqrt(n / (n - 1)) (w_r / sum w) (phi_r - theta)`, so entry `(k, l)` is `sum_r xi_kr xi_lr`. Three tilted claims and one that drops a third of the rows are checked entry by entry, and the uniform claim's variance equals the library's plug-in variance of the same scores."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/batch_retarget_known_truth.rs"
-evidence_assertion = "the_max_t_band_covers_the_known_retargeted_truths_family_wise"
-basis = ["returns"]
-fixtures = []
-why = "Family-wise coverage of the max-t band over 300 fixed-seed replications is within three binomial standard errors of nominal (one-sided: it must not undercover by more than that), and the band is strictly wider than each marginal band."
-
-[[test]]
 evidence_test = "crates/antecedent/tests/bayesian.rs"
 evidence_assertion = "temporal_pulse_staged_all_structures_and_suites"
 basis = ["declares", "returns"]
@@ -1093,18 +1050,6 @@ evidence_assertion = "bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the
 basis = ["declares", "returns"]
 fixtures = []
 why = "`InterventionResponse` x `Dag` x explicit, accepted and `graph_posterior` x `Bayesian` x cheap and full: on the clean law the level is the closed form and every refuter the fixture names runs and passes; a full study adds the refitted prior-grid level."
-
-[[test]]
-evidence_test = "crates/antecedent/tests/bayesian_iv_rd_staged.rs"
-evidence_assertion = "iv_joint_fixed_loading_public_intervals_calibrate_under_declared_law"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/bayesian_iv_rd_staged.rs"
-evidence_assertion = "rd_posterior_intervals_calibrate_under_declared_local_linear_law"
-basis = ["returns"]
-fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/bayesian_randomized_routes.rs"
@@ -5311,18 +5256,6 @@ fixtures = []
 why = "The pilot fitted to the exact observational law of a binary SCM with a latent confounder of `x2` and `x4` (counts `law x 10^6`) returns that law cell for cell, the root margin `0.6`, and model and plug-in contrasts equal to the latent sum `E[x4 | do(x2 = 1)] - E[x4 | do(x2 = 0)]` written out over `x3` and the latent."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/numeric_pins.rs"
-evidence_assertion = "cpdag_shared_row_aggregate_coverage_over_seed_grid"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/numeric_pins.rs"
-evidence_assertion = "kernel_target_population_coverage_over_seed_grid"
-basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/retarget_kernel"]
-
-[[test]]
 evidence_test = "crates/antecedent/tests/observation_query_facade.rs"
 evidence_assertion = "dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_spread"
 basis = ["declares"]
@@ -5470,24 +5403,6 @@ evidence_assertion = "pag_identified_envelope_intervention_response_matches_comp
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json"]
 why = "`InterventionResponse × Pag` for both inferences on explicit and accepted structure. On the PAG ATE fixture every completion that identifies the ATE by adjustment must give `do(t=1) − do(t=0)` equal to that completion's numpy reference effect (`frequentist.completion_effects`) and the completions disagree (0.350 vs 0.422). The one completion with no arrowhead into `t` leaves `t -> y` invisible: a latent common cause is compatible with it, so it carries no number — exactly as on the `AverageEffect` cell of the same PAG — and the response is graph-dependent over the identified completions, never a weighted mean."
-
-[[test]]
-evidence_test = "crates/antecedent/tests/panel_did_interval_measurement.rs"
-evidence_assertion = "retained_panel_did_cluster_normal_interval_covers_parallel_trends_truth"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/panel_did_interval_measurement.rs"
-evidence_assertion = "retained_repeated_cross_section_did_interval_covers_parallel_trends_truth"
-basis = ["returns"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/panel_did_interval_measurement.rs"
-evidence_assertion = "retained_staggered_event_study_post_adoption_interval_covers_parallel_trends_truth"
-basis = ["returns"]
-fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/path_specific_admg_route.rs"
