@@ -30,7 +30,6 @@ from typing import Any
 import antecedent as ant
 import numpy as np
 import pytest
-from antecedent.errors import CausalError
 from antecedent.graph import TemporalAdmg
 from antecedent.outcomes import require_success
 
@@ -408,18 +407,8 @@ def test_incomplete_cpdag_counterfactual_publishes_the_set_of_its_members(accept
 
 
 @pytest.mark.parametrize("refute", ["cheap", "full"])
-def test_a_pag_counterfactual_under_validation_keeps_its_refusal(refute):
-    """The matrix refuses this cell with a documented reason; the route keeps that refusal.
-
-    The refusal passes the support gate, as in Rust: a release build refuses the study with
-    `not_supported` and the documented reason, and a development build runs it, binds the
-    not-supported coordinate and lists the same refusal among the result's would-refuse
-    entries. `prepare` returns a scientific refusal as a refused preparation rather than
-    raising it; estimating that preparation returns the refusal, which `require_success`
-    raises.
-    """
-    _, data, graph, query, _ = _cross_world_case("pag_counterfactual")
-    reason = "Cheap and full validation of a counterfactual on a PAG"
+def test_a_pag_counterfactual_validates_the_factual_treated_population(refute):
+    _, data, graph, query, truth = _cross_world_case("pag_counterfactual")
     study = ant.prepare(
         data,
         graph=graph,
@@ -428,23 +417,15 @@ def test_a_pag_counterfactual_under_validation_keeps_its_refusal(refute):
         inference=_FREQUENTIST,
         execution=ant.Execution(seed=5),
     )
-    if ant.build_flavor() == "release":
-        assert study.refusal is not None
-        assert study.refusal.code == "not_supported"
-        with pytest.raises(CausalError, match="not_supported") as caught:
-            require_success(study.estimate())
-        assert reason in str(caught.value)
-        return
     assert study.refusal is None
     support = study.inspect().support.payload
     assert support["matrix_coordinate"] == f"Counterfactual:Pag:explicit:Frequentist:{refute}"
-    assert support["matrix_status"] == "not_supported"
+    assert support["matrix_status"] == "supported"
     result = require_success(study.estimate())
-    assert result.evidence_status == "not_supported"
-    assert any(
-        entry["code"] == "not_supported" and reason in entry["detail"]
-        for entry in result.would_refuse
-    ), result.would_refuse
+    assert result.estimate.ate == pytest.approx(float(truth), abs=1e-9)
+    refuters = {report.refuter for report in result.validation}
+    assert "target.placebo_outcome" in refuters
+    assert "target.placebo_treatment" not in refuters
 
 
 # -- mediation ------------------------------------------------------------------------------

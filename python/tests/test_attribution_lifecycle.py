@@ -177,7 +177,7 @@ def test_route_change_tabular_explicit():
         report,
         loaded,
         fresh=fresh,
-        coordinate="ChangeAttribution:Dag:explicit:Frequentist:none",
+        coordinate="ChangeAttribution:Dag:explicit:Frequentist:full",
     )
     assert result.answer.kind == "point"
     change = result.change_attribution
@@ -300,7 +300,7 @@ def test_change_attribution_accepts_an_accepted_graph():
     )
     assert accepted.evidence_status == "supported"
     assert accepted.inspect().to_dict()["support"]["payload"]["matrix_coordinate"] == (
-        "ChangeAttribution:Dag:accepted:Frequentist:none"
+        "ChangeAttribution:Dag:accepted:Frequentist:full"
     )
     assert abs(accepted.change_attribution.total_change - 5.0) <= EXACT_CHANGE_TOLERANCE
 

@@ -98,27 +98,6 @@ def test_a_report_that_is_not_a_mapping_of_the_capability_fields_is_refused():
 _AXES = ("query", "graph_class", "structure", "inference", "validation")
 
 
-def _unsupported_single_axis_cells(cells):
-    """Coordinates one axis value away from a supported cell that are not supported, by status."""
-    supported = set(cells)
-    values = [sorted({c.split(":")[i] for c in cells}) for i in range(len(_AXES))]
-    found: dict[tuple[str, bool], tuple[str, str, int, dict]] = {}
-    for cell in cells:
-        parts = cell.split(":")
-        for axis, options in enumerate(values):
-            for option in options:
-                if option == parts[axis]:
-                    continue
-                candidate = ":".join([*parts[:axis], option, *parts[axis + 1 :]])
-                if candidate in supported:
-                    continue
-                report = host.support_cell_report(candidate)
-                found.setdefault((report["status"], axis == 1), (candidate, cell, axis, report))
-        if ("not_supported", False) in found and ("not_applicable", False) in found:
-            break
-    return found
-
-
 def test_every_listed_support_cell_reports_supported_with_no_neighbors():
     cells = host.support_cells()
     assert cells and len(set(cells)) == len(cells)
@@ -151,18 +130,26 @@ def test_a_prepared_study_is_supported_exactly_when_its_cell_is_listed():
     assert host.support_cell_report(payload["matrix_coordinate"])["neighbors"] == []
 
 
-def test_an_unsupported_cell_reports_its_blocker_and_same_class_changed_premise_neighbors():
-    cells = host.support_cells()
-    supported = set(cells)
-    found = _unsupported_single_axis_cells(cells)
-    candidate, origin, axis, report = found[("not_supported", False)]
+def test_every_meaningful_matrix_recipe_is_supported():
+    from _repo_text import REPO_ROOT, load_toml
+
+    matrix = load_toml(REPO_ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")
+    assert set(host.support_cells()) == {key.replace("/", ":") for key in matrix["recipes"]}
+    assert matrix["refused"] == {}
+
+
+def test_an_inapplicable_cell_reports_same_class_changed_premise_neighbors():
+    supported = set(host.support_cells())
+    candidate = "PulseEffect:Dag:explicit:Frequentist:none"
+    origin = "AverageEffect:Dag:explicit:Frequentist:none"
+    report = host.support_cell_report(candidate)
     assert report["coordinate"] == candidate
-    assert report["status"] == "not_supported"
+    assert report["status"] == "not_applicable"
     assert isinstance(report["message"], str) and report["message"]
     assert host.support_cell_report(candidate) == report, "the report is a pure read"
 
     neighbors = report["neighbors"]
-    assert neighbors, "a refused cell of a supported graph class names supported alternatives"
+    assert neighbors, "a static graph with a temporal question still has same-class alternatives"
     sizes = [len(n["changed"]) for n in neighbors]
     assert sizes == sorted(sizes) and min(sizes) >= 1, "nearest first, each changes a premise"
     for neighbor in neighbors:
@@ -176,13 +163,8 @@ def test_an_unsupported_cell_reports_its_blocker_and_same_class_changed_premise_
     # Undoing the one axis that was moved is exactly one changed premise.
     undo = next(n for n in neighbors if n["coordinate"] == origin)
     assert [(c["axis"], c["from"], c["to"]) for c in undo["changed"]] == [
-        (_AXES[axis], candidate.split(":")[axis], origin.split(":")[axis])
+        ("query", "PulseEffect", "AverageEffect")
     ]
-
-    if ("not_applicable", False) in found:
-        impossible = found[("not_applicable", False)][3]
-        assert isinstance(impossible["message"], str) and impossible["message"]
-        assert impossible["message"] != report["message"]
 
 
 def test_a_malformed_or_off_matrix_coordinate_is_refused():
