@@ -168,8 +168,8 @@ python3 scripts/gate_evidence_closure.py --require-zero
 echo "== release candidate: gate self-tests (broken inputs must fail) =="
 bash scripts/gate_gcm_conformance.sh --self-test
 python3 scripts/decision_exit_report_cli_selftest.py
-python3 scripts/check_retained_artifact_loaders.py --self-test
-python3 scripts/operation_records.py --self-test
+python3 scripts/test_check_retained_artifact_loaders.py
+python3 scripts/test_operation_records.py
 python3 scripts/check_release_claims.py --self-test
 python3 scripts/check_python_surface.py --self-test
 python3 scripts/verify_release_selftest.py

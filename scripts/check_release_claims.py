@@ -763,7 +763,8 @@ def self_test() -> int:
     ]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "parity").mkdir()
+        (root / RECORDS).parent.mkdir(parents=True)
+        (root / COVERAGE).parent.mkdir(parents=True, exist_ok=True)
         (root / "docs/release-notes").mkdir(parents=True)
         (root / RECORDS).write_text(_toml(recs), encoding="utf-8", newline="\n")
         (root / COVERAGE).write_text("", encoding="utf-8", newline="\n")
@@ -817,7 +818,7 @@ def self_test() -> int:
         (root / RECORDS).write_text(
             _toml([_rec("a2", "calibrated", ["cov.a2"]), *recs[2:]]), encoding="utf-8", newline="\n"
         )
-        (root / "release/release_snapshots").mkdir()
+        (root / snapshot_rel("1.0.0")).parent.mkdir(parents=True)
         (root / snapshot_rel("1.0.0")).write_text(
             dump_snapshot("1.0.0", [project_record(_rec("a2", "structural_envelope"))], set(), []),
             encoding="utf-8",

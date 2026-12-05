@@ -327,7 +327,7 @@ def evaluate(
         # sibling record) no compiled route runs under is not finished.
         import derived_units
 
-        lowered = derived_units.lowered(root)
+        lowered = derived_units.lowered(root or ROOT)
         unsupported = [r for r in recs if r["id"] not in lowered]
         if unsupported:
             ids = ", ".join(r["id"] for r in unsupported)
@@ -382,6 +382,10 @@ def self_test() -> int:
             P2: "design_based.smoothed_dose_response",
             P3: "structural.joint_z_transport_mechanism_sensitivity",
         }
+        from derived_units import CAPABILITIES
+
+        lowered = [RECORD_IDS.get(pkg, f"synth.{pkg}") for pkg in DECISION_STORIES]
+        put(CAPABILITIES.as_posix(), "units = [" + ", ".join(f'"{item}"' for item in lowered) + "]\n")
         ev = "routes_refuse_uncertainty"
         ev2 = "point_equals_truth"
         rust_ok = log(
@@ -501,11 +505,11 @@ def self_test() -> int:
                 True,
             )
             expect(
-                "not_supported record is pending implementation",
-                {P1: rec(P1, "not_supported")},
+                "a record with no compiled route is pending implementation",
+                {P1: rec(P1, "not_supported", rid="synth.unlowered")},
                 {},
                 0,
-                "record not_supported",
+                "record not lowered (synth.unlowered)",
             )
             expect(
                 "registered stories + evidence, supported: the first story passes",
@@ -556,14 +560,14 @@ def self_test() -> int:
                 0,
                 "no story test registered",
             )
-            # A package is not finished while a sibling record is not_supported.
+            # A package is not finished while a sibling record has no compiled route.
             sibling = [rec(P1, "supported"), rec(P1, "not_supported", rid="synth.sibling")]
             expect(
                 "a supported record with a not_supported sibling is pending, not a pass",
                 {P1: sibling},
                 runs(),
                 0,
-                "record not_supported (synth.sibling)",
+                "record not lowered (synth.sibling)",
             )
             expect(
                 "... and fails --require-implemented",
