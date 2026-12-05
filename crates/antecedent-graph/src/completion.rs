@@ -1067,10 +1067,12 @@ fn mag_validation_bytes(graph: &Pag) -> u64 {
         total.saturating_add(graph.neighbors(DenseNodeId::from_index(i)).count() as u64)
     });
     // ADMG node and label storage, adjacency capacities, and linear traversal scratch.
-    let graph_and_scratch = n.saturating_mul(256).saturating_add(half_edges.saturating_mul(64));
-    // One bitset per node for strict ancestors, plus the reusable union.
-    let ancestor_words = n.saturating_add(1).saturating_mul(n.div_ceil(u64::BITS.into()));
-    graph_and_scratch.saturating_add(ancestor_words.saturating_mul(size_of::<u64>() as u64))
+    let graph_and_scratch = n.saturating_mul(512).saturating_add(half_edges.saturating_mul(64));
+    // Both the strict-ancestor table and the separation workspace's undirected
+    // membership table hold one bitset per node. The union needs one more bitset.
+    let bitset_words =
+        n.saturating_mul(2).saturating_add(1).saturating_mul(n.div_ceil(u64::BITS.into()));
+    graph_and_scratch.saturating_add(bitset_words.saturating_mul(size_of::<u64>() as u64))
 }
 
 fn audit_storage_error(stop: SearchStop) -> GraphError {
