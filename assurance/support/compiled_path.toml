@@ -111,6 +111,10 @@ disposition = "consumer"
 path = "antecedent::analysis::mechanism_discrepancy::run_mechanism_discrepancy"
 disposition = "consumer"
 [[row]]
+path = "antecedent::analysis::multi_level_treatment::multi_level_treatment_calibration"
+disposition = "not_scientific"
+reason = "Reads the calibration annotation of a named evidence unit."
+[[row]]
 path = "antecedent::analysis::preference_decision::chain_joint_law"
 disposition = "consumer"
 [[row]]
@@ -122,6 +126,14 @@ disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::repair::unresolved_obligations"
 disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::sample_split_analysis::AnalysisBinding::whole_method_calibration"
+disposition = "not_scientific"
+reason = "Reads the calibration annotation of a named evidence unit."
+[[row]]
+path = "antecedent::analysis::sample_split_analysis::whole_method_calibration"
+disposition = "not_scientific"
+reason = "Reads the calibration annotation of a named evidence unit."
 [[row]]
 path = "antecedent::analysis::score_decision"
 disposition = "consumer"
@@ -1825,6 +1837,14 @@ path = "antecedent::io::sampled_counterfactual_transport_artifact::sampled_count
 disposition = "forwarder"
 unit = "SampledCounterfactualTransport"
 direct = true
+[[row]]
+path = "antecedent::planner::PlanView::method_provenance"
+disposition = "not_scientific"
+reason = "Reads the method records the lowered program resolved; computes no estimate, identification or ranking."
+[[row]]
+path = "antecedent::planner::lowered::LoweredProgram::method_provenance"
+disposition = "not_scientific"
+reason = "Reads the method records resolved at lowering, without running the program; computes no estimate, identification or ranking."
 [[row]]
 path = "antecedent::strategy_table::attach_static_bootstrap"
 disposition = "forwarder"
@@ -3637,6 +3657,10 @@ path = "antecedent_io::measured_inference::count_fitted_interval::CountFittedInt
 disposition = "forwarder"
 unit = "CountFittedInterval"
 [[row]]
+path = "antecedent_io::measured_inference::route_measurement"
+disposition = "not_scientific"
+reason = "Reads the measurement records of the unit that publishes a named native route; computes no estimate, identification or ranking."
+[[row]]
 path = "antecedent_io::measured_inference::split_parent_set_effect::governing_topologies"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
@@ -4045,6 +4069,10 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_io_core::capability_provenance"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
+path = "antecedent_io_core::carried_measurement"
+disposition = "not_scientific"
+reason = "Reads the measurement records of the unit an artifact's measurement-unit section names; computes no estimate, identification or ranking."
 [[row]]
 path = "antecedent_io_core::causal_artifact::decode_causal_payload_artifact_expecting"
 disposition = "consumer"
@@ -5288,14 +5316,14 @@ witness = "self.commit_refresh("
 [[rust_result]]
 path = "antecedent::PreparedStudy::estimate_panel"
 source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
-disposition = "computed"
-witness = "self.stamp(&input,result,ctx)"
+disposition = "forwarded"
+witness = "self.estimate_panel_unscoped(data, ctx)"
 
 [[rust_result]]
 path = "antecedent::PreparedStudy::estimate_multi_env"
 source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
-disposition = "computed"
-witness = "self.stamp(&input,result,ctx)"
+disposition = "forwarded"
+witness = "self.estimate_multi_env_unscoped(data, ctx)"
 
 [[rust_result]]
 path = "antecedent::PreparedStudy::refute"
@@ -5332,6 +5360,18 @@ path = "antecedent::PreparedStudy::retarget"
 source = "crates/antecedent/src/analysis/prepared/retarget.rs"
 disposition = "computed"
 witness = "publication.returned()"
+
+[[rust_result]]
+path = "antecedent::CompiledRobustDecision::execute"
+source = "crates/antecedent/src/analysis/execute/compile_robust.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval("
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery::execute"
+source = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(Ok(PerPopulationSearchRun"
 
 [[rust_result]]
 path = "antecedent::PreparedJointResponse::source_identification"
