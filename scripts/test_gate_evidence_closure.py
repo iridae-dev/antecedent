@@ -127,7 +127,10 @@ class Verification(unittest.TestCase):
                  "state": {"support": "not_supported", "verification": "owed"}}
         self.assertEqual(closure.verification_problems({CELL: probe}, {check}, {CELL}), [
             f"{LABEL}: current verification evidence owed",
-            f"verification pass {check}: referenced by no unit",
+            f"verification pass {check}: referenced by no unit or verified operation",
+        ])
+        self.assertEqual(closure.verification_problems({CELL: probe}, {check}, {CELL}, {check}), [
+            f"{LABEL}: current verification evidence owed",
         ])
         self.assertEqual(ui.verification_state({check}, set(), set(), set()), ("owed", {check}))
         current = dict(probe, verification=[check], verification_current=[check], verification_executed=[check],

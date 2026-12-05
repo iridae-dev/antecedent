@@ -952,7 +952,15 @@ def all_verification_rows(root: Path) -> list[dict]:
     import gate_support
 
     cited = [row for row in gate_support.cited_checks(root.resolve()) if row["evidence_test"].endswith(".rs")]
-    registered = registered_verification_tests(root) + cited
+    operation_file = root / "assurance" / "operation_records.toml"
+    operations = _repo.load_toml(operation_file).get("operations", []) if operation_file.is_file() else []
+    operation_checks = []
+    for operation in operations:
+        for test in operation.get("scientific_tests", []):
+            path, _, name = test.removeprefix("unit:").rpartition("::")
+            operation_checks.append({"id": operation["id"], "evidence_test": path,
+                                     "evidence_assertion": name, "roles": ["verification"]})
+    registered = registered_verification_tests(root) + cited + operation_checks
     return verification_rows(claim_rows(root.resolve()), registered)
 
 

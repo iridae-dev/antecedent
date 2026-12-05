@@ -75,10 +75,12 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 
 - Every reachable unit has an entry. Its public support requires a current scientific
   pass credited to that exact unit. The release gate reports missing or stale evidence.
-- Every pass is referenced by some unit. A coverage record whose test ran under trace,
-  executed no supported unit and declared none is listed as unadmitted with the units its
-  test refused: it measures a construction no unit admits and backs no claim. Admitting it
-  is a widening and needs a unit that claims it.
+- Every scientific pass is credited to a unit or to a tested operation. An operation-only
+  pass must be current and its exact receipt must select the Rust item named by the operation
+  record. Unit support still requires a current pass that witnesses that unit.
+- A coverage record whose test ran under trace, executed no supported unit and declared
+  none is listed as unadmitted with the units its test refused. Admitting the construction
+  requires a unit that claims it.
 - A unit that states it measured nothing while a calibration pass references it fails.
 
 ### Carrying a pass forward

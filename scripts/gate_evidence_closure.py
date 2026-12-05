@@ -106,7 +106,10 @@ def problems() -> list[str]:
     eligible.update(key for key in ui.construction_units(sources)
                     if ("matrix", key[1].partition("#")[0]) in eligible)
     eligible.update(key for key in index if key[0] == "method")
-    out.extend(verification_problems(index, ui.recorded_verification_passes(), eligible))
+    recorded = ui.recorded_verification_passes()
+    unit_passes = {selector for unit in index.values() for selector in unit["verification"]}
+    operation_passes = operation_verification_passes(recorded - unit_passes)
+    out.extend(verification_problems(index, recorded, eligible, operation_passes))
     out.extend(performance_problems(index))
 
     out.extend(reason_problems(index, sources, interval_records))
@@ -152,9 +155,54 @@ def reason_problems(index: dict[tuple[str, str], dict], sources: dict[tuple[str,
     return out
 
 
-def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str],
-                          eligible: set[tuple[str, str]]) -> list[str]:
-    """Every pass is real and credited to a unit. Units in `eligible` require current evidence."""
+def operation_verification_passes(unattached: set[str]) -> set[str]:
+    """Current scientific assertions with receipts bound to a named operation's Rust item."""
+    import unit_index as ui
+    from evidence_manifests import Checker
+    from operation_records import RECORDS
+    from verification_records import load_records
+
+    if not unattached:
+        return set()
+    checks: dict[str, set[tuple[str, str]]] = {}
+    for operation in ui.read(str(RECORDS)).get("operations", []):
+        for test in operation.get("scientific_tests", []):
+            if not test.startswith("unit:"):
+                continue
+            path, _, name = test.removeprefix("unit:").rpartition("::")
+            selector = ui.selector(path, name)
+            if selector is not None and selector in unattached:
+                checks.setdefault(selector, set()).add((operation["file"], operation["item"]))
+    if not checks:
+        return set()
+    checker = Checker(ROOT)
+    records = load_records(ROOT)
+    bound = set()
+    for selector, operations in checks.items():
+        reference = records[selector].get("dependency_manifest")
+        if not reference:
+            continue
+        try:
+            receipt = checker.load(reference)
+        except (KeyError, OSError, ValueError):
+            continue
+        for entry in receipt["inputs"]:
+            if entry["kind"] != "rust_items" or entry["path"] not in {path for path, _ in operations}:
+                continue
+            table = checker.items.table(entry["table"])
+            items = {table[position] for position in entry["select"].get("full", []) if position >= 0}
+            if any((entry["path"], item) in operations for item in items):
+                bound.add(selector)
+    return ui.current_verification_passes(bound)
+
+
+def verification_problems(
+    index: dict[tuple[str, str], dict],
+    recorded: set[str],
+    eligible: set[tuple[str, str]],
+    operation_passes: set[str] | frozenset[str] = frozenset(),
+) -> list[str]:
+    """Published units require current witness evidence. Operations may hold their own passes."""
     problems = []
     held = set()
     for (kind, ident), unit in sorted(index.items()):
@@ -176,8 +224,8 @@ def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str]
     problems.extend(f"{kind}:{ident}: current verification evidence owed" for kind, ident in missing[:20])
     if len(missing) > 20:
         problems.append(f"... and {len(missing) - 20} more units owe current verification evidence")
-    orphaned = sorted(recorded - held)
-    problems.extend(f"verification pass {selector}: referenced by no unit" for selector in orphaned[:20])
+    orphaned = sorted(recorded - held - operation_passes)
+    problems.extend(f"verification pass {selector}: referenced by no unit or verified operation" for selector in orphaned[:20])
     if len(orphaned) > 20:
         problems.append(f"... and {len(orphaned) - 20} more unreferenced verification passes")
     return problems

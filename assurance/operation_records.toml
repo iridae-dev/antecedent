@@ -2874,3 +2874,205 @@ limitations = [
     "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
 ]
 empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_stats::divergence::mean_var"
+file = "crates/antecedent-stats/src/divergence.rs"
+item = "fn:mean_var#0"
+scientific_tests = [
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::descriptive_reductions_match_frozen_numpy_outputs",
+]
+generated = ["implementation", "justification"]
+inputs = ["finite numeric observations"]
+output = "the mean and population variance"
+premises = []
+transformation = "Reduce the supplied observations to their mean and second central moment."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::descriptive_reductions_match_frozen_numpy_outputs" },
+]
+implementation = { public_path = "antecedent_stats::divergence::mean_var", bound_by = [] }
+obligations = []
+limitations = ["The reference cases cover descriptive statistics of the supplied values."]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_stats::twosls::fit_wls"
+file = "crates/antecedent-stats/src/twosls.rs"
+item = "fn:fit_wls#0"
+scientific_tests = [
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::least_squares_matches_frozen_statsmodels_outputs",
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::weighted_and_categorical_design_grid_matches_external_points_and_hc3",
+]
+generated = ["implementation", "justification"]
+inputs = ["a dense design, outcome and optional observation weights"]
+output = "the least-squares fit or a typed fitting error"
+premises = []
+transformation = "Solve the weighted or unweighted least-squares problem using the declared design columns."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::least_squares_matches_frozen_statsmodels_outputs" },
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::weighted_and_categorical_design_grid_matches_external_points_and_hc3" },
+]
+implementation = { public_path = "antecedent_stats::fit_wls", bound_by = [] }
+obligations = []
+limitations = [
+    "The external reference grid covers the tested design and weight combinations, including rank-deficient cases.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_stats::covariance::coefficient_covariance"
+file = "crates/antecedent-stats/src/covariance.rs"
+item = "fn:coefficient_covariance#0"
+scientific_tests = [
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::sandwich_covariances_match_frozen_statsmodels_outputs",
+]
+generated = ["implementation", "justification"]
+inputs = ["a design matrix, model residuals and the covariance construction"]
+output = "the coefficient covariance matrix or a typed fitting error"
+premises = []
+transformation = "Compute the declared sandwich covariance from scores and design geometry."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::sandwich_covariances_match_frozen_statsmodels_outputs" },
+]
+implementation = { public_path = "antecedent_stats::coefficient_covariance", bound_by = [] }
+obligations = []
+limitations = [
+    "The reference fixtures check numerical matrices for their declared score structures and lags.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_stats::glm::fit_glm"
+file = "crates/antecedent-stats/src/glm.rs"
+item = "fn:fit_glm#0"
+scientific_tests = [
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::glm_families_match_frozen_statsmodels_outputs",
+]
+generated = ["implementation", "justification"]
+inputs = ["a response, an encoded generalized linear design and a family declaration"]
+output = "the fitted coefficients, values and deviance or a typed fitting error"
+premises = []
+transformation = "Fit the declared family by iterative weighted least squares."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::glm_families_match_frozen_statsmodels_outputs" },
+]
+implementation = { public_path = "antecedent_stats::fit_glm", bound_by = [] }
+obligations = []
+limitations = ["The comparison is against external fitted values on the finite test designs."]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_stats::gam::expand_bspline"
+file = "crates/antecedent-stats/src/gam.rs"
+item = "fn:expand_bspline#0"
+scientific_tests = [
+    "unit:crates/antecedent-stats/tests/foundations_oracle.rs::gam_basis_matches_scipy_oracle_and_fit_matches_self_snapshot",
+]
+generated = ["implementation", "justification"]
+inputs = ["a numeric covariate and the declared spline basis or knots"]
+output = "basis values and knots or a typed fitting error"
+premises = []
+transformation = "Evaluate the spline basis over the covariate values."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/tests/foundations_oracle.rs::gam_basis_matches_scipy_oracle_and_fit_matches_self_snapshot" },
+]
+implementation = { public_path = "antecedent_stats::expand_bspline", bound_by = [] }
+obligations = []
+limitations = [
+    "The basis has an external reference. The same test checks the fitted model against its frozen regression snapshot.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_estimate::association::AssociationEstimator::count_conjugate"
+file = "crates/antecedent-estimate/src/association.rs"
+item = "impl:AssociationEstimator#2/fn:count_conjugate#0"
+scientific_tests = [
+    "unit:crates/antecedent/tests/association_count_conjugate.rs::a_binary_outcomes_conditional_probability_is_the_same_posterior",
+    "unit:crates/antecedent/tests/association_count_conjugate.rs::the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form",
+    "unit:crates/antecedent/tests/association_count_conjugate.rs::the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form",
+]
+generated = ["implementation", "justification"]
+inputs = ["stratified binary, exceedance or count observations and a conjugate prior"]
+output = "cell-wise posterior moments, credible intervals and predictive summaries or a typed refusal"
+premises = []
+transformation = "Update each Beta or Gamma prior with the corresponding within-cell counts and exposure."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent/tests/association_count_conjugate.rs::a_binary_outcomes_conditional_probability_is_the_same_posterior" },
+    { kind = "test", test = "unit:crates/antecedent/tests/association_count_conjugate.rs::the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form" },
+    { kind = "test", test = "unit:crates/antecedent/tests/association_count_conjugate.rs::the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "The assertions characterize the stratified observed law under the stated prior and outcome model.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent::discovery::discover_pooled_structure_mcmc"
+file = "crates/antecedent/src/discovery.rs"
+item = "fn:discover_pooled_structure_mcmc#0"
+scientific_tests = [
+    "unit:crates/antecedent/tests/structure_prior_routes.rs::pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets",
+]
+generated = ["implementation", "justification"]
+inputs = ["imputed tables, a graph domain and one sampling schedule"]
+output = "the pooled posterior over adjacency masks or a typed discovery error"
+premises = []
+transformation = "Combine the normalized graph draws from the imputations with equal weights."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent/tests/structure_prior_routes.rs::pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets" },
+]
+implementation = { public_path = "antecedent::discovery::discover_pooled_structure_mcmc", facade_paths = ["antecedent::discovery::discover_pooled_structure_mcmc"], compiled_path = ["antecedent::discovery::discover_pooled_structure_mcmc: forwarder"], bound_by = [] }
+obligations = []
+limitations = [
+    "The test verifies the mixture of the realized draw sets at its declared sampling settings.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_estimate::learned_continuous::learned_continuous_interval_internal"
+file = "crates/antecedent-estimate/src/learned_continuous.rs"
+item = "fn:learned_continuous_interval_internal#0"
+scientific_tests = [
+    "unit:crates/antecedent/tests/learned_continuous_lifecycle.rs::thread_budget_changes_leave_seeded_results_identical",
+]
+generated = ["implementation", "justification"]
+inputs = ["the identified continuous contrast, design data, bootstrap options and seed"]
+output = "the point, interval, resample records and failures or a typed estimation error"
+premises = []
+transformation = "Refit the continuous contrast on seeded resamples and summarize their ordered results."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent/tests/learned_continuous_lifecycle.rs::thread_budget_changes_leave_seeded_results_identical" },
+]
+implementation = { public_path = "antecedent_estimate::learned_continuous::learned_continuous_interval_internal", bound_by = [] }
+obligations = []
+limitations = [
+    "The test covers reproducibility across the two thread budgets on its stated designs.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_estimate::smoothed_dose::smoothed_dose_interval_internal"
+file = "crates/antecedent-estimate/src/smoothed_dose.rs"
+item = "fn:smoothed_dose_interval_internal#0"
+scientific_tests = [
+    "unit:crates/antecedent/tests/smoothed_dose_lifecycle.rs::thread_budget_changes_leave_seeded_results_identical",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "the identified dose contrast, design data, declared dose grid, bootstrap options and seed",
+]
+output = "the fitted grid, intervals, resample records and failures or a typed estimation error"
+premises = []
+transformation = "Refit the smoothed dose grid on seeded resamples and summarize their ordered results."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent/tests/smoothed_dose_lifecycle.rs::thread_budget_changes_leave_seeded_results_identical" },
+]
+implementation = { public_path = "antecedent_estimate::smoothed_dose::smoothed_dose_interval_internal", bound_by = [] }
+obligations = []
+limitations = [
+    "The test covers reproducibility across the two thread budgets on its stated designs and dose grid.",
+]
+empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }

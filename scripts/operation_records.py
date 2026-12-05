@@ -28,7 +28,8 @@ of the roadmap's operation records:
 
 An operation may instead (or also) be justified by tests that exercise it (engineering tests, or verification tests a unit also relies on): the
 optional `tests` lists their selectors, `unit:<file>::<test fn>` for a Rust `#[test]`
-and `python:<file>::<test fn>` for a Python test function. Each becomes a justification entry of
+and `python:<file>::<test fn>` for a Python test function. `scientific_tests` names exact Rust tests
+in the verification roster. Each becomes a justification entry of
 kind `test`, a kind kept apart from the proof checks (it names no tool, binds no item
 by digest and is never merged into one "verified" label). A record justified by tests alone has
 `bound_by = []`; it makes no calibration claim and never raises standing.
@@ -88,7 +89,7 @@ FIELDS = (
     "obligations", "limitations",
 )
 KEY_FIELDS = ("id", "file", "item")
-OPTIONAL_KEYS = ("route", "empty", "tests")
+OPTIONAL_KEYS = ("route", "empty", "tests", "scientific_tests")
 TEST_KIND = "test"
 LIST_FIELDS = {"inputs", "premises", "obligations", "limitations"}
 MAY_BE_EMPTY = {"premises", "obligations", "limitations"}
@@ -310,7 +311,7 @@ def justification(src: Sources, op: dict) -> list[dict]:
             if checks:
                 # An identity site's checks run on the production item (assurance/identity/site_inventory.py).
                 out.append({"site": site["id"], "kind": "identity_site", "names": checks})
-    for selector in op.get("tests", []):
+    for selector in [*op.get("tests", []), *op.get("scientific_tests", [])]:
         out.append({"kind": TEST_KIND, "test": selector})
     return out
 
@@ -421,6 +422,11 @@ def validate(src: Sources, data: dict) -> list[str]:
         if not isinstance(tests, list) or not all(isinstance(t, str) for t in tests):
             errors.append(f"{oid}: `tests` is a list of test selectors")
             tests = []
+        scientific = op.get("scientific_tests", [])
+        if not isinstance(scientific, list) or not all(isinstance(t, str) and t.startswith("unit:") for t in scientific):
+            errors.append(f"{oid}: `scientific_tests` is a list of exact Rust test selectors")
+            scientific = []
+        tests = [*tests, *scientific]
         if len(set(tests)) != len(tests):
             errors.append(f"{oid}: `tests` names a test twice")
         for ref in tests:
@@ -550,7 +556,7 @@ def render(data: dict) -> str:
     out = [HEADER]
     for op in data.get("operations", []):
         out.append("[[operations]]")
-        for key in (*KEY_FIELDS, "route", "tests", "generated", *FIELDS, "empty"):
+        for key in (*KEY_FIELDS, "route", "tests", "scientific_tests", "generated", *FIELDS, "empty"):
             if key in op:
                 out += _field(key, op[key])
         out.append("")

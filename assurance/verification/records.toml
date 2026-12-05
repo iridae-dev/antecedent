@@ -452,6 +452,9 @@ dirty = false
 fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b"
 recorded_at = "2026-12-05T14:25:55Z"
 dependency_manifest = "pass:verification:antecedent::association_count_conjugate::a_binary_outcomes_conditional_probability_is_the_same_posterior"
+carry = [
+  { kind = "judgment", from_fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b", to_fingerprint = "833511c8d69507f6661ff1f41b47106b6647a0d26805a4bf979f6abc1cf6c5aa", reason = "Reproduced the exact earning inputs at 3b2726cce1. The workspace version changed to 3.1.0. The association receipts also bind the provenance table, whose only change is the added fallback evidence-planning entry. These changes leave the tested operation, assertion and fixtures unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
+]
 
 [[record]]
 test = "antecedent::association_count_conjugate::the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood"
@@ -510,6 +513,9 @@ dirty = false
 fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b"
 recorded_at = "2026-12-05T14:25:55Z"
 dependency_manifest = "pass:verification:antecedent::association_count_conjugate::the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form"
+carry = [
+  { kind = "judgment", from_fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b", to_fingerprint = "d10d5aaf957299793753fd26dfef8d3e145a52f767089caed09e5ef0bfcadd43", reason = "Reproduced the exact earning inputs at 3b2726cce1. The workspace version changed to 3.1.0. The association receipts also bind the provenance table, whose only change is the added fallback evidence-planning entry. These changes leave the tested operation, assertion and fixtures unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
+]
 
 [[record]]
 test = "antecedent::association_count_conjugate::the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form"
@@ -520,6 +526,9 @@ dirty = false
 fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b"
 recorded_at = "2026-12-05T14:25:55Z"
 dependency_manifest = "pass:verification:antecedent::association_count_conjugate::the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form"
+carry = [
+  { kind = "judgment", from_fingerprint = "e0f05f29d4268c844eabce3fa854bce7fa3573077d89264af73451114d92b09b", to_fingerprint = "6ab360d8ca2fa18d3ac09ae5ef9fd69096df84b0d6ecd0f14271014b53f3e6e3", reason = "Reproduced the exact earning inputs at 3b2726cce1. The workspace version changed to 3.1.0. The association receipts also bind the provenance table, whose only change is the added fallback evidence-planning entry. These changes leave the tested operation, assertion and fixtures unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
+]
 
 [[record]]
 test = "antecedent::association_graphless_facade_truth::series_block_bayesian_bootstrap_posterior_matches_the_frozen_reference"
@@ -15461,6 +15470,9 @@ dirty = false
 fingerprint = "6bdfd49b8f4f803d1b9dffbc5f1555bf6c1bf125635581af4a936aabca9b0edd"
 recorded_at = "2026-12-05T14:25:10Z"
 dependency_manifest = "pass:verification:antecedent::structure_prior_routes::pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets"
+carry = [
+  { kind = "judgment", from_fingerprint = "6bdfd49b8f4f803d1b9dffbc5f1555bf6c1bf125635581af4a936aabca9b0edd", to_fingerprint = "0cd0a3298fc30cc49289589c271973ee4a8ab515ae08e4f6a4f8db9e428c99cb", reason = "Reproduced the exact earning inputs at 3b2726cce1. The workspace version changed to 3.1.0. The association receipts also bind the provenance table, whose only change is the added fallback evidence-planning entry. These changes leave the tested operation, assertion and fixtures unchanged.", author = "charles.hinshaw@iridae.com", input_scope = "manifest" },
+]
 
 [[record]]
 test = "antecedent::structure_stability_measurement::published_frequencies_are_the_hand_counts"
