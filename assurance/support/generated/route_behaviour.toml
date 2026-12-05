@@ -8197,7 +8197,7 @@ id = "composition.release_boundary_fixture"
 lowered = false
 routes = [
   { route = "antecedent.composition_release_fixture.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.composition_release_fixture.composed_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.composition_release_fixture.composed_interval", stage = "uncertainty", status = "supported", claim = "none" },
 ]
 
 [[record]]
@@ -9685,7 +9685,7 @@ routes = [
 id = "estimate.uncertainty"
 lowered = false
 routes = [
-  { route = "antecedent.results.IntervalBindingView", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.results.IntervalBindingView", stage = "uncertainty", status = "supported", claim = "none" },
   { route = "antecedent_estimate.propensity.PropensityWeighting.population_linear_score_interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_estimate.propensity.PropensityWeighting.population_score_interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_estimate.AipwAte.population_linear_interval", stage = "uncertainty", status = "supported", claim = "interval" },
@@ -12506,7 +12506,7 @@ id = "preference_learning.accepted_preferences"
 lowered = false
 routes = [
   { route = "antecedent_design.learn_compatible_set_accepted", stage = "prepare", status = "supported", claim = "assumption_range" },
-  { route = "antecedent_design.estimate_accepted", stage = "prepare", status = "supported", claim = "interval" },
+  { route = "antecedent_design.estimate_accepted", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent_design.decide_with_accepted", stage = "evaluate", status = "supported", claim = "assumption_range" },
   { route = "antecedent_design.AcceptedPreferencesArtifact.replay", stage = "consume", status = "supported", claim = "none" },
   { route = "antecedent.analysis.preference_learning_programs.compile_compatible_set_relearn", stage = "prepare", status = "supported", claim = "none" },
