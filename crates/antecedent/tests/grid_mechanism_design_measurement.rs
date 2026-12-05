@@ -740,13 +740,23 @@ fn attribution(
                 ),
                 AttrKind::Change => {
                     let pop = grid_rows(N_POPULATION);
+                    let query = ChangeAttributionQuery::new(
+                        target,
+                        PopulationSelector::TimeRange { start: 0, end: pop },
+                        PopulationSelector::TimeRange { start: pop, end: 2 * pop },
+                    );
+                    // These small laws have a short coalition lattice. Refit the exact
+                    // Shapley target for the newly added validation assays.
+                    let query = if variants[variant].1 == RefuteSuite::None {
+                        query
+                    } else {
+                        query.with_allocation(antecedent_core::AllocationMethod::Shapley {
+                            approximation: antecedent_core::ShapleyConfig::exact(),
+                        })
+                    };
                     (
                         law.rows(2 * pop, |i| if i < pop { BASELINE } else { COMPARISON }, seed),
-                        CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
-                            target,
-                            PopulationSelector::TimeRange { start: 0, end: pop },
-                            PopulationSelector::TimeRange { start: pop, end: 2 * pop },
-                        )),
+                        CausalQuery::ChangeAttribution(query),
                     )
                 }
             };
@@ -2993,4 +3003,299 @@ fn saturation_exposure_contrast_intervals() {
         }
         tally.assert();
     }
+}
+
+coverage_tests! {
+    #[doc = "antecedent-measurement-group 2659 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_dag_graph_posterior_frequentist_validation_measurement: 0x4D45_0200,
+        attribution(AttrKind::Change, Class::Dag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Dag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2660 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_dag_graph_posterior_bayesian_validation_measurement: 0x4D45_0201,
+        attribution(AttrKind::Change, Class::Dag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Dag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2661 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_admg_graph_posterior_frequentist_validation_measurement: 0x4D45_0202,
+        attribution(AttrKind::Change, Class::Admg, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Admg, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2662 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_admg_graph_posterior_bayesian_validation_measurement: 0x4D45_0203,
+        attribution(AttrKind::Change, Class::Admg, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Admg, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2663 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_cpdag_graph_posterior_frequentist_validation_measurement: 0x4D45_0204,
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2664 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_cpdag_graph_posterior_bayesian_validation_measurement: 0x4D45_0205,
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2665 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_pag_graph_posterior_frequentist_validation_measurement: 0x4D45_0206,
+        attribution(AttrKind::Change, Class::Pag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Pag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2666 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_pag_graph_posterior_bayesian_validation_measurement: 0x4D45_0207,
+        attribution(AttrKind::Change, Class::Pag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::Pag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2667 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/cheap change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/full change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/cheap change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/full change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement: 0x4D45_0208,
+        attribution(AttrKind::Change, Class::TemporalDag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalDag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2668 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement: 0x4D45_0209,
+        attribution(AttrKind::Change, Class::TemporalDag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalDag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2669 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement: 0x4D45_020A,
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2670 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement: 0x4D45_020B,
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2671 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement: 0x4D45_020C,
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2672 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement: 0x4D45_020D,
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2673 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement: 0x4D45_020E,
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
+    #[doc = "antecedent-measurement-group 2674 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/cheap change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-measurement-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/full change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement: 0x4D45_020F,
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Bayesian) [
+            (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full),
+        ],
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Bayesian) [
+            (Posterior, Cheap), (Posterior, Full),
+        ];
+
 }
