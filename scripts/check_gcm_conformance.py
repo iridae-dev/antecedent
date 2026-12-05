@@ -21,6 +21,7 @@ running anything, that the execution has something to run:
 from __future__ import annotations
 
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -91,8 +92,19 @@ def performance_problems(benches: Any, covered: set[str], root: Path) -> list[st
         return ["registry has no [[performance]] benchmark"]
     errors: list[str] = []
     driver = _read(root, BENCH_DRIVER) if (root / BENCH_DRIVER).is_file() else ""
-    if '["performance"]' not in driver:
-        errors.append(f"{BENCH_DRIVER} does not run the registry's [[performance]] benchmarks")
+    bench_commands = [
+        shlex.split(line)
+        for line in driver.replace("\\\n", "").splitlines()
+        if line.strip().startswith("cargo bench ")
+    ]
+    workspace_smokes = [
+        command
+        for command in bench_commands
+        if "--workspace" in command
+        and "--bench" in command
+        and command[command.index("--bench") + 1 :] == ["*", "--", "--test"]
+    ]
+    workspace = load_toml(root / "Cargo.toml")["workspace"]
     for bench in benches:
         bid = bench.get("id", "<no id>")
         path, name, package = (
@@ -104,6 +116,17 @@ def performance_problems(benches: Any, covered: set[str], root: Path) -> list[st
         if not all(isinstance(v, str) and v for v in (path, name, package, function)):
             errors.append(f"{bid}: needs package, bench, file and function")
             continue
+        member = f"crates/{package}"
+        if member not in workspace["members"] or not any(
+            package
+            not in {
+                argument
+                for flag, argument in zip(command, command[1:])
+                if flag == "--exclude"
+            }
+            for command in workspace_smokes
+        ):
+            errors.append(f"{bid}: {BENCH_DRIVER} does not smoke-test {package}/{name}")
         source = root / path
         if not source.is_file():
             errors.append(f"{bid}: bench file {path} does not exist")
