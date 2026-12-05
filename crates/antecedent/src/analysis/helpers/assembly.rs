@@ -107,18 +107,7 @@ pub(crate) fn assemble_result(mut args: AssembleArgs<'_>) -> StudyResult {
         predictive_replicates: None,
         support_status: None,
 
-        extras: crate::result::ResultExtras {
-            candidate_selection: None,
-            interval: None,
-            row_weights: None,
-            missing_data: None,
-            custom_validator_names: Vec::new(),
-            would_refuse: Vec::new(),
-            unit: None,
-            #[cfg(feature = "evidence-trace")]
-            publication_family: None,
-            statement_units: Vec::new(),
-        },
+        extras: Default::default(),
         executed_contract: None,
         compiled_method_provenance: None,
         lowered_identity: None,

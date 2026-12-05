@@ -1258,7 +1258,7 @@ pub struct StudyResult {
 }
 
 /// The optional report layers of a [`StudyResult`], held together.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct ResultExtras {
     /// Candidate-selection screen recorded for a prepared batch family.
     pub(crate) candidate_selection: Option<crate::analysis::CandidateSelection>,
