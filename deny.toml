@@ -22,6 +22,9 @@ ignore = [
     # crate depends on chrono directly and no arrow release drops it. An unmaintained-crate
     # notice, not a vulnerability. Revisit when arrow moves to jiff or time.
     { id = "RUSTSEC-2026-0543", reason = "arrow-array 60 depends on chrono; unmaintained notice, no vulnerability, no chrono-free arrow release" },
+    # This applies to encrypted Parquet writes. The feature ban below keeps that writer out
+    # of the workspace build while the release still uses parquet 60.1.
+    { id = "RUSTSEC-2026-0595", reason = "Parquet encryption is disabled and forbidden by the feature policy" },
 ]
 [licenses]
 version = 2
@@ -54,6 +57,10 @@ allow = []
 deny = []
 skip = []
 skip-tree = []
+
+[[bans.features]]
+crate = "parquet"
+deny = ["encryption"]
 
 [sources]
 unknown-registry = "deny"
