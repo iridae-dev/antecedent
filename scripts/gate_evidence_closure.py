@@ -3,8 +3,8 @@
 
     python3 scripts/gate_evidence_closure.py                 # record closure
     python3 scripts/gate_evidence_closure.py --claims        # publisher claims
-    python3 scripts/gate_evidence_closure.py --open          # list open capabilities
-    python3 scripts/gate_evidence_closure.py --require-zero  # fail while any capability is open
+    python3 scripts/gate_evidence_closure.py --open          # list open capabilities and cells
+    python3 scripts/gate_evidence_closure.py --require-zero  # fail while a capability or cell is open
 
 The record closure fails when:
   * `assurance/unit_index.json` or `assurance/evidence_links.json` is stale or malformed;
@@ -473,10 +473,15 @@ def open_items(
 ) -> list[tuple[str, str, str]]:
     """Every open item as (kind, id, what is missing)."""
     import derived_units
+    from unit_index import recipe_refusal_text
 
     records = load_toml(root / "assurance/support/capability_records.toml").get("record", [])
-    lowered = set(derived_units.capabilities())
-    items: list[tuple[str, str, str]] = []
+    lowered = set(derived_units.capabilities(root))
+    reasons = recipe_refusal_text()
+    items = [
+        ("matrix", cell, reasons.get(detail, detail))
+        for cell, detail in sorted(derived_units.refused(root).items())
+    ]
     for row in load_toml(root / "assurance/measurement/pending_measurement.toml").get("pending", []):
         items.append(("measurement", row["row"], f"{row['owed']} ({row['facet']})"))
     declared: set[str] = set()
@@ -509,7 +514,7 @@ def report_open(require_zero: bool) -> int:
     summary = ", ".join(f"{n} {kind}" for kind, n in sorted(counts.items())) or "none"
     print(f"open capabilities: {sum(counts.values())} ({summary})")
     if require_zero and counts:
-        print("FAIL: a release has no open capability")
+        print("FAIL: a release has no open capability or meaningful matrix cell")
         return 1
     return 0
 

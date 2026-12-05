@@ -185,6 +185,16 @@ class PublisherClaims(unittest.TestCase):
 
 
 class OpenCapabilities(unittest.TestCase):
+    def test_meaningful_cells_without_a_recipe_are_open(self):
+        import derived_units
+        from unit_index import recipe_refusal_text
+
+        cell = "TransportQuery/TemporalDag/explicit/Frequentist/none"
+        detail = "support_recipe.static_design_on_temporal_graph"
+        with patch.object(derived_units, "refused", return_value={cell: detail}):
+            items = closure.open_items(gate_items=[])
+        self.assertIn(("matrix", cell, recipe_refusal_text()[detail]), items)
+
     def test_lists_unsupported_units_with_the_gates_reasons(self):
         result = {
             "capabilities": [
@@ -223,6 +233,7 @@ class OpenCapabilities(unittest.TestCase):
         cases = [
             ("a gate-unsupported unit fails", [("capability", "u", "no provenance")], 1),
             ("a closed question has no unit to verify", [("closed", "q", "no recipe")], 0),
+            ("a meaningful cell without a recipe fails", [("matrix", "c", "no recipe")], 1),
             ("nothing open passes", [], 0),
         ]
         for name, open_items, expected in cases:
@@ -234,7 +245,8 @@ class OpenCapabilities(unittest.TestCase):
                         # Listing without --require-zero reports the same items without failing.
                         self.assertEqual(closure.main(["--open"]), 0)
                 if expected:
-                    self.assertIn("capability   u: no provenance", out.getvalue())
+                    kind, ident, reason = open_items[0]
+                    self.assertIn(f"{kind:12s} {ident}: {reason}", out.getvalue())
 
     def test_modes_are_exclusive(self):
         with patch("sys.stderr", io.StringIO()):
