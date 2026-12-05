@@ -1,6 +1,6 @@
 # Estimate joint binary interventions on cross-sectional data
 
-You have several binary treatments. You want the mean outcome under each joint setting of them, and a contrast between settings, such as their interaction. A joint setting can use up to {{bound:estimate.factorized_joint_cells.max_components}} treatments.
+You have several binary treatments. You want the mean outcome under each joint setting of them, and a contrast between settings, such as their interaction. A joint setting can use up to {{bound:design_based.factorized_joint_cells.max_components}} treatments.
 
 Declare how the joint treatment is built from its columns with `DerivedTreatment`. Then call `factorized_joint_cells`. You get a point for each cell and each contrast. There is no interval. The result's claim is `point_only`.
 
@@ -14,7 +14,7 @@ A coordinated program of treatments over time is a different question. See [fit 
 
 The limits below are what the call accepts. They are not a statement that every accepted call has a measured interval.
 
-The fit needs at least {{bound:estimate.factorized_joint_cells.runtime_min_folds}} folds. How many folds you may use also depends on the number of rows, and on an index that holds {{bound:estimate.factorized_joint_cells.runtime_fold_index_capacity}} values. At most {{bound:estimate.factorized_joint_cells.max_orderings}} orderings are accepted.
+The fit needs at least {{bound:design_based.factorized_joint_cells.runtime_min_folds}} folds. How many folds you may use also depends on the number of rows, and on an index that holds {{bound:design_based.factorized_joint_cells.runtime_fold_index_capacity}} values. At most {{bound:design_based.factorized_joint_cells.max_orderings}} orderings are accepted.
 
 ```python
 from antecedent.derived import DerivedTreatment, SourceColumn, factorized_joint_cells
@@ -173,7 +173,7 @@ not supported is withheld with `joint_cell_unsupported` rather than computed on 
   probability and its complement, the identity holds up to rounding; the check guards the
   indexing and the cross-fit assembly, not the model.
 - **Ordering sensitivity.** The family is re-estimated under the declared ordering and, with
-  `all_orderings`, every other permutation (at most {{bound:estimate.factorized_joint_cells.max_orderings}}). A cell is flagged when an
+  `all_orderings`, every other permutation (at most {{bound:design_based.factorized_joint_cells.max_orderings}}). A cell is flagged when an
   alternative ordering refuses it, or its estimates differ by more than
   `ordering_tolerance_sd` (default 0.05) outcome standard deviations. Orderings differ only
   through the conditional models' dependence on `Z`, so a flag points at that
@@ -205,7 +205,7 @@ argument.
 
 ## Limits
 
-At most {{bound:estimate.factorized_joint_cells.max_components}} binary components, so at most eight cells and at most {{bound:estimate.factorized_joint_cells.max_orderings}} orderings. The
+At most {{bound:design_based.factorized_joint_cells.max_components}} binary components, so at most eight cells and at most {{bound:design_based.factorized_joint_cells.max_orderings}} orderings. The
 outcome model per cell is linear in `Z`; a misspecified outcome model weakens the double
 robustness that the AIPW score relies on. The route does not take a causal graph: the
 adjustment set is the caller's, checked only for the leakage and dependence above. A declared

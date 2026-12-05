@@ -44,10 +44,10 @@ Refused by design, each with a `joint_sensitivity.*` detail:
 
 ## Declared bounds
 
-At most {{bound:sensitivity.joint_mechanism.max_factors}} factors declared (the outcome kernel and the shared parent marginal), {{bound:sensitivity.joint_mechanism.runtime_max_parent_levels}} parent levels, {{bound:sensitivity.joint_mechanism.runtime_max_outcome_categories}} outcome categories,
-a frontier grid of 1 to {{bound:sensitivity.joint_mechanism.runtime_max_frontier_points}} points, at most {{bound:sensitivity.joint_mechanism.max_operations}} search operations, a bisection depth of
-{{bound:sensitivity.joint_mechanism.max_bisection_iterations}} iterations per frontier line, and a declared memory cap of at most 512 MiB (default
-64 MiB). The public interval admits 2 to {{bound:sensitivity.joint_uncertainty.max_bootstrap_internal}} bootstrap replicates and any level strictly inside (0, 1). The measured setting (level 0.95, at least 199 replicates) decides only the interval's calibration status, never whether it is reported. A request outside the public bounds refuses as
+At most {{bound:structural.joint_z_transport_mechanism_sensitivity.max_factors}} factors declared (the outcome kernel and the shared parent marginal), {{bound:structural.joint_z_transport_mechanism_sensitivity.runtime_max_parent_levels}} parent levels, {{bound:structural.joint_z_transport_mechanism_sensitivity.runtime_max_outcome_categories}} outcome categories,
+a frontier grid of 1 to {{bound:structural.joint_z_transport_mechanism_sensitivity.runtime_max_frontier_points}} points, at most {{bound:structural.joint_z_transport_mechanism_sensitivity.max_operations}} search operations, a bisection depth of
+{{bound:structural.joint_z_transport_mechanism_sensitivity.max_bisection_iterations}} iterations per frontier line, and a declared memory cap of at most 512 MiB (default
+64 MiB). The public interval admits 2 to {{bound:structural.joint_z_transport_sensitivity_interval.max_bootstrap_internal}} bootstrap replicates and any level strictly inside (0, 1). The measured setting (level 0.95, at least 199 replicates) decides only the interval's calibration status, never whether it is reported. A request outside the public bounds refuses as
 `joint_sensitivity.bounds_exceeded`.
 
 The runtime ceilings bound what is admitted and do not establish numerical verification or calibration up to those ceilings.

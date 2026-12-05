@@ -105,7 +105,7 @@ that. It never withholds the interval. Without a covariance there is no interval
 
 ## Limits
 
-* A transform supports {{bound:estimate.descriptive_comparison.reporting_scale_kinds}} distinct reporting scale kinds. A request may repeat a kind. There is no fixed request-count cap.
+* A transform supports {{bound:design_based.descriptive_comparison.reporting_scale_kinds}} distinct reporting scale kinds. A request may repeat a kind. There is no fixed request-count cap.
 * The gap between the raw and adjusted estimates has no interval.
 * The comparison is for the difference-of-means coding on the all-observed population. A ratio-scale or subpopulation comparison needs its own adjusted estimate and is refused here.
 * The delta-method covariance is first order and describes the source `Sigma`'s own uncertainty. It adds nothing the source did not support. When the source carries no covariance, there is no interval here.

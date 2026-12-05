@@ -41,8 +41,8 @@ control in one, so `result.odds_ratio` is `2 / 1 = 2.0` (the closed form in
 `set_types`, recomputes the odds ratio and every count, and refuses an artifact that does
 not reproduce them with `CausalSerializationError`.
 
-The safeguarded solve takes at most {{bound:estimate.matched_case_control_odds_ratio.max_iterations}} Newton iterations. Artifact replay expands at
-most {{bound:estimate.matched_case_control_odds_ratio.replay_max_rows}} reconstructed rows from the stored sufficient statistics.
+The safeguarded solve takes at most {{bound:design_based.matched_case_control.max_iterations}} Newton iterations. Artifact replay expands at
+most {{bound:design_based.matched_case_control.replay_max_rows}} reconstructed rows from the stored sufficient statistics.
 
 ## Estimand and population
 
