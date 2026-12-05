@@ -349,9 +349,21 @@ fn every_previous_route_gets_an_explicit_outcome_and_none_is_a_break() {
     let ids: Vec<&str> = routes.iter().map(|r| r.id.as_str()).collect();
     let added = added_methods(&methods, &ids);
     assert_eq!(carried + added.len(), methods.len());
-    assert!(
-        added.iter().all(|m| m.route == "unlisted"),
-        "a method names a route not in the previous inventory"
+    let new_routes: BTreeSet<_> = added
+        .iter()
+        .filter_map(|method| (method.route != "unlisted").then_some(method.route.as_str()))
+        .collect();
+    assert_eq!(
+        new_routes,
+        BTreeSet::from([
+            "supported.InterferenceQuery.TemporalCpdag",
+            "supported.InterferenceQuery.TemporalDag",
+            "supported.InterferenceQuery.TemporalPag",
+            "supported.TransportQuery.TemporalCpdag",
+            "supported.TransportQuery.TemporalDag",
+            "supported.TransportQuery.TemporalPag",
+        ]),
+        "only the newly compiled temporal design routes are absent from the previous inventory"
     );
     assert_eq!(narrowed, 0, "current linked method statuses carry their route support kind");
     for axis in RouteAxis::ALL {
