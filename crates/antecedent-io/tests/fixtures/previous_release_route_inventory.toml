@@ -1,5 +1,8 @@
 # Route inventory of the published predecessor release: every [[route]] record of its public
-# route manifest, with the fields the previous-release migration reads. Frozen; never edited.
+# route manifest, with the fields the previous-release migration reads. Frozen; never edited,
+# except that `capability_record` names the current canonical units: a predecessor support
+# record renamed to its canonical id names that id, and one split per route (ADR 0032) names
+# every unit it split into. The predecessor's record ids remain in `notes`.
 # The current methods are the support units (assurance/support/support_cells.toml,
 # support_graphless.toml, capability_records.toml); crates/antecedent-io/tests/
 # release_migration_consumers.rs and python/tests/test_cross_surface_previous_release.py
@@ -1228,7 +1231,7 @@ graph_class = "unlisted"
 design_time_model = "fitted SCM; static sampling, counterfactual replay, or temporal rollout window"
 inference = "unlisted"
 status = "capability"
-capability_record = "gcm.simulate.mechanism_refit"
+capability_record = ["structural.fitted_model_simulation", "structural.gcm_simulate_dag"]
 notes = "Executes through the compiled gcm.simulate route (SimulationTarget PolicyValue, Counterfactual, TemporalRollout, TemporalCounterfactual); the gcm.rs functions policy_value, counterfactual_policy, counterfactual_temporal_policy, sample_temporal_policy and PreparedPolicy::value are hidden engines, and PreparedPolicy keeps program compilation, support and rebinding. policy_support supports simulation and counterfactual execution when the overlay compiles. Observational identification is supported only for a hard Set or an Assign that folds to a constant; a transform or a non-constant assignment is refused with policy_route_not_supported while remaining simulable. PolicyProgramValue reports the fitted model's value, not an identified estimand; a hard level's identified estimand is AverageEffect or ResponseCurve. No mechanism is fit on this route. Nested counterfactuals and closed-form temporal response paths refuse programs. Not the graphless policy_value support. Inventory: parity/gcm.toml gcm.model.intervention_programs, gcm.model.policy_validation, gcm.model.policy_workflows, gcm.model.prepared_policy. Support unit: capability record gcm.simulate.mechanism_refit. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1237,7 +1240,7 @@ graph_class = "unlisted"
 design_time_model = "per-node mechanism on a fitted graphical causal model; splits=shuffled|time_ordered|clustered"
 inference = "unlisted"
 status = "capability"
-capability_record = "gcm.model.mechanism_selection"
+capability_record = "structural.gcm_mechanism_selection"
 notes = "Compiled path: StudyBuilder::mechanisms(MechanismProgram) on an Attribute or Simulate study fits the program inside the GcmAttributeDag / GcmSimulateDag route; the candidate set and selection rule are bound into the lowered statistical program (slot label gcm.registry.standard.best_score or gcm.registry.declared.<digest>), and every result publishes the per-node selection record (AttributionPayload.mechanisms, SimulationPayload.mechanisms). Python FittedGcm keeps its MechanismProgram and reuses its fit by row digest. The selection is part of the compiled program identity (caller-wrapped mechanisms are named as gcm.registry.wrapped.<digest> and never refitted). The route publishes a selection record and no interval, so it is supported as a point-only unit (capability record gcm.model.mechanism_selection; independent checks crates/antecedent-model/tests/mechanism_selection.rs::basis_families_recover_the_family_that_suits_each_known_truth and registry_family_selection_reference.rs). Selection uncertainty is target-specific: it enters a result only through the whole-procedure interval of an intrinsic influence, which re-selects inside every refit; the posteriors and bootstraps of the other attribution and simulation targets hold the selected families fixed and say so. Facade crates/antecedent/src/gcm.rs fit_gcm_with and registry_from_candidates; Python FittedGcm.mechanism_selection. Held-out family selection, constraints, and tree-ensemble families exist (parity/gcm.toml evidence_kind=implementation_exists). A selected fit is not a causal identification claim and does not publish mechanism-fit uncertainty as a supported interval on a response or effect. Additive tree noise is homoscedastic Gaussian. gcm.attribution.intrinsic_influence reports mechanism-fit uncertainty as a separate component."
 
 [[route]]
@@ -1246,7 +1249,7 @@ graph_class = "Dag"
 design_time_model = "independent-noise structural model; independent rows for the bootstrap"
 inference = "Frequentist"
 status = "capability"
-capability_record = "gcm.attribution.intrinsic_influence"
+capability_record = "structural.intrinsic_influence_attribution"
 notes = "Executes through the compiled GcmAttributeDag route (CausalQuery::Attribute with AttributeTarget::IntrinsicInfluence; noise declaration Undeclared, Independent, or a bidirected Structure); the free function crates/antecedent/src/gcm.rs attribute_intrinsic_influence is a hidden engine. The former fitting gap (no whole-procedure uncertainty) is closed: SourceInfluence.whole_procedure reports the bootstrap spread of the entire procedure under the declared independent-rows design, unquantified without fit_bootstrap or data. Bidirected edges, latent confounding, unfitted mechanisms, and serially dependent noise are refused. Python: SourceInfluence.whole_procedure. Support unit: capability record gcm.attribution.intrinsic_influence (independent check crates/antecedent-attribution/tests/intrinsic_influence_reference.rs::contributions_match_exact_shapley_values_of_the_variance_game; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::an_intrinsic_influence_has_a_posterior_over_the_mechanisms). The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1255,7 +1258,7 @@ graph_class = "Dag"
 design_time_model = "supplied or accepted static Dag; independent subjects (one row, one subject); mechanisms fitted by the study's MechanismProgram with the families held at the ones selected on the data; targets=intrinsic_influence,distribution_change,root_causes,paths,feature_relevance,anomaly,unit_change,structure_change"
 inference = "Bayesian"
 status = "capability"
-capability_record = "gcm.attribute.mechanism_refit"
+capability_record = ["structural.fitted_model_attribution", "structural.gcm_attribute_dag"]
 retained_route_test = "crates/antecedent/tests/fitted_model_support_routes.rs::a_row_weight_change_posterior_runs_retained_and_states_its_measured_scope"
 notes = "Bayesian counterpart of gcm.attribute and gcm.attribution.intrinsic_influence: the sealed attribution operation (estimator gcm.fit.bayesian) refits every mechanism per draw under shared Dirichlet row weights and recomputes the attribution; backend gcm.attribution.attribute_dirichlet_row_weights. Change, root-cause (sampled and robust estimators) and structure-change targets refit both populations through the engine's weighted entries (PopulationRefit); paths, feature relevance, anomaly and unit change refit the whole table and rerun the engine; intrinsic influence draws its refits inside the engine (FitResampling) and returns them (IntrinsicInfluenceResult.fit_draws). A target whose draw reruns a nested simulation or a Shapley game runs at most 100 draws unless the draw count is set; the coverage harnesses ran 1,000, so such a default run is outside the measured scope and its result says so. The data references an attribution reads (feature means, parent means, the anomaly reference) stay at their observed values. The posterior is conditional on mechanism-family selection from the original rows and does not address misspecification or identification; the prior supplies no identifying premise and a coefficient prior is refused. Mechanism-change detection has a posterior only as the probability of a change under a declared prior (conjugate normal-inverse-gamma marginal likelihoods); its p-value is a tail probability of a null law, not a smooth functional of the refitted mechanisms. Simulation targets carry refit uncertainty in both modes. Python: intrinsic_influence(posterior_draws=...) and the posterior_draws / bootstrap_replicates options of antecedent.attribution (attribute_distribution_change, attribute_root_causes, attribute_distribution_change_robust, attribute_structure_change, attribute_path_specific, attribute_feature_relevance, anomaly_attribution, attribute_unit_change). Support unit: capability record gcm.attribute.mechanism_refit (and gcm.attribution.intrinsic_influence for the intrinsic posterior); independent check of the reference crates/antecedent/src/analysis/execute/checked_attribution.rs::mechanism_refit_reference_matches_the_student_t_variance_and_keeps_sums. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
@@ -1265,7 +1268,7 @@ graph_class = "TemporalDag"
 design_time_model = "supplied TemporalDag unfolded to its lag-aligned static graph; one dependent series; refits resample or weight blocks of consecutive times (at least the lag span plus one rows)"
 inference = "Frequentist"
 status = "capability"
-capability_record = "gcm.attribute.mechanism_refit"
+capability_record = ["structural.fitted_model_attribution", "structural.gcm_attribute_dag"]
 retained_route_test = "crates/antecedent/tests/fitted_model_support_routes.rs::a_block_bootstrap_change_interval_runs_retained_and_states_its_measured_scope"
 notes = "The fitted-model attribution on a TemporalDag runs on the lag-aligned unfolding (route cell GcmTemporal) with the circular-block mechanism-refit bootstrap: blocks of consecutive times start at uniform positions and wrap, every mechanism refit under the block counts (families held), the attribution recomputed. The series is declared dependent, so a declared independent-subject design is refused. Intrinsic influence resamples blocks inside the engine (FitResampling::BlockBootstrap) and its noise-independence premise is the caller's declaration about the unfolded innovations. A simulation, a mechanism change and a unit change as queries of their own stay on a static Dag. Standalone queries on the unfolding: a temporal rollout of the fitted dynamics (the contemporaneous mechanisms stepped forward, each lagged node assigned the history of the rollout by a value program, the history starting at the last rows of the series) with its block-count bootstrap; a unit change as the fitted-model point answer; a mechanism change whose null law is a circular-block permutation of the residuals (detect_mechanism_changes_block). Stated sampling assumption: a block resampler keeps the dependence of consecutive times inside a block and treats distinct blocks as exchangeable; the rollout reports the per-step mean over refits and, beside it, one simulated path per refit (refit uncertainty plus the refit mechanisms' fitted innovation noise), whose summaries are the predictive law of a path; every mechanism-change statistic, the known-split change-point likelihood ratio included, has a circular-block permutation null. Support unit: capability record gcm.attribute.mechanism_refit. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
@@ -1275,7 +1278,7 @@ graph_class = "TemporalDag"
 design_time_model = "supplied TemporalDag unfolded to its lag-aligned static graph; one dependent series; refits resample or weight blocks of consecutive times (at least the lag span plus one rows)"
 inference = "Bayesian"
 status = "capability"
-capability_record = "gcm.attribute.mechanism_refit"
+capability_record = ["structural.fitted_model_attribution", "structural.gcm_attribute_dag"]
 retained_route_test = "crates/antecedent/tests/fitted_model_support_routes.rs::a_block_weight_change_posterior_runs_retained_and_states_its_measured_scope"
 notes = "The fitted-model attribution on a TemporalDag runs on the lag-aligned unfolding (route cell GcmTemporal) with one Exp(1) weight per block of consecutive times shared by every row of the block, every mechanism refit under those weights (families held) and the attribution recomputed; intrinsic influence uses the block weights inside the engine (FitResampling::DirichletBlockWeights). The posterior is conditional on the family selection and on the unfolded regression, and does not address misspecification or identification. Mechanism-change detection has no posterior (a two-sample test, not a smooth functional of the refitted mechanisms). Standalone queries on the unfolding: the temporal rollout with block-weight draws of the dynamics (the means of every variable at every step as the posterior), and the posterior probability of a mechanism change under the prior over the change indicator the query declares (mechanism_change_posterior; the prior is never assumed). Stated sampling assumption: a block resampler keeps the dependence of consecutive times inside a block and treats distinct blocks as exchangeable; the rollout reports the per-step mean over refits and, beside it, one simulated path per refit (refit uncertainty plus the refit mechanisms' fitted innovation noise), whose summaries are the predictive law of a path; every mechanism-change statistic, the known-split change-point likelihood ratio included, has a circular-block permutation null. Support unit: capability record gcm.attribute.mechanism_refit. Exp(1) weights on K blocks give (K - 1) / (K + 1) of the batch variance and normal tails, so the draws are referred to t on P (K - 1) degrees of freedom for P independently weighted populations. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
@@ -1285,7 +1288,7 @@ graph_class = "RandomizedTrial"
 design_time_model = "graphless balanced panel; method=Control|DifferenceInDifferences"
 inference = "Frequentist"
 status = "capability"
-capability_record = "quasi.synthetic_control"
+capability_record = "temporal.synthetic_control_point"
 notes = "Plan ids quasi.synthetic_control and quasi.synthetic_did. Donor-weight fit runs. Prepare admits only Frequentist, refute none, bootstrap_replicates 0: point-only frequentist execution. Support unit: capability record quasi.synthetic_control, point only (independent check crates/antecedent-estimate/src/synthetic_control.rs::known_convex_donor_truth_and_support_refusal). The route publishes no interval; intervals of the design are the rows of quasi.synthetic_control_conformal, quasi.multi_unit_synthetic_placebo and bayesian.synthetic_control."
 
 [[route]]
@@ -1621,7 +1624,7 @@ graph_class = "Dag"
 design_time_model = "supplied static Dag; off-axis (no geometric cell)"
 inference = "Frequentist"
 status = "capability"
-capability_record = "attribution.mechanism_change_detection"
+capability_record = "structural.mechanism_change_detection"
 notes = "Retained compiler path: sealed by the static-query sealer as a checked attribution operation on a supplied or accepted static Dag (route cell GcmDag), fit and detected at estimate (likelihood-ratio method) with a stamped lowered identity, contract and claim. Declared off-axis in crates/antecedent/src/support/bridge.rs; kind_support admits a Dag for preparation only. Not n_a. Methods in parity/attribution.toml: attribution.mechanism_change_detection, attribution.mechanism_change_kernel, attribution.mechanism_change_change_point. Cross-fit baseline is for residual detection, not a supported causal mechanism-fit interval. On a TemporalDag the test runs on the lag-aligned unfolding with a block-permutation null (likelihood-ratio statistic), and under Bayesian inference reads as the posterior probability of a change under MechanismChangeQuery::with_change_prior. Support unit: capability record attribution.mechanism_change_detection (independent check crates/antecedent-attribution/tests/mechanism_change_detection_reference.rs::detection_statistics_and_family_correction_match_the_reference; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::an_attribute_mechanism_change_has_a_block_null_for_every_statistic_and_a_declared_posterior). The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1630,7 +1633,7 @@ graph_class = "Dag"
 design_time_model = "supplied static Dag; off-axis (no geometric cell)"
 inference = "Frequentist"
 status = "capability"
-capability_record = "attribution.unit_change"
+capability_record = "structural.unit_change_attribution"
 notes = "Retained compiler path: sealed as a checked attribution operation on a supplied or accepted static Dag (route cell GcmDag), with a stamped lowered identity, contract and claim; the engine is crates/antecedent-attribution/src/unit_change.rs. Declared off-axis; kind_support admits a Dag for preparation only. Not n_a. parity/attribution.toml attribution.unit_change is an internal_known_truth Shapley attribution, not a geometric or graphless interval support. Support unit: capability record attribution.unit_change, point only (independent check crates/antecedent-attribution/tests/unit_change_reference.rs::linear_mechanism_unit_contributions_are_slope_times_deviation_from_the_mean; route test crates/antecedent/tests/structure_compiler_routes.rs::mechanism_and_unit_change_run_on_the_retained_path)."
 
 [[route]]
@@ -1639,7 +1642,7 @@ graph_class = "Dag,Cpdag,Pag"
 design_time_model = "tabular rows; methods=pc,fci,rfci,ges,direct_lingam,notears (frequentist) and exact_dag_posterior,exact_dag_marginals,order_mcmc,structure_mcmc,ci_screened_posterior,screened_exact_marginals (Bayesian); bootstrap_stability over a frequentist method (independent rows) and class_posterior over a DAG or bounded-lag template posterior; order_mcmc under the Laplace-noise score; exact_pag_posterior over the Gaussian maximal ancestral graphs of at most four variables and pag_mcmc over two to eight"
 inference = "Frequentist,Bayesian (declared by the method)"
 status = "capability"
-capability_record = "discovery.structure_posterior"
+capability_record = ["discovery.discover_static", "discovery.discover_temporal", "discovery.structure_stability_frequencies"]
 notes = "A structure posterior is accepted with accept_discovered_posterior into an AcceptedPosterior: as a graph posterior through StudyBuilder::accepted_graph_posterior (provenance in contract and program identity) or its MAP DAG through AcceptedPosterior::map_dag. CausalQuery::Discover (append-only tag 26) built with StudyBuilder::discovery(DiscoverySpec, variables); route cell DiscoverStatic lowered by crates/antecedent/src/analysis/lowering/discovery.rs to a complete program keyed by the query digest (variables, method, bounds, configuration digest). Admission lease before the search, cancellation checked before and after. The payload is the engine's own result (DiscoveryPayload). A CPDAG or PAG stays a class. DiscoveryMethod::ClassPosterior (append-only tag 18) wraps order_mcmc, structure_mcmc, ci_screened_posterior or exact_dag_posterior, returns a GraphPosterior whose atoms are CPDAGs (accepted with accept_discovered_posterior, never as one DAG), and refuses a base that lists no static graphs when the study compiles. DiscoveryMethod::BootstrapStability (append-only tag 19) wraps pc, fci, rfci, ges, direct_lingam or notears, runs the lowered program with a Resampling::Plan at the replicate count, returns a StructureStability table with no review gate, keeps failed resamples as failed mass and publishes nothing when fewer than half succeed; rows with a missing searched value, masked or weighted tables and a declared design that does not sample independent rows are typed refusals. Python: discover_bootstrap_stability, the equivalence_classes keyword of the four posterior searches, BootstrapStability and EquivalenceClassPosterior. accept_discovered gates the review and records method, inference, class, query digest, bounds, data snapshot, lowered program and claim; a downstream study carries that record in its contract and program identity, never in its identification digest. The free discover_* functions are hidden engines. Support unit: capability record discovery.structure_posterior (independent checks crates/antecedent-discovery/tests/dag_posterior_conformance.rs, graph_mcmc_oracle.rs, bootstrap_stability_reference.rs and static_discovery_oracle.rs; route test crates/antecedent/tests/structure_uncertainty_routes.rs::a_class_posterior_collapses_the_dag_posterior_it_wraps). A structure posterior carries the diagnostic discovery.posterior_scope: measured_conditions for the class posterior of the exact DAG posterior of at most three variables from 75 rows, not_measured for every other posterior search. No support-matrix cell."
 
 [[route]]
@@ -1648,7 +1651,7 @@ graph_class = "TemporalDag,TemporalCpdag,TemporalPag"
 design_time_model = "series, panel units, event or multi-environment data; methods=pcmci,pcmci_plus,lpcmci,jpcmci_plus,rpcmci (frequentist) and dbn_posterior (Bayesian); bootstrap_stability over pcmci, pcmci_plus, lpcmci, jpcmci_plus or rpcmci (circular blocks of one series, whole units of a panel, every environment's series in blocks)"
 inference = "Frequentist,Bayesian (declared by the method)"
 status = "capability"
-capability_record = "discovery.structure_posterior"
+capability_record = ["discovery.discover_static", "discovery.discover_temporal", "discovery.structure_stability_frequencies"]
 notes = "Route cell DiscoverTemporal; panels run per unit with no lag window crossing a unit boundary; RPCMCI returns one temporal CPDAG per regime. A stability search over a single series needs a declared dependent-series design (the default) and over a panel independent subject trajectories or a clustered panel; Regime PCMCI is re-run on block resamples that carry their regime labels and returns one table per regime; a class posterior over a DBN base collapses each template onto the essential graph of its 2L+1-slot window. Same lowering, admission, cancellation, payload and provenance contract as discovery.static. Support unit: capability record discovery.structure_posterior (independent check crates/antecedent-discovery/tests/graph_mcmc_oracle.rs::dbn_exact_template_posterior_matches_brute_force_over_a_two_unit_panel; route test crates/antecedent/tests/structure_uncertainty_routes.rs::a_template_posterior_collapses_onto_temporal_equivalence_classes). The diagnostic discovery.posterior_scope states measured_conditions for the bounded-lag template posterior of two variables with one lag from 100 steps, not_measured otherwise. No support-matrix cell."
 
 [[route]]
@@ -1657,7 +1660,7 @@ graph_class = "Dag"
 design_time_model = "supplied or accepted static Dag; mechanisms fitted by the study's MechanismProgram; targets=intrinsic_influence,root_causes,distribution_change,paths,feature_relevance,anomaly,unit_change,mechanism_change,structure_change"
 inference = "Frequentist"
 status = "capability"
-capability_record = "gcm.attribute.mechanism_refit"
+capability_record = ["structural.fitted_model_attribution", "structural.gcm_attribute_dag"]
 notes = "CausalQuery::Attribute (append-only tag 27); route cell GcmAttributeDag lowered by crates/antecedent/src/analysis/lowering/structural.rs (FunctionalKind::Attribution); sealed as a checked attribution operation; admission lease, cancellation, stamped lowered identity, contract and claim; payload AttributionPayload with the per-node selection record. On an accepted discovered graph the contract carries its StructureProvenance. The gcm attribute_* and anomaly_attribution* free functions are hidden engines. Support unit: capability record gcm.attribute.mechanism_refit (point route and row-bootstrap interval; independent checks crates/antecedent-attribution/tests/{distribution_change,path,feature_relevance,anomaly_arrow}_reference.rs; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::a_change_attribution_has_a_bootstrap_beside_its_posterior). No support-matrix cell. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1666,7 +1669,7 @@ graph_class = "Dag"
 design_time_model = "supplied or accepted static Dag; targets=interventional_sample,policy_value,unit_effects,noise_sample,noise_replay,counterfactual,temporal_rollout,temporal_counterfactual"
 inference = "Frequentist"
 status = "capability"
-capability_record = "gcm.simulate.mechanism_refit"
+capability_record = ["structural.fitted_model_simulation", "structural.gcm_simulate_dag"]
 notes = "CausalQuery::Simulate (append-only tag 28); route cell GcmSimulateDag (FunctionalKind::Simulation); seeded draws (the query's seed), admission lease sized by rows, nodes and draws, cancellation, stamped lowered identity, contract and claim; payload SimulationPayload. Caller-wrapped mechanisms run as a named prefit (gcm.registry.wrapped.<digest>), never refitted. sample_do, policy_value, counterfactual_ite, sample_with_noise, replay_noise, noise_table_from_columns, counterfactual_policy, sample_temporal_policy and counterfactual_temporal_policy are hidden engines; every Python simulation, replay, counterfactual-policy, temporal-policy and PreparedPolicy value runs this route. On a TemporalDag a temporal rollout steps the fitted dynamics forward from the last rows of the series (lagged nodes read the rollout history), with the block-weight posterior or block-count bootstrap of the dynamics over the per-step means. Support unit: capability record gcm.simulate.mechanism_refit (independent checks crates/antecedent-model/tests/intervention_programs.rs and program_expression_reference.rs; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::every_simulation_target_carries_refit_uncertainty_in_both_modes). No support-matrix cell. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1675,7 +1678,7 @@ graph_class = "Dag"
 design_time_model = "supplied or accepted static Dag; targets=interventional_sample,policy_value,unit_effects,noise_sample,noise_replay,counterfactual,temporal_rollout,temporal_counterfactual"
 inference = "Bayesian"
 status = "capability"
-capability_record = "gcm.simulate.mechanism_refit"
+capability_record = ["structural.fitted_model_simulation", "structural.gcm_simulate_dag"]
 notes = "Bayesian counterpart of gcm.simulate on a supplied or accepted static Dag. CausalQuery::Simulate (append-only tag 28); route cell GcmSimulateDag (FunctionalKind::Simulation); seeded draws (the query's seed), admission lease sized by rows, nodes and draws, cancellation, stamped lowered identity, contract and claim; payload SimulationPayload. Caller-wrapped mechanisms run as a named prefit (gcm.registry.wrapped.<digest>), never refitted. sample_do, policy_value, counterfactual_ite, sample_with_noise, replay_noise, noise_table_from_columns, counterfactual_policy, sample_temporal_policy and counterfactual_temporal_policy are hidden engines; every Python simulation, replay, counterfactual-policy, temporal-policy and PreparedPolicy value runs this route. On a TemporalDag a temporal rollout steps the fitted dynamics forward from the last rows of the series (lagged nodes read the rollout history), with the block-weight posterior or block-count bootstrap of the dynamics over the per-step means. Support unit: capability record gcm.simulate.mechanism_refit (independent checks crates/antecedent-model/tests/intervention_programs.rs and program_expression_reference.rs; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::every_simulation_target_carries_refit_uncertainty_in_both_modes). No support-matrix cell. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1684,7 +1687,7 @@ graph_class = "TemporalDag"
 design_time_model = "supplied or accepted static Dag; targets=interventional_sample,policy_value,unit_effects,noise_sample,noise_replay,counterfactual,temporal_rollout,temporal_counterfactual"
 inference = "Frequentist"
 status = "capability"
-capability_record = "gcm.simulate.mechanism_refit"
+capability_record = ["structural.fitted_model_simulation", "structural.gcm_simulate_dag"]
 notes = "Frequentist temporal rollout of gcm.simulate on a TemporalDag unfolded to its lag-aligned static graph. CausalQuery::Simulate (append-only tag 28); route cell GcmSimulateDag (FunctionalKind::Simulation); seeded draws (the query's seed), admission lease sized by rows, nodes and draws, cancellation, stamped lowered identity, contract and claim; payload SimulationPayload. Caller-wrapped mechanisms run as a named prefit (gcm.registry.wrapped.<digest>), never refitted. sample_do, policy_value, counterfactual_ite, sample_with_noise, replay_noise, noise_table_from_columns, counterfactual_policy, sample_temporal_policy and counterfactual_temporal_policy are hidden engines; every Python simulation, replay, counterfactual-policy, temporal-policy and PreparedPolicy value runs this route. On a TemporalDag a temporal rollout steps the fitted dynamics forward from the last rows of the series (lagged nodes read the rollout history), with the block-weight posterior or block-count bootstrap of the dynamics over the per-step means. Support unit: capability record gcm.simulate.mechanism_refit (independent checks crates/antecedent-model/tests/intervention_programs.rs and program_expression_reference.rs; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::every_simulation_target_carries_refit_uncertainty_in_both_modes). No support-matrix cell. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1693,7 +1696,7 @@ graph_class = "TemporalDag"
 design_time_model = "supplied or accepted static Dag; targets=interventional_sample,policy_value,unit_effects,noise_sample,noise_replay,counterfactual,temporal_rollout,temporal_counterfactual"
 inference = "Bayesian"
 status = "capability"
-capability_record = "gcm.simulate.mechanism_refit"
+capability_record = ["structural.fitted_model_simulation", "structural.gcm_simulate_dag"]
 notes = "Bayesian temporal rollout of gcm.simulate on a TemporalDag unfolded to its lag-aligned static graph. CausalQuery::Simulate (append-only tag 28); route cell GcmSimulateDag (FunctionalKind::Simulation); seeded draws (the query's seed), admission lease sized by rows, nodes and draws, cancellation, stamped lowered identity, contract and claim; payload SimulationPayload. Caller-wrapped mechanisms run as a named prefit (gcm.registry.wrapped.<digest>), never refitted. sample_do, policy_value, counterfactual_ite, sample_with_noise, replay_noise, noise_table_from_columns, counterfactual_policy, sample_temporal_policy and counterfactual_temporal_policy are hidden engines; every Python simulation, replay, counterfactual-policy, temporal-policy and PreparedPolicy value runs this route. On a TemporalDag a temporal rollout steps the fitted dynamics forward from the last rows of the series (lagged nodes read the rollout history), with the block-weight posterior or block-count bootstrap of the dynamics over the per-step means. Support unit: capability record gcm.simulate.mechanism_refit (independent checks crates/antecedent-model/tests/intervention_programs.rs and program_expression_reference.rs; route test crates/antecedent/tests/attribute_mechanism_posterior.rs::every_simulation_target_carries_refit_uncertainty_in_both_modes). No support-matrix cell. The result states where a published interval stands against these conditions (diagnostic gcm.model.interval_scope: measured_conditions, or not_measured with the reason)."
 
 [[route]]
@@ -1882,7 +1885,7 @@ graph_class = "Dag"
 design_time_model = "declared measurement model (population, regime, arm, representation, error structure) prepared with StudyBuilder::measurement_model; binary sensitivity-specificity (Rogan-Gladen), categorical confusion matrix, classical linear moment, repeated measurements, continuous regression calibration and SIMEX"
 inference = "Frequentist"
 status = "capability"
-capability_record = ["measurement.binary_misclassification", "measurement.classical_continuous_error", "measurement.repeated_measurements"]
+capability_record = ["propagation_chain.binary_misclassification", "propagation_chain.classical_measurement_error", "propagation_chain.repeated_measurement_error"]
 notes = "PreparedMeasurementModel::estimate over crates/antecedent-estimate/src/measurement/{binary,categorical,linear,continuous}.rs; continuous classical error (regression calibration, SIMEX) is the data-quality route in crates/antecedent/src/analysis/continuous_measurement.rs. Differential error is never pooled into the non-differential route. Support units (status capability): capability records measurement.binary_misclassification, measurement.classical_continuous_error and measurement.repeated_measurements (independent checks in crates/antecedent-estimate/tests/measurement_models.rs); their interval routes are mapped to the coverage groups in parity/calibration_routes.toml. The route has no sealed operation (a prepared measurement model is not a compiled study) and no support-matrix cell."
 
 [[route]]
@@ -1891,7 +1894,7 @@ graph_class = "Dag"
 design_time_model = "declaration-bound exposure-error corrections (outcome-specific or shared exposure misclassification, per-unit soft exposures, covariate-dependent detection, repeat codings as replicates) called through antecedent.measurement_exposure"
 inference = "Frequentist"
 status = "capability"
-capability_record = ["measurement.exposure_misclassification", "measurement.soft_exposure", "measurement.detection_dependent_prevalence", "measurement.repeat_codings_latent_class"]
+capability_record = ["associational.exposure_misclassification_correction", "design_based.exposure_misclassification_draws", "associational.soft_exposure_correction", "design_based.soft_exposure_draws", "associational.detection_dependent_prevalence_correction", "design_based.detection_dependent_prevalence_draws", "associational.repeat_codings_latent_class", "design_based.repeat_coded_exposure_draws"]
 notes = "correct_exposure_misclassification, correct_soft_exposure_effect, correct_detection_dependent_prevalence and fit_repeat_codings over crates/antecedent-stats/src/measurement_error/{exposure,soft_exposure,detection,latent_class}.rs; they take their declarations as arguments and bind no model identity. Support units (status capability): the four capability records measurement.exposure_misclassification, measurement.soft_exposure, measurement.detection_dependent_prevalence and measurement.repeat_codings_latent_class (independent checks in crates/antecedent-estimate/tests/measurement_exposure_reference.rs); their interval routes are mapped to the coverage groups in parity/calibration_routes.toml. No sealed operation and no support-matrix cell."
 
 [[route]]
@@ -1900,7 +1903,7 @@ graph_class = "Dag"
 design_time_model = "external latent posterior of the construct bound to its source snapshot, combined with the linear outcome functional"
 inference = "Bayesian"
 status = "capability"
-capability_record = "measurement.external_latent_posterior"
+capability_record = "propagation_chain.external_latent_posterior_measurement"
 notes = "correct_latent_posterior_linear_effect through the prepared measurement model's latent-posterior route; the posterior is bound to its source snapshot and is not carried to another population (measurement transport refuses it). Support unit (status capability): capability record measurement.external_latent_posterior (independent checks in crates/antecedent-estimate/tests/measurement_models.rs); its interval route is mapped to the coverage groups in parity/calibration_routes.toml. The harness calls the estimator; the facade's attested-provider path is not exercised by it. No sealed operation, no support-matrix cell."
 
 [[route]]
@@ -1927,7 +1930,7 @@ graph_class = "Dag"
 design_time_model = "sensitivity and specificity that differ by population, validated in two or more source populations (optionally also in the target); random-effects pooling on the logit scale (Paule-Mandel between-population variance); Rogan-Gladen correction of the target's recorded prevalence"
 inference = "Frequentist"
 status = "capability"
-capability_record = "measurement.model_contract"
+capability_record = "structural.pooled_differential_transport"
 notes = "transport_pooled_differential_prevalence, re-exported by crates/antecedent/src/analysis/transported_measurement.rs. Propagates the uncertainty of the invariance premise (a between-population variance of zero is the invariant special case) and pools differential error instead of refusing it. Fewer than two sources, or more than five percent of draws with a non-positive Youden index, refuse with differential_error_not_pooled naming target validation as the next attempt; with two or three heterogeneous sources and no target validation the interval is close to [0, 1]. Independent check: crates/antecedent/tests/transported_measurement_facade.rs::pooled_differential_rates_equal_the_two_population_paule_mandel_closed_form. Python: antecedent.measurement_models.transport_pooled_differential. Support unit (status capability): capability record measurement.model_contract, whose pooled route is mapped to the three measurement_pooled_differential coverage groups in parity/calibration_routes.toml; the groups are registered and not yet measured, and the record itself lists the pooled interval as implemented, not measured. No sealed operation, no support-matrix cell."
 
 [[route]]
@@ -1936,7 +1939,7 @@ graph_class = "Dag"
 design_time_model = "aligned joint law, joint moment or marginals of several uncertain inputs; composed coordinate (operation, route, input roles)"
 inference = "Frequentist"
 status = "capability"
-capability_record = "joint_law.composed_interval"
+capability_record = "propagation_chain.joint_law_composed_interval"
 notes = "draw_spread, normal_interval_candidate and composed_exceedance_decision with antecedent_contract::check_composed_interval; marginal-only inputs give a structural envelope, never a row pairing. Composition bundles (BundleBuilder/consume) carry and verify the parts. Support unit (status capability): capability record joint_law.composed_interval, which allocates the six composed_contrast coverage records; the runtime key is derived from the sealed claim (joint_law_composed_basis) and resolved against the shipped records, so a claim at another coordinate, construction, level or evidence size is not stated calibrated. No sealed operation (a propagation claim is not a compiled study), no support-matrix cell."
 
 [[route]]
@@ -1945,7 +1948,7 @@ graph_class = "Dag"
 design_time_model = "posterior draws of several claims composed by row pairing only under a shared alignment identity (one joint posterior)"
 inference = "Bayesian"
 status = "capability"
-capability_record = "joint_law.composed_interval"
+capability_record = "propagation_chain.joint_law_composed_interval"
 notes = "The same joint-law propagation reads aligned posterior draws; unaligned posteriors are refused rather than paired by index. Support unit (status capability): capability record joint_law.composed_interval (aligned-joint-law route); the posterior harness lands on the aligned-joint-law contrast key the bootstrap records already hold. No sealed operation, no support-matrix cell."
 
 [[route]]
@@ -1954,7 +1957,7 @@ graph_class = "TemporalDag"
 design_time_model = "composition across the horizons of one temporal claim; joint circular-block bootstrap replicates, every horizon refit on the same time-aligned blocks (one realization per replicate)"
 inference = "Frequentist"
 status = "capability"
-capability_record = "joint_law.composed_spread_aligned_functional"
+capability_record = ["propagation_chain.horizon_composition_functional", "propagation_chain.joint_law_functional_spread"]
 retained_route_test = "crates/antecedent/tests/horizon_composition.rs::the_compiled_horizon_interval_runs_the_retained_temporal_response_in_both_modes"
 notes = "Producer: the joint surface bootstrap of the temporal response (crates/antecedent-estimate/src/temporal_response/bootstrap.rs) publishes its replicates as response.joint_horizon.replicates and response.joint_horizon.layout when asked, with the dispersion readings (response.joint_horizon.dispersion) and each cell's influence over the common window (response.joint_horizon.influence); a row is one realization of every horizon. Consumer: horizon_draws and compose_horizons check the composition at a ComposedCoordinate carrying the horizon axis (check_horizon_composition) and form the composed draws; horizon_composition_interval builds the interval of a linear composition; horizons fit one by one (the Bayesian conjugate curve) retain no joint replicates and are refused, never paired by draw index. Independent check: crates/antecedent/tests/horizon_composition.rs::a_linear_composition_interval_equals_the_hand_construction. The interval is not sealed into the result and carries no calibration statement."
 
@@ -1964,7 +1967,7 @@ graph_class = "TemporalDag"
 design_time_model = "composition across the horizons of one temporal claim; joint Dirichlet block-weight draws, one Exp(1) weight per block of consecutive series times shared by every horizon, each horizon refit by weighted least squares (one realization per draw)"
 inference = "Bayesian"
 status = "capability"
-capability_record = "joint_law.composed_spread_aligned_functional"
+capability_record = ["propagation_chain.horizon_composition_functional", "propagation_chain.joint_law_functional_spread"]
 retained_route_test = "crates/antecedent/tests/horizon_composition.rs::the_compiled_horizon_interval_runs_the_retained_temporal_response_in_both_modes"
 notes = "Producer: TemporalResponseEstimator::with_block_weight_posterior and with_joint_replicates (crates/antecedent-estimate/src/temporal_response/bootstrap.rs bayesian_bootstrap_surface): the posterior over the whole dose-by-horizon surface given the empirical law of the lag windows, conditional on the declared design and the unfolded regression; the band reads as credible. Consumer as composition.temporal.frequentist. Dirichlet weights on B blocks have (B - 1)/(B + 1) of the batch-means variance of the estimate, so the interval replaces the fixed-b ratio carried by the draws with t_(B-1)/z sqrt((B + 1)/(B - 1)); fewer than three effective blocks have no interval. The prior supplies no identifying premise."
 
@@ -1974,7 +1977,7 @@ graph_class = "RandomizedTrial"
 design_time_model = "randomized continuous dose, independent rows; Gaussian local quadratic at a declared fixed bandwidth; level, derivative or contrast at named doses"
 inference = "Frequentist"
 status = "capability"
-capability_record = "estimate.quadratic_dose"
+capability_record = "design_based.quadratic_dose_estimate"
 notes = "Standalone dose-grid family (no Study query, no sealed operation). Support unit (status capability): capability record estimate.quadratic_dose, an interval claim scoped to the exact-quadratic premise, with three measured coverage records (level at 2, derivative at 2, contrast from 1 to 3; Uniform[0, 4] dose, unit Gaussian errors) and the multiprecision construction check dose_grid_local_quadratic_reference.rs::level_derivative_standard_errors_and_support_match_the_multiprecision_fit. The premise is the caller's declaration and the row count is not checked at run time, so the result itself states no support. A request that declares bias_aware (a curvature bound, band replicates and band seed) seals the bias-aware intervals and band beside the unchanged row under the required feature dose_grid_bias_aware_band_v1 (simultaneous_band = bias_aware when a grid band exists), replayed from the stored seed by a fresh consumer; without it the band stays closed. Python: antecedent.dose_grid.dose_functional(curvature_bound=...) returns DoseFunctionalResult.bias_aware. Observational dose refuses (dose_grid.graph_not_certified). The generic smooth-mean interval, the bias-aware interval and the band carry no coverage record."
 
 [[route]]
@@ -1983,7 +1986,7 @@ graph_class = "RandomizedTrial"
 design_time_model = "randomized continuous dose; polynomial dose-response coefficients under a declared prior; level, derivative or contrast"
 inference = "Bayesian"
 status = "capability"
-capability_record = "estimate.dose_grid_posterior"
+capability_record = "design_based.dose_grid_posterior_row"
 notes = "Standalone BayesianPosteriorRow family, the Bayesian counterpart of graphless.dose_grid.randomized_dose.local_quadratic (no Study query, like its frequentist row). Estimator bayesian.dose_grid. Support unit (status capability): capability record estimate.dose_grid_posterior, an interval claim that allocates the three bayesian_dose_grid coverage records (level at 2, derivative at 2, contrast from 1 to 3) and cites the 50-digit conjugate reference dose_grid_functional_bayesian_reference.rs as its construction and truth checks. A polynomial that does not contain the true mean, other priors, fewer draws and a simultaneous band are outside the claim. The result and its artifact state supported false and calibration not_measured whatever the request; the prior supplies no identifying premise."
 
 [[route]]
