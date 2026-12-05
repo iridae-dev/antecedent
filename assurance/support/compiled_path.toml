@@ -6216,7 +6216,7 @@ witness = "candidate.publish_retained(ctx,"
 [[rust_result]]
 path = "antecedent::PreparedStudy::save_compiled_study"
 source = "crates/antecedent/src/analysis/compiled_study.rs"
-disposition = "computed"
+disposition = "consumer"
 witness = "write(StudyParts { invariant: &invariant, bodies: &bodies, claim: Some(&claim_bytes) })"
 
 [[rust_result]]
@@ -6276,7 +6276,7 @@ witness = "replay_chain_decision(bytes, expected_program, ctx,"
 [[rust_result]]
 path = "antecedent::analysis::joint_transport_effect_decision::CompiledJointTransportEffectDecision::export"
 source = "crates/antecedent/src/analysis/joint_transport_effect_decision.rs"
-disposition = "computed"
+disposition = "consumer"
 witness = "chain_artifact: chain.export(&result.decision, artifact_id)?,"
 
 [[rust_result]]
@@ -6288,7 +6288,7 @@ witness = "let (producer, fit) = JointBayesianArtifactWire::consume_with_limits(
 [[rust_result]]
 path = "antecedent::analysis::joint_transport_predictive_decision::CompiledJointTransportPredictiveDecision::export"
 source = "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs"
-disposition = "computed"
+disposition = "consumer"
 witness = "chain_artifact: chain.export(&result.decision, artifact_id)?,"
 
 [[rust_result]]
@@ -6366,7 +6366,7 @@ witness = "publication.finish_without_product(Ok(Self {"
 [[rust_result]]
 path = "antecedent::analysis::trial_ipw_predictive_decision::CompiledTrialIpwPredictiveDecision::export"
 source = "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs"
-disposition = "computed"
+disposition = "consumer"
 witness = "chain_artifact: chain.export(&live.decision, artifact_id)?,"
 
 [[rust_result]]
