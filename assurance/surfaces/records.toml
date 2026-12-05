@@ -4920,3 +4920,195 @@ from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe091
 to_fingerprint = "ff41ad746626c83b5cd269e11050bf84f36e400df302c0844305802aa740ea04"
 reason = "The prior boundary source, case and mutation hashes reproduce. The only added boundary case exercises cancellation at PreparedMarkedDraw::execute using the shared fixture. Its new direct adversarial record binds the passing case and detected mutations, so the existing boundary coverage carries."
 author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "b2355cc2b3077dd6669c46e87ecfc9ab898a31e184da4e7d78944fdcdb662620"
+reason = "Reproduced the previous standing at 8c6509b49f. The builder adds temporal graph admission for transport and fixed-network interference coordinates that were previously refused. The existing surface cases keep their graph binding and admission behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "adversarial"
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "451dbe453c8c3a21582726cdd4db7c1e88728d6135169daaaf6352c8211e0f3c"
+reason = "Reproduced the previous standing at 8c6509b49f. The builder adds temporal graph admission for transport and fixed-network interference coordinates that were previously refused. The existing surface cases keep their graph binding and admission behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-core"
+evidence = "fuzz"
+from_fingerprint = "014b4702082fae74f55e72422d0902ca47f98c99c548dc88e1e3608400c4b416"
+to_fingerprint = "ac366c73c5ccb88f2d460231edb0897f62fb1074791c579424d41b9079d1b4e4"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "fuzz"
+from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
+to_fingerprint = "02d68f6e4272d4c7ff9b5647367e7f4059b806685f274b1fdc65835cf6f62f86"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-graph"
+evidence = "fuzz"
+from_fingerprint = "a868552372e00c8801fa1572cecea62b699ef98e51956b34e62bf096f70aab97"
+to_fingerprint = "e1d0b84de93e8eb926b664d13cc7a4384d433bdc15a86322f570e914121667ef"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-identify"
+evidence = "fuzz"
+from_fingerprint = "6bd6e95990c3da25cc46bd240d376621e38e182301e5a909284ce05faa32b3d9"
+to_fingerprint = "7269cb259164ca560122d9379b53f24bfc0eb0d821913b86d0cf9f6bde00d281"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-validate"
+evidence = "fuzz"
+from_fingerprint = "31a74d75cd2481333c1048a58a99cfebd2e1241a5166f40532d0b66aea4e5247"
+to_fingerprint = "c2372c4c8123d78baf666a2d34ddf46f456cd5dfbbc0b63810558c0a4737dc09"
+reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-validate"
+evidence = "adversarial"
+from_fingerprint = "69839ee78d6e2b0726b56bf0c64f92bd54212af277163cf572a9158a598ff6c9"
+to_fingerprint = "2f7d98dd87dc730651a91b543c213ac92994a3257b699f280eb91ecd933ed27b"
+reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "fuzz"
+from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
+to_fingerprint = "89fd6296d9be2271072816026bca8ea1aef0c0eaa05b9c44850b9b3a909e97b6"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "adversarial"
+from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
+to_fingerprint = "69c750fc3c4456dcee82d50046ac0f450eb248159612720da765a06d3de55e28"
+reason = "Reproduced the previous standing at 8c6509b49f. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoveredClassTransport"
+evidence = "fuzz"
+from_fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
+to_fingerprint = "f6f7e35f41feaa69bbc4a6ec95277b7891c9556d9dcbab00c433d10abed07e83"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoveredClassTransport"
+evidence = "adversarial"
+from_fingerprint = "9d4405198b7029dfd96c2d7d128c04d52ee06a3fe8256685fa5edb0b7940edf6"
+to_fingerprint = "9bc5a2156a4367b36c1baf7ba2d1202bdab0645864b9aeafddec308f04a62e0e"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ExperimentPlanning"
+evidence = "fuzz"
+from_fingerprint = "4966eb8f10f1e42539740db303ba1bd7dfb272fe6ecba7f76e6eefc5266ea46d"
+to_fingerprint = "bd3e6e333e9e5c6ca926e47895696e86a07f85b85ed31b10b5a5da8b820b410f"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:LongitudinalRegime"
+evidence = "fuzz"
+from_fingerprint = "042c5d684f8d20aaca9df5e0257a6b4987c8a12d484369bfd202e34873f4804a"
+to_fingerprint = "9e5fe4303bda9ee31708f08373d6a195d7467aef942416171e8df2e343a4d022"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:LongitudinalRegime"
+evidence = "adversarial"
+from_fingerprint = "ff3cfcd064f50baec121d4e88437cd2ef22fddc97d89afb3c3a35fb18a3d1824"
+to_fingerprint = "58f64655443c80491f689b963fe61c202d0f8dc9db642f8ce48560ff707d4857"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:PanelDid"
+evidence = "fuzz"
+from_fingerprint = "214b2c83188b51f099171dbeceb3dbdf8fa986859bd709f9603fce47afdcbd58"
+to_fingerprint = "ec4949ee46eb577ceb3504e64741c3886bbc1cbb3903258d8ae11869d5744e47"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:PanelDid"
+evidence = "adversarial"
+from_fingerprint = "0fc2174b70e5d5b65028805b22f57a3c2ff1857038699107aee0952bc3cd1d59"
+to_fingerprint = "5033e7e8f8ee931f05690913ee17c2d828778caeee07eb930674c547e4ea4dac"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:RandomizedEffect"
+evidence = "fuzz"
+from_fingerprint = "3628260606049f287430ef87b854789bd8a88cac61427e79c8b8190ef06ce47a"
+to_fingerprint = "fdc9525d7aa6210499dcf76b05a8829fb67f95def1a1b119be2fb4cf6ab9585d"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:RandomizedEffect"
+evidence = "adversarial"
+from_fingerprint = "8a2f53e65ffb5023552fa6699192b5f24299fd178bc8542c48126c3a8347e4e9"
+to_fingerprint = "f4eecf429b2a19df01e602104b64dfbcab1599197998083a709dda93c149534c"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "eddb4499c8a4d018724c0061cbf6cac4b47341253a1bf503e137b05d5dea8f9d"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "4039b88e02bb9ef1ce34ac7e95c434887bf2fdef7afe2f5fa487fe8d6e83b7cf"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "35ce8f28119804e0f2f38f5734a4bbed9a28ca691fba4648ae068fb9614111a3"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "909df7e5b24fd86db0c5a81d6bdc19f438ab866913a100f5fcacdddc038235aa"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "fuzz"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "56a12bbc2570f738a9ae2a9fa3b42951daca1861cd5bb6d9f0e2a026f9f12bd9"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
