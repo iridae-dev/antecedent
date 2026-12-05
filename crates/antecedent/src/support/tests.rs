@@ -109,7 +109,6 @@ fn classify_estimator_supports_calibration_and_route_estimators() {
 #[test]
 fn a_retarget_runs_on_a_supported_cell_whatever_the_estimator_status() {
     let supported = cell("AverageEffect", "Dag", "explicit", "Frequentist", "none");
-    let refused = cell("ChangeAttribution", "Admg", "explicit", "Frequentist", "full");
     let n_a = cell("PulseEffect", "Dag", "explicit", "Frequentist", "none");
     // A supported cell retargets, and so does one whose estimator carries no coverage record
     // (status `NotSupported` on a supported cell): the result reports that status.
@@ -117,8 +116,7 @@ fn a_retarget_runs_on_a_supported_cell_whatever_the_estimator_status() {
     assert!(retarget_permitted(Some(CellStatus::NotSupported), Some(supported)));
     // No matrix cell is declared: nothing claims support, nothing refuses the operation.
     assert!(retarget_permitted(None, None));
-    // A cell refused or not applicable itself, never retarget.
-    assert!(!retarget_permitted(Some(CellStatus::NotSupported), Some(refused)));
+    // A matrix status without a supporting coordinate cannot retarget.
     assert!(!retarget_permitted(Some(CellStatus::NotSupported), None));
     assert!(!retarget_permitted(Some(classify(n_a)), Some(n_a)));
 }
@@ -165,9 +163,9 @@ fn supported_neighbors_keep_graph_class_and_never_relabel() {
         supported_neighbors(supported_admg).is_empty(),
         "a supported ADMG conditional effect has no neighbor"
     );
-    let refused = cell("ChangeAttribution", "Admg", "explicit", "Frequentist", "full");
-    assert_eq!(classify(refused), CellStatus::NotSupported);
-    let neighbors = supported_neighbors(refused);
+    let pulse_admg = cell("PulseEffect", "Admg", "explicit", "Frequentist", "full");
+    assert!(matches!(classify(pulse_admg), CellStatus::NotApplicable { .. }));
+    let neighbors = supported_neighbors(pulse_admg);
     assert!(neighbors.iter().any(|n| n.coordinate.as_ref().starts_with("AverageEffect:Admg:")));
     assert!(neighbors.iter().all(|n| !n.coordinate.as_ref().contains(":Dag:")));
 
@@ -519,13 +517,10 @@ fn pag_mediation_transport_and_interference_are_supported() {
         assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
         refuse_if_not_applicable(c).unwrap();
     }
-    let refused = cell("Counterfactual", "Pag", "explicit", "Frequentist", "full");
-    assert_eq!(classify(refused), CellStatus::NotSupported);
-    // A release build refuses; a development build runs it and records the would-refuse entry.
-    #[cfg(not(feature = "development"))]
-    assert!(refuse_if_not_applicable(refused).is_err());
-    #[cfg(feature = "development")]
-    assert_eq!(refuse_if_not_applicable(refused).unwrap(), CellStatus::NotSupported);
+    for validation in ["cheap", "full"] {
+        let c = cell("Counterfactual", "Pag", "explicit", "Frequentist", validation);
+        assert_eq!(refuse_if_not_applicable(c).unwrap(), CellStatus::Supported);
+    }
 }
 
 #[test]
@@ -630,14 +625,6 @@ fn path_and_distribution_on_mixed_and_class_graphs_are_supported() {
             assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
         }
     }
-    // A counterfactual with full PAG validation remains explicitly refused.
-    let refused = cell("Counterfactual", "Pag", "explicit", "Frequentist", "full");
-    assert_eq!(classify(refused), CellStatus::NotSupported);
-    // A release build refuses; a development build runs it and records the would-refuse entry.
-    #[cfg(not(feature = "development"))]
-    assert!(refuse_if_not_applicable(refused).is_err());
-    #[cfg(feature = "development")]
-    assert_eq!(refuse_if_not_applicable(refused).unwrap(), CellStatus::NotSupported);
 }
 
 #[test]
@@ -752,7 +739,7 @@ fn supported_graph_posterior_frequentist_ate_is_open() {
 }
 
 #[test]
-fn functional_graph_posterior_cells_preserve_supports_and_pag_refusals() {
+fn functional_graph_posterior_cells_preserve_support_across_validation_suites() {
     let static_classes = ["Dag", "Admg", "TemporalAdmg", "Cpdag", "Pag"];
     let derivatives = [
         "AverageDerivative",
@@ -766,13 +753,7 @@ fn functional_graph_posterior_cells_preserve_supports_and_pag_refusals() {
             for graph in static_classes {
                 for query in derivatives.into_iter().chain(["Counterfactual"]) {
                     let c = cell(query, graph, "graph_posterior", inference, validation);
-                    let expected =
-                        if query == "Counterfactual" && graph == "Pag" && validation != "none" {
-                            CellStatus::NotSupported
-                        } else {
-                            CellStatus::Supported
-                        };
-                    assert_eq!(classify(c), expected, "{c:?}");
+                    assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
                 }
             }
             let c = cell("ConditionalEffect", "Admg", "graph_posterior", inference, validation);
@@ -869,7 +850,7 @@ fn cross_world_and_attribution_graph_posterior_cells_execute() {
             assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
             for validation in ["cheap", "full"] {
                 let c = cell("ChangeAttribution", graph, "graph_posterior", inference, validation);
-                assert_eq!(classify(c), CellStatus::NotSupported, "{c:?}");
+                assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
             }
         }
     }
@@ -1326,9 +1307,7 @@ fn mediation_decompositions_over_mixed_graphs_and_classes_are_supported() {
 }
 
 #[test]
-fn functional_queries_have_supported_or_explicitly_refused_validation() {
-    // The anomaly attribution of every structure the functional refuter state refits (a supplied
-    // or accepted one) is supported at cheap and full; a change attribution is refused there.
+fn functional_queries_support_their_validation_suites() {
     let classes = [
         "Dag",
         "TemporalDag",
@@ -1347,7 +1326,7 @@ fn functional_queries_have_supported_or_explicitly_refused_validation() {
                         cell("AnomalyAttribution", graph, structure, inference, validation);
                     assert_eq!(classify(anomaly), CellStatus::Supported, "{anomaly:?}");
                     let change = cell("ChangeAttribution", graph, structure, inference, validation);
-                    assert_eq!(classify(change), CellStatus::NotSupported, "{change:?}");
+                    assert_eq!(classify(change), CellStatus::Supported, "{change:?}");
                 }
             }
         }
@@ -1379,11 +1358,6 @@ fn functional_queries_have_supported_or_explicitly_refused_validation() {
                 for inference in ["Frequentist", "Bayesian"] {
                     for validation in ["none", "cheap", "full"] {
                         let c = cell(query, graph, structure, inference, validation);
-                        if query == "Counterfactual" && graph == "Pag" && validation != "none" {
-                            // Refused with its reason: the placebo treatment is invalid there.
-                            assert_eq!(classify(c), CellStatus::NotSupported, "{c:?}");
-                            continue;
-                        }
                         assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
                     }
                 }
@@ -1400,9 +1374,7 @@ fn functional_queries_have_supported_or_explicitly_refused_validation() {
                     inference,
                     validation,
                 );
-                let refused = graph == "Dag" && validation == "full";
-                let want = if refused { CellStatus::NotSupported } else { CellStatus::Supported };
-                assert_eq!(classify(c), want, "{c:?}");
+                assert_eq!(classify(c), CellStatus::Supported, "{c:?}");
             }
         }
     }

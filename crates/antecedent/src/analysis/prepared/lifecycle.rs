@@ -1521,7 +1521,7 @@ mod suite_support_tests {
     use crate::support::{CellStatus, StructureSource};
 
     #[test]
-    fn a_second_click_suite_the_build_would_refuse_is_refused() {
+    fn a_second_click_keeps_support_when_the_tiered_suite_is_supported() {
         let query = CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
             antecedent_core::VariableId::from_raw(0),
             antecedent_core::VariableId::from_raw(1),
@@ -1535,18 +1535,12 @@ mod suite_support_tests {
             &ExecutionContext::for_tests(0),
         );
         assert_eq!(kept.unwrap(), Some(CellStatus::Supported));
-        let refused = support_after_suite_change(
+        let validated = support_after_suite_change(
             Some(CellStatus::Supported),
             coordinates,
             (RefuteSuite::None, RefuteSuite::Full),
             &ExecutionContext::for_tests(0),
         );
-        // The suite is not supported on this graph class: a release build refuses it and a
-        // development build runs it as not supported.
-        if cfg!(feature = "development") {
-            assert!(matches!(refused, Ok(Some(CellStatus::NotSupported))), "{refused:?}");
-        } else {
-            assert!(matches!(refused, Err(CausalError::Support { .. })), "{refused:?}");
-        }
+        assert_eq!(validated.unwrap(), Some(CellStatus::Supported));
     }
 }
