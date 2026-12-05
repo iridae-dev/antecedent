@@ -13,8 +13,9 @@ Usage: bash scripts/fuzz.sh [build | run [SECONDS] [TARGET...]]
   run     Run the named targets (default: all) for SECONDS each (default: 60).
 
 Needs a nightly toolchain and cargo-fuzz (`cargo +nightly install cargo-fuzz`).
-A target that panics, aborts or exceeds its allocation cap stops the run; the
-crashing input is under assurance/fuzz/artifacts/<target>/.
+A target that panics, aborts, exceeds its allocation cap or spends more than
+FUZZ_INPUT_TIMEOUT seconds (default: 10) on one input stops the run; the
+offending input is under assurance/fuzz/artifacts/<target>/.
 EOF
 }
 
@@ -24,6 +25,7 @@ build() {
 
 run() {
   local seconds="${1:-60}"
+  local input_timeout="${FUZZ_INPUT_TIMEOUT:-10}"
   shift || true
   local targets=("$@")
   if [[ $# -eq 0 ]]; then
@@ -33,7 +35,7 @@ run() {
   fi
   for target in "${targets[@]}"; do
     echo "== ${target} (${seconds}s)"
-    cargo +nightly fuzz run --fuzz-dir "$PWD" "${target}" -- -max_total_time="${seconds}"
+    cargo +nightly fuzz run --fuzz-dir "$PWD" "${target}" -- -max_total_time="${seconds}" -timeout="${input_timeout}"
   done
 }
 
