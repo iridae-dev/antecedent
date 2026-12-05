@@ -47,6 +47,7 @@ use antecedent_design::decision_eval::{MeanEstimate, MeanSource};
 use antecedent_design::decision_robustness::AtomSupport;
 use antecedent_design::decision_structural::AtomEvidence;
 use antecedent_design::preference_artifact::PreferenceDecisionArtifact;
+use antecedent_design::preference_certified::{CertifiedVerdict, RegionStatus};
 use antecedent_design::preference_choice_model::{
     CALIBRATION_QUERY, ChoiceModelOptions, estimate_choice_model_with_context,
 };
@@ -55,8 +56,9 @@ use antecedent_design::preference_contract::{
 };
 use antecedent_design::preference_decision::{MeasureOrigin, PreferenceMeasure, PreferenceVerdict};
 use antecedent_design::preference_evaluation::{
-    PreferenceEvaluationOptions, PreferenceRoute, decide_preferences_on_means_with_context,
-    decide_preferences_structural_with_context, decide_preferences_with_context,
+    PreferenceEvaluation, PreferenceEvaluationOptions, PreferenceRoute,
+    decide_preferences_on_means_with_context, decide_preferences_structural_with_context,
+    decide_preferences_with_context,
 };
 use antecedent_design::preference_model::{
     Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel, shape,
@@ -772,4 +774,124 @@ fn the_compiled_choice_model_equals_the_direct_estimator() {
     let compiled = relearn.accept(None, &ctx).unwrap();
     let direct = declared.relearn_estimate_with_context(&records, None, options, &ctx).unwrap();
     assert_same(&compiled, &direct);
+}
+
+/// The decision fuzz target's tradeoff arm on bytes `31 20 00 00 00 00 01 03`: one all-zero
+/// draw of `(a_gain, a_cost, b_gain, b_cost)`, `x0 - w x1` with `w` in `[0, 1]`, expected regret
+/// and the maximin policy (the worst case of expected regret, answered by the certified route).
+fn zero_draw_contract_and_law() -> (PreferenceContract, DistributionArtifact) {
+    let quantity_of = |name: &str| quantity(name, &format!("do({name}=1)"), "u", "outcome");
+    let action = |id: &str, gain: &str, cost: &str| PreferenceAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs: vec![
+            ActionInput::Quantity(quantity_of(gain)),
+            ActionInput::Quantity(quantity_of(cost)),
+        ],
+    };
+    let declared = PreferenceContract {
+        model: ValueModel {
+            attributes: (0..2)
+                .map(|k| Attribute { id: format!("x{k}"), units: "u".into() })
+                .collect(),
+            preferences: PreferenceSet::new(
+                vec![PreferenceParameter {
+                    id: "w".into(),
+                    units: "u/u".into(),
+                    lower: 0.0,
+                    upper: 1.0,
+                    assumption_id: "w-judgment".into(),
+                }],
+                vec![],
+            ),
+            value: P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1))),
+            utility_units: "u".into(),
+        },
+        actions: vec![action("A", "a_gain", "a_cost"), action("B", "b_gain", "b_cost")],
+        criterion: DecisionCriterion::ExpectedRegret,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+        preference_policy: PreferencePolicy::Maximin,
+    };
+    let columns: Vec<ScientificQuantity> =
+        ["a_gain", "a_cost", "b_gain", "b_cost"].iter().map(|n| quantity_of(n)).collect();
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::InterventionalPredictive,
+        &columns,
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "enumerated".into(),
+            provider_id: "exact-law".into(),
+            rng_id: "deterministic_exact".into(),
+            snapshot_id: "enumeration-1".into(),
+            causal_contract_id: "checked-contract".into(),
+        },
+    )
+    .unwrap();
+    let law = DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [1, 4],
+            weights: None,
+            supported: None,
+            calibration: DistributionCalibration::Exact,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        vec![0.0; 4],
+    )
+    .unwrap();
+    (declared, law)
+}
+
+#[test]
+fn exactly_tied_actions_are_decided_as_a_tie_without_subdividing() {
+    // Both actions are worth zero at every weight, so every margin is enclosed in the tie
+    // tolerance on the whole box: no part of it can certify either action, and the declared box
+    // is kept whole. Splitting it down to the minimum width examined two million boxes.
+    let ctx = ExecutionContext::production_default(0);
+    let (declared, law) = zero_draw_contract_and_law();
+    let started = std::time::Instant::now();
+    let program = compile_tradeoff_decision(
+        declared.clone(),
+        None,
+        options(),
+        ContractSource::Law(law.clone()),
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(program.route(), PreferenceRoute::Certified);
+    let compiled = program.execute(&ctx).unwrap();
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    let direct = decide_preferences_with_context(&declared, &law, None, options(), &ctx).unwrap();
+    assert_same(&compiled, &direct);
+    let PreferenceEvaluation::Certified(result) = compiled else {
+        panic!("the worst case of expected regret is answered by the certified route");
+    };
+    assert_eq!(result.boxes_examined, 1);
+    assert_eq!(
+        result.verdict,
+        CertifiedVerdict::Undetermined {
+            candidates: vec!["A".into(), "B".into()],
+            undecided_fraction: 1.0
+        }
+    );
+    assert_eq!(result.regions.len(), 1);
+    assert_eq!(
+        result.regions[0].status,
+        RegionStatus::Undecided { candidates: vec!["A".into(), "B".into()] }
+    );
+    assert_eq!(
+        (result.regions[0].lower.as_slice(), result.regions[0].upper.as_slice()),
+        ([0.0].as_slice(), [1.0].as_slice())
+    );
+    for action in &result.actions {
+        let (lo, hi) = action.worst_case_regret_bounds.unwrap();
+        assert!(lo == 0.0 && (0.0..1e-300).contains(&hi), "{}: ({lo}, {hi})", action.id);
+    }
 }

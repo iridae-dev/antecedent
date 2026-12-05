@@ -1245,11 +1245,6 @@ fn tradeoff_law_decisions(r: &mut Reader) {
         return;
     };
     let contract = preference_contract(r);
-    // An all-zero law under the maximin policy does not terminate in the certified route (reported
-    // as a production finding); every other draw table is exercised.
-    if values.iter().all(|v| *v == 0.0) {
-        return;
-    }
     let compiled = compile_tradeoff_decision(
         contract,
         None,

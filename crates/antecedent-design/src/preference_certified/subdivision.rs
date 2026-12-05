@@ -1,5 +1,5 @@
 //! The subdivision driver of the certified route: splitting the parameter box until each kept
-//! box is decided or the budget is spent, the fractions and enclosures over the kept boxes, and
+//! box is decided (one action certified, or the candidates proven tied) or the budget is spent, the fractions and enclosures over the kept boxes, and
 //! the verdict each preference policy reads from them, on boxes or on measure points.
 
 // SPDX-License-Identifier: MIT OR Apache-2.0

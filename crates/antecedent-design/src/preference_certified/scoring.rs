@@ -883,6 +883,22 @@ impl Engine<'_> {
         (best, candidates)
     }
 
+    /// Whether the candidates on a box are proven tied: every margin between two of them is
+    /// enclosed in `[-tie, tie]`. No action is then certified on the box, and none can be on any
+    /// part of it: a part's enclosure lies within the box's, so no margin there exceeds the
+    /// tolerance, and the actions proven worse on the box stay proven worse. Splitting cannot
+    /// change what the box decides, so the tie is the box's decision. Exactly tied actions (an
+    /// all-zero law, two identical actions) otherwise split every box down to the minimum width.
+    pub(super) fn proven_tie(&self, eval: &BoxEval, candidates: &[usize]) -> bool {
+        let tie = self.options.tie_tolerance;
+        candidates.len() >= 2
+            && candidates.iter().all(|&a| {
+                candidates.iter().all(|&b| {
+                    a == b || eval.margins[a][b].is_some_and(|m| m.lo >= -tie && m.hi <= tie)
+                })
+            })
+    }
+
     /// Volume relative to the declared box and the largest relative width, over parameters
     /// of positive declared width.
     pub(super) fn measure_box(&self, lower: &[f64], upper: &[f64]) -> (f64, f64) {
@@ -1003,7 +1019,8 @@ impl Engine<'_> {
         slots: &mut Vec<Option<Examined>>,
         queue: &mut BinaryHeap<Queued>,
     ) {
-        if (item.best.is_some() && !item.value_boundary) || self.split(&item).is_none() {
+        let decided = item.best.is_some() || self.proven_tie(&item.eval, &item.candidates);
+        if (decided && !item.value_boundary) || self.split(&item).is_none() {
             kept.push(item);
         } else {
             queue.push(Queued {
