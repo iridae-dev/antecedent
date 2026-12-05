@@ -246,7 +246,7 @@ impl CompiledSuppliedClaimDecision {
         let mut method_provenance = self.result_method_provenance([]);
         for atom in &decision.structural.atoms {
             if let AtomStatus::Evaluated(evaluated) = &atom.status {
-                if let Some(methods) = evaluated.method_provenance() {
+                if let Some(methods) = evaluated.method_records() {
                     method_provenance.inherit([methods]);
                 } else {
                     method_provenance.note_unlinked_source(atom.id.clone());

@@ -450,8 +450,10 @@ fn paradigms_of(cell: &ProcedureCell) -> &'static [InferenceParadigm] {
 /// its [`ProcedureRefusal`].
 #[must_use]
 pub fn procedure_status(cell: &ProcedureCell) -> CellStatus {
-    procedure_refusal(cell)
-        .map_or_else(|| CellStatus::Supported { paradigms: paradigms_of(cell) }, |r| r.status())
+    procedure_refusal(cell).map_or_else(
+        || CellStatus::Supported { paradigms: paradigms_of(cell) },
+        ProcedureRefusal::status,
+    )
 }
 
 /// Every cell of the matrix, in a fixed order: assignment, then outcome, then

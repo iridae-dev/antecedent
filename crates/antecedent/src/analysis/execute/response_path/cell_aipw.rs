@@ -343,7 +343,7 @@ impl super::super::Study {
         } else {
             None
         })
-        .with_sampling_weights(reading.record.clone())
+        .with_sampling_weights(reading.record)
         .with_exceedance_cdf(cdf)
         .with_joint_covariance(Some(summary.covariance))
         .with_monotone_rearranged(monotone_rearranged);

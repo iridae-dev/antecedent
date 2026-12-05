@@ -698,7 +698,7 @@ mod tests {
                     NEG
                 } else if parents == 0 {
                     2000.0
-                } else if parents.count_ones() == 1
+                } else if parents.is_power_of_two()
                     && parents.trailing_zeros() as usize == (node + 1) % n
                 {
                     2000.0 - 1e-9

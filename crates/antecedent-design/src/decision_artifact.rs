@@ -664,7 +664,7 @@ impl DecisionResultArtifact {
             artifact_id,
             "decision_result",
             &to_cbor(&result_to_body(&self.result, &self.source_digest))?,
-            self.result.method_provenance(),
+            self.result.method_records(),
         )
     }
 
@@ -857,7 +857,7 @@ fn result_body_json(result: &DecisionResult, body: &ResultBody) -> Result<String
         #[serde(skip_serializing_if = "Option::is_none")]
         method_provenance: Option<&'a MethodProvenanceWire>,
     }
-    serde_json::to_string(&Reading { body, method_provenance: result.method_provenance() })
+    serde_json::to_string(&Reading { body, method_provenance: result.method_records() })
         .map_err(|error| IoError::Convert(error.to_string()))
 }
 
@@ -895,7 +895,7 @@ pub fn bound_mean_result_to_bytes(
         artifact_id,
         "decision_result",
         &to_cbor(&body)?,
-        result.method_provenance(),
+        result.method_records(),
     )
 }
 

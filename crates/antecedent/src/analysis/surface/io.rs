@@ -45,7 +45,7 @@ pub use antecedent_io::graph_networkx::{
 pub use antecedent_io::{
     RetainedArtifactIdentity, artifact_identity, bind_retained_artifact, load_expecting,
 };
-/// A refusal from opening a retained artifact through [load_retained_artifact].
+/// A refusal from opening a retained artifact through [`load_retained_artifact`].
 #[derive(Debug, thiserror::Error)]
 pub enum RetainedLoadError<E> {
     /// The original bytes failed to match the retained identity.
@@ -63,8 +63,8 @@ pub enum RetainedLoadError<E> {
 /// expectations and resource limits.
 ///
 /// # Errors
-/// Returns [RetainedLoadError::Identity] on a binding refusal or
-/// [RetainedLoadError::Decode] on a refusal from the selected loader.
+/// Returns [`RetainedLoadError::Identity`] on a binding refusal or
+/// [`RetainedLoadError::Decode`] on a refusal from the selected loader.
 pub fn load_retained_artifact<T, E>(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,

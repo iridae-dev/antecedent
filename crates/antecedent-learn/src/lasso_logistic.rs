@@ -230,7 +230,7 @@ fn coordinate_descent(
             if largest <= sweep_tolerance {
                 break;
             }
-            if sweeps % RESIDUAL_REFRESH_SWEEPS == 0 {
+            if sweeps.is_multiple_of(RESIDUAL_REFRESH_SWEEPS) {
                 refresh(resid, delta);
             }
         }
@@ -258,7 +258,7 @@ fn coordinate_descent(
             if confirmed {
                 break;
             }
-        } else if sweeps % RESIDUAL_REFRESH_SWEEPS == 0 {
+        } else if sweeps.is_multiple_of(RESIDUAL_REFRESH_SWEEPS) {
             refresh(resid, delta);
         }
     }

@@ -55,10 +55,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::measurement::{
-    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
-    grid_n, map_replicates, n_sim, stream_seed, uniform,
-};
+use common::measurement::{REPORTED_LEVEL, gaussian, stream_seed, uniform};
 
 const ROWS: usize = 4_000;
 const VALIDATION_ROWS: usize = 800;

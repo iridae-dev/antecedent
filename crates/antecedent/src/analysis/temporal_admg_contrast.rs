@@ -994,7 +994,7 @@ mod tests {
             &ctx,
         )
         .unwrap();
-        assert!(owner.plan == plan);
+        assert_eq!(owner.plan, plan);
         let fresh =
             lagged_cause().unroll_window_over_within(plan.periods, 2, &mut budget, &ctx).unwrap();
         assert_eq!(owner.window.periods(), fresh.periods());

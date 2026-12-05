@@ -1757,7 +1757,7 @@ pub fn bibliography<'a, I>(results: I) -> Vec<antecedent_io::method_provenance::
 where
     I: IntoIterator<Item = &'a StudyResult>,
 {
-    let provenances: Vec<_> = results.into_iter().map(StudyResult::method_provenance).collect();
+    let provenances: Vec<_> = results.into_iter().map(StudyResult::method_records).collect();
     antecedent_io::method_provenance::bibliography(&provenances)
 }
 

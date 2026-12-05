@@ -520,7 +520,7 @@ fn an_auto_or_unavailable_learner_is_refused_before_any_fit() {
 /// A random-forest learner fits and publishes cell means. Runs only in a build with the forest
 /// provider (`ml-forest`); recovery of the known means is measured by
 /// `joint_cell_means_recover_the_known_values_with_a_forest_learner`
-/// (antecedent/tests/factorized_joint_measurement.rs).
+/// (`antecedent/tests/factorized_joint_measurement.rs`).
 #[cfg(feature = "ml-forest")]
 #[test]
 fn a_random_forest_learner_recovers_the_known_means() {

@@ -1376,7 +1376,7 @@ mod tests {
         assert!(!report.passed, "{report:?}");
         // Both levels need both neighbours untreated: the design gives each 0.5 * 0.25, the
         // estimator 0.3 * 0.49 (active) and 0.7 * 0.49 (baseline).
-        let mean_outcome = (0..12).map(|unit| 1.0 + (unit as f64).sin()).sum::<f64>() / 12.0;
+        let mean_outcome = (0..12).map(|unit| 1.0 + f64::from(unit).sin()).sum::<f64>() / 12.0;
         let expected = mean_outcome * (0.125 / 0.147 - 0.125 / 0.343);
         assert!((report.original_ate - expected).abs() < 1e-12, "{report:?} vs {expected}");
     }

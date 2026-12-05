@@ -110,6 +110,7 @@ impl CategoricalDidGroups {
     }
 
     /// Select one design by its encoded level, excluding the reference itself.
+    #[must_use]
     pub fn pair(&self, level: usize) -> Option<DidLevelPair> {
         let group = self.rows.get(level)?;
         if level == self.reference {

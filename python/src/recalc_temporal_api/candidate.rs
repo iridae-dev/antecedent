@@ -391,9 +391,7 @@ fn checked_temporal_interval_default_replicates(method: &str) -> PyResult<usize>
         "basic" => IntervalMethod::Basic,
         "studentized" => IntervalMethod::Studentized,
         _ => {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "method must be percentile, basic or studentized",
-            ));
+            return Err(crate::value_err("method must be percentile, basic or studentized"));
         }
     };
     Ok(method.default_replicates())

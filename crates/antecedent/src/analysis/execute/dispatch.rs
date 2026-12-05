@@ -351,7 +351,8 @@ impl super::Study {
         // doubly robust effect, and a composed prior with named coordinates the coordinate map.
         let spec = self.declared.estimator_spec.as_deref();
         let prior = spec.and_then(crate::estimator_spec::EstimatorSpec::outcome_prior_source);
-        let weighted = spec.and_then(|spec| spec.sampling_weights_calibration_label());
+        let weighted =
+            spec.and_then(crate::estimator_spec::EstimatorSpec::sampling_weights_calibration_label);
         let named_prior = prior
             .and_then(|prior| prior.composed.as_ref())
             .and_then(|composed| composed.names.as_ref());

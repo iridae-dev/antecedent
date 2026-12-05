@@ -738,7 +738,10 @@ impl EffectConstancyArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: effect_constancy_calibration().to_owned(),
+            calibration: antecedent_io_core::unit_calibration::capability(
+                "temporal.effect_constancy_test",
+            )
+            .to_owned(),
             alpha: self.meta.alpha,
             estimand: EffectEstimandWire::from_identity(&self.result.estimand),
             partitions: self

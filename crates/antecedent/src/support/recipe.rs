@@ -87,7 +87,7 @@ pub enum RecipeRefusal {
     StaticQueryOnTemporalGraph,
     /// A query other than the average-effect envelope on an Unknown tier background.
     UnknownTierQuery,
-    /// A query other than the average effect or joint response on a CoDetermined background.
+    /// A query other than the average effect or joint response on a `CoDetermined` background.
     CoDeterminedTierQuery,
     /// A tier background supplied other than explicitly.
     TierStructureNotExplicit,
@@ -398,7 +398,7 @@ fn posterior_cell(cell: SupportCell, series: bool) -> Option<GraphPosteriorCell>
     })
 }
 
-/// The table cells: static, mediation, transport, interference and fitted-mechanism routes. A CoDetermined background is its closure ADMG and an Unknown
+/// The table cells: static, mediation, transport, interference and fitted-mechanism routes. A `CoDetermined` background is its closure ADMG and an Unknown
 /// background its two-scenario PAG envelope.
 fn table_cell(cell: SupportCell) -> Option<RouteCell> {
     use SupportGraphClass as G;

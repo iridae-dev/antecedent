@@ -218,21 +218,18 @@ impl ChainTarget for ScoredTarget<'_> {
         into.clear();
         let mut total = self.prior.log_prior_of_dag(mask)?;
         for node in 0..self.n {
-            let s = match from.reusable(mask, self.n, node) {
-                Some(s) => s,
-                None => {
-                    fill_parents(mask, self.n, node, &mut self.parents);
-                    let pa = Arc::<[u32]>::from(self.parents.as_slice());
-                    let s = self
-                        .cache
-                        .local_score(self.data, crate::indexing::dense_u32(node), &pa)
-                        .ok();
-                    let Some(s) = s.filter(|s| s.is_finite()) else {
-                        into.clear();
-                        return None;
-                    };
-                    s
-                }
+            let s = if let Some(s) = from.reusable(mask, self.n, node) {
+                s
+            } else {
+                fill_parents(mask, self.n, node, &mut self.parents);
+                let pa = Arc::<[u32]>::from(self.parents.as_slice());
+                let s =
+                    self.cache.local_score(self.data, crate::indexing::dense_u32(node), &pa).ok();
+                let Some(s) = s.filter(|s| s.is_finite()) else {
+                    into.clear();
+                    return None;
+                };
+                s
             };
             into.terms.push(s);
             total += s;

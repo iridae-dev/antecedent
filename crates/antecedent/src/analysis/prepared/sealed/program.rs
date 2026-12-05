@@ -92,7 +92,7 @@ impl SealedOperation for CheckedLinearOperation {
             .declared
             .estimator_spec
             .as_deref()
-            .and_then(|spec| spec.sampling_weights_calibration_label())
+            .and_then(crate::estimator_spec::EstimatorSpec::sampling_weights_calibration_label)
         {
             Some(_) => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),

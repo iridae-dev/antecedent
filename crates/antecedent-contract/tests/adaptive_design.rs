@@ -124,7 +124,8 @@ fn details(error: &antecedent_contract::adaptive_design::AdaptiveContractError) 
 fn the_executable_matrix_lists_every_cell_once_and_classifies_each() {
     let cells = procedure_cells();
     assert_eq!(cells.len(), 600, "every combination of the four axes");
-    let mut ids: Vec<String> = cells.iter().map(|cell| cell.identifier()).collect();
+    let mut ids: Vec<String> =
+        cells.iter().map(antecedent_contract::adaptive_design::ProcedureCell::identifier).collect();
     ids.sort();
     ids.dedup();
     assert_eq!(ids.len(), cells.len(), "no cell is listed twice");

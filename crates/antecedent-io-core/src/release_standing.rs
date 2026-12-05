@@ -65,10 +65,10 @@ pub(crate) fn unit_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
     if let Ok(index) = MEASUREMENT_OWED.binary_search_by(|row| row.unit.cmp(key.as_str())) {
         missing.push(MEASUREMENT_OWED[index].missing);
     }
-    if let Ok(index) = UNIT_ENTRIES.binary_search_by(|row| row.unit.cmp(key.as_str())) {
-        if let Some(group) = ENTRY_GROUPS.get(UNIT_ENTRIES[index].group) {
-            missing.push(group);
-        }
+    if let Ok(index) = UNIT_ENTRIES.binary_search_by(|row| row.unit.cmp(key.as_str()))
+        && let Some(group) = ENTRY_GROUPS.get(UNIT_ENTRIES[index].group)
+    {
+        missing.push(group);
     }
     missing
 }

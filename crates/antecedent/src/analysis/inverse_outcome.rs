@@ -969,7 +969,7 @@ mod tests {
             let ctx = antecedent_core::ExecutionContext::for_tests(1);
             let forward = linear_forward(&GRID);
             let actions = grid_actions(&GRID);
-            compile_inverse_outcome(query.clone(), forward, actions, None, 1e-12, &ctx)
+            compile_inverse_outcome(*query, forward, actions, None, 1e-12, &ctx)
                 .unwrap()
                 .execute(&ctx)
                 .unwrap()

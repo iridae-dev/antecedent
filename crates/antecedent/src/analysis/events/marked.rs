@@ -1228,7 +1228,7 @@ impl PreparedMarkedDraw {
 mod marked_tests {
     use super::{
         EventWindow, MarkPrototype, MarkedArrival, MarkedFitSpec, MarkedHistory, MarkedParameters,
-        fit, log_likelihood, project_excitation,
+        fit, project_excitation,
     };
     use crate::Study;
     use crate::analysis::events::hawkes;

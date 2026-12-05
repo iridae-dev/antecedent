@@ -1192,7 +1192,7 @@ impl RobustResultArtifact {
             artifact_id,
             "robust_decision_result",
             &body,
-            self.method_provenance(),
+            self.method_records(),
         )
     }
 

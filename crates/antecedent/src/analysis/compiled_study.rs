@@ -291,7 +291,7 @@ pub fn open_expecting(
 ///
 /// # Errors
 /// Returns the artifact identity refusal on a container mismatch or the invariant and replay
-/// refusals described by [open_expecting].
+/// refusals described by [`open_expecting`].
 pub fn open_retained(
     bytes: &[u8],
     container_identity: &RetainedArtifactIdentity,

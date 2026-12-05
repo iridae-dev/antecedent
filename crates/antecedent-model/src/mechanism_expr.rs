@@ -610,7 +610,7 @@ mod tests {
     #[test]
     fn compact_derivative_columns_equal_the_full_width_pass_bit_for_bit() {
         fn build(next: &mut dyn FnMut() -> u64, depth: usize) -> MechanismExpression {
-            let leaf = depth == 0 || next() % 3 == 0;
+            let leaf = depth == 0 || next().is_multiple_of(3);
             match next() % if leaf { 3 } else { 5 } {
                 0 => MechanismExpression::Constant { value: -0.0 },
                 1 if !leaf => {

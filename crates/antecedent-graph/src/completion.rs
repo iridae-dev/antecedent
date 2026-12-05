@@ -356,7 +356,7 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
     /// and, when auditing, the stored reference member.
     fn live_bytes(&self) -> u64 {
         let retained = u64::try_from(self.completions.len().saturating_add(2)).unwrap_or(u64::MAX);
-        let audit = if !self.sites.is_empty() { self.reference_bytes } else { 0 };
+        let audit = if self.sites.is_empty() { 0 } else { self.reference_bytes };
         retained.saturating_mul(self.graph_bytes).saturating_add(audit)
     }
 

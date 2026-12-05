@@ -733,22 +733,14 @@ pub fn fit_gam_fixed_weighted_design(
         .then(|| design.support.get_or_init(|| RowSupport::of(n, specs, &design.bases)));
     // Every smooth is no wider than the reduced design, so a design on the sparse reference loop
     // forms its smooths' marginal Grams in the same pass.
-    let mut smooth_grams = match support {
-        Some(support) => reduced_design_and_smooth_grams(
-            specs,
-            support,
-            (&design.bases, &roots),
-            &x,
-            n,
-            &mut gram,
-        )
-        .into_iter()
-        .map(Some)
-        .collect(),
-        None => {
-            form_xtx(&x, n, p, &mut gram);
-            vec![None; specs.len()]
-        }
+    let mut smooth_grams = if let Some(support) = support {
+        reduced_design_and_smooth_grams(specs, support, (&design.bases, &roots), &x, n, &mut gram)
+            .into_iter()
+            .map(Some)
+            .collect()
+    } else {
+        form_xtx(&x, n, p, &mut gram);
+        vec![None; specs.len()]
     };
     let mut off = 1;
     for (spec, penalty) in specs.iter().zip(&penalties) {
@@ -813,17 +805,14 @@ pub fn fit_gam_fixed_weighted_design(
             mean += weights[row] * value;
         }
         centers.push(mean / n as f64);
-        let smoother = match smooth_grams[j].take() {
-            Some(smooth) => {
-                PenalizedSmoother::with_gram(smooth, spec.n_basis, penalties[j].clone())
-            }
-            None => {
-                let weighted: Vec<_> = basis
-                    .chunks_exact(n)
-                    .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
-                    .collect();
-                PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
-            }
+        let smoother = if let Some(smooth) = smooth_grams[j].take() {
+            PenalizedSmoother::with_gram(smooth, spec.n_basis, penalties[j].clone())
+        } else {
+            let weighted: Vec<_> = basis
+                .chunks_exact(n)
+                .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
+                .collect();
+            PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
         };
         let Ok(factor) = smoother.factor(spec.lambda) else { return Ok(None) };
         edf_approx += smoother.edf(&factor) - 1.0;

@@ -46,11 +46,10 @@ fn key(cell: SupportCell) -> [&'static str; 5] {
 pub fn classify(cell: SupportCell) -> CellStatus {
     match recipe(cell) {
         Ok(_) if supported_row(cell).is_some() => CellStatus::Supported,
-        Ok(_) => CellStatus::NotSupported,
         Err(refusal) if refusal.is_not_applicable() => {
             CellStatus::NotApplicable { reason: refusal_text(refusal) }
         }
-        Err(_) => CellStatus::NotSupported,
+        Ok(_) | Err(_) => CellStatus::NotSupported,
     }
 }
 

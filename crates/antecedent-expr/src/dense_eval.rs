@@ -418,7 +418,7 @@ impl Run<'_, '_, '_> {
                 }
                 // Interventions bind their targets for the lookup, restored after it.
                 let saved = SavedCodes::save(&self.env, interventions.iter().map(|b| b.local));
-                for bound in interventions.iter() {
+                for bound in interventions {
                     if let Some(code) = bound.constant {
                         self.env[bound.local] = Some(code);
                     }
@@ -516,7 +516,7 @@ impl Run<'_, '_, '_> {
         }
         let table = table.ok_or(EvalError::MissingTableEntry)?;
         let mut flat = 0usize;
-        for axis in table.axes.iter() {
+        for axis in &table.axes {
             let code = self.env[axis.local].expect("checked bound") as usize;
             let level = axis.levels[code].ok_or(EvalError::MissingTableEntry)?;
             flat = flat * axis.len + level;
@@ -538,7 +538,7 @@ impl Run<'_, '_, '_> {
         track: bool,
     ) -> Result<Quantity, EvalError> {
         let saved = SavedCodes::save(&self.env, vars.iter().copied());
-        let result = self.fold_rows(vars, radices, track, |run, _| run.eval(body, track));
+        let result = self.fold_rows(vars, radices, track, |run, ()| run.eval(body, track));
         saved.restore(&mut self.env, vars.iter().copied());
         result
     }

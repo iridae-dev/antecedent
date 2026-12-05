@@ -86,6 +86,11 @@ pub fn sample_binomial(rng: &mut CausalRng, trials: u64, p: f64) -> u64 {
     let u = rng.next_f64();
     let odds = p / (1.0 - p);
     let n = trials as f64;
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "The distribution mode is nonnegative, floored, and clamped to its support."
+    )]
     let mode = (((n + 1.0) * p).floor() as u64).min(trials);
     let ln_pmf =
         ln_choose(trials, mode) + mode as f64 * p.ln() + (trials - mode) as f64 * (-p).ln_1p();
@@ -114,6 +119,11 @@ pub fn sample_hypergeometric(
         return lo;
     }
     let u = rng.next_f64();
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "The distribution mode is nonnegative, floored, and clamped to its support."
+    )]
     let mode = ((((d + 1) as f64 * (k + 1) as f64) / (population + 2) as f64).floor() as u64)
         .clamp(lo, hi);
     let ln_pmf =

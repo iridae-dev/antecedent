@@ -450,7 +450,7 @@ mod tests {
         )
         .expect("the interval is reported with its calibration annotation");
         let basis = measured.report().scalars[0].calibration.basis.clone().expect("a basis");
-        basis.key.estimator.to_string()
+        basis.key.estimator.clone()
     }
 
     #[test]

@@ -695,7 +695,7 @@ fn propose_structure_at(
     // reachability search from the edited edge replaces a peel of the whole graph.
     let acyclic_with = |base: &AdjacencyMask, a: usize, b: usize| {
         let acyclic = !reaches(base, n, b, a);
-        debug_assert_eq!(acyclic, mask_is_dag(&base.clone().with_bit(edge_bit(n, a, b), true), n));
+        debug_assert_eq!(acyclic, mask_is_dag(base.clone().with_bit(edge_bit(n, a, b), true), n));
         acyclic
     };
     if !forward && !backward {

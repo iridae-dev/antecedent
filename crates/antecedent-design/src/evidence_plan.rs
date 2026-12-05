@@ -613,7 +613,7 @@ impl EvidencePlan {
     #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration(&self) -> &'static str {
-        plan_calibration()
+        antecedent_io_core::unit_calibration::capability(PLAN_UNIT)
     }
 
     /// What the measurement records say about the products of the ordering's unit
