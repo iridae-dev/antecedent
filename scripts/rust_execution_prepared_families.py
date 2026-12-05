@@ -810,7 +810,7 @@ _HELPER_DIGESTS = {
     ('prepared/prepare.rs', 'Study', 'prepare_deferred_retaining'):
         "67792551a40688f25c57b3e38a4cb4558eea7b3739148857cbc3abedc9b58811",
     ('prepared/prepare.rs', 'Study', 'prepare_metered'):
-        "2824fe4251cf5628457ef26f583f8cfec48a1328f5fef03f55b4a040f52b6fcc",
+        "b76dc70ff48c3631fc3ac0fd32637a7267bed8c5461965716d1a3f94a82bb898",
     ('prepared/propensity_nuisance_entry.rs', 'PreparedStudy', 'treatment_score_on'):
         "e062ff4814d8739dd0939e5bd231b1f4a52562824044f60a7d6d14e97eda0ee9",
     ('prepared/retained_refresh_entry.rs', 'PreparedStudy', 'check_handle'):
