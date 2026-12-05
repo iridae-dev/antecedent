@@ -2,8 +2,8 @@
 
 [carry."claim_standing.never_raised"]
 from_receipt = "f0d7771a3cc01074f01a75a2d4071fa27ad34bfe39967444f92b06e729e55c2f"
-to_fingerprint = "058e696c68080d08cbb9970557105f0cfd98e3e2cfbe7c2058a3273539854a35"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "4aee31f82ab744fb29e76f7b05e14d616fa759cb761e7f27a6ed1375dc913fa9"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."identity.order_insensitive_declarations"]
@@ -20,48 +20,48 @@ author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_expected_identity"]
 from_receipt = "8cc0e9199a3165f033a89527f740f9cff6c0b1095a2c5e81a472b639b074aa82"
-to_fingerprint = "ab9ba738603d9b407d7bdc1e7e36e2a5a41301bc191cd9655861ad0312636689"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged. The matrix expansion adds route and validation branches for previously uncompiled coordinates and their independent assertions. The retained-identity operations, proof harnesses and modeled items covered by this record are unchanged."
+to_fingerprint = "6091d18a5f7b2ba5d4debdff89101068769c2dab73eae43f5614aaceb489a9ee"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged. The matrix expansion adds route and validation branches for previously uncompiled coordinates and their independent assertions. The retained-identity operations, proof harnesses and modeled items covered by this record are unchanged. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."contract.transformations_keep_obligations"]
 from_receipt = "8dd44f8a2992556150f64d1fc6df347c641e13f3bd7aef8e3dae8bfb82fe04e4"
-to_fingerprint = "da42a49ed62ae12155f1996bf0fea7b375272105b9259ecbc6c2f68d2e9370e4"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "d29eb0896ffb21b7f37a71e7dd2fbbc0b1bb3af7336cb372790714263ac4a93f"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."identity.static_graph_and_law_identities"]
 from_receipt = "a0f24a8a8270f346dd6477a038dbd8ff886061db6ef92c20e04f2d0e04e17e18"
-to_fingerprint = "bd0eee7326112429c57f39a598bd9e81cd76f42935d9637f28ab64acf39b97cb"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
+to_fingerprint = "5543ca414e2b2e43860e6b44fcbffe6f2edfc705d1d2b1572de7319440ec1226"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."claim_standing.derivations_never_raised"]
 from_receipt = "d0c23d70d7e4e5c856229dde2cd3f1e54876c084188021011fec654678567be0"
-to_fingerprint = "6d5099dba8d1237dfe7d0970b4ee8a7cf8ab0543bb9d2045488c287994107ebf"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "79e1f499734772d61a3ecaefaa682f7d9be6c3bd84a187e0d95ba2a04c4e8c93"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."claim_standing.handoff_chain_keeps_losses"]
 from_receipt = "69f3346006400000bd3061fb15d58875efbbb2a7ade0bf54c1dac171f6b0ccdc"
-to_fingerprint = "3dfd07bb16c56d11dfcba960d37b9820941df211416d0152d00593218302ed21"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+to_fingerprint = "970dbbc868a3e070aef039bf0750d0a881618f3c93a0687548e3f70ad6808979"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."revalidation.raised_only_by_recomputation"]
 from_receipt = "8b511b4b640c884355770804590867ee507c7930a75149e62769375c4fb42019"
-to_fingerprint = "22b989dd3e06b8097bb20e05e7dc3244ea47fb3b1429a31e079354f518d49a03"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
+to_fingerprint = "226dc6e6db1e85a641ca284f1b3e50949a2b1adec47c7ca4a84d34f7dfb27bf3"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."support.summary_never_better_than_label"]
 from_receipt = "3fef9efe358d3ea4d830b95f0e52ab2da61cc5a715ba3e2f06be442c3070e2f9"
-to_fingerprint = "4a120d889a0dbd5bef672330d6a081617377338dc55e7da4a3c24cddc087db48"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests."
+to_fingerprint = "af9c5e5e39c03f39849c80e7016d535d146757a1e14d7c5f239f78dbc36027f9"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [carry."acceptance.retained_artifact"]
 from_receipt = "54ea41c996b7672855aa79b79ad82a4ee73bee9b538d916bccd116b179d16ea0"
-to_fingerprint = "8fae3b4be2a4a0f3eb3a82c59f51a59752490c78184bb0de21adfdb03148bcff"
-reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged. The matrix expansion adds route and validation branches for previously uncompiled coordinates and their independent assertions. The retained-identity operations, proof harnesses and modeled items covered by this record are unchanged."
+to_fingerprint = "7b7fa9bf2ff4fdbf0cff71e4998cf9db4b98be45e63d8a281e743dfffe83f40e"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions. The later finite MAG audit change adds a scratch memory admission check before the existing graph calculation. This proof's modeled and translated items and its harness are unchanged. The estimation edits are confined to engineering tests. The subsequent change tightens two integration tolerances in the ODE test fixture. Production sources, the proof harness and the modeled items are unchanged. The matrix expansion adds route and validation branches for previously uncompiled coordinates and their independent assertions. The retained-identity operations, proof harnesses and modeled items covered by this record are unchanged. The later publisher edits bind the returned numerical result to its already verified capability or label a tracing event. The subsequent lint and fixture edits leave the items this proof models, its checked properties and the retained wire readers unchanged."
 author = "charles.hinshaw@iridae.com"
