@@ -2,7 +2,7 @@
   "schema": 1,
   "policy": "nix-linux-sandbox-audit-v1",
   "target": "aarch64-unknown-linux-gnu",
-  "cargo_lock_sha256": "ccdcaa4bc80b428859fc8df10fc46a7b4c763071fdb77bdfe6cb1c238910895e",
+  "cargo_lock_sha256": "cb95c185bc1fffac204c435bba9844474b859d3445171fc5ec74676fdefb5659",
   "scope": "Scoped source audit of compile-time units built in the Linux Nix sandbox (private mount, network and process namespaces; no host path but the store shell); trusted local Nix daemon, pinned Nix toolchain and signed-cache dependencies, and the reviewed helper code are explicit assumptions. New units/features fail closed.",
   "units": [
     {
@@ -106,6 +106,44 @@
         "projection": "complete-source",
         "reason": "Workspace build script locates a linker through cc/which on PATH and links libpython from the interpreter configuration into the test harness. Evidence for this unit keeps complete source; the extension identity is checked by native_build_identity.py."
       }
+    },
+    {
+      "name": "antecedent-py",
+      "version": "3.1.0",
+      "mode": "build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "default",
+        "ml-forest",
+        "ml-full",
+        "ml-gbdt",
+        "ml-neural"
+      ],
+      "platform": null,
+      "checksum": null,
+      "source_projection": "complete-source"
+    },
+    {
+      "name": "antecedent-py",
+      "version": "3.1.0",
+      "mode": "run-custom-build",
+      "target_kind": [
+        "custom-build"
+      ],
+      "target_path": "build.rs",
+      "features": [
+        "default",
+        "ml-forest",
+        "ml-full",
+        "ml-gbdt",
+        "ml-neural"
+      ],
+      "platform": null,
+      "checksum": null,
+      "source_projection": "complete-source"
     },
     {
       "name": "autocfg",
