@@ -133,7 +133,8 @@ class Store:
         while True:
             with contextlib.ExitStack() as stack:
                 try:
-                    handle = stack.enter_context(path.open(mode))
+                    shard = path.open("ab") if mode == "ab" else path.open("rb+")
+                    handle = stack.enter_context(shard)
                 except FileNotFoundError:
                     if create:
                         raise
