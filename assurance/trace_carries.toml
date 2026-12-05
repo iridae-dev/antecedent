@@ -1,0 +1,1841 @@
+# Written reviews of completed observations, bound to the exact build source key.
+
+[[carry]]
+target = "adaptive_inference_facade_truth"
+receipt_digest = "b24ef08f28fe3e855a1f80c38401482800f02857f6a398eb8a7ee32af3997175"
+from_source = "0edb7270928a4ec9511143b3ba0f3f28f7c19ced2bb546f9ff33c856dc53cbbc"
+to_source = "ebbc30f128ef4bef63f1d785bdf596036b45d94c47c0baa8f73a7bd5189bf1b8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "admg_frontdoor_validation_known_truth"
+receipt_digest = "590e8d949aa2ea46cc6270a1ebe2ad3986d58dc938c125359dc15990525bb63f"
+from_source = "ac02225f5d83b211a2162933ce93088144a63da95aaefd6fd712083063bac8c8"
+to_source = "da84643477d9cc4fe1c631e802f49c5f55e7fe21786a10677ed70f198d50451a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "assessed_bridge_posterior_decision_reference"
+receipt_digest = "aae74c824b60bd669ed7ac3d34a0165b4423c9e066d3aa07fd0018aca1e29b02"
+from_source = "48ee407c014555bcd084b4a7ccf807fada63aff1359ddde96692f4c26569cb37"
+to_source = "c0f9ceb8cfacbd15bfec5024a338d5dc30d98e5fec00dd7c75441add1482a16a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "association_count_conjugate"
+receipt_digest = "9bfbf9476faea826c9d71395a26c514ee0980d30ea59a22dfa7587fc1f7a7b5f"
+from_source = "9cac1f8df289c697affcb7a15537da013e4a5782313bfd0e91f709bccabe0e4b"
+to_source = "0137f6681539653e9c22c74e9cfc3c0ecb975ad79053b11aef1646531b1a3a14"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "association_graphless_facade_truth"
+receipt_digest = "03b1d75ccf4f5c6b413a267cf4324ca9941b7bb8742d088eb3a74ca85a2adca2"
+from_source = "f16adad260423b4c130e138e2f875808a20ceabae39017522338aa052c69009e"
+to_source = "a65730dbb3472f94b06cc1010dc886617f2b40687a0dbe6e3560be95fee5bf75"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "attribution_facade_truth"
+receipt_digest = "7372f3530dbbf4dcdb2a7cde19316566bab489445327e8879a53f505b3301325"
+from_source = "a2cf9a998889e6e854da872f90a0a5a435e4292a12481741a97a0c7b68332644"
+to_source = "35125df206857af65f590e66fe6cf5bb2bf6af047540759732d525552760acf5"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "attribution_refuter_known_truth"
+receipt_digest = "99c551c51eac108436e24a7ecf013236d5c1024d31cf79e67df8016106cc68b6"
+from_source = "85ea39d03ac13a6ab166c05c5840f1af48dfc812756fef0c38ec701c2597ac32"
+to_source = "4ec0343c5164b8070e6cf4f194a486ef80489cb2e8b1fee1657ba4c66f1b6755"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "bayesian_intervention_response_refuter_truth"
+receipt_digest = "79f42d30379b7eafd38f2c3dcf6ea3c53cb313c2f7de9e33f7e518712dcae2e6"
+from_source = "66f86f10262107b3d822af57a0ec4c5c4d492ce7ed9597b2ef99879b6a26a190"
+to_source = "2ad3766f14ca4fc9d5b0860a21574e0eac0dae95db66f4afefbc206ac42c3ca1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "bridge_premise_measurement"
+receipt_digest = "14ae361c1b1fb78dd323fdb0f70efd8b0c94f88dca9b8d38ab45650e0172cf70"
+from_source = "06c86812b158b7cac69c65d25fff4d9cfb8d3ebaea90f99d7139692abf02f5fd"
+to_source = "adc234cd43356c8b8a1c3054e91e44d9315bc9f83a1110af06679dd7e1690b51"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "callback_downstream_exact"
+receipt_digest = "4499145ca517968ce75a7b19208478d2e36aa5654e5c4fa6a2213f579162e2a6"
+from_source = "f9a9002cf39e1b63bb8171c2dbc8e6d1ef567ba015285474a6be364cfa306ede"
+to_source = "c6bffb345d224c54421e582a242efbb2d62f2ef344730769597bf40091daadb0"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "categorical_treatment_facade_truth"
+receipt_digest = "82cd64ca54f6173b8b1ba783890696b960330811e943ebb22c3add2c938d81e0"
+from_source = "e28b70e6f3f7a5d18c3f574e1e4a5b7822b98efb5442b1faf8bfedf88d05b911"
+to_source = "f6531ffda65a82cab56c94c2407d9798ed880dadeed6faa241a39857a1a3d019"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cells_03_joint_panel"
+receipt_digest = "5ad5ace74352dfb7420b2730fb0abd78da89f3b0a74c0b12278ab0a0781c2aa9"
+from_source = "e740f673f4501261eec11cac1ca3660c9137098764973be17e39e0ad7d94b66b"
+to_source = "4b0e28651044461ba89a287b19275f878c9d3e885858ac059b1fb1894e778e6e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "checked_bayesian_temporal_class_effect_route_evidence"
+receipt_digest = "a8105ab44c2c495cdda093dff83c9ed7ff76a842f37fd107d4dbc517ef429d9d"
+from_source = "bc428cb9c80f009400d47bc8e78f2f98c75b5ffd14c52cc6b90073700db49c04"
+to_source = "054237ec7d22b7a1997d09904028acea809aa0413260be93f47bf8b08d0e5c07"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "checked_temporal_class_effect_route_evidence"
+receipt_digest = "f131a7e7540997b77f6730268b726d4b1a88993e09de4e063f7efbd211c0d748"
+from_source = "afe2f578b31120ce52f13b86e55484f603df15d7e72b3ab28b13a912d585924c"
+to_source = "4fff9b72529219e6706742fad4d936a9ba4b826782f5c6ef4d1ca889f1346e5b"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "checked_temporal_graph_posterior_effect_route_evidence"
+receipt_digest = "31642d0c6b12a5af7b11757c5023e5c1635a441d1067496c353b3e5dd4617a22"
+from_source = "1f610160c50d1a8dc88c22081dcba87c4fa791472ace8aa4fe9c0f746c531e68"
+to_source = "02613ca7c0b047ae526d4bd9b08f556237e167342edfe115c1cf21b6b59b6c66"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "class_attribution_known_truth"
+receipt_digest = "c502d07473f2aaea5e7bf4ca82e35e883cb53a7ca471b0c381696dda5975f695"
+from_source = "6f0b493b41ecf1b6b52421c3a46cf7b68f9fd3b4c5edbe510c724cbbfa92a225"
+to_source = "c8398f5c848f9885b7c822527ff613eefec52bf788711dff46c3f57375372bff"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "class_derivative_known_truth"
+receipt_digest = "406c5e84d6b6a750b3c9c7c6be4b6ea4777d920929d15e214866aca151756ede"
+from_source = "2a05c5fe28b26c238257a10b887abc806cd79dde671b9abb855b0d90a1ddf841"
+to_source = "444cbc52479dbfdb89b8cbed2f9a63534aad119923eea04a0c53c6bdd8c36417"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "class_explicit_known_truth"
+receipt_digest = "ddcb93f72dfab123532aac26736c626495c39b2dbf12c1974cca3aac48fd8682"
+from_source = "219c9d3f0b203e49b128803c3a99a867c214cfeb1134dd0a3eaa4cd9ac238a7b"
+to_source = "6819fd43f049a173e68ad12be89c2e83b4f22c00f342dbcb953bd3c3fc0b8376"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "class_graph_posterior_derivative_known_truth"
+receipt_digest = "5a57f25cb6a9f1ae206424efb612f118ec6479236cd484819d8fa25dddd7ad74"
+from_source = "a61c87426b5d2b88173f00014b3b0ee5f6c7c1e9800cdcaee7829c79cd4f20c1"
+to_source = "1a8ccd31f676178ae1116e9e4486d4bec3321f75da5ad42917ecc63966b091dc"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "class_posterior_known_truth"
+receipt_digest = "c2b43ffd475aacba749ea1da60bb1057eddd0919489aed6605810c659cd032e9"
+from_source = "5b23bacd50504b09d3768e7470c77690679e5140d90791e6a92ec90f2f9bb9fa"
+to_source = "e312b8654691a93c0d71c8a9da6008d0629a55449c2398e5b987d9134ac70088"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "codetermined_bayesian_response_truth"
+receipt_digest = "77d391b139b39e02da93afe9c492f2dd95a5d2fd18e57991582d21b985dca192"
+from_source = "bf25287eac0540252852cc3dd4a49cd678c40fb90dbecd96d0c957d337f44a25"
+to_source = "259c2460b5c556f4dbc64d51858b80407425d46ccb3915589468f95c50debe91"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cohort_decision_facade_truth"
+receipt_digest = "dcb7f6762ba176941082de269a6c54424212fb3db96172582c6f81bb314ec640"
+from_source = "7018859aab2734c86c5dc3ca892d3fa726554e63375c9510d2eddec14a2d8003"
+to_source = "a3faa0703a94f232400b02c2402b3ac07727c07fbd81b1ce6bad2e6ddea87acb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_msm_posterior_sensitivity"
+receipt_digest = "f671dec3281e2ecf0ae64ce07bb44af29687335954ed8a1e3ea6254dec688acf"
+from_source = "2cb22995de92e13105e013566d45a1c956b2a2cfaee7709e113f4e9c6937fb15"
+to_source = "04290aff185b1114e3428a9da83ffe7d0a39105138290cf41c309ff8f7f52ccf"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_robust_decisions"
+receipt_digest = "28bd22dd8be556633998970f6a2f8418057e8e73a212f2ecf77a4eff7e5231ad"
+from_source = "5f84b8628bef37a979f73e81ba2caaea737f4f25130a85b2d8659fa5bebe8764"
+to_source = "ebaaf33c28f72903152106168058bc9ec877e15aa1a3912317260b40dab3c399"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_artifact_producers"
+receipt_digest = "a3ca5beb0f51c9d96c29ab799adb1c20fdc0d0d631973a3a7e1a23190fc0c4d6"
+from_source = "143f7a315eafcfed6c88d844ad99eb1421e0b543c9f694feaff3b927d5f982f4"
+to_source = "44f6d453648d620639cd29be1a27b63097ed529c994ad3a3a379216e4d25e8e1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_design_planning"
+receipt_digest = "94564ff67c85cf29ad525307f7f7726ff2bcd72ec01105fc888ce5a9d7455262"
+from_source = "0d4128bb21394e5a119308c93072b33a59727561d9f83e3089a0aa1263f6940e"
+to_source = "982f8dec8078d35a3bcc9d596d63b5bf15b758487812df013c153e28d6ab1b8f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_discovery_engines"
+receipt_digest = "7c441725acf7943bfc1b40340ad9e1f11a3c754099976664dfd8aa415c25284d"
+from_source = "a600accccb771ae7baa5e14721d287b1808c13c1dddf0fcb9c49bacdd22d749a"
+to_source = "62e827d0c29803a30d03b78670f16a74473558f2623eb5cffed6308a5a2364b5"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_discovery_validation"
+receipt_digest = "cc4b2190fb488ab8f2631a51a4d2f4cdb2527d409aaed6342fd870a61e2d7604"
+from_source = "2189a0c04a3a3abe2c7cc972b8430999cbd9cd1c561c807541d1c4f8f71d1caf"
+to_source = "026242a6ce867634e1f6cd742cab2a84716eedb7efee68e212146481c6fc3dd8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_dose_feedback"
+receipt_digest = "736ad937184037e2fc6dba2d1c083f97bd36e47aaeba2d8b64ddb7d2c30c0cae"
+from_source = "6e585764bba9d540262ac3f50259b386b903cb752af20c3cc900abe63dc563c0"
+to_source = "27396de7b9e427d6b105fabb36c9a8fd7e01959763e55ab84da330dca700dbd3"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_fitted_mechanism_transport"
+receipt_digest = "bd38154a1f2dd765ec71d3700ffc2f5b06f8ab368eb50c86d55c80bf3b312ec0"
+from_source = "5fbb12ff05152566f543a7dbdf0fdbf1516b32a532b13dc38499244be8d164a9"
+to_source = "e1ab203f02a36bdff5cbc124ad36c33ddf048ba13691adb1c35ef2fd10a45994"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_gcm"
+receipt_digest = "35e3cdd93c54063c48ce6c05f52e68f2434e7099d47d69412e93b72d489b801e"
+from_source = "7d2eccfc4ea5f2eb7a123a5055e67b950dd922a1df3c5bc19094c83433814deb"
+to_source = "743e17becc95a23aefa61efdf8364d5d9822bfb5166f9bda4b21fe49b6522b1e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_gcm_attribution"
+receipt_digest = "6d324b280a307cff170581d00120c27d5cf4c266a7dac72c72f19da38d2be417"
+from_source = "29658c6db347b6bc2dd87f452963a6a180b74c43583a3b916a3e4122f720b17c"
+to_source = "514ef28cdf3ee30a71af7a2ae22a84bf6e1381880f2b11a2d7f1915853d1ed91"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_input_decisions"
+receipt_digest = "3a8331637ec4918f1f8397ac7f1ceef673859e7edd114eb51c4ce1e44824d446"
+from_source = "013dfe15c6883961dc7d2fbcc93c22b078099d2d0bdb9d7c23de5ab065894a79"
+to_source = "77a7a1a447e90d9bf6741280a0cae1ad9f7419f92dec0bf66e6058f725a2e933"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_interval_families"
+receipt_digest = "343bbac53c16c53dbd183bf9596cead7d74ddd97413fff21db2732800da6dc4e"
+from_source = "96c8fb7d6b6144f448f525267937de65e7b71caab0b812275111a06d14f08589"
+to_source = "1aaf9cf429b2a3ab3873812d93d95f613950c0a98fc378a83a786a7155619c82"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_lowered_publishers"
+receipt_digest = "4ff0eeec50d1044289805bc21c10f10b3cba49c7b12fbd5077fa9ab85186ff78"
+from_source = "6acca41addb97209b39ec72661f8e0944806d79546166262fc50e97242a50a85"
+to_source = "fbf8bd54cbca668b043101327c680163f2ef09804f27eb793a281a0f75302765"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_selective_and_observed"
+receipt_digest = "9cf360c2bde666d001dc8215ac6420ed457986d64c0b73f32612640990e077ff"
+from_source = "c211c4550aae33da01466116736d33f0fe11ed2e6bba11e78cc3bcd3633f134f"
+to_source = "29a1c251c36a62c75e4e244c86d78a789df68500c1e44daef066f1325e9728a8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_sensitivity_ranges"
+receipt_digest = "7626071f7e67daa2d3a583f8ae765341985b32e4f854adb7c243184120af0a51"
+from_source = "37406c7f56289a39f2c79e5068269baacc6688eaadc62e6bf447a73e789e101d"
+to_source = "d7ed01c76f3ed8d67e1418c9f75cc35b29b491ab9bb0323ab68b79c1231a4bc1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_sensitivity_vectors"
+receipt_digest = "e8990feac92c4ee8287325ed908e614ce0ff350115368e32d6d72efc6c4ac4a4"
+from_source = "f26bac21e97948c5d771d815ccb6ae84104146db87c315f1da63e41ee7120fd6"
+to_source = "b9a6e61dba3e5b74db6343dd52144a9302b573d78c6b9fa90c58d6582994e2e7"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_supplied_sensitivity"
+receipt_digest = "408fbfbd3d9ba31dc91f78c99ffdfc677880eec1f4c5a269cb93588d44a7d09a"
+from_source = "8f15a3464ce4c14f8b6b5f2f80dcff2401b03cc6f66c69f59bd48fb45c84a03b"
+to_source = "4d1607d99c1f2f76958cdc1551602b1d49706779ae56a8bd9852c3ddbbc8b983"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_transport_identify"
+receipt_digest = "380b9b4857d70aed554063af010a31a63a271e4c6045f63d8140ae963d19c6a3"
+from_source = "3343b92dff9ee637baded96e00e7378160e255c7c990c433b3fa685a4268e06d"
+to_source = "1d843603f945e13a208f016f88dbcb3fc625f1f0fcbea36ca6300b47951977ce"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_transport_supplied"
+receipt_digest = "fe966f72047488b45f0e907d634d2b98b5f91d5af8f5c1f04c9d343e94706b4c"
+from_source = "db85ad460cef46a48486d22ecbca5d90a8fe20fcc37f6d4911bfad09a2714126"
+to_source = "990e008ac8f2725b4a4e01a3327c2b0f83daa595f1c4cfdb9ea12459ae47cec7"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_trial_joint_learners"
+receipt_digest = "6bc8339adc23b2d649388ed70633c636c164f46611f53d4cd54867d23c66f7f6"
+from_source = "55c198b28743a7d24f04cdab11e1c22c677f6e615d192e65424142df79e25b8c"
+to_source = "0dc6ec4691c1318bcd63aa0d51a22998cb6e99a336c843c3041825f42b6e3ca2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "compiled_twins_z_mechanism_sensitivity"
+receipt_digest = "78abfc48f454b9b5b9738af543ee431181157a01029374d1eb3b4a659553d75d"
+from_source = "247fa231129f73aa5238fd49c16edb178ecd737730c43cd8662d54eb88245bc7"
+to_source = "243ae6aca0b1a8073f0a4adae274f02d7b2e03f363a98a45a2b3d78b52c7d7c7"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "complier_effect_graphless_facade_truth"
+receipt_digest = "db3c80131a02dcb27f34177c350aa15ccb47144833cd542cbf0b1c6d4c2fe1f5"
+from_source = "a494641bd3f48c4af72851652a676749e8c07491619e27e98f23dc665581cb27"
+to_source = "df490bb2a69f44e777eda9da83f56a0572c8a6eee38c3e58ddcf1d4321320776"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "composed_forward_measurement"
+receipt_digest = "a29223fd025f608b83c10aece45f91ad03280ebd67b148c787331f56c3246b66"
+from_source = "a398ad819b61e53d7168675231430ae93113495c3c80637a6b21ccf180e6d686"
+to_source = "47ea11dfc79603c379c352029592f9b1a56be8b8686a5bf34048bd592ddc5bc8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "composition_chain"
+receipt_digest = "25b2fe9d4ee0cac64f988f6b989c106e1d928f8d6d28efa90b4412cedf9ad6a1"
+from_source = "e12635d00278304f93a188fb659f9c59a4d84cddb6c41b87c929857163713f69"
+to_source = "060f3c21e430e02eae0b5550b3be0f467467eef7fecc7ed58c18946f2e1b0140"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "composition_cohort_decision"
+receipt_digest = "fa141edaad94c47e4124a8e194444e533dc888ebf2de960bede4c2fc1626fa4c"
+from_source = "e61f15fa23f9775426cd29b2a28069814df64ee31e4ea6e61f1dc37e62f85519"
+to_source = "127a2e8aa33e1c35cd2fc33b1c8cdca215b102b0b72445197583c885b74d7b15"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "composition_facade_truth"
+receipt_digest = "a6203b249ff5c49c5104fd47556f5a508f612316ffe9a34022eb9f5c092ab856"
+from_source = "5c8e397f90afc2099d45ad274b8bb9e1e47d91c07e57a391c47fe60bfd9b9010"
+to_source = "f104dec0674506aed17f3c2c05a4af94d71777e99493cb188a86c2002ce5c3ae"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "composition_ledger_decision"
+receipt_digest = "b1c17040a6e59d7c6a9428137c18cc95120c051b257f4d89c1608be1bc8082b9"
+from_source = "2ffe08f2cb9fcf74ebdd25bc96987de0fb30334ca135b8c8084ec6150db340cf"
+to_source = "b35245f1b0eb032668410c2586093aca38b7a4f549930f899f2b8ec056243de2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "conditional_effect_admg_bayesian_interval"
+receipt_digest = "f134e4f883f0f172ba89b760fafff082b70b1a470a0ecf36bd8a80f7f7d871c4"
+from_source = "589c219001b66f535b4a375e19cce04317447f200455468377cc99b5cf2809bf"
+to_source = "8dd1650a149b1db6328f317e27d5d4154c8b3412a7c315d4e1e0443e4add7f5e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "conditional_effect_admg_validation_truth"
+receipt_digest = "61ef02f07f9bed2f4a165bca8b60ddb7257a6ad3b69d6bfc1fd16360d5ff15c6"
+from_source = "0e0069ee61dd8df37dffe3dd62d1378e7ae78d0be05c11834fc9961979f10848"
+to_source = "8f28d2f3f06c329e63a6e792584d0c3ab696d3670e3eae00c9d1b3eba034b660"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "conditional_study_ranking_exact"
+receipt_digest = "af2059b413d30f37e03b54b4dcfbc4f41cbcc91359004d4d37b83eea7a8cfc1e"
+from_source = "e18b7c409b5752ee49f74b206aa3b2f733fde5937e5dbba5844c9188cacd2485"
+to_source = "da1ace6140290fbf61c435c8c79daf789f30e276232768b9e901625a23031eaa"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "continuous_chain_transport_measurement"
+receipt_digest = "9063ffabe802306d24e2005919358a692f1085d7e8405c6df9fe52d58b3d7737"
+from_source = "5b98e2ad74f4e3e20a0061b413013b5728f7c02b7d4956187bffb4d5ac1ee9ff"
+to_source = "fa7be63d8a1e36097d1e360d28afc98a1e20d8d242b4f4acb346fc5a34851534"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "continuous_dose_policy_graphless_facade_truth"
+receipt_digest = "8be9be8c2db3cf00db595573285ee50100d6bc2db2d00a85ca99bfde541a6023"
+from_source = "af7513d5dd1aba284d23034afb78ffcb08d0c6276b1d8318f1e05332c41b62cf"
+to_source = "31bc80983d648d08e3f149a6bc4ca0ebc4cf6ac89d2a8080352d35fd64ccd732"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "counterfactual_accepted_known_truth"
+receipt_digest = "eb4261976260681ad8e665c805ba0837b2b5e1974e3ea4af98e666890dc4651e"
+from_source = "44f32249fa830928791017678c8991ca4fde51699889a6fdf2321d7941eed52f"
+to_source = "5b941809c6868d656799d00e1fb72eb3cd1103ccbb1e05ead86ed55dfb4b9210"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "counterfactual_contrasts"
+receipt_digest = "ba2b5669cef6898df7bd6c6c2b28112b61d620f75d8aca3e7c3fe2929212897e"
+from_source = "7289112b030171bb067dc115cf37bda51af4ac72119873d01e6d36761a7353cd"
+to_source = "c26d6eac10fffba84ad816f5e808e9599c19ebee0014687ed40b67f9592d365e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "counterfactual_facade_truth"
+receipt_digest = "7a6ad2e479477ccff00096f60fc97ab64a77edc30e56e2c86554d3954ca30917"
+from_source = "ceec22f6bc72edd2fd881ba759a89dc7c801c1f82c2b94a89cc885da97dee14f"
+to_source = "a03068f548eb0dbfc46ebcf8eda971968e5dfa14b0cedb159fe6c4595e313191"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "counterfactual_transport_lifecycle"
+receipt_digest = "de523ef05cdbb16d6e35ee22baf4af61125e41b86a4139c968b144a936082e2b"
+from_source = "03cf5717c54ac2bbfee0116b2e9f055052c1b134f665263309af1218ddf43427"
+to_source = "a92b4b8e2ba04d838974c39831534eb14ce00b34b6ac4a580b5305d55d302e37"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_class_truth"
+receipt_digest = "009ad53b72d94ce3c5cf803c877ebae0cf763a8bc4df897b52207d2ae6be3d06"
+from_source = "8e437534e7d6d9fb0ad57f2d061fdb366c56d4086591dfbdca6d6174d5786449"
+to_source = "dda049a25de42330f4a78af5e394996525045c8e75b4bd38cd47fc49af79c52c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_counterfactual_posterior_truth"
+receipt_digest = "b448c5a17a929f87076d1929412f01cb2b1acf66862063da9d1d1658d6130527"
+from_source = "f0399fe9d5ac0a6ae8c1972f55bb9eff3d7352fd7b6e12e0d1d6de1a9cf32047"
+to_source = "d1ca391c48f0a6249468146d71f5baa04df1e5ea9388f5e4cbc6fbce5ccd888d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_dag_validation_truth"
+receipt_digest = "4b9bc160981ee6175a2dcc975474162aa3cf4689c5f89cd1436cf99c13cdfae1"
+from_source = "576d85458690ed33cad0769235a1bfa063631c8eddc22e75d97ca78a12650532"
+to_source = "f4bb5600797066eb35d8071baae16640b580a78d5574faf74d71a8686dfc3af6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_execution_facade_truth"
+receipt_digest = "f7c561cd109901ce131d42d57c82982b6e75c348931c988b78b4e78be395b9d8"
+from_source = "7651c097bd134e88e89b416ba960174a408d755441d5d9b396b18faab511d0ae"
+to_source = "dd44f004848fe0c9b1467af5dbeda56bd13bf533f114b1a131374d6348f5ead0"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_posterior_truth"
+receipt_digest = "2ca5199cad7314e502ab67d7701d784f1f1e184204ae8690f6c0134f6a372603"
+from_source = "188e46bd07dcb14e5927c2ce7e64eacd46211ecc48b67f71113a6fe0ce6e8830"
+to_source = "7cc2bdeafa74a4c25d22ffd5758eb930be7a14c3eb6178dfe01a9d7ccef89631"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cross_world_temporal_truth"
+receipt_digest = "219592a743c11694e0edd814016a3b5a7c662064bdff9857c1ab8c2596b1891c"
+from_source = "3919577f7499be3403ffd883661c3cda490e34fa02dcaffebbf6ff552e621ef6"
+to_source = "d068dcb1dd5be70c3be8f1e82428ea509bf61034b98df4534e3a47a03c1385d5"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cyclic_action_world_reference"
+receipt_digest = "230ea556cc21f23d0624f81ad504e118a1b40985c6666b40dfd168ce284a2d5f"
+from_source = "9639ec049fe0ad6a1546b4471eb491397651e807d38aee34b1121b72f3705553"
+to_source = "1e81e0504b560c74fde66dd5ed2a3ee7227f8c60ad83096e93a109fdf73f25e2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "cyclic_facade_truth"
+receipt_digest = "6515d06affacc5f9fd05a0c2b89be39956ef2d7d8c22d69852fec9905ae35b9f"
+from_source = "7df853417b9e5afbde536944d87abe866f87901dd3cedabb78fd22e3cb123a4f"
+to_source = "7c56b85ef8dc07859a96d122d5773064018753efad082894482bb230c417cfb2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "dag_response_validation_known_truth"
+receipt_digest = "46905889ab78dbdcda89ca067c7a7f8c3069c398308f4072403af6b8fceb7486"
+from_source = "032f346562d323c9d7860f92454e381d2433ad464b72cb1cb7b83676daa1951a"
+to_source = "af689acd70f3b7283a426d433d4348f53b652453a55048c89078ead63861022c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "decision_capability_measurement"
+receipt_digest = "78535d88882b80a30e2a4344544fd25b659f6a5fbf9e6e1ea0bb6d1c70f0c270"
+from_source = "5abdc79f2d5ba4f641e70e389f37f0cb8f161a532b58ad4179f725785eb21fb4"
+to_source = "ce0cb6fdb2bdf18f04da7b681304fbd23fa73efe6ddf930b5f8c467683f977f5"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "decision_claims"
+receipt_digest = "745d64a8175f9e93f65fa68caaa93441ddc005034effc55675a5a8b06b26439e"
+from_source = "698f1a9f7d22601fb543b03c93e780588232161a41065a75f3f62f499598bd37"
+to_source = "7a2acc17dbe4b3ec54c80daecf2d8fb1e2de2ba5d84afc03d4ee95150368fac6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "decision_facade_truth"
+receipt_digest = "26e4ceb33cb5bca23b71744458be77176550eb707a8b5fbaf0204bb7605d4c5b"
+from_source = "d43dfb343d2c8d22c24fcd267af110425da0a5918c058ec3cee05e289c2e3379"
+to_source = "0d1df7671c85459e553943766c91528183c6979afb6234d267b833dddb5577d5"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "decision_reliability_facade_truth"
+receipt_digest = "2059800a7316aeb8c49c4b0f0e089475d897c425e1191d6011ef55d8db0ac108"
+from_source = "1fd8775d2121df3f7f804051dcc44e605eab780f3b8a63dbcdd09cf15c4df2cd"
+to_source = "494aadfdd64a82ca2f96789734af4dfb5a5cd00646129fd3a12a34559e6d2ee7"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "derivative_refuter_known_truth"
+receipt_digest = "c5154ede44bfc3c582795f9e218853509bb932462d763f6fcc187fb9512c4b57"
+from_source = "cb4df7530293ee6893ed3878230fab4731ba85d7ec9f854f0c1a5e561155076e"
+to_source = "2842b687cba921ed7ef1786f2fef9cf196bf2d02f1c2d05f3c1b74115359e91d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "descriptive_fallback"
+receipt_digest = "53023907731cb0af843a7dc541d1081be5aad33830bbce0b07f2d40b44f94b53"
+from_source = "dcefbdb0fb2ecadb6f59f0d212a08930812acb2d8b8b9bd4dac63ad36b476a44"
+to_source = "7be1b7fafc54d41ab4d44f881797e700ac854207dc50bf237fb736d4bfbac691"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "design_facade_truth"
+receipt_digest = "4182ea0fa809293c7e1933033bbf447a96606f8ea3e70f52dd4c34754c2cca96"
+from_source = "ab8ea9db46718463e268fb310f7871c3953a715d646a874b37eebb7ebcb87bf3"
+to_source = "77a17e68f2be8c80abc959b92dd3c7362dfc28e1043af82a13815119e98c0333"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "difference_in_differences_graphless_facade_truth"
+receipt_digest = "2c871801e4a5ab938f56f464a83aeff96a72a26e7ac315a0cd3b268d056dd4f8"
+from_source = "d2d9df5e17b4e7984150bac08a5f0fd16190b8a473dfb869e759d697b496a429"
+to_source = "baa1712882a59aa5b0f0c6270e9381c9c61bc427eb1d961bb7f18558f4c32e78"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "dirichlet_update_exact"
+receipt_digest = "d284eab00d82d2d69d569e993e49f99710988248fbf6df5738b6708318ace58c"
+from_source = "3ff094dd54001752a886af82bf7e2d5e14d80742edb3213b63b4007dffb142de"
+to_source = "1985dede89c8fde892a630dcf355a8a14a0378ffea678fb10b05d1bf669b6130"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "discovered_transport_measurement"
+receipt_digest = "3bece50d6c978b6dbeeb02c82e6b72ac1f77092f98e6963ab9fa1b5a2c4bdef0"
+from_source = "12e89ad772ca8182f296176465dcd8ec5d9592edf7684e400a3b653272839fee"
+to_source = "7775995f5cd92d3f585f77e09477c505f9498b516e47c970a9fdb50b1726a62a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "distribution_validation_route_evidence"
+receipt_digest = "21a34d5efccd9c603a6704876dd4235386850b51cd32fceb0d1d51e4da61e2ca"
+from_source = "bd21bdeb4319ca43a0af74da202a2a56edcbeeb09e224bef889bdc75e3d572d8"
+to_source = "c94b0f413b96b8e4ca34d862257a8790ec96a3a33d292a4acffd1356c98a52cd"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "dml_scores_retarget"
+receipt_digest = "433e19482b00248c4f533c4cb4c80bcaa26afeb8215afd8d2bf023fb3350a8c4"
+from_source = "94639eddb44c69d1eeb68c0b865865226c1c3c65ca32acf2c0db26da3daaef53"
+to_source = "beb22ccd6deca4ccb2aca54a03c7025388b4d02ddc0c451ae48ff1cb6e2f45c6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "estimate_facade_truth"
+receipt_digest = "db01ddec06174cb84b58dfe407b439783a9c9d02510d7fb8ad5ff884e91ca040"
+from_source = "4f1e58933acbdb6041cabd553107d222c0bc8039cc785b86d514eeb87f3fc513"
+to_source = "c1355c9bf5502c3e8d9644a1e9c407c5addbc15a89a4ecfb45e6b3098b062eaf"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "events"
+receipt_digest = "7714fb7d2fa3048743bdec9ec238818731dc2103623ba5324c95047a0d67c301"
+from_source = "814e816c04252db8670e3d80bd9a22a74837ad06509fc72b7d64c72b662fd1f6"
+to_source = "54fb4d8f1c17e6b3b829720467d049e810da4e33feff6c0ba1a2c55ca244fc59"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "evidence_ledger_facade_truth"
+receipt_digest = "9714a50b86aa37de772173caf9918523c7f6ca7777c963d0db1a8cc7d3bb013e"
+from_source = "dfbfbee97eca35a6b05c7a562e0b926043ddd0b4f80bcb78e70781489e60632c"
+to_source = "3c5b0da70a09933a7e7663a780ed80c37450044c547668a8587c738bc1c1e20f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "external_prior_composition_known_truth"
+receipt_digest = "8ca8f3553a3c63a5be8a7cf247ac9215d60ecbe1f67fc473ce274b6d301008fc"
+from_source = "3ae0aca63618cd55cd600300444979a7ae2334f85164613e32e20080e9eb41d4"
+to_source = "7da6ae4c018cd2baea14498c9f3da746538ccb436c3e432e0e69b888013be296"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "factorial_ipw_known_truth"
+receipt_digest = "f59409f8741a7e78f42ff93f2296b7befc41356a1e3fcdcda09d897fdd3c24e7"
+from_source = "05714e7b34b1c4b50a41d1192768cb5fb016731f12af2f0285e24ee7fe463d81"
+to_source = "4a1b78e6732af99480ae866a052bbd7d886b5849554a44fac42f2d3cfe9cb186"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "file_table_capacity"
+receipt_digest = "2d8dd7eb80c670466a8caeb90601f724748d9cb99309a518cb67d265bf5fae5c"
+from_source = "510f1a15e716d6d4ab34fe2ab1480b99f0b8009fefe87eb775cfc2a16a686af3"
+to_source = "a459d99f5ea0f4fa89dc0d90f0095f6a8bd830b9505e37e475a95dc4963713cb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "functional_graph_posterior_mixture_truth"
+receipt_digest = "70dea1fe09261cd48f4dc297ec51c4694468b0114d076fd58c294569ea088ddb"
+from_source = "45c12bc4ae9068750374a40f2d1d971ee5997f0e9a11e6b88b6588c9c1da80ce"
+to_source = "a48102450b93d3278f93b58c3ae458079165105473a75927f32dc75685c96bd3"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "gcm_facade_truth"
+receipt_digest = "63dd4171d2e36f4f269814dc193bf8b8c56b771c7299179069c89ac730a87acd"
+from_source = "128238127c4875f3ab303027e6694ec87cbc9b0ab0b173026ce53d149c715cfd"
+to_source = "3dda4ce843a7a53788a6af8a0695febb430a5a2db53f8c48d1092e766c7e9a1c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graph_falsification_reference_facade"
+receipt_digest = "1c9d7da2e7169d7ecf8f4b27280fb8d7ce44563cd607b82adf7cbb43af6317df"
+from_source = "2c109e764c5f0d05a48be4702d1356443743090a882b3e4e689f47ff4d617237"
+to_source = "23f4dda016cb0f7d7369295916233a2d323a375ffc32aee3dee61f7dcf35338d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graph_imputation_decision_known_truth"
+receipt_digest = "027d7d29a6a00bc0fe721181040cd1d9623bed23a4c0410213c7a810176a32c0"
+from_source = "26f50c2e32bc89097adee98634b7159bd67f3073c2deb85ffcc4093a98389f27"
+to_source = "2a41d9da0ee6389f573e23fec03428d195ac07b471ac4cf796438c641c92d71f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graph_imputation_known_truth"
+receipt_digest = "1740d776ee9c43b4abbde68b4245fae1dee90e8249a0c26619bf4f52c56e6944"
+from_source = "72daaafd47733dd2819aa47e48fbb678c6dd6706fa6ad1a6e6204f0d55afb006"
+to_source = "93423345f5eae65c59a8836facab86bbab6d14c93009a0bafc23c4044fab3e26"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graph_posterior_derivative_known_truth"
+receipt_digest = "9183fa98099e698fa54cf0a4b92a0ae8b014ba677b3520d096935d7f71f23428"
+from_source = "66b3f05664f19e2638922b658b551e05a219f26f55c7ba402fe1dc0bd011d55c"
+to_source = "96eb086296b5b48d62ffaa46dbe9dc46fd94bf0f5fec5a8fdbe970f3bdf8e038"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graph_posterior_weighted_target"
+receipt_digest = "3b15539fb29ff7842079568c15761df7e09ad4c43436fb7007d58dc4b068e4b5"
+from_source = "851bfdbb66c725ede7e2a94a6675ccb31f4072594ddc4bca96de2fd4702abbd0"
+to_source = "0ce28e031a53a014f1a5af4867c99d2858cd06fc393ff3498b0aea55dd20eef6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "graphless_did_known_truth"
+receipt_digest = "c8744fd8a881da2071128b389deaeea081912fcb8dbdbb715fa8d95ecfc21635"
+from_source = "d305a5254621cb612a844767792663529e7f5402c710f6ee30ae1db4a99731c1"
+to_source = "a7a08a4fe937319166ff49a88ae3b404405cd188820c490b3dd42f7fa8ee14e7"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "hawkes_marks"
+receipt_digest = "83817fed1c59654f516bd8caa548281bf22894332c71754bc37044473acc548e"
+from_source = "6bd3578fcd259127bae28a91547f95da56c31ab15dcb8b347c9b1ed0df8a8d02"
+to_source = "e95b3825dbaf43f20675244f71586370d457b0e7f1c6386b85c498edc6bd3ed1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "history_match_graphless_facade_truth"
+receipt_digest = "d9e78c297211480379c9bd1ca1035be928dc478b1a1ba8e92ba870f9143200bf"
+from_source = "f1269cd1b92af98832fba4afa80380fec4212af963fed6d9b90eaa2457fda1a3"
+to_source = "39c211ffc7673bc16bccceeb0274907aa8de4ffed57d3ddb54a432413bc51bbf"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "horizon_composition"
+receipt_digest = "d916a4739bd4e00df5ee4d39984b01d55e4268e85311f1a15a69cb1992cdfaa2"
+from_source = "e397051db3e83b7cce17fb0f64db5a790203163ab0586f7c30edc3efd015b647"
+to_source = "b29f11e6b86e3395f5f3df564f76a6d0cce33b195709e5b905992e962923b00d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "identify_facade_truth"
+receipt_digest = "b361000b3afe89ac09c3960df10f3d74b86dc46ae059dc6511fcce37a9fd9027"
+from_source = "7491bccb1c829123adfa58d11b70a828c30e953a82b5c93cf95c34fb3bf4fdb9"
+to_source = "c67182309faac2ed885851f869d97d5995e84812949f5d0fe9d47387e02dc50f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "integrated_schedule_decision"
+receipt_digest = "5596a936ca7facc93d84eb606f9e6e0328d6f133c31173653566621ffd8300ed"
+from_source = "bcf4642be2256fffd59d4bbfcc9d271cf67907992ff08a0cbeea486fb3bd7cb2"
+to_source = "aaf5819dc54cb7a82be841599effee30a9fe73075e36dcb9d2eb5cf71a3c6a37"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "interference_design_known_truth"
+receipt_digest = "362485a147d6065d9cf952a56412b5488ec450f15dd2aa696a7a3ceb5c13d8ee"
+from_source = "bf4afd12989ceea7b660004aaa2252930b58459d7fb6e3cda73e8ee50c09e4f1"
+to_source = "1f25fcf0b1ee8650753ea3113f0d5c224aab39937b98a2f791f33176fb1363dc"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "interference_estimators_known_truth"
+receipt_digest = "3bd7faaf0e6fbcc90eebd86339a270b8c011e4b994b4cd99e958c06934a8ff5b"
+from_source = "6c2f133b0cb31464c11ffc46390a1512c15522d92531f77e0f5375a1166fcdf7"
+to_source = "147b02751d0205c23019eaa809667c26151bf1ec35ba6485625876402f2354f9"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "interference_graphless_facade_truth"
+receipt_digest = "ce317e3a2f142d520a849aeede5a5b458699f23996f1a42d0c3b83c34cd94256"
+from_source = "82a610ebd1cc499b71aa59e569ec3170598f2c0a5b32b542188ad9caf7d5efc4"
+to_source = "e77d0e5b53a35d21484d8c8cc5d4197a0d5b272b276ab1b1bf82de60502d3357"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "intervention_response_class_validation_truth"
+receipt_digest = "5231b30a23a6e73d2ea9683a4e72c6e67a6d7b06984ed8be5a751295cb4539fe"
+from_source = "256e8015525072ba0e090864a6fb53e4ee92156fc112efe10716f1daa11bbc88"
+to_source = "242267242165f878fed83de648287269a36f03041eff2a3d6535491758c84eeb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "interventional_distribution_class_route_evidence"
+receipt_digest = "960e2c5078ded7563fadf7d7a35539c10445057560982486fe337ebb55dee3a4"
+from_source = "33d584c6a80203bc71f0d192e96d1270c89bee9c754de8d8f265d942a361b342"
+to_source = "d7ee75f6b310b1e2342f7699fbd1ade34e732cbc13cc2ed7633b69ece4a9bc04"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "inverse_cohort_source_facade"
+receipt_digest = "c038f97c9515d5a0b814e3b3cc8dc1fe57e00c401ea60e18108b301ca98f80d8"
+from_source = "48504ff3eb4d7c219260a8bd7c4e0eb5dbced2276ad7f484e6ef7296153b8388"
+to_source = "7fc2f2c479bf9514c6abbf390091928daaf2e2f4a5567eb07079c37a8744e933"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "iv_bounds_graphless_facade_truth"
+receipt_digest = "89156806368b41d6451527fd34a308b6d5a10541b911769dde580a9acf7d22db"
+from_source = "806bbb069afb76677df15a125f7f6ace35312d96f755a5d41cf35e4add697f91"
+to_source = "b68c5ca3d5aa1a5573a6718f93661aa06db46348b1a399c94630fbd5fe9d15f2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "joint_law_facade_truth"
+receipt_digest = "780bb721b11044a02e3b5a37be978ce5bd42c269372e871d5c7446c753e15907"
+from_source = "6a3b6414df5b98af593ed7025f5ca3c9c09fbcc78c674c20f5871e439a106c21"
+to_source = "da079a48b66c6710955ef6f218f36b645049e5814a860c34627351c242de3c38"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "joint_panel_facade_truth"
+receipt_digest = "7a4336fb2e5871b8b69e698295292585b86c2ca287aef0f63a1fa340eaf83600"
+from_source = "8a72bf3a4e1d00b71a67e7f3fa203ba15f7fe70bed79eca73302a3e28aa3a479"
+to_source = "5bd55fb3b1b04021ff6af8e419149fb63293554beb147456109f8dbb374ca01b"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "joint_response_measurement"
+receipt_digest = "1922d7735c4329d659c2535c671c6784dc80521d787dc40dad2ad7a1fda34208"
+from_source = "cbb94490faa268ed45ba244671e0bc89fe68eaa3ffa5b90dc67947e7ab6412bc"
+to_source = "937d62d39f8aaefe3d449d7770f251a419c3bd2139b58c942d118a8674a47840"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "joint_sensitivity_source_exact"
+receipt_digest = "b5ccb87087b92c1688704e7eb848a010372cefcb6d82d56d53e2f0a159d76793"
+from_source = "f9fcba54cd0504b242a327d12c1f6d234760ffdbeae272230cd9566b7b8fce57"
+to_source = "009866ab1e7593f0c2b19249ce63929262cbbd435c7e7099e365d8e4e68f9b25"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "joint_transport_decision_reference"
+receipt_digest = "82a7bf720d71e98b4441bfdc58770e3027496602bf2ac09ec239620311b117d7"
+from_source = "f13f97ce433bfabd692095ffccddef2918df64f11d56ad44882e3b59dee6c6d0"
+to_source = "4e6ded32a2b5832185959fcb564d69bea63217d89676e4e86dd6af3cf9cee444"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "lag_zero_average_effect_truth"
+receipt_digest = "d6e09d3366feaf159d1e2cb0eedad2f42588c7d64afcee3f85cba0a92575be22"
+from_source = "0e417243476649e86532fee880ba39669e9fd593f59af61e6bde8d8372799dbf"
+to_source = "530a89b2a240037256b226fd063a983826701132d56ae1f6441690670d68b41c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "latent_soft_intervention"
+receipt_digest = "44a00b231791c19220ec294cb800dd38120e9ddf49b07f91c2c4ac547ac30602"
+from_source = "42d40d794eb5178dca02fe93ad0f5a38e88f18aef2c113644cc6aca02396d485"
+to_source = "8c2b8048702e9ef259a10b9e164ef755b52e092fb9a762b6512a3d217c2fbdba"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "learned_continuous_posterior_exact"
+receipt_digest = "abf7ad58bc0157b3bf4a81ba4a70ebfabf8625ebb8dbb34e9bc97dd8ba020498"
+from_source = "e0be439c51d4a848d15313a65aa8d8b9deac965a837993402e4a35e34e5d93da"
+to_source = "95b6791a77f75734adf05d57276a7e928d1e74ee76114d9484d459e43dce91ee"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "lib"
+receipt_digest = "1f38b606de0f9ca4a7f27ff8260eaea2a48d3555ce0955db7fc5dbfcfa05e3fa"
+from_source = "696fb9fd98fb990eea244c7988b57a1d30b4cc73e78e753c7e667c35be2aedc0"
+to_source = "ad2f8de1404042aa78d6d33a4dbdb6e7aecdefe3e7dea333c721158e6bc17b32"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "likelihood_correction_measurement"
+receipt_digest = "64fe8f7d7f9935a1bcaca4238bdd1f312b2e6592d6818e6d83bacebb3fc10c06"
+from_source = "3360301aa7448e7028148352805581d4667134adf707f894ed965028bc89b6c5"
+to_source = "fd4cf4c22a5e41f89bdd3afea1fa1f32d1e9da56e5eb5debd7ff611440c89092"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "local_polynomial_ratio_graphless_facade_truth"
+receipt_digest = "5c7a4e6e4d67cc945fa2fd431832cd2eac77c73658178b36df526ef5c7c16123"
+from_source = "42a7659a01debb20df13064733e9c5b792b91dcf490e0e976f610cbdce06dddd"
+to_source = "6e3060f9643495783df05e5c264ec1d536acb8e5007cb997166af6228f52a92c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "longitudinal_joint_sensitivity"
+receipt_digest = "ccce46f8b488de3b1884d5770649ed5fd0bff7ca923ee877cdb8a26926c95fe8"
+from_source = "f5d9e1e3b48dc9e0b66ae8ab4c01479088d140897061d4853d8e3be38c9b7475"
+to_source = "f0b619e9893c5c84abef68a786ea1338940225d8e43a28d43a32f9c9223404bd"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "longitudinal_regime_graphless_facade_truth"
+receipt_digest = "093e6204d6619fcd5979318bfbd982320390cf9dd1c8d29df6d198220ef88caf"
+from_source = "e341a9b637777a5913d8594f1e8021e10683791ee2dc777e80669b58667896b3"
+to_source = "1f429aead02f9299262b3dd0c3e90e37ea8502fb95258c209ab7bac24f669174"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "longitudinal_regime_measurement"
+receipt_digest = "d78b0f5fbcba29ac0cda0eea06211afe3d225370c3d4cb52d1b9c8d68d7bb2c1"
+from_source = "66232440a732370afecb9a7ae5579da6dcd9da2131fe7259a3220c3806206438"
+to_source = "a7d10f0faa12ada6dcab1f3b1e0828eec8af5246efe90f7f69c65fcc0a56f75d"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "longitudinal_schedule_route"
+receipt_digest = "c47679e813bc67e5fe3ee2a9e1e670c48c3c564de076a6d10859e2d9e99d1743"
+from_source = "9ddc80d23b68f9fd652bb36bbf57f3248df916626d0e5c034f2292944f8977a0"
+to_source = "2f3ee3965bd2e8ca741f9fc618effe13a3dfe97a474f4c784ff5061f9a1f544f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "measured_exposure_known_truth"
+receipt_digest = "1f04b135e32ca990223960bcb4258ba7932b07fe76177c3367622c1adc715a0b"
+from_source = "52343886ba7c3ae0efa24fdeeeac37dc3b9d0222371a6549687c7af1bf886d8b"
+to_source = "32dc59ac1ed04f90be72ef88df403c47d9efb46a33761d0ed89de098f8967f35"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "measurement_facade_truth"
+receipt_digest = "d0ce344209a1f7e55b81c8a60bc905574a76bf92aff636c16495f22e65088331"
+from_source = "3d40d0300d4ff079b4639fdfb3d9cc256f8aa0c4ecdbb3b4f0036773cbbfa58f"
+to_source = "4cf2d0a991443467f09fcae883218d799d3ddeea8e03ed222c3a6fefa59e8a74"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "mechanism_composition_facade_truth"
+receipt_digest = "a499a908eaa63641687a05b5193d57babf7469c587cc4d5dc7c91e62243e00e2"
+from_source = "841247516709bde6dd0f74486f3816e626357c94480bfda62a0ef5001c6d6811"
+to_source = "b89137ae77a585198d6c71ff37de4549dd7b7bd403cd4176106a8d811cde2f20"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "mediation_mixed_graph_route_evidence"
+receipt_digest = "0fef114ec3c923bbcf71ebbe39bebb7aefeae9702ac2ae31e10235bd43fafd3a"
+from_source = "bf5e9f5928699b179a80e140f52f282346c305a0f1e5e82cafbc6d1a0d1f48fb"
+to_source = "b28a73f827e30176c9ce4ffd2da94e0032b516c8432fe5f964c1a05a417ff05a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "mixed_source_lifecycle"
+receipt_digest = "f27ad20583c7a9b0b978f3fef42e1cda2ba58e909fdc6d1dabd2ba4e458a1fba"
+from_source = "ce90e9e2e5a6c88b7f7161e26df4346533257b07d5877889004fc7bc97133a18"
+to_source = "5033e90b74790d663569dea70177dede55943f699b8175759d0dc62586d3e4be"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "mnar_fixed_shift_facade_truth"
+receipt_digest = "77428790a399853a49759826fac854b416cfcfd5eb8eeb921fff8579f079df26"
+from_source = "e6ef1c0770668d47d10c56c6ddc273d88871e6b614e646cfec2e96ef3cfe5dd0"
+to_source = "809f57b0aa0e04475ea52bf5536de779885b5f974f90629c009f2c250a5a1c1b"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "model_facade_truth"
+receipt_digest = "945ba24bd22c1dc25a2891bf9bdb1cc36ba32591f38ec84b39e786222dd5ef71"
+from_source = "754a12c08cc0b08c69e6c059dc6364931ebdcbfb07001d690eae38442992a685"
+to_source = "482b2d77cbbcda95d3a85cbe218b53da768f5fb171f207bfe97a4fe9e48b0865"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "multilevel_interval_measurement"
+receipt_digest = "7cd96de4c43432dbcaa771a25326c0b43e12282f93871d003b904349b4374bb4"
+from_source = "152324c9d534412876c5903c687204ef64e1a477ac235bfc06e115c8182890a2"
+to_source = "ab943ed90ac5937382a198f95f084309a1a32fc18ae4f10c0d3a2923b5b1e650"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "mz_transport_point_reference"
+receipt_digest = "d544a9184fe9c454aec150707289baa4e2c5b2d94e75880b98258c8dee984f97"
+from_source = "1dd1702f101a9f4b7fde590a55c361eb40846e9fac976d7dda943c8899eed499"
+to_source = "cbab6713bb0e1b6c465976824e2a0c6190f805055e2d39458b6b2e048601fa8b"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "named_composed_prior"
+receipt_digest = "5b8f48c2ab21f0245c4c7b5d08b7bb0bef3c7482986cd7ef8d83fc21efcd95fa"
+from_source = "457530b0b84cdfe9160b3cdd00a1832ea35998d1684f485d58cf40270a039539"
+to_source = "e5eb6bba4776d1d226e11fe6d5bf9002debce645b0bfc23245104daeec15c79d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "native_response_claims_exact"
+receipt_digest = "f9475cc383e3811e141e25e7a1b50562bb7fb3b81fc1da097d29639cea9e7035"
+from_source = "f925c896ce3f68b06960dbd9de4e0ec387bbfe2c5d7b1f9491a0a6647ff0175c"
+to_source = "d6c983aa744aef923feea43ca2ad8bf47507be8f1e7d75c6c7bd922ee9416229"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "nested_markov_pilot_measurement"
+receipt_digest = "707513926be532ae59b1d4a3d5e97131c73ee09cfc839b0dd9694750c562dd14"
+from_source = "c6c9a4147a966a0bd044571c62f47716b66ad0305a4de78756d06d07debc6888"
+to_source = "54ffff73780d46ea450fd07b0e7ce857351090d7b0087b6f2b5f9d1cecb0cabd"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "observation_query_facade_truth"
+receipt_digest = "b6afb8eedb6f4f2673286b704a4868c36b41e48180c86cf1ae80ac3941bab9c0"
+from_source = "1d6604c3af16432cd10345fc933a6f807f0f61459eb88d62fbd0fb5ede8525dc"
+to_source = "39c47ae69fc899d0cc21ba8c3c96a82f64b2b88cb9108d65b468b0180396fb76"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "observation_structural_support"
+receipt_digest = "b96eb6b81a59210db27d25ea6ac21d02e61ba6b1c08ac04fa70e4527fd01567e"
+from_source = "7cedfb55918164344c866bb4c57aa73c2b41c384cdcc98f3ace87eb9cb446e3e"
+to_source = "c948da6ecd63d47314fd65b673a7011dba0b678cce41ed5616afc5c88c51f466"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "observational_survival_policy_routes"
+receipt_digest = "5e24005bfe04873e7e344120da6eca86260851254f9f9eb3275873ee6a6fa79a"
+from_source = "edf3f1856f4c6d49305a9d6408ff79d60e1c7a5e728a9f9bcb5760b725657a26"
+to_source = "0aed5fdd79751c6afbf04b9cda70555a0656bc2d8330a711e7f96cb15240bfdd"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "pag_direct_identification"
+receipt_digest = "a6488860bdb2aecb9e6c2b2c7582c62de4c4a8efbf27f6bfc4fdd489613f7250"
+from_source = "24e2cfa05a11ea79b5f645593331578a2a7e7c82149f534fb5e8575be3237e8d"
+to_source = "23504d4d960c015b359ef1a4c8c437673153fbf57aaaf1ef2a477c3469f15c40"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "path_specific_admg_route"
+receipt_digest = "c426490a6466f4f45d9e8572f944b465c601604c2b6a1f62c54107617c2a0205"
+from_source = "2fad45d8ded31c5b4402ce896a078d504d8b70cc81542e4281f914e3da6a5bdc"
+to_source = "3a022197f0a4f3c28cb66a0ec3d9d52a32d47b5bc3d45b9e15f940fef7785bf2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "path_specific_mixed_graph_route_evidence"
+receipt_digest = "e6da4f9e060bf951322e76c4775774f5eb181fff462bc4c30d9743e969d28376"
+from_source = "362ed2b4c9c4d8b5147e1e10a4d918d0f08a8c0a5e8c6faa36897edc078daac8"
+to_source = "ca8e275fecac9afce9cc56c54979494572d9ef1e142fd2a3111838300cf363d2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "patient_surrogate"
+receipt_digest = "8ff5b9f4bffe428e43ab9d53be002693ae22506d3b682e5b8a27fa1f98ffbd4f"
+from_source = "60c1f4b38eab0bbcc8883828053509e58c5e9516b7a2c2a44ac7058b4e0a51fb"
+to_source = "2a2e21ce3dfbe28274e2bd07cb83d071699d2babd7e229814c31fd6c51907db0"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "per_population_discovery_facade"
+receipt_digest = "496d9b9c0c2f06d48811bee3d67d1b4a9327bfa5673962e0c2927461f9418daf"
+from_source = "90c11a631e68fe1545bcfe8fa9073891fe76acdeef3c27b727500900546708ef"
+to_source = "5da165c7ad0ddf8d1352e2e75cb504ee4132f927837091bf2f006d19dc0cb5f8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "period_refresh_reference"
+receipt_digest = "e524832252dddbc02fc70aeb8bcfc55a84777a590b75090ab5a8bca39413d2bc"
+from_source = "ff371536bf5e19ce576015bbe633d36d6db7ad702565cbeb01bef9b3ee2aeb9c"
+to_source = "92e3ef592467278e3b138a20b23379cb4d96fa72746925b71c3857ef3212d48f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "planning_known_truth"
+receipt_digest = "3bb46f2632a1237791e57ab07e24fb31fbef8476bbe0516be379d166d7db5267"
+from_source = "1e344b6a06578918074ab46da282327253a80009d2ce173bc13c2b56c9d9602e"
+to_source = "2de7098b4baeab921e763649dd4a353cfac413c1097d375eb655d6348cd17888"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "policy_value_graphless_facade_truth"
+receipt_digest = "2c1f70d69057e5c625362150d6dea9a45771b8855c74de9bbce8d126beb0c0cb"
+from_source = "c26f49f5d2bb011cb8c5dad040729c840311a212d0fec92db42cfa0aba0defb3"
+to_source = "b0be20d495ac28a7977f5f44a3c1a13855fed1239be2f4b0a34ae0fa83d9a34c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "pooled_structure_and_prior_selection"
+receipt_digest = "f47330d20232aabd8e3f98f7ce6405b8244b557fabc0d679bc4e7ddac5c4cb0f"
+from_source = "c91aa9ee6fc5892d693d52291c9b0cd538899d7254a6923e1c19684e283b6116"
+to_source = "0b308f900983df9af619126a6d0e4e4cd81cd34b004e885897f9bd36783d8ed6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "predictive_assessment_facade_truth"
+receipt_digest = "48a155a8cecc69c0f421af806b433a3c8914fd5ae2e8e1638d9506b9f6b3bfde"
+from_source = "bb8ab8fc71b21650c0a294ff7b911deb755662624810857a3b33bcdd94bd0d7a"
+to_source = "f637bf20e4d673d3076c82b1d60358b78194dedcaf4c41168b5034aa9824cffb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "preference_decision_end_to_end"
+receipt_digest = "1daa8f9050613c51b4cd668e65aa6a96e8e4eee8bef6cf9f8d282ba4436128ae"
+from_source = "8750ee4bfbbccd4ba3728b8f365707609ed9f2323f4f58d26d77df2a8196c0d2"
+to_source = "b1f12de0581f307575fd0435832940758e19cceea9a5225a8af7a0532f06d0ab"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "preference_decision_facade_truth"
+receipt_digest = "7419f1008db3840768a3abd1caf6645b0ac4d173a1dbea714e3697d4a597a74b"
+from_source = "660b4bb31fad1819b664dbaa563023b177fbc3f90be18664e0c2aae3698617f8"
+to_source = "0553e38674c22069c4ce542ea83da2d4b61b3fc5d3968b66185b6381ae602403"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "preference_decision_several_outcomes"
+receipt_digest = "cf3173e6add4e4186632d71cc476a193fa3ce7c78e44cacabcce35865313a695"
+from_source = "5cf541cf374f2100d8cf47a42fb4dd6e826bc0677ef8d158cb5c0eb11e7e6f05"
+to_source = "55e2f09931b68ab938316a33edf827d75286356c3517d5cdbcd65b99b9424ffe"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "preference_learning_facade_truth"
+receipt_digest = "cebe00f0e1c9186112dbc3b2c78b419ec05d17f7f7d2572085b318dfa402cdbc"
+from_source = "2989f13125382607093adf8f056c4c5cebd73aa8df23e86cb181a978dc586de8"
+to_source = "b9787a3894f02f5f2837c99938a77f4f1c6a490ae0f06deadf40125683b5f31d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "prepared_adjusted_retarget"
+receipt_digest = "2b81969d3ba4f0f86639906253ccba30cc4e5ceab6552c900c1841df673b0df1"
+from_source = "5b63af8d4b1e149a38b9a42e63b773831e47754b352bc73334bd6fff15bc9a59"
+to_source = "5ac85d713ee00256a4651b7272b6161b4c940178fa1335765486aa95d1e55df2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "prepared_analysis"
+receipt_digest = "affbfb01d8534fbfb8d857d87ff3c42773c67c5baf7e9b57cd42465f261880ae"
+from_source = "2092de3d5e52b5ea54d1ee3555d99d1c61df335fd582a3e1befaff8519b353a8"
+to_source = "d4dda791a2cc531c0c7c6f391098c8e7994bfb0af6546efa8f0e177a259f88a7"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "propagation_chain_known_truth"
+receipt_digest = "0a5de8f8368e6bc309929cd7bbed446c1c86605663d5a29d82cff8a0eebc0649"
+from_source = "47ff06a0b95d3655ccb2b193c818e129515940bcff84feb1bb7ae1dd1dde2e3c"
+to_source = "e8b166396991bfeeb77f8680b1281fb76918eece016a6cc92c88f0797d7b883c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "proposal_arrival_exact"
+receipt_digest = "aa140b3a2b09e53ce99971308a225e15181efee77f242caa251c64b25eaa58b5"
+from_source = "8058177d6df2d9104228215f47ab9e128e82dbbb36877e13b432bcf587aa4527"
+to_source = "ae2ac8e96657dc860d88851d5650441762269b0f3f9d68bce23ccb32938d0d96"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "quasi_rollout_routes"
+receipt_digest = "1b8c6ed9754a401a53c58e60abb582c6c6e2d7d56c65a8baa0b2ca0fd5d08d4b"
+from_source = "85608e4d4cd68c7b04e36ecb2b8d5e6cbdd6c0f84cfe73966613623e225a95d8"
+to_source = "b656df256c2b9c3b082d939b771bae3e5bf9f35635a76c40ea45d025df4e230e"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "randomized_effect_graphless_facade_truth"
+receipt_digest = "b5256e950cf468e80fc3ddde1cd3ca9363068ab5a5545ffce29cca655c8e88f4"
+from_source = "17e31a9c53b3748e9e5d4feb4bcebe0e1090870350de2531295d5b35cb57544c"
+to_source = "03144c66822daef039b646248a0313b6e6219118e9b4b3aba44c128fa7fdc2f1"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "recalc_cell_exact_effect"
+receipt_digest = "0ac395dd4fb77645fa2cfd0897c2f8fc3ecd7c0737081c9ae8ef54e6bc5ccf5b"
+from_source = "b44916b872cc0cc200890286295e1b2ce37d9c407ae87af1f0bc7a0639b59ad2"
+to_source = "942f6e46f0e36908c2216419fc8c256ad21bec793dc9af56124972e19cfaffa8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "recalc_composite_hand_utilities"
+receipt_digest = "77939a2d75b059b1efbb04b94f5a53f25ba7fbeadde7689a8eb3e2a014be9404"
+from_source = "c6283df446ff5b147ca82fbda7c6724ba53dcf48e300c2d69efb7c6eddb8f5d1"
+to_source = "627192903c2ffe023c55874013057cbfa259a8322c585a26d3bece5559aae5a1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "recalc_exact_effect"
+receipt_digest = "7258e60ab395864f6216c4d0e10751021328cbc4180f2ac8184963469f9cd235"
+from_source = "3ef6fad7e6927f785e734970177a4fde64492c2ccd39ebf8ad622297dd0f9ef7"
+to_source = "c672226bfbb60289dec718f0dd5d0aeb6e2c9c2e7b8f3868d38b701a4531f7f1"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "recalc_joint_bayesian"
+receipt_digest = "773d26014f7d4440d1edcd2d1f9d5bee7ce8676ff118aff161a31a526c5d69ff"
+from_source = "2173b4c73c05cd3a9f22f3fd526d5f1b39767671a3b87cd6d756b3a6ac38cd82"
+to_source = "0d7597a068664503934adb4e695a4253e1f7174e2c01547303c88582f4df1c1f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "recovery_facade_truth"
+receipt_digest = "e39670f14906c834a4bb1657087f8946c955d5a0a94a1bf6974de50e23527999"
+from_source = "812b8771faf1bfa83dd87ab51abd600231c745f94c55af902c51ca4a83b9e992"
+to_source = "a4f9e236a3b3642689277b87c99680f3753569ce3fbaf4d32ef516b81db07836"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "response_curve_posterior_validation_truth"
+receipt_digest = "4f8d39134732fa88a1aa63c09a6b9d0aa57c70aaa8f8c9f5392321933b770f59"
+from_source = "f2e00264660e33c027eba3592b89a76e68e0314ed09515a90a93b19b032112e4"
+to_source = "cb0ac65151e5a7285107001c16bdfbd6cc47be1d4dd5510ebea1c96f028dc002"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "response_curve_validation_known_truth"
+receipt_digest = "846f59ce959c8037adfd32116cc039d0c5ada63b9d90a4f178aee583b22676ec"
+from_source = "2b3eb435067482c7427c511140a5b7376c36dd1a40334e70c7472d1d1a669e02"
+to_source = "b28528e83a5315f820bf8dc8b66a852632fe6b8e68dc3c0059ebdfac4011f1de"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "response_curve_validation_routes_known_truth"
+receipt_digest = "bacc511712ded535c0af5c980e51e87bd60693453483febf9229796185fa37e3"
+from_source = "bca57e043cac31476b09a7768cfca9c72c1a29b1779499a3a9d18336c73f0b45"
+to_source = "57bbc91ffb0a7cd2093832122496d467150a47fd10eff447c936093beab21aaa"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "response_facade"
+receipt_digest = "3287d95622da59cb46f4b3be94c1eb50e86f9763708623983c26f4abc5ef1605"
+from_source = "562a8d1c71fe7fbdf097c4c7e20bd3c71f4a6defabb19f949b485d7707964413"
+to_source = "853c3425ecdc81156ce3b310e8d81c082b97afdabe0b8676f63caeea1995a90d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "rpcmci_regime_learning"
+receipt_digest = "608c3b8ca1453e11688536ef0bda0836ab2fc8d19545ae615ecc0a628d931450"
+from_source = "ca895ed5d5291d21a624741bf78456638054eb3a2d1a5214c6dc9945f32aaa99"
+to_source = "f88c7333ae54a7d6fb8c383ab5f4354613f2b28792f5fbd530f0941d165acf3c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "sampling_assumption_union_known_truth"
+receipt_digest = "c1007f8ae22ff7043d183d7f1202a03dea30cae04a2d5dd1f29e72a4ca9f4623"
+from_source = "b04d2009b5f1d958363c4ea4d599d37bf867eccb92522b600ca88b9876ec97a0"
+to_source = "78c894e289a5fd7d52fe2ec8e541d67bb78560710163a274927d67cdfce8b8bb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "scenario_claims_exact"
+receipt_digest = "0384d8cf20b1fbf1659ec56d7fb3cb5e777f5daaec5804d0f21b82e1e97ac7f1"
+from_source = "4923f20936d3e8fa364713dc8853420645d9a5a610e851c51c08011f12036d35"
+to_source = "ff659dbd6a1bd1172ec48ac17417acd97fbaa4d397d9f39848b2ac288e581718"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "scientific_bridge_facade_truth"
+receipt_digest = "4514cae9c36b6f7ffaffbebd73239deb1dcc0a54ea8dd668ec3114f1cdb46886"
+from_source = "7ae11d10a09dec2a5fe1575b8e949b70836290224e1223c3adc4ff43ade37ae2"
+to_source = "4f2b6ab96d387baf0a9fe44da9320a61ea083aeef168d08acb7cba2f315e0f3e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "sensitivity_facade_truth"
+receipt_digest = "46ab4a4434085f3a07c7dde44067cff419877a2efdd5bb54231345c77d921f91"
+from_source = "744ebfbbde2aa2c91857477291002cb71525aa86d0e9cbcab29a4ad3461de115"
+to_source = "4cb45d4051aff2344096b15e5e5ab91ebaf856fb639d3cfcdd1e19c49160c92c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "sequential_contrast_graphless_facade_truth"
+receipt_digest = "dfd11a4b6eaaee6eb0ef76fbf02231e4789e517fd4673cf11247dd2b9f6ca59a"
+from_source = "a81b5d22cca065a387ce13a9d7fe56d01c1b848c0c36176e9ebf2dde0f62070e"
+to_source = "72da2455e766dbdd3d1270282f3a234a4f3990bcd27d1190e3ecdb0fe19f8c3d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "sequential_evaluation_facade_truth"
+receipt_digest = "e0d630e78eb88ac3d661a02b1e1f19912355df404bc8c773b3c2a096f4b0ae84"
+from_source = "d24be735d6dcc8d15d744cb43ea3e4516202136fa077e68c8061c16782810344"
+to_source = "35e244e6b0a08765d90dd62947b52862a059f8289beb41494f7b9f075e6a8bd2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "smoothed_dose_posterior_exact"
+receipt_digest = "cfc04885f01d493ca3596b4dfada8b540c6582a15fe3f2eff33efbfb97df52b3"
+from_source = "7d86361ca0514c0330de7c1b69ffcf6c9a0fd73fbf35fa7eca1ec5e04d6abaa4"
+to_source = "73d15a370de6f0b8fb5d39c1880d1486c932cfe2b351602d47b9c23d18efde1d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "smoothed_dose_reference"
+receipt_digest = "d8909c9b8f78e61d68ba9fbecc1d894a1b88775803c946baafefeea1d4364a5c"
+from_source = "aef1c4841e9b02ea0e2efac49f1f84220623e2f2e019420384c06e98066e3491"
+to_source = "2de1a97724c3f579816e16857f3891cea7850fe9e8238b5aff8b077f3b47e138"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "source_evidence"
+receipt_digest = "4b0597537fddf7abd8a2b48d724c47180ab26587cfb889272472116cc653891c"
+from_source = "f54353af238f3b63ba79453d15a4e1279fb62e12fc0607568a01d8103ba82111"
+to_source = "2477b3d7fd754354c2287cbe93974fe41e1d8efdd9622478e65f590b393cb87f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "source_evidence_exact"
+receipt_digest = "c9f02763bafd921ff786806f9ba4cca0905d2e0b61d375a4159e477b3d7fdff0"
+from_source = "d7806e5b54b8a10301f25f7ba38710f723bbfb0ab97eeba1fe7ab317e4f1d632"
+to_source = "e8a0bccc6381db83d2987766ffd302357d5afbc15ff84a4c5bdc7fbf82ced3df"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "staged_derivatives"
+receipt_digest = "24caa1bda8e7a6dc49787489b477d66678d567f954460d3e9a35de722ec28d91"
+from_source = "417d2d506f98923abc77e9a82e8f763796e614f9ca1a7de57a99d396048c1d1b"
+to_source = "ba382fcf387a7631280d4690d769ff78560c094fab96080e454566d034812f09"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "staged_static_kinds"
+receipt_digest = "ae1d18791aa3b84dafb78494101f8f89c41af2470301246f98e75631e93cc02c"
+from_source = "b47fdc08eebc68bff0f5319d175f51060afddbc9d099c868331ee6b9b9c34a22"
+to_source = "253dbe52d7a0827a11cb2cc520fa8443b854e00c2e613c53ed73d13195584158"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "staleness_facade"
+receipt_digest = "b7b81e39dc9c3193f82b52484eac8a35db8ab0e5f005de0470cf7728957f8445"
+from_source = "0d66306070c34dd5c16bd3f08c445cdbd5f07ff1c2a0eee64fd867df686a6bea"
+to_source = "5ec914f84e1e30f540a5376c3eeea11f0a7c722c89089f088c54b59f46414c1c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "structure_prior_routes"
+receipt_digest = "60644605c3282b9448c6aa634a7ca538012c877d3d90d402677b6336ec51db1c"
+from_source = "a433fb464ae7a671e87a5e7f147189eed7ca85d75e3d21ed18bd5c24f90d4a44"
+to_source = "33ea187fcb7eeba2799595b3b779946f55ff8c8af4cb879eeaa800a386a1d5f8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "structure_stability_measurement"
+receipt_digest = "33c163cb7a51bb75ecb4484c1f5c5455df02fa8a31c533f3b7f972a8f8177788"
+from_source = "a22a472d5125815d663dec9f3be0d0ea8e97105b1b3cc822621e23831fbb46b4"
+to_source = "f1cd0fad37c8dd53d3092f29ef2e605761a75794d0c4ef27c3e9faf1ed956101"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "study_planning_lifecycle"
+receipt_digest = "d486ceb661007c5821ac307de7ca5c1d1cc67c9ece0bf6d054a014ae3cfa8c99"
+from_source = "8885f8989292c59f19c534b3eaaf787052bb683145edad17343ea0a4123e643d"
+to_source = "b0a1e6f9e495cf0152d7a65cd9822198b8d4db6a8eea2724dbb10b6e70e07d9f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_01"
+receipt_digest = "b2bb9b101a02d0e7e482ed64a4d4dec8f68812e055c671fbdcf75fbc38e2c284"
+from_source = "17515e09af6a691fc46a6c65bd2d197fc5baf6d61a4faeaf338e64f061955cb1"
+to_source = "b8f8b370c2606f0ce8f1c76b593f397d783c238b1b6b7f97cc663c911316a53f"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_02"
+receipt_digest = "63f0f9a3554c4b669784a328198a975dbc2a266e2832ecffbbb24487f111e28f"
+from_source = "42bea46fd84599cf6405662e483b625c6c1ab77f9a39079487f548b4348e5c8e"
+to_source = "56e63494881390a101350cfe6e1e1e94a8f8ce519d33402ac9020245da3a19fb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_03"
+receipt_digest = "b20c9578feb4a7acc2558eda0eb96ecf73e2d31aa92aa609b2166ada9687ba4f"
+from_source = "082574d6e1afabab0dd0ad15641d1230b02fea7c0ae865dbc93d55ec1307ae95"
+to_source = "744c58241d6ccb4ae0c5f3302c7de6b6b9f2f157a3a3cd07dca3399d3c1fa417"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_04"
+receipt_digest = "66cc05d029ec5b5314ec5dbb50a30cc6db25ee477f6d7915a8f45f7dd70c8f3b"
+from_source = "e52a1af3bab1cde9112f0b5b4876ea714ed20f1a275756e60149843cc64fd369"
+to_source = "04b9423a1675a2b9146ec11e9e2966583ce08fd8291528a1759240a26430604d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_05"
+receipt_digest = "bf70bcaa20b49a0865c671fd464b3d346c8ba56c358a0af3688e2585ab1847dc"
+from_source = "6f2315a60221444136ef3a5f55e0fc5fd0f25d67308d81e179f3c987f39a5086"
+to_source = "66cfc9e3b21481e6016ce30eca639e4f67ec791059d77b8fa400b86b95024a2f"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_06"
+receipt_digest = "bd32bd62889465e9a2b4c2b3b169f9a025279f9390a136a9c3e40da1dd01ea29"
+from_source = "dea1abb755dac7b8dde0235b9c7b62cb2c825f672daef3da65a5e19ad3b19740"
+to_source = "c8824fb7e62bfd53c51b88e80a8225f821e2da80597a96ee692dc95c3dab6eec"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_07"
+receipt_digest = "29a2ef6935140d09f49c3374e6eee9176da61e14eb2b95524aa33770428309e5"
+from_source = "9911ee5a9a0f11267ce46687c32db30f03322cc8445343efc36c0aecab417164"
+to_source = "231158984186c59a30088127cdfd1a97e4a94176de60375da2485da35cc8a46f"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_08"
+receipt_digest = "687b0c51aadca8b2530e8bc46e852158fdea8ccfcc3f7a88c098287a6e43ba05"
+from_source = "b0cb8b4364922b11033dfab473756d22b6e2967a18a57d67e17ee83ba9ca537e"
+to_source = "c59fa7249ee4e8861b47872d2d8d19869baed35ecc9b836818663eea937fce12"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_09"
+receipt_digest = "b5824def9d86419e1651a6826df54e278cd0b7af7445df0d9e0e7ef94d26e02a"
+from_source = "7fe3bc591c5fd1060432a16c06f1fbd42a88c041a202a30e96d6f13dcb7ef319"
+to_source = "d697dc7c8e237fd6dc8787f6e37fe5a98974c32809c8034999c31f0942e29542"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_10"
+receipt_digest = "3af989e80df01a716631e292568b377520b7f55c4dfcd5060932194f26c62a76"
+from_source = "1f419cb49b986ed5dc3cd18cede6c83b709608724740408f48e1e8627b47c7de"
+to_source = "7f9b26fcf5b582f7b03e05850d5cde167d69795fdc5f26d1af448050c09d1fdf"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_11"
+receipt_digest = "776b01800fe4bc3bca3613f5b7a8514a24c9ec144aa065e74baa4773dcfdbe66"
+from_source = "291a7ca853d6f11e0a1c86a1e55f7cddebdb3b332184d1660d2b3547529a3c83"
+to_source = "3792e283a8594290673b635e6586b5453885dbca77f6332dda22b081ce7baddb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_12"
+receipt_digest = "8bb30348648471adf2501a94af81ff376add8a78d332b233b4a6be7efc8b9b83"
+from_source = "137b33ac2bf8a03bf38405f11d4ba2810f528267d8aba1678983668fc737472f"
+to_source = "7a26ac76837547f7dc9d0114da4ab2134738d54dfac4133f51dfd7945af4ee7c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "suite_13"
+receipt_digest = "f08fc0aa477e20bb2470b16e215211b3017771a592edc9fa5a96f7b94193d14a"
+from_source = "3b3b484d6de97e9e32886b28702ab0a01149a9b4fe8841cb312433072ddb36ce"
+to_source = "0cc749e168d279002a18bff56d97e764c665b7cc97a8534fd7cd101cbfafd1f2"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "supported_compiler"
+receipt_digest = "e67f14761dcc1179af6c83a629895e616bc7d09a460524adff6937b77342b7ef"
+from_source = "658b1c5d88a22d93cf3c808949f67c054b0e123fdb761408ea589655a803809b"
+to_source = "f5538003f481474ce527b4634e8126bd254f798564d912f23e6569d44179d666"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "supported_static_cells"
+receipt_digest = "fbedcf3cf9b5a230724c8b49ee6b4329be8f049cd7b59c03e79f3f4570527dd4"
+from_source = "036c720b8b9f79ac3a839dae2524b381cbf5c6a94ac7b43cf420871713d96e8c"
+to_source = "a6986f68f086bc0c4949580fdef68ce6d21eeb91e37477b9daba4804772a45c8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "survival_graphless_facade_truth"
+receipt_digest = "77a4a3fb76001c76dfcb4bdb330e68d3cc9633c00987cabc7a9b466482e30c69"
+from_source = "305e809adb969c87c8bc10d7573baf6e337d3835b37aefe32cab6a9353cecf4a"
+to_source = "d0c32f2609e902642057523cd99b46d12cd113aabf39683b74c5e90241f2990a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "synthetic_control_graphless_facade_truth"
+receipt_digest = "7cb7b05f23fa7ce693acf01a53c677ba9310597d2e867277fa160801a60b79c2"
+from_source = "6d1882c3bad1b8cfdca532f1bd3498bf2609a7ed792688415e518009c4bc30e0"
+to_source = "b26757a45c50c0f7b6a57c5dd63dcc766854c164a0d6d28ef3ed62794613dab0"
+reason = "The final focused pinned replay passed all selected assertions and returned owned publications. The subsequent lint fix spells the same ResultExtras default with its type and declares the two Arrow integration tests\u2019 existing feature needs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "target_constructed_refuters"
+receipt_digest = "278c0e75dfc3ddeaf2eada9b27c845ba183c38b57b0216af932c66f7c7a8438a"
+from_source = "c975f05b55cc75f123b4dbac932501dacffb85647c452fb01985ca78217b43a8"
+to_source = "52687266800050e6a5f693845219d2680319103c0c879776d2d91214666d7c23"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_admg_derivative_known_truth"
+receipt_digest = "d2bdc3b85f6576816fcecf8e6239a7cc57a84a9f69ca5ff37dc8c8b8ccf4a39c"
+from_source = "36324fd3013371651da780d6c67783b996cc2eae87e30c1f8337782976028f60"
+to_source = "3d12b2abea195169cc38363bd481e0b5edfdff6cf24276270f8a62ffba0fdd3f"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_attribution_block_bootstrap"
+receipt_digest = "50091457efad4231df4587999211673b8047b55a13ddff54d24746623179840c"
+from_source = "43f06165e29f84fbb06384497f926ba354b987ae5f04be59148b939d1b58cd54"
+to_source = "a80011abfa6928783b827f0eab7c85c52730330b40a32b4010c701a8aa4ce54e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_class_derivative_known_truth"
+receipt_digest = "edbc707b4f1c164a17252df291fa5e5445ca47bfc3c844f63459df2859642643"
+from_source = "50fdc250824f523eecb269f1e50e3a7385e8e41591404787dd62f56a7425aa94"
+to_source = "7e5d0afa34923baea3562ab6b9ee8ca117204376c78a5f4a28772f9dcc922f1d"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_class_posterior_known_truth"
+receipt_digest = "dd4416099d36a3647e1ca408ee006c7b22085e67176a68ab71cccf26fd620d41"
+from_source = "8728f49587cf7a823ea39efe8a8eabaed5be61750795b8f1d17deb7825a8259a"
+to_source = "4ba3775124fb261be211b32c41f77451977a84ebb48d2fa53fd4b3c1631c706b"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_conditional_validation_truth"
+receipt_digest = "72a9260299862aef8099536a02de9a8220556fa75e649f77ddfee2aed0081bd0"
+from_source = "8be9d2c3fa2b372bfcbb676ca4637a26b794c4d7f2d938f2709fcfa2904632f6"
+to_source = "dc34be3ddcfe11a784c915da80ccf5afb3fbc45a59aeffc2947f344c87367bd9"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_derivative_refuter_known_truth"
+receipt_digest = "1e7baf60cbfae6f599cfdb1e4ac0e57a7c904bd4ff9f8b0c5eccbe41acfcdc40"
+from_source = "674a1bec568d72760d86b2a87a1e80164e499b219b9c3b66e52e27a19a3e0d66"
+to_source = "0c8f80794e48952aa05cbc3b7f2aaf0afba73bafd1f91e0468d40b3afd5bdf27"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_design_graphless_facade_truth"
+receipt_digest = "cc4ed3c2235427c371f7a3552057b60d95142bdf7c990e3b48686e59cb573dab"
+from_source = "a7c7f82e69eb442ddaeb0504343542eac80e5b30733fd2e3168745862527c0aa"
+to_source = "acc96bd04dd03af5828e1364ea381d06f3903c05af59c0162b2ab8f25f12c58e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_discovery_facade_truth"
+receipt_digest = "d275eb84b1dc603306aeae86b9cc2ce04f40b838d6bb0c40c7b32b2f195fc6c0"
+from_source = "8efcd0f23bfa6066820d476e69fde4ae05c722d8456d32fe7859dca24ed38ec0"
+to_source = "fb6b516a3aac2cc3d908c29b9010f636936a7e9e97d305929ae5edf59eebceb8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_facade_truth"
+receipt_digest = "e55421f364e03891a2651a220ca65d70a6430e5b666edf339e874e1f2422c44a"
+from_source = "c4535b4b555fdca4c55dbe55624f406af11848e1710dba2438711cff333dac71"
+to_source = "1d2c49471b3d89997148fe58e2dba580bd44a1614f91fc47d6b354a4bfabd19a"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_graph_posterior_derivative_known_truth"
+receipt_digest = "8dc94fe9aff72fb1b4d699953b9e035793963cc857bce3698217ae4d4e0139a7"
+from_source = "4ea08174c138f6d6caac2b08552a81f5f74018f0308ed27eb94947d2edfe8bbd"
+to_source = "9f809912947dd135a530fca9358a1e6451c334c9941e1a3ae3b0e5eacd7cdaa0"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_graph_posterior_product_routes"
+receipt_digest = "255e784fdd91aa196995a7cf52bb1336c54adcbb6c836d6c84d1f189164897da"
+from_source = "98d2990c2c1c4db9f51f4dc665fef39856dbe9ee613e0c85a04a1eb4c59a127f"
+to_source = "2929c0ff431b4790b25aca52ebaeb4ed8c402e763b773e2b15108017f66b0cac"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_pag_mediation"
+receipt_digest = "25b465c786637927c957e25060950c5475c55ae67c5bb3de72d6c8e9919c504e"
+from_source = "ea3ee7c291ddfcc24cff74afd3e6e5b78df7827ed9403b72650393cd25602c71"
+to_source = "d4741b72d704a406dfb16e7185fad54f06836eacdd009d6d420f16b03e0230e6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_path_transport_reference"
+receipt_digest = "6d1d5ace6e68e119d854f55dd6ff6318aa73b7d605e6217193de36a5f63c9538"
+from_source = "57584cffb90e799ffe79c0fb79036a4a147f343a19070000cd9cb353338b0c53"
+to_source = "20282af65036bc1f8909f172d69081fd4df29747afc73df50d9af1e3c1943d58"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_point_uncertainty"
+receipt_digest = "277be31c88e640187994c39cd0931ba3a6266049429fc2f4ce1e99f3a1ac2aa0"
+from_source = "b4ae379c60d4e9ab3682168d1ba8f73498b797582436ff2ae21630e6b270bb8a"
+to_source = "1433c5b84854455c465b7e9b614ed1fea220409f0318bbd20c64225e6bc3e242"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_response_facade"
+receipt_digest = "42b3d58fb1135e98f5f9985bd7fa7b43943e5e057d4553c3029b5f6cfd592877"
+from_source = "a09140c9adaffa5d2987e613e43489246144ae0582c076f2d8d6b06d8998754c"
+to_source = "bd4deddbe8c41de520d22efd5d4c857dfae6e17854f2d080a109a737cbb428fb"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_sequential_gcomp_multistep_known_truth"
+receipt_digest = "aefff25fb284499be95c9049a7d35e5534189296de4dac29714ae327bd3604cd"
+from_source = "0895fb20db52f1563a3e70e43423ecbe1b7aef3ebea198013ff2eac5a33c022d"
+to_source = "d3359f4beb9977b3c8f780fbb6d894627e8c71fb34a3530d8c42830870b8bc39"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "temporal_window_route_evidence"
+receipt_digest = "00fe5d6b2d6009701cfb6850e15a4dedd2354c4bbe4c69737be06f1a8ce24398"
+from_source = "7dff49f6eabff1c938d4bcbf1262ee626739703a2bd3258a5a395bc04126e0c1"
+to_source = "f47e12e912c0f082d2eaed859f4694acbecf74b0eab0c7c5bb0d35dd464b00a8"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "tier_diagnostics_exact"
+receipt_digest = "09098364dd95a22157e0b18100274340a54f52de4dff30107043c6071e452c21"
+from_source = "f98b348c96f3bf0b0827a3d0ec330e8ee022a48cb23d70d59e15011e839ffb11"
+to_source = "7992f89a411be930786303a4d98e82cf331e8385c468d1ceb7a0f56fdbbbcea6"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "tiered_average_effect_closed_form"
+receipt_digest = "18faeaf7b1f251d0c26f510b6405050cfbf5302c18e7b6f6c19ac7d581a42370"
+from_source = "3983ec17367ec2384405d0d1e180d143e0ca07e60fb13ba11d98071b047ed2f4"
+to_source = "0fd7ac52bd87a1b13cdd0eadce3c0ddc40bbe1501605d97492e65ddffb38ef6c"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "transport_capability_measurement"
+receipt_digest = "c344e6b87cc37534a2392672bdcf0524b2328b3da896de9d25f416e0a8193b75"
+from_source = "d73ebafcc275d417a1793b04cdf894142dcf9b2201ce252653055788d326bc78"
+to_source = "4bfbc002754d932007889ec2e8d5868cb0834071e496458b2f2933da9717913e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "transport_exact_measurement"
+receipt_digest = "f2ff18cfff62ae2196dd1a95ab3d60c56fc018554e3cd44750d0ac915030b6f9"
+from_source = "d488892e1018ee1732f303ee20f6a88bc107a147225f3007f694232ba04144c9"
+to_source = "92a8b228faddb2803dac3c49953c670cd7996880699261ca446c542bd3afa5fd"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "transport_facade_truth"
+receipt_digest = "c95a39e648cc54de569dca85761443265a3df0a7ccc79b8845dee58bd87eee62"
+from_source = "33da12842eec43ad4047cd2ce3d1de29f60ae69e94bbce273ddf155fab48fe2d"
+to_source = "13d4d48e37c43138d87147b2b2cc2be933bfbd96b408b4c5b25ae8a0cdf0dffe"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "transport_interference_cell_evidence"
+receipt_digest = "da78a11b72e1dcf637387bb5591106ed31ac66c4ae0c0eb4b4394b0139a318e7"
+from_source = "7a34da9c2994a14b65eae12f21b3da57a8d351952b89623eb189c36cb8117c6f"
+to_source = "3f67344d06705256605af9db1c524a513f3acfc51acea33bc2c16762e5fce631"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "transport_statistical_measurement"
+receipt_digest = "080b6a72aa78f0ec4d4f8c0a54131ad9117926c448e60ef371003708fb4403ef"
+from_source = "f31d2edd5207c8c44f9fd645bc88bbb281338d5841f56ea47934e08cd13a6309"
+to_source = "f78606a31e79caaa2c260df66363b1b16ef5cf8dd733d2ebbda46e57d9485df4"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "trial_ipw_decision_reference"
+receipt_digest = "2632df044a6dce8ba1f8c5656f2b75704e524c0c99d5ed0b8163d7d0fc926066"
+from_source = "720b8dd1d61ea681a29395db4999d3ae2b8104c0fe348d0d3b2cbb2de627c274"
+to_source = "ea526351584dd1e0d1824381e5dc5dc467030be38701f7e38a361efe4f7d7f28"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "typed_transported_mechanism_facade"
+receipt_digest = "9b3d7483a132e196b4ef9d3bc029fefd0c2e371754775f7eb7c126716a09bf01"
+from_source = "3216806231dd4b345544eb6479f02451f11fe6ec6b7f790c4d90a123c7f0bf02"
+to_source = "faf417a8440051d998677265d45a929874947dcbfc3b164ea140c067e3252910"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "unavailable_a_declarations"
+receipt_digest = "16a2ec8ca55b8975e9ec8cd7423487043550015d76e0cad499cb348f3d6ba3b9"
+from_source = "f53eead84c071797303408902822c60dc3dbc5f31e3ed68178ffe4e660eae74b"
+to_source = "53d2640f632aa77593f2d760204ad1c7bf04f9ad215f9c0032b6e555ff68a83e"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "weighted_target_effect"
+receipt_digest = "226dc42b19a6dd77637567361342382b5e348aa80fa3afb2a70432cd92ba2095"
+from_source = "49179dc9cb1586bcf07cd317097eb1ab5bd86861294726febc9ce0856ba8a4e3"
+to_source = "151d2b25e7f5ed73d47eb3d1e024ccc789403914ff374b0d4fed9a8c2044b5ad"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "weighted_target_trial_transport"
+receipt_digest = "7fce7d4da53561d97eb39b8f325ad8d7fee9063e4435f797255f5a708bda2f36"
+from_source = "14aba44d04b1e981af2ed0357405312e9d0cd671756f85434abb2ae76b01c566"
+to_source = "fc9cf63d53d75803e53d7c42446580d92b82389b8ac8ae78b0c4da6df31b6383"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "z_transport_composition_measurement"
+receipt_digest = "23dd7f02310744329dd3dcbac345ad63a30b57ffb3c9ea21363d107fb6b0813e"
+from_source = "52725a0699af933559e82c24ad0dfa2f3af43e4c57b52b3f8f3b96f59520767c"
+to_source = "a584e3816e959c0bf44eb2a9dba7a65babb3e97650e5650561f83545c64b4ae3"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+target = "z_transport_known_truth"
+receipt_digest = "08c04a47d7147571f3e139b1700ce0e7fc86ae558372a9949426bdfba319d14f"
+from_source = "87d453db7a3d2ee7dc3024dfbf00031a5aa0c65c14bebd2823cfdfb4d82af39e"
+to_source = "464b924c534e085aafe790ca02e23c1a245a197afe5b3a94bf278f9dda3d5f54"
+reason = "The pinned capture passed all selected assertions and returned owned publications. The final edits distinguish a declined graphless scope and retain publisher identity for affected routes in their separately replayed targets. The other changes preserve the selected tests, numerical methods, and returned unit wiring here. The facade trace build now omits optimization while retaining its debug assertions and exact inputs."
+author = "charles.hinshaw@iridae.com"
