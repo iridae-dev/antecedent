@@ -12,3 +12,2343 @@
 #
 # A surface element some unit is reachable through owes both kinds until each is current or has
 # a reason. `python3 scripts/surfaces.py check` reports what is owed; it never earns.
+
+[[record]]
+surface = "boundary:antecedent"
+evidence = "fuzz"
+fingerprint = "a5bad075949f2a0747b6bd8608c0eb909ccb9a804dc03bfb88027729493b48e5"
+outcome = "3af593f5e4f99c3a65b55be8f0e5693b828139aabad9d61cac3bf9ce05906137"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_facade_b\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"model_gcm_entries\", \"raw_numeric_entries\", \"study_inputs\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-contract"
+evidence = "fuzz"
+fingerprint = "0e6bfec9f20c9fe012bb26a3cefc7ad5c3a49889c99ace38d34ea3f0c55f3113"
+outcome = "3b06b10edb7ce45338c5051fd6de0ae77d69dbf35db57eb9c1050e1f2fb0dbbd"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_facade_a\", \"boundaries_kernel\", \"dag_ops\", \"decision_design_entries\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"inference_event_entries\", \"model_gcm_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-core"
+evidence = "fuzz"
+fingerprint = "014b4702082fae74f55e72422d0902ca47f98c99c548dc88e1e3608400c4b416"
+outcome = "df0e74688c6238054e809ac8a30719f8020bb662a046233fee9993ff9084ca46"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_kernel\", \"boundaries_modules\", \"entry_handles\", \"identification_kernels\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-data"
+evidence = "fuzz"
+fingerprint = "0a3aba631049adbc4b50be48a6ceef2b3c59f83804879e6f2a9f0d3c7de7798a"
+outcome = "6217f9b8ff5453b9ca30228cba4d4738bd886ec6b88691a6af1cfd21e5d4c1c1"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"handle_inputs_b\", \"model_gcm_entries\", \"sample_plan\", \"study_inputs\", \"table_ingest\", \"tail_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-estimate"
+evidence = "fuzz"
+fingerprint = "c7c3556a35432b113ac29076e6a02f364d22909c95bd1c5863d2e42a955ca691"
+outcome = "0c0a801eb908e14f1f820727184293ccac3ebb10cb127d64ab1005d9fe0cbee8"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\", \"entry_handles\", \"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_a\", \"handle_inputs_b\", \"study_inputs\", \"table_ingest\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-expr"
+evidence = "fuzz"
+fingerprint = "fd681f4ac00e91d6861b56e6ded724db756c2e39f550169a9d05886708efb1d8"
+outcome = "2d17a57d3347d0ec562f83ff90de776f9ca848f5f94b2df63729e874fe4eff93"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"entry_handles\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-graph"
+evidence = "fuzz"
+fingerprint = "a868552372e00c8801fa1572cecea62b699ef98e51956b34e62bf096f70aab97"
+outcome = "2317be1e0eef6ca478d621a15b63278f7c0650019762adeab8ea10516520d3fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"estimate_panel_entries\", \"graph_inputs\", \"handle_inputs_b\", \"identification_kernels\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-identify"
+evidence = "fuzz"
+fingerprint = "6bd6e95990c3da25cc46bd240d376621e38e182301e5a909284ce05faa32b3d9"
+outcome = "e886b9f1d16d5bdd893bae1b24b6ee058ba2f63f1328c1a79457d5aba093e8af"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"identification_kernels\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-io"
+evidence = "fuzz"
+fingerprint = "b11844acb02bc1cda908081ae2464c8e94342e7e3ae58a3455a3ce657a412e0f"
+outcome = "fb48b39b834972782a32af65e7fc325f12052dc6d4cac4caaf7546e727ecbcd0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_facade_a\", \"boundaries_modules\", \"estimate_panel_entries\", \"formats_io\", \"handle_inputs_a\", \"raw_numeric_entries\", \"tail_inputs_a\", \"tail_inputs_b\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-learn"
+evidence = "fuzz"
+fingerprint = "899ada233be4db51ad1217ae2298215a0951f9e6eab7453ca08b158f8b507838"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-model"
+evidence = "fuzz"
+fingerprint = "848bb6d38755d57d31b771e6e30b3af7c919f26523f79a5a90a33b8981f4575e"
+outcome = "11733e011abf1ed48c6755dbc6331614a8f7bec8e3828b236779ba9c9d116fee"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimator_inputs\", \"tail_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-stats"
+evidence = "fuzz"
+fingerprint = "43798fcc8358dc45346986b937485a61866e3ecb48140e0e829fef95d2bc4f55"
+outcome = "026423f69edca9af8901eb374768ace28024b6bbbe794637f186632406e34827"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"estimator_inputs\", \"handle_inputs_b\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "boundary:antecedent-validate"
+evidence = "fuzz"
+fingerprint = "31a74d75cd2481333c1048a58a99cfebd2e1241a5166f40532d0b66aea4e5247"
+outcome = "e2fb5aaeefb8d104567538f8be79be8cacec167aced5d6535900254c81f54bce"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"estimator_inputs\", \"handle_inputs_a\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptiveLiveBayesianPosterior+5~4894201719"
+evidence = "fuzz"
+fingerprint = "d4565e0ca51ee62159f96895113137488302f7151fd6995baf7b0671741c032c"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptiveLiveBayesianPosterior+6~29d6127d2a"
+evidence = "fuzz"
+fingerprint = "4af91c5a0d813faa08ac005de785cbac427aa5927c153af68ea5868868f22342"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptivePolicySearch"
+evidence = "fuzz"
+fingerprint = "e3ade1b09e6f5b20fd8bb16ec04a39bb2adba24844e66ce6e034fe423ea298cc"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptivePolicySearch+13~210339edd8"
+evidence = "fuzz"
+fingerprint = "a0a0cd922ced441fced87069fdf7d35029a1c7881ac8e9986925e793c64482ce"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptiveResultInterval"
+evidence = "fuzz"
+fingerprint = "487e61fc66c88fa03e0507b7077e3dc7a6c17a4fddb62d16d02bfc8a409e14c2"
+outcome = "92c3f13b16734a321a78dd96277f135432a266c6bd436ee1fed5053c0f67bd26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"inference_event_entries\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdaptiveTrialTransport"
+evidence = "fuzz"
+fingerprint = "885e10116b7d8a48b3fee66a20edc601ed1c298988af1a53243f8e609d67bdc7"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AdmgConditionalTransportIdentification"
+evidence = "fuzz"
+fingerprint = "6019df71a12837058fbf0b3d96e0c11ec4a99cdaa3b7ce6bf6ec5743399fe041"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AlignedDrawMoments+17~1697b73e89"
+evidence = "fuzz"
+fingerprint = "2f6be38ce21fb2314ffe88c701710b02e98cea28e79cb47900d0c28cfe182202"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:BatchRetargetCovariance"
+evidence = "fuzz"
+fingerprint = "c2abf937412dddea1dfa8b0b8a271a3c8b1f6435c636ac69b4977f4a9ae1c9fa"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:BinaryNestedMarkovPilot"
+evidence = "fuzz"
+fingerprint = "8363a405d789f678da1437e3aecf41b0bdc36338fa4f7d324ab8c139d32f9ef2"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CategoricalPosteriorCandidate"
+evidence = "fuzz"
+fingerprint = "b1e91d5203648624f99592214a33949e6a6df250bd4c837bad09d6b24e53542b"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChainObservationRecovery"
+evidence = "fuzz"
+fingerprint = "9270258fc1da1e52029d5776333ae94c8e81d48e9965e5cb4489947b92590809"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChainRecoveryIdentification"
+evidence = "fuzz"
+fingerprint = "e2777c637da3803d3adb3e974c172e917bc6c36d230e0bbe08cd7a03c1cc826e"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
+evidence = "fuzz"
+fingerprint = "41db96ccd51c5ea23d7260aa6c6f14c44faa1116adea6807486c53fa6bd80419"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
+evidence = "fuzz"
+fingerprint = "db006c3f2916aadea0518de40910a199ca0b0b3b12a23d0e01f9ea57e02124e7"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChoiceResultInterval"
+evidence = "fuzz"
+fingerprint = "479be3b1d1689523c663393e3f49946a47d7e59df2faf2fbf2bd96950e21181a"
+outcome = "f257a226b77bb0e1f1176bb52478a057591fbaf1dcbc2df91659dfc7935cecc7"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ChoiceStudyRanking"
+evidence = "fuzz"
+fingerprint = "4f467c64ecd3dfaaa71f30ad4379c36a96051c18b84c274721fb7af836e36d2a"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ClassicalTransportIdentification"
+evidence = "fuzz"
+fingerprint = "ca2c5eba1ede001b42e0c5e6bd8756b7f71c1b1d1ecf761787d51c728032d6ff"
+outcome = "10c4c0d9f95adcc983bbab060c42789371df360b4344c01a77782ecdf873b992"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "fuzz"
+fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
+outcome = "4279efbe6b7cb98c7bbae8ddbef2b3d1764e7a5e1c6f7e87604b9ae03309ab40"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"identification_kernels\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CohortMeanInterval"
+evidence = "fuzz"
+fingerprint = "b7529c3200e52e2afeaafddd9ffd5f9d9fbb0f2fec5db51fbcbf6aa37a52b88d"
+outcome = "e53f72f93665413c1189abff13e7285198fc4f946e3a5e05f07359f888e5cfc1"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CompactExportEvaluation"
+evidence = "fuzz"
+fingerprint = "8e120999c1f508b3b8d3cef5bd7c4502937dc7bd13572e8b0393630ce6dfca57"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CompactModelRefit"
+evidence = "fuzz"
+fingerprint = "2bf3329de1906afc33d77e6670beab47e5b5f659480d7f580496001e444a938e"
+outcome = "ab3572bf8fa6a0d3a72773b77475e48d42f13a9b95ece7790adc601b3cdf8413"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ConditionalDag"
+evidence = "fuzz"
+fingerprint = "e3d6f2c2c583813a0797795133feb0a7eec56da75570d69b61779733f06f2fd6"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ContractAttachedDecision"
+evidence = "fuzz"
+fingerprint = "0bf348cc5315404061ccacf90416154085a9d28b289da81cd0aae40588f9ef5e"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ContractLawDecision"
+evidence = "fuzz"
+fingerprint = "584a4b55e260fdaf8f38ac56d2f4d5a6739246f1d9e47645cf6e35e1518dc56a"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CountFittedInterval"
+evidence = "fuzz"
+fingerprint = "86974e29094b275d8a31cf411e872ef0980e09a2c8a05da220835e0782319dd0"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CounterfactualIdEvaluation"
+evidence = "fuzz"
+fingerprint = "3dd967c70fbcee1c9bbe145345af838b80a32e0f4216cf32f97d77e0633a5901"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CounterfactualTransportIdentification"
+evidence = "fuzz"
+fingerprint = "55b8cc5c3cc1ae84f7fb82c3e79bedf5d5fb2e4450dbab758137ce408dcebfc0"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CrossWorldEdgeContrast"
+evidence = "fuzz"
+fingerprint = "50647f89e89e92d7eec4cb4bb4d641e4b044608c8456eb3cc9da3fa8e3b27590"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CrossWorldFiniteExecution"
+evidence = "fuzz"
+fingerprint = "6a0761a7cc70ec885dc865f995e601453812470467dd462909f72f3a9d2b3f64"
+outcome = "a5d718f458468408cdf9fd08436a47f4d7f9aa90f4ccc514f1c92d99687b7307"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CyclicActionWorldDecision"
+evidence = "fuzz"
+fingerprint = "0421fdd863bc4ee8aaa28bbb674003ba8baef3739e87b41527d4f8d307ef112a"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CyclicFamily"
+evidence = "fuzz"
+fingerprint = "ccb444d43eeaf145f58da71da0fdc8d24fd67400e00126b84f44c3898620828c"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DecisionDrawsRanking"
+evidence = "fuzz"
+fingerprint = "f16d2828b020f50b9d38ca995244471b9c7b4d31fead47f1e9d9ccfcdf96fbee"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DecisionFunctionalValue"
+evidence = "fuzz"
+fingerprint = "fb58e541a1949aa5c73713fbe266a66039232d86ec604b2ed57de09bf8a8143b"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DecisionReliabilityAssessment"
+evidence = "fuzz"
+fingerprint = "2c4073d11132f2ca2677ed10114d4f7ccf49d16560941d54b25c108a8e6c5411"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DecisionReliabilityAssessment+5~fd2732fd60"
+evidence = "fuzz"
+fingerprint = "a277df5b7eda0bd4255b4829b7e07ceeee0d0ac3725728877c95c28d2aedb3f3"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DecisionReliabilityDerivation"
+evidence = "fuzz"
+fingerprint = "09c4080905583d70d6d4fbc417df955c82cd9f729d107fab40fd59ec57825cd1"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DescriptiveComparison"
+evidence = "fuzz"
+fingerprint = "dc2e60892c23842693922481bb0c9df29e41160e765471d9a56536f8fcf311b4"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DesignRanking"
+evidence = "fuzz"
+fingerprint = "5296ccaea0b3afdb15b96286bf1e06a1119eb5fd36f1a42d9986432200295c11"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DetectionDependentPrevalenceCorrection"
+evidence = "fuzz"
+fingerprint = "3336f357e7384b45297a17b770cb0e22ec886a7d0c25ffba19a2f903718b94b6"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DirectPagIdentification"
+evidence = "fuzz"
+fingerprint = "d099bb567ca9cc38d2b3a674213b770eccbb331993e3dd73f62e3243bd9fb93e"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscoverStatic"
+evidence = "fuzz"
+fingerprint = "2b8a8dd7a1cf15a66f8a7e5a33ca2b0af8f0055da4ef7b3f0d8212e27f30549f"
+outcome = "1bd58f5a6217a713bd7ef2afff73b066993999d277dc91299c0b6b3619e8bf34"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscoverTemporal"
+evidence = "fuzz"
+fingerprint = "753f6a17a3852e7ca4382f4ec7a6d4909d21888caa414e1eda7928b5a771c6ef"
+outcome = "3b0ef4911c38deeffe84c0ca6b855d828a8f28f365cadbef18a0207d6b67f4c9"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscoveredClassTransport"
+evidence = "fuzz"
+fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscoveredTemporalClassEnvelope"
+evidence = "fuzz"
+fingerprint = "0979da924fc4ea2fc3726c99533165b8ead583254b7e5129fd9e873e67c9d7ed"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscoveryValidation"
+evidence = "fuzz"
+fingerprint = "e4569ec89fa6042f78fec287b052abb56599288fd03cb21e98e9c193f446a04b"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscretizedLinearGaussianBridge"
+evidence = "fuzz"
+fingerprint = "9e0ef326baa0709964b4297fc2142349015fc4169b63280cf695a0ec49507194"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DiscretizedLinearGaussianScm"
+evidence = "fuzz"
+fingerprint = "9c2be4af3848235dacd522177346ffc319a315586b415c89d20f4c9a89d0912b"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DoseGridBiasAware"
+evidence = "fuzz"
+fingerprint = "6dc2b55c56213c75c75ef72196fcf6864e66acbbe8f010d5ee1ef5d407f92720"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:EventCountInterval"
+evidence = "fuzz"
+fingerprint = "9723d9168d9a07e0d3041316dba7007cf603af8e34ad1d0041902551b59fe4b1"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:EventProcess"
+evidence = "fuzz"
+fingerprint = "3be5f386b74f511a57688a9a88a197718ef3902d25d78fb7edc431f8da2e78c0"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:EvidenceObligations"
+evidence = "fuzz"
+fingerprint = "9ed06962295892e786f0b3c6019f9d4e734ab766ea196e007b592f2f170dafba"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:EvsiAttachedDecision"
+evidence = "fuzz"
+fingerprint = "817746784680ff57193be15ef2055156b43fdd58eb2c4983d7b8c0c0476920ec"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExperimentPlanning"
+evidence = "fuzz"
+fingerprint = "4966eb8f10f1e42539740db303ba1bd7dfb272fe6ecba7f76e6eefc5266ea46d"
+outcome = "4279efbe6b7cb98c7bbae8ddbef2b3d1764e7a5e1c6f7e87604b9ae03309ab40"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"identification_kernels\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExposureMisclassificationCorrection"
+evidence = "fuzz"
+fingerprint = "5fdaa69ceec7e5d3b66f2e757efdcdc7b028947593efd05307eaef5517ab7a28"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExternalFeedbackEquilibrium"
+evidence = "fuzz"
+fingerprint = "3597af5becbfdf455286f24715ceeb21acc5f2b40ee708e6dcc1915155d6ca58"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExternalFeedbackFit"
+evidence = "fuzz"
+fingerprint = "31e2ce6136d96e622608922e41f263ace03e601381945d80aba50a6de05eaf35"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExternalPriorComposition"
+evidence = "fuzz"
+fingerprint = "199e3894d253dc7eace52f564e3590747ed616f6844cf1c8a7dd0a7f5ceaef2a"
+outcome = "10c4c0d9f95adcc983bbab060c42789371df360b4344c01a77782ecdf873b992"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ExternalPriorTransport"
+evidence = "fuzz"
+fingerprint = "785155f648672acd7d92a7a79d3712144264814408359b46b6c801991262878b"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:FiniteActionDecision"
+evidence = "fuzz"
+fingerprint = "93ef304d14e3c55fcab5f4eb05fe83447ae83dcd7b4d9ec9e8f7399471ae9278"
+outcome = "10c4c0d9f95adcc983bbab060c42789371df360b4344c01a77782ecdf873b992"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:FiniteActionInverse"
+evidence = "fuzz"
+fingerprint = "d63e547dcb2f455bea9dc232a4fd0bf2adc57c40084f1c6126e45362453c9c1c"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:FittedMechanismTransport"
+evidence = "fuzz"
+fingerprint = "15d27533cf5063a523cb65876e3fec0412c16df62e65479092984376dea60672"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:FittedModelAttribution"
+evidence = "fuzz"
+fingerprint = "b2d34a3b386cd0a3ad7cc3c22a581abed9b25323f8dff535ca9c3c7f69cd2409"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:FittedModelSimulation"
+evidence = "fuzz"
+fingerprint = "a8d650bf82f2ea20afa74360ef80460fc6dd2161d1b593c52b85e11f39c85a61"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:GcmAttributeDag"
+evidence = "fuzz"
+fingerprint = "eeead867824aa43bbab5e1d614a9b28d23aa3125fd2bb251a2b223789ea63e0a"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:GcmSimulateDag"
+evidence = "fuzz"
+fingerprint = "2e2c88c81bddc2f6534eee39846e90c48f3adcd7620ca240e5d13832e8e84b52"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:GeneralTemporalCounterfactual"
+evidence = "fuzz"
+fingerprint = "2da7a48b85b7323b17383e3845c7ab538bb2335e4dc2f9ae7065c2dcd08aef34"
+outcome = "8d0df702a053b400e1d55ca37d90f3e877255e709f1c892518a5b6c0ba536902"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:GraphFalsification"
+evidence = "fuzz"
+fingerprint = "2d8add097339d9cbc1a66d4d4a7beef2bf2497b1cff6f0550e94a8ecf564f4d5"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:GraphImputation"
+evidence = "fuzz"
+fingerprint = "5f8594a3c342f90020d78e65e7f04c692edec7f958843b1def7d63004b482377"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:HawkesExcitation"
+evidence = "fuzz"
+fingerprint = "c609a400af7cd1569f0f667964b7f5915e3760da72d202c56d4645979a78cd0d"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:HawkesParameterBridge"
+evidence = "fuzz"
+fingerprint = "bbac66c7af015ab7b5dba2841b2bf7ee669a311f0c3327c4b5cf4f4e6f73573c"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:HorizonCompositionFunctional+1~fb76e25fbe"
+evidence = "fuzz"
+fingerprint = "be18ac2598f2a46b5aabf87751b3e2c8cd742c737e251c4f519b1bcd6013356e"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:IdentificationRepair"
+evidence = "fuzz"
+fingerprint = "b960c3da23d3dab784a0261fb1c42df43bb29b7b5d9efb0add12d78c4dc0bd1e"
+outcome = "de03989ecde2609256f74d532f53879cf080ab2f2b29ce852e12500f53037ce6"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:IdentifiedSetBridge"
+evidence = "fuzz"
+fingerprint = "00caf2b473c34dc25440c4cb07309c7879df8d84b8de52c2729e0a342b18667f"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:IdentifiedSetDecision"
+evidence = "fuzz"
+fingerprint = "11dc7eae0c74d8adc560d1e7b2f8e1292d49e64e211850dcf49d61d705d1d289"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:IntegratedScheduleDecision"
+evidence = "fuzz"
+fingerprint = "b0a151199df38691e3778092386532c01027c4d15b387aa33a3b8612b598029e"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:InterferenceDag"
+evidence = "fuzz"
+fingerprint = "6c3d448efb615777ac939b6057fec51b7e0ac654733687999444b1e85f4782b7"
+outcome = "67667149ecaae95914315a12e58ac6b612a567d5331ef24e2482c9f991ec2019"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\", \"causal_payload\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"inference_event_entries\", \"model_gcm_entries\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:InverseQueryDecision"
+evidence = "fuzz"
+fingerprint = "e69357d42517901c02df314413b5f096840bc4bfe5101c2669fc88f1a211d549"
+outcome = "a5d718f458468408cdf9fd08436a47f4d7f9aa90f4ccc514f1c92d99687b7307"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:IvBounds"
+evidence = "fuzz"
+fingerprint = "086b4491cb16ffe4c6d15d403133660672cd1a6b69fa8f1a6d71d48b4ca4d590"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointBayesianTransport"
+evidence = "fuzz"
+fingerprint = "824409f73205526be3c8c645bd6c57fa8df62310400e329d5514c23c3658bca4"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointCellsLearnerFit"
+evidence = "fuzz"
+fingerprint = "e1296d1483b14e6e4dac6fd003603f6dacd5d29d5757417b6311ceacd5f6f36e"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointDesign"
+evidence = "fuzz"
+fingerprint = "ec1bb299dd101ccca553ac39485a435bfcea9343f3ffad6e5253b6107f4ae36d"
+outcome = "c788c8e4f92ef7775455e9ffeda5086d7ec845913682b205ad019095f1b0620f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_b\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointOutcomeBridge"
+evidence = "fuzz"
+fingerprint = "f518c458dadeaa789477974612d71f65bab000e23efa139ec84c57120815e485"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointPanelResponse"
+evidence = "fuzz"
+fingerprint = "ffe5871e11b842a5fac3191569c9966af2afb63224ed1d758ecf4baa9db3fef9"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointPanelTimeVarying"
+evidence = "fuzz"
+fingerprint = "8b4e78eab7c28d0a52a17460bb5e3c62062ab2313acf2896314723936815cac0"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointScenarioAttachedDecision"
+evidence = "fuzz"
+fingerprint = "87e9cf3ab741fd84af11736310f4541bffc64fcd95c23544ed76748417c0551b"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:JointTransportEffectDecision"
+evidence = "fuzz"
+fingerprint = "514cc74b2d590dda2c6c899299b58a9d91819868ee018720f6fa8e6d1b1156ba"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:LearnedJointTransport"
+evidence = "fuzz"
+fingerprint = "dc68f1d9db17c9fd801b1352ab06ecf580a61b37b29413a3634f1e48a21159f4"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:LocalCyclicCallback"
+evidence = "fuzz"
+fingerprint = "a2fc61afef1b8f2f65c1a4f6d334ceb35d5b8dd74d32de88e83d4783d42befd3"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:LongitudinalRegime"
+evidence = "fuzz"
+fingerprint = "042c5d684f8d20aaca9df5e0257a6b4987c8a12d484369bfd202e34873f4804a"
+outcome = "7855179097fdb1b11eb440e3ef7524280f23fc8efe051e64bf9f2f199b0f0acb"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimator_inputs\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MappedPosteriorTransfer"
+evidence = "fuzz"
+fingerprint = "8fec4e72365aaee6d40022d22b839052d7f712205d44f1b71e0c9e58b72ad89c"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MarkedEventProcess"
+evidence = "fuzz"
+fingerprint = "2bcf92f51d5316b7258da42b8bb682ac673bcb49b83f7b4918c7858ae1664d35"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MatchedCaseControl"
+evidence = "fuzz"
+fingerprint = "85d118c1a9bd4a54386fbac3cf55bed400c7c521f5910ad706540725602839f7"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MatchedDesignSensitivity"
+evidence = "fuzz"
+fingerprint = "aea835d3e8e3d9d0d3b71d3ee7502d7fc7225953cce9a4316457025d6e0734d2"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MeasuredExposureImputation"
+evidence = "fuzz"
+fingerprint = "3b796fa96a6ea47d296b3716d7a68aceb1e2cd177cec4f173703b73a12b68288"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MeasuredExposurePooling"
+evidence = "fuzz"
+fingerprint = "b5f52737d08f273cdb110a2911894a62af70cf1617c60dab2326f602ea27bf25"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MeasuredSampledObservationRecovery"
+evidence = "fuzz"
+fingerprint = "607cf8faf88ca73ed692f991ddad2d1fcd9f7078b0e68c40c6381f304a2a24be"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MeasurementModelTransport"
+evidence = "fuzz"
+fingerprint = "52a176f3e6f299e3a402ac5511c899e1f3f10fb53f83db69c6e24d42d8d6e53d"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MechanismDiscrepancyDiagnostic"
+evidence = "fuzz"
+fingerprint = "8b731ea9f397398f0f4e5153beec62959b6f40aea7068b4782214eece5921cf5"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MixedSourceIdentification"
+evidence = "fuzz"
+fingerprint = "196d22382dd7b6487ebbbae77997c4deabdbd2385bc591c87cb80fd9ab08a971"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MnarFixedShift"
+evidence = "fuzz"
+fingerprint = "112cfca94324af1a1606ddf19e68ad6476b3682176393c62b8e639ef37d1c334"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MsmBoundsEstimate"
+evidence = "fuzz"
+fingerprint = "6c949d96bfed5552e9aee7d039ca228393169aba33e7a86f88c5446b35ba9d07"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:MzTransportIdentification"
+evidence = "fuzz"
+fingerprint = "d4d56e588780466733e13008f438e5afa52bce074dee1edbdcab9013d44a6676"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:NativeCohortFit"
+evidence = "fuzz"
+fingerprint = "7add7fa9e3bfc794ddd464844daf8f2e354bb84f63a9ee91089a1a935d1369a0"
+outcome = "50ba381315ce3c93236891011a5f2652a0e7e84521a24663f2ffaebe11d1943d"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:NestedMarkovFisherInterval"
+evidence = "fuzz"
+fingerprint = "457cae00df0f0014512d671cf5dc4bc32f8dc4f7890b5f55e8f1f0ce2ff167a8"
+outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:NestedMarkovPosterior"
+evidence = "fuzz"
+fingerprint = "ad7c83b8394eec4254fa6f8f2a190a88a1c2cc89e74c381f26bcc9f78ce6c21b"
+outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ObservationRecoveryIdentification"
+evidence = "fuzz"
+fingerprint = "79fa8c88cbcd605daae4c1aa1f9f55680eaa3f228ca3af35ab234f03f421d429"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ObservationalScenarioInverse"
+evidence = "fuzz"
+fingerprint = "bafe353dd23a0214f2db67b5e487868a291b584cb26e5b457573e87c72ac8a1a"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PanelDid"
+evidence = "fuzz"
+fingerprint = "214b2c83188b51f099171dbeceb3dbdf8fa986859bd709f9603fce47afdcbd58"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PatientSurrogateIdentification"
+evidence = "fuzz"
+fingerprint = "ba2f2d503a564b95db1ac693dc764d784c10ebee073783fb28882e0bc70a06d7"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PerPopulationStructureSearch"
+evidence = "fuzz"
+fingerprint = "31fe0ceceb5eaa5cc30a11771da31375e27fcc6bc0d808973426f6810c7f2040"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PolicyValue"
+evidence = "fuzz"
+fingerprint = "3c4fcdeff45aaef01d4e05e9d680a0b3ca8843275191cc219ed3af93427c0f03"
+outcome = "6bccf28f78c9f891fe5b2d35e99e5a9afc0f9503e2856c5100261bdf99056af6"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"estimator_inputs\", \"raw_numeric_entries\", \"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PooledDifferentialTransport"
+evidence = "fuzz"
+fingerprint = "c04c0c6fd783cb93378407e21d426f7f32667ad7fbbd12f0f5b0d208788c2ebd"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PosteriorAffineBridge"
+evidence = "fuzz"
+fingerprint = "b79e49516762cc333caaba65a456ac7f8ebbb23bd3e7e7eabd5ac048e3a41726"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PowerPriorBetaSelection"
+evidence = "fuzz"
+fingerprint = "44e30ea2858d7d45928a3c80871549450bcd1df0ba49393c2e418ceb09782e82"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PowerPriorGammaSelection"
+evidence = "fuzz"
+fingerprint = "72f6c9acfcfc26bf66d08cf3f00acddedd28b2ba36e9b64cb82e08c60d902e77"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PowerPriorLinearSelection"
+evidence = "fuzz"
+fingerprint = "4f9591230fe832e89b13ab458ddbdc6bb2bef926d248b5a21b69ac895d8174e9"
+outcome = "10c4c0d9f95adcc983bbab060c42789371df360b4344c01a77782ecdf873b992"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PredictiveAssessmentSealedReport+5~67b56bf127"
+evidence = "fuzz"
+fingerprint = "e68ae8125bc2cbe027955eaa1f22676af4adcf047648c1e6facd8794089383af"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PreferenceAttachedDecision"
+evidence = "fuzz"
+fingerprint = "d9e38a8524926f2c0f2e5f1752843e6ae104954acfa4a4c8cb3a22b041f12f2a"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PreferenceChoiceModel"
+evidence = "fuzz"
+fingerprint = "02a3135b0b72cd550b404239cc66125d9097edc08194627186e0bfbb453fe367"
+outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PreferenceCompatibleSet"
+evidence = "fuzz"
+fingerprint = "a8f21add50d15496f289c40d7b84bea0167c7abd70cb25e07fd7f84d901a7252"
+outcome = "53eb42dd39ec989c52077ce69007d387faadb4181dc1b9124818142cca949315"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PriorSignalAdaptation"
+evidence = "fuzz"
+fingerprint = "2729e71e0dbc87985b196b2d1a4e8ebf40bb15e8baa1989d75d1ce37049cdb34"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:PropagationChain"
+evidence = "fuzz"
+fingerprint = "e0027d5e990480b9c4385b38887c0af94bfa590a9f09cba237de161bccc3920b"
+outcome = "c788c8e4f92ef7775455e9ffeda5086d7ec845913682b205ad019095f1b0620f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_b\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ProposalArrival+1~f8d36db14b"
+evidence = "fuzz"
+fingerprint = "a986ed28d186cb2e5b45d7e9f021a8e95dd07d064e3acb38aceb8b3473c75e01"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:RandomizedEffect"
+evidence = "fuzz"
+fingerprint = "3628260606049f287430ef87b854789bd8a88cac61427e79c8b8190ef06ce47a"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:RandomizedQuantileGrid"
+evidence = "fuzz"
+fingerprint = "a705a3d5eaefbd736c7316e0f9b52e60cfc078f9e54612c99f197a99ff370530"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:RepeatCodingsLatentClass"
+evidence = "fuzz"
+fingerprint = "bc91eacb46e76fbb1e7a9f0c478ae207dc569fe8616c2bc1ddc3fc292cd11ae6"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SampleSplitEffect"
+evidence = "fuzz"
+fingerprint = "5db391458fcce0f8b6dd1786140316872c9a6d2f6cfd82757980ccf52f10c701"
+outcome = "b1484564b111786d114e7968a8b444be0d5abf03abea546b889f720c06486058"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\", \"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SampleSplitParentSetEffect"
+evidence = "fuzz"
+fingerprint = "a5344f4586367852cec8c16d56835bdb7d1b2b0f193761215b84a48d8f64d60f"
+outcome = "bbb273f468f0dc4c6d2b9603e562684c217563aa166bba7b842be40ba2180687"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\", \"tail_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SampledCounterfactualTransport"
+evidence = "fuzz"
+fingerprint = "f95cc68edf55ad006e75b44b36c28adcb7d7f2b3671153f81a8e0226b7292012"
+outcome = "710681f03419532d52f700223b291ef0ce64f87c020f43eec5adbe2bc72a706b"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_facade_b\", \"counterfactual_transport\", \"estimate_panel_entries\", \"handle_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SampledCounterfactualTransportInterval"
+evidence = "fuzz"
+fingerprint = "ab0ad67476f41e31c96c92c0f191858b69e7733ed71387ceeee4b1dc395df387"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SampledObservationRecovery"
+evidence = "fuzz"
+fingerprint = "b33697e0793de304684cdd880e0903591dd4791a3c994768eac4493e092eebda"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ScenarioEnvelopeEstimate+1~b94879a8b9"
+evidence = "fuzz"
+fingerprint = "87d4e9c479b8de533696cc2b6cda101811b05f925891bf81582d1a8869691c21"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SensitivityDecision"
+evidence = "fuzz"
+fingerprint = "4e5613267d417a582e8f93b442eeb3ad88820951e18609d68a1155cf13f07086"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SequentialPolicyEvaluation"
+evidence = "fuzz"
+fingerprint = "d165bd9804b5b71fe033f4d4d23eb5fd01c0de9860253f3ade295f68c75dc3d6"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SharedScenarioCovariance"
+evidence = "fuzz"
+fingerprint = "0d34a0ad7b94ba52c6370f369c5a26ccfc9dc1326c7556652bb5bd791a26abd6"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SmoothedDoseLearnerTransport"
+evidence = "fuzz"
+fingerprint = "2243001cb1e5b31980efc7497d13a5a8f6b73cac3f151b0d0b60785a5a0a7f47"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SoftExposureCorrection"
+evidence = "fuzz"
+fingerprint = "57e5883d8cd492f8cc749dd4e35dcbd85e405be00ba389fba30817d2d86da215"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StaticAteDag"
+evidence = "fuzz"
+fingerprint = "d043a12d9b290a4075590b99b1f7bf473cef85c54b5fafb506deee5441440755"
+outcome = "8e17c346da8b3d1738fbee072140916e557302faae5b8c5624a6b0bfca3558a6"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"estimator_inputs\", \"handle_inputs_a\", \"raw_numeric_entries\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StaticMediationDag"
+evidence = "fuzz"
+fingerprint = "44cefaf53f98d10ff28a88e449bf7f8651b401c31a91544e42c7f283f3d39797"
+outcome = "6320ef1a5576769a02aa2ec46b7d70a254dd9b4cdb5304b9457630b65a7ed531"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StaticResponseDag"
+evidence = "fuzz"
+fingerprint = "6b8acc98a8c8870327ea6308263c31a6af6679a336123dc2f6351660affda0f3"
+outcome = "309f7003ba50106c57c1130796091ea88d5979668eb644229131f1af0e3a8250"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_a\", \"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StructureIdentification"
+evidence = "fuzz"
+fingerprint = "9c9afbee2ffc62b10b8755c1f9aa2629f49d736303fb4c3495a05c4bdbccd183"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StudyAdditionPlanning"
+evidence = "fuzz"
+fingerprint = "00f391126965923099907a6b49eac7b85052dae5a5c0009b0c45b9ebfdf3eb7a"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SuppliedClaimDecision"
+evidence = "fuzz"
+fingerprint = "bb6e4a0cf23747f2402034d88ca96fb04d43326380a8c47e1d906f34ce2c10ee"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SupportedInputDecision"
+evidence = "fuzz"
+fingerprint = "d4d5e25fe18296760c82c2154658b10888f6b9e0435d4858c54475618afc2f3b"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SurrogateBridge"
+evidence = "fuzz"
+fingerprint = "7603c960e702b7303fec248c7b7be8d3b2f2b0b572e8f7e43545373fd00c2822"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:Survival"
+evidence = "fuzz"
+fingerprint = "99f47f3c58f5deef7dfcd3fc5688700e10f31e0149ffa9a8408c950d98c8595b"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:SynthesisPooling"
+evidence = "fuzz"
+fingerprint = "57de99c1880659e4184044285603ddaa32608b976a3b1f0b972b76d555a5a89f"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalDependentInterval"
+evidence = "fuzz"
+fingerprint = "d199049295e87464303808b126bbfd335fbc0948ea0b68a0c93376fdc2fbb076"
+outcome = "51784ba07d7fd331330602b4c4a073c473f48e9b04f14fb25478d0d9f34a012d"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalFixedPopulation+1~70d59c151a"
+evidence = "fuzz"
+fingerprint = "669ad1b488911375cb9c9d94ae8228bc431e8cd763b46a0a1680c612c3d18234"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalLinearPrediction"
+evidence = "fuzz"
+fingerprint = "9a3459cba02fef5d007ce61c30f2f481695a79bfb1210295b71d325b584e024e"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalMediationCpdag"
+evidence = "fuzz"
+fingerprint = "b79d6a1cf818d42eec116bc8551477f784afda89d7bf277e2929f7e01e56daec"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalMediationDag"
+evidence = "fuzz"
+fingerprint = "66b5be7d8f262f5ae3aee01769ef27a724019da559b2c26febc8386f6a99d82e"
+outcome = "b22a1c94525a539856b4d7d0c83ddcf708012143ee2a7179b985f676eea8d5a4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TemporalPolicyEvaluation"
+evidence = "fuzz"
+fingerprint = "a44839e86dffbc860c386bf9c65099da7ffb2f37bacbc67da35cd736f7db6335"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TradeoffCertifiedLawDecision"
+evidence = "fuzz"
+fingerprint = "d2d9acdcd225fe87f12c2e248405bb5dd5afbfa1d7695135f349d8e5f37838bd"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+fingerprint = "4c46fc0113c5010336f764347dd42b6e87869bf2d9941dfa30ef51506119c535"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TradeoffLawDecision"
+evidence = "fuzz"
+fingerprint = "f6e0258393e27bcc07ee45d953b626b4f66ef0c6ad98de619fc37529e3af69f9"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+fingerprint = "fca0dff7282f072d3eb2e1a4a93a4ee5d12d7ca822bc07d07c812deeea300dee"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportAssumptionRange"
+evidence = "fuzz"
+fingerprint = "cb761967207c876d6c8ff2befbfc8ca4a4975436a0c154d42ff2bbb13b88d9b5"
+outcome = "2af430c7567717d1d6be26f46192ee68a6efdb0b0c2ec6d0af1891fdc915f2ed"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"tail_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportMixed"
+evidence = "fuzz"
+fingerprint = "79a98fd22fc483dfc00326d67f0a6a75756c9c1d4b1ad2647a0f9a041cdeb11d"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportResponseGrid"
+evidence = "fuzz"
+fingerprint = "4e71863706f185b955545df0ee3b5ccd313e3af77f2cdf9560d520f0d597b02a"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportScenarioSet"
+evidence = "fuzz"
+fingerprint = "bdbedbff475d6c0f2c41e85c28abf0bda37679deae9d304e73e9fe9f535efbb6"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportedCohortEffect"
+evidence = "fuzz"
+fingerprint = "2c7fc29993eec1c8e4df9a1669d7fe1fb8cbca3b988a338a487e26a837b9bcb7"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportedPathSpecific"
+evidence = "fuzz"
+fingerprint = "c3fb12e9299817f9dc42c504f5f3f1913223a9c851d461ad2d9127584e9391fa"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportedPolicyEvaluation"
+evidence = "fuzz"
+fingerprint = "76640854e2e0ea7a9a4817a070f2424eca11dce2842a9b3d464281cba54e66cf"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportedSourceDecision"
+evidence = "fuzz"
+fingerprint = "81014f227c5425c5e464aeb3b46bcdb7ee0395e4615577d03048f383eb57ab0f"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TransportedSourceInverse"
+evidence = "fuzz"
+fingerprint = "283a6e3919efca876e16d671842985e846193ca0e93f9bb65e9354af2e88ea9a"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TrialAipwLearnerTransport"
+evidence = "fuzz"
+fingerprint = "2d3f95056b8df4ba990313da64211c513050ddec86b17fb15b0388ee606d7d65"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TrialBridgePercentileInterval"
+evidence = "fuzz"
+fingerprint = "db1a59d2c9a82618b514ae1132fa5b4b7ffdd73fda386400080e7e48b6b21030"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TrialIpwTransportDecision"
+evidence = "fuzz"
+fingerprint = "ab573312d0b278be6f0bfde8675d1c69aafc1ac4e3adfd3537b349154adb5dba"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedMechanismFit"
+evidence = "fuzz"
+fingerprint = "0065d70b229ee918ce3a60a06acf7be946ed88023b6902a29eb81f39ff5aa84d"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedMechanismRefit"
+evidence = "fuzz"
+fingerprint = "832422d633610867f6e3f8a3d67f9a947d9b8f5458b7f122f35ae6ab152e3da9"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedMechanismTransport"
+evidence = "fuzz"
+fingerprint = "0a2abf498c05d724ae96506257f1229eb2a23e0af809123618970d2080a1638c"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedTransportContrast"
+evidence = "fuzz"
+fingerprint = "c39d77113c0f6c225c35c4b10db2dda68d80c48830e6c46e02fd5ac82a2b3780"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedTransportInterval"
+evidence = "fuzz"
+fingerprint = "31289b6fc74c92250c1a738b696d12f14f7fd0ecbfc66bd9bed72f4538220751"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:TypedTransportUncertainty"
+evidence = "fuzz"
+fingerprint = "38d561ef1ce865dd72fba95c03b72472c22a2b3c4d69eb5c1d92dd53c89122cd"
+outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ZTransportEstimate"
+evidence = "fuzz"
+fingerprint = "3ef4a1f91c72715e825d300ec84156b5ea7af6bdd2539d51556345c59f5befb4"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ZTransportEvidencePlanning"
+evidence = "fuzz"
+fingerprint = "66116fc2204334e859666ca0ed1571ea57db960b58304492cbe9e2c019eebe11"
+outcome = "ab3572bf8fa6a0d3a72773b77475e48d42f13a9b95ece7790adc601b3cdf8413"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ZTransportIdentification"
+evidence = "fuzz"
+fingerprint = "1c94be93067f1721e3ac3277313aa4e124616dbd651b60f58725ab9d2cfe2b23"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:ZTransportMechanismSensitivity"
+evidence = "fuzz"
+fingerprint = "889566841b2f8b6befb223900d16a29627232f6fe55cc891e6e93adc1598c035"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:discovery.structure_stability_frequencies"
+evidence = "fuzz"
+fingerprint = "ac868c7018ca2409cdfb3ed22360fa851934400449f9a1627eb24cc5244ed70b"
+outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:propagation_chain.adaptive_live_group_sequential"
+evidence = "fuzz"
+fingerprint = "9dcf9a8297a6f5d32458840f94a6dff14972d0afe9f08ee9fa5ecbc46b67d4a7"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:propagation_chain.evidence_ledger_pooled_interval"
+evidence = "fuzz"
+fingerprint = "d4beb87e9df76381fbf1c903a70b7ca1a7bd654edd9a44c940d6ee360f9c4d90"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:propagation_chain.recalculation_temporal"
+evidence = "fuzz"
+fingerprint = "9129769e57631c09d3f2d9c45d35b7af0fae1f0d41caf300f824238fb3882307"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:structural.intrinsic_influence_attribution"
+evidence = "fuzz"
+fingerprint = "5620fdec31ab2ccd02b0eb143fcc4dc3308f47733d1df33106dc8af29f5bde56"
+outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:structural.z_transport_factorized_components"
+evidence = "fuzz"
+fingerprint = "e8c13be35a5289edfe8b8413ccb051381b9dc9e9a8f04c06cf47057d592329e3"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:structural.z_transport_independent_components"
+evidence = "fuzz"
+fingerprint = "ec519e505ecc1150c79d8f3ee9613db3c30356c37f4753218b72cbd5b4155f33"
+outcome = "9bb6d510f16a94789616990205579f40a5f482757641de3214e34c4cf1a3c707"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"raw_numeric_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:study"
+evidence = "fuzz"
+fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+outcome = "da7b3391abae5f31d58786d65b8affb891c6f48866dd5fd9a869840deb823b06"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_facade_a\", \"boundaries_modules\", \"decision_design_entries\", \"entry_handles\", \"identification_kernels\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:adaptive_monitoring_contract_v1"
+evidence = "fuzz"
+fingerprint = "a65f8ef5ca29edb5d35ff387904349749de8abadf8b9ea2ea941b3c8339bae74"
+outcome = "a7dea48818558e6def4a53ccfaf1e608738df1cadbce8713b006295a3dd6cd95"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"entry_handles\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:admissible_decision_contract_v1"
+evidence = "fuzz"
+fingerprint = "6dddc1b1eacffb3476efa9a2a5552a0e089feeb7957f8d55926feacc1dd695b9"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:analysis_result"
+evidence = "fuzz"
+fingerprint = "fdc7d37e3119042c4003eb818dd29f3e700e67e91c8f764a124445a9552c407f"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:beta_binomial_participants"
+evidence = "fuzz"
+fingerprint = "d8deeef38c41344e57ce8007e96ee335cb1baff2e866aafedd9a16b15a4cc24b"
+outcome = "a7dea48818558e6def4a53ccfaf1e608738df1cadbce8713b006295a3dd6cd95"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"adaptive_artifacts\", \"boundaries_modules\", \"entry_handles\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:categorical_treatment_v1"
+evidence = "fuzz"
+fingerprint = "5fb5d87e9fa7446f61d43007364b1ec40d3776271f36ffbe47a19dc0f4475fca"
+outcome = "8ffc385a869a04233d9186b9af87d829c981cf3d4ba5aafd60be6aca7ea68d6a"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"handle_inputs_b\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:causal_payload"
+evidence = "fuzz"
+fingerprint = "def920cd5c3faab2230c29e74209c047321cf4b5b41c72d2d630139c5f4d2638"
+outcome = "62d1a63b5d94d1bb093ef692b58ec438c99d0132c2af7a901fab2e8bfef9560a"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"causal_payload\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:causal_posterior"
+evidence = "fuzz"
+fingerprint = "027108338182448c4bcbd90477e261a1f8c89fa734e74896691ff4fbe0050c5d"
+outcome = "d58e86aa73ad90691bee3aa1ebbd25fe94493d3a9f4bc7d0987c471dd822ee0e"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:cohort_decision_source_v1"
+evidence = "fuzz"
+fingerprint = "a51aa71707a7d938ce4db7661f005d38a5e30156dce48e9ec16f5c3505e841af"
+outcome = "33c7877815dd2e7389225c98c7b1666aba33bdb1fcdb3e917703ccbf4b2fbba8"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_compiled\", \"boundaries_modules\", \"cohort_decision\", \"decision_design_entries\", \"entry_handles\", \"estimate_panel_entries\", \"handle_inputs_a\", \"inference_event_entries\", \"tail_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:compact_runtime_export_v1"
+evidence = "fuzz"
+fingerprint = "b38f4c70392bb7366f0d856ac24b18e4abe3dd7a9b1c293e4967def1bb8f1200"
+outcome = "2053d4441266a8d5b7923c71f3270b23ee93c8f5acfad8c69334a46fff284da7"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\", \"handle_inputs_a\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:compiled_study_v1"
+evidence = "fuzz"
+fingerprint = "abed699b40c1260a3f6d01ac71a47365ef9ac8c45e1b117d0ccdb721d828212c"
+outcome = "d4867d890dbb403cb3662a881882bc444ac46bec172f636140eaab7bace44b64"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:composition_bundle_v1"
+evidence = "fuzz"
+fingerprint = "54125e2d14856d659f0e81f97cf59da3096c6d918eec9806646fbfe2cd054896"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:composition_verification_v1"
+evidence = "fuzz"
+fingerprint = "a81d7d923c6661d09b929b3795f0394216acedb55e2a3932b4ad08316cbf9b78"
+outcome = "ac3884ce568a1200b0b3b51826fccb2bf161dbb51e4fcd74cb15e49e05c26a8c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"composition_verification\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:counterfactual_transport_v2"
+evidence = "fuzz"
+fingerprint = "9279f3b89dc4cf23a603baa0973659a039d5049446e1637f9370e21a426ce6b9"
+outcome = "9923ff0f92ed75166478a64ceaee1c600f90970d84d7515a1eeaa16ab077efa0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"counterfactual_transport\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:cross_world_execution_v1"
+evidence = "fuzz"
+fingerprint = "4d4648bdc14930815cca14f8807e4be6521372873402781eed375b3f8fd4eb77"
+outcome = "ed881ac402a8f73a8a995f74f03f69aaf5831fb37b6a934a473b7027a74915a1"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"cross_world_execution\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:cyclic_equilibrium"
+evidence = "fuzz"
+fingerprint = "0bc9a439f140aa6fa615c73c95f4843c67cd4ed633e528a513d9bbf20decf050"
+outcome = "6967b793709913d4095c63c6a831ea27c6ee2d8991795225a18b6f7c0ce25fba"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:decision_contract_v1"
+evidence = "fuzz"
+fingerprint = "a1503a5d4d8c4b72029743218f093d7c95c13c1d146ebe92fd25822e977e9fd4"
+outcome = "4852b69f6d56dadbf5145fee6ba44fc051ded83cb0599ba657a6a7b184e5e2b2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_artifacts\", \"decision_json\", \"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:decision_reliability_v1"
+evidence = "fuzz"
+fingerprint = "2e8e1be811cba30f4fafe060aa341588ce6143212cd4d2b64ab9f7fc68361db2"
+outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:decision_result_v1"
+evidence = "fuzz"
+fingerprint = "3c72518b40cad98473453971fd06506cdea0a1371e680f660e3d8a5ea45e76f8"
+outcome = "4852b69f6d56dadbf5145fee6ba44fc051ded83cb0599ba657a6a7b184e5e2b2"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_artifacts\", \"decision_json\", \"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:decision_structural_result_v1"
+evidence = "fuzz"
+fingerprint = "316b1d48d3085f0b71fad1d90afe5c1d35b6e22f311078e85e512117d11dc077"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:design_ranking_v1"
+evidence = "fuzz"
+fingerprint = "59bd5bf148691ce18b5d974bdb7e0da97f0c85f05540bf96b007b6efd2955b54"
+outcome = "72b6851f9443ee2d2f113be5451e72f841d0c72b9707e7c43263e232fc87994b"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"design_ranking\", \"entry_handles\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:effect_constancy_v1"
+evidence = "fuzz"
+fingerprint = "6e59d22f8297a2f4c43deac01ec361bda009e40afac87fdb3216320c6ccfe1c8"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:evidence_ledger_v1"
+evidence = "fuzz"
+fingerprint = "a0e61df878467296924ffaacce26b69271042c32bae6a3102c610112f659c29a"
+outcome = "b7a19fa54773f0f5d51282ca2692915cd2282ad09d8ac7f73365c378eaee8062"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"evidence_ledger\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:evidence_plan_v1"
+evidence = "fuzz"
+fingerprint = "f3c94f613c1d45feec77f8f101324816aa71d673b658000786d3a26d79413dde"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:external_cyclic_equilibrium"
+evidence = "fuzz"
+fingerprint = "797a3a87f632aea256c02674e2d01cffefcfb908c503698fd6a4a135f98b330b"
+outcome = "c6faf500ab24e243546b0f1dc1ec34845f3388e039454cb83b086e576ee5e063"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\", \"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:external_response_claim_v1"
+evidence = "fuzz"
+fingerprint = "7210c180c636689a5208e09fcd8edced29c6a666e9677db01fa6de4885cc9bc6"
+outcome = "8b7c2ddc32b0941b3273f8b7a58239a478ac1fdc5cbba27c3d7338f45959729e"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"external_claims\", \"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:frozen_scores_v1"
+evidence = "fuzz"
+fingerprint = "0b20ef2f20ccd20fc702080a933177f01e14baab46a116802e0bcc2ccba4b470"
+outcome = "d4867d890dbb403cb3662a881882bc444ac46bec172f636140eaab7bace44b64"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:integrated_schedule_decision_v1"
+evidence = "fuzz"
+fingerprint = "f9bc459594b2b4d09ee6f7df4c0e79fd2242b7151027ae7af727d8af4412b411"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:integrated_schedule_evidence_v1"
+evidence = "fuzz"
+fingerprint = "0878a38ef3ba004387e5313c9e74ff02be3181cf42f8b0b50c79ef2cb45ba66d"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:interface_contract_v1"
+evidence = "fuzz"
+fingerprint = "b7577fe69feec257277c320ec7e34874e705b1cf568ad999dfa931602c8d3a81"
+outcome = "fd2a4f9241c2b7b3490fdb1b38b7dfd3ddab4e860d5f479c41258a931678845c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"interface_contract\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:inverse_functional_query_v1"
+evidence = "fuzz"
+fingerprint = "ca687cb2f6128fd8c3f399d1bc88cc087cd1cb2dc6a5c772d28d3af29bffe3cf"
+outcome = "14b5fb028f0c724c6952aa0e64980bddd28752265152f4f1bc3f5489ffb9f694"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inverse_query\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:latent_class_effects_v1"
+evidence = "fuzz"
+fingerprint = "dbf3e7dbdbba1c165ad87f4211e83f87424f38686eb29b204151e5f4c509c23d"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:learned_trial"
+evidence = "fuzz"
+fingerprint = "b191e2888fc088980c47c2b98ea2b5e9af20e872dca88029ad96e5e22fab4dbf"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:longitudinal_joint_sensitivity"
+evidence = "fuzz"
+fingerprint = "665bf012548065422447abb56e2b31dcd89392dbaef56117544650aa9fe27b03"
+outcome = "1cb30afa847b3f5fd916961551cf9e007bd1e53818f2cb07644d26c7c7e51d2f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_facade\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:marginal_sensitivity_model"
+evidence = "fuzz"
+fingerprint = "d787b837e05391364c214d5ef854d3d2ead75fbd90cf34f615b84ffe62093a28"
+outcome = "e95fe46edcf3aa8ab4720b641e231e82957715f8e98c3f41a78ff05203cf9cd4"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:measurement_model_v1"
+evidence = "fuzz"
+fingerprint = "d8c34f91b27748841d3b580db95a0d4d1f81701483dd3f2f1578030a406d2098"
+outcome = "3a78e00098cc29c00fc6242ac2c8e3bedf17a94f6d4034065db3f903a6739f09"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"measurement_model\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:mechanism_discrepancy_v1"
+evidence = "fuzz"
+fingerprint = "dc14f830b5f7fa2483d0fdb91e9abdd33e640a242247e3feed37c8fb9317fca0"
+outcome = "4f490e977a67e2c8bdd7f7221fb6e0fa2c0279d620b08c97101ef55fad7239a6"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_io\", \"tail_inputs_a\", \"transport_identify_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:nonlinear_mediation_v1"
+evidence = "fuzz"
+fingerprint = "62bf97c52c93dd1c3cb6e700b102d87b336c583cb2b338eabf42bb8d74bfcdb0"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:patient_surrogate_identification_v1"
+evidence = "fuzz"
+fingerprint = "8926d952cf7cace346ea99cdc8df56d0e46c93158e3238a846e73a52400eb402"
+outcome = "4c3a15c06d125add2d7bbc2d399880a3ae9cfeb9787c5282d775aab5df7e9237"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_io_core\", \"tail_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:period_refresh_ledger_v1"
+evidence = "fuzz"
+fingerprint = "44824c07a88293fb8124985103f741c0af7012e3adc86ac7d0274a21cb8fe330"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:period_refresh_summary_v1"
+evidence = "fuzz"
+fingerprint = "b49604c17dde7cfa20f21dfd59376e5f0ca872a753fc8464ad0f1663a7d1af4a"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:predictive_assessment_v1"
+evidence = "fuzz"
+fingerprint = "469efcb9c8c7914cf83d6eae33a974961a8ad986b7fd37ef6bcb46c3bd40572e"
+outcome = "119028c32951bf36fb77798768b9412ef98bd650931abef43a528d61bc3a56af"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_io\", \"handle_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:repair_search_receipt_v1"
+evidence = "fuzz"
+fingerprint = "42d435e5509f43ece4127f420512ede4b7cd849cf6dd86d005a5a995b3ecbb24"
+outcome = "d5acba26496cacaa931d0ae73df38437cbace82a1bffdfab6b384184ca3f4134"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\", \"formats_design\", \"repair_report_artifact\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:robust_decision_result_v1"
+evidence = "fuzz"
+fingerprint = "b2f44ec27d5bcb9817836e6ad448540af4b320640857d51e4a8c02aef095d808"
+outcome = "566433bf181fae3db17444b59ceb964c2ea36e0ef70ec9cd4881c24dcdb2bb70"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_design\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:rollout_state_v1"
+evidence = "fuzz"
+fingerprint = "ba2e1207c2db7e730926b6e4bb7be725bba8d570e4af51858ffa82375b966abe"
+outcome = "fb24a0714d949e614e93b06f0f545c9f47f01c9a7541f6b0f65bee1c75b236f0"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"rollout_artifact\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:sampled_counterfactual_transport_v1"
+evidence = "fuzz"
+fingerprint = "ac8009f4bdec39ce978e72a144483cc654dbcb469d024e37717327f7864852b8"
+outcome = "710681f03419532d52f700223b291ef0ce64f87c020f43eec5adbe2bc72a706b"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_facade_b\", \"counterfactual_transport\", \"estimate_panel_entries\", \"handle_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:scientific_bridge_v1"
+evidence = "fuzz"
+fingerprint = "1ecb5bf22447b26ca0cc39e5b829a68ccc679855f34e6519cdc7a836d36a05dc"
+outcome = "e490290dd073421f2bbba52dca960ea0d07b896d13ff03c1c52dcb46bdbff589"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_design\", \"formats_io_core\", \"model_gcm_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:selective_discovery_v1"
+evidence = "fuzz"
+fingerprint = "25f8914bbc609917711f890afbb147c2421bce1b3c8dbd54ae25046a17713cc4"
+outcome = "73c14df48445e87e1258c78bcc2e9dad0b00a0b6acb96fedc195019b7934a2d3"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"selective_discovery\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:sequential_evaluation_v1"
+evidence = "fuzz"
+fingerprint = "a1f25389866bf396bff278f011abfbfee9cf27119df7ce3c5ff8cc36977493f0"
+outcome = "8f258adb68abaec280ffc8c0774040f731c5bc97f0b0aa7e354301cd9b8a81cb"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"entry_handles\", \"sequential_evaluation_artifact\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:staleness_baseline_v1"
+evidence = "fuzz"
+fingerprint = "e5d9ec4cb1063cc5efebb1c98139892c2ee8c9f616cc63e696a10d08d37cbbb6"
+outcome = "8306f3783dcd893cef3dc27e66efd9d32993ac250ae59f35cae1f92d80dbd45f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_kernel\", \"formats_io_core\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:temporal_counterfactual_general_v1"
+evidence = "fuzz"
+fingerprint = "85fa81a32275a65430ceb878268233b0584d17f394d23e2b1e58d6656831b501"
+outcome = "b1f5bead0e808f72a9e9d5638b3cff5594bf775eca8476452455a7b12064ca8a"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\", \"handle_inputs_a\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:temporal_counterfactual_v1"
+evidence = "fuzz"
+fingerprint = "3091457b8fbaaf93c5a545273a14d7fed09e3aff51ac45c6f1517bb66569dafa"
+outcome = "a1756c34a561c1ecb173054a1cf9f992523727f6a1120637aa898b609d6f82de"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"estimate_panel_entries\", \"formats_io_core\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:temporal_dependent_interval_internal"
+evidence = "fuzz"
+fingerprint = "6af131cd17e2dc3415d7f465fe7e22ba6d7a44a66003538f750eadcd0429afbc"
+outcome = "9ee1837154d0dc0e7bf17571ae6b2389bd70e12c208893672d82ca313734591d"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"handle_inputs_b\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:temporal_initial_state_marginalization"
+evidence = "fuzz"
+fingerprint = "da8a9f9905f73fc5b92eb642931041561bc4970dd19c072ce717b4016349a88d"
+outcome = "51784ba07d7fd331330602b4c4a073c473f48e9b04f14fb25478d0d9f34a012d"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\", \"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:temporal_new_period_refresh"
+evidence = "fuzz"
+fingerprint = "c33529d81465fef8f8c45585bee8eda9fd5fb0b99374d9f05b78618f7a5d775e"
+outcome = "e2e88e114c4bbcb6c598784e4b1a6d446388ca2c974d169bf740473c6471836c"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"inference_event_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:transport_certificate"
+evidence = "fuzz"
+fingerprint = "0f340771c6fb7013e973db8ddc7a49452d041e32a4fbd269f63d20c4cdc43816"
+outcome = "d4867d890dbb403cb3662a881882bc444ac46bec172f636140eaab7bace44b64"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io_core\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:transport_grid"
+evidence = "fuzz"
+fingerprint = "b391d26a4b0b1b33f218a80fdb43042bf6f8f416c9124a1c5fea4e42503d2773"
+outcome = "1cb30afa847b3f5fd916961551cf9e007bd1e53818f2cb07644d26c7c7e51d2f"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_facade\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:transport_handoff_v1"
+evidence = "fuzz"
+fingerprint = "80507c1691c02b31ec0004daa61d033ba0b054d4a5a6f9a6fe4465ba969a1cd0"
+outcome = "3bd9c8ec2e867a57eefeb050667b1418b6468663b3a1113dc27e7f27c8829833"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_handoff\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:transported_counterfactual_v1"
+evidence = "fuzz"
+fingerprint = "9ea2b603a4eb74221fe9c50c8d2fa9853bb23dbc9ca89225ce4acd94c8bf9833"
+outcome = "2a630d07e37609f85aeb6bac68693da09be4d77cbedcf9fb2bb17d8f270eb862"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"boundaries_modules\", \"counterfactual_transport\", \"entry_handles\", \"estimate_panel_entries\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "format:vector_treatment_v1"
+evidence = "fuzz"
+fingerprint = "c077c451b90ab062896cd272d7b562c02a96e49c556be2c07396cc347270df0a"
+outcome = "af89685cc801009319981cde30344f29fe43c00cdaeaa1c0953d31ea8434fc26"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"formats_io\"]}"
+commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
+recorded_at = "2026-12-05T06:32:41+00:00"
