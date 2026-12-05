@@ -1102,7 +1102,6 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
             Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag => {
                 posterior(6, &[1.0], vec![0], kind, None, &[(0, 1)])
             }
-            other => panic!("no transport coordinate on {other:?}"),
         }))
     } else {
         Graph::Given(match class {
@@ -1116,7 +1115,6 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
             Class::TemporalDag | Class::TemporalCpdag | Class::TemporalPag => {
                 lagged_design_context(class, 6, 1)
             }
-            other => panic!("no transport coordinate on {other:?}"),
         })
     };
     let truth = if modified { transport_truth() } else { DIRECT_EFFECT };

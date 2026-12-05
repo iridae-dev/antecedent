@@ -5974,3 +5974,125 @@ fn temporal_mediation_effect_temporal_pag_given_bayesian_coverage() {
         Mode::Bayesian,
     );
 }
+
+#[doc = "antecedent-measurement-group 2687 grid"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn counterfactual_pag_graph_posterior_frequentist_validation_measurement() {
+    sharing_base(|| {
+        let pin = cw_posterior_pin();
+        cw_measure(
+            "counterfactual_pag_graph_posterior_frequentist_validation_measurement",
+            "cross_world_side_path_pag_atom",
+            0xFE30_0300,
+            Mode::Frequentist,
+            &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
+            &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+        );
+        let pin = cw_class_pin();
+        cw_point(
+            "counterfactual_pag_graph_posterior_frequentist_validation_measurement",
+            "cross_world_side_path_pag",
+            0xFE30_0300,
+            &[
+                (Explicit, RefuteSuite::Cheap),
+                (Accepted, RefuteSuite::Cheap),
+                (Explicit, RefuteSuite::Full),
+                (Accepted, RefuteSuite::Full),
+            ],
+            &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2688 grid"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior.published"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn counterfactual_pag_graph_posterior_bayesian_validation_measurement() {
+    sharing_base(|| {
+        let pin = cw_posterior_pin();
+        cw_measure(
+            "counterfactual_pag_graph_posterior_bayesian_validation_measurement",
+            "cross_world_side_path_pag_atom",
+            0xFE30_0301,
+            Mode::Bayesian,
+            &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
+            &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+        );
+        let pin = cw_class_pin();
+        cw_measure(
+            "counterfactual_pag_graph_posterior_bayesian_validation_measurement",
+            "cross_world_side_path_pag",
+            0xFE30_0301,
+            Mode::Bayesian,
+            &[
+                (Explicit, RefuteSuite::Cheap),
+                (Accepted, RefuteSuite::Cheap),
+                (Explicit, RefuteSuite::Full),
+                (Accepted, RefuteSuite::Full),
+            ],
+            &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2689 grid"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement() {
+    let pin = cw_class_pin();
+    cw_point(
+        "nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement",
+        "cross_world_front_door_mediator_dag_atom",
+        0xFE30_0302,
+        &[(Posterior, RefuteSuite::Full)],
+        &cw_front_door_direct(
+            &pin,
+            Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
+        ),
+    );
+}
+
+#[doc = "antecedent-measurement-group 2690 grid"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/cheap natural_direct_shared_exogenous cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/full natural_direct_shared_exogenous cov.nested_counterfactual_effect.dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Bayesian/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement() {
+    let pin = cw_class_pin();
+    cw_measure(
+        "nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement",
+        "cross_world_front_door_mediator_dag_atom",
+        0xFE30_0303,
+        Mode::Bayesian,
+        &[(Posterior, RefuteSuite::Full)],
+        &cw_front_door_direct(
+            &pin,
+            Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
+        ),
+    );
+}
