@@ -1,9 +1,9 @@
 """Verify checked choice preparation and historical readers against exact source spans."""
 
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 from rust_execution_audit import _method_body
 from rust_execution_choice_lifecycle import _FACADE, _READER, classify_choice_lifecycle

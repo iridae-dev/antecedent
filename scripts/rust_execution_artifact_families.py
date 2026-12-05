@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 import re
+from hashlib import sha256
 
 from _rust_source import lex
 from detail_constants import resolve_rust
 from test_evidence import rust_items
-
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _POSTERIOR = "bayesian_posterior_row.rs"

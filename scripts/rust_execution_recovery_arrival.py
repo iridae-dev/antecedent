@@ -1,7 +1,12 @@
 """Verify canonical recovery forwarding and live proposal-arrival publication."""
 
 from rust_execution_shared_publishers import (
-    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _has_binding, _item_contents,
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
+    _digest,
+    _entry_contents,
+    _has_binding,
+    _item_contents,
 )
 from rust_execution_shared_readers import _bindings
 

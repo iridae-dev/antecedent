@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import re
@@ -173,7 +175,6 @@ def _study_preparation(fn, body: str) -> bool:
 
 def _retained(fn, body: str) -> tuple[str, str] | None:
     owner = (fn.impl_owner or "").rsplit("::", 1)[-1]
-    key = owner, fn.name
     archives = {
         "ExecutedCyclicFamily": "self.prepared.state.program.encode_execution(&self.report,ctx)",
         "ExecutedCyclicSystem": "self.prepared.state.product.encode_execution(&self.report,artifact_id,ctx)",
@@ -330,26 +331,8 @@ def _evidence_artifact(fn, body: str) -> tuple[str, str] | None:
     return None
 
 
-_PREP_CALLS = set("""
-activation_tag antecedent_core::ByteEstimates::absent antecedent_core::PhysicalOperator::declare
-antecedent_estimate::cyclic_likelihood::parameter_values antecedent_io::to_cbor Arc::from Arc::new
-BTreeSet::new ByteEstimates::absent CanonicalWriter::digest_bytes CanonicalWriter::new check_aggregate_evidence
-check_connection compile_cyclic_posterior_action_decision ComponentConnection::new ComponentFeedbackError::Interface
-ComponentFeedbackError::Invalid ComponentFeedbackWire::from_request CyclicActionDecisionError::Invalid
-CyclicPosteriorDecisionError::Invalid CyclicTargetFeedbackError::Invalid DecisionProgram::utility_form
-DesignShape::quoted Err gate_program IdentificationLayer::NonGraphical JointComponentPosteriorError::Invalid
-LikelihoodModel::new new Ok OrdinaryBayesianLikelihood::new PhysicalOperator::declare prepare_component_feedback_inner
-prepare_vector_component_feedback_inner Prior::new Realization::Bayesian ScientificQuantity::try_from
-SemanticDigest::from_bytes Some Study::prepare_cyclic super::cyclic_posterior_action_decision::compile_cyclic_component_posterior_decision
-validate_frame Vec::new Vec::with_capacity VectorComponentFeedbackWire::from_request write_ledger
-""".split())
-_PREP_METHODS = set("""
-any as_bytes as_ref as_str build bytes canonical_identity checked_mul claim clone clone_from cmp collect contains
-design digest enumerate estimates evidence find find_map finish first fold get identification_layer identity insert
-into_iter is_empty is_finite is_none is_none_or is_ok is_ok_and is_some is_some_and iter keys len lowered map
-map_err master_seed message ok_or operators order physical push reals request require_same_coordinate saturating_add
-saturating_mul scientific sort_by statistical text to_bits to_hex to_vec trim try_into validate windows with_output word
-""".split())
+_PREP_CALLS = set(["activation_tag", "antecedent_core::ByteEstimates::absent", "antecedent_core::PhysicalOperator::declare", "antecedent_estimate::cyclic_likelihood::parameter_values", "antecedent_io::to_cbor", "Arc::from", "Arc::new", "BTreeSet::new", "ByteEstimates::absent", "CanonicalWriter::digest_bytes", "CanonicalWriter::new", "check_aggregate_evidence", "check_connection", "compile_cyclic_posterior_action_decision", "ComponentConnection::new", "ComponentFeedbackError::Interface", "ComponentFeedbackError::Invalid", "ComponentFeedbackWire::from_request", "CyclicActionDecisionError::Invalid", "CyclicPosteriorDecisionError::Invalid", "CyclicTargetFeedbackError::Invalid", "DecisionProgram::utility_form", "DesignShape::quoted", "Err", "gate_program", "IdentificationLayer::NonGraphical", "JointComponentPosteriorError::Invalid", "LikelihoodModel::new", "new", "Ok", "OrdinaryBayesianLikelihood::new", "PhysicalOperator::declare", "prepare_component_feedback_inner", "prepare_vector_component_feedback_inner", "Prior::new", "Realization::Bayesian", "ScientificQuantity::try_from", "SemanticDigest::from_bytes", "Some", "Study::prepare_cyclic", "super::cyclic_posterior_action_decision::compile_cyclic_component_posterior_decision", "validate_frame", "Vec::new", "Vec::with_capacity", "VectorComponentFeedbackWire::from_request", "write_ledger"])
+_PREP_METHODS = set(["any", "as_bytes", "as_ref", "as_str", "build", "bytes", "canonical_identity", "checked_mul", "claim", "clone", "clone_from", "cmp", "collect", "contains", "design", "digest", "enumerate", "estimates", "evidence", "find", "find_map", "finish", "first", "fold", "get", "identification_layer", "identity", "insert", "into_iter", "is_empty", "is_finite", "is_none", "is_none_or", "is_ok", "is_ok_and", "is_some", "is_some_and", "iter", "keys", "len", "lowered", "map", "map_err", "master_seed", "message", "ok_or", "operators", "order", "physical", "push", "reals", "request", "require_same_coordinate", "saturating_add", "saturating_mul", "scientific", "sort_by", "statistical", "text", "to_bits", "to_hex", "to_vec", "trim", "try_into", "validate", "windows", "with_output", "word"])
 
 
 def _lowering_only(body: str) -> bool:

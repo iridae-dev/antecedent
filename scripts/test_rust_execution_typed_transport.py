@@ -1,7 +1,7 @@
 """Regression checks for typed transport's distinct publication and replay boundaries."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -9,10 +9,13 @@ from unittest.mock import patch
 from _rust_source import lex
 from rust_execution_audit import _method_body
 from rust_execution_typed_transport import (
-    _ADMISSION, _FACADE, _OWNER, _free_item, classify_typed_transport,
+    _ADMISSION,
+    _FACADE,
+    _OWNER,
+    _free_item,
+    classify_typed_transport,
 )
 from test_evidence import _match_bracket
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

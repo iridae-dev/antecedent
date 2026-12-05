@@ -376,7 +376,7 @@ def result_types(seed: list[str] | set[str], snaps: Snapshots,
     as a public one). Types in `never` (the foundation types) hold no result."""
     holds: dict[tuple[str, str], set[str]] = defaultdict(set)
     for owner, types in snaps.fields.items():
-        for spelled, crate in zip(types, snaps.field_crates[owner]):
+        for spelled, crate in zip(types, snaps.field_crates[owner], strict=False):
             holds[(owner, crate)] |= held(snaps, spelled)
     for fn in snaps.fns:
         if fn.owner:
@@ -1140,7 +1140,7 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
             impls.append((opening, _balanced(masked.skeleton, opening, "{", "}"),
                           local_type(subject)))
 
-        def in_declared_scope(item) -> bool:
+        def in_declared_scope(item, impls=impls, owner=owner) -> bool:
             subjects = [subject for start, end, subject in impls if start < item.start < end]
             return owner in subjects if owner else not subjects
 

@@ -1,16 +1,15 @@
 """Regression checks for propagation-chain and recalculation audit witnesses."""
 
-from pathlib import Path
 import re
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 from _rust_source import lex
 from rust_execution_audit import _method_body
 from rust_execution_recalculation import _ANALYSIS, classify_recalculation
 from test_evidence import _match_bracket
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,7 +55,7 @@ class RecalculationExecutionTests(unittest.TestCase):
             (replay, "!wire.matches_reports", "wire.matches_reports"),
         ):
             with self.subTest(name=name, before=before):
-                self.assertIsNone(classify(ROOT, source, name, edit=lambda text: text.replace(before, after)))
+                self.assertIsNone(classify(ROOT, source, name, edit=lambda text, after=after, before=before: text.replace(before, after)))
 
     def test_chain_compile_rejects_execution_planted_in_its_helper(self):
         source = "propagation_chain.rs"
@@ -81,7 +80,7 @@ class RecalculationExecutionTests(unittest.TestCase):
         ):
             with self.subTest(before=before):
                 self.assertIsNone(classify(
-                    ROOT, source, name, owner=owner, edit=lambda text: text.replace(before, after),
+                    ROOT, source, name, owner=owner, edit=lambda text, after=after, before=before: text.replace(before, after),
                 ))
 
     def test_dr_recalculation_uses_retained_scores_inside_its_own_publication(self):

@@ -1,9 +1,9 @@
 """Test the shared Rust decision and composition source witnesses."""
 
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 from detail_constants import resolve_rust
 from rust_execution_composition_families import _ENTRIES, _HELPERS, classify_composition_families
@@ -23,7 +23,7 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             if item.kind != "fn" or item.name != name:
                 continue
             span = contents[item.start:item.body[1]]
-            definition = SimpleNamespace(source=source, text=lambda _: change(span))
+            definition = SimpleNamespace(source=source, text=lambda _, span=span: change(span))
             result = classify_composition_families(root, signature, definition, span)
             if result is not None:
                 witnesses.append(result)

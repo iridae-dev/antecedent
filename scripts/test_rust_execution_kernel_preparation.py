@@ -1,7 +1,7 @@
 """Regression coverage for source-derived kernel preparation ownership."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body

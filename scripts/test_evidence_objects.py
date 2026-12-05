@@ -1,7 +1,6 @@
 """Engineering tests for the sharded, content-addressed evidence object store."""
 from __future__ import annotations
 
-import json
 import subprocess
 import tempfile
 import unittest

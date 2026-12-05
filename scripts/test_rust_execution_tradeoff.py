@@ -1,7 +1,7 @@
 """Keep exact and certified tradeoff attribution bound to the same terminal code."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body

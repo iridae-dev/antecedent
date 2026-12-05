@@ -1,7 +1,7 @@
 """Ensure exact counterfactual transport cannot borrow live or retained authority."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -9,10 +9,13 @@ from unittest.mock import patch
 from _rust_source import lex
 from rust_execution_audit import _method_body
 from rust_execution_counterfactual_transport import (
-    _ARTIFACT, _FACADE, _PREPARED, _free_item, classify_counterfactual_transport,
+    _ARTIFACT,
+    _FACADE,
+    _PREPARED,
+    _free_item,
+    classify_counterfactual_transport,
 )
 from test_evidence import _match_bracket
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +48,7 @@ class CounterfactualTransportExecutionTests(TestCase):
             ("consume_identified", "first_difference(result, &replayed)"),
             ("consume_obstructed", "check.first_value == check.second_value"),
         ):
-            def changed_replay(root, source, method):
+            def changed_replay(root, source, method, check=check, delegate=delegate):
                 body = _free_item(root, source, method)
                 if source == _ARTIFACT and method == delegate:
                     return body.replace(check, "false")

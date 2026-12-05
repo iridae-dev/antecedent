@@ -1,12 +1,11 @@
 """Exercise source witnesses for prior admission and pre-fit resolution."""
 
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
-from rust_execution_prior_resolution import _ALPHA, _BUILDER, _ENTRIES
-from rust_execution_prior_resolution import classify_prior_resolution
+from rust_execution_prior_resolution import _ALPHA, _BUILDER, _ENTRIES, classify_prior_resolution
 from test_evidence import rust_items
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +22,7 @@ class PriorResolutionBoundaryTests(unittest.TestCase):
             if item.kind != "fn" or item.name != name:
                 continue
             span = contents[item.start:item.body[1]]
-            definition = SimpleNamespace(source=source, text=lambda _: change(span))
+            definition = SimpleNamespace(source=source, text=lambda _, span=span: change(span))
             witness = classify_prior_resolution(root, signature, definition, span)
             if witness is not None:
                 witnesses.append(witness)

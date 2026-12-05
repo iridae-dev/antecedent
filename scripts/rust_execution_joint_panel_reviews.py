@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 import re
+from hashlib import sha256
 
 from _rust_source import lex
 
@@ -209,7 +209,11 @@ def classify_reviewed_panel(root, definition, owner: str, name: str) -> dict | N
 
 def _reviewed_dependencies(root, source: str, owner: str, name: str) -> bool:
     from rust_execution_joint_panel import (
-        _PANEL, _compact, _entry_wrapped_output, _panel_gate, _typed_item,
+        _PANEL,
+        _compact,
+        _entry_wrapped_output,
+        _panel_gate,
+        _typed_item,
     )
 
     if source == PREFERENCE_DESIGN:

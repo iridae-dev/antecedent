@@ -1,8 +1,8 @@
 """Test exact ownership and replay classification for experimental refinement."""
 
+import unittest
 from pathlib import Path
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 import rust_execution_discovered_trial as trial

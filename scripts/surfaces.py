@@ -75,12 +75,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import argparse
@@ -237,7 +239,7 @@ def module_of(root: Path, path: Path) -> str:
     return "::".join([crate, *segments])
 
 
-def distinctive(index: "SourceIndex", path: Path) -> set[str]:
+def distinctive(index: SourceIndex, path: Path) -> set[str]:
     """The public functions of `path` no other production file defines, of ten characters or
     more: a source naming one calls this module."""
     return {name for name in index.functions[path] if len(name) >= 10 and index.definers[name] == 1}
@@ -583,7 +585,7 @@ def format_kinds(root: Path) -> dict[str, set[Path]]:
     for value in tables.values():
         kinds.setdefault(value, set())
     # A format declared in a module directory is that whole module.
-    for value, paths in kinds.items():
+    for paths in kinds.values():
         for path in list(paths):
             if path.name == "mod.rs":
                 paths |= {other for other in index.texts if other.parent == path.parent}

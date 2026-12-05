@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 import re
 from collections import defaultdict
@@ -153,7 +155,7 @@ def held_types(
     if aliases and name in aliases:
         params, definition = aliases[name]
         if params:
-            for param, arg in zip(params, args):
+            for param, arg in zip(params, args, strict=False):
                 definition = re.sub(rf"\b{re.escape(param)}\b", arg, definition)
             return again(definition, _behind)
         return found | again(definition, _behind)
@@ -247,7 +249,7 @@ def publishers(root: Path = ROOT) -> tuple[Publisher, ...]:
             functions.append((item.name, body, types, STUDY_RESULT in _TYPE_WORD.findall(spelled), public, held))
         # Publishing functions, then callers of a generic one until a concrete type is reached.
         reached: dict[str, set[str]] = {}
-        for name, body, types, returns_study, *_ in functions:
+        for name, body, _types, returns_study, *_ in functions:
             if _PUBLISHES.search(body):
                 reached[name] = _named(body, routes, constants, units) or set(file_routes)
             if returns_study:

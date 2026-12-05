@@ -2,20 +2,22 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import measurement_groups as groups
 import gate_carry as carry
+import measurement_groups as groups
 
 SHA = "a" * 40
 FILES = [

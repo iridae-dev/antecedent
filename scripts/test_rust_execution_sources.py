@@ -1,8 +1,8 @@
 """Rustdoc source lookup checks exact specialized owners and refuses stale spans."""
 
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from gate_public_api import FORMAT_VERSION
 from rust_execution_sources import INDEX, RustExecutionSources

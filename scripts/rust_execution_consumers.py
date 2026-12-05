@@ -176,7 +176,7 @@ def classify_consumer(body: str, params: str, ret: str) -> str | None:
     if _projected(result, roots):
         return "returns stored values or arguments through a direct projection"
     result_type = re.sub(r"\s+", "", ret)
-    if ("Self" == result_type or re.search(r"(?:Result|Option)<Self(?:,|>)", result_type)) and (
+    if (result_type == "Self" or re.search(r"(?:Result|Option)<Self(?:,|>)", result_type)) and (
         _stored_fields(result, roots)
     ):
         return "constructs a carrier using only stored values or arguments"

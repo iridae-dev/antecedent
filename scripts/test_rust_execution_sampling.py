@@ -36,7 +36,7 @@ class SamplingPublicationTests(unittest.TestCase):
             ("if !matches_archive_fingerprint(&live, wire.result_fingerprint)", "if false"),
         ):
             with self.subTest(expected_check=fragment):
-                self.assertIsNone(self.classify(name, lambda text: text.replace(fragment, replacement)))
+                self.assertIsNone(self.classify(name, lambda text, fragment=fragment, replacement=replacement: text.replace(fragment, replacement)))
 
 
 if __name__ == "__main__":

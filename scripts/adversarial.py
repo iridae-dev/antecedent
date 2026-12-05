@@ -44,12 +44,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import hashlib
@@ -70,8 +72,8 @@ from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
 
-from _repo import REPO_ROOT, load_toml
 import formal_receipts
+from _repo import REPO_ROOT, load_toml
 from formal_receipts import clean_environment, committed_source
 
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
@@ -257,9 +259,11 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
             directory = root / LEAN_MODULES[runner]
             if not setup(["bash", "assurance/proofs/rust/extract.sh"], root, env):
                 return False
-            if not (directory / ".lake/build/bin/cache").exists():
-                if not setup(["lake", "exe", "cache", "get"], directory, env):
-                    return False
+            if (
+                not (directory / '.lake/build/bin/cache').exists()
+                and not setup(['lake', 'exe', 'cache', 'get'], directory, env)
+            ):
+                return False
             commands = [["lake", "build", "AntecedentRust.Extracted.Standing.Funs",
                          "AntecedentRust.Extracted.Transform.Funs",
                          "AntecedentRust.Extracted.Revalidation.Funs",
@@ -669,9 +673,7 @@ SCHEMATA_HELPER = (
     "*ACTIVE.get_or_init(|| ::std::env::var(\"" + SCHEMATA_SWITCH + "\").ok()"
     ".and_then(|v| v.parse().ok()).unwrap_or(0)) == id }\n")
 _RAW_STRING = re.compile(r'[bc]?r(#*)"')
-_KEYWORDS = frozenset("as break const continue crate else enum extern false fn for if impl in let loop match "
-                      "mod move mut pub ref return self Self static struct super trait true type unsafe use "
-                      "where while async await dyn".split())
+_KEYWORDS = frozenset(["as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where", "while", "async", "await", "dyn"])
 
 
 class Token:
@@ -740,11 +742,7 @@ def lex(text: str) -> list[Token]:
         elif c.isdigit():
             j = i + 1
             while j < n:
-                if text[j].isalnum() or text[j] == "_":
-                    j += 1
-                elif text[j] in "+-" and text[j - 1] in "eE" and not text[i:j].startswith(("0x", "0b", "0o")):
-                    j += 1
-                elif text[j] == "." and j + 1 < n and text[j + 1].isdigit():
+                if text[j].isalnum() or text[j] == "_" or text[j] in "+-" and text[j - 1] in "eE" and not text[i:j].startswith(("0x", "0b", "0o")) or text[j] == "." and j + 1 < n and text[j + 1].isdigit():
                     j += 1
                 else:
                     break
@@ -1325,7 +1323,7 @@ class SchemataBuild:
             outcomes.update((case["id"], found[case["test"]]) for case in cases)
         return outcomes
 
-    def baseline(self, jobs: int, progress: "Progress", first_slot: int = 0) -> dict[str, str]:
+    def baseline(self, jobs: int, progress: Progress, first_slot: int = 0) -> dict[str, str]:
         """Each case once with the switch unset, a test binary per job."""
         units: list[list[str]] = []
         by_binary: dict[tuple, list[str]] = {}
@@ -1354,7 +1352,7 @@ class SchemataBuild:
             list(pool.map(one, units))
         return outcomes
 
-    def mutants(self, mutations: list[dict], plan: SchemataPlan, jobs: int, progress: "Progress",
+    def mutants(self, mutations: list[dict], plan: SchemataPlan, jobs: int, progress: Progress,
                 first_slot: int = 0) -> dict[str, tuple[str, list[str]]]:
         """Each mutation's catching cases with its switch set, `jobs` at once. A run longer than
         ten times the unmutated cases (at least five minutes) is stopped: its cases did not run."""

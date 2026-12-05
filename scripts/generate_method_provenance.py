@@ -35,8 +35,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _repo
 from _repo import REPO_ROOT as ROOT  # noqa: E402
 from provenance_links import (  # noqa: E402
-    ALIAS, FAMILY, method_review_digest, method_review_problems,
-    non_algorithm_digest, non_algorithm_review_problems,
+    ALIAS,
+    FAMILY,
+    method_review_digest,
+    method_review_problems,
+    non_algorithm_digest,
+    non_algorithm_review_problems,
 )
 from verify_provenance_citations import verdict  # noqa: E402
 

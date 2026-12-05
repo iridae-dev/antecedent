@@ -306,19 +306,22 @@ def _posterior_consumer(root) -> bool:
 def classify_smoothed_dose(root, fn, definition, body):
     """Recognize checked preparations, completed outputs and neutral replay."""
     source, name, owner = definition.source, fn.name, fn.impl_owner
-    if source == _LEARNERS and (owner, name) == ("antecedent::Study", "compile_smoothed_dose_learners"):
-        if _learner_preparation(root, body):
-            return dict(disposition="prepared", source=source,
-                        witness="Checks the certificate and portable learner inputs before lowering")
+    if (
+        source == _LEARNERS and (owner, name) == ('antecedent::Study', 'compile_smoothed_dose_learners')
+        and _learner_preparation(root, body)
+    ):
+        return dict(disposition="prepared", source=source,
+                    witness="Checks the certificate and portable learner inputs before lowering")
     if source != _SOURCE:
         return None
     if owner == _OWNER and name in _PUBLICATIONS:
         return _publication(root, definition, name)
-    if parts := _PREPARATIONS.get((owner, name)):
-        if (_entry(body, parts, _PREPARATION_CALLS, {"antecedent_core::reason_code"})
-                and (name == "with_seed" or _validation(root))):
-            return dict(disposition="prepared", source=source,
-                        witness="Returns checked smoothed-dose premises without evaluating the dose response")
+    if (
+        (parts := _PREPARATIONS.get((owner, name)))
+        and _entry(body, parts, _PREPARATION_CALLS, {'antecedent_core::reason_code'}) and (name == 'with_seed' or _validation(root))
+    ):
+        return dict(disposition="prepared", source=source,
+                    witness="Returns checked smoothed-dose premises without evaluating the dose response")
     if owner is not None:
         return None
     compact = _normalize(body)

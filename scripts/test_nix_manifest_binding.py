@@ -66,13 +66,13 @@ class DraftReceiptTests(unittest.TestCase):
             self.assertEqual(calls, ['source', 'artifact', '/nix/store/output/targets/toy/test/fixture/bin/test', 'source', 'artifact'])
             self.assertIs(draft['publication_authorized'], False)
 
-        with self.subTest(case='changed artifact after fixture is refused'):
-            with (
-                patch.object(binding, 'verify_committed_snapshot'),
-                patch.object(binding, 'recheck_artifact', side_effect=[None, ValueError('changed artifact')]),
-                self.assertRaisesRegex(ValueError, 'changed artifact'),
-            ):
-                binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, lambda binary: None)
+        with (
+            self.subTest(case='changed artifact after fixture is refused'),
+            patch.object(binding, 'verify_committed_snapshot'),
+            patch.object(binding, 'recheck_artifact', side_effect=[None, ValueError('changed artifact')]),
+            self.assertRaisesRegex(ValueError, 'changed artifact'),
+        ):
+            binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, lambda binary: None)
 
         with self.subTest(case='fixture failure still rechecks'):
             def fail(binary):

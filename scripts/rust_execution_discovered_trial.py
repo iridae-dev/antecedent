@@ -1,7 +1,7 @@
 """Check live trial-refinement publication and independent bounded replay."""
 
-from hashlib import sha256
 import re
+from hashlib import sha256
 
 from _rust_source import lex
 from rust_execution_joint_panel import _compact, _free_item, _typed_item

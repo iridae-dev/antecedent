@@ -1,10 +1,14 @@
 """Regressions for exact Rust compiler publication boundaries in the census."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from rust_execution_audit import (
-    _forward, _gated_output, borrowed_publication, _supplied_output, _supplied_preparation,
+    _forward,
+    _gated_output,
+    _supplied_output,
+    _supplied_preparation,
+    borrowed_publication,
 )
 
 

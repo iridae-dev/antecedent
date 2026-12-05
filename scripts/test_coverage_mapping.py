@@ -1,5 +1,4 @@
 """Decoding a run's executed functions from a binary's coverage mapping."""
-import hashlib
 import struct
 import subprocess
 import tempfile

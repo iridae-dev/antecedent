@@ -9,7 +9,6 @@ from hashlib import sha256
 from _rust_source import lex
 from rust_execution_joint_panel import _compact, _free_item, _typed_item
 
-
 _FACADE = "crates/antecedent/src/"
 
 _GROUPS = (

@@ -4,10 +4,10 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
+import rust_execution_recovery_arrival as routes
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-import rust_execution_recovery_arrival as routes
 
 ROOT = Path(__file__).resolve().parents[1]
 

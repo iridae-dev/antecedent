@@ -2,12 +2,14 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 import contextlib
 import subprocess
@@ -20,16 +22,16 @@ from unittest.mock import patch
 
 import evidence_capture
 import evidence_earning
-from claim_passes import pass_ref, write_pass
-from evidence_manifests import manifest_id, stored_form
 import evidence_platforms
-import nix_artifact_identity
 import measurement_runner
+import nix_artifact_identity
 import nix_evidence_build
 import nix_evidence_capture
 import nix_evidence_engineering_fixture
 import nix_evidence_source
 import verification_records as verification
+from claim_passes import pass_ref, write_pass
+from evidence_manifests import manifest_id, stored_form
 
 
 class _TracedLock:

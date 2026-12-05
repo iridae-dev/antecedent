@@ -1,11 +1,10 @@
 """Check exact candidate and callback recalculation source boundaries."""
 
+import unittest
 from pathlib import Path
 from types import SimpleNamespace
-import unittest
 
-from rust_execution_recalc_exact import _ENTRIES, _EXTERNAL, _JOINT
-from rust_execution_recalc_exact import classify_exact_recalculation
+from rust_execution_recalc_exact import _ENTRIES, _EXTERNAL, _JOINT, classify_exact_recalculation
 from rust_execution_sources import RustExecutionSources
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +23,7 @@ class ExactRecalculationBoundaryTests(unittest.TestCase):
         for entry in definitions:
             self.assertEqual(entry.source, source)
             span = entry.text(ROOT)
-            definition = SimpleNamespace(source=source, text=lambda _: change(span))
+            definition = SimpleNamespace(source=source, text=lambda _, span=span: change(span))
             witness = classify_exact_recalculation(ROOT, signature, definition, span)
             if witness is not None:
                 witnesses.append(witness)

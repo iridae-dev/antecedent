@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import bisect
@@ -28,8 +30,8 @@ import subprocess
 from pathlib import Path
 
 from _repo import load_toml
-from derived_outputs import unbound
 from compile_time_environment import noncanonical_compile_environment
+from derived_outputs import unbound
 from evidence_fingerprint import INPUT_DECLARATIONS, Fingerprinter, closure, locate
 from evidence_manifests import (
     ANALYZER,
@@ -41,8 +43,8 @@ from evidence_manifests import (
     declarations_digest,
     digest,
     manifest_id,
-    stored_form,
     noncanonical_environment,
+    stored_form,
 )
 from evidence_platforms import DARWIN, PLATFORMS
 
@@ -324,7 +326,7 @@ class Preparation:
             self._state, self._checker = state, None
             self._resolved.clear()
             self._files.clear()
-        self._opened = {id(build): (build, policy) for build, policy in zip(unique, policies)}
+        self._opened = {id(build): (build, policy) for build, policy in zip(unique, policies, strict=False)}
         try:
             yield
         finally:

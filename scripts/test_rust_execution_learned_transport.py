@@ -1,14 +1,14 @@
 """Check learned transport admission, atomic publication, and archive neutrality."""
 
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import rust_execution_learned_transport as learned
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-import rust_execution_learned_transport as learned
 
 ROOT = Path(__file__).resolve().parents[1]
 _TRIAL = "antecedent::PreparedStudy<antecedent::LearnedTrialState>::"

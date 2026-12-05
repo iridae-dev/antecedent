@@ -1,12 +1,11 @@
 """Composition ownership needs the actual gate or the verified replay."""
+import unittest
 from pathlib import Path
 from types import SimpleNamespace
-import unittest
 
 from rust_execution_audit import _method_body
 from rust_execution_composition import classify_composition
 from rust_execution_sources import RustExecutionSources
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 import re
+from hashlib import sha256
 
 from _rust_source import lex
-
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _BAYESIAN_ROW = "bayesian_posterior_row.rs"

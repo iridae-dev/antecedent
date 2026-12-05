@@ -1,12 +1,16 @@
 """Regressions for exact artifact ownership and neutral replay."""
 
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
-from rust_execution_artifact_families import _ANALYSIS, _REVIEWS, _declaration, classify_artifact_family
-
+from rust_execution_artifact_families import (
+    _ANALYSIS,
+    _REVIEWS,
+    _declaration,
+    classify_artifact_family,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +48,7 @@ class ArtifactFamilyTests(unittest.TestCase):
             ),
         ):
             with self.subTest(key=key, old=old):
-                self.assertIsNone(classify(ROOT, key, lambda text: text.replace(old, new)))
+                self.assertIsNone(classify(ROOT, key, lambda text, new=new, old=old: text.replace(old, new)))
 
     def test_export_and_consume_cannot_publish_through_the_shared_recomputation(self):
         path = "sequential_policy_reliability.rs"
@@ -77,7 +81,7 @@ class ArtifactFamilyTests(unittest.TestCase):
             ("publication.finish(Ok(SealedDoseGridBiasAware", "Ok(SealedDoseGridBiasAware"),
         ):
             with self.subTest(before=before):
-                self.assertIsNone(classify(ROOT, key, lambda text: text.replace(before, after)))
+                self.assertIsNone(classify(ROOT, key, lambda text, after=after, before=before: text.replace(before, after)))
 
 
 if __name__ == "__main__":

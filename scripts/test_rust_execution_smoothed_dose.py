@@ -1,13 +1,13 @@
 """Exercise the smoothed-dose compiler-span witness and its refusal boundaries."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import rust_execution_smoothed_dose as dose
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-import rust_execution_smoothed_dose as dose
 
 ROOT = Path(__file__).resolve().parents[1]
 _POINT = "antecedent::analysis::api::consume_smoothed_dose_artifact"

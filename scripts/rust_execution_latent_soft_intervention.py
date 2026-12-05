@@ -2,11 +2,11 @@
 
 from rust_execution_shared_publishers import (
     _COMPILED_PUBLICATION,
-    _FIT_LATENT_LAW,
-    _LATENT_PROGRAM,
     _FAMILY_ENTER,
     _FAMILY_FINISH,
     _FAMILY_NESTED,
+    _FIT_LATENT_LAW,
+    _LATENT_PROGRAM,
     _digest,
     _entry_contents,
     _has_binding,

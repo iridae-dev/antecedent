@@ -2,12 +2,14 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import json
@@ -17,8 +19,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import measurement_status
 import generate_support_matrix_docs as generator
+import measurement_status
 
 write_generated = generator.write_text  # the generator's own writer, not pathlib's
 
@@ -39,8 +41,8 @@ class GeneratedWriteTests(unittest.TestCase):
         cases = [
             (
                 "identical utf-8 preserves mtime and character count",
-                "known truth: α\n".encode("utf-8"), "known truth: α\n", False, len("known truth: α\n"),
-                "known truth: α\n".encode("utf-8"), "kept",
+                "known truth: α\n".encode(), "known truth: α\n", False, len("known truth: α\n"),
+                "known truth: α\n".encode(), "kept",
             ),
             ("changed content is written", b"old\n", "new\n", False, 4, b"new\n", "changed"),
             ("a missing output is created", None, "α\n", True, None, "α\n".encode(), None),

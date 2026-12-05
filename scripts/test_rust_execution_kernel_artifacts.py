@@ -1,7 +1,7 @@
 """Regression tests for compiled kernel archive and replay ownership."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from gate_compiled_path import Snapshots
 from rust_execution_kernel_artifacts import (

@@ -1,7 +1,11 @@
 """Verify per-family support and returned output of retained sensitivity ranges."""
 
 from rust_execution_shared_publishers import (
-    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _item_contents,
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
+    _digest,
+    _entry_contents,
+    _item_contents,
 )
 
 _ANALYSIS = "crates/antecedent/src/analysis/"

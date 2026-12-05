@@ -5,10 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase, mock
 
-from rust_execution_audit import _method_body
 import rust_execution_shared_preparations as preparations
+from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDINARY = "antecedent::Study::compile_for_contract_decision"

@@ -1,7 +1,7 @@
 """Check exact authority and replay for declared observation and sensitivity routes."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from gate_compiled_path import Snapshots

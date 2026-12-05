@@ -32,12 +32,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import json
@@ -550,11 +552,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           candidates: dict[tuple[str, str], str] | None = None, *,
           links: dict | None = None, verified_links: dict | None = None,
           ledger_current: set[str] | None = None) -> dict:
-    import measurement_status as cs
-    from measurement_source_groups import source_groups
-    from collect_coverage_records import active_measurements, source_assays
     import evidence_links as el
+    import measurement_status as cs
     import unit_sources as us
+    from collect_coverage_records import active_measurements, source_assays
+    from measurement_source_groups import source_groups
     from verification_records import FACADE
     sources = us.claim_sources()
     aliases = {key for key, row in sources.items() if us.is_alias(key, row)}
@@ -609,7 +611,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     executed_science: dict[tuple[str, str], set[str]] = {}
     traced_measurements: dict[tuple[str, str], set[str]] = {}
     returned_measurements: dict[tuple[str, str], set[str]] = {}
-    for table, half in (("passes", "verification"), ("records", "measurement")):
+    for _table, half in (("passes", "verification"), ("records", "measurement")):
         if half == "verification" and not support:
             continue
         entries = verification_links if half == "verification" else measurement_links

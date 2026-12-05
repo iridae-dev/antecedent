@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from _repo import REPO_ROOT
+from review_items import artifact_problem, review_json_digest
 
 # The verification provenance records. Callers join this directory; a bare
 # ``provenance`` path is the directory that moved.
@@ -19,7 +20,6 @@ PROVENANCE_DIR = Path("assurance/verification/provenance")
 
 def directory(root: Path = REPO_ROOT) -> Path:
     return root / PROVENANCE_DIR
-from review_items import artifact_problem, review_json_digest
 
 
 def method_review_digest(record: dict) -> str:

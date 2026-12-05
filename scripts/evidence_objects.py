@@ -131,14 +131,14 @@ class Store:
         inode, so the lock is retaken until it is on the file at the path."""
         path = self._path(prefix)
         while True:
-            try:
-                handle = open(path, "ab") if mode == "ab" else open(path, "rb+")
-            except FileNotFoundError:
-                if create:
-                    raise
-                yield None
-                return
-            with handle:
+            with contextlib.ExitStack() as stack:
+                try:
+                    handle = stack.enter_context(path.open(mode))
+                except FileNotFoundError:
+                    if create:
+                        raise
+                    yield None
+                    return
                 fcntl.flock(handle, fcntl.LOCK_EX)
                 try:
                     current = os.stat(path).st_ino
@@ -238,7 +238,7 @@ def _encode(value, objects: dict[str, bytes], encoded_parts: bool) -> tuple[obje
         data = b"[" + b",".join(part[1] for part in parts) + b"]"
         if len(parts) > CHUNK and len(data) > LIMIT:
             chunks, current = [], []
-            for item, item_data in parts:
+            for _item, item_data in parts:
                 current.append(item_data)
                 if int(address_of(item_data)[:8], 16) % CHUNK == 0:
                     chunks.append(_put(b"[" + b",".join(current) + b"]", objects))
@@ -317,7 +317,7 @@ _NAMED = re.compile(rb'"(?:@|table)":"([0-9a-f]{64})"|"@chunks":\[([^\]]*)\]')
 _ADDRESS = re.compile(rb"[0-9a-f]{64}")
 
 
-def reachable(store: "Store", address: str) -> set[str]:
+def reachable(store: Store, address: str) -> set[str]:
     """`address` and every stored object its bytes name, transitively: references, and the
     item tables input entries name by address."""
     reached, todo = set(), [address]

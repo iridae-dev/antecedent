@@ -1,12 +1,12 @@
 """Verify exact-law preparation, publication and immutable artifact replay."""
 from __future__ import annotations
 
-from hashlib import sha256
 import re
+from hashlib import sha256
 
-from test_evidence import mask_rust, rust_items
-from rust_execution_kernel_artifacts import _compact
 from rust_execution_joint_panel import _typed_item
+from rust_execution_kernel_artifacts import _compact
+from test_evidence import mask_rust, rust_items
 
 _SOURCE = "crates/antecedent/src/analysis/exact.rs"
 _OWNER = "antecedent::PreparedStudy<antecedent::ExactPreparedState>"
@@ -96,13 +96,11 @@ def classify_exact(root, fn, definition, body: str) -> dict | None:
         "data,self.state.request.clone(),self.state.limits,ctx,self.state.legacy_law_identity)",
     )
     disposition = witness = None
-    if name == "exact_transport" and fn.impl_owner == "antecedent::StudyBuilder" and compiled:
-        if body == (
-            "antecedent_identify::verify_classical_transport(&diagram,functional.derivation().query(),"
-            "functional.derivation(),SidLimits::default(),ctx).map_err(err)?;"
-            "PreparedStudy::<ExactPreparedState>::build(diagram,functional,data,request,limits,ctx)"
-        ):
-            disposition, witness = "prepared", "Checks the classical proof and compiles the exact evaluator"
+    if (
+        name == 'exact_transport' and fn.impl_owner == 'antecedent::StudyBuilder' and compiled
+        and body == 'antecedent_identify::verify_classical_transport(&diagram,functional.derivation().query(),functional.derivation(),SidLimits::default(),ctx).map_err(err)?;PreparedStudy::<ExactPreparedState>::build(diagram,functional,data,request,limits,ctx)'
+    ):
+        disposition, witness = "prepared", "Checks the classical proof and compiles the exact evaluator"
     if fn.impl_owner != _OWNER and not disposition:
         return None
     if name == "estimate_retained" and retained:

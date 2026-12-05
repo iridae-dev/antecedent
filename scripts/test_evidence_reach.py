@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 
 import evidence_items as ei
-import evidence_objects
 import evidence_manifests as em
+import evidence_objects
 import evidence_reach as er
 import rust_items as ri
 import rust_macros

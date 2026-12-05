@@ -6,9 +6,9 @@ handle. A method that estimates a new output is never discharged as preparation.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from hashlib import sha256
-import re
 
 from _rust_source import lex
 from detail_constants import resolve_rust

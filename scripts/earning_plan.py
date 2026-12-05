@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import argparse
@@ -27,13 +29,13 @@ from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
 from _repo import scientific_target_feature_args
+from collect_coverage_records import measurement_product
 from measurement_groups import calibration_test
 from measurement_runner import build_features, load_groups
 from measurement_status import load_records
-from collect_coverage_records import measurement_product
-from verification_records import all_verification_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
 from unit_index import OUT
+from verification_records import all_verification_rows, locate, rust_execution_info
 
 
 def science_selectors(root: Path) -> dict:
@@ -75,6 +77,7 @@ def recorded_selectors(root: Path) -> dict:
     A method unit owns recorded passes that no claim row cites, so its assertions are known
     only by the record's selector. The run is the record's own target."""
     import tomllib
+
     from evidence_audit import _recorded_lib_libtest_name
 
     path = root / "assurance/verification/records.toml"

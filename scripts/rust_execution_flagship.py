@@ -1,7 +1,11 @@
 """Verify the exact flagship decision and recalculation publication boundaries."""
 
 from rust_execution_shared_publishers import (
-    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _item_contents,
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
+    _digest,
+    _entry_contents,
+    _item_contents,
 )
 from rust_execution_shared_readers import _bindings
 

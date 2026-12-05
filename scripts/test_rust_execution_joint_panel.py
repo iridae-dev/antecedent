@@ -1,8 +1,8 @@
 """Source-proof regressions for joint-panel execution and consumption."""
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 from rust_execution_joint_panel import (
     _PANEL,
@@ -11,15 +11,14 @@ from rust_execution_joint_panel import (
     _experiment_scope,
     _panel_gate,
     _panel_response_scope,
-    _public_scope,
     _prepares,
+    _public_scope,
     _stored_panel_output,
     _typed_item,
     _wrapper,
 )
 from rust_execution_joint_panel_reviews import classify_reviewed_panel
 from test_evidence import rust_items
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -109,7 +108,7 @@ class JointPanelExecutionTest(unittest.TestCase):
             with self.subTest(mutated=before):
                 replay = SimpleNamespace(source=source, text=lambda _: definition)
                 self.assertEqual(classify_reviewed_panel(ROOT, replay, "", name)["disposition"], "consumer")
-                replay.text = lambda _: definition.replace(before, after)
+                replay.text = lambda _, after=after, before=before: definition.replace(before, after)
                 self.assertIsNone(classify_reviewed_panel(ROOT, replay, "", name))
 
     def test_prepare_checks_lowering_and_never_fits(self):

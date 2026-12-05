@@ -1,13 +1,13 @@
 """Exercise the exact latent soft intervention execution witnesses."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import rust_execution_latent_soft_intervention as latent
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-import rust_execution_latent_soft_intervention as latent
 
 ROOT = Path(__file__).resolve().parents[1]
 

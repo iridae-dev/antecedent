@@ -1,14 +1,19 @@
 """Exercise source witnesses for explicit diagnostics and shared neutral work."""
 
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
-from rust_execution_diagnostic_families import _DATA, _ENTRIES, _HELPERS, _STALENESS, _TARGET
-from rust_execution_diagnostic_families import classify_diagnostic_families
+from rust_execution_diagnostic_families import (
+    _DATA,
+    _ENTRIES,
+    _HELPERS,
+    _STALENESS,
+    _TARGET,
+    classify_diagnostic_families,
+)
 from test_evidence import rust_items
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +29,7 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
             if item.kind != "fn" or item.name != name:
                 continue
             span = contents[item.start:item.body[1]]
-            definition = SimpleNamespace(source=source, text=lambda _: change(span))
+            definition = SimpleNamespace(source=source, text=lambda _, span=span: change(span))
             witness = classify_diagnostic_families(root, signature, definition, span)
             if witness is not None:
                 witnesses.append(witness)

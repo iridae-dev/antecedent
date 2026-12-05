@@ -473,7 +473,7 @@ class File:
 _USE_TOKEN = re.compile(r"::|\*|\{|\}|,|(?:r#)?[A-Za-z_][A-Za-z0-9_]*")
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def use_bindings(text: str) -> tuple[frozenset[str], bool]:
     """Names a `use` declaration binds, and whether it has a glob."""
     tokens = _USE_TOKEN.findall(text)

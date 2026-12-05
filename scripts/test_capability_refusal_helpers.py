@@ -486,7 +486,7 @@ class CrossFileHelperTests(unittest.TestCase):
             ("rpcmci_portable_api.rs", '        reason,', '        "invalid_argument",'),
             ("bridge.rs", 'map.insert("code".into(), Text(code.to_owned()))', 'map.insert("code".into(), Text(stage.to_owned()))'),
         ]:
-            def changed(source, **kwargs):
+            def changed(source, name=name, new=new, old=old, **kwargs):
                 code, skel = original(source, **kwargs)
                 if source.name == name:
                     self.assertIn(old, code)

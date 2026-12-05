@@ -349,7 +349,7 @@ def lane_bases(rel: str, root: Path = ROOT) -> frozenset[str]:
 def declared_tests(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     """(file, test) -> source data of every test that reaches `evidence_unit!`."""
     out, resolved = {}, {}
-    for crate, functions in crate_functions(root).items():
+    for _crate, functions in crate_functions(root).items():
         marked = declaring(functions)
         for i in sorted(marked):
             fn = functions[i]

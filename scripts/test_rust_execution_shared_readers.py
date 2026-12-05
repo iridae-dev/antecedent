@@ -1,13 +1,12 @@
 """Reader witnesses follow exact compiler paths and reject changed validation."""
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_shared_readers import _BY_SIGNATURE, classify_shared_reader
 from rust_execution_sources import RustExecutionSources
-
 
 ROOT = Path(__file__).resolve().parents[1]
 _TEMPORAL = "antecedent::analysis::api::consume_temporal_transport_artifact"

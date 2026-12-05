@@ -1,9 +1,8 @@
 """Recognize prepared handles, replay receipts and publication in composition."""
 from __future__ import annotations
 
-from hashlib import sha256
 import re
-
+from hashlib import sha256
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _BUNDLE_SOURCE = {
@@ -89,12 +88,11 @@ def _bundle_replay(root, definition, name: str, owner: str, body: str) -> tuple[
         checked = raw.kept[raw.kept_skeleton.index("{") + 1:raw.kept_skeleton.rindex("}")]
         if sha256(checked.encode()).hexdigest() == digest:
             return "consumer", witness
-    if name in {"export", "export_portable"} and owner in _REPLAY:
-        if (body.startswith("ifself.execute(ctx)?!=*receipt{returnErr(")
-                and "antecedent_io::to_cbor(" in body
-                and "receipt:receipt.clone()" in body
-                and _tail(body, "Ok") == "Ok(bytes)"):
-            return "consumer", "Verifies the caller's retained receipt before encoding it"
+    if (
+        name in {'export', 'export_portable'} and owner in _REPLAY
+        and body.startswith('ifself.execute(ctx)?!=*receipt{returnErr(') and 'antecedent_io::to_cbor(' in body and ('receipt:receipt.clone()' in body) and (_tail(body, 'Ok') == 'Ok(bytes)')
+    ):
+        return "consumer", "Verifies the caller's retained receipt before encoding it"
     if (name == "consume" and owner == "CompiledChainBundleRecomputation") or name.startswith("consume_portable_"):
         if (_tail(body, "Ok") in {"Ok(live)", "Ok(receipt)"}
                 and "expected_program" in body and ".execute(ctx)?;" in body
@@ -276,10 +274,11 @@ def classify_composition(root, fn, definition, original: str) -> dict | None:
               and _tail(body, "consume_program_schedule_bundle")
               == "consume_program_schedule_bundle(bytes,expected_identity,identity,&scoped)"):
             reading = "consumer", "Checks the recompiled program identity and consumes the sealed schedule"
-    elif source == "flagship_mixed.rs" and fn.name == "replay_decision":
-        if ("letconsumed=consume_joint_law_propagation_artifact(payload,expected,ctx)?;" in body
-                and _tail(body, "Ok").startswith("Ok((consumed.value(")):
-            reading = "consumer", "Returns retained moment fields from the verified joint-law payload"
+    if (
+        source == 'flagship_mixed.rs' and fn.name == 'replay_decision'
+        and 'letconsumed=consume_joint_law_propagation_artifact(payload,expected,ctx)?;' in body and _tail(body, 'Ok').startswith('Ok((consumed.value(')
+    ):
+        reading = "consumer", "Returns retained moment fields from the verified joint-law payload"
     if reading:
         disposition, witness = reading
         return dict(disposition=disposition, source=definition.source, witness=witness)

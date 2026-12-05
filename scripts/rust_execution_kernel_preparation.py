@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import replace
 from functools import lru_cache
-import re
 
 from _rust_source import lex
 from rust_execution_kernel_artifacts import _compact, _definition_body, _local_function
@@ -39,35 +39,13 @@ def _safe_callbacks(body: str) -> bool:
 
 # Bound declaration constructors used by the preparations. Free local
 # encoders below are checked in their defining source before accepting a call.
-_PREPARATION_CALLS = set("""
-Arc::from BridgeImageError::Mapping BridgeImageRequest::TrialConfidence BridgeMapping::TrialLevelLinear
-BridgeSource::Model BridgeSource::Spec CanonicalWriter::new CounterfactualTransportDerivationWire::from_derivation
-CounterfactualTransportProblemWire::from_problem CounterfactualTransportQueryWire::from_query Err
-EvidenceCatalogWire::from_catalog JointBayesianInputWire::from_declaration Ok SampledLimitsWire::from_limits
-SampledOverlapWire::from_declaration SampledUnseenRuleWire::from_rule ScientificBridgeRefusal::from_contract Some
-antecedent_contract::bridge::draws_unusable derive identity.as_bytes interval.require_interval .into
-key.bytes key.finish kind.unwrap_or .map_err request.clone request.identity request.input_identity self.clone
-self.contract self.contract_identity source.n_draws source.semantic source.to_bytes .source_value.is_sampling
-target.functional.to_vec target.x.to_vec target.y.to_vec .as_bytes .as_str .bytes .text .word u32::try_from
-bridge.clone claim.clone contrast.clone contributions.to_vec label.to_owned ledger.state_digest method.clone
-model.clone native_population.map plan.clone provider_id.to_owned spec.clone transport_identification_to_wire
-""".split())
+_PREPARATION_CALLS = set(["Arc::from", "BridgeImageError::Mapping", "BridgeImageRequest::TrialConfidence", "BridgeMapping::TrialLevelLinear", "BridgeSource::Model", "BridgeSource::Spec", "CanonicalWriter::new", "CounterfactualTransportDerivationWire::from_derivation", "CounterfactualTransportProblemWire::from_problem", "CounterfactualTransportQueryWire::from_query", "Err", "EvidenceCatalogWire::from_catalog", "JointBayesianInputWire::from_declaration", "Ok", "SampledLimitsWire::from_limits", "SampledOverlapWire::from_declaration", "SampledUnseenRuleWire::from_rule", "ScientificBridgeRefusal::from_contract", "Some", "antecedent_contract::bridge::draws_unusable", "derive", "identity.as_bytes", "interval.require_interval", ".into", "key.bytes", "key.finish", "kind.unwrap_or", ".map_err", "request.clone", "request.identity", "request.input_identity", "self.clone", "self.contract", "self.contract_identity", "source.n_draws", "source.semantic", "source.to_bytes", ".source_value.is_sampling", "target.functional.to_vec", "target.x.to_vec", "target.y.to_vec", ".as_bytes", ".as_str", ".bytes", ".text", ".word", "u32::try_from", "bridge.clone", "claim.clone", "contrast.clone", "contributions.to_vec", "label.to_owned", "ledger.state_digest", "method.clone", "model.clone", "native_population.map", "plan.clone", "provider_id.to_owned", "spec.clone", "transport_identification_to_wire"])
 
 # Operations used by the local declaration encoders. Matching receiver
 # methods here intentionally covers only collection and canonical writer
 # operations and the input's declared wire accessors.
-_CODEC_METHODS = set("""
-adjustment arena as_bytes as_deref bytes causal_graph catalog cited_regimes clone cloned collect content_identity
-copied data dedup derivation detected diagram encode entries expect field finish functional identity into into_iter
-is_cancelled iter key laws len map opt_real opt_text query raw real reals root selection_targets sort_by_cached_key sort_unstable
-text to_owned to_record to_string to_vec word words
-""".split())
-_CODEC_CALLS = set("""
-Canonical::encode CanonicalEncode::encode CanonicalWriter::new Declaration::new DetectionDeclaration::Full
-DiscretizationRefusal::Bridge Err ExposureErrorStructure::Shared LogById Ok Regime::Interventional Request
-SetOf Some Vec::new Wire ZTransportQueryWire::from_query antecedent_io::external_compose_identity
-antecedent_io::prior_set_identity antecedent_io::to_cbor encoded expr_arena_to_wire fields u64::from u8::from
-""".split())
+_CODEC_METHODS = set(["adjustment", "arena", "as_bytes", "as_deref", "bytes", "causal_graph", "catalog", "cited_regimes", "clone", "cloned", "collect", "content_identity", "copied", "data", "dedup", "derivation", "detected", "diagram", "encode", "entries", "expect", "field", "finish", "functional", "identity", "into", "into_iter", "is_cancelled", "iter", "key", "laws", "len", "map", "opt_real", "opt_text", "query", "raw", "real", "reals", "root", "selection_targets", "sort_by_cached_key", "sort_unstable", "text", "to_owned", "to_record", "to_string", "to_vec", "word", "words"])
+_CODEC_CALLS = set(["Canonical::encode", "CanonicalEncode::encode", "CanonicalWriter::new", "Declaration::new", "DetectionDeclaration::Full", "DiscretizationRefusal::Bridge", "Err", "ExposureErrorStructure::Shared", "LogById", "Ok", "Regime::Interventional", "Request", "SetOf", "Some", "Vec::new", "Wire", "ZTransportQueryWire::from_query", "antecedent_io::external_compose_identity", "antecedent_io::prior_set_identity", "antecedent_io::to_cbor", "encoded", "expr_arena_to_wire", "fields", "u64::from", "u8::from"])
 
 # Non-top-level constructors with a unique definition in their module (the
 # target of LocalType::method is checked alongside the method body).

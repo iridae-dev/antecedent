@@ -1,9 +1,9 @@
 """Checks for the generated support matrix and its evidence fingerprint."""
 
-from copy import deepcopy
-from pathlib import Path
 import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 
 from derived_outputs import MATRIX_ADMISSION
 from evidence_fingerprint import file_digest

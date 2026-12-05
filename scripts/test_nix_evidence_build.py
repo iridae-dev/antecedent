@@ -242,13 +242,16 @@ class BuildOnlyTest(unittest.TestCase):
         self.assertEqual(features, {("a", "test", "m"): ["development", "measurement-internal"]})
 
     def test_a_long_stage_reports_its_progress_while_it_runs(self):
-        import io
         import contextlib
+        import io
         import time
         out = io.StringIO()
-        with patch.object(build.Progress, "interval", 0.01), contextlib.redirect_stdout(out):
-            with build.Progress("stage", lambda: "3/9 done"):
-                time.sleep(0.08)
+        with (
+            patch.object(build.Progress, 'interval', 0.01),
+            contextlib.redirect_stdout(out),
+            build.Progress('stage', lambda: '3/9 done'),
+        ):
+            time.sleep(0.08)
         lines = out.getvalue().splitlines()
         self.assertEqual(lines[0], "evidence build: stage")
         self.assertTrue(any("3/9 done" in line for line in lines[1:-1]))
@@ -265,11 +268,13 @@ class BuildOnlyTest(unittest.TestCase):
             self.assertIn("workspace", build._nix_stage(log))
 
     def test_a_weak_sandbox_refuses_before_the_derivation(self):
-        with patch.object(build, "earning_platform", return_value=build.PLATFORMS["aarch64-apple-darwin"]), \
-             patch.object(build, "require_sandbox", side_effect=ValueError("sandbox")), \
-             patch.object(build, "materialize_committed_source") as source:
-            with self.assertRaisesRegex(ValueError, "sandbox"):
-                build.build_committed_targets(Path("/repo"), [("a", "lib", "")])
+        with (
+            patch.object(build, 'earning_platform', return_value=build.PLATFORMS['aarch64-apple-darwin']),
+            patch.object(build, 'require_sandbox', side_effect=ValueError('sandbox')),
+            patch.object(build, 'materialize_committed_source') as source,
+            self.assertRaisesRegex(ValueError, 'sandbox'),
+        ):
+            build.build_committed_targets(Path("/repo"), [("a", "lib", "")])
         source.assert_not_called()
 
 

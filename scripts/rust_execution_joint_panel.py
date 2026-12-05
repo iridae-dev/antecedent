@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import re
 
-from test_evidence import _match_bracket, rust_items
 from rust_execution_joint_panel_reviews import PREFERENCE_DESIGN, classify_reviewed_panel
-
+from test_evidence import _match_bracket, rust_items
 
 _PANEL = "crates/antecedent/src/analysis/joint_panel"
 _ENTRY = r"(?:(?:compiled|super)::)?Entry::Public"
@@ -407,16 +406,11 @@ def _prepares_derived_panel(root, source: str, owner: str, name: str, body: str)
                 "next.state.program_retention=Some(retention);Ok(next)"
             ) and _prepares(root, source, owner, _typed_item(root, source, "compile_joint_panel_with_policy", owner)):
                 return "Lowers the new worlds and target over the existing source and fit cache"
-    if (source, owner, name) == (_PANEL + "/selection/instrumented.rs", "InstrumentedSelectionRequest", "compile"):
-        if compact == (
-            "Entry::Public.admit(ctx).map_err(compiler_refusal)?;"
-            "letencoded=antecedent_io::convert::to_cbor(self).map_err(super::codec)?;"
-            "letidentity=SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(IDENTITY_TAG,&encoded));"
-            "letlowered=lower_selection(SearchOperation::InstrumentedSelection,identity,encoded.len(),0,"
-            "self.restrictions.len()+usize::from(self.budget.is_some()),&self.utility_units,)?;"
-            "Ok(PreparedInstrumentedSelection{request:Arc::new(self.clone()),identity,lowered:Arc::new(lowered),})"
-        ):
-            return "Retains the checked selection lowering for later execution"
+    if (
+        (source, owner, name) == (_PANEL + '/selection/instrumented.rs', 'InstrumentedSelectionRequest', 'compile')
+        and compact == 'Entry::Public.admit(ctx).map_err(compiler_refusal)?;letencoded=antecedent_io::convert::to_cbor(self).map_err(super::codec)?;letidentity=SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(IDENTITY_TAG,&encoded));letlowered=lower_selection(SearchOperation::InstrumentedSelection,identity,encoded.len(),0,self.restrictions.len()+usize::from(self.budget.is_some()),&self.utility_units,)?;Ok(PreparedInstrumentedSelection{request:Arc::new(self.clone()),identity,lowered:Arc::new(lowered),})'
+    ):
+        return "Retains the checked selection lowering for later execution"
     if name == "compile" and owner in {"PreparedJointDesign", "PreparedNativeJointDesign"}:
         if owner == "PreparedJointDesign":
             if compact != "Self::compile_as(target,proof,ctx,DesignEncoding::Current)":

@@ -105,8 +105,8 @@ def _verified_replay(root, source: str, module: str, body: str) -> bool:
 
 
 def classify_kernel_artifact(root, index, fn, definition, body: str) -> dict | None:
-    from rust_execution_audit import _gated_output
     from _rust_source import lex
+    from rust_execution_audit import _gated_output
 
     source = definition.source
     module = source.removeprefix(_KERNEL).removesuffix(".rs")

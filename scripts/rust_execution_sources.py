@@ -6,13 +6,13 @@ the index. An index only verifies source bodies from the generation tree.
 
 from __future__ import annotations
 
-from collections import defaultdict
-from dataclasses import asdict, dataclass, replace
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
+from collections import defaultdict
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
 
 from gate_public_api import Lister
 

@@ -1,14 +1,15 @@
 """Production manifest integration using disposable engineering workspaces."""
 import contextlib
-
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 import subprocess
 import unittest
@@ -186,14 +187,13 @@ class EarningTests(Fixture):
         nix = {'IN_NIX_SHELL': 'pure', 'NIX_BUILD_TOP': '/tmp/fake'}
         # A Nix environment claim does not waive the undeclared input boundary.
         for name, environment in (('ordinary environment', None), ('nix environment claim', nix)):
-            with self.subTest(name):
-                with (
-                    patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}),
-                    patch.dict('os.environ', environment, clear=True) if environment
-                    else contextlib.nullcontext(),
-                    self.assertRaisesRegex(RuntimeError, 'undeclared compile-time input boundary'),
-                ):
-                    self.snapshot()
+            with (
+                self.subTest(name), patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}),
+                patch.dict('os.environ', environment, clear=True) if environment
+                else contextlib.nullcontext(),
+                self.assertRaisesRegex(RuntimeError, 'undeclared compile-time input boundary'),
+            ):
+                self.snapshot()
 
     def test_reviewed_registry_assesses_the_host_compile_time_graph(self):
         import evidence_earning
@@ -357,26 +357,34 @@ class PreparedSnapshotTests(Fixture):
             self.snapshot_of('top', built, allowed, preparation)
         # A tracked edit before the next target: its checks refuse it.
         self.write('crates/top/src/lib.rs', 'pub fn top() -> u8 { 2 }\n')
-        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
-            with preparation.target(built):
-                self.fail('snapshots were taken from a changed checkout')
+        with (
+            self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'),
+            preparation.target(built),
+        ):
+            self.fail('snapshots were taken from a changed checkout')
         self.git('checkout', '--', 'crates/top/src/lib.rs')
         # An edit while the target's snapshots are taken: the checks after them refuse it.
-        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
-            with preparation.target(built):
-                self.snapshot_of('top', built, allowed, preparation)
-                self.write('crates/top/src/new.rs', 'pub const V: u8 = 1;\n')
+        with (
+            self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'),
+            preparation.target(built),
+        ):
+            self.snapshot_of('top', built, allowed, preparation)
+            self.write('crates/top/src/new.rs', 'pub const V: u8 = 1;\n')
         (self.root / 'crates/top/src/new.rs').unlink()
         # The artifact or the audited policy changing during the target is refused too.
         self.recheck.side_effect = [None, RuntimeError('Nix artifact identity changed')]
-        with self.assertRaisesRegex(RuntimeError, 'artifact identity changed'):
-            with preparation.target(built):
-                self.snapshot_of('top', built, allowed, preparation)
+        with (
+            self.assertRaisesRegex(RuntimeError, 'artifact identity changed'),
+            preparation.target(built),
+        ):
+            self.snapshot_of('top', built, allowed, preparation)
         self.recheck.side_effect = None
         self.validated.side_effect = [{'source_projection_allowed': True}, {'source_projection_allowed': False}]
-        with self.assertRaisesRegex(RuntimeError, 'changed while its snapshots were taken'):
-            with preparation.target(built):
-                self.snapshot_of('top', built, allowed, preparation)
+        with (
+            self.assertRaisesRegex(RuntimeError, 'changed while its snapshots were taken'),
+            preparation.target(built),
+        ):
+            self.snapshot_of('top', built, allowed, preparation)
         self.validated.side_effect = None
 
     def test_a_new_checkout_state_is_read_afresh(self):
@@ -416,9 +424,11 @@ class PreparedSnapshotTests(Fixture):
         with self.assertRaisesRegex(RuntimeError, "only inside a target's checks"):
             self.snapshot_of('top', builds[0], allowed, preparation)
         self.write('crates/top/src/new.rs', 'pub const V: u8 = 1;\n')
-        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
-            with preparation.targets(builds):
-                self.fail('snapshots were taken from a changed checkout')
+        with (
+            self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'),
+            preparation.targets(builds),
+        ):
+            self.fail('snapshots were taken from a changed checkout')
 
     def test_another_records_pass_differs_only_in_its_record(self):
         from evidence_earning import restage

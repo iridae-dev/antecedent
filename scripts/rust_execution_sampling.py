@@ -1,8 +1,8 @@
 """Source proofs for the common whole-chain bootstrap artifact boundary."""
 from __future__ import annotations
 
-from functools import lru_cache
 import re
+from functools import lru_cache
 
 from rust_execution_kernel_artifacts import _compact, _local_function
 

@@ -2,12 +2,14 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import copy
@@ -81,12 +83,14 @@ class EarningRunTest(unittest.TestCase):
     TOOLCHAIN = {"lean": "leanprover/lean4:v4.1.0", "aeneas": "1", "kani": "0.68.0"}
 
     def records(self):
-        kani = lambda *names: {"kind": "bounded_model_check", "harnesses": [{"name": n} for n in names]}
+        def kani(*names):
+            return {"kind": "bounded_model_check", "harnesses": [{"name": n} for n in names]}
         return [{"id": "r.a", "checks": [kani("h1", "h2")]},
                 {"id": "r.b", "checks": [kani("h3")]},
                 {"id": "r.c", "checks": [{"kind": "machine_checked_proof", "theorems": ["T"]}]}]
 
-    def fake(self, failing=(), log=None, lock=threading.Lock()):
+    def fake(self, failing=(), log=None):
+        lock = threading.Lock()
         def invoke(command, cwd, *, label=None):
             with lock:
                 if log is not None:

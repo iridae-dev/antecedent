@@ -20,7 +20,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from _repo import load_toml
-from support_units import CAPABILITY_UNITS
 from gate_compiled_path import (
     BOUND_REPLACEMENT_PREFIX,
     CAPABILITY_RECORDS,
@@ -41,6 +40,7 @@ from gate_compiled_path import (
     rust_publication_audit,
 )
 from gate_support import RAW_NATIVE_SOURCE, RAW_NATIVE_TESTS
+from support_units import CAPABILITY_UNITS
 
 CTX = "&antecedent_core::execution::context::ExecutionContext"
 EFFECT = "antecedent_estimate::effect_estimate::EffectEstimate"

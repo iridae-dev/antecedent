@@ -2,12 +2,14 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import contextlib
@@ -17,7 +19,6 @@ import unittest
 from unittest import mock
 
 import adversarial
-
 import surfaces
 from _repo import REPO_ROOT, load_toml
 
@@ -260,7 +261,7 @@ class DerivedTest(unittest.TestCase):
 class GroupingTest(unittest.TestCase):
     def test_entry_points_with_one_lowered_set_form_one_surface(self):
         def point(path, lowers_to, crate="antecedent", fuzz=()):
-            item = surface(f"entry:{path}", "entry", units=((("capability", r) for r in lowers_to)))
+            item = surface(f"entry:{path}", "entry", units=(("capability", r) for r in lowers_to))
             item.lowers_to, item.crate, item.fuzz = list(lowers_to), crate, list(fuzz)
             return item
 
@@ -285,7 +286,7 @@ class GroupingTest(unittest.TestCase):
                    ("u", "mid"): frozenset({"antecedent", "mid"}),
                    ("u", "side"): frozenset({"antecedent", "side"})}
         modules = [surface(f"boundary:{crate}::m", "boundary", units=()) for crate in graph]
-        for module, crate in zip(modules, graph):
+        for module, crate in zip(modules, graph, strict=False):
             module.crate, module.mutations = crate, [f"m_{crate}"]
         with mock.patch("evidence_fingerprint.load_metadata", return_value={}), \
                 mock.patch("evidence_fingerprint.workspace_graph", return_value=graph), \

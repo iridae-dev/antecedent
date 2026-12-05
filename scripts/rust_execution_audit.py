@@ -5,10 +5,10 @@ Unresolved signatures remain in the release gate's outstanding set.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
-import re
 
 import _rust_source
 from rust_execution_sources import RustExecutionSources
@@ -314,23 +314,19 @@ def _forward(body: str) -> str | None:
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
-    from rust_execution_sensitivity_ranges import classify_sensitivity_ranges
-    from rust_execution_claim_products import classify_claim_products
-    from rust_execution_posterior_boundaries import classify_posterior_boundaries
-    from rust_execution_recalc_exact import classify_exact_recalculation
-    from rust_execution_prior_resolution import classify_prior_resolution
     from rust_execution_artifact_families import classify_artifact_family
     from rust_execution_bridge_children import classify_bridge_children
     from rust_execution_bridge_transport import classify_bridge_transport
     from rust_execution_choice_lifecycle import classify_choice_lifecycle
+    from rust_execution_claim_products import classify_claim_products
     from rust_execution_composition import classify_composition
     from rust_execution_composition_families import classify_composition_families
     from rust_execution_consumers import classify_consumer
     from rust_execution_counterfactual_transport import classify_counterfactual_transport
     from rust_execution_cyclic import classify_cyclic
     from rust_execution_declared_queries import classify_declared_query
-    from rust_execution_discovered_trial import classify_discovered_trial
     from rust_execution_diagnostic_families import classify_diagnostic_families
+    from rust_execution_discovered_trial import classify_discovered_trial
     from rust_execution_events import classify_event
     from rust_execution_exact import classify_exact
     from rust_execution_flagship import classify_flagship
@@ -342,10 +338,14 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_learned_transport import classify_learned_transport
     from rust_execution_mz_transport import classify_mz_transport
     from rust_execution_observational_policy import classify_observational_policy
+    from rust_execution_posterior_boundaries import classify_posterior_boundaries
     from rust_execution_prepared_families import classify_prepared_families
+    from rust_execution_prior_resolution import classify_prior_resolution
+    from rust_execution_recalc_exact import classify_exact_recalculation
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_recovery_arrival import classify_recovery_arrival
     from rust_execution_sampling import classify_sampling
+    from rust_execution_sensitivity_ranges import classify_sensitivity_ranges
     from rust_execution_shared_declarations import classify_shared_declaration
     from rust_execution_shared_preparations import classify_shared_preparations
     from rust_execution_shared_publishers import classify_shared_publisher
@@ -354,8 +354,8 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_structure_route import classify_structure_route
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
-    from rust_execution_transport_preparations import classify_transport_preparation
     from rust_execution_transport_families import classify_transport_family
+    from rust_execution_transport_preparations import classify_transport_preparation
     from rust_execution_typed_transport import classify_typed_transport
 
     if not functions:

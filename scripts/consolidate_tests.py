@@ -456,7 +456,7 @@ def registry_text(text: str) -> str:
         block = re.sub(r'(?m)^suite_map_line\s*=\s*"[^"]*"\n', "", block)
         if line is not None:
             block = re.sub(
-                r'(?m)^(cargo_target\s*=\s*"[^"]*"\n)', lambda m: m.group(1) + f'suite_map_line = "{line}"\n', block, count=1
+                r'(?m)^(cargo_target\s*=\s*"[^"]*"\n)', lambda m, line=line: m.group(1) + f'suite_map_line = "{line}"\n', block, count=1
             )
         out.append(block)
     text = "".join(out)

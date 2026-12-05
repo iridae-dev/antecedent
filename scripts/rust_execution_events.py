@@ -1,8 +1,8 @@
 """Match event preparations and direct terminals to the retained event compiler."""
 from __future__ import annotations
 
-from functools import lru_cache
 import re
+from functools import lru_cache
 
 from _rust_source import lex
 from rust_execution_kernel_artifacts import _compact, _local_function

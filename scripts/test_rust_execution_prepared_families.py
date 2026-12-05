@@ -1,19 +1,21 @@
 """Regression checks for concrete prepared-family execution boundaries."""
 
-from pathlib import Path
 import re
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from _rust_source import lex
 from rust_execution_audit import _method_body
 from rust_execution_prepared_families import (
-    _ANALYSIS, _EXECUTION, _helper_body, classify_prepared_families,
+    _ANALYSIS,
+    _EXECUTION,
+    _helper_body,
+    classify_prepared_families,
 )
 from test_evidence import _match_bracket
-
 
 ROOT = Path(__file__).resolve().parents[1]
 

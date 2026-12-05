@@ -2,23 +2,25 @@
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import rust_execution_bridge_children as bridge
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_composition_families import classify_composition_families
 from rust_execution_sources import RustExecutionSources
-import rust_execution_bridge_children as bridge
 
 ROOT = Path(__file__).resolve().parents[1]
 _API = "antecedent::analysis::"

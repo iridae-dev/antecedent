@@ -1,13 +1,13 @@
 """Check that transport witnesses reject sibling credit and premature receipts."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
+import rust_execution_transport_families as transport
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
-import rust_execution_transport_families as transport
 
 ROOT = Path(__file__).resolve().parents[1]
 _MIXED = "antecedent::PreparedMixedSource::estimate"

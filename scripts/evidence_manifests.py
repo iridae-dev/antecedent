@@ -20,12 +20,14 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
-_assurance_here = _assurance_path(__file__).resolve()
-_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
-for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
-    _assurance_entry = str(_assurance_root / _assurance_rel)
-    if _assurance_entry not in _assurance_sys.path:
-        _assurance_sys.path.append(_assurance_entry)
+
+_assurance_sys.path.extend(
+    str(root / directory)
+    for here in (_assurance_path(__file__).resolve(),)
+    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
+    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
+    if str(root / directory) not in _assurance_sys.path
+)
 
 
 import argparse
@@ -42,9 +44,19 @@ from pathlib import Path, PurePosixPath
 
 import _repo
 from derived_outputs import unbound
+from evidence_objects import (
+    OBJECTS,
+    CorruptObject,
+    Decoded,
+    Store,
+    decode,
+    encode,
+    encode_object,
+    reachable,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
-from evidence_objects import OBJECTS, CorruptObject, Decoded, Store, decode, encode, encode_object, reachable
+
 
 class ShallowClone(RuntimeError):
     """Currency cannot be judged in a clone that lacks the commits records were built at."""

@@ -22,7 +22,6 @@ runs. The result is checked like any manifest, against today's tree.
 """
 from __future__ import annotations
 
-import json
 import subprocess
 import tempfile
 from pathlib import Path
