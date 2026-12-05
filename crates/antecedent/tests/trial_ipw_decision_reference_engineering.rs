@@ -144,8 +144,10 @@ fn both_trial_ipw_routes_report_and_consult_their_support_unit() {
         assert_eq!(view.unit(), unit);
         assert_eq!(view.supported(), view.status().as_str() == "supported");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        if view.supported() && release_supports(unit) {
-            assert!(refused.is_empty(), "{refused:?}");
+        if view.supported() {
+            let route = plan_view.route().as_str();
+            let own_refusal = refused.iter().any(|entry| entry.detail == route);
+            assert_eq!(!own_refusal, release_supports(unit), "{refused:?}");
         }
         assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
     };
@@ -246,4 +248,5 @@ fn a_decision_off_the_effect_coordinate_and_an_undeclared_premise_refuse() {
 fn release_supports(unit: &str) -> bool {
     antecedent_io_core::unit_support::capability_status(unit)
         .is_some_and(|(_, missing)| missing.is_empty())
+        && antecedent_io_core::unit_support::unit_release_refusals("capability", unit).is_empty()
 }

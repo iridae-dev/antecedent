@@ -175,11 +175,9 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
         assert_eq!(view.unit(), expected);
         assert_eq!(view.supported(), view.status().as_str() == "supported");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        assert_eq!(
-            view.supported() && release_supports(expected),
-            refused.is_empty(),
-            "{refused:?}"
-        );
+        let route = plan_view.route().as_str();
+        let own_refusal = refused.iter().any(|entry| entry.detail == route);
+        assert_eq!(view.supported() && release_supports(expected), !own_refusal, "{refused:?}");
         assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
     }
 }
@@ -189,4 +187,5 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
 fn release_supports(unit: &str) -> bool {
     antecedent_io_core::unit_support::capability_status(unit)
         .is_some_and(|(_, missing)| missing.is_empty())
+        && antecedent_io_core::unit_support::unit_release_refusals("capability", unit).is_empty()
 }
