@@ -41,7 +41,7 @@ def classify_diagnostic_families(root, fn, definition, body):
 
 _HELPERS = {
     'target_evaluation': (_TARGET, None, 'evaluate_prepared_target',
-        '97f23fa0cf8a538d79c1a83cf2e25982cbcf69e6a4d1b6b6fa94655d9439cddd'),
+        '2baeffa91c414bf4e2115180ca92a09f3368160e29e8109d1ecc21f32cbcf3b5'),
     'automatic_target': (_FUNCTIONAL, None, 'validate',
         'c2a3f5f06ed4b4759f95a40876ca0107a0730501ab0f44bf9482a679364d748a'),
     'capture_refits': (_TRACE, 'DeferredPublications', 'capture',
