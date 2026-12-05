@@ -84,6 +84,10 @@ SURFACE_STANDING = "crates/antecedent-io-core/data/surface_standing.rs"
 # Written by `generate_graphless_support.py` from the tests the trace saw verify each unit.
 GRAPHLESS_CLAIMS = "crates/antecedent-io-core/src/support_graphless_data.rs"
 GRAPHLESS_DOC = "docs/graphless-support-matrix.md"
+# Written by `short_series_thresholds.py write` from a short-series measurement sweep.
+SHORT_SERIES_REGISTRY = "assurance/measurement/short_series_thresholds.toml"
+SHORT_SERIES_THRESHOLDS = "crates/antecedent-estimate/data/short_series_thresholds.rs"
+SHORT_SERIES_DOC = "docs/short-series-thresholds.md"
 # Written by `run_joint_panel_experiment_acceptance.py` from the acceptance runs.
 EXPERIMENT_ACCEPTANCE_REPORT = (
     "assurance/verification/conformance/response/joint_panel/experiment_acceptance_report.json")
@@ -113,6 +117,9 @@ ASSURANCE_OUTPUTS: dict[str, str] = {
     SURFACE_STANDING: "surfaces",
     GRAPHLESS_CLAIMS: "generate_graphless_support",
     GRAPHLESS_DOC: "generate_graphless_support",
+    SHORT_SERIES_REGISTRY: "short_series_thresholds",
+    SHORT_SERIES_THRESHOLDS: "short_series_thresholds",
+    SHORT_SERIES_DOC: "short_series_thresholds",
     EXPERIMENT_ACCEPTANCE_REPORT: "run_joint_panel_experiment_acceptance",
     VERIFICATION_LEDGER: "verification_records",
     MEASUREMENT_LEDGER: "collect_coverage_records",
