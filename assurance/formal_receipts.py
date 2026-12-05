@@ -17,6 +17,7 @@ import os
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -30,6 +31,7 @@ TOOLS = {"machine_checked_proof": "lean", "verified_implementation": "lean+aenea
 RUST_INPUTS = (".cargo", "crates", "python")
 RUST_FILES = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
 RECIPE_FILES = ("assurance/proofs.py", "assurance/formal_receipts.py")
+CARRIES = "assurance/formal_carries.toml"
 
 
 def git(root: Path, *args: str) -> bytes:
@@ -193,26 +195,50 @@ def publish(root: Path, manifests: list[dict]) -> None:
     claim_passes.write_index(root, lambda index: index.update(updates))
 
 
+def carry_fingerprint(checker: evidence.Checker, record: dict, address: str,
+                      current_inputs: list[dict]) -> str:
+    """Bind the written review to both the earned receipt and today's formal inputs."""
+    compiler = {key: checker.pin[key] for key in ("release", "commit")}
+    return evidence.digest(evidence.canonical(
+        ["formal-judgment-v1", address, binding(record), compiler, current_inputs]
+    ))
+
+
 def owed(root: Path, records: list[dict]) -> dict[str, list[str]]:
     """Each record without a current, complete receipt, with the reasons it owes one."""
     checker = evidence.Checker(root)
+    path = root / CARRIES
+    carries = tomllib.loads(path.read_text(encoding="utf-8")).get("carry", {}) if path.is_file() else {}
     owing: dict[str, list[str]] = {}
     for record in records:
         ref = claim_passes.pass_ref("formal", record["id"])
         verdict = checker.check(binding(record), ref)
-        if not verdict["current"]:
-            owing[record["id"]] = list(verdict["reasons"])
+        reasons = list(verdict["reasons"])
+        carry = carries.get(record["id"], {})
+        reviewing = bool(carry) and all(reason.startswith("input_changed:") for reason in reasons)
+        # A carry can review changes to inputs. The prior receipt must still bind the
+        # same proof definition, analyzer, compiler and complete tool outcomes.
+        if reasons and not reviewing:
+            owing[record["id"]] = reasons
             continue
         receipt = checker.load(ref)
-        # Check completeness as well as freshness. A pass cannot omit a required input or tool.
-        reasons = []
-        if sorted(receipt["inputs"], key=lambda input: input["path"]) != sorted(
-            inputs(checker, record), key=lambda input: input["path"]
-        ):
+        try:
+            current = inputs(checker, record)
+        except (OSError, ValueError) as error:
+            owing[record["id"]] = [*reasons, f"invalid formal inputs: {error}"]
+            continue
+        if {(i["kind"], i["path"], i["role"]) for i in receipt["inputs"]} != {
+                (i["kind"], i["path"], i["role"]) for i in current}:
             reasons.append("incomplete formal input coverage")
         expected = {TOOLS[entry["kind"]] for entry in record["checks"]}
         if set(receipt["formal_execution"]) != expected:
             reasons.append("incomplete formal execution")
+        if (reviewing and reasons and all(reason.startswith("input_changed:") for reason in reasons)
+                and all(isinstance(carry.get(key), str) and carry[key].strip()
+                        for key in ("reason", "author"))
+                and (address := checker.pass_index[ref]) == carry.get("from_receipt")
+                and carry_fingerprint(checker, record, address, current) == carry.get("to_fingerprint")):
+            reasons.clear()
         if reasons:
             owing[record["id"]] = reasons
     return owing

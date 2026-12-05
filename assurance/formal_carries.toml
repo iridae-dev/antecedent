@@ -1,0 +1,67 @@
+# Written judgments on existing formal receipts. Each binds the old receipt and reviewed inputs.
+
+[carry."claim_standing.never_raised"]
+from_receipt = "f0d7771a3cc01074f01a75a2d4071fa27ad34bfe39967444f92b06e729e55c2f"
+to_fingerprint = "058e696c68080d08cbb9970557105f0cfd98e3e2cfbe7c2058a3273539854a35"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."identity.order_insensitive_declarations"]
+from_receipt = "397a66f21304be03bce4a41d71abc96a9ed8a15f8f3a762bde4a1d88e8b45393"
+to_fingerprint = "cc9bb56e01cbde26402e2bce2ae3a005d6950c01a0e6216beb094503fc188819"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."identity.canonical_framing_injective"]
+from_receipt = "d28e0d99d89b2821c8301e1e96b7e6d8989e370eb7827bb918092e716e7e5d09"
+to_fingerprint = "0f5ca00512617cc96939f4814fc0d5988c043dc575b1d0ecedde37ae0f5aa80a"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."acceptance.retained_expected_identity"]
+from_receipt = "8cc0e9199a3165f033a89527f740f9cff6c0b1095a2c5e81a472b639b074aa82"
+to_fingerprint = "df92f027683adb83d77004fc24e8bfd91189bf76282092181ebbcf70d976763f"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."contract.transformations_keep_obligations"]
+from_receipt = "8dd44f8a2992556150f64d1fc6df347c641e13f3bd7aef8e3dae8bfb82fe04e4"
+to_fingerprint = "da42a49ed62ae12155f1996bf0fea7b375272105b9259ecbc6c2f68d2e9370e4"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."identity.static_graph_and_law_identities"]
+from_receipt = "a0f24a8a8270f346dd6477a038dbd8ff886061db6ef92c20e04f2d0e04e17e18"
+to_fingerprint = "da83ed47d8f2d6c90d71da31db530266f4c31c7ef78be1425522596b280d8a11"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."claim_standing.derivations_never_raised"]
+from_receipt = "d0c23d70d7e4e5c856229dde2cd3f1e54876c084188021011fec654678567be0"
+to_fingerprint = "6d5099dba8d1237dfe7d0970b4ee8a7cf8ab0543bb9d2045488c287994107ebf"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."claim_standing.handoff_chain_keeps_losses"]
+from_receipt = "69f3346006400000bd3061fb15d58875efbbb2a7ade0bf54c1dac171f6b0ccdc"
+to_fingerprint = "3dfd07bb16c56d11dfcba960d37b9820941df211416d0152d00593218302ed21"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."revalidation.raised_only_by_recomputation"]
+from_receipt = "8b511b4b640c884355770804590867ee507c7930a75149e62769375c4fb42019"
+to_fingerprint = "be0190450cf82d7b8faad5975dad313a32378d35432642b28c4aa75792388747"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."support.summary_never_better_than_label"]
+from_receipt = "3fef9efe358d3ea4d830b95f0e52ab2da61cc5a715ba3e2f06be442c3070e2f9"
+to_fingerprint = "21662dde620675772a151e5b270924e7e29a37fceeaf686f8b5c11ac70b1b150"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"
+
+[carry."acceptance.retained_artifact"]
+from_receipt = "54ea41c996b7672855aa79b79ad82a4ee73bee9b538d916bccd116b179d16ea0"
+to_fingerprint = "5f6a5c7c29732a5d5befbea957a77041648f059dd369327003213e23f350ac69"
+reason = "Reviewed the changes since e6cf66cb69. The 3.1.0 version bump, Rust formatting and import ordering, added planning citation, and receipt bookkeeping do not change this proof's specification, harness, model or trusted assumptions."
+author = "charles.hinshaw@iridae.com"

@@ -63,6 +63,21 @@ class FormalReceiptsTest(unittest.TestCase):
             changed = dict(record, trusted=["stronger assumption"])
             self.assertIn("manifest does not bind", " ".join(formal_receipts.check(root, [changed])))
 
+            recipe = root / formal_receipts.RECIPE_FILES[0]
+            recipe.write_text("equivalent recipe", encoding="utf-8")
+            checker = formal_receipts.evidence.Checker(root)
+            address = checker.pass_index["pass:formal:test"]
+            fingerprint = formal_receipts.carry_fingerprint(
+                checker, record, address, formal_receipts.inputs(checker, record)
+            )
+            (root / formal_receipts.CARRIES).write_text(
+                f'[carry.test]\nfrom_receipt = "{address}"\nto_fingerprint = "{fingerprint}"\n'
+                'reason = "reviewed recipe"\nauthor = "Reviewer"\n', encoding="utf-8",
+            )
+            self.assertEqual(formal_receipts.check(root, [record]), [])
+            recipe.write_text("different recipe", encoding="utf-8")
+            self.assertIn("input_changed", " ".join(formal_receipts.check(root, [record])))
+
             model = "crates/library/src/helper.rs"
             spec = {"id": "model", "checks": [{"kind": "machine_checked_proof",
                                                "model_items": [{"file": model}]}]}
