@@ -222,7 +222,8 @@ class BuildOnlyTest(unittest.TestCase):
                 self.assertIsNone(build._recent_build(root, "missing", [target("a")]))
                 for n in range(build.RECENT_BUILDS_KEPT + 3):
                     build._remember_build(root, f"s{n}", str(outputs["other"]), full)
-            self.assertEqual(len(json.loads((root / build.RECENT_BUILD).read_text())), build.RECENT_BUILDS_KEPT)
+            self.assertEqual(len(json.loads((root / build.RECENT_BUILD).read_text(encoding="utf-8"))),
+                             build.RECENT_BUILDS_KEPT)
 
     def test_the_dependency_build_lists_every_verification_and_measurement_target(self):
         import measurement_runner

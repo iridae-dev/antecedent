@@ -23,7 +23,7 @@ uv sync --locked --group dev --no-install-project --inexact
 
 echo "==> ruff check"
 uv run --no-sync ruff check antecedent tests ../examples/python \
-  ../scripts ../benchmarks ../conformance
+  ../scripts ../benchmarks ../assurance/verification/conformance
 
 echo "==> ruff format --check"
 uv run --no-sync ruff format --check antecedent tests ../examples/python

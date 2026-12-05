@@ -184,7 +184,10 @@ class InstrumentedRunTests(unittest.TestCase):
                 Path(kwargs["env"]["LLVM_PROFILE_FILE"]).write_bytes(b"raw")
                 return subprocess.CompletedProcess(cmd, 0, "test result: ok. 1 passed", "")
             if "--text" in cmd:
-                Path(cmd[-1]).write_text("f\n# Func Hash:\n7\n# Num Counters:\n2\n# Counter Values:\n5\n2\n")
+                Path(cmd[-1]).write_text(
+                    "f\n# Func Hash:\n7\n# Num Counters:\n2\n# Counter Values:\n5\n2\n",
+                    encoding="utf-8",
+                )
             if cmd[1] == "export":
                 return subprocess.CompletedProcess(cmd, 0, '{"data": []}', "")
             return subprocess.CompletedProcess(cmd, 0, "", "")

@@ -91,7 +91,8 @@ def wrapper_environment(shim_dir: Path) -> dict[str, str] | None:
         shim.write_text(
             "#!/bin/sh\n"
             f'if [ -n "${{{_ACTIVE_ENV}:-}}" ]; then exec {shlex.quote(real)} "$@"; fi\n'
-            f"{_ACTIVE_ENV}=1 exec {command} \"$@\"\n"
+            f"{_ACTIVE_ENV}=1 exec {command} \"$@\"\n",
+            encoding="utf-8",
         )
         shim.chmod(0o755)
     env["PATH"] = f"{shim_dir}{os.pathsep}{env.get('PATH', '')}"
