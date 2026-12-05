@@ -691,9 +691,16 @@ fn the_simultaneous_interval_is_the_max_t_band_of_a_complete_family() {
         if coverage(mid) < 0.95 { low = mid } else { high = mid }
     }
     let exact = 0.5 * (low + high);
-    // Monte-Carlo error of a 20 000-draw quantile is about 0.015.
+    // Sampler numerics: the critical value is the 0.95 quantile of 20 000 draws of the max-t
+    // statistic, whose sampling sd is `sqrt(0.95 * 0.05 / 20000) / f(c)` with `f` the density of
+    // the max of the two absolute standardized estimates at `c`, `d coverage / d c` computed here
+    // by a central difference of the same exact coverage. The tolerance is five of them, capped
+    // at 0.05.
+    let step = 1e-4;
+    let density = (coverage(exact + step) - coverage(exact - step)) / (2.0 * step);
+    let quantile_sd = (0.95 * 0.05 / 20_000.0_f64).sqrt() / density;
     assert!(
-        (band.critical_value - exact).abs() < 0.05,
+        (band.critical_value - exact).abs() < (5.0 * quantile_sd).min(0.05),
         "critical {} vs bivariate-normal {exact} at rho {rho}",
         band.critical_value
     );

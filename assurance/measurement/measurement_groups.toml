@@ -4429,3 +4429,11 @@ features = ["measurement-internal"]
 tests = ["sampled_ett_selection"]
 ignored = true
 grid = true
+
+[[group]]
+label = "preference_choice_model_measurement: choice_model_standard_error_tracks_the_spread_of_estimates"
+package = "antecedent-design"
+target = "decision_reliability_interval_measurement"
+tests = ["preference_choice_model_measurement::choice_model_standard_error_tracks_the_spread_of_estimates"]
+ignored = true
+grid = true

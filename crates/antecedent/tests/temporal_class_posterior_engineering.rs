@@ -405,7 +405,7 @@ fn temporal_class_graph_posterior_pulse_and_sustained_run() {
         for query in queries_for(kind) {
             for inference in [
                 InferenceMode::Frequentist,
-                InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(8)),
+                InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)),
             ] {
                 let result = run(gp.clone(), query.clone(), inference.clone(), RefuteSuite::None);
                 assert!(
@@ -423,6 +423,9 @@ fn temporal_class_graph_posterior_pulse_and_sustained_run() {
                     // the OLS slope of y on t@-1 (z@-1 is a parent of y but not of t, so it is not a back-door
                     // variable; Bayesian: within the 8-draw error).
                     let reference = series_lagged_coefficient(false);
+                    // Bayesian: the mean of 64 draws of the slope's posterior (sd about
+                    // `sigma_hat / sqrt(Sxx)` = 0.12 from the 0.6 z@-1 residual over 47 rows)
+                    // has Monte-Carlo sd `0.12 / sqrt(64) = 0.015`, so 0.15 is 10 of them.
                     let tol = if inference == InferenceMode::Frequentist { 1e-6 } else { 0.15 };
                     assert!(
                         (ate - reference).abs() < tol,

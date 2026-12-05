@@ -180,11 +180,18 @@ fn empirical_reference_posterior_is_non_degenerate() {
     let posterior = result.posterior.as_ref().expect("empirical-reference anomaly posterior");
     let (lo, hi) = (posterior.summaries.q025[0], posterior.summaries.q975[0]);
     assert!(hi > lo, "empirical posterior must be non-degenerate: [{lo}, {hi}]");
+    // The Bayesian bootstrap mean is the sample mean score in expectation, with posterior sd
+    // `sd(score) / sqrt(n)`; the posterior mean of 400 draws adds Monte-Carlo error of that sd
+    // over `sqrt(400)`, so the tolerance is five of them: `5 sd(score) / sqrt(n) / sqrt(400)`.
+    let mean_tolerance = 5.0 * (score_variance / scores.len() as f64).sqrt() / 400.0_f64.sqrt();
     assert!(
-        (posterior.summaries.mean[0] - oracle_mean).abs() < 0.005,
+        (posterior.summaries.mean[0] - oracle_mean).abs() < mean_tolerance,
         "posterior mean {} vs the sample mean score {oracle_mean}",
         posterior.summaries.mean[0]
     );
+    // The width of the 95% interval of 400 near-normal draws has relative sd about
+    // `sqrt(2) sqrt(0.975 0.025 / 400) / (phi(1.96) 2 * 1.96) = 0.048`, so 0.2 is 4.1 of them,
+    // on the fixed `for_tests(0xA0_0419)` stream.
     assert!(
         ((hi - lo) / reference_width - 1.0).abs() < 0.2,
         "width {} vs reference {reference_width}",

@@ -21,7 +21,12 @@
 //! * the two-arm quantile excursion: the median shift of a location-shifted outcome;
 //! * static-regime survival on subject trajectories with time-varying confounding: the
 //!   always-treat minus never-treat survival difference at the horizon, truth by simulation of
-//!   the generating law.
+//!   the generating law;
+//! * the observational excursion (the assignment law is fitted, not recorded): the same-period
+//!   effect of a decision confounded by a decision-time covariate, truth the planted effect;
+//! * the observational static regime with treatment-confounder feedback, by the doubly robust
+//!   and the g-formula method: the always-treat minus never-treat contrast over two periods,
+//!   truth from the structural equations.
 //!
 //! The pointwise 95% interval of the first scored coordinate is the one scored. Bands and the
 //! other coordinates are not claimed here. A replicate the route refuses is a skip (a miss).
@@ -44,7 +49,7 @@ use std::sync::{Arc, OnceLock};
 use antecedent::{BayesianConfig, InferenceMode, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, TemporalAssignment, TemporalDesignFunctional,
-    TemporalDesignQuery, TemporalDoseTarget, VariableId,
+    TemporalDesignQuery, TemporalDoseTarget, TemporalRegimeMethod, VariableId,
 };
 use antecedent_data::TabularData;
 use common::measurement::{
@@ -57,12 +62,20 @@ use common::measurement_bind::constructions;
 const TWO_ARM_EFFECT: f64 = 1.25;
 /// Gaussian kernel bandwidth of every dose target.
 const BANDWIDTH: f64 = 0.3;
+/// A narrower kernel bandwidth than the measured row's: the local-quadratic level is still the
+/// response `m(d)`, whose bias-aware interval shrinks its smoothing bias with the bandwidth.
+const NARROW_BANDWIDTH: f64 = 0.1;
 /// Doses are uniform on `(0, DOSE_TOP)`.
 const DOSE_TOP: f64 = 2.0;
 /// Whole-procedure bootstrap replicates of the bootstrap routes: the route's replicate floor.
 const BOOTSTRAP_REPLICATES: u32 = 99;
 /// Horizon of the survival panel.
 const SURVIVAL_HORIZON: u32 = 3;
+/// Same-period effect of a decision in the observational excursion panel.
+const OBSERVATIONAL_EFFECT: f64 = 1.0;
+/// Always-treat minus never-treat contrast of the observational regime panel: the structural
+/// equations give `E[Y^{a0,a1}] = 0.5 + 2.2 a0 + 2 a1` (see [`observational_regime`]).
+const OBSERVATIONAL_REGIME_CONTRAST: f64 = 4.2;
 
 fn labels(values: &[String]) -> Arc<[Arc<str>]> {
     values.iter().map(|value| Arc::<str>::from(value.as_str())).collect::<Vec<_>>().into()
@@ -88,8 +101,12 @@ enum Design {
     ContinuousDose,
     SmoothedDose,
     DoseGrid,
+    DoseGridNarrow,
     Quantile,
     RegimeSurvival,
+    ObservationalExcursion,
+    RegimeDoublyRobust,
+    RegimeGFormula,
 }
 
 impl Design {
@@ -99,6 +116,8 @@ impl Design {
             Self::MultiArm | Self::Categorical => 250,
             Self::Quantile => 200,
             Self::RegimeSurvival => 1200,
+            Self::ObservationalExcursion => 400,
+            Self::RegimeDoublyRobust | Self::RegimeGFormula => 1500,
             _ => 300,
         })
     }
@@ -113,9 +132,11 @@ impl Design {
             Self::Interference => (0, "direct_effect"),
             Self::ContinuousDose => (0, "smoothed_contrast:1.2-0.8"),
             Self::SmoothedDose => (1, "smoothed_response@1"),
-            Self::DoseGrid => (1, "level@1"),
+            Self::DoseGrid | Self::DoseGridNarrow => (1, "level@1"),
             Self::Quantile => (0, "quantile_effect"),
             Self::RegimeSurvival => (0, "survival_difference"),
+            Self::ObservationalExcursion => (0, "excursion_effect"),
+            Self::RegimeDoublyRobust | Self::RegimeGFormula => (0, "regime_effect"),
         }
     }
 
@@ -130,16 +151,22 @@ impl Design {
             Self::Interference => 1.0,
             Self::ContinuousDose => smoothed_response(1.2) - smoothed_response(0.8),
             Self::SmoothedDose => smoothed_response(1.0),
-            Self::DoseGrid => dose_response(1.0),
+            Self::DoseGrid | Self::DoseGridNarrow => dose_response(1.0),
             Self::Quantile => 2.0,
             Self::RegimeSurvival => survival_truth(),
+            Self::ObservationalExcursion => OBSERVATIONAL_EFFECT,
+            Self::RegimeDoublyRobust | Self::RegimeGFormula => OBSERVATIONAL_REGIME_CONTRAST,
         }
     }
 
     /// Whole-procedure bootstrap replicates a frequentist study of the route asks for.
     fn replicates(self) -> u32 {
         match self {
-            Self::Quantile | Self::RegimeSurvival => BOOTSTRAP_REPLICATES,
+            Self::Quantile
+            | Self::RegimeSurvival
+            | Self::ObservationalExcursion
+            | Self::RegimeDoublyRobust
+            | Self::RegimeGFormula => BOOTSTRAP_REPLICATES,
             _ => 0,
         }
     }
@@ -147,7 +174,12 @@ impl Design {
     /// Posterior draws of a Bayesian study of the route.
     fn draws(self) -> usize {
         match self {
-            Self::DoseGrid | Self::RegimeSurvival => 500,
+            Self::DoseGrid
+            | Self::DoseGridNarrow
+            | Self::RegimeSurvival
+            | Self::ObservationalExcursion
+            | Self::RegimeDoublyRobust
+            | Self::RegimeGFormula => 500,
             _ => 1000,
         }
     }
@@ -155,8 +187,12 @@ impl Design {
     /// The frequentist interval the route publishes: its method and standard-error kind.
     fn interval(self) -> (&'static str, &'static str) {
         match self {
-            Self::DoseGrid => ("analytic_se", "local_quadratic_bias_aware"),
-            Self::Quantile | Self::RegimeSurvival => ("percentile_bootstrap", "percentile"),
+            Self::DoseGrid | Self::DoseGridNarrow => ("analytic_se", "local_quadratic_bias_aware"),
+            Self::Quantile
+            | Self::RegimeSurvival
+            | Self::ObservationalExcursion
+            | Self::RegimeDoublyRobust
+            | Self::RegimeGFormula => ("percentile_bootstrap", "percentile"),
             _ => ("analytic_se", "cluster_ratio"),
         }
     }
@@ -186,8 +222,25 @@ impl Design {
                     curvature_bound: Some(0.0),
                 },
             ),
+            Self::DoseGridNarrow => dose_at(
+                units,
+                seed,
+                TemporalDoseTarget::LocalQuadratic {
+                    grid: dose_grid(),
+                    derivative: false,
+                    curvature_bound: Some(0.0),
+                },
+                NARROW_BANDWIDTH,
+            ),
             Self::Quantile => quantile(units, seed),
             Self::RegimeSurvival => survival(units, seed),
+            Self::ObservationalExcursion => observational_excursion(units, seed),
+            Self::RegimeDoublyRobust => {
+                observational_regime(units, seed, TemporalRegimeMethod::DoublyRobust)
+            }
+            Self::RegimeGFormula => {
+                observational_regime(units, seed, TemporalRegimeMethod::GFormula)
+            }
         }
     }
 }
@@ -389,6 +442,16 @@ fn smoothed_response(at: f64) -> f64 {
 /// Doses uniform on `(0, DOSE_TOP)` (density `1 / DOSE_TOP`) at every decision; the outcome is
 /// `m(dose)` plus noise in the same period.
 fn dose(units: usize, seed: u64, target: TemporalDoseTarget) -> (TabularData, TemporalDesignQuery) {
+    dose_at(units, seed, target, BANDWIDTH)
+}
+
+/// [`dose`] at kernel bandwidth `bandwidth`.
+fn dose_at(
+    units: usize,
+    seed: u64,
+    target: TemporalDoseTarget,
+    bandwidth: f64,
+) -> (TabularData, TemporalDesignQuery) {
     let mut next = uniform(seed, 0x7D05);
     let (mut unit_labels, mut periods, mut doses, mut outcome) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -410,7 +473,7 @@ fn dose(units: usize, seed: u64, target: TemporalDoseTarget) -> (TabularData, Te
         assignment: TemporalAssignment::Dose {
             dose: doses.as_slice().into(),
             density: vec![1.0 / DOSE_TOP; rows].into(),
-            bandwidth: BANDWIDTH,
+            bandwidth,
             target,
         },
         functional: TemporalDesignFunctional::Mean,
@@ -539,6 +602,103 @@ fn survival_truth() -> f64 {
     })
 }
 
+/// A decision-time covariate `x ~ U(-1, 1)` drives both the treatment (`expit(1.2 x)`) and the
+/// outcome (`3 x`) and no assignment probability is recorded: the same-period effect of a
+/// decision is [`OBSERVATIONAL_EFFECT`].
+fn observational_excursion(units: usize, seed: u64) -> (TabularData, TemporalDesignQuery) {
+    let mut next = uniform(seed, 0x7D09);
+    let (mut unit_labels, mut periods) = (Vec::new(), Vec::new());
+    let (mut outcome, mut treated, mut covariate) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..units {
+        for t in 0..4_i64 {
+            let x = 2.0 * next() - 1.0;
+            let a = next() < expit(1.2 * x);
+            let y = OBSERVATIONAL_EFFECT * f64::from(u8::from(a)) + 3.0 * x + (next() - 0.5);
+            unit_labels.push(format!("u{i}"));
+            periods.push(t);
+            outcome.push(y);
+            treated.push(f64::from(u8::from(a)));
+            covariate.push(x);
+        }
+    }
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&unit_labels),
+        periods: periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::ObservationalExcursion {
+            treatment: VariableId::from_raw(1),
+            history: Arc::from([VariableId::from_raw(2)]),
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    };
+    (
+        table(&[("y", outcome.as_slice()), ("a", treated.as_slice()), ("x", covariate.as_slice())]),
+        query,
+    )
+}
+
+/// Two periods with treatment-confounder feedback: the baseline confounder drives the first
+/// treatment, the first treatment raises the second confounder, which drives the second
+/// treatment, and the outcome reads both treatments and both confounders. From the structural
+/// equations (centered baseline confounder and noise) `E[Y^{a0,a1}] = 0.5 + 2.2 a0 + 2 a1`, so
+/// always-treat against never-treat is [`OBSERVATIONAL_REGIME_CONTRAST`] whatever the
+/// estimator.
+fn observational_regime(
+    units: usize,
+    seed: u64,
+    method: TemporalRegimeMethod,
+) -> (TabularData, TemporalDesignQuery) {
+    let mut next = uniform(seed, 0x7D0A);
+    let (mut unit_labels, mut periods) = (Vec::new(), Vec::new());
+    let (mut outcome, mut treated, mut confounder) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..units {
+        let l0 = 2.0 * next() - 1.0;
+        let a0 = next() < expit(1.5 * l0);
+        let l1 = 0.6 * l0 + 0.8 * f64::from(u8::from(a0)) + (next() - 0.5);
+        let a1 = next() < expit(1.2 * (l1 - 0.4));
+        let y = 0.5
+            + f64::from(u8::from(a0))
+            + 2.0 * f64::from(u8::from(a1))
+            + 1.5 * l1
+            + 2.0 * l0
+            + 0.6 * (next() - 0.5);
+        for (t, (value, action, level)) in [(0.0, a0, l0), (y, a1, l1)].into_iter().enumerate() {
+            unit_labels.push(format!("u{i}"));
+            periods.push(i64::try_from(t).expect("two periods"));
+            outcome.push(value);
+            treated.push(f64::from(u8::from(action)));
+            confounder.push(level);
+        }
+    }
+    let query = TemporalDesignQuery {
+        outcome: VariableId::from_raw(0),
+        units: labels(&unit_labels),
+        periods: periods.as_slice().into(),
+        lag: 0,
+        assignment: TemporalAssignment::ObservationalRegime {
+            treatment: VariableId::from_raw(1),
+            confounders: Arc::from([VariableId::from_raw(2)]),
+            active: Arc::from([true, true]),
+            reference: Arc::from([false, false]),
+            method,
+        },
+        functional: TemporalDesignFunctional::Mean,
+        min_probability: 0.05,
+        outcome_misclassification: None,
+    };
+    (
+        table(&[
+            ("y", outcome.as_slice()),
+            ("a", treated.as_slice()),
+            ("l", confounder.as_slice()),
+        ]),
+        query,
+    )
+}
+
 // --------------------------------------------------------------- execution
 
 /// One replicate: the scored coordinate, its published interval and the construction the
@@ -552,6 +712,8 @@ struct Replicate {
     estimate: f64,
     standard_error: f64,
     interval: (f64, f64),
+    /// Every coordinate's published interval by name.
+    intervals: Vec<(String, (f64, f64))>,
     construction: Construction,
     scope: ScopeFacts,
     validation: &'static str,
@@ -601,6 +763,12 @@ fn execute(design: Design, bayesian: bool, units: usize, seed: u64) -> Option<Re
         estimate: *fit.estimate.get(index)?,
         standard_error: *fit.standard_error.get(index)?,
         interval,
+        intervals: fit
+            .coordinates
+            .iter()
+            .zip(fit.lower.iter().zip(fit.upper.iter()))
+            .map(|(name, (lower, upper))| (name.to_string(), (*lower, *upper)))
+            .collect(),
         construction,
         scope,
         validation: "not_applicable",
@@ -624,6 +792,51 @@ fn measure(test: &'static str, dgp: &'static str, design: Design, bayesian: bool
         tally.record(Some(run.interval), truth);
     }
     tally.assert();
+}
+
+/// Coverage of the 95% interval of each named coordinate beside the scored one, one record per
+/// coordinate (labelled by its name), over `n_sim()` panels. The Bayesian twins of the
+/// randomized designs are measured here; their frequentist twins by
+/// `temporal_design_statements_measurement.rs`.
+fn measure_other_coordinates(
+    test: &'static str,
+    dgp: &'static str,
+    (design, bayesian): (Design, bool),
+    targets: &[(&'static str, f64)],
+    seed_base: u64,
+) {
+    let units = design.units();
+    let interval = if bayesian { "posterior_quantile" } else { design.interval().0 };
+    let key = RecordKey { test, dgp, interval };
+    let runs = map_replicates(n_sim(), |rep| execute(design, bayesian, units, seed_base + rep));
+    let failures: Vec<String> = targets
+        .iter()
+        .filter_map(|&(name, truth)| {
+            let mut tally = CoverageTally::for_record(key, REPORTED_LEVEL).labelled(name);
+            for run in &runs {
+                // A refusal or a missing interval is a miss, never a free pass.
+                let Some(run) = run else {
+                    tally.skip();
+                    continue;
+                };
+                tally.bind_validation(&run.construction, run.scope, run.validation);
+                let interval = run
+                    .intervals
+                    .iter()
+                    .find(|(label, _)| label == name)
+                    .map(|(_, bounds)| *bounds);
+                tally.record(interval, truth);
+            }
+            std::panic::catch_unwind(|| tally.assert()).err().map(|error| {
+                error
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| error.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+                    .unwrap_or_else(|| "coverage failure".into())
+            })
+        })
+        .collect();
+    assert!(failures.is_empty(), "{test}: {}", failures.join("; "));
 }
 
 // ------------------------------------------------------------- frequentist
@@ -768,6 +981,65 @@ fn temporal_design_regime_survival_bootstrap_interval() {
     );
 }
 
+// Observational routes: the assignment law is fitted inside every bootstrap replicate or
+// posterior draw. The scored interval is the pointwise 95% percentile interval (frequentist,
+// 99 whole-procedure unit bootstrap replicates) or the 95% posterior quantile interval
+// (weighted likelihood bootstrap) of the first coordinate; its level is the nominal 0.95 the
+// route publishes, and the truth is the planted effect or the structural-equation contrast
+// stated on the panel.
+
+#[doc = "antecedent-measurement-group 2636 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_observational_excursion_bootstrap_interval() {
+    measure(
+        "temporal_design_observational_excursion_bootstrap_interval",
+        "confounded_decision_time_covariate_known_excursion_effect",
+        Design::ObservationalExcursion,
+        false,
+        0x7D1A_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2637 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_observational_regime_doubly_robust_bootstrap_interval() {
+    measure(
+        "temporal_design_observational_regime_doubly_robust_bootstrap_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        Design::RegimeDoublyRobust,
+        false,
+        0x7D1B_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2638 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_observational_regime_g_formula_bootstrap_interval() {
+    measure(
+        "temporal_design_observational_regime_g_formula_bootstrap_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        Design::RegimeGFormula,
+        false,
+        0x7D1C_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2639 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_dose_grid_narrow_bandwidth_level_interval() {
+    measure(
+        "temporal_design_dose_grid_narrow_bandwidth_level_interval",
+        "uniform_dose_quadratic_response_known_level_zero_curvature_bound_narrow_bandwidth",
+        Design::DoseGridNarrow,
+        false,
+        0x7D1D_0000,
+    );
+}
+
 // ---------------------------------------------------------------- Bayesian
 
 #[doc = "antecedent-measurement-group 1321 grid"]
@@ -907,5 +1179,171 @@ fn bayesian_temporal_design_regime_survival_interval() {
         Design::RegimeSurvival,
         true,
         0x7D19_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2640 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_observational_excursion_interval() {
+    measure(
+        "bayesian_temporal_design_observational_excursion_interval",
+        "confounded_decision_time_covariate_known_excursion_effect",
+        Design::ObservationalExcursion,
+        true,
+        0x7D1A_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2641 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_observational_regime_doubly_robust_interval() {
+    measure(
+        "bayesian_temporal_design_observational_regime_doubly_robust_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        Design::RegimeDoublyRobust,
+        true,
+        0x7D1B_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2642 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_observational_regime_g_formula_interval() {
+    measure(
+        "bayesian_temporal_design_observational_regime_g_formula_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        Design::RegimeGFormula,
+        true,
+        0x7D1C_0000,
+    );
+}
+
+// The other coordinates of the Bayesian bootstrap designs: each is a coverage claim of its
+// own posterior interval at the nominal 0.95, scored against the analytic value of the
+// coordinate in the design's law.
+
+#[doc = "antecedent-measurement-group 2643 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_multi_arm_other_contrast_interval() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_multi_arm_other_contrast_interval",
+        "sequential_three_arm_period_varying_probabilities_known_contrast",
+        (Design::MultiArm, true),
+        &[("contrast:high-low", MULTI_ARM_EFFECTS[2] - MULTI_ARM_EFFECTS[0])],
+        0x7D11_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2644 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_factorial_other_effect_intervals() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_factorial_other_effect_intervals",
+        "sequential_two_factor_independent_assignment_known_main_effect",
+        (Design::Factorial, true),
+        &[("main_effect:second", 0.5 + 0.5 * 0.4), ("interaction", 0.4)],
+        0x7D13_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2645 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_interference_spillover_interval() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_interference_spillover_interval",
+        "sequential_paired_cluster_spillover_known_direct_effect",
+        (Design::Interference, true),
+        &[("spillover_effect", 0.6)],
+        0x7D14_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2646 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_smoothed_dose_other_grid_intervals() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_smoothed_dose_other_grid_intervals",
+        "uniform_dose_quadratic_response_known_smoothed_response",
+        (Design::SmoothedDose, true),
+        &[
+            ("smoothed_response@0.5", smoothed_response(0.5)),
+            ("smoothed_response@1.5", smoothed_response(1.5)),
+        ],
+        0x7D16_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2647 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_dose_grid_other_level_intervals() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_dose_grid_other_level_intervals",
+        "uniform_dose_quadratic_response_known_level_zero_curvature_bound",
+        (Design::DoseGrid, true),
+        &[("level@0.5", dose_response(0.5)), ("level@1.5", dose_response(1.5))],
+        0x7D17_0000,
+    );
+}
+
+// The mean of the always-treated subjects (the second coordinate of the regime contrast, truth
+// `0.5 + 2.2 + 2 = 4.7` from the structural equations of [`observational_regime`]).
+
+#[doc = "antecedent-measurement-group 2648 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_observational_regime_doubly_robust_active_mean_interval() {
+    measure_other_coordinates(
+        "temporal_design_observational_regime_doubly_robust_active_mean_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        (Design::RegimeDoublyRobust, false),
+        &[("active_mean", 4.7)],
+        0x7D1B_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2649 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_design_observational_regime_g_formula_active_mean_interval() {
+    measure_other_coordinates(
+        "temporal_design_observational_regime_g_formula_active_mean_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        (Design::RegimeGFormula, false),
+        &[("active_mean", 4.7)],
+        0x7D1C_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2650 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_observational_regime_doubly_robust_active_mean_interval() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_observational_regime_doubly_robust_active_mean_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        (Design::RegimeDoublyRobust, true),
+        &[("active_mean", 4.7)],
+        0x7D1B_0000,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2651 grid"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bayesian_temporal_design_observational_regime_g_formula_active_mean_interval() {
+    measure_other_coordinates(
+        "bayesian_temporal_design_observational_regime_g_formula_active_mean_interval",
+        "two_period_treatment_confounder_feedback_known_regime_contrast",
+        (Design::RegimeGFormula, true),
+        &[("active_mean", 4.7)],
+        0x7D1C_0000,
     );
 }

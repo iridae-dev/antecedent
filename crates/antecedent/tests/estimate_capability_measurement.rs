@@ -45,20 +45,27 @@ use antecedent::{
     RefuteSuite, Study, estimate_with_graph_selection_per_imputation,
 };
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, CausalRng, DerivativeScale, ExecutionContext,
-    ResponseFunctional, ResponseQuery, ResponseUncertainty, StreamDomain, VariableId,
+    AverageEffectQuery, CausalQuery, CausalRng, DerivativeScale, ExecutionContext, Lag,
+    MediationContrast, MediationQuery, ResponseFunctional, ResponseQuery, ResponseUncertainty,
+    StreamDomain, TemporalEffectQuery, VariableId,
 };
-use antecedent_data::{ImputationSpec, TableView, TabularData};
+use antecedent_data::{ImputationSpec, TableView, TabularData, TimeSeriesData};
+use antecedent_discovery::adjacency_mask::set_edge;
+use antecedent_discovery::{
+    AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, LagMask, SamplingSummary,
+    TemporalAdmgAtom, with_lagged_edge,
+};
 use antecedent_estimate::{
     AnalyticSeKind, ContinuousResponseOptions, DmlAte, LinearAdjustmentAte, SamplingWeights,
 };
-use antecedent_graph::{Dag, DenseNodeId};
+use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, TemporalAdmg, TemporalPag};
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
 use antecedent_kernels::standard_normal;
+use antecedent_prob::InferenceDiagnostics;
 
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, map_replicates,
-    map_replicates_from, n_sim, smoke, stream_seed, uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
+    map_replicates, map_replicates_from, n_sim, smoke, stream_seed, uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -3587,4 +3594,595 @@ fn aipw_lasso_refit_bootstrap_ci_coverage() {
         PENALIZED_BOOT_REPS,
         PENALIZED_BOOT_N,
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mediation decomposition under repeated sampling: the mediator placebo's centring and the joint
+// disclosure's component means.
+// ---------------------------------------------------------------------------------------------
+
+/// `n` rows drawn uniformly with replacement from the rows of `columns`.
+fn mediation_sample(columns: &[Vec<f64>], n: usize, seed: u64) -> Vec<Vec<f64>> {
+    let mut next = uniform(seed, 0x4D45_4449);
+    let size = columns[0].len();
+    let rows: Vec<usize> =
+        (0..n).map(|_| ((next() * size as f64) as usize).min(size - 1)).collect();
+    columns.iter().map(|column| rows.iter().map(|&row| column[row]).collect()).collect()
+}
+
+fn mediation_table(names: &[&str], columns: &[Vec<f64>]) -> TabularData {
+    TabularData::from_f64_columns(
+        names.iter().zip(columns).map(|(name, values)| (*name, values.as_slice())),
+    )
+    .unwrap()
+}
+
+/// The `(t, m, y)` counts of the table the placebo claim was asserted on.
+const PLACEBO_CELLS: [(f64, f64, f64, usize); 8] = [
+    (0.0, 0.0, 0.0, 30),
+    (0.0, 0.0, 1.0, 10),
+    (0.0, 1.0, 0.0, 5),
+    (0.0, 1.0, 1.0, 15),
+    (1.0, 0.0, 0.0, 12),
+    (1.0, 0.0, 1.0, 8),
+    (1.0, 1.0, 0.0, 20),
+    (1.0, 1.0, 1.0, 25),
+];
+
+/// The mediator placebo permutes the mediator across the rows, so the placebo mediator is
+/// independent of the treatment and the outcome, and nothing flows through it.
+///
+/// Design: rows are drawn from the 125-row table `PLACEBO_CELLS` (`n = grid_n(600)`); the study is
+/// the latent-free `t -> m -> y`, `t -> y` decomposition with the cheap suite. On a replicate with
+/// `n1` treated and `n0` untreated rows, a permuted mediator has `k1` ones among the treated and
+/// `k0` among the untreated, and `d = k1/n1 - k0/n0`. The plug-in placebo indirect effect is
+/// `(e1 - e0) d`, `e_m` the outcome mean among the untreated with permuted mediator `m`, because
+/// `sum_m e_m (p1_m - p0_m) = (e1 - e0) d`. Given `(k0, k1)` the arrangement of the mediator within
+/// each arm is uniform, so `E[e1 - e0 | k0, k1] = 0` and the placebo indirect effect has mean
+/// exactly zero; the placebo direct effect minus the total (which the placebo leaves unchanged) is
+/// `-(e11 - e10) d` with `e1m` the treated outcome means, again mean zero. A binary outcome gives
+/// `|e1 - e0| <= 1` and `|e11 - e10| <= 1`, so each placebo statistic has standard deviation at
+/// most that of `d`: the variance of a difference of two arm means of a binary variable drawn
+/// without replacement is at most `(n / (n - 1)) (1/4) (1/n1 + 1/n0)`. The report's `refuted_ate`
+/// is the mean of `B = replicates` independent permutations, so its standard deviation is at most
+/// `sd(d) / sqrt(B)`. A replicate is centred when both statistics are within three of those
+/// standard deviations of zero, the rule whose pass probability for a correct refuter is about
+/// 0.997 per statistic against the 0.95 the record gates.
+#[doc = "antecedent-measurement-group 2629 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediator_placebo_centres_the_indirect_effect_at_zero_and_the_direct_effect_at_the_total() {
+    let names = ["t", "m", "y"];
+    let mut columns: Vec<Vec<f64>> = vec![Vec::new(); 3];
+    for &(t, m, y, count) in &PLACEBO_CELLS {
+        for (column, value) in columns.iter_mut().zip([t, m, y]) {
+            column.extend(std::iter::repeat_n(value, count));
+        }
+    }
+    let n = grid_n(600);
+    let mut tally = CoverageTally::new("mediator_placebo_centring", 0.95);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x504C_4143, rep));
+        let sample = mediation_sample(&columns, n, seed);
+        let treated = sample[0].iter().filter(|&&t| t > 0.5).count();
+        let mut graph = Admg::with_variables(3);
+        for (from, to) in [(0, 1), (0, 2), (1, 2)] {
+            graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+        }
+        let result = Study::tabular(mediation_table(&names, &sample))
+            .graph(graph)
+            .query(CausalQuery::Mediation(MediationQuery::binary(
+                VariableId::from_raw(0),
+                VariableId::from_raw(2),
+                [VariableId::from_raw(1)],
+                MediationContrast::NaturalIndirect,
+            )))
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::Cheap)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        let find = |id: &str| result.refutations.iter().find(|r| r.refuter.as_ref() == id);
+        let indirect = find("mediation.placebo_mediator_indirect")?;
+        let direct = find("mediation.placebo_mediator_direct")?;
+        let total = find("mediation.placebo_mediator_total")?;
+        Some((
+            indirect.refuted_ate,
+            direct.refuted_ate - total.refuted_ate,
+            indirect.replicates,
+            treated,
+        ))
+    });
+    for run in runs {
+        let Some((indirect, direct_minus_total, permutations, treated)) = run else {
+            tally.skip();
+            continue;
+        };
+        if permutations == 0 || treated == 0 || treated == n {
+            tally.skip();
+            continue;
+        }
+        let (n1, n0, total_rows) = (treated as f64, (n - treated) as f64, n as f64);
+        let sd_placebo =
+            0.5 * (total_rows / (total_rows - 1.0)).sqrt() * (1.0 / n1 + 1.0 / n0).sqrt()
+                / f64::from(permutations).sqrt();
+        let centred =
+            indirect.abs() <= 3.0 * sd_placebo && direct_minus_total.abs() <= 3.0 * sd_placebo;
+        // Containment of 0.5 in `[0, 1]` is a centred replicate; in the miss case it is not.
+        tally.record(Some((0.0, 1.0)), if centred { 0.5 } else { 2.0 });
+    }
+    tally.assert_at_least();
+}
+
+/// Delta-method standard deviations of `sqrt(n) (estimate - truth)` for the total, natural direct
+/// and pure natural indirect effects of the `covariate_latent` table (512 rows, 16 cells), the
+/// covariate-adjusted plug-ins `sum_w P(w) [E(Y | 1, w) - E(Y | 0, w)]`,
+/// `sum_{w,m} P(w) P(m | 0, w) [E(Y | 1, w, m) - E(Y | 0, w, m)]` and
+/// `sum_{w,m} P(w) E(Y | 0, w, m) [P(m | 1, w) - P(m | 0, w)]`: the gradient of each plug-in with
+/// respect to the 16 cell masses `p` gives `grad' (diag(p) - p p') grad` of 1.115, 1.187 and
+/// 0.490, declared as the upper values 1.12, 1.19 and 0.50.
+const JOINT_DESIGN_SD: [f64; 3] = [1.12, 1.19, 0.50];
+
+/// The enumerated total, natural direct and natural indirect effects of that table.
+const JOINT_TRUTH: [f64; 3] = [0.156_25, 0.156_25, 0.062_5];
+
+/// The paired-replicate disclosure of a mediation decomposition publishes the mean of every
+/// component over the resampled tables (the frequentist bootstrap of a supplied mixed graph, the
+/// Bayesian-bootstrap draws of a CPDAG).
+///
+/// Design: `n = grid_n(2200)` rows drawn from the 512-row `covariate_latent` table of
+/// `assurance/verification/conformance/estimate/mediation_mixed_graphs`, 30 resamples or 200
+/// draws. A component's resampled mean is its plug-in plus a resampling error whose variance is
+/// `1/B` of the resampling variance, itself `sd^2 / n` to first order, so the mean's deviation
+/// from the exact value has standard deviation `sd sqrt((1 + 1/B) / n)` with `sd` the design
+/// standard deviation of `JOINT_DESIGN_SD` and `B` the disclosed draw count. A replicate succeeds
+/// when all three disclosed means are within three of those standard deviations of the
+/// enumerated components, against the 0.95 the record gates.
+fn measure_joint_component_means(test: &'static str, class: u8, bayesian: bool) {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/estimate/mediation_mixed_graphs/expected.json"
+    ))
+    .unwrap();
+    let case = &fixture["covariate_latent"];
+    let names = ["w", "t", "m", "y"];
+    let mut columns: Vec<Vec<f64>> = vec![Vec::new(); 4];
+    for cell in case["contingency_table"].as_array().unwrap() {
+        let count = usize::try_from(cell["count"].as_u64().unwrap()).unwrap();
+        for (column, name) in columns.iter_mut().zip(names) {
+            column.extend(std::iter::repeat_n(cell[name].as_f64().unwrap(), count));
+        }
+    }
+    assert_eq!(columns[0].len(), 512, "the enumerated table");
+    for (truth, key) in
+        JOINT_TRUTH.iter().zip(["total_effect", "natural_direct_effect", "natural_indirect_effect"])
+    {
+        assert!((truth - case["truth"][key].as_f64().unwrap()).abs() < 1e-12, "{key}");
+    }
+    let n = grid_n(2200);
+    let mut tally = CoverageTally::new(test, 0.95);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x4A4F_494E, rep));
+        let sample = mediation_sample(&columns, n, seed);
+        let mut admg = Admg::with_variables(4);
+        let mut cpdag = Cpdag::with_variables(4);
+        for (from, to) in [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] {
+            let (from, to) = (DenseNodeId::from_raw(from), DenseNodeId::from_raw(to));
+            admg.insert_directed(from, to).unwrap();
+            cpdag.insert_directed(from, to).unwrap();
+        }
+        admg.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(3)).unwrap();
+        let builder = Study::tabular(mediation_table(&names, &sample))
+            .query(CausalQuery::Mediation(MediationQuery::binary(
+                VariableId::from_raw(1),
+                VariableId::from_raw(3),
+                [VariableId::from_raw(2)],
+                MediationContrast::NaturalDirect,
+            )))
+            .inference(if bayesian {
+                InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(200).prior_scale(10.0))
+            } else {
+                InferenceMode::Frequentist
+            })
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(30);
+        let builder = match class {
+            0 => builder.graph(admg),
+            1 => builder.graph(TemporalAdmg::from_static_contemporaneous(&admg).unwrap()),
+            _ => builder.graph(cpdag),
+        };
+        let result = builder.build().ok()?.run(&ExecutionContext::for_tests(seed)).ok()?;
+        let joint =
+            result.diagnostics.iter().find(|d| d.code.as_ref() == "estimate.mediation.joint")?;
+        let field = |key: &str| -> Option<f64> {
+            joint.fields.iter().find(|(k, _)| k.as_ref() == key)?.1.parse().ok()
+        };
+        Some([
+            field("total_mean")?,
+            field("direct_mean")?,
+            field("indirect_mean")?,
+            field("draws")?,
+        ])
+    });
+    for run in runs {
+        let Some([total, direct, indirect, draws]) = run else {
+            tally.skip();
+            continue;
+        };
+        if draws < 1.0 {
+            tally.skip();
+            continue;
+        }
+        let accurate = [total, direct, indirect].iter().enumerate().all(|(component, mean)| {
+            let sd = JOINT_DESIGN_SD[component] * ((1.0 + 1.0 / draws) / n as f64).sqrt();
+            (mean - JOINT_TRUTH[component]).abs() <= 3.0 * sd
+        });
+        // Containment of 0.5 in `[0, 1]` is an accurate replicate; in the miss case it is not.
+        tally.record(Some((0.0, 1.0)), if accurate { 0.5 } else { 2.0 });
+    }
+    tally.assert_at_least();
+}
+
+#[doc = "antecedent-measurement-group 2630 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_joint_component_means_recover_the_enumerated_components_on_an_admg() {
+    measure_joint_component_means("mediation_joint_component_means_admg", 0, false);
+}
+
+#[doc = "antecedent-measurement-group 2631 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_joint_component_means_recover_the_enumerated_components_on_a_temporal_admg() {
+    measure_joint_component_means("mediation_joint_component_means_temporal_admg", 1, false);
+}
+
+#[doc = "antecedent-measurement-group 2632 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_joint_component_means_recover_the_enumerated_components_on_a_cpdag() {
+    measure_joint_component_means("mediation_joint_component_means_cpdag", 2, true);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bayesian interventional distribution: the posterior mean of `E[Y | do(t = 1)]`.
+// ---------------------------------------------------------------------------------------------
+
+/// Delta-method standard deviation of `sqrt(n) (f(p_hat) - f(p))` for the cell proportions
+/// `p_hat` of `n` independent draws from the cell masses `p`: `sqrt(g' (diag(p) - p p') g)` for
+/// the gradient `g` of `f` at `p`, taken by central differences.
+fn delta_method_sd(masses: &[f64], f: impl Fn(&[f64]) -> f64) -> f64 {
+    let step = 1e-6;
+    let gradient: Vec<f64> = (0..masses.len())
+        .map(|cell| {
+            let (mut up, mut down) = (masses.to_vec(), masses.to_vec());
+            up[cell] += step;
+            down[cell] -= step;
+            (f(&up) - f(&down)) / (2.0 * step)
+        })
+        .collect();
+    let first: f64 = masses.iter().zip(&gradient).map(|(p, g)| p * g).sum();
+    let second: f64 = masses.iter().zip(&gradient).map(|(p, g)| p * g * g).sum();
+    (second - first * first).sqrt()
+}
+
+/// `(z, t, y, count)` of the confounded binary table whose adjusted mean `E[Y | do(t = 1)]` is 0.7.
+const DISTRIBUTION_CELLS: [(f64, f64, f64, usize); 8] = [
+    (0.0, 0.0, 0.0, 21),
+    (0.0, 0.0, 1.0, 9),
+    (0.0, 1.0, 0.0, 4),
+    (0.0, 1.0, 1.0, 16),
+    (1.0, 0.0, 0.0, 12),
+    (1.0, 0.0, 1.0, 3),
+    (1.0, 1.0, 0.0, 14),
+    (1.0, 1.0, 1.0, 21),
+];
+
+/// The posterior mean of the interventional distribution's mean (the Bayesian route, 128 draws,
+/// prior scale 1000) recovers the back-door adjusted mean `sum_z P(z) P(y = 1 | t = 1, z)`.
+///
+/// Design: `n = grid_n(400)` rows drawn from the 100-row table `DISTRIBUTION_CELLS` with
+/// `z -> t -> y`, `z -> y`; the exact value is 0.7. The posterior mean is the plug-in up to the
+/// weak prior and the Monte-Carlo error of the mean of 128 draws. The plug-in's design standard
+/// deviation `sd` of `sqrt(n) (estimate - 0.7)` is the delta-method value of the adjusted mean as
+/// a function of the eight cell masses (`delta_method_sd` below); the draws add the posterior
+/// variance `sd^2 / n` over 128, so the deviation has sd `sd sqrt((1 + 1/128) / n)`. A replicate
+/// succeeds when the posterior mean is within three of those standard deviations of 0.7.
+#[doc = "antecedent-measurement-group 2633 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn bayesian_distribution_mean_recovers_the_adjusted_mean() {
+    let masses: Vec<f64> = DISTRIBUTION_CELLS.iter().map(|cell| cell.3 as f64 / 100.0).collect();
+    // Cell index `4 z + 2 t + y`: `sum_z P(z) P(y = 1 | t = 1, z)`.
+    let adjusted_mean = |p: &[f64]| -> f64 {
+        (0..2)
+            .map(|z| {
+                let stratum: f64 = p[4 * z..4 * z + 4].iter().sum();
+                stratum * p[4 * z + 3] / (p[4 * z + 2] + p[4 * z + 3])
+            })
+            .sum()
+    };
+    assert!((adjusted_mean(&masses) - 0.7).abs() < 1e-12);
+    let design_sd = delta_method_sd(&masses, adjusted_mean);
+    let rows: Vec<usize> = DISTRIBUTION_CELLS
+        .iter()
+        .enumerate()
+        .flat_map(|(cell, c)| std::iter::repeat_n(cell, c.3))
+        .collect();
+    let n = grid_n(400);
+    let mut tally = CoverageTally::new("bayesian_distribution_mean_adjusted", 0.95);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0xD157_0001, rep));
+        let mut next = uniform(seed, 0xD157);
+        let (mut t, mut y, mut z) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..n {
+            let row = rows[((next() * rows.len() as f64) as usize).min(rows.len() - 1)];
+            let (zv, tv, yv, _) = DISTRIBUTION_CELLS[row];
+            t.push(tv);
+            y.push(yv);
+            z.push(zv);
+        }
+        let data = TabularData::from_f64_columns([
+            ("t", t.as_slice()),
+            ("y", y.as_slice()),
+            ("z", z.as_slice()),
+        ])
+        .unwrap();
+        let mut dag = Dag::with_variables(3);
+        for (from, to) in [(2, 0), (0, 1), (2, 1)] {
+            dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+        }
+        let query = antecedent_core::InterventionalDistributionQuery::new(
+            VariableId::from_raw(1),
+            [antecedent_core::Intervention::set(
+                VariableId::from_raw(0),
+                antecedent_core::Value::f64(1.0),
+            )],
+        );
+        let result = Study::tabular(data)
+            .graph(dag)
+            .query(CausalQuery::Distribution(query))
+            .inference(InferenceMode::Bayesian(
+                BayesianConfig::conjugate().n_draws(128).prior_scale(1_000.0),
+            ))
+            .refute(RefuteSuite::None)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        Some(result.distribution()?.mean)
+    });
+    let tolerance = 3.0 * design_sd * ((1.0 + 1.0 / 128.0) / n as f64).sqrt();
+    for run in runs {
+        let Some(mean) = run else {
+            tally.skip();
+            continue;
+        };
+        // Containment of 0.5 in `[0, 1]` is an accurate replicate; in the miss case it is not.
+        tally.record(Some((0.0, 1.0)), if (mean - 0.7).abs() <= tolerance { 0.5 } else { 2.0 });
+    }
+    tally.assert_at_least();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Temporal mediation and pulse windows: the placebo's centring and the stretch refit.
+// ---------------------------------------------------------------------------------------------
+
+/// Deterministic binary draws from a counter-based stream (one `flip` per call).
+struct SeriesDraws(u64);
+
+impl SeriesDraws {
+    fn flip(&mut self, p: f64) -> f64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        f64::from((((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64) < p)
+    }
+}
+
+/// Success rate of a statistic that should sit at zero, scored against its own design sd.
+///
+/// `values` are the per-replicate statistics `x_r`; their sample sd `s` across the independent
+/// replicates is the Monte-Carlo estimate of the statistic's design sd. A replicate succeeds when
+/// `|x_r| <= 4 s`: a statistic centred at zero does so with probability at least `1 - 1/16`
+/// (Chebyshev) and about 0.9999 when near-normal, against the 0.95 the record gates, while a
+/// centre displaced by more than `4 s` fails every replicate.
+fn score_centred_at_zero(name: &str, values: &[Option<f64>]) {
+    let present: Vec<f64> = values.iter().flatten().copied().collect();
+    let mut tally = CoverageTally::new(name, 0.95);
+    if present.len() < 2 {
+        for _ in values {
+            tally.skip();
+        }
+        tally.assert_at_least();
+        return;
+    }
+    let count = present.len() as f64;
+    let mean = present.iter().sum::<f64>() / count;
+    let sd = (present.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
+    for value in values {
+        let Some(value) = value else {
+            tally.skip();
+            continue;
+        };
+        // Containment of 0.5 in `[0, 1]` is a centred replicate; in the miss case it is not.
+        tally.record(Some((0.0, 1.0)), if value.abs() <= 4.0 * sd { 0.5 } else { 2.0 });
+    }
+    tally.assert_at_least();
+}
+
+/// `c(t-1) -> x(t)`, `x -> m`, `w -> m`, `m -> y`, `x -> y` within a period; the series draws
+/// `c, w` independent, `x | c(t-1)`, `m | x, w`, `y | x, m` binary.
+fn temporal_mediation_series(len: usize, seed: u64) -> TimeSeriesData {
+    let mut draws = SeriesDraws(seed);
+    let (mut c, mut x, mut w, mut m, mut y) =
+        (vec![0.0; len], vec![0.0; len], vec![0.0; len], vec![0.0; len], vec![0.0; len]);
+    for t in 0..len {
+        c[t] = draws.flip(0.45);
+        w[t] = draws.flip(0.35);
+        let previous = if t == 0 { 0.0 } else { c[t - 1] };
+        x[t] = draws.flip(0.25 + 0.5 * previous);
+        m[t] = draws.flip(0.15 + 0.4 * x[t] + 0.3 * w[t]);
+        y[t] = draws.flip(0.1 + 0.2 * x[t] + 0.3 * m[t] + 0.2 * x[t] * m[t]);
+    }
+    TimeSeriesData::from_f64_columns(
+        [
+            ("c", c.as_slice()),
+            ("x", x.as_slice()),
+            ("w", w.as_slice()),
+            ("m", m.as_slice()),
+            ("y", y.as_slice()),
+        ],
+        1,
+    )
+    .unwrap()
+}
+
+/// The mediator placebo of a temporal PAG window decomposition removes the indirect effect.
+///
+/// Design: `temporal_mediation_series(grid_n(6000))`, the lagged PAG template, the natural
+/// indirect contrast, frequentist inference, cheap suite. The placebo rotates the mediator by
+/// whole windows, so the placebo indirect effect (the mean of the rotations' refits) is a
+/// statistic whose centre is zero. Its design sd has no closed form for the window refit, so it
+/// is estimated by the sample sd across the replicates (`score_centred_at_zero`): a replicate
+/// succeeds when the placebo mean is within four design sds of zero.
+#[doc = "antecedent-measurement-group 2634 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_pag_window_mediator_placebo_is_centred_at_zero() {
+    let len = grid_n(6000);
+    let values = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x504C_4D57, rep));
+        let mut graph = TemporalPag::empty();
+        let id = |raw: u32| VariableId::from_raw(raw);
+        let c1 = graph.add_lagged(id(0), Lag::from_raw(1)).unwrap();
+        let x0 = graph.add_lagged(id(1), Lag::CONTEMPORANEOUS).unwrap();
+        let w0 = graph.add_lagged(id(2), Lag::CONTEMPORANEOUS).unwrap();
+        let m0 = graph.add_lagged(id(3), Lag::CONTEMPORANEOUS).unwrap();
+        let y0 = graph.add_lagged(id(4), Lag::CONTEMPORANEOUS).unwrap();
+        for (from, to) in [(c1, x0), (x0, m0), (w0, m0), (m0, y0), (x0, y0)] {
+            graph.insert_directed(from, to).unwrap();
+        }
+        let result = Study::series(temporal_mediation_series(len, seed))
+            .graph(graph)
+            .query(CausalQuery::Mediation(MediationQuery::binary(
+                id(1),
+                id(4),
+                [id(3)],
+                MediationContrast::NaturalIndirect,
+            )))
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::Cheap)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        let placebo: Vec<f64> = result
+            .refutations
+            .iter()
+            .filter(|r| r.refuter.starts_with("mediation.placebo_mediator_indirect"))
+            .map(|r| r.refuted_ate)
+            .collect();
+        (!placebo.is_empty() && placebo.iter().all(|v| v.is_finite()))
+            .then(|| placebo.iter().sum::<f64>() / placebo.len() as f64)
+    });
+    score_centred_at_zero("temporal_pag_window_mediator_placebo_centred", &values);
+}
+
+fn temporal_effect_series(len: usize, seed: u64) -> TimeSeriesData {
+    let mut draws = SeriesDraws(seed);
+    let (mut z, mut x, mut y) = (vec![0.0; len], vec![0.0; len], vec![0.0; len]);
+    for t in 0..len {
+        let previous_z = if t == 0 { 0.0 } else { z[t - 1] };
+        z[t] = draws.flip(0.2 + 0.6 * previous_z);
+        x[t] = draws.flip(0.2 + 0.5 * z[t]);
+        if t > 0 {
+            y[t] = draws.flip(0.1 + 0.4 * x[t - 1] + 0.3 * previous_z);
+        }
+    }
+    TimeSeriesData::from_f64_columns(
+        [("z", z.as_slice()), ("x", x.as_slice()), ("y", y.as_slice())],
+        1,
+    )
+    .unwrap()
+}
+
+fn temporal_atom_mask(entries: &[(u32, usize, usize)]) -> LagMask {
+    entries.iter().fold(LagMask::EMPTY, |word, &(lag, from, to)| {
+        with_lagged_edge(word, 3, lag, from, to, true).unwrap()
+    })
+}
+
+/// The pulse posterior's stretch refit stays on the mixed effect it refutes.
+///
+/// Design: `temporal_effect_series(grid_n(4000))`, a two-atom temporal-ADMG posterior (weights
+/// 0.7 and 0.3, the second omitting `z -> y`), the pulse contrast at horizon 2, cheap suite. The
+/// `window.stretch_80` refit on a long contiguous stretch of the stationary series is centred on
+/// the reported effect, so `refuted_ate - original_ate` is centred at zero; its design sd is
+/// estimated by the sample sd across the replicates (`score_centred_at_zero`), and a replicate
+/// succeeds when the difference is within four design sds of zero.
+#[doc = "antecedent-measurement-group 2635 grid"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn pulse_posterior_stretch_refit_is_centred_on_the_reported_effect() {
+    let len = grid_n(4000);
+    let values = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(stream_seed(0x5354_5245, rep));
+        let atoms = [
+            TemporalAdmgAtom {
+                contemporaneous: [(0usize, 1usize)]
+                    .iter()
+                    .fold(AdjacencyMask::EMPTY, |mask, &(a, b)| set_edge(mask, 3, a, b, true)),
+                lagged_directed: temporal_atom_mask(&[(1, 0, 0), (1, 1, 2), (1, 0, 2)]),
+                lagged_bidirected: LagMask::EMPTY,
+            },
+            TemporalAdmgAtom {
+                contemporaneous: AdjacencyMask::EMPTY,
+                lagged_directed: temporal_atom_mask(&[(1, 0, 0), (1, 1, 2)]),
+                lagged_bidirected: LagMask::EMPTY,
+            },
+        ];
+        let posterior = GraphPosterior::from_atoms(
+            3,
+            vec![0.7, 0.3],
+            atoms.iter().map(|atom| atom.contemporaneous.clone()),
+            vec![0.0; 9],
+            vec![0.0; 9],
+            SamplingSummary {
+                ess: 1.0,
+                diagnostics: InferenceDiagnostics::analytic("temporal_admg_posterior"),
+                rejected_invalid: 0,
+            },
+        )
+        .unwrap()
+        .with_atom_kind(GraphPosteriorAtomKind::TemporalAdmg)
+        .with_lagged_marginals(1, vec![0.0; 9])
+        .unwrap()
+        .with_lag_masks(atoms.iter().map(|atom| atom.lagged_directed.clone()).collect::<Vec<_>>())
+        .unwrap()
+        .with_lag_bidirected_masks(
+            atoms.iter().map(|atom| atom.lagged_bidirected.clone()).collect::<Vec<_>>(),
+        )
+        .unwrap();
+        let query =
+            TemporalEffectQuery::pulse(VariableId::from_raw(1), VariableId::from_raw(2), 1.0)
+                .with_horizon_steps(2);
+        let result = Study::series(temporal_effect_series(len, seed))
+            .graph_posterior(posterior)
+            .temporal_query(query)
+            .refute(RefuteSuite::Cheap)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?
+            .run(&ExecutionContext::for_tests(seed))
+            .ok()?;
+        let stretch =
+            result.refutations.iter().find(|r| r.refuter.as_ref() == "window.stretch_80")?;
+        let difference = stretch.refuted_ate - stretch.original_ate;
+        difference.is_finite().then_some(difference)
+    });
+    score_centred_at_zero("pulse_posterior_stretch_refit_centred", &values);
 }

@@ -13,7 +13,6 @@ use antecedent_data::{ImputationSpec, TabularData};
 const ROWS: usize = 40;
 const PRIOR_SCALE: f64 = 0.5;
 const POSTERIOR_DRAWS: u32 = 20_000;
-const TOLERANCE: f64 = 5e-3;
 
 /// Balanced arms (20 and 20) with outcome `1 + 2 T + e`; the noise sums to zero within each arm,
 /// so the arm means are exactly 1 and 3 and the least-squares effect is exactly 2.
@@ -50,6 +49,27 @@ fn ridge_treatment_effect(treatment: &[f64], outcome: &[f64], scale: f64) -> f64
     (a * sum_ty - b * sum_y) / determinant
 }
 
+/// Sampler tolerance of the mean of the pooled posterior draws about the exact ridge posterior
+/// mean: five Monte-Carlo standard errors `5 sd / sqrt(POSTERIOR_DRAWS)`, with `sd` the
+/// posterior sd of the treatment coefficient, `sqrt(sigma_hat^2 [A^-1]_tt)` for the ridge normal
+/// matrix `A` and `sigma_hat^2 = RSS / (n - 2)` at the posterior mean, times `sqrt(1.1)` for the
+/// heavier tails of the marginal posterior under the inverse-gamma noise variance (variance
+/// factor `nu / (nu - 2)`, about 1.06 at 38 degrees of freedom).
+fn mean_tolerance() -> f64 {
+    let (treatment, outcome) = rows();
+    let lambda = 1.0 / (PRIOR_SCALE * PRIOR_SCALE);
+    let n = treatment.len() as f64;
+    let sum_t: f64 = treatment.iter().sum();
+    let sum_y: f64 = outcome.iter().sum();
+    let effect = ridge_treatment_effect(&treatment, &outcome, PRIOR_SCALE);
+    let intercept = (sum_y - sum_t * effect) / (n + lambda);
+    let rss: f64 =
+        treatment.iter().zip(&outcome).map(|(t, y)| (y - intercept - effect * t).powi(2)).sum();
+    let (a, b, d) = (n + lambda, sum_t, sum_t + lambda);
+    let sd = (rss / (n - 2.0) * a / (a * d - b * b)).sqrt();
+    5.0 * sd * 1.1_f64.sqrt() / f64::from(POSTERIOR_DRAWS).sqrt()
+}
+
 fn spec(support: GraphImputationSupport, variables: usize) -> GraphImputationSpec {
     GraphImputationSpec {
         treatment: VariableId::from_raw(0),
@@ -64,9 +84,10 @@ fn spec(support: GraphImputationSupport, variables: usize) -> GraphImputationSpe
 }
 
 fn check(point: &antecedent::analysis::graph_imputation::GraphImputationPoint, truth: f64) {
+    let tolerance = mean_tolerance();
     assert!(
-        (point.mean - truth).abs() < TOLERANCE,
-        "mean {} differs from the closed form {truth} by more than {TOLERANCE}",
+        (point.mean - truth).abs() < tolerance,
+        "mean {} differs from the closed form {truth} by more than {tolerance}",
         point.mean
     );
     assert!(point.unidentified_by_table.iter().all(|mass| mass.abs() < f64::EPSILON));

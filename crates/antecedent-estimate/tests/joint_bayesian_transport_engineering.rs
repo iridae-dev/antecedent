@@ -331,6 +331,11 @@ fn sample_cov(a: &[f64], b: &[f64]) -> f64 {
 
 /// Sample moments of named coordinates against analytic ones, tolerances scaled to N.
 fn assert_sample_moments(draws: &JointDraws, names: &[String], mean: &[f64], cov: &[Vec<f64>]) {
+    // Derived tolerances, sampler numerics against the exact Gaussian oracle: the mean of `n`
+    // independent draws has Monte-Carlo sd `sqrt(var / n)` (the exact posterior variance), and
+    // the tolerance is `k = 5` of them. The sample covariance `(1/n) sum (x - mx)(y - my)` has
+    // sd `sqrt((cov_ij^2 + var_i var_j) / n)` for jointly normal coordinates (and
+    // `sd = var sqrt(2 / n)` on the diagonal, which the same formula gives), with `k = 6`.
     let n = draws.n_draws as f64;
     let cols: Vec<Vec<f64>> =
         names.iter().map(|name| draws.coordinate(draws.column(name).unwrap())).collect();

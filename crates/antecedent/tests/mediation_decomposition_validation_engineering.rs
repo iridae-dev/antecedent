@@ -385,8 +385,9 @@ fn the_mediator_placebo_removes_the_indirect_effect_and_keeps_the_total() {
     assert!((placebo_indirect.original_ate - indirect).abs() < 1e-12);
     // A permuted mediator is independent of the treatment: nothing flows through it. The
     // refuter's own verdict is asserted; how close the permutation mean sits to zero (and to the
-    // total, for the direct effect) is a statement about the permutation replicates, not a
-    // deterministic behaviour of the route.
+    // total, for the direct effect) is a statement about the permutation replicates, measured by
+    // `mediator_placebo_centres_the_indirect_effect_at_zero_and_the_direct_effect_at_the_total`
+    // in `estimate_capability_measurement.rs`.
     assert!(placebo_indirect.refuted_ate.is_finite(), "{placebo_indirect:?}");
     assert!(placebo_indirect.passed, "{placebo_indirect:?}");
     let placebo_direct = report(&result, "mediation.placebo_mediator_direct");
@@ -663,8 +664,10 @@ fn a_temporal_pag_window_is_refuted_on_the_window_table_for_every_contrast() {
                     .iter()
                     .filter(|r| r.refuter.starts_with("mediation.placebo_mediator_indirect"))
                 {
-                    // The placebo mean's centring and the window estimate's closeness to the
-                    // structural indirect effect are sampling claims: the latter is measured by
+                    // The placebo mean's centring is measured by
+                    // `temporal_pag_window_mediator_placebo_is_centred_at_zero`
+                    // (`estimate_capability_measurement.rs`). The window estimate's closeness to
+                    // the structural indirect effect is a sampling claim, measured by
                     // `temporal_mediation_effect_temporal_pag_given_frequentist_coverage`
                     // (group 847) in `grid_functional_effect_measurement.rs`.
                     assert!(placebo.refuted_ate.is_finite(), "{placebo:?}");
@@ -904,8 +907,9 @@ fn a_pulse_posterior_runs_the_window_suite_per_atom_and_mixes_the_reports() {
         let stretch = report(&result, "window.stretch_80");
         assert!(stretch.original_ate.is_finite() && stretch.refuted_ate.is_finite());
         // The report's original value is the mixed effect it refutes. How close the refit on a
-        // long contiguous stretch of a stationary series stays to it is a sampling claim, measured
-        // through the validated coordinates of `grid_functional_effect_measurement.rs`.
+        // long contiguous stretch of a stationary series stays to it is a sampling claim,
+        // measured by `pulse_posterior_stretch_refit_is_centred_on_the_reported_effect`
+        // (`estimate_capability_measurement.rs`).
         assert!((stretch.original_ate - result.effect()).abs() < 1e-9, "{stretch:?}");
     }
 }

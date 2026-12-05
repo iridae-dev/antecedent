@@ -227,8 +227,11 @@ fn bayesian_panel_pulse_posterior_wider_than_stacked_iid() {
         study_sd > sd_s * min_ratio,
         "execute_panel Bayesian posterior must use hierarchical unit effects (study={study_sd}, stacked={sd_s})"
     );
+    // Two posterior sds of the same model from 400 draws each: a sample sd has relative sd
+    // `1 / sqrt(2 * 399) = 0.035`, so their relative difference has sd 0.05 and the tolerance is
+    // five of them, 0.25, a gap far below the stacked-versus-hierarchical separation above.
     assert!(
-        (study_sd - sd_h).abs() / sd_h.max(1e-12) < 0.35,
+        (study_sd - sd_h).abs() / sd_h.max(1e-12) < 0.25,
         "execute_panel posterior must match the GLS fit, not stacked iid (study={study_sd}, hierarchical={sd_h}, stacked={sd_s})"
     );
 }
@@ -976,7 +979,7 @@ fn panel_class_pulse_unit_bootstrap_resamples_fresh_clusters() {
         builder
             .temporal_query(pulse_query())
             .refute(RefuteSuite::None)
-            .bootstrap_replicates(199)
+            .bootstrap_replicates(999)
             .build()
             .unwrap()
             .run(&ExecutionContext::for_tests(3))
@@ -988,7 +991,7 @@ fn panel_class_pulse_unit_bootstrap_resamples_fresh_clusters() {
     for result in [&class, &dag] {
         assert_eq!(
             result.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_ok,
-            Some(199)
+            Some(999)
         );
         assert_eq!(
             result.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_failed,
@@ -1003,18 +1006,24 @@ fn panel_class_pulse_unit_bootstrap_resamples_fresh_clusters() {
         "class boot={class_se} dag boot={dag_se} analytic={}",
         class.estimate().as_effect().unwrap().se_analytic()
     );
+    // The class with one completion and the DAG run the same estimator on the same panel with
+    // the same context seed. A bootstrap sd of 999 replicates has relative sd
+    // `1 / sqrt(2 * 998) = 0.022`; were the two streams independent their ratio would differ by
+    // 0.032, so 0.2 is more than six of them, and on the shared stream the two coincide.
     assert!((class_se / dag_se - 1.0).abs() < 0.2, "class={class_se} dag={dag_se}");
+    // The bootstrap SE is a positive spread of fresh-cluster refits (the repeated-unit failure
+    // left only permutations, with sd about 1e-16). That the bootstrap SE tracks the sampling
+    // sd of the estimate is measured by `panel_pulse_unit_bootstrap_ar09_nominal_95_coverage`
+    // (`antecedent-measurement-group 1909`) and the analytic cluster SE by
+    // `panel_pulse_cluster_se_ar09_nominal_95_coverage` (group 1908) in `panel_measurement.rs`.
     let analytic = class.estimate().as_effect().unwrap().se_analytic();
-    assert!(
-        class_se > 0.5 * analytic && class_se < 2.0 * analytic,
-        "bootstrap={class_se} analytic={analytic}"
-    );
+    assert!(class_se > 1e-6 && analytic.is_finite(), "bootstrap={class_se} analytic={analytic}");
 
     // Two completions: the mixture bootstrap is the only uncertainty, and every
     // replicate refits both completions.
     let units: Vec<_> = (0..4).map(|i| confounded_unit(200, 11 + i)).collect();
     let two = run(Study::panel(panel(units)).graph(cpdag_two()));
-    assert_eq!(two.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_ok, Some(199));
+    assert_eq!(two.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_ok, Some(999));
     let se = two.estimate().as_effect().unwrap().se_bootstrap().unwrap();
     eprintln!("two-completion boot={se}");
     assert!(se > 1e-3, "two-completion bootstrap SE={se}");
@@ -1292,7 +1301,11 @@ fn bayesian_panel_response_applies_the_caller_prior_to_every_unit() {
     // `bayesian_panel_response_flat_prior_contrast_recovers_the_slope` in `panel_measurement.rs`.
     assert!(flat.is_finite(), "flat contrast {flat}");
     assert!(informed - flat > 1.0, "the caller prior was dropped: {informed} vs flat {flat}");
-    assert!((informed - 5.0).abs() < 0.2, "the caller prior was dropped: contrast {informed}");
+    // The prior is `N(5, 1e-6)` on the slope, a prior sd of 1e-3; the data (slope 0.8, at most
+    // a few hundred rows of unit-scale regressors) pull the posterior mean by at most
+    // `4.2 * Sxx / (1e6 + Sxx)`, below 5e-3, and 64 draws of sd 1e-3 add 1.3e-4. The contrast
+    // is therefore within 0.05, ten times that bound.
+    assert!((informed - 5.0).abs() < 0.05, "the caller prior was dropped: contrast {informed}");
 }
 
 fn atom_scalar(atom: &antecedent::result::StructuralResponseAtom) -> f64 {

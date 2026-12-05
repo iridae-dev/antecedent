@@ -101,6 +101,32 @@ fn local_quadratic_reference(
     (beta[0], beta[1], var[0].sqrt(), var[1].sqrt(), influence)
 }
 
+/// The equivalent-kernel weights `l_i` of coefficient `row` (0 level, 1 derivative) of the
+/// Gaussian-kernel local-quadratic fit at `x0`: the estimate is the exact linear functional
+/// `sum_i l_i y_i` of the outcomes, so a quadratic outcome is reproduced exactly and any added
+/// noise `e_i` moves the estimate by exactly `sum_i l_i e_i`.
+fn equivalent_kernel(dose: &[f64], x0: f64, bandwidth: f64, row: usize) -> Vec<f64> {
+    let w: Vec<f64> = dose.iter().map(|d| (-0.5 * ((d - x0) / bandwidth).powi(2)).exp()).collect();
+    let basis = |d: f64| [1.0, d - x0, (d - x0).powi(2)];
+    let mut a = [[0.0_f64; 3]; 3];
+    for (d, wi) in dose.iter().zip(&w) {
+        let x = basis(*d);
+        for (r, a_row) in a.iter_mut().enumerate() {
+            for (c, cell) in a_row.iter_mut().enumerate() {
+                *cell += wi * x[r] * x[c];
+            }
+        }
+    }
+    let inverse = invert3(a);
+    dose.iter()
+        .zip(&w)
+        .map(|(d, wi)| {
+            let x = basis(*d);
+            (0..3).map(|c| inverse[row][c] * wi * x[c]).sum::<f64>()
+        })
+        .collect()
+}
+
 #[allow(
     clippy::needless_range_loop,
     reason = "the reference fixture preserves its exact values and bounded inputs"
@@ -161,11 +187,12 @@ fn derivative_recovers_closed_form_exactly_without_noise() {
 
 #[test]
 fn level_and_derivative_recover_truth_under_alternating_noise_within_tolerance() {
-    // Closeness of the estimates to the closed-form truth under noise is a sampling claim,
-    // measured under random noise by `dose_grid_level_recovers_the_quadratic_under_random_noise`
-    // and `dose_grid_derivative_recovers_the_slope_under_random_noise`
-    // (antecedent/tests/dose_grid_functional_measurement.rs). Here the independent reference on
-    // the same rows is the oracle.
+    // The noise is the fixed alternating `+-0.1` pattern, not random draws: the estimate is a
+    // known linear functional of the rows, so its error from the closed-form truth is computed
+    // exactly below. Closeness under random noise is a sampling claim, measured by
+    // `dose_grid_level_recovers_the_quadratic_under_random_noise` and
+    // `dose_grid_derivative_recovers_the_slope_under_random_noise`
+    // (antecedent/tests/dose_grid_functional_measurement.rs).
     let (dose, outcome) = design(0.1);
     let level_row = run(DoseFunctional::Level, claims(true, false), 0.1);
     for level in &level_row.levels {
@@ -173,12 +200,43 @@ fn level_and_derivative_recover_truth_under_alternating_noise_within_tolerance()
         let (reference, _, se, _, _) = local_quadratic_reference(&dose, &outcome, level.dose, 0.4);
         assert!((level.level - reference).abs() < 1e-9, "level {} vs {reference}", level.level);
         assert!((level.standard_error - se).abs() < 1e-9, "se {} vs {se}", level.standard_error);
+        // Recovery of the truth, exactly: the truth is quadratic, which the local-quadratic fit
+        // reproduces, so the estimate is the truth plus the equivalent-kernel response to the
+        // alternating `+-0.1` noise, `0.1 sum_i l_i (-1)^i`, to round-off. That response is
+        // bounded by `0.1 sum_i |l_i|` for any noise of magnitude 0.1.
+        let weights = equivalent_kernel(&dose, level.dose, 0.4, 0);
+        let response: f64 = weights
+            .iter()
+            .enumerate()
+            .map(|(i, l)| if i % 2 == 0 { 0.1 * l } else { -0.1 * l })
+            .sum();
+        let bound = 0.1 * weights.iter().map(|l| l.abs()).sum::<f64>();
+        let error = level.level - truth_level(level.dose);
+        assert!(
+            (error - response).abs() < 1e-9,
+            "level error {error} vs kernel response {response}"
+        );
+        assert!(error.abs() <= bound + 1e-9, "level at {}: |{error}| > {bound}", level.dose);
     }
     let derivative_row = run(DoseFunctional::Derivative, claims(false, true), 0.1);
     for item in &derivative_row.derivatives {
         let (_, reference, _, se, _) = local_quadratic_reference(&dose, &outcome, item.dose, 0.4);
         assert!((item.derivative - reference).abs() < 1e-9, "{} vs {reference}", item.derivative);
         assert!((item.standard_error - se).abs() < 1e-9, "se {} vs {se}", item.standard_error);
+        // The same exact decomposition for the derivative coefficient.
+        let weights = equivalent_kernel(&dose, item.dose, 0.4, 1);
+        let response: f64 = weights
+            .iter()
+            .enumerate()
+            .map(|(i, l)| if i % 2 == 0 { 0.1 * l } else { -0.1 * l })
+            .sum();
+        let bound = 0.1 * weights.iter().map(|l| l.abs()).sum::<f64>();
+        let error = item.derivative - truth_derivative(item.dose);
+        assert!(
+            (error - response).abs() < 1e-9,
+            "derivative error {error} vs kernel response {response}"
+        );
+        assert!(error.abs() <= bound + 1e-9, "derivative at {}: |{error}| > {bound}", item.dose);
     }
 }
 
@@ -218,6 +276,21 @@ fn contrast_between_named_doses_matches_closed_form() {
     );
     let difference = to.0 - from.0;
     assert!((noisy.estimate - difference).abs() < 1e-9, "{} vs {difference}", noisy.estimate);
+    // The contrast of the exactly reproduced quadratic truth is 3; the noisy estimate departs
+    // from it by exactly the equivalent-kernel response `0.1 sum_i (l3_i - l1_i) (-1)^i`.
+    let (kernel_to, kernel_from) =
+        (equivalent_kernel(&dose, 3.0, 0.4, 0), equivalent_kernel(&dose, 1.0, 0.4, 0));
+    let response: f64 = kernel_to
+        .iter()
+        .zip(&kernel_from)
+        .enumerate()
+        .map(|(i, (a, b))| if i % 2 == 0 { 0.1 * (a - b) } else { -0.1 * (a - b) })
+        .sum();
+    assert!(
+        (noisy.estimate - 3.0 - response).abs() < 1e-9,
+        "contrast error {} vs kernel response {response}",
+        noisy.estimate - 3.0
+    );
     let se = to.4.iter().zip(&from.4).map(|(a, b)| (a - b).powi(2)).sum::<f64>().sqrt();
     assert!((noisy.standard_error - se).abs() < 1e-9, "se {} vs {se}", noisy.standard_error);
     assert_eq!(noisy.interval.calibration, IntervalCalibration::NotMeasured);

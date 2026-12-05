@@ -177,7 +177,11 @@ fn quadratic_basis_matches_independent_nig_contrast_body() {
     });
     assert_eq!(work.model_fits, 1);
     assert_eq!(work.posterior_draws, 16_384);
-    assert!((out.law.mean - mean[1]).abs() < expected_sd * 0.06);
+    // Sampler numerics against the exact conjugate moments: the mean of 16 384 draws has
+    // Monte-Carlo sd `expected_sd / sqrt(16384)`, so the tolerance is five of them, `0.039 sd`;
+    // the sample sd of near-normal draws has relative sd `1 / sqrt(2 * 16384) = 0.0055`, so 0.03
+    // is 5.4 of them.
+    assert!((out.law.mean - mean[1]).abs() < 5.0 * expected_sd / 16_384.0_f64.sqrt());
     assert!((out.law.standard_deviation / expected_sd - 1.0).abs() < 0.03);
     replay_analysis_result(&session.export_result(&ctx).unwrap()).unwrap();
     request.inference.prior = Some(PriorSet::weakly_informative(5));
@@ -224,6 +228,9 @@ fn independent_inverse(mut matrix: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     }
     inverse
 }
+/// Draws of the source posterior whose summary becomes the transferred prior.
+const SOURCE_DRAWS: usize = 8_192;
+
 #[test]
 fn independently_bound_prior_transfer_replays_source_and_refuses_known_double_use() {
     run_on_large_stack(independently_bound_prior_transfer_body);
@@ -235,7 +242,7 @@ fn independently_bound_prior_transfer_replays_source_and_refuses_known_double_us
 fn independently_bound_prior_transfer_body() {
     let ctx = ExecutionContext::for_tests(53);
     let mut source = request();
-    source.inference.n_draws = 512;
+    source.inference.n_draws = SOURCE_DRAWS;
     let mut source_session = BayesianSession::new();
     execute_bayesian_with_receipt(&mut source_session, &source, &ctx).unwrap();
     let bytes = source_session.export_prior_source().unwrap();
@@ -271,7 +278,7 @@ fn independently_bound_prior_transfer_body() {
     assert!(plain_checks >= 1, "{plain_checks}");
     assert_eq!(checks, 2 * plain_checks, "source proof replay plus target proof");
     assert_eq!(work.model_fits, 2);
-    assert_eq!(work.posterior_draws, 1024);
+    assert_eq!(work.posterior_draws, 2 * SOURCE_DRAWS as u64);
     let transfer = &oracle()["prior_transfer"];
     assert!(
         out.law.mean > transfer["source_effect"].as_f64().unwrap()
@@ -313,8 +320,14 @@ fn independently_bound_prior_transfer_body() {
         [prior_moment[0] + target_moment[0], prior_moment[1] + target_moment[1]],
     );
     assert!(
-        // The prior is the source posterior as its 512 retained draws summarize it, so the
-        // transferred precision carries Monte Carlo error: observed 0.23 posterior sd.
+        // The prior is the source posterior as its `SOURCE_DRAWS` retained draws summarize it, so
+        // the transferred precision carries Monte-Carlo error. The slope variance of
+        // `SOURCE_DRAWS = 8192` draws has relative sd `sqrt(2 / 8192) = 0.016`; the source
+        // carries about half the target precision and sits about one unit from the target mean
+        // (the source effect is 0, the posterior sits between 0 and 2), so the target mean
+        // moves by about `0.016 * 0.5 * 1 = 0.008`, 0.09 target sd (`target_variance` is the
+        // slope variance at unit residual variance, `0.0078`, sd 0.088). The target draws add
+        // `sd / sqrt(8192) = 0.011 sd`. The tolerance 0.5 sd is more than five of those.
         (out.law.mean - target_mean[1]).abs() < 0.5 * target_variance.sqrt(),
         "transferred posterior mean {} vs exact conjugate {}",
         out.law.mean,

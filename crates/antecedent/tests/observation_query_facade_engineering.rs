@@ -945,9 +945,16 @@ fn a_redraw_after_an_intervention_and_a_gaussian_redraw_return_aligned_draws() {
         .unwrap();
     let aligned = claim.parameter_draws().unwrap();
     near(aligned.point[1], 0.9);
-    let (mean, _) = aligned.spread(1);
-    // Y | S=1, Z=1 has counts (5, 45): posterior mean 46 / 52.
-    assert!((mean - 46.0 / 52.0).abs() < 0.01);
+    let (mean, spread) = aligned.spread(1);
+    // Y | S=1, Z=1 has counts (5, 45): posterior mean 46 / 52. The mean of 2000 independent
+    // draws has Monte-Carlo sd `spread / sqrt(2000)` (the draws' own sd, 0.044 for this Beta),
+    // so the tolerance is five of them.
+    assert!(spread > 0.0, "the draws must carry spread");
+    assert!(
+        (mean - 46.0 / 52.0).abs() < 5.0 * spread / 2000.0_f64.sqrt(),
+        "{mean} vs {}",
+        46.0 / 52.0
+    );
 
     // A regression on the chain: the draws of E[Y | do(X = 2)] and its variance, one joint
     // realization per row.
@@ -1029,8 +1036,14 @@ fn a_redraw_after_an_intervention_and_a_gaussian_redraw_return_aligned_draws() {
         .sum::<f64>()
         / (60.0 - 3.0);
     let (variance_mean, _) = aligned.spread(1);
+    // The draws of the conditional variance are scaled-inverse-chi-square with about 57
+    // degrees of freedom around the residual variance: their mean sits at
+    // `RSS / (nu - 2)`, a ratio of `57 / 55 = 1.036` to the unbiased residual variance (prior
+    // pseudo-observations move it by a few hundredths), and the mean of 1000 draws has relative
+    // Monte-Carlo sd `sqrt(2 / (57 - 4) / 1000) = 0.006`, so five of them are 0.03; 0.1 covers
+    // both.
     assert!(
-        (variance_mean / residual_variance - 1.0).abs() < 0.5,
+        (variance_mean / residual_variance - 1.0).abs() < 0.1,
         "draw variance {variance_mean} vs residual variance {residual_variance}"
     );
 }

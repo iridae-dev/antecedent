@@ -514,7 +514,7 @@ fn dirichlet_cluster_design() -> Design {
 #[test]
 fn cluster_bayesian_bootstrap_matches_the_dirichlet_posterior_moments_on_every_coordinate() {
     on_large_stack(|| {
-        const DRAWS: usize = 20_000;
+        const DRAWS: usize = 80_000;
         let design = dirichlet_cluster_design();
         // Scaled cluster totals of each arm from their definition: the cluster sum times K / n.
         let outcomes = dirichlet_cluster_outcomes();
@@ -549,10 +549,12 @@ fn cluster_bayesian_bootstrap_matches_the_dirichlet_posterior_moments_on_every_c
                 assert_eq!(posterior.draws.n_draws, DRAWS, "{label}");
                 let column = posterior.effect_column().unwrap();
                 near(posterior.summaries.mean[column], horvitz_thompson, mean_tolerance, label);
-                // The spread of the draws is the exact posterior sd to within 5%.
+                // The spread of the draws is the exact posterior sd. The relative sd of a sample
+                // sd of 80 000 independent draws is `sqrt((2 + kappa) / (4 * 80000))` for excess
+                // kurtosis `kappa`; 0.04 is five of them for any `kappa` up to 18.
                 let sd = posterior.summaries.sd[column];
                 assert!(
-                    (sd / posterior_sd - 1.0).abs() < 0.05,
+                    (sd / posterior_sd - 1.0).abs() < 0.04,
                     "{label}: sd {sd} vs exact {posterior_sd}"
                 );
                 let found = ids(result);

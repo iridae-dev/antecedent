@@ -72,6 +72,56 @@ fn ols_treatment_coefficient(data: &TabularData, adjusted: bool) -> f64 {
     a[1][k] / a[1][1]
 }
 
+/// Ordinary-least-squares standard error of the coefficient on `t` in the fit of `y` on
+/// `[1, t, z]`: `sqrt(RSS / (n - 3) * [(X'X)^-1]_tt)`, with `(X'X)^-1` column `t` solved from
+/// the normal equations in-test.
+#[allow(
+    clippy::needless_range_loop,
+    reason = "a small dense solve reads clearest with explicit indices"
+)]
+fn ols_treatment_standard_error(data: &TabularData) -> f64 {
+    use antecedent_data::TableView;
+    let col = |i: u32| data.float64_slice(VariableId::from_raw(i)).unwrap().to_vec();
+    let (t, y, z) = (col(0), col(1), col(2));
+    let k = 3;
+    let row = |i: usize| [1.0, t[i], z[i]];
+    let mut a = vec![vec![0.0; 2 * k + 1]; k];
+    for i in 0..t.len() {
+        let x = row(i);
+        for r in 0..k {
+            for c in 0..k {
+                a[r][c] += x[r] * x[c];
+            }
+            a[r][k] += x[r] * y[i];
+        }
+    }
+    // Augment with the unit vector of the treatment coordinate to read `(X'X)^-1 e_t`.
+    a[1][k + 1] = 1.0;
+    for p in 0..k {
+        let piv = (p..k).max_by(|&u, &v| a[u][p].abs().total_cmp(&a[v][p].abs())).unwrap();
+        a.swap(p, piv);
+        for r in 0..k {
+            if r != p {
+                let f = a[r][p] / a[p][p];
+                for c in p..=k + 1 {
+                    let v = a[p][c];
+                    a[r][c] -= f * v;
+                }
+            }
+        }
+    }
+    let beta: Vec<f64> = (0..k).map(|j| a[j][k] / a[j][j]).collect();
+    let inverse_tt = a[1][k + 1] / a[1][1];
+    let rss: f64 = (0..t.len())
+        .map(|i| {
+            let x = row(i);
+            let fitted: f64 = (0..k).map(|j| beta[j] * x[j]).sum();
+            (y[i] - fitted).powi(2)
+        })
+        .sum();
+    (rss / (t.len() - k) as f64 * inverse_tt).sqrt()
+}
+
 /// Front-door functional `E[Y | do(T = level)] = sum_m P(m | t = level) sum_t' P(t') E[Y | t', m]`
 /// computed by exact counting over the observed rows, independent of the product's estimators.
 fn frontdoor_do_mean(t: &[f64], m: &[f64], y: &[f64], level: f64) -> f64 {
@@ -320,10 +370,18 @@ fn prepared_bayesian_reestimate_matches_fresh_analyze() {
 
     assert!(first.estimate().as_effect().unwrap().ate.is_finite());
     let reference = ols_treatment_coefficient(&data, true);
+    // The conjugate posterior of the treatment coefficient is centred, up to the prior's
+    // shrinkage (relative order 1 / (prior_scale^2 n), negligible beside the draw error), on the
+    // least-squares coefficient with posterior sd equal to the least-squares standard error to
+    // within a factor 1 + O(1 / n). The reported ATE is the mean of `n_draws` = 64 draws, so it
+    // misses that centre by `sd / sqrt(64)` per standard deviation of the mean: the tolerance is
+    // k = 5 of those (two-sided failure ~ 6e-7) with `sd` the least-squares standard error
+    // computed in-test.
+    let draws = 64.0_f64;
+    let tolerance = 5.0 * ols_treatment_standard_error(&data) / draws.sqrt();
     assert!(
-        // Conjugate-prior shrinkage and draw noise move the posterior mean by < 0.01 here.
-        (first.estimate().as_effect().unwrap().ate - reference).abs() < 0.03,
-        "ate={} reference={reference}",
+        (first.estimate().as_effect().unwrap().ate - reference).abs() < tolerance,
+        "ate={} reference={reference} tolerance={tolerance}",
         first.estimate().as_effect().unwrap().ate
     );
     // Bit-identical ATE and posterior summaries between the prepared click and
@@ -787,7 +845,20 @@ fn prepared_conditional_bayesian_records_bayesian_estimator() {
         fresh.estimate().as_effect().unwrap().ate.to_bits()
     );
     assert_cached_only_on_prepared(&fresh, &[&click]);
-    assert!((click.effect() - 3.0).abs() < 0.03, "effect={}", click.effect());
+    // The data are noiseless and `y = 1 + 2 t + 0.5 t w`, so the effect averaged over
+    // `w = 0..4` (mean 2) is exactly 3. The residual variance, hence the conjugate prior's
+    // shrinkage (`sigma^2 / prior_scale^2` of the information), is negligible against the
+    // draw error; the reported mean of 64 draws misses the posterior mean by `sd / sqrt(64)`
+    // per standard deviation, so the tolerance is k = 5 of those with `sd` the posterior sd
+    // of the effect (two-sided failure ~ 6e-7), floored at numerical precision.
+    let posterior = click.posterior.as_ref().expect("a posterior");
+    let sd = posterior.summaries.sd[posterior.effect_column().expect("an effect column")];
+    let tolerance = (5.0 * sd / 64.0_f64.sqrt()).max(1e-9);
+    assert!(
+        (click.effect() - 3.0).abs() < tolerance,
+        "effect={} tolerance={tolerance}",
+        click.effect()
+    );
     assert_prepared_contract_consume(
         &prepared,
         &click,
@@ -1984,7 +2055,10 @@ mod projected_ids {
         let weights = vec![1.0; table.n_rows];
         let retargeted = prepared.retarget(&weights, &[VariableId::from_raw(Z)], &ctx).unwrap();
         let got = retargeted.estimate().as_effect().unwrap().ate;
-        assert!((got - 2.0).abs() < 0.2, "uniform retarget of the exact-structure table: {got}");
+        // Every (T, Z) cell is equally populated and the outcome regressions are exact, so the
+        // augmentation term vanishes and the unit-weight AIPW is the plug-in
+        // `mean_Z(2 + 0.5 Z) = 2` of the table, up to the numerical error of the learners.
+        assert!((got - 2.0).abs() < 1e-6, "uniform retarget of the exact-structure table: {got}");
     }
 }
 

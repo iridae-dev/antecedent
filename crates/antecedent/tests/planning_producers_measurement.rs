@@ -32,7 +32,7 @@ use antecedent::analysis::conditional_study_ranking::{
     ConditionalBranch, ConditionalCandidate, ConditionalStudyPolicy, ConditionalStudyRanking,
 };
 use antecedent::analysis::design_planning_programs::{
-    compile_choice_study_ranking, ChoicePosterior,
+    ChoicePosterior, compile_choice_study_ranking,
 };
 use antecedent::analysis::evidence_plan::{EvidencePlanRequest, STUDY_POPULATION};
 use antecedent::analysis::fallback::{FallbackOutcome, FallbackRequest, RankedPlan};
@@ -40,7 +40,7 @@ use antecedent::analysis::recalc_composite::*;
 use antecedent::analysis::recalc_external::{CallbackPolicy, ExternalMeanProvider};
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::recalc_static::{
-    execute_static_response_with_receipt, StaticResponseRequest, StaticResponseSession,
+    StaticResponseRequest, StaticResponseSession, execute_static_response_with_receipt,
 };
 use antecedent::{RefuteSuite, Study};
 use antecedent_contract::{ExternalProgramClaim, ProgramBinding};
@@ -68,7 +68,7 @@ use antecedent::design::{
     StratumSpec, SuccessCriterion,
 };
 use common::measurement::{
-    grid_seed, map_replicates, n_sim, Construction, CoverageTally, RecordKey, ScopeFacts,
+    Construction, CoverageTally, RecordKey, ScopeFacts, grid_seed, map_replicates, n_sim,
 };
 
 const LEVEL: f64 = 0.95;
@@ -187,8 +187,8 @@ fn choice_study_ranking_matches_the_dirichlet_enumeration() {
 
 // --- conditional study ranking ---------------------------------------------------------------
 
-fn conditional_fixture(
-) -> (CompositeSession, CompositeRequest, reference::Provider, reference::Provider) {
+fn conditional_fixture()
+-> (CompositeSession, CompositeRequest, reference::Provider, reference::Provider) {
     let ctx = ExecutionContext::for_tests(7);
     let mut columns: Vec<(String, Vec<f64>)> =
         ["t", "m", "y"].iter().map(|name| ((*name).into(), Vec::new())).collect();
@@ -554,8 +554,11 @@ struct PlanCase {
     units: u64,
     request: PlanningRequest,
     replicates: u32,
-    /// Allowance for the normal approximations of the analytic law: absolute in criterion units, or
-    /// a share of the analytic value when `relative`.
+    /// The planned law is the exact law of the simulated statistic (see [`plan_cases`]): the
+    /// criterion is then held to Monte Carlo error alone and `slack` is zero.
+    exact_law: bool,
+    /// Approximation allowance of an inexact law, absolute in criterion units, or a share of the
+    /// analytic value when `relative`. Not derived from the design (see [`plan_cases`]).
     slack: f64,
     relative: bool,
     /// Multiples of the simulated criterion's Monte Carlo standard error the gap may use.
@@ -578,6 +581,7 @@ fn plan_case(
         units,
         request,
         replicates,
+        exact_law: false,
         slack,
         relative: false,
         mc_multiplier: 4.0,
@@ -586,6 +590,50 @@ fn plan_case(
     }
 }
 
+impl PlanCase {
+    /// Mark the case as one whose planned law is exact: no allowance beyond Monte Carlo error.
+    fn exact(mut self) -> Self {
+        self.exact_law = true;
+        self.slack = 0.0;
+        self
+    }
+}
+
+/// The planned designs, each scored against whole-procedure simulation.
+///
+/// Exact cases (`exact()`, scored in their own tally at four Monte Carlo standard errors with no
+/// allowance). The simulation draws Gaussian outcomes, assigns by complete randomization into
+/// equal arms or cells and analyses with the crate's two-sample contrast whose estimated variance
+/// is the sum of the arm variances over their sizes; with equal sizes and a common variance that
+/// is the pooled `t`, so the planner's noncentral `t` or `F` is the exact law of the simulated
+/// statistic: the two-by-two factorial interaction (four equal cells, `n - 4` df), the cluster
+/// design with constant cluster size (`cluster_size_cv = 0`: equal totals variance in both arms,
+/// `k - 2` df) and the omnibus comparison of four equal arms (pooled `F`).
+///
+/// Approximation-law cases (own tally, `slack` inherited). Each allowance below is
+/// "approximation allowance, not derived: <reason>"; none is derived from the design:
+///
+/// * Bernoulli with covariates (0.025): not derived, the analysis uses an HC0 variance with
+///   random arm sizes against a planned noncentral `t`, and no finite-sample error bound for that
+///   studentized sandwich statistic is derived here.
+/// * Complete, binary outcome with attrition (0.025): not derived, a Wald statistic of
+///   binomial proportions against the normal law; a Berry-Esseen bound would apply to the
+///   unstudentized sum only, and the studentized discrete law has no bound derived here.
+/// * Stratified, unequal within-stratum variances (0.025): not derived, a weighted unpooled
+///   variance against a planned `t` with `n - 2H` df (no Satterthwaite correction).
+/// * Cluster, variable sizes (cv 0.4; 0.03): not derived, the planner's design effect is a first
+///   order approximation to the ratio of random sizes.
+/// * Many-to-one multi-arm (Dunnett, Holm, Bonferroni; 0.025 each): not derived, the simulated
+///   statistics use two-arm variances while the planned critical values are for a pooled
+///   multivariate `t`; the Bonferroni/Sidak slack bounds the family critical value, not this
+///   variance difference.
+/// * Switchback (0.03): not derived, a sequence-clustered estimator against a planned `t` with
+///   `S - 1` df and an autocorrelation inflation factor.
+/// * Group-sequential (0.025, expected size 8 units): not derived, estimated variance against
+///   the canonical known-variance joint law.
+/// * Bayesian assurance, correct decision (0.02) and posterior precision (2% relative): not
+///   derived, the closed forms use the planned estimator's normal law with its variance
+///   treated as known.
 fn plan_cases() -> Vec<PlanCase> {
     let power = PlanningCriterion::Power { target: 0.8 };
     let request = |design: PlannedDesign, assumptions: PlanningAssumptions, units: u64| {
@@ -638,9 +686,10 @@ fn plan_cases() -> Vec<PlanCase> {
                 400,
             ),
             2_000,
-            0.025,
+            0.0,
             power,
-        ),
+        )
+        .exact(),
         plan_case(
             40,
             request(
@@ -649,9 +698,10 @@ fn plan_cases() -> Vec<PlanCase> {
                 40,
             ),
             2_000,
-            0.025,
+            0.0,
             power,
-        ),
+        )
+        .exact(),
         plan_case(
             40,
             request(
@@ -676,7 +726,7 @@ fn plan_cases() -> Vec<PlanCase> {
         },
         ArmComparison::Omnibus,
     ] {
-        cases.push(plan_case(
+        let case = plan_case(
             240,
             request(
                 PlannedDesign::MultiArm { treatment_arms: 3, comparison },
@@ -686,7 +736,8 @@ fn plan_cases() -> Vec<PlanCase> {
             2_000,
             0.025,
             power,
-        ));
+        );
+        cases.push(if matches!(comparison, ArmComparison::Omnibus) { case.exact() } else { case });
     }
     let mut switchback = plan_case(
         40,
@@ -789,43 +840,45 @@ fn simulated_plan_agrees(case: &PlanCase, seed: u64) -> Option<(f64, f64, bool)>
         let se = simulated.estimate_sd / f64::from(case.replicates).sqrt();
         agrees &= (simulated.mean_estimate - effect).abs() <= 4.0 * se;
     }
-    if let (Some(allowance), Some(analytic), Some(sequential)) = (
-        case.sequential_slack,
-        result.analytic.sequential.as_ref(),
-        simulated.sequential.as_ref(),
-    ) {
+    if let (Some(allowance), Some(analytic), Some(sequential)) =
+        (case.sequential_slack, result.analytic.sequential.as_ref(), simulated.sequential.as_ref())
+    {
         agrees &= (sequential.expected_units - analytic.expected_units_alternative).abs()
             <= 4.0 * sequential.expected_units_se + allowance;
     }
     Some((simulated.value, result.analytic.value, agrees))
 }
 
-/// The analytic criterion of each planned design (two-arm, stratified, factorial, cluster,
-/// multi-arm, switchback, group-sequential, Bayesian assurance and precision) agrees with the
-/// whole-procedure simulation of that design, at every replicate seed.
+/// The analytic criterion of each planned design agrees with the whole-procedure simulation of
+/// that design, at every replicate seed.
 ///
 /// A simulated rate has Monte Carlo standard error `sqrt(p (1 - p) / R)` (reported by the plan),
 /// so four standard errors fail an exact analytic value with probability about 6e-5 per
-/// replicate. The `slack` of each case is the allowance of the design checks for the normal
-/// approximation of the analytic law at the stated size; it is a stated allowance, not a
-/// quantity derived from the design. The switchback mean is scored at four standard errors of the
-/// mean of `R` estimates, `sd / sqrt(R)`.
+/// replicate. Cases whose planned law is exact are scored in their own tally with no allowance
+/// beyond that. The cases whose planned law only approximates the simulated statistic are scored
+/// in a second tally with the inherited approximation allowance, which is not derived from the
+/// design (see [`plan_cases`] for each case's reason); its record therefore states agreement
+/// within that declared allowance, not a derived bound.
 #[doc = "antecedent-measurement-group 2591 once"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn planned_criteria_agree_with_whole_procedure_simulation() {
     antecedent::evidence_unit!("capability", "planning.experiment_planning");
-    let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "planned_criteria_agree_with_whole_procedure_simulation",
-            dgp: "declared_design_simulation",
-            interval: "none",
-        },
-        LEVEL,
-    )
-    .labelled("declared_design_simulation")
-    .measures("capability", "planning.experiment_planning")
-    .for_product("planning.experiment_planning.simulation_agreement");
+    let tally_of = |label: &'static str| {
+        CoverageTally::for_record(
+            RecordKey {
+                test: "planned_criteria_agree_with_whole_procedure_simulation",
+                dgp: "declared_design_simulation",
+                interval: "none",
+            },
+            LEVEL,
+        )
+        .labelled(label)
+        .measures("capability", "planning.experiment_planning")
+        .for_product("planning.experiment_planning.simulation_agreement")
+    };
+    let mut exact = tally_of("declared_design_simulation");
+    let mut approximate = tally_of("declared_design_simulation_approximate_law");
     let construction = Construction {
         query: "experiment_planning".into(),
         graph_class: "NotApplicable".into(),
@@ -843,6 +896,7 @@ fn planned_criteria_agree_with_whole_procedure_simulation() {
         unit: Some("capability\tplanning.experiment_planning".into()),
     };
     for case in plan_cases() {
+        let tally = if case.exact_law { &mut exact } else { &mut approximate };
         let runs = map_replicates(n_sim(), |replicate| {
             simulated_plan_agrees(&case, grid_seed(0x91a0_0000 + replicate))
         });
@@ -864,5 +918,8 @@ fn planned_criteria_agree_with_whole_procedure_simulation() {
             tally.record_performance(&[simulated, analytic][..], agrees);
         }
     }
-    tally.assert_performance("analytic_criterion_agrees_with_whole_procedure_simulation");
+    exact.assert_performance("analytic_criterion_agrees_with_whole_procedure_simulation");
+    approximate.assert_performance(
+        "analytic_criterion_agrees_with_whole_procedure_simulation_within_declared_allowance",
+    );
 }

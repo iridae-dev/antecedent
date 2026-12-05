@@ -256,7 +256,8 @@ fn every_contrast_equals_its_enumerated_truth_and_the_components_are_paired() {
             assert!(field(joint, "draws") >= 20.0, "{class} {contrast:?}");
             // The paired replicates evaluate every component at one resampled table: the
             // disclosed component means are finite. Their closeness to the enumerated components
-            // is a resampling claim, not a deterministic behaviour of the route.
+            // is a resampling claim, measured by the `mediation_joint_component_means_*` tests of
+            // `estimate_capability_measurement.rs`.
             for published in ["total_mean", "direct_mean", "indirect_mean"] {
                 assert!(
                     field(joint, published).is_finite(),

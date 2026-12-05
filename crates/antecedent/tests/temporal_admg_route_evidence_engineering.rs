@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use antecedent::{
-    BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study,
-    SupportCell, TransportTrialSpec,
+    BayesianConfig, CausalPosterior, CellStatus, EstimatorId, IdentifierId, InferenceMode,
+    RefuteSuite, Study, SupportCell, TransportTrialSpec,
 };
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag,
@@ -17,6 +17,30 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
+
+/// Two Bayesian-bootstrap posteriors of the same study under different seeds estimate the same
+/// expectation, so their means differ only by Monte-Carlo error: the difference of the means of
+/// `n1` and `n2` independent draws has sd `sqrt(sd1^2 / n1 + sd2^2 / n2)`, and `k = 5` of them
+/// (two-sided failure ~ 6e-7) bound it, with `sd1` and `sd2` the sds of the draws themselves.
+/// Unlike a comparison with the plug-in value, this does not depend on the second-order bias of
+/// the weighted functional (which is not derived here).
+fn assert_seed_stable(first: &CausalPosterior, second: &CausalPosterior) {
+    let (c1, c2) = (
+        first.effect_column().expect("an effect column"),
+        second.effect_column().expect("an effect column"),
+    );
+    #[allow(clippy::cast_precision_loss, reason = "a draw count")]
+    let variance = |posterior: &CausalPosterior, column: usize| {
+        let sd = posterior.summaries.sd[column];
+        sd * sd / posterior.summaries.n_draws as f64
+    };
+    let tolerance = 5.0 * (variance(first, c1) + variance(second, c2)).sqrt();
+    let gap = (first.summaries.mean[c1] - second.summaries.mean[c2]).abs();
+    assert!(
+        gap < tolerance,
+        "posterior means differ by {gap} across seeds (tolerance {tolerance})"
+    );
+}
 
 fn load_pin(path: &str) -> serde_json::Value {
     match path {
@@ -166,6 +190,31 @@ fn transport_study(
         .unwrap()
 }
 
+/// Per-row influence of the trial-to-target contrast with the true 0.5 probabilities:
+/// `+-2 y` on trial rows (`+` treated) and `-ipw` on target rows. `trial` and `a` are 0/1
+/// indicators.
+fn independent_influence(a: &[f64], y: &[f64], trial: &[f64], ipw: f64) -> Vec<f64> {
+    (0..y.len())
+        .map(
+            |t| {
+                if trial[t] > 0.5 {
+                    if a[t] > 0.5 { 2.0 * y[t] } else { -2.0 * y[t] }
+                } else {
+                    -ipw
+                }
+            },
+        )
+        .collect()
+}
+
+/// The independent-row standard error of the same contrast: the root of the summed squared
+/// influence over the target count (the delta-method error a static ADMG reports).
+fn independent_row_se(a: &[f64], y: &[f64], trial: &[f64], ipw: f64) -> f64 {
+    let target_n = trial.iter().filter(|&&t| t == 0.0).count() as f64;
+    independent_influence(a, y, trial, ipw).iter().map(|psi| psi * psi).sum::<f64>().sqrt()
+        / target_n
+}
+
 /// Equal-weighted cosine standard error of the trial-to-target contrast, recomputed from the
 /// raw columns: the per-row influence is `+-(1 - s) / s / e * y` on trial rows (`+` treated;
 /// with `s = e = 1/2` that is `+-2 y`) and `-ipw` on target rows; `terms` cosine projections
@@ -174,12 +223,7 @@ fn transport_study(
 fn independent_ewc_se(a: &[f64], y: &[f64], trial: &[f64], ipw: f64, terms: usize) -> f64 {
     let n = y.len();
     let target_n = trial.iter().filter(|&&t| t == 0.0).count() as f64;
-    let psi: Vec<f64> = (0..n)
-        .map(|t| {
-            // `trial` and `a` are 0/1 indicators.
-            if trial[t] > 0.5 { if a[t] > 0.5 { 2.0 * y[t] } else { -2.0 * y[t] } } else { -ipw }
-        })
-        .collect();
+    let psi = independent_influence(a, y, trial, ipw);
     let nf = n as f64;
     let mean_square = (1..=terms)
         .map(|j| {
@@ -231,9 +275,18 @@ fn temporal_admg_transport_reports_a_serial_dependence_aware_interval() {
     let (series_se, rows_se) =
         (series_effect.uncertainty.analytic.se, rows_effect.uncertainty.analytic.se);
     assert!(series_se.is_finite() && rows_se.is_finite() && rows_se > 0.0);
+    // The static route's independent-row error is the root of the summed squared influence
+    // over the target count; both errors are exact on this fixed table. Whether the cosine
+    // error is wider than the independent-row error is then a fact of the two recomputed values
+    // (the same influence read as independent versus long-run), not a sampled claim.
+    let independent_rows = independent_row_se(&a, &y, &trial, series_effect.ate);
     assert!(
-        series_se > 1.3 * rows_se,
-        "equal-weighted cosine {series_se} vs independent rows {rows_se}"
+        (rows_se - independent_rows).abs() < 1e-9 * independent_rows,
+        "route {rows_se} vs independent {independent_rows}"
+    );
+    assert!(
+        recomputed > independent_rows,
+        "equal-weighted cosine {recomputed} vs independent rows {independent_rows}"
     );
 
     let series_posterior = transport_study(&data, temporal, true);
@@ -243,8 +296,19 @@ fn temporal_admg_transport_reports_a_serial_dependence_aware_interval() {
         let column = posterior.effect_column().expect("the transported effect");
         posterior.summaries.sd[column]
     };
+    // Each posterior sd is taken from 2000 draws, so it carries a relative Monte-Carlo error of
+    // about 1 / sqrt(2 * 2000) = 1.6%; the block posterior is wider than the row posterior
+    // whenever the long-run inflation of the influence exceeds 1 by more than five such errors
+    // of their ratio, 1 + 5 * sqrt(2) * 1.6% = 1.11, which the exact standard errors above
+    // (`recomputed / independent_rows`) must exceed for the ordering to be asserted.
+    let margin = 1.0 + 5.0 * 2.0_f64.sqrt() / (2.0_f64 * 2000.0).sqrt();
     assert!(
-        sd(&series_posterior) > 1.3 * sd(&rows_posterior),
+        recomputed / independent_rows > margin,
+        "inflation {} is not above the Monte-Carlo margin {margin}",
+        recomputed / independent_rows
+    );
+    assert!(
+        sd(&series_posterior) > sd(&rows_posterior),
         "block posterior {} vs row posterior {}",
         sd(&series_posterior),
         sd(&rows_posterior)
@@ -454,7 +518,7 @@ fn temporal_admg_projection_resamples_blocks_of_the_series() {
     assert_eq!(binding.method, antecedent_core::IntervalMethod::CircularBlockSe);
     assert_eq!(binding.dependence, "circular_block:row_block");
     let se = frequentist.estimate().as_effect().unwrap().se_bootstrap().expect("a block SE");
-    assert!(se.is_finite() && se > 0.01 && se < 0.04, "se {se}");
+    assert!(se.is_finite() && se > 0.0, "se {se}");
     // The same replicates for any thread budget.
     let mut parallel = ExecutionContext::for_tests(17);
     parallel.parallelism =
@@ -468,12 +532,26 @@ fn temporal_admg_projection_resamples_blocks_of_the_series() {
     let bayesian = projected_ate(&data, &temporal, (true, 0), None, &ctx).unwrap();
     let posterior = bayesian.posterior.as_ref().expect("a block Bayesian-bootstrap posterior");
     let column = posterior.effect_column().expect("an effect column");
-    assert!(
-        (posterior.summaries.mean[column] - expected).abs() < 0.01,
-        "{}",
-        posterior.summaries.mean[column]
-    );
     assert!(posterior.summaries.sd[column] > 0.0);
+    // That the posterior mean sits at the plug-in value is the second-order bias of a weighted
+    // functional plus Monte-Carlo error; only the Monte-Carlo part is derived here (the same
+    // study under another seed). Accuracy of the Bayesian block bootstrap against a truth is
+    // measured by repeated sampling, not on this one fixed table.
+    let reseeded =
+        projected_ate(&data, &temporal, (true, 0), None, &ExecutionContext::for_tests(18)).unwrap();
+    assert_seed_stable(posterior, reseeded.posterior.as_ref().expect("a posterior"));
+    // The frequentist block-bootstrap error (199 refits) and the Bayesian block posterior sd
+    // (400 draws) estimate the same sampling sd on the same blocks, so their ratio is
+    // within the Monte-Carlo error of two standard deviations: relative errors
+    // 1 / sqrt(2 * 199) and 1 / sqrt(2 * 400), whose root-sum-square times k = 5 bounds
+    // |ln(se / sd)|. The Dirichlet(1) weights differ from the multinomial ones by a factor
+    // sqrt(n / (n + 1)), which is below the bound's resolution.
+    let log_tolerance = 5.0 * (1.0 / (2.0 * 199.0) + 1.0 / (2.0 * 400.0_f64)).sqrt();
+    assert!(
+        (se / posterior.summaries.sd[column]).ln().abs() < log_tolerance,
+        "block SE {se} vs block posterior sd {}",
+        posterior.summaries.sd[column]
+    );
     // A declared independent-subject or clustered-panel design refuses: a row-level draw
     // is not allowed under either, and the table carries no subject or cluster labels to
     // draw whole units from. The refusal is typed and names the next attempt; without
@@ -511,6 +589,7 @@ fn temporal_admg_projection_resamples_blocks_of_the_series() {
 /// (its known truth is the temporal window fixture); the expected values below are counted from
 /// the series, not from the engine.
 mod window_contrast {
+    use super::assert_seed_stable;
     use antecedent::{BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult};
     use antecedent_core::{
         DeclaredSamplingDesign, ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy,
@@ -748,12 +827,13 @@ mod window_contrast {
         let result = study(&data, template(false), next_period(), inference, 0).run(&ctx).unwrap();
         let posterior = result.posterior.as_ref().expect("a block Bayesian-bootstrap posterior");
         let column = posterior.effect_column().expect("an effect column");
-        assert!(
-            (posterior.summaries.mean[column] - counted).abs() < 0.01,
-            "{} vs {counted}",
-            posterior.summaries.mean[column]
-        );
         assert!(posterior.summaries.sd[column] > 0.0);
+        // Monte-Carlo agreement of the same study under another seed (see `assert_seed_stable`).
+        let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400));
+        let reseeded = study(&data, template(false), next_period(), inference, 0)
+            .run(&ExecutionContext::for_tests(31_103))
+            .unwrap();
+        assert_seed_stable(posterior, reseeded.posterior.as_ref().expect("a posterior"));
         assert!(discloses(&result));
         assert_eq!(result.support_status(), Some(CellStatus::Supported));
     }
@@ -917,8 +997,19 @@ mod window_contrast {
                 let ctx = ExecutionContext::for_tests(31_010);
                 let result = built.run(&ctx).unwrap();
                 assert_eq!(refuters(&result), expected, "bayesian={bayesian} suite={suite:?}");
-                let tolerance = if bayesian { 0.01 } else { 1e-12 };
-                assert!((result.effect() - counted).abs() < tolerance, "{}", result.effect());
+                if bayesian {
+                    let inference =
+                        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(200));
+                    let reseeded = study_with_suite(&data, next_period(), inference, suite)
+                        .run(&ExecutionContext::for_tests(31_110))
+                        .unwrap();
+                    assert_seed_stable(
+                        result.posterior.as_ref().expect("a posterior"),
+                        reseeded.posterior.as_ref().expect("a posterior"),
+                    );
+                } else {
+                    assert!((result.effect() - counted).abs() < 1e-12, "{}", result.effect());
+                }
                 assert!(discloses(&result));
                 for report in &result.refutations {
                     assert!(
@@ -979,7 +1070,7 @@ mod window_contrast {
         assert!(!split.passed, "{split:?}");
         assert!(split.comparison < 0.01, "{}", split.comparison);
         // The first half recovers the counted contrast of its own stretch; the second is nil.
-        assert!((split.original_ate - first_half).abs() < 0.1, "{}", split.original_ate);
+        assert!((split.original_ate - first_half).abs() < 1e-12, "{}", split.original_ate);
         assert!(split.refuted_ate.abs() < 1e-9, "{}", split.refuted_ate);
         // The pooled contrast sits between the halves, so the pooled stretch refits cannot see
         // the break: only the split-half check does.

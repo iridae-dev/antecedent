@@ -455,10 +455,7 @@ mod additive_tree {
     /// combined with the draw error `sigma / sqrt(m)`: x = 0.8 has 35% of the rows, x = -0.5
     /// has 65%. Each of the three statistics is scored by its Wald interval at level 0.95; a
     /// replicate whose selection does not pick the additive-tree family is skipped.
-    #[doc = "antecedent-measurement-group 2619 once"]
-    #[test]
-    #[ignore = "coverage: measure with assurance/measurement.sh"]
-    fn additive_tree_fit_recovers_the_step_truth_over_repeated_samples() {
+    pub(super) fn additive_tree_fit_recovers_the_step_truth_over_repeated_samples() {
         let sigma_se = SIGMA / (2.0 * N as f64).sqrt();
         let level_se = |side_share: f64| {
             (SIGMA * SIGMA / (side_share * N as f64) + SIGMA * SIGMA / DRAWS as f64).sqrt()
@@ -520,4 +517,12 @@ mod additive_tree {
         high_tally.assert();
         low_tally.assert();
     }
+}
+
+#[doc = "antecedent-measurement-group 2619 once"]
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn additive_tree_fit_recovers_the_step_truth_over_repeated_samples() {
+    additive_tree::additive_tree_fit_recovers_the_step_truth_over_repeated_samples();
 }

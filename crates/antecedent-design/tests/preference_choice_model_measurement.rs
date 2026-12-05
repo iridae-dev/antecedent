@@ -40,7 +40,9 @@ use antecedent_design::preference_choice_model::{
 use antecedent_design::preference_model::{
     Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel,
 };
-use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim, uniform};
+use measurement::{
+    CoverageTally, RecordKey, Z95, grid_n, grid_seed, map_replicates, n_sim, stream_seed, uniform,
+};
 
 const LEVEL: f64 = 0.95;
 const TRUE_TRADE_OFF: f64 = 1.5;
@@ -151,4 +153,60 @@ fn choice_model_trade_off_one_parameter_l95() {
         "choice_model_trade_off_one_parameter_l95",
         "cov.preference_trade_off_from_choices.not_applicable.frequentist.wald_delta_method.l95.choice_model_trade_off_one_parameter_l95.v2_validation_not_applicable",
     );
+}
+
+/// Whether the delta-method standard error tracks the spread of the estimates over repeated
+/// samples: the mean reported standard error over the empirical standard deviation of the
+/// trade-off estimates is 1 up to sampling error.
+///
+/// Design: the data-generating process of `choice_model_trade_off_one_parameter_l95` at
+/// `grid_n(200)` records, 20 posterior draws per fit. One measurement replicate is `B = 50`
+/// independent samples with estimates `t_i` and reported standard errors `se_i`; the ratio is
+/// `mean(se) / sd(t)`. Its relative variance is, to first order and ignoring the small covariance
+/// between `se` and `t`, `1 / (2 (B - 1))` (the sample standard deviation of `B` roughly normal
+/// estimates) plus `cv(se)^2 / B` (the mean of the `se_i`, `cv` their coefficient of variation
+/// over the replicate). The interval is `ratio * (1 +- 1.96 sqrt(1 / (2 (B - 1)) + cv^2 / B))`,
+/// scored at 1 at the nominal level 0.95. This replaces the engineering claim that the ratio over
+/// 200 replications lay in `0.7..=1.4`.
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn choice_model_standard_error_tracks_the_spread_of_estimates() {
+    const SAMPLES: usize = 50;
+    let n = grid_n(200);
+    let model = model();
+    let options = ChoiceModelOptions { level: LEVEL, n_draws: 20, ..ChoiceModelOptions::default() };
+    let b = SAMPLES as f64;
+    let mut tally = CoverageTally::new("choice_model_standard_error_tracks_the_spread", LEVEL);
+    let intervals = map_replicates(n_sim(), |replicate| {
+        let fits: Option<Vec<(f64, f64)>> = (0..SAMPLES)
+            .map(|sample| {
+                let seed =
+                    grid_seed(stream_seed(0x7073_0000, replicate * SAMPLES as u64 + sample as u64));
+                let set = records(&model, n, seed);
+                let estimate = *estimate_choice_model(&model, &set, options).ok()?.pooled?;
+                let parameter = estimate.parameters.first()?;
+                Some((parameter.estimate, parameter.standard_error))
+            })
+            .collect();
+        let fits = fits?;
+        let mean_t = fits.iter().map(|f| f.0).sum::<f64>() / b;
+        let sd_t = (fits.iter().map(|f| (f.0 - mean_t).powi(2)).sum::<f64>() / (b - 1.0)).sqrt();
+        let mean_se = fits.iter().map(|f| f.1).sum::<f64>() / b;
+        let var_se = fits.iter().map(|f| (f.1 - mean_se).powi(2)).sum::<f64>() / (b - 1.0);
+        if !(sd_t > 0.0 && mean_se > 0.0) {
+            return None;
+        }
+        let ratio = mean_se / sd_t;
+        let relative = (1.0 / (2.0 * (b - 1.0)) + var_se / (mean_se * mean_se) / b).sqrt();
+        let half = Z95 * relative * ratio;
+        Some((ratio - half, ratio + half))
+    });
+    for interval in intervals {
+        if interval.is_none() {
+            tally.skip();
+            continue;
+        }
+        tally.record(interval, 1.0);
+    }
+    tally.assert();
 }

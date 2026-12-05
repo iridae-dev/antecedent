@@ -889,8 +889,10 @@ fn the_observational_excursion_fits_its_assignment_law_and_removes_confounding()
     assert_eq!(&*fit.calibration, "not_measured");
     assert!(!fit.supported && !frequentist.states_section_row());
     assert!(fit.replicates.is_some_and(|(done, failed)| done + failed == 99));
-    // The route is stated `not_measured`, so no coverage design owns its recovery of the planted
-    // effect of 1.0 (see the report): only that the fit is well formed is checked here.
+    // That the interval recovers the planted effect of 1.0 is measured by
+    // `temporal_design_observational_excursion_bootstrap_interval` and
+    // `bayesian_temporal_design_observational_excursion_interval` in
+    // `temporal_design_measurement.rs`; only that the fit is well formed is checked here.
     well_formed(fit, 0);
     // The raw contrast of treated and control means is confounded well above the effect.
     assert!(naive > 1.6, "raw contrast {naive}");
@@ -1010,8 +1012,11 @@ fn the_observational_regime_removes_time_varying_confounding_under_feedback() {
         assert_eq!(&*fit.calibration, "not_measured");
         assert!(!fit.supported && !frequentist.states_section_row());
         assert!(fit.replicates.is_some_and(|(done, failed)| done + failed == 99));
-        // The route is stated `not_measured`: no coverage design owns its recovery of the
-        // planted contrast of 4.2 and active mean of 4.7 (see the report).
+        // That the interval recovers the planted contrast of 4.2 is measured, for both methods,
+        // by `temporal_design_observational_regime_{doubly_robust,g_formula}_bootstrap_interval`
+        // and `bayesian_temporal_design_observational_regime_{doubly_robust,g_formula}_interval`
+        // in `temporal_design_measurement.rs`, and the active mean of 4.7 by the `..._active_mean_interval`
+        // tests beside them.
         well_formed(fit, 0);
         well_formed(fit, 1);
         // The raw contrast of the always- and never-treated subjects is confounded.
@@ -1634,6 +1639,8 @@ fn supported_dose_grid_level_interval_round_trips_and_refuses_forgery() {
         *bandwidth = 0.1;
     }
     let fit = run(&data, narrow, InferenceMode::Frequentist, 0, &ctx);
+    // Recovery of the level at this bandwidth is measured by
+    // `temporal_design_dose_grid_narrow_bandwidth_level_interval` in `temporal_design_measurement.rs`.
     well_formed(section(&fit), 1);
     assert!(!fit.states_section_row());
 }
@@ -1656,6 +1663,9 @@ fn supported_quantile_effect_bootstrap_interval_round_trips_and_refuses_forgery(
     let ctx = ExecutionContext::for_tests(11);
     let (data, query) = quantile_panel_of(200, 0.25);
     let fit = run(&data, query, InferenceMode::Frequentist, 99, &ctx);
+    // Recovery of the lower-quartile shift is measured by
+    // `temporal_design_lower_quartile_effect_bootstrap_intervals` in
+    // `temporal_design_statements_measurement.rs` (200 units, the same panel law).
     well_formed(section(&fit), 0);
     assert!(!fit.states_section_row());
 }

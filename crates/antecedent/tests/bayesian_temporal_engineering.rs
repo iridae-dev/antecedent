@@ -381,7 +381,7 @@ fn posterior_mediation_moments_and_tempering_match_the_reference() {
                     .unwrap(),
                 ))
                 .inference(InferenceMode::Bayesian(
-                    BayesianConfig::conjugate().n_draws(8192).prior_scale(scale),
+                    BayesianConfig::conjugate().n_draws(32_768).prior_scale(scale),
                 ))
                 .refute(RefuteSuite::None)
                 .bootstrap_replicates(0)
@@ -393,8 +393,14 @@ fn posterior_mediation_moments_and_tempering_match_the_reference() {
             let expected = &fixture["posterior"][format!("{scale:.1}")][family];
             let (mean, var) = (expected[0].as_f64().unwrap(), expected[1].as_f64().unwrap());
             let sd = post.summaries.sd[0];
+            // Sampler numerics against the exact reference moments. The 32 768 conjugate draws
+            // give the mean a Monte-Carlo sd of `sd / sqrt(32768)`, so the mean tolerance is
+            // five of them, `0.028 sd`. The sample variance has relative sd
+            // `sqrt((2 + kappa) / 32768)`: 0.0078 for normal draws, and 0.06 is five of them for
+            // excess kurtosis up to `kappa = 2 (0.06 / 5)^2 * 32768 - 2 = 7.4`, which covers the
+            // tempering scale mixture.
             assert!(
-                (post.summaries.mean[0] - mean).abs() < 0.08 * var.sqrt(),
+                (post.summaries.mean[0] - mean).abs() < 5.0 * var.sqrt() / 32_768.0_f64.sqrt(),
                 "{family} scale {scale}: mean {} vs {mean}",
                 post.summaries.mean[0]
             );
@@ -465,7 +471,7 @@ fn posterior_dependent_pulse_moments_and_tempering_match_the_reference() {
             .graph(lag1_dag())
             .query(CausalQuery::TemporalEffect(pulse()))
             .inference(InferenceMode::Bayesian(
-                BayesianConfig::conjugate().n_draws(8192).prior_scale(scale),
+                BayesianConfig::conjugate().n_draws(32_768).prior_scale(scale),
             ))
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
@@ -480,8 +486,12 @@ fn posterior_dependent_pulse_moments_and_tempering_match_the_reference() {
         let n = draws.len() as f64;
         let draw_mean = draws.iter().sum::<f64>() / n;
         let draw_var = draws.iter().map(|d| (d - draw_mean).powi(2)).sum::<f64>() / (n - 1.0);
+        // Sampler numerics against the exact reference moments: the mean of 32 768 draws has
+        // Monte-Carlo sd `sd / sqrt(32768)`, so the tolerance is five of them; the sample
+        // variance has relative sd `sqrt((2 + kappa) / 32768)`, and 0.06 is five of them for
+        // excess kurtosis up to 7.4.
         assert!(
-            (draw_mean - mean).abs() < 0.08 * var.sqrt(),
+            (draw_mean - mean).abs() < 5.0 * var.sqrt() / 32_768.0_f64.sqrt(),
             "scale {scale}: mean {draw_mean} vs {mean}"
         );
         assert!((draw_var / var - 1.0).abs() < 0.06, "scale {scale}: variance {draw_var} vs {var}");

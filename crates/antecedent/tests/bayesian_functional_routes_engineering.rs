@@ -94,10 +94,9 @@ fn distribution_bayesian_known_truth() {
     let _ = include_str!(
         "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
     );
-    let pin: serde_json::Value = serde_json::from_str(include_str!(
+    let _ = include_str!(
         "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
-    ))
-    .unwrap();
+    );
     let mut t = Vec::new();
     let mut y = Vec::new();
     let mut z = Vec::new();
@@ -143,8 +142,11 @@ fn distribution_bayesian_known_truth() {
         .unwrap();
     assert_eq!(result.logical_plan.estimator.as_deref(), Some("functional.distribution"));
     let dist = result.distribution().unwrap();
-    // Measured deviation from the closed-form mean is 0.003; 0.01 still fails a 0.05 bias.
-    assert!((dist.mean - pin["distribution_mean"].as_f64().unwrap()).abs() < 0.01);
+    // The posterior mean's closeness to the adjusted closed-form mean 0.7 of this table is a
+    // statement about a Monte-Carlo posterior mean; it is measured under repeated sampling by
+    // `bayesian_distribution_mean_recovers_the_adjusted_mean`
+    // (estimate_capability_measurement.rs). Here the mean is a probability.
+    assert!(dist.mean.is_finite() && (0.0..=1.0).contains(&dist.mean), "{}", dist.mean);
     let mass: f64 = dist.atoms.iter().map(|a| a.probability).sum();
     // Posterior-mean atom probabilities of a Dirichlet draw set sum to one to rounding.
     assert!((mass - 1.0).abs() < 1e-9, "bayesian atoms must be a coherent law, mass={mass}");
@@ -543,9 +545,39 @@ fn static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope() {
         assumptions.contains("implied NDE/ATE mean"),
         "Δ-scaled slope prior must record implied NDE = source ATE ({source_ate}); assumptions={assumptions}"
     );
+    // The source ATE is the Bayesian g-computation posterior mean of the total effect on the
+    // fixed table `a = sin(0.71 i)`, `y = 3a + 4 (2a + cos(1.13 i)) + 0.1 sin(0.31 i)`. The graph
+    // has no confounder, so the total effect is `(active - control)` times the OLS slope of `y` on
+    // `a`, computed here independently on the same 500 rows. The prior scale (1000) is a ridge of
+    // relative variance 1000, negligible against `Sxx`; the posterior mean of 128 draws differs
+    // from the OLS value by Monte-Carlo error only. The posterior sd of the effect is
+    // `(active - control) * sigma_hat / sqrt(Sxx)` with `sigma_hat^2 = RSS / (n - 2)`, so the
+    // tolerance is 5 Monte-Carlo standard errors `5 * sd / sqrt(128)`, about 0.05.
+    let a_column: Vec<f64> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
+    let y_column: Vec<f64> = a_column
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            3.0 * a + 4.0 * (2.0 * a + (i as f64 * 1.13).cos()) + 0.1 * (i as f64 * 0.31).sin()
+        })
+        .collect();
+    let rows = a_column.len() as f64;
+    let (a_mean, y_mean) =
+        (a_column.iter().sum::<f64>() / rows, y_column.iter().sum::<f64>() / rows);
+    let s_aa: f64 = a_column.iter().map(|a| (a - a_mean).powi(2)).sum();
+    let s_ay: f64 = a_column.iter().zip(&y_column).map(|(a, y)| (a - a_mean) * (y - y_mean)).sum();
+    let slope = s_ay / s_aa;
+    let rss: f64 = a_column
+        .iter()
+        .zip(&y_column)
+        .map(|(a, y)| (y - y_mean - slope * (a - a_mean)).powi(2))
+        .sum();
+    let delta = active - control;
+    let effect_sd = delta * (rss / (rows - 2.0) / s_aa).sqrt();
     assert!(
-        (source_ate - kinds["total"].as_f64().unwrap()).abs() < 0.25,
-        "source ATE {source_ate} must be the Δ-scaled NDE prior location"
+        (source_ate - delta * slope).abs() < 5.0 * effect_sd / 128.0_f64.sqrt(),
+        "source ATE {source_ate} must be the Δ-scaled NDE prior location {}",
+        delta * slope
     );
     assert_eq!(pin["compatibility_filter"].as_str().unwrap(), "outcome-mechanism ATE/Δ hydrate");
     let mapping = antecedent_estimate::HydrateMapping::NamedParameters {
@@ -721,7 +753,20 @@ fn static_effect_and_response_prior_transfer() {
         .unwrap()
         .run(&ctx)
         .unwrap();
-    assert!((joint.estimate().as_effect().unwrap().ate - 3.0).abs() < 0.1);
+    // The table is noiseless and exactly `y = 2 t + z`, so the response at `(t = 1, z = 1)` is
+    // 3 for the prior-free fit and the source posterior is centred on those coefficients. The
+    // transferred prior is that posterior as its 128 draws summarize it, so its mean carries
+    // Monte-Carlo error of at most `sd_q / sqrt(128)` per coefficient, and the 64 target draws
+    // add `sd_q / sqrt(64)`; the target posterior mean is a convex-type combination of the
+    // prior mean and the data fit, so its error is at most the sum over the source
+    // coefficients. The tolerance is five of those, plus 1e-6 for the ridge.
+    let source_sd: f64 = source.posterior.as_ref().unwrap().summaries.sd.iter().sum();
+    let tolerance = 5.0 * source_sd * (1.0 / 128.0_f64.sqrt() + 1.0 / 64.0_f64.sqrt()) + 1e-6;
+    assert!(
+        (joint.estimate().as_effect().unwrap().ate - 3.0).abs() < tolerance,
+        "joint response {} vs 3 (tolerance {tolerance})",
+        joint.estimate().as_effect().unwrap().ate
+    );
     let catalog =
         antecedent_io::PriorCatalog::from_sources(vec![antecedent_io::PriorSourceRef::with_bytes(
             antecedent_io::PriorSourceMeta::new(
@@ -1024,7 +1069,7 @@ fn counterfactual_posterior_has_bayesian_bootstrap_variance() {
     let result = Study::tabular(data)
         .graph(dag)
         .query(CausalQuery::Counterfactual(query))
-        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(3000)))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(10_000)))
         .refute(RefuteSuite::None)
         .build()
         .unwrap()
@@ -1032,6 +1077,10 @@ fn counterfactual_posterior_has_bayesian_bootstrap_variance() {
         .unwrap();
     let posterior = result.posterior.as_ref().unwrap();
     let column = posterior.effect_column().unwrap();
+    // Sampler numerics on a fixed table. The mean of 10 000 draws has Monte-Carlo sd
+    // `sqrt(1.5 / 10000) = 0.012`, so 0.1 is 8 of them. The sample variance of near-normal
+    // draws has sd `1.5 * sqrt(2 / 10000) = 0.021`, so 0.15 is 7 of them; an inflated
+    // (double-resampled) variance would be 3.0 and miss by 1.5.
     assert!((posterior.summaries.mean[column] - 5.0).abs() < 0.1);
     assert!(
         (posterior.summaries.sd[column].powi(2) - 1.5).abs() < 0.15,
@@ -1335,10 +1384,54 @@ fn graph_posterior_response_applies_a_mapped_transferred_prior_to_each_adjustmen
     // identified atoms; the 0.2 atom reverses the edge and is unidentified.
     // The posterior sd of a level here is about 0.02, so a mean of 4,000 draws is within a few
     // 1e-4 of the analytic posterior mean; the transfer shifts it by more than 0.05.
-    for (weight, expected) in [(0.5, expected_direct), (0.3, expected_adjusted)] {
+    // The tolerance is 5 Monte-Carlo standard errors `5 * sd / sqrt(4000)` of the mean of the
+    // draws, with `sd` the posterior sd of the level computed from the same conjugate model:
+    // `sqrt(sigma_hat^2 x' (V0^-1 + X'X)^-1 x)`, `sigma_hat^2 = RSS / (n - p)` at the posterior
+    // mean, `x` the level's design vector (the posterior of `sigma^2` adds a factor `n / (n - 2)`
+    // to the variance, under 2% at 160 rows).
+    let level_sd = |design: Vec<Vec<f64>>, m0: &[f64], v0: &[f64]| {
+        let p = m0.len();
+        let beta = conjugate_posterior_mean(&design, y, m0, v0);
+        let rss: f64 = design
+            .iter()
+            .zip(y)
+            .map(|(row, out)| {
+                (out - row.iter().zip(&beta).map(|(a, b)| a * b).sum::<f64>()).powi(2)
+            })
+            .sum();
+        let z_mean = z.iter().sum::<f64>() / z.len() as f64;
+        let x: Vec<f64> = if p == 2 { vec![1.0, 1.0] } else { vec![1.0, 1.0, z_mean] };
+        let mut normal = vec![vec![0.0; p]; p];
+        for row in &design {
+            for i in 0..p {
+                for j in 0..p {
+                    normal[i][j] += row[i] * row[j];
+                }
+            }
+        }
+        for i in 0..p {
+            normal[i][i] += 1.0 / v0[i];
+        }
+        let solved = solve_small(normal, x.clone());
+        let variance_of_x: f64 = x.iter().zip(&solved).map(|(a, b)| a * b).sum();
+        (rss / (design.len() - p) as f64 * variance_of_x).sqrt()
+    };
+    let direct_sd = level_sd(
+        t.iter().map(|t| vec![1.0, *t]).collect(),
+        &[0.0, source_mean],
+        &[100.0, slope_variance],
+    );
+    let adjusted_sd = level_sd(
+        t.iter().zip(z).map(|(t, z)| vec![1.0, *t, *z]).collect(),
+        &[0.0, source_mean, 0.0],
+        &[100.0, slope_variance, 100.0],
+    );
+    for (weight, expected, sd) in
+        [(0.5, expected_direct, direct_sd), (0.3, expected_adjusted, adjusted_sd)]
+    {
         let mean = level_of(weight);
         assert!(
-            (mean - expected).abs() < 0.01,
+            (mean - expected).abs() < 5.0 * sd / 4_000.0_f64.sqrt(),
             "atom {weight}: posterior mean {mean} vs independent conjugate calculation {expected}"
         );
     }

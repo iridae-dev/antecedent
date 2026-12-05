@@ -14,6 +14,44 @@ use antecedent_core::{
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
 
+/// Slopes (without the intercept) of the ordinary-least-squares fit of `y` on `[1, columns...]`,
+/// solved from the normal equations by Gauss-Jordan elimination with partial pivoting. An
+/// independent reference for the route's own regressions on the same rows.
+#[allow(
+    clippy::needless_range_loop,
+    reason = "a small dense solve reads clearest with explicit indices"
+)]
+fn ols_slopes(columns: &[&[f64]], y: &[f64]) -> Vec<f64> {
+    let k = columns.len() + 1;
+    let row = |i: usize| -> Vec<f64> {
+        std::iter::once(1.0).chain(columns.iter().map(|column| column[i])).collect()
+    };
+    let mut a = vec![vec![0.0; k + 1]; k];
+    for i in 0..y.len() {
+        let x = row(i);
+        for r in 0..k {
+            for c in 0..k {
+                a[r][c] += x[r] * x[c];
+            }
+            a[r][k] += x[r] * y[i];
+        }
+    }
+    for p in 0..k {
+        let pivot = (p..k).max_by(|&u, &v| a[u][p].abs().total_cmp(&a[v][p].abs())).unwrap();
+        a.swap(p, pivot);
+        for r in 0..k {
+            if r != p {
+                let factor = a[r][p] / a[p][p];
+                for c in p..=k {
+                    let value = a[p][c];
+                    a[r][c] -= factor * value;
+                }
+            }
+        }
+    }
+    (1..k).map(|j| a[j][k] / a[j][j]).collect()
+}
+
 fn series() -> TimeSeriesData {
     let n = 200;
     let mut x = vec![0.0; n];
@@ -125,14 +163,31 @@ fn nested_and_path_adjust_for_a_declared_confounder_and_recover_the_structural_e
         if matches!(key, "nested" | "path") {
             // z[t-1] confounds x[t-1] and y[t]: the unadjusted regression gives 1.652 for the
             // nested effect. The generating SCM (y = 1.5 x[t-1] + 4 m + z[t-1], m = 0.5 x[t-1]
-            // + shock) has nested direct effect 3/2 and path effect (1/2)(4) = 2; the shock is a
-            // fixed pattern, so the adjusted regression is exact for y and within sampling
-            // error of 1/2 for the x -> m edge.
-            let tolerance = if key == "nested" { 1e-8 } else { 0.1 };
-            assert!(
-                (ate - structural).abs() < tolerance,
-                "{key}: {ate} vs structural effect {structural}"
-            );
+            // + shock) has nested direct effect 3/2 and path effect (1/2)(4) = 2. The shock is a
+            // fixed pattern, so the adjusted regression of y is exact (slopes 1.5 on x[t-1], 4
+            // on m), while the x -> m slope is the least-squares slope of this very table: the
+            // path effect is compared with the product of the two slopes solved here from the
+            // normal equations on the same rows (t = 1..n), at numerical tolerance.
+            if key == "nested" {
+                assert!(
+                    (ate - structural).abs() < 1e-8,
+                    "{key}: {ate} vs structural effect {structural}"
+                );
+            } else {
+                let rows = 1..n;
+                let lagged_x: Vec<f64> = rows.clone().map(|t| x[t - 1]).collect();
+                let lagged_z: Vec<f64> = rows.clone().map(|t| z[t - 1]).collect();
+                let mediator: Vec<f64> = rows.clone().map(|t| m[t]).collect();
+                let outcome: Vec<f64> = rows.map(|t| y[t]).collect();
+                let edge = ols_slopes(&[&lagged_x, &lagged_z], &mediator)[0];
+                let onward = ols_slopes(&[&lagged_x, &mediator, &lagged_z], &outcome)[1];
+                assert!((onward - 4.0).abs() < 1e-8, "m -> y slope {onward}");
+                assert!(
+                    (ate - edge * onward).abs() < 1e-8,
+                    "{key}: {ate} vs product of least-squares edges {}",
+                    edge * onward
+                );
+            }
         }
         let rule = result
             .identification
@@ -186,7 +241,7 @@ fn cross_world_artifacts_are_consumed_with_the_point_they_publish() {
 
 /// `x → m1 → m2 → y` with a direct `x → y` edge: `m1 = 0.5 x_{t-1} + shock`, `m2 = 2 m1 +
 /// shock`, `y = 1.5 x_{t-1} + 3 m2`, so the path through both mediators is `0.5 · 2 · 3`.
-fn chain_series() -> TimeSeriesData {
+fn chain_columns() -> [Vec<f64>; 4] {
     let n = 400;
     let mut x = vec![0.0; n];
     let mut m1 = vec![0.0; n];
@@ -201,6 +256,11 @@ fn chain_series() -> TimeSeriesData {
             y[t] = 1.5 * x[t - 1] + 3.0 * m2[t];
         }
     }
+    [x, m1, m2, y]
+}
+
+fn chain_series() -> TimeSeriesData {
+    let [x, m1, m2, y] = chain_columns();
     TimeSeriesData::from_f64_columns(
         [("x", x.as_slice()), ("m1", m1.as_slice()), ("m2", m2.as_slice()), ("y", y.as_slice())],
         1,
@@ -248,7 +308,19 @@ fn a_multi_node_path_is_the_product_of_the_edge_coefficients_along_it() {
     for class in [false, true] {
         let result = run(ids, class).unwrap();
         let ate = result.estimate().as_effect().unwrap().ate;
-        assert!((ate - 3.0).abs() < 0.15, "two-node path product {ate}");
+        // The product of the three edge slopes along the chain, each the least-squares slope of
+        // this very table on the rows t = 1..n (the route's regressions: m1 on x[t-1], m2 on
+        // [x[t-1], m1], y on [x[t-1], m1, m2]), solved here from the normal equations.
+        let [x, m1, m2, y] = chain_columns();
+        let n = x.len();
+        let x_lagged: Vec<f64> = (1..n).map(|t| x[t - 1]).collect();
+        let (m1, m2, y) = (&m1[1..], &m2[1..], &y[1..]);
+        let first = ols_slopes(&[&x_lagged], m1)[0];
+        let second = ols_slopes(&[&x_lagged, m1], m2)[1];
+        let third = ols_slopes(&[&x_lagged, m1, m2], y)[2];
+        assert!((third - 3.0).abs() < 1e-8, "m2 -> y slope {third}");
+        let product = first * second * third;
+        assert!((ate - product).abs() < 1e-8, "two-node path {ate} vs edge product {product}");
         assert_eq!(result.estimand.mediators.as_ref(), &ids);
         assert!(matches!(
             result.identification.arena.node(result.estimand.functional),

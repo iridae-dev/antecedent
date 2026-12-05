@@ -130,19 +130,13 @@ fn simultaneous_curve_band_runs_through_public_study_facade() {
     else {
         panic!("expected a point-identified response surface");
     };
-    // The structural curve is 1 + 2 t plus the sample mean of the residual term; the band must
-    // bracket the estimate and the truth at every grid point, with a positive width.
-    let mean_noise = (0..n).map(|i| 0.15 * (f64::from(i) / 7.0).sin()).sum::<f64>() / f64::from(n);
-    for (g, t) in [-0.5, 0.0, 0.5].into_iter().enumerate() {
-        let truth = 1.0 + 2.0 * t + mean_noise;
-        assert!(
-            lower[g] < truth && truth < upper[g],
-            "grid {g}: [{}, {}] vs {truth}",
-            lower[g],
-            upper[g]
-        );
+    // The band brackets the estimate with a positive finite width at every grid point. That
+    // the simultaneous band covers the structural curve (and its width) is a repeated-sampling
+    // claim, measured by `response_curve_dag_frequentist_simultaneous_nominal_90_coverage`
+    // (`antecedent-measurement-group 420`) in `static_measurement.rs`.
+    for g in 0..3 {
         assert!(lower[g] < mean[g] && mean[g] < upper[g]);
-        assert!(upper[g] - lower[g] < 0.2, "band at {g} is unreasonably wide");
+        assert!((upper[g] - lower[g]).is_finite());
     }
     assert!(result.provenance.get("estimate.response.kennedy_dr_simultaneous").is_some());
 }
@@ -230,7 +224,10 @@ fn selected_outcome_curve_runs_through_facade_without_complete_data_bands() {
     let mean_c = confounder.iter().sum::<f64>() / n as f64;
     for (value, t) in mean.iter().zip([-0.5, 0.0, 0.5]) {
         let truth = 1.0 + 2.0 * t + 0.8 * mean_c;
-        assert!((value - truth).abs() < 1e-1, "selected curve at {t}: {value} vs {truth}");
+        // Noiseless linear outcome with every row selected: the adjusted pseudo-outcome is the
+        // observed outcome, the outcome regression is exact, and the curve is the closed form
+        // `1 + 2 t + 0.8 mean(confounder)` up to numerical round-off.
+        assert!((value - truth).abs() < 1e-6, "selected curve at {t}: {value} vs {truth}");
     }
     assert!(result.provenance.get("estimate.response.observation_adjusted").is_some());
 }
