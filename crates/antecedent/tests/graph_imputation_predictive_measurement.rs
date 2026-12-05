@@ -6,6 +6,11 @@
 //! probability, the frame mean of the known unit probabilities, because the
 //! interval of a 0/1 outcome is its support and covers every outcome.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};

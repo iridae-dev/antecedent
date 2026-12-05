@@ -4,6 +4,11 @@
 //! replicate scores the route's own equal-tail posterior interval for `P(Y=1 |
 //! assay_a=1, assay_b=1)` against its analytic truth.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementRequest;

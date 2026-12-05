@@ -5,6 +5,11 @@
 //! rules across the completed tables, against analytic truth conditional on
 //! that target frame.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use std::sync::Arc;

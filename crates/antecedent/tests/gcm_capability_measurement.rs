@@ -28,6 +28,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
+#![allow(
     deprecated,
     reason = "the graph-falsification and intrinsic-influence products are the published gcm entries"
 )]

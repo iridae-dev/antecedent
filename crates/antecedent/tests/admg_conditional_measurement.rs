@@ -5,6 +5,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 #[path = "../../antecedent-estimate/tests/common/admg_conditional_scm.rs"]

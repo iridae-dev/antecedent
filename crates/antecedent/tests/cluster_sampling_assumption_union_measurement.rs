@@ -3,6 +3,11 @@
 //! Each independent cluster contributes two correlated rows; every outer
 //! replicate regenerates clusters and reruns the complete chain.
 
+#![allow(
+    clippy::doc_markdown,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
+)]
+
 mod common;
 
 use antecedent::analysis::propagation_chain::PropagationChain;
