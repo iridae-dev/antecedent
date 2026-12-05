@@ -1572,6 +1572,7 @@ fn invariance_scenario(name: &str, selections: &[u32]) -> TransportScenario {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
     antecedent::evidence_unit!("capability", "structural.scenario_envelope_estimate");
+    antecedent::evidence_unit!("capability", "structural.transport_scenario_set");
     const UNIT: &str = "structural.scenario_invariance_report";
     antecedent::evidence_unit!("capability", UNIT);
     let catalog = EvidenceCatalog::try_new(

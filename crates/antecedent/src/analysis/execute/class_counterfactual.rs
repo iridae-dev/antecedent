@@ -1718,7 +1718,7 @@ mod cell_weight_tests {
     }
 
     /// A draw of one gamma per occupied cell and the Dirichlet(1, ..., 1) row weights summed by
-    /// cell are one law: Dirichlet(counts) on the cells. Both samplers match the exact Dirichlet
+    /// cell are one law: Dirichlet(counts) on the cells. Both samplers match the Dirichlet
     /// means and variances of every cell, leave empty cells empty, and agree in distribution on
     /// every cell's mass and on a nonlinear functional of the masses.
     #[test]

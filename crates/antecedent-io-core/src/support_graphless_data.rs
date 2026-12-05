@@ -153,7 +153,7 @@ pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[
         method: "cluster_change_scores_cr1",
         inference_claim: "pointwise_95_normal_interval",
         limitations: "Balanced two-period panel DiD with stable treatment, one pre and post outcome per subject, clusters nested within treatment arms, at least 30 independent clusters per arm, positive CR1 score variation, and a published pointwise 95% normal interval. Parallel untreated trends and no anticipation are declared, not tested by two periods. No staggered or augmented DiD inherits this row. Admitted at run time only when the observed support meets the route's thresholds: fewest assignment units in each of the treatment and reference arms: 30; fewest distinct published pointwise intervals: 1.",
-        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::panel_2x2_matches_the_analytic_effect_cluster_sandwich_and_interval; crates/antecedent/tests/panel_did_interval_measurement.rs::retained_panel_did_cluster_normal_interval_covers_parallel_trends_truth",
+        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::panel_2x2_matches_the_analytic_effect_cluster_sandwich_and_interval",
         retained: "crates/antecedent-io/tests/release_migration_consumers.rs::every_previous_route_gets_an_explicit_outcome_and_none_is_a_break; crates/antecedent-io/tests/release_migration_consumers.rs::every_current_graphless_route_is_carried_into_the_next_release",
     },
     GraphlessClaimRow {
@@ -171,7 +171,7 @@ pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[
         method: "four_cell_cluster_scores_cr1",
         inference_claim: "pointwise_95_normal_interval",
         limitations: "Repeated cross-section 2×2 DiD with unique subjects, clusters nested within treatment groups, at least 30 distinct independent clusters in every group-by-period cell, positive CR1 score variation, and a published pointwise 95% normal interval. Parallel untreated trends and no anticipation are declared. No panel, staggered, or augmented DiD inherits this row. Admitted at run time only when the observed support meets the route's thresholds: fewest assignment units in each of the treatment and reference arms: 30; fewest randomization blocks or independent sequences: 4; fewest assignments in any block arm: 30; fewest distinct published pointwise intervals: 1.",
-        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::repeated_cross_section_matches_the_analytic_effect_cluster_sandwich_and_interval; crates/antecedent/tests/panel_did_interval_measurement.rs::retained_repeated_cross_section_did_interval_covers_parallel_trends_truth",
+        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::repeated_cross_section_matches_the_analytic_effect_cluster_sandwich_and_interval",
         retained: "crates/antecedent-io/tests/release_migration_consumers.rs::every_previous_route_gets_an_explicit_outcome_and_none_is_a_break; crates/antecedent-io/tests/release_migration_consumers.rs::every_current_graphless_route_is_carried_into_the_next_release",
     },
     GraphlessClaimRow {
@@ -180,7 +180,7 @@ pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[
         method: "never_treated_event_study_cluster_cr1",
         inference_claim: "post_adoption_event_time_pointwise_95_normal_intervals",
         limitations: "Balanced staggered-adoption event study against never-treated controls (cohort zero): each subject observed in every period, adoption cohort and cluster stable within subject, clusters nested within the adoption cohort and the never-treated controls. Supports the separate pointwise 95% normal cluster interval for each post-adoption event-time contrast (event time at least zero), including the representative group-time ATT, only when the compared adoption cohort and the never-treated controls each have at least 24 independent clusters, at least 48 clusters total, positive CR1 score variation, and a published interval. Pre-adoption leads and the omitted event time -1 stay descriptive and point-only, as does the joint pre-trend statistic; cohort-specific parallel untreated trends and no anticipation are declared, not tested; each interval is pointwise and never a simultaneous event-study band, and under-supported cohorts, the single-target group-time design, and augmented or two-period DiD do not inherit this row. Admitted at run time only when the observed support meets the route's thresholds: fewest assignment units in each of the treatment and reference arms: 24; fewest distinct published pointwise intervals: 1.",
-        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::staggered_event_study_matches_the_analytic_event_time_effects_and_intervals; crates/antecedent/tests/panel_did_interval_measurement.rs::retained_staggered_event_study_post_adoption_interval_covers_parallel_trends_truth",
+        tests: "crates/antecedent/tests/graphless_did_known_truth.rs::staggered_event_study_matches_the_analytic_event_time_effects_and_intervals",
         retained: "crates/antecedent-io/tests/release_migration_consumers.rs::every_previous_route_gets_an_explicit_outcome_and_none_is_a_break; crates/antecedent-io/tests/release_migration_consumers.rs::every_current_graphless_route_is_carried_into_the_next_release",
     },
     GraphlessClaimRow {

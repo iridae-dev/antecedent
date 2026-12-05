@@ -165,6 +165,25 @@ class MeasureTests(MeasureFixture):
         again = (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8")
         self.assertIn("measurement-rechecked-test t2\n", again)
 
+    def test_a_long_first_pass_does_not_raise_recheck_workers(self):
+        calls = []
+        outputs = iter([
+            "measurement-recheck please\ntest result: ok. 1 passed; 0 failed\n",
+            "test result: ok. 1 passed; 0 failed\n",
+        ])
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            calls.append(env["ANTECEDENT_MEASUREMENT_THREADS"])
+            return 0, next(outputs), {"src.rs": {(1, 1)}}, None
+
+        env = {"PATH": "/bin", "ANTECEDENT_MEASUREMENT_THREADS": "4"}
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(group(), env=env))
+        self.assertEqual(result["status"], 0)
+        self.assertEqual(calls, ["4", "4"])
+        self.assertEqual(cr.recheck_threads(4), 4)
+        self.assertEqual(cr.recheck_threads(1), 1)
+
     def test_a_whole_run_test_rechecks_by_one_whole_run_not_an_extension(self):
         calls = []
         outputs = iter([

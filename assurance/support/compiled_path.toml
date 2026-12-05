@@ -15,7 +15,8 @@
 #   consumer   reads an artifact or result a unit already sealed; takes no data value. of
 #              names the bound form when the consumer admits bytes.
 #   not_scientific  computes no result (construction, serialization, identity, gating, data
-#              access). reason says what it does.
+#              access). reason says what it does. A deprecated entry that returns no
+#              result type stays here.
 # A candidate with no row owes a claim.
 
 [[row]]
@@ -41,6 +42,11 @@ disposition = "forwarder"
 unit = "FiniteActionInverse"
 direct = true
 [[row]]
+path = "antecedent::analysis::CompiledInverseOutcome::execute"
+disposition = "owner"
+unit = "FiniteActionInverse"
+route = "FiniteActionInverse"
+[[row]]
 path = "antecedent::analysis::composition_verification::load_decision"
 disposition = "consumer"
 [[row]]
@@ -61,6 +67,17 @@ disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::rank_prior_sources"
 disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::transport_diagnostic"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement::consume"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement::execute"
+disposition = "owner"
+unit = "FittedDependentMeasuredObservation"
+route = "FittedDependentMeasuredObservation"
 [[row]]
 path = "antecedent::analysis::evaluate_transported_decision"
 disposition = "forwarder"
@@ -5180,6 +5197,162 @@ path = "python/antecedent/validation.py::rosenbaum_bounds_vector"
 disposition = "forwarder"
 unit = "MatchedDesignSensitivity"
 direct = true
+
+[[rust_result]]
+path = "antecedent::Study::compile_discovered_temporal_class_transport"
+source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+disposition = "prepared"
+witness = "let search = Study::series(request.data.clone())"
+
+[[rust_result]]
+path = "antecedent::Study::compile_discretized_scm"
+source = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+disposition = "prepared"
+witness = "let program = KernelProgram::compile(&SCM, input, &bytes, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_marked_draw"
+source = "crates/antecedent/src/analysis/events/marked.rs"
+disposition = "prepared"
+witness = "super::validate_budget(paths, max_events)?"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_marked_fit"
+source = "crates/antecedent/src/analysis/events/marked.rs"
+disposition = "prepared"
+witness = "spec.validate(&history)?"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_marked_likelihood"
+source = "crates/antecedent/src/analysis/events/marked.rs"
+disposition = "prepared"
+witness = "parameters.validate(&history.prototypes)?"
+
+[[rust_result]]
+path = "antecedent::analysis::compile_inverse_outcome"
+source = "crates/antecedent/src/analysis/inverse_outcome.rs"
+disposition = "prepared"
+witness = "admit_compile(ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest::new"
+source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+disposition = "prepared"
+witness = "member_bound: DEFAULT_ENVELOPE_MEMBER_BOUND"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::BundleBuilder::add_sequential_policy_reliability_fit"
+source = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+disposition = "consumer"
+witness = "let bytes = antecedent_io::to_cbor(&FitWire {"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::BundleBuilder::add_sequential_reliability_diagnostic"
+source = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+disposition = "consumer"
+witness = "NodeKind::SequentialReliabilityDiagnostic"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledBridgeBundleRecomputation::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledCyclicPosteriorBundleRecomputation::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledCyclicPosteriorNodeBundle::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledGraphImputationTransportNodeBundle::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledJointTransportEffectNodeBundle::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledPredictiveFitDecisionBundle::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledSequentialReliabilityBundle::execute"
+source = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledSequentialReliabilityBundle::export_portable"
+source = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+disposition = "consumer"
+witness = "if self.execute(ctx)? != *receipt"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::CompiledTrialIpwNodeBundle::execute"
+source = "crates/antecedent/src/analysis/composition.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition::consume_portable_sequential_reliability_node_bundle"
+source = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)"
+
+[[rust_result]]
+path = "antecedent::analysis::composition_cohort_decision::CompiledAffineDecisionBundleRecomputation::execute"
+source = "crates/antecedent/src/analysis/composition_cohort_decision.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::composition_decision_terminal::CompiledDecisionBundleRecomputation::execute"
+source = "crates/antecedent/src/analysis/composition_decision_terminal.rs"
+disposition = "consumer"
+witness = "let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());"
+
+[[rust_result]]
+path = "antecedent::analysis::events::PreparedMarkedDraw::execute"
+source = "crates/antecedent/src/analysis/events/marked.rs"
+disposition = "computed"
+witness = "let (scoped, publication) = super::scoped_execution(ctx, &self.plan)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::events::PreparedMarkedLikelihood::execute"
+source = "crates/antecedent/src/analysis/events/marked.rs"
+disposition = "computed"
+witness = "let (scoped, publication) = super::scoped_execution(ctx, &self.plan)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement::export"
+source = "crates/antecedent/src/analysis/fitted_dependent_measurement.rs"
+disposition = "consumer"
+witness = "if self.execute(ctx)? != *report"
+
+[[rust_result]]
+path = "antecedent::analysis::max_t_critical_value"
+source = "crates/antecedent/src/analysis/batch_retarget.rs"
+disposition = "forwarded"
+witness = "max_t_critical_value_with_df(correlation, level, seed, draws, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_temporal_measured::CheckedMeasuredTemporal::consume_with_limits"
+source = "crates/antecedent/src/analysis/recalc_temporal_measured.rs"
+disposition = "consumer"
+witness = "let wire = decode(bytes, expected)?;"
 
 [[rust_result]]
 path = "antecedent::BatchRetargetReport::simultaneous_interval"

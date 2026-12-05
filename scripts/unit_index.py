@@ -108,11 +108,17 @@ def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | N
     entry = construction_checks(root).get(key)
     if entry is None:
         return None
-    check, axes, method = entry
+    _check, axes, method = entry
     if ((method != "*" and method not in cell.get("estimators", []))
             or not construction_axes_match(cell, axes)):
         return None
-    route, references = temporal_modality_references(root).get(key, (None, ((check, axes),)))
+    routed = temporal_modality_references(root).get(key)
+    if routed:
+        route, references = routed
+    else:
+        route = None
+        row = next(row for row in constructions(root) if row["key"] == key)
+        references = tuple((item["test"], tuple(item["scope"])) for item in row["checks"])
     matching = next(((test, reference) for test, reference in references
                      if construction_axes_match(cell, reference)), None)
     check, reference = matching or references[0]
@@ -240,16 +246,43 @@ def current_verification_passes(linked: set[str]) -> set[str]:
 def verification_state(required: set[str], recorded: set[str], current: set[str],
                      executed: set[str]) -> tuple[str, set[str]]:
     missing = required - current
-    if executed & current and not missing:
-        return "current", missing
+    # A selector that never credited this unit is another test's check. A current
+    # publication that returned or declared the unit is its record.
+    unmet = {selector for selector in missing if selector in recorded}
+    if executed & current and not unmet:
+        return "current", unmet
     return ("flagged" if recorded else "owed"), missing
 
 
+def publication_link(facts: dict) -> dict[str, list[list[str]]]:
+    """The units a Nix publication backs: results the test was handed, and its declarations.
+
+    A return counts when that unit executed. A declaration with no execution list still
+    names the unit the test asserted. A citation does not discard either.
+    """
+    executed = set(facts.get("executed") or ())
+    returned = set(facts.get("returned") or ())
+    declared = set(facts.get("declared") or ())
+    if executed:
+        returned &= executed
+        if declared & executed:
+            declared &= executed
+    entry: dict[str, list[list[str]]] = {}
+    if returned:
+        entry["returned"] = [unit.split("\t", 1) for unit in sorted(returned)]
+    if declared:
+        entry["declared"] = [unit.split("\t", 1) for unit in sorted(declared)]
+    return entry
+
+
 def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
-    """Credit the claim from its own exact Nix pass."""
+    """Credit each exact Nix pass with the units its publication executed.
+
+    A facade publication keeps every unit it returned or declared. A citation does not
+    discard those units. A lower-crate pass still backs only the units that cite it.
+    """
     from claim_passes import pass_ref, read_index
     from evidence_earning import binding
-    from evidence_links import verification_link
     from evidence_objects import Decoded, Store, decode
     from verification_records import FACADE, load_records
 
@@ -284,17 +317,20 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
                 # A lower-crate test can back a cited claim, but cannot witness a publisher.
                 links[name] = {"cited": [unit.split("\t", 1) for unit in sorted(cited[name])]}
                 continue
-            if name not in cited:
-                continue
             facts = decode(manifest["verification_publication"], read)
-            executed = set(facts.get("executed", ()))
-            facts["returned"] = sorted(set(facts.get("returned", ())) & executed)
-            scoped = verification_link(facts, cited[name])
-            links[name] = {field: [unit.split("\t", 1) for unit in sorted(scoped[field])]
-                           for field in ("returned", "declared") if scoped.get(field)}
+            links[name] = publication_link(facts)
         except (AttributeError, OSError, TypeError, ValueError, KeyError):
             continue
     return links
+
+
+def apply_earned_links(trace: dict[str, dict], earned: dict[str, dict]) -> dict[str, dict]:
+    """An earned publication replaces its trace. An empty earned entry leaves the trace."""
+    merged = dict(trace)
+    for name, entry in earned.items():
+        if entry:
+            merged[name] = entry
+    return merged
 
 
 def current_citations(passes: dict[str, dict], required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
@@ -560,7 +596,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     if support:
         verification_links = current_citations(verification_links, required)
         earned = earned_publication_links(required)
-        verification_links = {**verification_links, **earned}
+        verification_links = apply_earned_links(verification_links, earned)
         current_pass_links = {name for name, entry in earned.items() if entry}
     coverage = {str(r["id"]): r for r in read("assurance/measurement/records.toml").get("record", [])}
     definitions = source_assays(ROOT)
@@ -602,8 +638,13 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         continue
                     if half == "verification" and ident in current_pass_links:
                         traced_science.setdefault(key, set()).add(ident)
-                        if key in returned or key in decided and not publishes_product(
-                                kind, sources.get(key), traced_products.get(f"{kind}\t{unit}")):
+                        # A result handed back or an evidence_unit! declaration backs a publisher.
+                        # Citation alone does not: a publisher has to be on the facade pass.
+                        declared_now = {tuple(u) for u in entry.get("declared", [])}
+                        if key in returned or key in declared_now or (
+                            key in decided and not publishes_product(
+                                kind, sources.get(key), traced_products.get(f"{kind}\t{unit}"))
+                        ):
                             executed_science.setdefault(key, set()).add(ident)
                     elif half == "measurement" and key in returned and ident in active:
                         returned_measurements.setdefault(key, set()).add(ident)

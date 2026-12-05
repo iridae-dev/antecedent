@@ -13,8 +13,8 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_identify::{
-    identify_meta_transport, verify_meta_s_hedge, verify_meta_transport, ClassicalTransportResult,
-    MetaSource, MetaTransportQuery, SidLimits,
+    ClassicalTransportResult, MetaSource, MetaTransportQuery, SidLimits, identify_meta_transport,
+    verify_meta_s_hedge, verify_meta_transport,
 };
 use std::sync::Arc;
 fn v(n: u32) -> VariableId {

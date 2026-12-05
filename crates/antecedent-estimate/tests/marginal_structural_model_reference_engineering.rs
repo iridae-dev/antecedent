@@ -3,7 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_estimate::marginal_structural_model::{pointwise_intervals_95, MsmSummary};
+use antecedent_estimate::marginal_structural_model::{MsmSummary, pointwise_intervals_95};
 
 fn close(got: f64, want: f64, rel: f64, what: &str) {
     assert!((got - want).abs() <= rel * want.abs().max(1e-300), "{what}: got {got} want {want}");

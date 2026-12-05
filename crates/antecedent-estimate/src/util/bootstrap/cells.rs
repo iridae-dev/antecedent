@@ -53,7 +53,8 @@ pub(crate) fn bootstrap_cell_counts(
         return Ok(cancelled());
     }
     let one = |r: usize, buffer: &mut Vec<u64>| -> Result<Vec<Option<f64>>, EstimationError> {
-        let mut rng = ctx.rng.stream_for(StreamDomain::Resample, derive_stream(stream_base, r as u64));
+        let mut rng =
+            ctx.rng.stream_for(StreamDomain::Resample, derive_stream(stream_base, r as u64));
         draw(&mut rng, buffer);
         let mut values = evaluate(buffer)?;
         values.resize(width, None);

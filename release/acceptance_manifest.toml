@@ -3418,7 +3418,7 @@ configuration = { rows = 200000, policy = "price := max(10, 0.85 * price)", down
 expected = { kind = "value", outputs = ["downstream demand mean equals the closed form E[intercept + slope * max(10, 0.85 * P)] within Monte Carlo error", "downstream revenue mean matches the same independent computation", "effect against the unintervened mean has the analytic sign and size"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "pricing_chain_lognormal_price", seed = 4768601, n = 200000, price_location = 3.0, price_scale = 0.4, demand_slope = -0.8, revenue_noise = 0.5, truth = "lognormal price truncated below at 10 after scaling by 0.85; expectation by one-dimensional quadrature over the lognormal density, independent of the library", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::downstream_means_under_a_price_floor_match_the_closed_form_expectation" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/model_measurement.rs::downstream_means_under_a_price_floor_match_the_closed_form_expectation" }
 
 [[case]]
 id = "intervention_expression_arithmetic_and_comparison_truth"

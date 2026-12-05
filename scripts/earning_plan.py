@@ -228,6 +228,14 @@ def plan(index: dict, assertions: dict, assays: dict, *,
             for assertion in unit["verification_owed"] or [None]:
                 add(unit, "verification", science, assertion)
         if not unit["publishes_product"]:
+            # The unit is in the index. Every traced return carried no scorable product, so
+            # it owes no product of its own. An assay whose source names it still runs.
+            owner_id = f"{unit['kind']}:{unit['id']}"
+            performance_assays = unit.get("performance_assays", {})
+            for assay, product in declared.pop(owner_id, {}).items():
+                state = performance_assays.get(assay, "owed")
+                if state in {"owed", "flagged"}:
+                    add(unit, "measurement", state, assay, product)
             continue
         unbound = declared.pop(f"{unit['kind']}:{unit['id']}", {})
         products = {

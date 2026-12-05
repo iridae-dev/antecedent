@@ -223,6 +223,24 @@ class ScannerMutationTest(unittest.TestCase):
         self.assertEqual(sorted(i for _, i in found),
                          ["A/Dag/explicit/Bayesian/none#kept", "A/Dag/explicit/Frequentist/none#kept"])
 
+    def test_a_stamped_record_id_is_uncredited_and_not_a_gap(self):
+        found, unresolved = self.producers("""
+            #[test]
+            fn runtime() {
+                let unit = result().unwrap().unit();
+                antecedent::evidence_unit!("capability", &unit.record_id());
+            }
+        """)
+        self.assertEqual(found, {})
+        self.assertEqual(len(unresolved), 1)
+        row = unresolved[0]
+        self.assertTrue(pc._stamped_declaration(row))
+        f = facts()
+        f.unresolved_declarations = [row]
+        self.assertFalse(any(g.category == "declaration_unresolved" for g in pc.closure(f)[0]))
+        f.unresolved_declarations = [{**row, "args": ['"matrix"', "computed_id"]}]
+        self.assertTrue(any(g.category == "declaration_unresolved" for g in pc.closure(f)[0]))
+
     def test_a_runtime_id_is_reported_unresolved_not_credited(self):
         found, unresolved = self.producers("""
             #[test]

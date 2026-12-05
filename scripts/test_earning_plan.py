@@ -231,6 +231,30 @@ macro_rules! generate {
         closed = plan({"units": [declared]}, {}, {})
         self.assertEqual([row["lane"] for row in closed["work"]], ["verification"])
 
+    def test_an_assay_on_a_unit_that_publishes_no_product_stays_runnable(self):
+        unit = {
+            "kind": "capability",
+            "id": "design_based.mixed_source_identification",
+            "claim": "typed",
+            "publishes_product": False,
+            "verification_owed": [],
+            "state": {"verification": "current", "measurement_evidence": "not_applicable"},
+            "performance_assays": {"cov.mixed": "owed"},
+            "performance_products": {
+                "identify.mixed_source_proof_search.point": {"state": "owed", "assays": ["cov.mixed"]},
+            },
+        }
+        assay = {
+            "package": "antecedent", "target_args": ["--test", "counterfactual_capability_measurement"],
+            "libtest": "proved_formula_matches_the_enumerated_chain", "features": [],
+            "declared_unit": "capability:design_based.mixed_source_identification",
+            "declared_product": "identify.mixed_source_proof_search.point",
+        }
+        document = plan({"units": [unit]}, {}, {"cov.mixed": assay})
+        row, = [item for item in document["work"] if item["lane"] == "measurement"]
+        self.assertEqual(row["status"], "runnable")
+        self.assertEqual(row["product"], "identify.mixed_source_proof_search.point")
+
 
 class PublisherInventoryTests(unittest.TestCase):
     def test_a_capability_assay_outside_the_publisher_inventory_is_listed(self):

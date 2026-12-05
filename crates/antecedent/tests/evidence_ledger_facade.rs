@@ -238,10 +238,7 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
             .basis
             .as_ref()
             .expect("a pooled interval reports its construction");
-        assert_eq!(
-            basis.key.functional.as_str(),
-            "pooled_mean;random_effects_dl;studies=5-30"
-        );
+        assert_eq!(basis.key.functional.as_str(), "pooled_mean;random_effects_dl;studies=5-30");
     }
 }
 

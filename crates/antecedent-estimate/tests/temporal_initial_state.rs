@@ -19,20 +19,20 @@
     reason = "enumerated binary SCM fixtures use bounded nonnegative counts and indices"
 )]
 
+use antecedent_estimate::EstimationError;
 use antecedent_estimate::posterior_mean::{
-    dirichlet_supported_mean, DirichletNamespace, PosteriorRequest,
+    DirichletNamespace, PosteriorRequest, dirichlet_supported_mean,
 };
 use antecedent_estimate::temporal_dependent_interval::{ObservedStateSequence, TemporalEstimator};
 use antecedent_estimate::temporal_dependent_interval::{
     SequenceHistory, TemporalUnitPanel, UnitHistories,
 };
 use antecedent_estimate::temporal_initial_state::{
-    FixedStateEffect, FixedStateQuery, MarginalizedEffect, INITIAL_STATE_MAX_STATES,
+    FixedStateEffect, FixedStateQuery, INITIAL_STATE_MAX_STATES, MarginalizedEffect,
 };
 use antecedent_estimate::temporal_initial_state::{
     InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
 };
-use antecedent_estimate::EstimationError;
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
 const P_L1: [[u64; 2]; 2] = [[3, 7], [2, 8]];

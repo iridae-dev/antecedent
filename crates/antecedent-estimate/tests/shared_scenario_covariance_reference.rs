@@ -23,14 +23,14 @@
 use std::sync::{Arc, Mutex};
 
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::scenario_covariance::{
-    covariance_estimator_moments, shared_row_bootstrap_covariance, RowDependence,
-    SharedRowBootstrapOptions,
-};
-use antecedent_estimate::scenario_covariance::{
-    exact_enumeration_covariance, ExactEnumerationOptions, ScenarioRowEstimator,
-};
 use antecedent_estimate::EstimationError;
+use antecedent_estimate::scenario_covariance::{
+    ExactEnumerationOptions, ScenarioRowEstimator, exact_enumeration_covariance,
+};
+use antecedent_estimate::scenario_covariance::{
+    RowDependence, SharedRowBootstrapOptions, covariance_estimator_moments,
+    shared_row_bootstrap_covariance,
+};
 use serde_json::Value;
 
 fn reference() -> Value {

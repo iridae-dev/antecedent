@@ -1827,11 +1827,7 @@ fn weighted_estimators_use_the_declared_weights_on_a_sampled_super_population() 
         ("aipw", aipw(&study, |e| e.with_sampling_weights(study.weights())), aipw(&study, |e| e)),
         ("dml", dml(&study, DmlScore::Aipw, true), dml(&study, DmlScore::Aipw, false)),
         ("dr-learner", dr_learner(&study, true), dr_learner(&study, false)),
-        (
-            "distance matching",
-            distance_matching(&study, true),
-            distance_matching(&study, false),
-        ),
+        ("distance matching", distance_matching(&study, true), distance_matching(&study, false)),
     ];
     for (name, estimate, unweighted) in &weighted {
         let se = estimate.se_analytic();

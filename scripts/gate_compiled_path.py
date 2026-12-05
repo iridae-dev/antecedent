@@ -34,7 +34,8 @@ Dispositions:
   data value. `of` names the bound form when the consumer admits bytes (`*_expecting` /
   `*_retained` binds them to a `RetainedArtifactIdentity` before reading);
 * `not_scientific`: computes no result (construction, serialization, identity, gating, data
-  access); `reason` says what it does. It returns no result type and is not deprecated.
+  access); `reason` says what it does. It returns no result type. A deprecated entry that
+  returns no result type stays here: it is not a direct forwarder and it binds no artifact.
 
 A candidate is classified by a row, by a reviewed `[[rust_result]]`, by the source classifiers
 (`rust_execution_audit.classify_execution`) or by derivation (`derived_classifications`,
@@ -936,12 +937,16 @@ def _row_problems(
                 "(direct = true); otherwise it is the owner"
             )
     deprecated = require_snapshot and line is not None and "#[deprecated" in line
+    returns_result = fn is not None and _returns_result(fn, results or set())
     if deprecated and not (
-        (disposition == "forwarder" and _direct(row)) or (disposition == "consumer" and row.get("of"))
+        (disposition == "forwarder" and _direct(row))
+        or (disposition == "consumer" and row.get("of"))
+        or (disposition == "not_scientific" and not returns_result)
     ):
         problems.append(
             f"{where}: #[deprecated] in the snapshot; a deprecated entry is a direct forwarder "
-            "(direct = true) or a consumer that names its bound form (of)"
+            "(direct = true), a consumer that names its bound form (of), or not_scientific "
+            "when it returns no result type"
         )
     if disposition == "consumer" and fn is not None and _takes_data(fn):
         problems.append(f"{where}: a consumer reads a sealed artifact, but this takes a data value")
@@ -1115,7 +1120,7 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
         source_path = (root / source).resolve()
         if (path not in known or path in found or not source_path.is_relative_to(root.resolve())
                 or not source_path.is_file() or source_path.suffix != ".rs"
-                or row.get("disposition") not in {"computed", "forwarded", "consumer"}
+                or row.get("disposition") not in {"computed", "forwarded", "consumer", "prepared"}
                 or not isinstance(evidence, str) or not evidence.strip()):
             problems.append(f"{path}: malformed Rust result attribution")
             continue

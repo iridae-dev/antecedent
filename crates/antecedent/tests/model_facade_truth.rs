@@ -143,6 +143,12 @@ fn contrast_at(
         .unwrap()
         .execute(&ctx())
         .unwrap();
+    let scm = Study::compile_discretized_scm(&prepared, &plan, &ctx())
+        .expect("discretized scm")
+        .execute(&ctx())
+        .expect("discretized scm");
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_scm");
+    assert_eq!(scm.source_plan_identity(), prepared.plan_identity_hex());
     let values = bridge.level_values("X").unwrap().to_vec();
     let wanted = contrast_of(&values);
     let result = Study::compile_discretized_mean_contrast(&bridge, &wanted, &ctx())

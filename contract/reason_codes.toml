@@ -15,8 +15,10 @@ meaning = "The cell reports no interval; nothing to calibrate."
 # propagation_chain.checked_study_claim_composition, and transport.temporal_path_sampled.
 max_uses = 185
 # Eligibility: a supported cell may cite this code only for these queries,
-# which report a point quantity without a sampling interval.
-queries = ["Counterfactual", "NestedCounterfactualEffect", "AnomalyAttribution", "ChangeAttribution", "AverageEffect", "ConditionalEffect", "InterventionResponse", "InterventionalDistribution", "PathSpecificEffect", "ResponseCurve", "TransportQuery", "TemporalConditionalPulse", "TemporalConditionalSustained", "AverageDerivative", "PointDerivative", "Elasticity", "SemiElasticity", "DirectionalDerivative", "ResponseJacobian"]
+# which report a point quantity without a sampling interval. Mediation, pulse
+# and sustained cells are included because every traced run of those cells
+# reported no interval.
+queries = ["Counterfactual", "NestedCounterfactualEffect", "AnomalyAttribution", "ChangeAttribution", "AverageEffect", "ConditionalEffect", "InterventionResponse", "InterventionalDistribution", "PathSpecificEffect", "ResponseCurve", "TransportQuery", "TemporalConditionalPulse", "TemporalConditionalSustained", "AverageDerivative", "PointDerivative", "Elasticity", "SemiElasticity", "DirectionalDerivative", "ResponseJacobian", "MediationEffect", "TemporalMediationEffect", "PulseEffect", "SustainedEffect"]
 
 [[code]]
 id = "boundary_record"

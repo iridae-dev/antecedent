@@ -1,0 +1,17 @@
+feature_id = "propagation_chain.cyclic_evidence_joint_law"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Cyclic evidence columns are stacked only when the caller declares an aligned pairing and every product's recovery origins share that alignment, fit and law. Equal draw counts are not a pairing.",
+  "A declaration of independence is refused. Products that read the same experiment evidence would double-count it, and distinct labels do not establish disjoint observations.",
+  "Bootstrap columns, root sets, finite mass bounds, failed slots and ports other than a parameter posterior or an interventional law are not coerced into a belief law. At most 256 additional evidence products are accepted.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent/src/analysis/cyclic_evidence.rs",
+  "crates/antecedent/src/analysis/cyclic_evidence/composition.rs",
+]

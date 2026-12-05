@@ -5,9 +5,9 @@
 
 use antecedent_contract::adaptive_design::{
     AdaptiveDesignContract, AdaptiveDesignDeclaration, AssignmentFamily, BoundarySidedness,
-    DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability,
-    OutcomeStructure, PolicyEpoch, ProcedureCell, SpendingKind, StoppingRuleDeclaration,
-    StoppingRuleKind, StoppingSpec,
+    DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability, OutcomeStructure,
+    PolicyEpoch, ProcedureCell, SpendingKind, StoppingRuleDeclaration, StoppingRuleKind,
+    StoppingSpec,
 };
 use antecedent_core::SemanticDigest;
 
@@ -108,7 +108,6 @@ fn thompson() -> AdaptiveDesignDeclaration {
 fn details(error: &antecedent_contract::adaptive_design::AdaptiveContractError) -> Vec<String> {
     error.refusals.iter().map(|r| r.detail.clone()).collect()
 }
-
 
 // -- completeness ---------------------------------------------------------------------------
 

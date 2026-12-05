@@ -3,18 +3,14 @@
 - Status: Accepted
 - Date: 2026-11-25
 - Extends: [0020](0020-support-matrix-and-prepared-workflow.md), [0025](0025-provider-protocol.md), [0028](0028-one-compiled-path.md)
-- Inventory: [3.1 baselines](../docs/architecture/3.1-baselines.md)
 
 ## Context
 
 3.1 moves writers, learner declarations, resource limits and saved-study
-resume. Those batches need one caller-facing shape before their signatures
-settle. The names already live in `docs/api_naming.md`: prepare, estimate,
-rebind, reconfigure, analyze, load, identify. Several public entries still
-sit beside that shape and answer the same question with a different type.
-
-The coverage audit records which of those entries still execute without a
-compiled-path row. This ADR chooses the call a caller writes, where the old
+resume onto one caller-facing shape. The names live in `docs/api_naming.md`:
+prepare, estimate, rebind, reconfigure, analyze, load, identify. Several
+public entries sit beside that shape and answer the same question with a
+different type. This ADR chooses the call a caller writes, where the old
 entry stays, and the refusal that call returns.
 
 ## Decision

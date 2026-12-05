@@ -261,7 +261,12 @@ mod cell_refits {
 
     /// `T -> A`, `T -> B`, `A -> Y`, `B -> Y`: `rows` rows of the observational law of
     /// `(t, a, b, y)`, each cell holding its rounded expected count.
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "cell counts are rounded expected frequencies of a probability in [0, 1]"
+    )]
     fn routed(rows: f64) -> TabularData {
         let mut columns: [Vec<f64>; 4] = Default::default();
         for cell in 0..16_usize {

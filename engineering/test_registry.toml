@@ -11337,6 +11337,13 @@ path = "scripts/test_coverage_snapshot_attestation.py"
 gates = ["inventory"]
 
 [[test]]
+id = "derived-outputs-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_derived_outputs.py"
+gates = ["inventory"]
+
+[[test]]
 id = "docs-publication-script"
 crate = "scripts"
 cargo_target = "script"
@@ -17641,6 +17648,13 @@ id = "audit-crates-antecedent-state-src-suff-stats-rs"
 crate = "antecedent-state"
 cargo_target = "lib"
 path = "crates/antecedent-state/src/suff_stats.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-stats-src-execution-quote-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/execution_quote.rs"
 gates = ["inventory", "named"]
 
 [[test]]

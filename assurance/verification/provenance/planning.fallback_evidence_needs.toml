@@ -1,0 +1,18 @@
+feature_id = "planning.fallback_evidence_needs"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Evidence needs are read only after identification has refused on a declared DAG or ADMG. An effect the declared graph already identifies, and any other graph class, publish no obligations.",
+  "The obligations, next actions and candidate templates are the routes of that refused identification. A ranked plan is produced only when the caller supplies candidate studies; otherwise the ranking is not requested.",
+  "The route publishes no interval.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent/tests/descriptive_fallback.rs",
+  "crates/antecedent/tests/planning_producers_measurement.rs",
+  "crates/antecedent/src/analysis/fallback.rs",
+]

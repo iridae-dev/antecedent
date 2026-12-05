@@ -998,6 +998,22 @@ fn mean_decision_reads_the_bound_mean_grid() {
     );
 }
 
+#[doc = "antecedent-measurement-group 2652 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.bundle_recomputation composition_bundle.1 cov.mean_decision.not_applicable.frequentist.none.l95.bundle_recomputation_reads_the_bound_mean_grid.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn bundle_recomputation_reads_the_bound_mean_grid() {
+    score(
+        "propagation_chain.bundle_recomputation",
+        "composition_bundle.1",
+        "bundle_recomputation_reads_the_bound_mean_grid",
+        "MeanDecision",
+        3,
+        &mean_decision_values(),
+        &[1.0, 9.0],
+    );
+}
+
 /// Draws `(0, 0)`, `(1, 2)` and `(3, 1)` with weights `2 : 1 : 1`.
 ///
 /// The means are `0.25 + 0.75 = 1` and `0.5 + 0.25 = 0.75`. The covariance is

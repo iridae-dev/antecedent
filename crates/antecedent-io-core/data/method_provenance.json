@@ -951,6 +951,7 @@
    "planning.experiment_planning"
   ],
   "planning.fallback_evidence_needs": [
+   "planning.fallback_evidence_needs",
    "planning.identification_repair",
    "planning.z_transport_evidence_planning",
    "planning.evidence_obligations",
@@ -12635,6 +12636,18 @@
      "year": 2006
     }
    ]
+  },
+  {
+   "deviations": [
+    "Evidence needs are read only after identification has refused on a declared DAG or ADMG. An effect the declared graph already identifies, and any other graph class, publish no obligations.",
+    "The obligations, next actions and candidate templates are the routes of that refused identification. A ranked plan is produced only when the caller supplies candidate studies; otherwise the ranking is not requested.",
+    "The route publishes no interval."
+   ],
+   "digest": "eb204850f6ee2a542d92e2ecd83ed174b4ccf24ab5179a542f7f482df8c00bf9",
+   "id": "planning.fallback_evidence_needs",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "covered_by": [

@@ -1064,6 +1064,19 @@ def gather(root: Path = ROOT) -> Facts:
 # -- closure ---------------------------------------------------------------------------------------
 
 
+def _stamped_declaration(row: dict) -> bool:
+    """`evidence_unit!(kind, &unit.record_id())` names the unit the execution stamped.
+
+    The id is the compiler's record id, not a source literal, so the scanner does not credit
+    a cell from it. The trace credits the cell. A declaration of that form is not a gap.
+    """
+    args = row.get("args") or []
+    if len(args) < 2:
+        return False
+    ident = re.sub(r"\s+", "", args[1]).lstrip("&")
+    return ident.endswith(".record_id()")
+
+
 def closure(facts: Facts) -> tuple[list[Gap], dict]:
     """Every gap, and what is closed by a reason the derivations emit."""
     gaps: list[Gap] = []
@@ -1095,6 +1108,8 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
         gaps.append(Gap("verification", key[0], key[1], "indexed_not_derived",
                         "the unit index lists a unit the generated unit files do not derive"))
     for row in facts.unresolved_declarations:
+        if _stamped_declaration(row):
+            continue
         gaps.append(Gap("verification", row.get("kind") or "unknown", f"{row['path']}:{row['line']}",
                         "declaration_unresolved",
                         row.get("why") or f"evidence_unit!({', '.join(row['args'])}) names no literal unit"))

@@ -16,10 +16,10 @@ use antecedent_contract::adaptive_design::{
     StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
 };
 use antecedent_core::ExecutionContext;
-use antecedent_io::choice_inference_result_artifact::{compute_choice_result, ChoiceResultSpec};
 use antecedent_io::choice_inference_result_artifact::{
     ChoiceInferenceResultArtifact, ChoiceInferenceResultArtifactError,
 };
+use antecedent_io::choice_inference_result_artifact::{ChoiceResultSpec, compute_choice_result};
 
 type Artifact = antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact;
 
@@ -322,12 +322,14 @@ fn a_route_is_refused_for_the_wrong_outcome_or_an_unsupported_paradigm() {
     )
     .unwrap_err();
     assert_ne!(by_cell.detail, "");
-    assert!(compute_choice_result(
-        &contract(categorical(true)),
-        &ChoiceResultSpec::Posterior { look: 9 },
-        &ctx()
-    )
-    .is_err());
+    assert!(
+        compute_choice_result(
+            &contract(categorical(true)),
+            &ChoiceResultSpec::Posterior { look: 9 },
+            &ctx()
+        )
+        .is_err()
+    );
 }
 
 fn sealed(

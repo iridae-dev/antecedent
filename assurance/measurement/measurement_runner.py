@@ -23,8 +23,10 @@ only the replicates the first pass did not and folds them onto its tallies
 run's. A group that names no exact tests rechecks only the tests that asked, and names
 them in `measurement-rechecked-test` lines. A `whole` group pools across its replicates and
 cannot be extended or sharded; its recheck is one whole run at `recheck_nsim` on the same
-seeds. A recheck the first pass's duration projects past
-RECHECK_TARGET_SECONDS runs on more worker threads (`recheck_threads`).
+seeds. The recheck keeps the worker count the scheduler reserved for the job
+(`recheck_threads`): the core budget still holds that reservation until the job
+returns, so the recheck does not take cores the budget did not admit. A long job is
+widened before it starts, and a sharded job already occupies one core per shard.
 """
 from __future__ import annotations
 
@@ -40,7 +42,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 import collections
 import json
-import math
 import os
 import re
 import time
@@ -57,12 +58,6 @@ _RECHECK_TEST = re.compile(r"^measurement-recheck-test (\S+)", re.M)
 _REPLICATED = {"replicated_interval", "replicated_statistical_test"}
 # Replicates the instrumented binary runs, single-threaded, beside a release-binary measurement.
 SLICE_NSIM = 16
-# A recheck the first pass projects to run longer than this many seconds gets more
-# `map_replicates` workers, at most RECHECK_MAX_THREADS: the recheck is several times the
-# first pass, runs after most of the queue has drained, and replicate results do not
-# depend on the worker count.
-RECHECK_TARGET_SECONDS = 900
-RECHECK_MAX_THREADS = 8
 # Test targets whose outer replicate map has a fixed budget, the acceptance count, at
 # every grid point: a first pass of any other size is not the look they report. The
 # treatment-inference diagnostics measure at least 2,000 attempts, the registered look
@@ -274,11 +269,15 @@ def stem_of(log_dir: Path, group: GroupSpec, point: int | None, confirm: bool) -
     return log_dir / f"{group.safe}{suffix}{'.confirm' if confirm else ''}"
 
 
-def recheck_threads(first_seconds: float, first_nsim: int, recheck_nsim: int, threads: int) -> int:
-    """Worker threads for a recheck whose first pass took `first_seconds` on `threads`."""
-    projected = first_seconds * (recheck_nsim - first_nsim) / max(first_nsim, 1)
-    wanted = math.ceil(threads * projected / RECHECK_TARGET_SECONDS)
-    return max(threads, min(wanted, RECHECK_MAX_THREADS, os.cpu_count() or 1))
+def recheck_threads(threads: int) -> int:
+    """Workers for a recheck: the count the scheduler reserved for this job.
+
+    The recheck runs inside the same job, and the core budget holds that reservation
+    until the job returns. A first pass that projects a long recheck used to raise
+    this count toward every core while the budget still treated the job as its
+    original claim, so a batch of long rechecks oversubscribed the machine.
+    """
+    return max(1, threads)
 
 
 def measure(spec: dict) -> dict:
@@ -335,7 +334,6 @@ def measure(spec: dict) -> dict:
 
     first = spec["first_nsim"]
     env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(first), "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(tallies)}
-    started = time.monotonic()
     shards = int(spec.get("shards", 1))
     sharded = None
     if shards > 1 and not group.whole:
@@ -343,10 +341,9 @@ def measure(spec: dict) -> dict:
             measured_run, libtest_args(group), env, start=0, end=first, shards=shards, prior=None,
             tally_out=tallies, work_dir=shards_dir / "first")
     if sharded is not None:
-        status, output, regions, problem, first_seconds = sharded
+        status, output, regions, problem, _ = sharded
     else:
         status, output, regions, problem = measured_run(libtest_args(group), env)
-        first_seconds = time.monotonic() - started
     problems = [problem] if problem is not None else []
     if status == 0 and passed_tests(output) < 1:
         problems.append(f"no test ran for this group (renamed or filtered away): {log}")
@@ -371,8 +368,7 @@ def measure(spec: dict) -> dict:
         # is one whole run at the recheck count, on the same seeds.
         whole = group.whole
         env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(spec["recheck_nsim"]),
-               "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(
-                   first_seconds, first, spec["recheck_nsim"] + (first if whole else 0), threads)),
+               "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(threads)),
                "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(recheck_tallies)}
         if not whole:
             env["ANTECEDENT_MEASUREMENT_REPLICATE_START"] = str(first)

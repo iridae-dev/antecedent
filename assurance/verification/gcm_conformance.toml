@@ -37,7 +37,7 @@ evidence_assertion = "a_price_floor_holds_for_every_realized_price_and_flows_dow
 [[conformance]]
 id = "price_floor_downstream_closed_form"
 clause = "policy_floor_downstream"
-evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
+evidence_test = "crates/antecedent-model/tests/model_measurement.rs"
 evidence_assertion = "downstream_means_under_a_price_floor_match_the_closed_form_expectation"
 
 [[conformance]]

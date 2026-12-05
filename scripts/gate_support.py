@@ -317,6 +317,41 @@ def record_modules(record: dict) -> list[str]:
     return paths
 
 
+def _provenance_names(text: str, ident: str) -> bool:
+    """Whether a provenance record names `ident`, including as one token of a longer quote."""
+    if f'"{ident}"' in text or f"feature {ident}" in text:
+        return True
+    return any(
+        re.search(rf"(?<![\w.]){re.escape(ident)}(?![\w.])", span)
+        for span in re.findall(r"`([^`]*)`", text)
+    )
+
+
+_DECLARATION_FILES: dict[str, tuple[str, ...]] | None = None
+
+
+def capability_declaration_files(root: Path = ROOT) -> dict[str, tuple[str, ...]]:
+    """Capability id -> source files whose `evidence_unit!` declaration names it."""
+    global _DECLARATION_FILES
+    if _DECLARATION_FILES is not None and root == ROOT:
+        return _DECLARATION_FILES
+    found: dict[str, list[str]] = {}
+    pattern = re.compile(r'evidence_unit!\(\s*"capability"\s*,\s*"([^"]+)"\s*\)')
+    for path in (root / "crates").rglob("*.rs"):
+        rel = path.relative_to(root).as_posix()
+        if "/tests/" in rel:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "evidence_unit!" not in text:
+            continue
+        for ident in pattern.findall(text):
+            found.setdefault(ident, []).append(rel)
+    cached = {ident: tuple(paths) for ident, paths in found.items()}
+    if root == ROOT:
+        _DECLARATION_FILES = cached
+    return cached
+
+
 def record_provenance(record: dict, prov: Provenance) -> list[str]:
     """Provenance records for a capability: named by its id, or naming one of its modules."""
     ident, capability = record["id"], record.get("capability", record["id"])
@@ -327,8 +362,18 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
         text = _PROVENANCE_TEXT.setdefault(
             stem, (provenance_links.directory(ROOT) / f"{stem}.toml").read_text(encoding="utf-8")
         )
-        if f'"{ident}"' in text or f"`{ident}`" in text or f"feature {ident}" in text:
+        if _provenance_names(text, ident):
             found.append(stem)
+    if not found:
+        for module in capability_declaration_files().get(ident, ()):
+            for stem in prov.module(module):
+                if stem in found:
+                    continue
+                text = _PROVENANCE_TEXT.setdefault(
+                    stem, (provenance_links.directory(ROOT) / f"{stem}.toml").read_text(encoding="utf-8")
+                )
+                if module in text:
+                    found.append(stem)
     for module in record_modules(record):
         found += [s for s in prov.module(module) if s not in found]
     return found

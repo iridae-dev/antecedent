@@ -49,11 +49,11 @@
 #![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
 
 use antecedent_estimate::posterior_mean::{
-    dirichlet_supported_mean, DirichletNamespace, PosteriorRequest,
+    DirichletNamespace, PosteriorRequest, dirichlet_supported_mean,
 };
 use antecedent_validate::msm_sensitivity::{
-    msm_ate_bounds_at, msm_ate_sensitivity, msm_dirichlet_posterior, MsmOutcomeLaw, MsmStratum,
-    MsmTippingDirection, MSM_SAMPLING_STATEMENT,
+    MSM_SAMPLING_STATEMENT, MsmOutcomeLaw, MsmStratum, MsmTippingDirection, msm_ate_bounds_at,
+    msm_ate_sensitivity, msm_dirichlet_posterior,
 };
 use antecedent_validate::{MsmSensitivityError, MsmSensitivitySpec, TippingStatus};
 
@@ -157,10 +157,12 @@ fn msm_upper_tipping_origin_and_unreached_statuses() {
     assert!(!tipping.bracketed);
     assert!(tipping.bracket.is_none());
     // No threshold, no tipping point.
-    assert!(msm_ate_sensitivity(&two_strata(), &MsmSensitivitySpec::new(2.0))
-        .unwrap()
-        .tipping
-        .is_none());
+    assert!(
+        msm_ate_sensitivity(&two_strata(), &MsmSensitivitySpec::new(2.0))
+            .unwrap()
+            .tipping
+            .is_none()
+    );
 }
 
 #[test]

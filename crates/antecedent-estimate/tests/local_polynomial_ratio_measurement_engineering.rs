@@ -20,10 +20,12 @@ fn grid() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
 #[test]
 fn misaligned_vectors_are_refused() {
     let (running, outcome, treatment) = grid();
-    assert!(fit_local_polynomial_ratio(&running, &outcome[1..], &treatment, 0.0, 0.5, false)
-        .is_err());
-    assert!(fit_local_polynomial_ratio(&running, &outcome, &treatment[1..], 0.0, 0.5, true)
-        .is_err());
+    assert!(
+        fit_local_polynomial_ratio(&running, &outcome[1..], &treatment, 0.0, 0.5, false).is_err()
+    );
+    assert!(
+        fit_local_polynomial_ratio(&running, &outcome, &treatment[1..], 0.0, 0.5, true).is_err()
+    );
     assert!(fit_local_polynomial_ratio(&[], &[], &[], 0.0, 0.5, false).is_err());
 }
 
@@ -31,8 +33,9 @@ fn misaligned_vectors_are_refused() {
 fn non_positive_bandwidth_and_non_finite_values_are_refused() {
     let (running, mut outcome, treatment) = grid();
     assert!(fit_local_polynomial_ratio(&running, &outcome, &treatment, 0.0, 0.0, false).is_err());
-    assert!(fit_local_polynomial_ratio(&running, &outcome, &treatment, f64::NAN, 0.5, false)
-        .is_err());
+    assert!(
+        fit_local_polynomial_ratio(&running, &outcome, &treatment, f64::NAN, 0.5, false).is_err()
+    );
     outcome[3] = f64::NAN;
     assert!(fit_local_polynomial_ratio(&running, &outcome, &treatment, 0.0, 0.5, false).is_err());
 }

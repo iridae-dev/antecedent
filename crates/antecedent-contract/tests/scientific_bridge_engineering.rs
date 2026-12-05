@@ -4,9 +4,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::bridge::{
-    derive_bridged_claim, AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint,
-    BridgeKind, BridgeMapping, BridgeScope, BridgeSource, QuantityClass, TrialEffectPair,
-    TrialLevelValidation, ValueKind, SOURCE_ASSUMPTIONS_UNAVAILABLE,
+    AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
+    BridgeScope, BridgeSource, QuantityClass, SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair,
+    TrialLevelValidation, ValueKind, derive_bridged_claim,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,

@@ -370,13 +370,50 @@ class EarnedPublicationTests(Fixture):
         }
         write_pass(self.root, ref, manifest)
         with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
+            handed = {
+                "returned": [
+                    ["capability", "example.exact"],
+                    ["capability", "example.sibling"],
+                ],
+            }
             self.assertEqual(ui.earned_publication_links({("capability", "example.exact"): {selector}}), {
-                selector: {"returned": [["capability", "example.exact"]]},
+                selector: handed,
             })
             self.assertEqual(ui.earned_publication_links({("capability", "example.refused"): {selector}}), {
-                selector: {},
+                selector: handed,
             })
-            self.assertEqual(ui.earned_publication_links({}), {selector: {}})
+            self.assertEqual(ui.earned_publication_links({}), {selector: handed})
+            self.assertNotIn(["capability", "example.refused"], handed["returned"])
+
+    def test_an_uncited_publication_keeps_the_unit_it_executed(self):
+        import unit_index as ui
+        from claim_passes import pass_ref, write_pass
+        from evidence_earning import binding
+
+        selector = "antecedent::example::the_known_answer"
+        ref = pass_ref("verification", selector)
+        fingerprint = "a" * 64
+        record = {"passed": True, "dependency_manifest": ref, "fingerprint": fingerprint}
+        exact = "capability\texample.exact"
+        facts = {"executed": [exact], "returned": [exact], "declared": [exact]}
+        manifest = {
+            "record": binding("verification", selector, fingerprint),
+            "nix_build": {"schema": "nix-build-v1", "execution": "exact-binary"},
+            "verification_publication": facts,
+            "inputs": [],
+        }
+        write_pass(self.root, ref, manifest)
+        with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
+            self.assertEqual(ui.earned_publication_links({}), {
+                selector: {
+                    "declared": [["capability", "example.exact"]],
+                    "returned": [["capability", "example.exact"]],
+                },
+            })
+            self.assertEqual(
+                ui.apply_earned_links({selector: {"declared": [["capability", "example.traced"]]}}, {selector: {}}),
+                {selector: {"declared": [["capability", "example.traced"]]}},
+            )
 
 
     def test_exact_lower_crate_assertion_backs_its_citation_without_witnessing_publication(self):

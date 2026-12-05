@@ -137,6 +137,7 @@ class Verification(unittest.TestCase):
             closure.verification_problems({CELL: dict(current, verification_executed=[])}, {check}, {CELL}),
             [f"{LABEL}: supported without a current verification pass that exercised this unit"])
         self.assertEqual(ui.verification_state({check}, {check}, {check}, {check}), ("current", set()))
+        self.assertEqual(ui.verification_state({check}, {"other"}, {"other"}, {"other"}), ("current", set()))
         self.assertEqual(ui.verification_state({check}, {check}, set(), set()), ("flagged", {check}))
         stale = dict(current, verification_current=[], state={"support": "not_supported", "verification": "flagged"})
         self.assertEqual(closure.verification_problems({CELL: stale}, {check}, {CELL}), [

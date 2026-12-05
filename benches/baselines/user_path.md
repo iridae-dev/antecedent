@@ -32,6 +32,9 @@ Jobs (default user path: `ExecutionContext::production_default`, published inter
 
 Recorded on each run (stderr): wall time, `copy_count`, `bytes_borrowed`, `exec.identify.cached` hits, `max_threads`. Peak RSS is local (`/usr/bin/time -l`).
 
+These jobs skip refutation (`RefuteSuite::None`). The latency of a default analysis includes
+refutation; `user_path_refutation` records it per route with the Full and the Cheap suite.
+
 Full 10⁴ / 10⁵ numbers set the sitting-time budgets. They do not replace `hot_paths.md`.
 
 ## Profile poles (local)

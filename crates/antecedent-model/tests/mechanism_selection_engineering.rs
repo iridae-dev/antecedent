@@ -179,8 +179,8 @@ fn tree_family_ids_and_capability_flags_are_stable() {
 mod with_providers {
     use super::*;
     use antecedent_model::{
-        evaluate_column, infer_noise_column, infer_noise_column_rng, log_prob_column,
-        sample_noise_column, MechanismSlot, MechanismWorkspace, ParentBatch,
+        MechanismSlot, MechanismWorkspace, ParentBatch, evaluate_column, infer_noise_column,
+        infer_noise_column_rng, log_prob_column, sample_noise_column,
     };
 
     fn parent_values(truth: &Truth, count: usize) -> Vec<f64> {
