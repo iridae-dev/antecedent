@@ -6067,7 +6067,7 @@ fn nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measu
         "nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement",
         "cross_world_front_door_mediator_dag_atom",
         0xFE30_0302,
-        &[(Posterior, RefuteSuite::Full)],
+        &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
         &cw_front_door_direct(
             &pin,
             Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
@@ -6089,7 +6089,7 @@ fn nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurem
         "cross_world_front_door_mediator_dag_atom",
         0xFE30_0303,
         Mode::Bayesian,
-        &[(Posterior, RefuteSuite::Full)],
+        &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
         &cw_front_door_direct(
             &pin,
             Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
