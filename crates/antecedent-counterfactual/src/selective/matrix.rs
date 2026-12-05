@@ -332,6 +332,10 @@ impl UnsupportedRow {
 
     /// The row of the matrix this refusal states.
     #[must_use]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The match is the published coordinate table for all selective refusals."
+    )]
     pub const fn row(self) -> MatrixRow {
         use antecedent_core::reason_details::cross_world_execution as detail;
         let (id, quantity, model, population, coupling) = match self {

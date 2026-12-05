@@ -263,7 +263,7 @@ fn check_msm_shape(parts: &SensitivityParts) -> Result<(), IoError> {
     if coordinate.id != MSM_COORDINATE_ID
         || coordinate.scale != MSM_COORDINATE_SCALE
         || coordinate.units != "dimensionless"
-        || coordinate.minimum != 1.0
+        || coordinate.minimum.to_bits() != 1.0_f64.to_bits()
         || !coordinate.maximum.is_finite()
         || coordinate.maximum < 1.0
     {

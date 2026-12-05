@@ -1415,12 +1415,9 @@ mod tests {
             .unwrap()
             .unwrap();
             let ctx = EvalContext::default();
-            let mut specs: Vec<(
-                Vec<VariableId>,
-                Vec<VariableId>,
-                &[InterventionAssignment],
-                DomainRef,
-            )> = factors
+            type FactorSpecInputs<'a> =
+                (Vec<VariableId>, Vec<VariableId>, &'a [InterventionAssignment], DomainRef);
+            let mut specs: Vec<FactorSpecInputs<'_>> = factors
                 .iter()
                 .map(|(v, c)| (v.to_vec(), c.to_vec(), &[][..], DomainRef::Observational))
                 .collect();

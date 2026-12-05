@@ -1820,7 +1820,7 @@ fn weighted_estimators_use_the_declared_weights_on_a_sampled_super_population() 
     let study = survey(30_000, 2024);
     assert!(study.len() > 5_000, "sample of {}", study.len());
 
-    let weighted = [
+    let weighted = vec![
         ("ipw", weighting(&study, |e| e), unweighted_weighting(&study)),
         ("stratification", stratification(&study, 10, true), stratification(&study, 10, false)),
         ("matching", matching(&study, true), matching(&study, false)),

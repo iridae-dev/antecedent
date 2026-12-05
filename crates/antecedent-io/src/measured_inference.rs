@@ -511,6 +511,7 @@ pub(crate) fn authorize(
 }
 
 /// The separately calibrated readings that the adaptive source can replay.
+#[derive(Clone, Copy)]
 enum AdaptiveIntervalOwner {
     Thompson,
     Weighted,

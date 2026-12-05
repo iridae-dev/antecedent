@@ -100,6 +100,10 @@ fn inference_of(text: &str) -> &'static str {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "All migration registry sources are decoded together to check route identity."
+)]
 fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
     let routes: Vec<Route> = tables(
         &read("crates/antecedent-io/tests/fixtures/previous_release_route_inventory.toml"),

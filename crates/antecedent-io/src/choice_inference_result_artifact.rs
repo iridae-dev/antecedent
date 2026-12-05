@@ -1012,14 +1012,14 @@ impl ChoiceInferenceResultArtifact {
     ) -> Result<(Self, ChoiceResultMeta), Error> {
         let result =
             compute_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?;
-        Self::seal_result(contract, spec, ctx, result)
+        Self::seal_result(contract, spec, ctx, &result)
     }
 
     fn seal_result(
         contract: &ChoiceDesignContract,
         spec: &ChoiceResultSpec,
         ctx: &ExecutionContext,
-        result: ChoiceResult,
+        result: &ChoiceResult,
     ) -> Result<(Self, ChoiceResultMeta), Error> {
         let mut meta = ChoiceResultMeta {
             version: CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION,
@@ -1103,7 +1103,7 @@ impl ChoiceInferenceResultArtifact {
             })?;
             let result = replay_choice_result(contract, spec, ctx)
                 .map_err(|error| result_refusal(&error))?;
-            let (_, meta) = Self::seal_result(contract, spec, ctx, result)?;
+            let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?;
             encode_meta(&meta, artifact_id)
         };
         let bytes = seal().map_err(|error| match error.refusal() {

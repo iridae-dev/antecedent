@@ -25,10 +25,12 @@ pub(super) struct EncodedColumns {
 /// A row with a missing level under [`RowKeys`].
 const NO_KEY: u32 = u32::MAX;
 
+type OwnedFactorKey = (Vec<VariableId>, Vec<VariableId>);
+
 #[derive(Debug, Default)]
 struct RowKeys {
     keys: Mutex<HashMap<Vec<VariableId>, Arc<[u32]>>>,
-    slots: Mutex<HashMap<(Vec<VariableId>, Vec<VariableId>), Arc<CellSlots>>>,
+    slots: Mutex<HashMap<OwnedFactorKey, Arc<CellSlots>>>,
 }
 
 /// For each cell of a dense `P(vars | cond)` table, in [`dense_cpt_cells`]' order, the slot of
@@ -835,7 +837,7 @@ impl WeightedJoint {
         let cols: Vec<&EncodedColumn> =
             ids.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
         let radices: Vec<usize> = cols.iter().map(|c| c.levels.len()).collect();
-        let cap = n.max(MIN_JOINT_CELL_CAP).min(FACTOR_CELL_BUDGET);
+        let cap = n.clamp(MIN_JOINT_CELL_CAP, FACTOR_CELL_BUDGET);
         let Some(cells) = radices
             .iter()
             .try_fold(1usize, |cells, &radix| cells.checked_mul(radix).filter(|&c| c <= cap))

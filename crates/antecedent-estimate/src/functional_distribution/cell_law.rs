@@ -166,7 +166,7 @@ impl CellTable {
     }
 
     /// Keep each row of `counts` independently with probability `keep`.
-    fn thin(&self, counts: &[u64], keep: f64, rng: &mut CausalRng) -> Vec<u64> {
+    fn thin(counts: &[u64], keep: f64, rng: &mut CausalRng) -> Vec<u64> {
         counts.iter().map(|&c| sample_binomial(rng, c, keep)).collect()
     }
 
@@ -339,6 +339,10 @@ impl FunctionalCellLaw<'static> {
     /// [`Self::over_union`] owning its functionals, so the law outlives the caller's borrow (a
     /// refuter keeps it across its replicates).
     #[must_use]
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "The owned entry retains its public signature and returns a detached law."
+    )]
     pub fn over_union_owned(
         prepared: Vec<PreparedFunctionalEffect>,
         permuted: Option<VariableId>,
@@ -490,7 +494,7 @@ impl<'a> FunctionalCellLaw<'a> {
     /// per cell.
     #[must_use]
     pub fn thin(&self, counts: &CellCounts, keep: f64, rng: &mut CausalRng) -> CellCounts {
-        CellCounts(self.table.thin(&counts.0, keep, rng))
+        CellCounts(CellTable::thin(&counts.0, keep, rng))
     }
 
     /// The counts of the source rows `kept` selects, one flag per source row in source order:
@@ -616,7 +620,7 @@ impl<'a> FunctionalCellLaw<'a> {
         mass: &[f64],
     ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
         let weights: Vec<f64> = present.cells.iter().map(|&i| mass[i]).collect();
-        if weights.iter().any(|w| !(*w > 0.0)) {
+        if weights.iter().any(|w| w.is_nan() || *w <= 0.0) {
             return self.evaluate_mass(mass);
         }
         self.evaluate_gathered(&present.columns, &weights)
@@ -992,7 +996,7 @@ mod tests {
             (CausalRng::from_seed(3_101), CausalRng::from_seed(97_003));
         let reps = 20_000;
         let by_cell: Vec<_> = (0..reps)
-            .map(|_| table_by_value(&table, &table.thin(&table.counts, 0.8, &mut cell_rng)))
+            .map(|_| table_by_value(&table, &CellTable::thin(&table.counts, 0.8, &mut cell_rng)))
             .collect();
         let by_row: Vec<_> = (0..reps)
             .map(|_| {

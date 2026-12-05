@@ -159,15 +159,15 @@ fn binary_strata_lasso_scores_and_influence_variance_match_closed_form() {
         let mut counts = [[0_u32; 2]; 2];
         for (i, &owner) in folds.iter().enumerate() {
             if owner != fold {
-                let z = raw.z[0][i] as usize;
-                let arm = raw.t[i] as usize;
+                let z = usize::from(raw.z[0][i] > 0.0);
+                let arm = usize::from(raw.t[i] > 0.0);
                 sums[z][arm] += raw.y[i];
                 counts[z][arm] += 1;
             }
         }
         for (i, &owner) in folds.iter().enumerate() {
             if owner == fold {
-                let z = raw.z[0][i] as usize;
+                let z = usize::from(raw.z[0][i] > 0.0);
                 let t = raw.t[i];
                 let p = propensities[z];
                 let [control, treated] =

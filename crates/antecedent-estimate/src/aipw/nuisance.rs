@@ -7,6 +7,8 @@ use super::{
     select_values, split_by_treatment,
 };
 
+type ArmPredictions = (Vec<f64>, Vec<f64>);
+
 /// Fit separate outcome models on the control (`T=0`) and treated (`T=1`) arms
 /// of a column-major `[1 | Z…]` design under optional sampling weights.
 /// Weighted least squares is computed as OLS on rows scaled by square-root weights.
@@ -106,7 +108,7 @@ pub(crate) fn fit_outcome_models_over_outcomes(
     weights: Option<&[f64]>,
     backend: FaerBackend,
     workspace: &mut AipwWorkspace,
-) -> Result<Vec<(Vec<f64>, Vec<f64>)>, EstimationError> {
+) -> Result<Vec<ArmPredictions>, EstimationError> {
     let (treated_idx, control_idx) = split_by_treatment(treatment);
     if treated_idx.is_empty() || control_idx.is_empty() {
         return Err(EstimationError::data_msg(

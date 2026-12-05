@@ -903,14 +903,14 @@ impl AdaptiveInferenceResultArtifact {
     ) -> Result<(Self, AdaptiveResultMeta), Error> {
         let result =
             compute_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?;
-        Self::seal_result(contract, spec, ctx, result)
+        Self::seal_result(contract, spec, ctx, &result)
     }
 
     fn seal_result(
         contract: &AdaptiveDesignContract,
         spec: &AdaptiveResultSpec,
         ctx: &ExecutionContext,
-        result: AdaptiveResult,
+        result: &AdaptiveResult,
     ) -> Result<(Self, AdaptiveResultMeta), Error> {
         let (_, contract_meta) =
             AdaptiveMonitoringContractArtifact::seal(contract, spec.paradigm())?;
@@ -996,7 +996,7 @@ impl AdaptiveInferenceResultArtifact {
             })?;
             let result = replay_adaptive_result(contract, spec, ctx)
                 .map_err(|error| result_refusal(&error))?;
-            let (_, meta) = Self::seal_result(contract, spec, ctx, result)?;
+            let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?;
             encode_meta(&meta, artifact_id)
         };
         let bytes = seal().map_err(|error| match error.refusal() {
@@ -1117,6 +1117,10 @@ mod retained_tests {
     }
 
     #[test]
+    #[allow(
+        deprecated,
+        reason = "This test compares the legacy calibration readout across the v1 replay."
+    )]
     fn the_historical_v1_annotation_replays_but_remains_bound_to_the_bytes() {
         use antecedent_io_core::RetainedArtifactIdentity;
 

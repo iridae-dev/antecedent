@@ -629,6 +629,10 @@ impl BayesianGComputationAte {
     /// # Errors
     ///
     /// Backend / evaluation failures.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The same fit owns the draw stream, admission leases, and reported effect."
+    )]
     pub(crate) fn fit_prepared(
         &self,
         problem: &PreparedBayesianProblem,

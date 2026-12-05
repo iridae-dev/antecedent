@@ -418,6 +418,10 @@ pub fn estimate_interference_with_context(
     })
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "Validation and publication share the admitted sampling state of one execution."
+)]
 fn estimate_interference_admitted(
     query: &InterferenceQuery,
     data: &NetworkData,
