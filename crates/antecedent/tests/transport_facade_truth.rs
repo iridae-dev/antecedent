@@ -1604,6 +1604,18 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
             &ctx(),
         )
         .unwrap();
+        let compiled =
+            Study::compile_transport_scenarios(prepared.clone()).expect("transport scenario set");
+        assert_unit(&compiled.plan_view(), "structural.transport_scenario_set");
+        let Some(scenario_run) =
+            published("structural.transport_scenario_set", compiled.execute(&ctx()))
+        else {
+            return;
+        };
+        let set_envelope =
+            scenario_run.report.envelope.as_ref().expect("an identified scenario set");
+        near(set_envelope.means[0].lower, y_do_x(&target, 1), 1e-12);
+        near(set_envelope.means[0].upper, y_do_x(&target, 1), 1e-12);
         let Some(report) =
             published("structural.scenario_envelope_estimate", prepared.estimate(&ctx()))
         else {
