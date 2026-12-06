@@ -39,12 +39,14 @@ UNIT_ADMISSION = "crates/antecedent-io-core/data/unit_admission.rs"
 GRAPHLESS_ADMISSION = "crates/antecedent-io-core/data/graphless_admission.rs"
 MEASUREMENT_STANDING = "crates/antecedent-io-core/data/measurement_standing.rs"
 COVERAGE_SNAPSHOT = "crates/antecedent-io-core/data/coverage_records.json"
+# Written by `generate_graphless_support.py` from the tests the trace saw verify each unit.
+GRAPHLESS_CLAIMS = "crates/antecedent-io-core/src/support_graphless_data.rs"
+GRAPHLESS_DOC = "docs/graphless-support-matrix.md"
 
-# A trace build compiles none of these as written: the three JSON snapshots are substituted by
-# the ledger-free structural tables the trace binds by content (`evidence_links.SNAPSHOT_PATHS`),
-# the admission tables are compiled only without `antecedent_trace_attribution`, and the
-# measurement standing only lists what a release build would refuse, which a development build
-# records and runs.
+# Trace builds bind the three ledger-free structural snapshots by content. Admission tables are
+# compiled only without `antecedent_trace_attribution`, and measurement standing describes release
+# refusals. Graphless claims describe observed evidence while graphless admission uses its own
+# route thresholds, so restating the claims cannot change which route the trace executes.
 TRACE_OUTPUTS: frozenset[str] = frozenset({
     EVIDENCE_LINKS,
     UNIT_INDEX,
@@ -55,6 +57,8 @@ TRACE_OUTPUTS: frozenset[str] = frozenset({
     UNIT_STATUS_SNAPSHOT,
     UNIT_ADMISSION,
     GRAPHLESS_ADMISSION,
+    GRAPHLESS_CLAIMS,
+    GRAPHLESS_DOC,
     MEASUREMENT_STANDING,
     COVERAGE_SNAPSHOT,
 })
@@ -75,15 +79,13 @@ POST_TRACE_GENERATORS = (
     "evidence_links",
     "unit_index",
     "generate_support_matrix_docs",
+    "generate_graphless_support",
     "verification_tests",
 )
 
 
 # Written by `surfaces.py generate` from the surface records.
 SURFACE_STANDING = "crates/antecedent-io-core/data/surface_standing.rs"
-# Written by `generate_graphless_support.py` from the tests the trace saw verify each unit.
-GRAPHLESS_CLAIMS = "crates/antecedent-io-core/src/support_graphless_data.rs"
-GRAPHLESS_DOC = "docs/graphless-support-matrix.md"
 # Written by `short_series_thresholds.py write` from a short-series measurement sweep.
 SHORT_SERIES_REGISTRY = "assurance/measurement/short_series_thresholds.toml"
 SHORT_SERIES_THRESHOLDS = "crates/antecedent-estimate/data/short_series_thresholds.rs"

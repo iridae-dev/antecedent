@@ -243,7 +243,8 @@ class GeneratorWrites(unittest.TestCase):
                          "(written from the trace) or SOURCE_OUTPUTS (from the sources alone)")
         # The resolver finds the outputs the generators are known to write.
         for path in (derived_outputs.MEASUREMENT_STANDING, derived_outputs.UNIT_INDEX,
-                     derived_outputs.EVIDENCE_LINKS, derived_outputs.VERIFICATION_TESTS):
+                     derived_outputs.EVIDENCE_LINKS, derived_outputs.VERIFICATION_TESTS,
+                     derived_outputs.GRAPHLESS_CLAIMS, derived_outputs.GRAPHLESS_DOC):
             self.assertIn(path, writes)
 
     def test_trace_key_hashes_no_trace_output(self):
