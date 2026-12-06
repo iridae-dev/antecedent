@@ -848,6 +848,7 @@ class Graph:
         self._names: dict[Key, frozenset[str]] = {}
         self._seconds: dict[str, set[str]] | None = None
         self._traits: set[str] | None = None
+        self._invocations: dict[str, frozenset[Key]] = {}
 
     def key(self, inventory_key: str) -> Key | None:
         if inventory_key not in self._key:
@@ -862,6 +863,16 @@ class Graph:
             file = self.files(key[0])
             self._nodes[key] = file.by_locator.get(key[1]) if file is not None else None
         return self._nodes[key]
+
+    def invocations(self, rel: str) -> frozenset[Key]:
+        """Item-position macro invocations in this build's file."""
+        if rel not in self._invocations:
+            file = self.files(rel)
+            self._invocations[rel] = frozenset(
+                (rel, node.locator) for node in _walk(file.root)
+                if node.kind == "macro" and node.name != "include"
+            ) if file is not None else frozenset()
+        return self._invocations[rel]
 
     def names(self, key: Key) -> frozenset[str]:
         """The names a reference to the item is written with, its second names included."""
@@ -1217,8 +1228,6 @@ def unseen_macros(graph: Graph, files: set[str]) -> set[Key]:
 def _invocations(graph: Graph, files: set[str]) -> set[Key]:
     found = set()
     for rel in sorted(set(graph.inventory.by_file) | {m["file"] for m in graph.inventory.modules.values()}):
-        file = graph.files(rel) if rel in files or not _OTHER_TARGETS.search("/" + rel) else None
-        if file is not None:
-            found.update((rel, node.locator) for node in _walk(file.root)
-                         if node.kind == "macro" and node.name != "include")
+        if rel in files or not _OTHER_TARGETS.search("/" + rel):
+            found.update(graph.invocations(rel))
     return found

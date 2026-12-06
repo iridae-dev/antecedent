@@ -280,6 +280,7 @@ class Selection:
         """The build's items as `evidence_reach` reads them, parsed as this selection does."""
         from evidence_reach import Graph
 
+        @functools.cache
         def files(rel: str):
             try:
                 return parse(self.root / rel)
