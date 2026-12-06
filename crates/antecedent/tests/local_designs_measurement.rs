@@ -114,8 +114,7 @@ fn run_study(
 /// Rows of independent observations on an even grid of the running variable over `[-1, 1]`:
 /// a binary treatment received with probability `0.1 + 0.02 x + 0.8 [x > 0]`, and the outcome
 /// `0.7 + 0.5 x + 0.3 x^2 + 0.1 x^3 + 2 t + noise`. The local ratio is the treatment effect 2.
-fn fuzzy_rows(seed: u64) -> (TabularData, f64) {
-    let n = grid_n(1_200);
+fn fuzzy_rows(seed: u64, n: usize) -> (TabularData, f64) {
     let half = n as f64 / 2.0 + 0.5;
     let running: Vec<f64> = (1..=n).map(|i| -1.0 + i as f64 / half).collect();
     let mut assign = uniform(seed, 0x51);
@@ -189,8 +188,7 @@ fn time_jump_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64) {
 /// slope change has a standard error of 4.5 to 9 times the dose noise in bandwidth units over
 /// the grid, so the dose noise keeps the slope change of 3 more than sixteen standard errors
 /// from zero and the ratio well inside its declared strong-first-stage condition.
-fn time_kink_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64) {
-    let n = grid_n(2_000);
+fn time_kink_rows(seed: u64, n: usize) -> (TabularData, LocalPolynomialRatioQuery, f64) {
     let cutoff = n as f64 / 2.0;
     let bandwidth = 0.15 * n as f64;
     let time: Vec<f64> = (1..=n).map(|i| i as f64).collect();
@@ -214,7 +212,8 @@ fn time_kink_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64) {
 /// over `[-1, 1]` the dose is `0.2 + 0.1 x + 0.6 [x >= 0] + 0.3 noise` and the outcome
 /// `1 + 0.3 x + 2 dose + 0.2 noise`, linear on each side of the cutoff; the jump ratio is 2.
 fn bayesian_jump_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64) {
-    let n = grid_n(400);
+    // The smallest grid needs more than 80 effective rows on each side.
+    let n = grid_n(400).max(300);
     let running: Vec<f64> = (0..n).map(|i| -1.0 + 2.0 * (i as f64 + 0.5) / n as f64).collect();
     let mut dose_noise = gaussian(stream_seed(seed, 0x58));
     let mut noise = gaussian(stream_seed(seed, 0x59));
@@ -234,7 +233,8 @@ fn bayesian_jump_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64
 /// `0.2 + 0.5 x + 0.6 max(x, 0) + 0.1 noise` and the outcome `1 + 2 dose + 0.2 noise`, linear on
 /// each side of the cutoff; the slope-change ratio is 2.
 fn bayesian_kink_rows(seed: u64) -> (TabularData, LocalPolynomialRatioQuery, f64) {
-    let n = grid_n(400);
+    // The smallest grid needs more than 80 effective rows on each side.
+    let n = grid_n(400).max(300);
     let running: Vec<f64> = (0..n).map(|i| -1.0 + 2.0 * (i as f64 + 0.5) / n as f64).collect();
     let mut dose_noise = gaussian(stream_seed(seed, 0x5A));
     let mut noise = gaussian(stream_seed(seed, 0x5B));
@@ -340,7 +340,7 @@ const FUZZY_MSE: Cell = Cell {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_mse_optimal_rbc_interval_covers_the_local_ratio() {
     measure_design(FUZZY_MSE, TREATMENT, 0x1D_0001, |seed| {
-        let (data, _) = fuzzy_rows(seed);
+        let (data, _) = fuzzy_rows(seed, grid_n(1_200).max(900));
         let options = LocalRatioOptions {
             bandwidth_rule: LocalBandwidthRule::MseOptimal,
             ..LocalRatioOptions::default()
@@ -388,7 +388,7 @@ const FUZZY_DECLARED: Cell = Cell {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_declared_bandwidth_rbc_with_diagnostics_interval_covers_the_local_ratio() {
     measure_design(FUZZY_DECLARED, TREATMENT, 0x1D_0003, |seed| {
-        let (data, _) = fuzzy_rows(seed);
+        let (data, _) = fuzzy_rows(seed, grid_n(1_200).max(900));
         let options = LocalRatioOptions {
             bandwidth_rule: LocalBandwidthRule::Declared,
             density_test: true,
@@ -434,7 +434,7 @@ const TIME_KINK: Cell = Cell {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio() {
     measure_design(TIME_KINK, TREATMENT, 0x1D_0005, |seed| {
-        let (data, query, _) = time_kink_rows(seed);
+        let (data, query, _) = time_kink_rows(seed, grid_n(2_000));
         (data, query)
     });
 }
@@ -583,7 +583,7 @@ fn bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio() {
         estimator: "bayesian.local_ratio",
     };
     measure_posterior(cell, TREATMENT, 0x1D_0104, TEMPORAL_DRAWS, |seed| {
-        let (data, query, _) = time_kink_rows(seed);
+        let (data, query, _) = time_kink_rows(seed, grid_n(2_000).max(1_500));
         (data, query)
     });
 }
@@ -680,7 +680,7 @@ const FUZZY_FIXED: Cell = Cell {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio() {
     measure_fixed_bandwidth(FUZZY_FIXED, TREATMENT, 0x1D_0005, |seed| {
-        let (data, _) = fuzzy_rows(seed);
+        let (data, _) = fuzzy_rows(seed, grid_n(1_200));
         (data, query(0.0, 0.5, false, None))
     });
 }
