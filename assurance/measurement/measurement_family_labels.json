@@ -1316,32 +1316,32 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "45981965f18198bf47094a2ba84a09bff7fdf840a176661af1554d5ea1319fab",
+      "sha256": "061d1491be9987ec382166e17c3b84444fc822b97605796f41d2511114b05d75",
       "labelled_calls": [
         {
-          "line": 542,
+          "line": 569,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 574,
+          "line": 601,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 537,
+          "line": 564,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 564,
+          "line": 591,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { interval: \"none\", ..key },\n                    accuracy.level,"
         },
         {
-          "line": 668,
+          "line": 695,
           "call": "CoverageTally::for_record(",
           "argument": "key, FIXTURE_LEVEL"
         }
@@ -3067,17 +3067,17 @@
     },
     {
       "path": "crates/antecedent/tests/grid_mechanism_design_measurement.rs",
-      "sha256": "b32347b71a5d78cf9021fd456d4626dafe658c1ceb0f684c756222c6aac6d2f1",
+      "sha256": "99ce0d9670a1d8940c2077bbaac224873cd28f73a2019f291dfebbb016749bed",
       "labelled_calls": [
         {
-          "line": 3036,
+          "line": 3071,
           "call": ".labelled(",
           "argument": "contrast.label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 3028,
+          "line": 3063,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                test: \"saturation_exposure_contrast_intervals\",\n                dgp: \"constant_coefficient_two_stage_saturation\",\n                interval: \"student_analytic\",\n            },\n            REPORTED_LEVEL,"
         }
@@ -4037,7 +4037,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_composition_measurement.rs",
-      "sha256": "08bd056e384d104b5f2d2a02e5154975f3e87e4ef6b6002f1eeab5f6e4c42602",
+      "sha256": "4ef7fd53a2319bb1ad8327a32db540bada63526ab8b45811a22547797260e592",
       "labelled_calls": [
         {
           "line": 172,
@@ -4062,7 +4062,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1282,
+          "line": 1307,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },\n        COMPOSED_LEVEL,"
         }
