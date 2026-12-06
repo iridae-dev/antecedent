@@ -395,7 +395,7 @@ class ReleaseMeasureTests(MeasureFixture):
         self.assertEqual((result["status"], result["problems"]), (0, []))
         self.assertEqual(result["coverage"], {"src.rs": {(3, 1)}})
 
-    def test_a_preflight_smoke_run_checks_the_publication_trace(self):
+    def test_only_formal_scoring_uses_a_publications_only_trace(self):
         assayed = replace(group(), assays=(("capability:x", "p", "cov.x"),), source="crates/a/tests/suite.rs")
         seen = []
 
@@ -403,19 +403,23 @@ class ReleaseMeasureTests(MeasureFixture):
             returncode, stdout = 0, "test result: ok. 1 passed; 0 failed\n"
 
         def plain(argv, **kw):
-            seen.append(kw["env"].get("ANTECEDENT_EVIDENCE_TRACE"))
+            env = kw["env"]
+            seen.append(("ANTECEDENT_EVIDENCE_TRACE" in env,
+                         env.get("ANTECEDENT_MEASUREMENT_PUBLICATIONS_ONLY") == "1"))
             return Done()
 
         sliced = (0, "test result: ok. 1 passed; 0 failed\n", {"src.rs": {(1, 1)}}, None)
-        for preflight, traced in ((False, False), (True, True)):
+        for smoke, preflight, traced, compact in ((True, False, False, False),
+                                                   (True, True, True, False),
+                                                   (False, False, True, True)):
             seen.clear()
             with (patch("subprocess.run", plain), patch("evidence_capture.instrumented_run", return_value=sliced),
                   patch.object(cr, "source_assay_problem", return_value=None),
                   patch.object(cr, "source_publication_problem", return_value="cov.x: the exact scoring test "
                                "did not return capability:x") as check):
-                result = cr.measure(self.spec(assayed, release_binary="/bin/release", smoke=True,
+                result = cr.measure(self.spec(assayed, release_binary="/bin/release", smoke=smoke,
                                               preflight=preflight))
-            self.assertEqual(seen[0] is not None, traced)
+            self.assertEqual(seen, [(traced, compact)])
             self.assertEqual(check.called, traced)
             self.assertEqual(result["status"], 1 if traced else 0)
             if traced:

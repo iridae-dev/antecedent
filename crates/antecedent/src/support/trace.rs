@@ -34,7 +34,9 @@ pub fn caller_thread() -> std::thread::Builder {
 #[inline]
 pub(crate) fn executed(unit: &UnitRef, status: &CellStatus) {
     #[cfg(feature = "evidence-trace")]
-    executed_record(unit.kind(), &unit.record_id(), status);
+    if !measurement_publications_only() {
+        executed_record(unit.kind(), &unit.record_id(), status);
+    }
     #[cfg(not(feature = "evidence-trace"))]
     let _ = (unit, status);
 }
@@ -44,7 +46,9 @@ pub(crate) fn executed(unit: &UnitRef, status: &CellStatus) {
 #[inline]
 pub(crate) fn executed_record(kind: &str, id: &str, status: &CellStatus) {
     #[cfg(feature = "evidence-trace")]
-    if let Some(path) = std::env::var_os(TRACE_ENV) {
+    if !measurement_publications_only()
+        && let Some(path) = std::env::var_os(TRACE_ENV)
+    {
         write_unit(std::path::Path::new(&path), kind, id, status);
     }
     #[cfg(not(feature = "evidence-trace"))]
@@ -73,7 +77,14 @@ fn decided() -> std::sync::MutexGuard<'static, std::collections::HashMap<String,
 pub(crate) fn route_ran(route: &str, unit: Option<&UnitRef>, evidence: bool) {
     #[cfg(feature = "evidence-trace")]
     if let Some(path) = std::env::var_os(TRACE_ENV) {
-        write_route(std::path::Path::new(&path), route, unit, evidence);
+        let path = std::path::Path::new(&path);
+        if measurement_publications_only() {
+            if let Some(unit) = unit.filter(|_| evidence) {
+                write_unit_return(path, unit);
+            }
+        } else {
+            write_route(path, route, unit, evidence);
+        }
     }
     #[cfg(not(feature = "evidence-trace"))]
     let _ = (route, unit, evidence);
@@ -98,7 +109,9 @@ fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>, evid
 /// Observe an explicit graphless scope decision without recording a publication.
 #[cfg(feature = "evidence-trace")]
 pub(crate) fn outside_graphless_scope(route: &str) {
-    if let Some(path) = std::env::var_os(TRACE_ENV) {
+    if !measurement_publications_only()
+        && let Some(path) = std::env::var_os(TRACE_ENV)
+    {
         decided().remove(&test_name());
         write_publication_line(
             std::path::Path::new(&path),
@@ -111,20 +124,38 @@ pub(crate) fn outside_graphless_scope(route: &str) {
 pub(crate) fn unit_returned(unit: &UnitRef) {
     #[cfg(feature = "evidence-trace")]
     if let Some(path) = std::env::var_os(TRACE_ENV) {
-        write_publication_line(
-            std::path::Path::new(&path),
-            &format!("unit-return\t{}\t{}\t{}", origin(), unit.kind(), unit.record_id()),
-        );
+        write_unit_return(std::path::Path::new(&path), unit);
     }
     #[cfg(not(feature = "evidence-trace"))]
     let _ = unit;
+}
+
+#[cfg(feature = "evidence-trace")]
+fn write_unit_return(path: &std::path::Path, unit: &UnitRef) {
+    write_publication_line(
+        path,
+        &format!("unit-return\t{}\t{}\t{}", origin(), unit.kind(), unit.record_id()),
+    );
+}
+
+/// The release measurement subprocess checks returned units and scored tally owners.
+/// Verification runs use the full trace.
+#[cfg(feature = "evidence-trace")]
+fn measurement_publications_only() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    cfg!(feature = "measurement-internal")
+        && *ENABLED.get_or_init(|| {
+            std::env::var_os("ANTECEDENT_MEASUREMENT_PUBLICATIONS_ONLY").is_some_and(|v| v == "1")
+        })
 }
 
 /// Record that a result decided by `unit` reported its interval with `method` (`none` for no
 /// interval), so a unit stating it reports none is checked against what it returned.
 pub(crate) fn interval_reported(unit: &UnitRef, method: &str) {
     #[cfg(feature = "evidence-trace")]
-    if let Some(path) = std::env::var_os(TRACE_ENV) {
+    if !measurement_publications_only()
+        && let Some(path) = std::env::var_os(TRACE_ENV)
+    {
         write_publication_line(
             std::path::Path::new(&path),
             &format!("interval\t{}\t{}\t{}\t{method}", origin(), unit.kind(), unit.record_id()),
@@ -139,7 +170,9 @@ pub(crate) fn interval_reported(unit: &UnitRef, method: &str) {
 /// mark with that return, so a unit whose every return is marked owes no measurement.
 pub(crate) fn no_product_reported(unit: &UnitRef) {
     #[cfg(feature = "evidence-trace")]
-    if let Some(path) = std::env::var_os(TRACE_ENV) {
+    if !measurement_publications_only()
+        && let Some(path) = std::env::var_os(TRACE_ENV)
+    {
         write_publication_line(
             std::path::Path::new(&path),
             &format!("product\t{}\t{}\t{}\tnone", origin(), unit.kind(), unit.record_id()),
@@ -152,7 +185,9 @@ pub(crate) fn no_product_reported(unit: &UnitRef) {
 /// Record the typed answer of a result, or mark a shape without a complete digest.
 #[cfg(feature = "evidence-trace")]
 pub(crate) fn output_produced(values: impl FnOnce() -> Option<Vec<u8>>) {
-    if let Some(path) = std::env::var_os(TRACE_ENV) {
+    if !measurement_publications_only()
+        && let Some(path) = std::env::var_os(TRACE_ENV)
+    {
         write_output(std::path::Path::new(&path), values().as_deref());
     }
 }
@@ -241,6 +276,24 @@ fn write_publication_line(path: &std::path::Path, line: &str) {
         }
     });
     if !buffered {
+        if measurement_publications_only() {
+            write_unique_publication(path, line);
+        } else {
+            write_line(path, line);
+        }
+    }
+}
+
+#[cfg(feature = "evidence-trace")]
+fn write_unique_publication(path: &std::path::Path, line: &str) {
+    // Defer deduplication to the point of emission. Abandoned batch members must
+    // never suppress the same publication from a later successful batch.
+    thread_local! {
+        static PUBLISHED: std::cell::RefCell<std::collections::HashSet<(std::path::PathBuf, String)>> =
+            Default::default();
+    }
+    let first = PUBLISHED.with_borrow_mut(|lines| lines.insert((path.to_owned(), line.to_owned())));
+    if first {
         write_line(path, line);
     }
 }
@@ -272,7 +325,8 @@ macro_rules! evidence_unit {
 /// `<binary>\t<test>`: the test binary's target name and the running test.
 #[cfg(feature = "evidence-trace")]
 fn origin() -> String {
-    format!("{}\t{}", binary_name(), test_name())
+    static BINARY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    format!("{}\t{}", BINARY.get_or_init(binary_name), test_name())
 }
 
 /// The running test: the name of the thread, which libtest names after its test and

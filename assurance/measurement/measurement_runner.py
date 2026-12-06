@@ -439,6 +439,8 @@ def measure(spec: dict) -> dict:
             traced = bool(group.assays) and (not spec["smoke"] or spec.get("preflight", False))
             if traced:
                 env = {**env, "ANTECEDENT_EVIDENCE_TRACE": str(trace)}
+                if not spec.get("preflight", False):
+                    env["ANTECEDENT_MEASUREMENT_PUBLICATIONS_ONLY"] = "1"
             done = subprocess.run([release, *args], cwd=spec["cwd"], env=env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             output = done.stdout or ""
