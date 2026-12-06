@@ -180,6 +180,10 @@ LABEL_REVIEW = {
 # Every additional producer/consumer receives a named review; there is no generic
 # approval for a new unlabelled constructor file.
 SOURCE_REVIEW = {
+    "recovery_held_out_regimes_measurement.rs": "The held-out regime, equations, clamp interventions, contrast and level are fixed by the test and its declared training regimes. The independent equilibrium solve provides the truths before measurement.",
+    "bayesian_basis_measurement.rs": "The declared all-observed CATE, 0.90 interval level and fixed covariate and treatment design set the hypothesis. The quadratic response and true contrast are fixed before posterior draws.",
+    "model_measurement.rs": "Each model intervention names its quantities and Gaussian reference moments in a fixed caller list. Reported simulations are compared to those predeclared means, variances, clipped mass or dependence quantities.",
+    "adaptive_measurement.rs": "The repeated-measures design and batch statistic list are fixed at each test. Bias and variance comparisons use the predeclared design and closed-form variance, with the fixed 0.95 batch intervals.",
     "associational_producers_measurement.rs": "One source-fixed external-prior transport construction. The tempered Gaussian reweighting and overlap formulas are evaluated by hand for the literal sources and compared with the published values. No label is chosen from outcomes.",
     "cyclic_producers_measurement.rs": "Source-fixed linear cyclic constructions with literal weights and intercepts: the equilibrium of a two-variable family, the action worlds of Cramer's rule, a clamped external feedback and a seeded target-feedback population outcome at the 0.95 level. Each label is that literal construction scored against its closed form. No label is chosen from outcomes.",
     "design_based_producers_measurement.rs": "Source-fixed design-based constructions on independent seeded streams: four pooled draws routes scored by Rubin coverage of the planted pooled effect at level 0.95, a counted-table joint-cells fit scored against the hand means, a sequential rollout standard error scored for coverage of the known mean at level 0.95 and a split-effect estimate at level 0.95. Grids, seeds, truths and levels are fixed in source before any replicate runs. No label is chosen from outcomes.",
@@ -554,11 +558,27 @@ def validate_label_audit(audit: dict, root: Path = ROOT, sha: str | None = None)
             raise ValueError(f"source-fixed label review is stale: {row['path']}")
 
 
+# These studies replaced one fixed fixture with an independent repeated-sampling
+# design at three sizes. The changed hypotheses receive new slots. Their previous
+# once-only slots remain reserved, and earlier manifests retain their original roster.
+GRID_REALLOCATIONS = {
+    1920: (2692, "grid_functional_effect_measurement: counterfactual_dag_given_none_frequentist_point"),
+    1921: (2693, "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point"),
+}
+
+
 def group_slots(table: dict, declarations: dict[int, dict] | None = None):
     """Yield each permanent family slot; reserved slots have no runnable study."""
     rows = table["group"]
-    reserved = table.get("reserved_group_indices", [])
-    declarations = declarations or {}
+    reserved = list(table.get("reserved_group_indices", []))
+    declarations = dict(declarations or {})
+    for index, (replacement, label) in GRID_REALLOCATIONS.items():
+        row = declarations.get(index)
+        if row is not None and row["grid"] and row["label"] == label:
+            if replacement in declarations:
+                raise ValueError(f"new grid slot {replacement} is already occupied")
+            declarations[replacement] = declarations.pop(index)
+            reserved.append(index)
     size = len(rows) + len(reserved) + len(declarations)
     if (any(type(i) is not int or not 1 <= i <= size for i in reserved)
             or len(set(reserved)) != len(reserved)):

@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "88a8827bcc547c4edbff5acf62da14a3a2cee58d45100fd9a4835cc5be42d666",
-  "acceptance_sha256": "1b3c7051d94230f60ca0db129c7fd33c534a905b7fe38b2b50ac3c3b986a6e26",
-  "label_audit_sha256": "1df6f00b254984d2a9481487f36ea75e39453aca6b6d5e0d357b6de427f6a015",
+  "gate_sha256": "436ec47d747702f1cbd9eb7725bee40b6eab3e6ac45bd45af6c332bf5d5d77d1",
+  "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
+  "label_audit_sha256": "cd86d3d2c7e862c4b41e6e667195abec790ea80cae7e41ced6ac8073a072ef26",
   "groups": [
     {
       "index": 1,
@@ -9620,12 +9620,12 @@
     },
     {
       "index": 1920,
-      "label": "grid_functional_effect_measurement: counterfactual_dag_given_none_frequentist_point",
+      "label": "reserved slot 1920",
       "grid": false
     },
     {
       "index": 1921,
-      "label": "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point",
+      "label": "reserved slot 1921",
       "grid": false
     },
     {
@@ -12887,8 +12887,608 @@
       "index": 2573,
       "label": "discovered_envelope_measurement: compiled_class_route_envelope_is_the_enumerated_markov_class",
       "grid": false
+    },
+    {
+      "index": 2574,
+      "label": "sequential_off_policy_interval_measurement: rollout_monte_carlo_band_covers_the_enumerated_value",
+      "grid": true
+    },
+    {
+      "index": 2575,
+      "label": "knn_matching_measurement: joint_normal_imputation_interval_covers_the_true_slope",
+      "grid": true
+    },
+    {
+      "index": 2576,
+      "label": "recovery_held_out_regimes_measurement: held_out_single_clamp_mean_covers_with_overlapping_joint_training_l95",
+      "grid": true
+    },
+    {
+      "index": 2577,
+      "label": "recovery_held_out_regimes_measurement: the_covered_equation_of_an_uncovered_design_has_wald_intervals_that_cover_l95",
+      "grid": true
+    },
+    {
+      "index": 2578,
+      "label": "batch_retarget_measurement: batch_estimate_many_aipw_recovers_the_constant_effects",
+      "grid": true
+    },
+    {
+      "index": 2579,
+      "label": "derivative_measurement: semi_elasticity_log_outcome_frequentist_nominal_90_coverage",
+      "grid": true
+    },
+    {
+      "index": 2580,
+      "label": "dose_grid_functional_measurement: dose_grid_level_recovers_the_quadratic_under_random_noise",
+      "grid": true
+    },
+    {
+      "index": 2581,
+      "label": "dose_grid_functional_measurement: dose_grid_derivative_recovers_the_slope_under_random_noise",
+      "grid": true
+    },
+    {
+      "index": 2582,
+      "label": "dose_grid_functional_measurement: dose_grid_contrast_recovers_the_difference_under_random_noise",
+      "grid": true
+    },
+    {
+      "index": 2583,
+      "label": "factorized_joint_measurement: joint_cell_means_recover_the_known_values_under_random_draws",
+      "grid": true
+    },
+    {
+      "index": 2584,
+      "label": "factorized_joint_measurement: joint_cell_means_recover_the_known_values_with_a_forest_learner",
+      "grid": true
+    },
+    {
+      "index": 2585,
+      "label": "generalized_propensity_measurement: aipw_on_the_reduced_adjustment_set_covers_the_effect_l95",
+      "grid": false
+    },
+    {
+      "index": 2586,
+      "label": "joint_panel_producers_measurement: joint_panel_response_draw_interval_covers_the_planted_joint_change",
+      "grid": true
+    },
+    {
+      "index": 2587,
+      "label": "missing_outcome_measurement: matching_and_stratification_pooled_intervals_cover_the_effect_l95",
+      "grid": true
+    },
+    {
+      "index": 2588,
+      "label": "missing_outcome_measurement: pooled_static_mediation_interval_covers_the_mediated_effect_l95",
+      "grid": false
+    },
+    {
+      "index": 2589,
+      "label": "panel_measurement: bayesian_panel_response_flat_prior_contrast_recovers_the_slope",
+      "grid": true
+    },
+    {
+      "index": 2590,
+      "label": "panel_measurement: bayesian_panel_class_sustained_recovers_the_slope",
+      "grid": true
+    },
+    {
+      "index": 2591,
+      "label": "planning_producers_measurement: planned_criteria_agree_with_whole_procedure_simulation",
+      "grid": false
+    },
+    {
+      "index": 2592,
+      "label": "smoothed_dose_measurement: smoothed_dose_transport_weighted_rows_cover_psi_h",
+      "grid": true
+    },
+    {
+      "index": 2593,
+      "label": "static_measurement: aipw_median_effect_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2594,
+      "label": "static_measurement: conditional_median_effect_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2595,
+      "label": "static_measurement: conditional_median_effect_of_a_lognormal_outcome_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2596,
+      "label": "static_measurement: cell_aipw_joint_median_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2597,
+      "label": "static_measurement: exceedance_variance_shift_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2598,
+      "label": "static_measurement: exceedance_grid_cdf_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2599,
+      "label": "static_measurement: cell_aipw_three_interventions_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2600,
+      "label": "static_measurement: cell_aipw_interaction_design_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2601,
+      "label": "static_measurement: pag_adjustment_response_means_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2602,
+      "label": "static_measurement: pag_two_atom_conditional_median_effect_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2603,
+      "label": "static_measurement: tiered_cell_aipw_joint_cell_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2604,
+      "label": "temporal_counterfactual_measurement: dbn_posterior_estimation_split_interval_covers_the_estimation_half_effect_l95",
+      "grid": false
+    },
+    {
+      "index": 2605,
+      "label": "temporal_counterfactual_measurement: window_placebo_refuter_does_not_reject_a_null_series",
+      "grid": false
+    },
+    {
+      "index": 2606,
+      "label": "weighted_target_transport_measurement: bayesian_weighted_target_transport_posterior_mean_within_posterior_spread",
+      "grid": true
+    },
+    {
+      "index": 2607,
+      "label": "adaptive_measurement: simulated_variance_scales_with_the_design_effect",
+      "grid": false
+    },
+    {
+      "index": 2608,
+      "label": "adaptive_measurement: simulated_gls_summary_under_ar1_matches_the_closed_form_variance",
+      "grid": false
+    },
+    {
+      "index": 2609,
+      "label": "adaptive_measurement: a_clustered_outcome_simulates_to_the_random_effect_variance",
+      "grid": false
+    },
+    {
+      "index": 2610,
+      "label": "adaptive_measurement: declared_independence_plug_in_variance_is_unbiased",
+      "grid": false
+    },
+    {
+      "index": 2611,
+      "label": "adaptive_measurement: the_weighted_estimate_is_unbiased_under_epsilon_greedy_assignment",
+      "grid": false
+    },
+    {
+      "index": 2612,
+      "label": "adaptive_measurement: epsilon_greedy_contrast_is_unbiased_over_repeated_trials",
+      "grid": false
+    },
+    {
+      "index": 2613,
+      "label": "adaptive_measurement: epsilon_greedy_reported_variance_matches_the_empirical_variance",
+      "grid": false
+    },
+    {
+      "index": 2614,
+      "label": "model_measurement: a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them_in_moments",
+      "grid": false
+    },
+    {
+      "index": 2615,
+      "label": "model_measurement: the_clipped_mass_is_the_gaussian_tail_probability",
+      "grid": false
+    },
+    {
+      "index": 2616,
+      "label": "model_measurement: downstream_means_under_a_price_floor_match_the_closed_form_expectation",
+      "grid": false
+    },
+    {
+      "index": 2617,
+      "label": "model_measurement: affine_and_comparison_programs_have_their_gaussian_closed_forms",
+      "grid": false
+    },
+    {
+      "index": 2618,
+      "label": "model_measurement: the_conditional_sampler_residual_follows_the_conditional_posterior",
+      "grid": false
+    },
+    {
+      "index": 2619,
+      "label": "model_measurement: additive_tree_fit_recovers_the_step_truth_over_repeated_samples",
+      "grid": false
+    },
+    {
+      "index": 2620,
+      "label": "bayesian_basis_measurement: basis_all_observed_cate_credible_band_has_scoped_repeated_sampling_coverage",
+      "grid": true
+    },
+    {
+      "index": 2621,
+      "label": "grid_functional_effect_measurement: counterfactual_dag_given_confounded_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 2622,
+      "label": "static_measurement: batch_family_contrast_type_i_error_under_null",
+      "grid": true
+    },
+    {
+      "index": 2623,
+      "label": "static_measurement: unknown_tier_scenarios_straddle_zero_rate",
+      "grid": true
+    },
+    {
+      "index": 2624,
+      "label": "static_measurement: counterfactual_interaction_subgroup_unit_effects_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 2625,
+      "label": "static_measurement: counterfactual_exp_modifier_unit_effects_rise_and_centre_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 2626,
+      "label": "static_measurement: tiered_certified_set_linear_adjustment_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 2627,
+      "label": "panel_did_measurement: rollout_two_way_fixed_effects_is_biased_for_the_simple_aggregate",
+      "grid": true
+    },
+    {
+      "index": 2628,
+      "label": "mixture_interval_measurement: bayesian_posterior_predictive_check_of_a_correct_model_agrees_and_rarely_rejects",
+      "grid": true
+    },
+    {
+      "index": 2629,
+      "label": "estimate_capability_measurement: mediator_placebo_centres_the_indirect_effect_at_zero_and_the_direct_effect_at_the_total",
+      "grid": true
+    },
+    {
+      "index": 2630,
+      "label": "estimate_capability_measurement: mediation_joint_component_means_recover_the_enumerated_components_on_an_admg",
+      "grid": true
+    },
+    {
+      "index": 2631,
+      "label": "estimate_capability_measurement: mediation_joint_component_means_recover_the_enumerated_components_on_a_temporal_admg",
+      "grid": true
+    },
+    {
+      "index": 2632,
+      "label": "estimate_capability_measurement: mediation_joint_component_means_recover_the_enumerated_components_on_a_cpdag",
+      "grid": true
+    },
+    {
+      "index": 2633,
+      "label": "estimate_capability_measurement: bayesian_distribution_mean_recovers_the_adjusted_mean",
+      "grid": true
+    },
+    {
+      "index": 2634,
+      "label": "estimate_capability_measurement: temporal_pag_window_mediator_placebo_is_centred_at_zero",
+      "grid": true
+    },
+    {
+      "index": 2635,
+      "label": "estimate_capability_measurement: pulse_posterior_stretch_refit_is_centred_on_the_reported_effect",
+      "grid": true
+    },
+    {
+      "index": 2636,
+      "label": "temporal_design_measurement: temporal_design_observational_excursion_bootstrap_interval",
+      "grid": true
+    },
+    {
+      "index": 2637,
+      "label": "temporal_design_measurement: temporal_design_observational_regime_doubly_robust_bootstrap_interval",
+      "grid": true
+    },
+    {
+      "index": 2638,
+      "label": "temporal_design_measurement: temporal_design_observational_regime_g_formula_bootstrap_interval",
+      "grid": true
+    },
+    {
+      "index": 2639,
+      "label": "temporal_design_measurement: temporal_design_dose_grid_narrow_bandwidth_level_interval",
+      "grid": true
+    },
+    {
+      "index": 2640,
+      "label": "temporal_design_measurement: bayesian_temporal_design_observational_excursion_interval",
+      "grid": true
+    },
+    {
+      "index": 2641,
+      "label": "temporal_design_measurement: bayesian_temporal_design_observational_regime_doubly_robust_interval",
+      "grid": true
+    },
+    {
+      "index": 2642,
+      "label": "temporal_design_measurement: bayesian_temporal_design_observational_regime_g_formula_interval",
+      "grid": true
+    },
+    {
+      "index": 2643,
+      "label": "temporal_design_measurement: bayesian_temporal_design_multi_arm_other_contrast_interval",
+      "grid": true
+    },
+    {
+      "index": 2644,
+      "label": "temporal_design_measurement: bayesian_temporal_design_factorial_other_effect_intervals",
+      "grid": true
+    },
+    {
+      "index": 2645,
+      "label": "temporal_design_measurement: bayesian_temporal_design_interference_spillover_interval",
+      "grid": true
+    },
+    {
+      "index": 2646,
+      "label": "temporal_design_measurement: bayesian_temporal_design_smoothed_dose_other_grid_intervals",
+      "grid": true
+    },
+    {
+      "index": 2647,
+      "label": "temporal_design_measurement: bayesian_temporal_design_dose_grid_other_level_intervals",
+      "grid": true
+    },
+    {
+      "index": 2648,
+      "label": "temporal_design_measurement: temporal_design_observational_regime_doubly_robust_active_mean_interval",
+      "grid": true
+    },
+    {
+      "index": 2649,
+      "label": "temporal_design_measurement: temporal_design_observational_regime_g_formula_active_mean_interval",
+      "grid": true
+    },
+    {
+      "index": 2650,
+      "label": "temporal_design_measurement: bayesian_temporal_design_observational_regime_doubly_robust_active_mean_interval",
+      "grid": true
+    },
+    {
+      "index": 2651,
+      "label": "temporal_design_measurement: bayesian_temporal_design_observational_regime_g_formula_active_mean_interval",
+      "grid": true
+    },
+    {
+      "index": 2652,
+      "label": "composition_capability_measurement: bundle_recomputation_reads_the_bound_mean_grid",
+      "grid": false
+    },
+    {
+      "index": 2653,
+      "label": "antecedent-estimate: sampled_ett_selection",
+      "grid": true
+    },
+    {
+      "index": 2654,
+      "label": "estimate_capability_measurement: temporal_pag_window_indirect_point_is_centred_on_the_structural_effect",
+      "grid": true
+    },
+    {
+      "index": 2655,
+      "label": "estimate_capability_measurement: temporal_admg_frontdoor_bayesian_bootstrap_posterior_is_centred_on_the_effect",
+      "grid": true
+    },
+    {
+      "index": 2656,
+      "label": "estimate_capability_measurement: temporal_admg_pulse_bayesian_bootstrap_posterior_is_centred_on_the_effect",
+      "grid": true
+    },
+    {
+      "index": 2657,
+      "label": "estimate_capability_measurement: temporal_admg_pulse_bayesian_bootstrap_posterior_is_centred_under_refuter_suites",
+      "grid": true
+    },
+    {
+      "index": 2658,
+      "label": "estimate_capability_measurement: selected_outcome_curve_is_centred_on_the_structural_curve",
+      "grid": true
+    },
+    {
+      "index": 2659,
+      "label": "grid_mechanism_design_measurement: change_attribution_dag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2660,
+      "label": "grid_mechanism_design_measurement: change_attribution_dag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2661,
+      "label": "grid_mechanism_design_measurement: change_attribution_admg_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2662,
+      "label": "grid_mechanism_design_measurement: change_attribution_admg_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2663,
+      "label": "grid_mechanism_design_measurement: change_attribution_cpdag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2664,
+      "label": "grid_mechanism_design_measurement: change_attribution_cpdag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2665,
+      "label": "grid_mechanism_design_measurement: change_attribution_pag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2666,
+      "label": "grid_mechanism_design_measurement: change_attribution_pag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2667,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_dag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2668,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_dag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2669,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_admg_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2670,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_admg_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2671,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_cpdag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2672,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_cpdag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2673,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_pag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2674,
+      "label": "grid_mechanism_design_measurement: change_attribution_temporal_pag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2675,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_dag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2676,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_dag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2677,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_cpdag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2678,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_cpdag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2679,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_pag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2680,
+      "label": "grid_mechanism_design_measurement: transport_query_temporal_pag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2681,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_dag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2682,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_dag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2683,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_cpdag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2684,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_cpdag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2685,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_pag_graph_posterior_frequentist_measurement",
+      "grid": true
+    },
+    {
+      "index": 2686,
+      "label": "grid_mechanism_design_measurement: interference_query_temporal_pag_graph_posterior_bayesian_measurement",
+      "grid": true
+    },
+    {
+      "index": 2687,
+      "label": "grid_functional_effect_measurement: counterfactual_pag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2688,
+      "label": "grid_functional_effect_measurement: counterfactual_pag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2689,
+      "label": "grid_functional_effect_measurement: nested_counterfactual_effect_dag_graph_posterior_frequentist_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2690,
+      "label": "grid_functional_effect_measurement: nested_counterfactual_effect_dag_graph_posterior_bayesian_validation_measurement",
+      "grid": true
+    },
+    {
+      "index": 2691,
+      "label": "preference_choice_model_measurement: choice_model_standard_error_tracks_the_spread_of_estimates",
+      "grid": true
+    },
+    {
+      "index": 2692,
+      "label": "grid_functional_effect_measurement: counterfactual_dag_given_none_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 2693,
+      "label": "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "5b0cd092b0fe9366270029eddd54c2629c8448511b2a0997e233196810adff3e",
+  "source_groups_sha256": "4c460bfa509867c744702ba0120c687d4562a2605007c2f987b15013eaab0502",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
