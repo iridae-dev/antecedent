@@ -209,6 +209,40 @@ class DecisionLogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "confirmation"):
             self.audit([confirmation])
 
+    def test_legacy_shared_tally_label_requires_each_returned_variant(self):
+        log = self.write()
+        raw_line, record_line, *stamps = log.read_text(encoding="utf-8").splitlines()
+        source_row = json.loads(raw_line.partition(" ")[2])
+        receipt = json.loads(record_line.partition(" ")[2])
+        sidecar = log.with_suffix(".tallies.jsonl")
+        state = json.loads(sidecar.read_text(encoding="utf-8"))
+        raw, records, states = [], [], []
+        for variant in ("none", "cheap"):
+            unit = ["matrix", f"query/{variant}"]
+            prefix = {"400": "f" * 32}
+            raw.append({**source_row, "record_id": variant})
+            records.append({**receipt, "id": variant, "result_unit": unit, "validation": variant,
+                            "bound_replicates": 400, "prefix_digests": prefix})
+            states.append({**state, "prefix_digests": prefix,
+                           "record": {"observed_units": ["\t".join(unit)], "validation": variant, "bound": 400}})
+        sidecar.write_text("".join(json.dumps(item) + "\n" for item in reversed(states)), encoding="utf-8")
+
+        def write_variants():
+            lines = [*("measurement-decision " + json.dumps(row) for row in raw),
+                     *("measurement-record " + json.dumps(row) for row in records), *stamps]
+            log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        write_variants()
+        self.assertEqual(self.audit([log]), {log.name: raw})
+        records[0]["prefix_digests"] = {"400": "a" * 32}
+        write_variants()
+        with self.assertRaisesRegex(ValueError, "conflicting repeated tally state"):
+            self.audit([log])
+        del raw[0], records[0]
+        write_variants()
+        with self.assertRaisesRegex(ValueError, "unmatched repeated tally state"):
+            self.audit([log])
+
     def test_a_recheck_request_needs_a_matching_successor(self):
         def recordless_final_and_successor():
             log = self.write(record=False, covered=300)

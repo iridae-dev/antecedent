@@ -45,6 +45,25 @@ def require_exact_comparison(record: dict) -> None:
         raise ValueError("exact fixture must carry one passing published comparison")
 
 
+def _variant_tally(states: list[dict], record: dict) -> int | None:
+    """Find a legacy tally whose label was shared by multiple published variants."""
+    unit = record.get("result_unit")
+    prefix = record.get("prefix_digests")
+    if not (isinstance(unit, list) and len(unit) == 2 and all(isinstance(part, str) for part in unit)
+            and prefix and record.get("validation")):
+        return None
+    expected_unit = ["\t".join(unit)]
+    matches = [
+        index for index, state in enumerate(states)
+        if isinstance(identity := state.get("record"), dict)
+        and identity.get("observed_units") == expected_unit
+        and identity.get("validation") == record["validation"]
+        and identity.get("bound") == record.get("bound_replicates")
+        and state.get("prefix_digests") == prefix
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def audit_logs(
     logs: list[Path],
     sha: str,
@@ -124,9 +143,11 @@ def audit_logs(
         if raw:
             for line in sidecar.read_text(encoding="utf-8").splitlines():
                 state = json.loads(line)
-                if state["key"] in states and states[state["key"]] != state:
-                    raise ValueError(f"{log.name}: conflicting repeated tally state")
-                states[state["key"]] = state
+                candidates = states.setdefault(state["key"], [])
+                if state not in candidates:
+                    candidates.append(state)
+        records_by_id = {record["id"]: record for record in records}
+        matched_variants: dict[str, set[int]] = {}
         requests = set(re.findall(r"^measurement-recheck-test (\S+)$", text, re.MULTILINE))
         request_all = bool(re.search(r"^measurement-recheck ", text, re.MULTILINE)) and not requests
         bound = {}
@@ -165,7 +186,14 @@ def audit_logs(
             ):
                 requested.append((group, point, key, value["planned_replicates"]))
             statekey = f"{row['test']}::{row['name']}@{row['nominal']:.6f}"
-            state = states.get(statekey)
+            candidates = states.get(statekey, [])
+            index = 0
+            if len(candidates) > 1:
+                index = _variant_tally(candidates, records_by_id.get(row["record_id"], {}))
+                if index is None:
+                    raise ValueError(f"{log.name}: conflicting repeated tally state")
+                matched_variants.setdefault(statekey, set()).add(index)
+            state = candidates[index] if candidates else None
             context = {"config": config, "measured_at": sha, "grid_point": point}
             if state is not None and state.get("decision_context") != context:
                 raise ValueError(
@@ -188,6 +216,9 @@ def audit_logs(
                 if row["record_id"] in bound and bound[row["record_id"]] != row["decision_protocol"]:
                     raise ValueError(f"{log.name}: conflicting record decision identity")
                 bound[row["record_id"]] = row["decision_protocol"]
+        if any(len(candidates) > 1 and len(candidates) != len(matched_variants.get(key, ()))
+               for key, candidates in states.items()):
+            raise ValueError(f"{log.name}: unmatched repeated tally state")
         for record in records:
             value = record.get("decision_protocol")
             if record.get("role") == "exact_fixture":
