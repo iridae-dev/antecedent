@@ -45,7 +45,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim, stream_seed, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Interval method of the interval a route forms from its own standard error.
 const NORMAL_INTERVAL: &str = "analytic_se";
@@ -195,7 +195,11 @@ fn run_sequential_contrast(folds: Folds, seed: u64, bayesian_inference: bool) ->
     let prepared = builder.build().ok()?.prepare(&ctx).ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
     let contract = prepared.contract_for_result(&result).expect("execution contract");
-    let reported = constructions(&contract, &result);
+    let publisher = graphless_publisher(&result);
+    let mut reported = constructions(&contract, &result);
+    for (construction, _, _) in &mut reported {
+        construction.unit.clone_from(&publisher);
+    }
     let (interval, reported) = if bayesian_inference {
         (posterior_interval(&result)?, reported)
     } else {

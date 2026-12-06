@@ -852,7 +852,7 @@
     },
     {
       "path": "crates/antecedent/tests/bayesian_randomized_measurement.rs",
-      "sha256": "e8c61eae1d635216a3dcda8434ff80c27533b1fa6a11230fb49e660b35223ba3",
+      "sha256": "9e50b48f8ca74f09e0c69d239d886445164c3f38c7af65499dab843682b887fb",
       "labelled_calls": [
         {
           "line": 152,
@@ -860,7 +860,7 @@
           "argument": "label"
         },
         {
-          "line": 1030,
+          "line": 1038,
           "call": ".labelled(",
           "argument": "label"
         }
@@ -872,7 +872,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1022,
+          "line": 1030,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"graphless_ipow_shrinkage\",\n            dgp: \"post_stratified_gaussian_ipow_pseudo_units_5\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -1357,7 +1357,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/measurement.rs",
-      "sha256": "4c630590c7c451f89ee9a2758cee8be3e0e876269ecb6aa987f4866770d35503",
+      "sha256": "6c8913518cffcc16a9d0c5159742dfceeb741ada710b036cdc17dca6a88caa54",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared tally definition plus bounded unit fixtures; actual named hypothesis labels/levels come from audited caller sources."
@@ -1371,7 +1371,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/measurement_design_counts.rs",
-      "sha256": "b9624078b987b4fe9f51f918d8667fdf72eeb33d6a517d6145eb7c13b0065b00",
+      "sha256": "ac68d08e8f89643a84a9e1629e9e520c015b8a43fd433c24ea5baf03afad4957",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Reports auxiliary counts and tests nominal coverage at four exact 40-donor panel designs on an independent stream. Their final look, precision and simultaneous equivalence bounds are fixed before validation. The second sequential tally sums refusals and has no independent statistical assertion or coverage record."
@@ -2989,31 +2989,31 @@
     },
     {
       "path": "crates/antecedent/tests/graphless_wider_range_measurement.rs",
-      "sha256": "ddfaaabca8b58d3bc8215b57d3ba0feafcace1c8e861259ea2268d7ac07d47b8",
+      "sha256": "ecc1a7350b0fe57a7050e60f34f9bcb5db4f0afcac9a11d6272c552a9177d9bf",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 130,
+          "line": 132,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: POSTERIOR_QUANTILE },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 336,
+          "line": 343,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: SC_DGP, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1029,
+          "line": 1037,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1553,
+          "line": 1561,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"response_type_mixture_population_law\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1766,
+          "line": 1774,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: design.interval },\n        REPORTED_LEVEL,"
         }
@@ -3567,7 +3567,7 @@
     },
     {
       "path": "crates/antecedent/tests/local_designs_measurement.rs",
-      "sha256": "2115caf9ba4b5d6e6eff0e8611f8e0b9fdee4a2658b81cdfb6a7ca28692580d9",
+      "sha256": "895e76d7ad86c85b7f74dba07652a2efcfe7f57195e62ef98340af217207d155",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -4934,7 +4934,7 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_measurement.rs",
-      "sha256": "0464797bcda4d5aa281351e5dadf3f3e723abb68193041a70e3dd86d26e4d940",
+      "sha256": "4cd1b9835c3c44488a510945655dbda4101cb29a01e674267f124afa5d5caf42",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -4943,7 +4943,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 770,
+          "line": 792,
           "call": "CoverageTally::new(",
           "argument": "\"rollout_two_way_fixed_effects_bias_exceeds_two::l99_gate\", 0.99"
         }
@@ -6375,11 +6375,11 @@
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_range_measurement.rs",
-      "sha256": "1612227a8d850dabaf658ca1d8246b5ee0b9026e8a3ba4522816fe7962939a41",
+      "sha256": "89f24795d90c356b8059f71c3002094ee8cd04ed25a8a03c21ceba358fa4fec6",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 130,
+          "line": 131,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: DGP, interval }, REPORTED_LEVEL"
         }
@@ -6508,11 +6508,11 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_range_measurement.rs",
-      "sha256": "08459507c309a0481b5635f709b92dee42c2f717f279f8170d597acf55e3f9a3",
+      "sha256": "a8ebc7d4e93197ae830bb4654a209b8e6e42577d934368fd74c9bb9d0787700d",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 206,
+          "line": 207,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: DGP, interval }, REPORTED_LEVEL"
         }
@@ -6683,7 +6683,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_measurement.rs",
-      "sha256": "e916fbc13cd1289b285bf98cffe98ca84921c0b3c014e059764cf35fdaa29f12",
+      "sha256": "d71fd401aa095e7718f1e862881589854ccdaf5e800863e4a23d94f1d59384a4",
       "labelled_calls": [
         {
           "line": 201,
@@ -6702,11 +6702,11 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_range_measurement.rs",
-      "sha256": "021ac9c6892b3c2c8592b2538f35242f73f712d122c59a173f913a3b8c06f63a",
+      "sha256": "7bca8b967f28571a066e1df9ef8457d7c75828b4d52fcce3186bdc6aa5a5849f",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 212,
+          "line": 216,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"sequential_panel\", interval },\n        REPORTED_LEVEL,"
         }
@@ -6741,21 +6741,21 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_wider_range_measurement.rs",
-      "sha256": "1032a765b2039808d902a9ceadd31155c5369c124cf1dce98086cc22f618ee9a",
+      "sha256": "0a84349b3946cc69def80987f8fbeb327c06bcdbcf31b8e335ad354ed757f54f",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 659,
+          "line": 660,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 829,
+          "line": 825,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"sequential_panel_wide_probabilities\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 833,
+          "line": 829,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{test}_overlap_refusals\"), REPORTED_LEVEL"
         }

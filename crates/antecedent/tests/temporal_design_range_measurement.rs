@@ -45,7 +45,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
     n_sim, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Whole-procedure bootstrap replicates of the frequentist route: the route's replicate floor.
 const BOOTSTRAP_REPLICATES: u32 = 99;
@@ -189,6 +189,7 @@ fn replicate(
     // A design route has no graph and runs no validation suite, so its record is keyed on
     // the design axes: structure `design`, no validation mode applies.
     construction.structure = "design".into();
+    construction.unit = graphless_publisher(&result);
     if !bayesian {
         construction.interval_method = "percentile_bootstrap".into();
         construction.se_kind = "percentile".into();

@@ -72,7 +72,9 @@ use common::measurement::{
     Z95, ar1_noise, gaussian, grid_n, grid_seed, map_replicates, n_sim, normal_interval,
     stream_seed, uniform, unit_uniform,
 };
-use common::measurement_bind::{bind_reported, constructions, keep_exact_publisher};
+use common::measurement_bind::{
+    bind_reported, constructions, graphless_publisher, keep_exact_publisher,
+};
 
 /// One replicate's construction, scope facts and validation mode as the bind helpers take them.
 type Reported = (Construction, ScopeFacts, &'static str);
@@ -185,7 +187,12 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
     let prepared = builder.build().ok()?.prepare(&ctx).ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
     let contract = prepared.contract_for_result(&result).expect("the execution contract");
-    let reported = constructions(&contract, &result);
+    let mut reported = constructions(&contract, &result);
+    if let Some(owner) = graphless_publisher(&result) {
+        for (construction, _, _) in &mut reported {
+            construction.unit = Some(owner.clone());
+        }
+    }
     let posterior = result.posterior.as_ref()?;
     let column = posterior.effect_column()?;
     let (lower, upper) = (posterior.summaries.q025[column], posterior.summaries.q975[column]);
@@ -436,6 +443,7 @@ fn bayesian_replicate(panel: Panel, pre: usize, scored: Bayesian, seed: u64) -> 
     assert_eq!(construction.query, SC_QUERY);
     assert_eq!(scope.row_count, pre as u64);
     assert_eq!(validation, NO_VALIDATION);
+    construction.unit = Some(graphless_publisher(&result)?);
     match scored {
         Bayesian::First => construction.functional.push_str("+period=1"),
         Bayesian::Last => {

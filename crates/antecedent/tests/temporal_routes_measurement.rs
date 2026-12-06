@@ -1117,7 +1117,8 @@ const UPLIFT_SLOTS: [Slot; 4] = [
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_ipw_uplift_intervals() {
-    let n = grid_n(1_200);
+    // The production route needs at least 300 subjects in each random bin.
+    let n = grid_n(1_200).max(900);
     measure_slots(
         record("binary_ipw_uplift_intervals", "iid_two_bin_effects_2_and_0_5_gaussian_noise"),
         0xB40_0004,
@@ -1134,7 +1135,7 @@ fn binary_ipw_uplift_intervals() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn held_out_aipw_uplift_intervals() {
-    let n = grid_n(1_200);
+    let n = grid_n(1_200).max(900);
     measure_slots(
         record("held_out_aipw_uplift_intervals", "iid_two_bin_effects_2_and_0_5_gaussian_noise"),
         0xB40_0005,

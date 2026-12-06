@@ -10,8 +10,9 @@
 //! simplex combination `0.5 d3 + 0.3 d4 + 0.2 d5` plus Gaussian noise of standard deviation
 //! `0.5`, independent over time. The treatment adds `2.0 + 0.5 k` to the `k`-th post period,
 //! so with `P` post periods the effect at period `k` is that value and the average effect is
-//! `2.0 + 0.25 (P - 1)`: 2.0 for one post period and 2.5 for three. The constant-effect panel
-//! adds that average to every post period, which is the null the constant-effect set inverts.
+//! `2.0 + 0.25 (P - 1)`: 2.0 for one post period and 2.5 for three. Every conformal panel
+//! adds that average to each post period, as required by the combined period and constant-effect
+//! statement.
 //!
 //! * Predictive path (`bayesian.synthetic_control_predictive_path`): the 95% posterior
 //!   predictive intervals of the average effect and of the first and last post period, at
@@ -50,7 +51,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, SampleGrid, ScopeFacts, gaussian,
     grid_n, grid_seed, map_replicates, n_sim,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Query name of every record.
 const QUERY: &str = "SyntheticControl";
@@ -208,6 +209,7 @@ fn predictive_replicate(post: usize, path: Path, seed: u64) -> Option<Published>
     let mut construction = construction;
     construction.query = QUERY.into();
     construction.structure = "design".into();
+    construction.unit = graphless_publisher(&result);
     if let Path::Period(k) = path {
         // One period read from the rollout is a separate target from the average which the
         // public primary basis describes.
@@ -289,13 +291,10 @@ fn bayesian_synthetic_control_predictive_path_three_post_periods_last_period_int
 
 // ------------------------------------------------------------------ conformal sets
 
-/// The interval scored when a run publishes no set: it covers nothing, so it is a miss.
-const NO_SET: [f64; 2] = [f64::NAN; 2];
-
 /// Which conformal set a design scores.
 #[derive(Clone, Copy)]
 enum ConformalSet {
-    /// The set of the `k`-th post period, on the rising-effect panel.
+    /// The set of the `k`-th post period on the constant-effect panel.
     Period(usize),
     /// The constant-effect set, on the constant-effect panel.
     Constant,
@@ -310,13 +309,6 @@ impl ConformalSet {
             Self::Constant => twenties - post,
         }
     }
-
-    fn truth(self, post: usize) -> f64 {
-        match self {
-            Self::Period(k) => effect_at(k),
-            Self::Constant => average_effect(post),
-        }
-    }
 }
 
 /// Run the conformal synthetic control on one panel of `post` post periods and read the scored
@@ -324,7 +316,8 @@ impl ConformalSet {
 /// scored as a miss.
 fn conformal_replicate(post: usize, set: ConformalSet, seed: u64) -> Option<Published> {
     let pre = set.pre_periods(post);
-    let (data, units, periods) = simulate(pre, post, seed, matches!(set, ConformalSet::Constant));
+    // The verified statement includes a constant-effect set alongside the period sets.
+    let (data, units, periods) = simulate(pre, post, seed, true);
     let intervention = i64::try_from(pre).expect("the index fits in i64") + 1;
     let query = SyntheticControlQuery::new(
         VariableId::from_raw(0),
@@ -338,7 +331,7 @@ fn conformal_replicate(post: usize, set: ConformalSet, seed: u64) -> Option<Publ
     let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
     let rollout = result.quasi_rollout()?;
     let interval = match set {
-        ConformalSet::Constant => rollout.overall()?.interval.unwrap_or(NO_SET),
+        ConformalSet::Constant => rollout.overall()?.interval?,
         ConformalSet::Period(k) => {
             let period = intervention + i64::try_from(k).expect("the index fits in i64");
             rollout
@@ -347,8 +340,7 @@ fn conformal_replicate(post: usize, set: ConformalSet, seed: u64) -> Option<Publ
                 .find(|effect| {
                     effect.kind == DesignEffectKind::Period && effect.period == Some(period)
                 })?
-                .interval
-                .unwrap_or(NO_SET)
+                .interval?
         }
     };
     let (mut construction, scope, _) =
@@ -359,11 +351,12 @@ fn conformal_replicate(post: usize, set: ConformalSet, seed: u64) -> Option<Publ
     construction.se_kind = String::new();
     construction.dependence = "iid".into();
     construction.reported_level = REPORTED_LEVEL;
+    construction.unit = Some(graphless_publisher(&result)?);
     Some(Published { interval: (interval[0], interval[1]), construction, scope })
 }
 
 fn measure_conformal(test: &'static str, post: usize, set: ConformalSet, seed_base: u64) {
-    measure(test, CONFORMAL, set.truth(post), |rep| {
+    measure(test, CONFORMAL, average_effect(post), |rep| {
         conformal_replicate(post, set, grid_seed(seed_base + rep))
     });
 }

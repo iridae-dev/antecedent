@@ -215,12 +215,13 @@ fn rollout_query(
 fn rollout_interval(
     spec: HeterogeneityRobustDid,
     scheme: DidResamplingScheme,
+    unit_count: usize,
     seed_base: u64,
     rep: u64,
 ) -> Option<Scored> {
     let seed = grid_seed(seed_base + rep);
     let mut rng = CausalRng::from_seed(seed);
-    let (data, units, periods, cohorts) = staggered(3 * grid_n(60), &mut rng);
+    let (data, units, periods, cohorts) = staggered(unit_count, &mut rng);
     let query = rollout_query(units, periods, cohorts, spec).with_resampling(scheme, RESAMPLES);
     let study = Study::tabular(data).query(query).build().ok()?;
     let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
@@ -247,6 +248,7 @@ fn rollout_callaway_santanna_not_yet_treated_multiplier_interval() {
                     DidComparisonGroup::NotYetTreated,
                 ),
                 DidResamplingScheme::ClusterMultiplier,
+                3 * grid_n(60).max(54),
                 810_000,
                 rep,
             )
@@ -272,6 +274,7 @@ fn rollout_callaway_santanna_never_treated_bootstrap_interval() {
                     DidComparisonGroup::NeverTreated,
                 ),
                 DidResamplingScheme::ClusterBootstrap,
+                3 * grid_n(60),
                 820_000,
                 rep,
             )
@@ -286,6 +289,8 @@ fn rollout_callaway_santanna_never_treated_bootstrap_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_sun_abraham_multiplier_interval() {
+    // The returned interval requires 135 clusters and at least 35 units in each arm.
+    let unit_count = 3 * grid_n(60).max(54);
     measure(
         "rollout_sun_abraham_multiplier_interval",
         "staggered_three_cohort_heterogeneous_effects_known_simple_aggregate",
@@ -294,6 +299,7 @@ fn rollout_sun_abraham_multiplier_interval() {
             rollout_interval(
                 rollout_spec(RolloutDidEstimator::SunAbraham, DidComparisonGroup::NeverTreated),
                 DidResamplingScheme::ClusterMultiplier,
+                unit_count,
                 830_000,
                 rep,
             )
@@ -315,6 +321,7 @@ fn rollout_imputation_multiplier_interval() {
             rollout_interval(
                 rollout_spec(RolloutDidEstimator::Imputation, DidComparisonGroup::NotYetTreated),
                 DidResamplingScheme::ClusterMultiplier,
+                3 * grid_n(60).max(54),
                 840_000,
                 rep,
             )
@@ -324,10 +331,14 @@ fn rollout_imputation_multiplier_interval() {
 
 // ------------------------------------------------------ covariate-adjusted two-period
 
-fn adjusted_interval(nuisance: DidNuisanceMethod, seed_base: u64, rep: u64) -> Option<Scored> {
+fn adjusted_interval(
+    nuisance: DidNuisanceMethod,
+    n: usize,
+    seed_base: u64,
+    rep: u64,
+) -> Option<Scored> {
     let seed = grid_seed(seed_base + rep);
     let mut rng = CausalRng::from_seed(seed);
-    let n = grid_n(400);
     let (mut y, mut x, mut treated, mut post, mut units) = (vec![], vec![], vec![], vec![], vec![]);
     for i in 0..n {
         // Uniform on (-sqrt 3, sqrt 3): unit variance and a propensity bounded away from one.
@@ -370,11 +381,13 @@ fn adjusted_interval(nuisance: DidNuisanceMethod, seed_base: u64, rep: u64) -> O
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn covariate_adjusted_outcome_regression_multiplier_interval() {
+    // The returned interval requires 200 clusters and at least 85 units in each arm.
+    let n = grid_n(400).max(300);
     measure(
         "covariate_adjusted_outcome_regression_multiplier_interval",
         "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
         RESAMPLED,
-        |rep| adjusted_interval(DidNuisanceMethod::OutcomeRegression, 850_000, rep),
+        |rep| adjusted_interval(DidNuisanceMethod::OutcomeRegression, n, 850_000, rep),
     );
 }
 
@@ -389,7 +402,14 @@ fn covariate_adjusted_inverse_probability_multiplier_interval() {
         "covariate_adjusted_inverse_probability_multiplier_interval",
         "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
         RESAMPLED,
-        |rep| adjusted_interval(DidNuisanceMethod::InverseProbabilityWeighting, 860_000, rep),
+        |rep| {
+            adjusted_interval(
+                DidNuisanceMethod::InverseProbabilityWeighting,
+                grid_n(400).max(300),
+                860_000,
+                rep,
+            )
+        },
     );
 }
 
@@ -403,7 +423,9 @@ fn covariate_adjusted_doubly_robust_multiplier_interval() {
         "covariate_adjusted_doubly_robust_multiplier_interval",
         "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
         RESAMPLED,
-        |rep| adjusted_interval(DidNuisanceMethod::DoublyRobust, 870_000, rep),
+        |rep| {
+            adjusted_interval(DidNuisanceMethod::DoublyRobust, grid_n(400).max(300), 870_000, rep)
+        },
     );
 }
 
@@ -475,7 +497,7 @@ fn augmented_panel_true_nuisance_bootstrap_interval() {
 fn bayesian_rollout_interval(rep: u64) -> Option<Scored> {
     let seed = grid_seed(890_000 + rep);
     let mut rng = CausalRng::from_seed(seed);
-    let (data, units, periods, cohorts) = staggered(3 * grid_n(60), &mut rng);
+    let (data, units, periods, cohorts) = staggered(3 * grid_n(60).max(54), &mut rng);
     let query = rollout_query(
         units,
         periods,
