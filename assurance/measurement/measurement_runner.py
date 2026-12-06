@@ -365,6 +365,53 @@ def _first_pass_checkpoint(identity: str, log: Path, tallies: Path) -> dict:
     return {"identity": identity, "log": digest(log), "tallies": digest(tallies)}
 
 
+def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path,
+                      recheck_log: Path) -> bool | None:
+    """Recover a successful scoring process whose coordinator lost its verdict.
+
+    The witness is written only after the release test checked the actual producer.
+    Require the original look sizes and the frozen decision context from its logs.
+    """
+    context = spec.get("decision_context")
+    release = spec.get("release_binary")
+    if not (release and context and group.assays and group.tests and not spec["smoke"]
+            and not spec.get("preflight", False)):
+        return None
+
+    def checked_output(path: Path, planned: int) -> str:
+        output = path.read_text(encoding="utf-8")
+        lines = output.splitlines()
+        if (lines[-2:] != [f"measurement-measured-at {spec['sha']}",
+                           f"measurement-decision-context {context}"]
+                or passed_tests(output) != 1
+                or source_assay_problem(group, output, spec["point"])):
+            raise ValueError("unmatched measurement log")
+        decisions = [json.loads(line.removeprefix("measurement-decision "))
+                     for line in lines if line.startswith("measurement-decision ")]
+        point = 1 if spec["point"] is None else spec["point"]
+        if not decisions or any(
+            row["measured_at"] != spec["sha"] or row["test"] != group.tests[0]
+            or row["grid_point"] != point or row["decision_protocol"]["planned_replicates"] != planned
+            for row in decisions
+        ):
+            raise ValueError("unmatched measurement look")
+        return output
+
+    try:
+        if json.loads(publication.read_text(encoding="utf-8")) != {
+            "sha": spec["sha"], "binary": release, "test": group.tests[0],
+            "assays": [list(assay) for assay in group.assays],
+        }:
+            return None
+        output = checked_output(log, spec["first_nsim"])
+        if spec["first_nsim"] < spec["recheck_nsim"] and _RECHECK.search(output):
+            checked_output(recheck_log, spec["recheck_nsim"])
+            return True
+        return False if not recheck_log.exists() else None
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
 def measure(spec: dict) -> dict:
     """One (group, grid point): first pass, recheck when asked. Runs in a worker process.
 
@@ -401,11 +448,18 @@ def measure(spec: dict) -> dict:
 
     stem = Path(spec["stem"])
     publication = stem.with_name(stem.name + ".publication.json")
-    publication.unlink(missing_ok=True)
     log, tallies = stem.with_name(stem.name + ".log"), stem.with_name(stem.name + ".tallies.jsonl")
     checkpoint = stem.with_name(stem.name + ".first-pass.json")
     recheck_log = stem.with_name(stem.name + ".recheck.log")
     recheck_tallies = stem.with_name(stem.name + ".recheck.tallies.jsonl")
+    if spec.get("resume_publications"):
+        rechecked = _published_result(spec, group, publication, log, recheck_log)
+        if rechecked is not None:
+            regions, problem = capture_regions(spec)
+            return {"status": int(problem is not None), "rechecked": rechecked,
+                    "problems": [problem] if problem is not None else [], "coverage": regions or {},
+                    "recovered": True}
+    publication.unlink(missing_ok=True)
     # Shard states stay out of `log_dir/*.log`, which the collector reads.
     shards_dir = stem.parent / "shards" / stem.name
     for stale in (recheck_tallies, recheck_log):
@@ -699,7 +753,7 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             first_nsim: int, recheck_nsim: int, acceptance_nsim: int = 2000, smoke: bool = False,
             confirm: bool = False, decision_context: str | None = None, on_done=None,
             release: bool = True, budget=None, groups: list[GroupSpec] | None = None,
-            preflight: bool = False, capture_first: bool = False) -> dict:
+            preflight: bool = False, capture_first: bool = False, resume_publications: bool = False) -> dict:
     """Build every task's test binary in one Nix derivation from clean HEAD, then measure
     the tasks in the order given, `jobs` at a time, through the shared runner. `groups` is
     every group (`load_groups`), read here when the caller has not.
@@ -792,6 +846,7 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             "tools": {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")},
             "first_nsim": nsim, "recheck_nsim": recheck_nsim, "smoke": smoke, "sha": sha,
             "decision_context": decision_context, "shards": task.shards, "preflight": preflight,
+            "resume_publications": resume_publications,
         }
         specs.append((task, spec))
     if capture_first:

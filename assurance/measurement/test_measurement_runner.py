@@ -245,6 +245,39 @@ class MeasureTests(MeasureFixture):
 
 
 class ReleaseMeasureTests(MeasureFixture):
+    def test_a_published_recheck_recovers_without_rescoring(self):
+        test = "exact_test"
+        assays = (("capability:a", "result", "record"),)
+        measured = replace(group(tests=(test,)), assays=assays)
+        spec = self.spec(measured, release_binary="/bin/release", resume_publications=True)
+        stem = Path(spec["stem"])
+        publication = stem.with_suffix(".p1.publication.json")
+        publication.write_text(json.dumps({
+            "sha": spec["sha"], "binary": spec["release_binary"], "test": test,
+            "assays": [list(assay) for assay in assays],
+        }), encoding="utf-8")
+
+        def write_log(suffix, replicates, asks=""):
+            decision = {"measured_at": spec["sha"], "test": test, "grid_point": 1,
+                        "decision_protocol": {"planned_replicates": replicates}}
+            stem.with_suffix(suffix).write_text(
+                f"{asks}measurement-decision {json.dumps(decision)}\ntest result: ok. 1 passed; 0 failed\n"
+                f"measurement-measured-at {spec['sha']}\nmeasurement-decision-context {{}}\n",
+                encoding="utf-8",
+            )
+
+        write_log(".p1.log", 400, "measurement-recheck requested\n")
+        write_log(".p1.recheck.log", 2000)
+        with (patch.object(cr, "source_assay_problem", return_value=None),
+              patch.object(cr, "capture_regions", return_value=({"src.rs": {(7, 1)}}, None)),
+              patch("subprocess.run", side_effect=RuntimeError("new simulation")) as score):
+            result = cr.measure(spec)
+            self.assertEqual((result["status"], result["rechecked"], result["recovered"]), (0, True, True))
+            score.assert_not_called()
+            write_log(".p1.recheck.log", 400)
+            with self.assertRaisesRegex(RuntimeError, "new simulation"):
+                cr.measure(spec)
+
     def test_prepared_coverage_reuses_only_an_intact_slice_for_the_same_grid(self):
         spec = self.spec(group(), release_binary="/bin/release")
         original = {"src.rs": {(4, 1)}}

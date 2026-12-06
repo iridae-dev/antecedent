@@ -1462,7 +1462,8 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
 
 
 def run(selection: Selection, total: int, jobs: int, shard: bool = False,
-        specs: list | None = None, shard_seconds: float | None = None, capture_first: bool = False) -> int:
+        specs: list | None = None, shard_seconds: float | None = None, capture_first: bool = False,
+        resume_publications: bool = False) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
     (group, grid point) task longest first, `jobs` at a time (assurance/measurement/measurement_runner.py)."""
     import measurement_decision as decision
@@ -1513,6 +1514,8 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
                 timings.write(f"{label}\t{result['seconds']:.1f}\t{result['status']}\t{sha}"
                               f"\t{task.threads}\t{FIRST_NSIM}\n")
             verdict = "ok" if result["status"] == 0 else "FAILED: " + "; ".join(result["problems"] or ["see its log"])
+            if result.get("recovered"):
+                verdict += " (recovered scoring result)"
             print(f"[{_clock(time.monotonic() - started)}] {len(done)}/{len(tasks)} group {task.group.index}: "
                   f"{verdict} in {_clock(result['seconds'])}"
                   + (f" (rechecked at {RECHECK_NSIM} replicates)" if result["rechecked"] else "")
@@ -1523,7 +1526,8 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
     # A task starts only when its threads or shards fit the cores the running ones leave.
     execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
             recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished,
-            budget=SimulationBudget(CORES), groups=specs, capture_first=capture_first)
+            budget=SimulationBudget(CORES), groups=specs, capture_first=capture_first,
+            resume_publications=resume_publications)
     print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")
     if failed:
         print(f"FAIL: {len(failed)} grid job(s) failed the measurement gate:")
@@ -1590,6 +1594,10 @@ def main() -> int:
                 "--capture-first", action="store_true",
                 help="capture and cache the code evidence for the selected grids before release simulations",
             )
+            p.add_argument(
+                "--resume-publications", action="store_true",
+                help="recover a completed scoring process if its coordinator did not save its verdict",
+            )
         p.add_argument(
             "--estimates",
             metavar="TSV",
@@ -1637,7 +1645,8 @@ def main() -> int:
         return 1
     # The group table is read once (`gate_groups`); the runner reuses it.
     return run(selection, len(groups), args.jobs, shard=args.shards, shard_seconds=args.shard_seconds,
-               specs=[group.spec for group in groups if group.spec is not None], capture_first=args.capture_first)
+               specs=[group.spec for group in groups if group.spec is not None], capture_first=args.capture_first,
+               resume_publications=args.resume_publications)
 
 
 if __name__ == "__main__":

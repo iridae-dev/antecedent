@@ -907,7 +907,7 @@ class PreflightTest(unittest.TestCase):
 
     def test_formal_earning_can_start_with_no_preflight_receipt(self):
         selected = self.selection.groups
-        for extra in ([], ["--capture-first"]):
+        for extra in ([], ["--capture-first"], ["--resume-publications"]):
             with (self.subTest(extra=extra),
                   patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
                   patch.object(sys, "argv", ["measurement_groups.py", "run", "--owed", "--jobs", "1", *extra]),
@@ -917,7 +917,9 @@ class PreflightTest(unittest.TestCase):
                   patch.object(groups, "run", return_value=0) as run):
                 self.assertEqual(groups.main(), 0)
                 run.assert_called_once_with(self.selection, len(selected), 1, shard=False, shard_seconds=None,
-                                            specs=[group.spec for group in selected], capture_first=bool(extra))
+                                            specs=[group.spec for group in selected],
+                                            capture_first="--capture-first" in extra,
+                                            resume_publications="--resume-publications" in extra)
 
 
 class ResumeTest(unittest.TestCase):
