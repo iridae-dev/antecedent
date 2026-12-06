@@ -2435,20 +2435,17 @@ mod scalable_cases {
     #[test]
     #[ignore = "measurement: run via assurance/measurement.sh"]
     fn scalable_sensitivity_replacement_validated_separately() {
-        let record = |id: &str| {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../provenance")
-                .join(format!("{id}.toml"));
-            std::fs::read_to_string(path).unwrap_or_default()
-        };
+        let neighborhood = include_str!(
+            "../../../assurance/verification/provenance/validate.nonparametric_sensitivity_neighborhood.toml"
+        );
+        let baseline = include_str!(
+            "../../../assurance/verification/provenance/validate.confounding_sensitivity.toml"
+        );
         assert!(
-            record("validate.nonparametric_sensitivity_neighborhood")
+            neighborhood
                 .contains("feature_id = \"validate.nonparametric_sensitivity_neighborhood\"")
         );
-        assert!(
-            record("validate.confounding_sensitivity")
-                .contains("feature_id = \"validate.confounding_sensitivity\"")
-        );
+        assert!(baseline.contains("feature_id = \"validate.confounding_sensitivity\""));
 
         // A smoke run (the instrumented coverage slice) asks for a few replicates through the
         // environment; the measured run is the frozen 2,000.
@@ -2479,6 +2476,10 @@ mod scalable_cases {
             reported += 1;
             covered += u32::from(lower < tipping && tipping <= report.comparison);
             widths.push(report.comparison - lower);
+        }
+        if smoke {
+            assert!(reported > 0, "at least one sensitivity trial must report in preflight");
+            return;
         }
         let reporting_rate = f64::from(reported) / replicates as f64;
         assert!(reporting_rate >= 0.9, "reporting rate {reporting_rate}");

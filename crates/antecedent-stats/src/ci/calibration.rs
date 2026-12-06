@@ -1577,26 +1577,75 @@ mod tests {
     #[test]
     #[ignore = "measurement: run via assurance/measurement.sh"]
     fn scalable_gpdc_replacement_validated_separately() {
-        let record = |id: &str| {
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../provenance")
-                .join(format!("{id}.toml"));
-            std::fs::read_to_string(path).unwrap_or_default()
-        };
-        assert!(record("ci.gpdc_nystrom").contains("feature_id = \"ci.gpdc_nystrom\""));
-        assert!(record("ci.gpdc").contains("feature_id = \"ci.gpdc\""));
+        let nystrom =
+            include_str!("../../../../assurance/verification/provenance/ci.gpdc_nystrom.toml");
+        let exact = include_str!("../../../../assurance/verification/provenance/ci.gpdc.toml");
+        assert!(nystrom.contains("feature_id = \"ci.gpdc_nystrom\""));
+        assert!(exact.contains("feature_id = \"ci.gpdc\""));
         assert!(crate::ci::ci_from_name("gpdc_nystrom").is_ok());
 
-        let (trials, alpha) = (2_000u32, 0.05);
-        let (rej, ran) = conditional_rejections_given(
-            &GpdcNystrom::new(),
-            &[2, 3],
-            trials,
-            alpha,
-            6_101_623,
-            0xC0_12,
-            SignificanceMethod::BlockShuffle { replicates: 99, block_size: 1 },
-            |rng| two_conditioner_testbed(8_000, 0.0, rng),
+        let smoke = std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").as_deref() == Ok("1");
+        let registered = 2_000u32;
+        let trials = if smoke {
+            std::env::var("ANTECEDENT_MEASUREMENT_NSIM")
+                .ok()
+                .and_then(|value| value.parse::<u32>().ok())
+                .unwrap_or(16)
+                .clamp(1, registered)
+        } else {
+            registered
+        };
+        let threads = std::env::var("ANTECEDENT_MEASUREMENT_THREADS")
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(1)
+            .max(1);
+        let seed = 6_101_623;
+        let sampler = ExecutionContext::for_tests(seed);
+        let (alpha, z_flat) = (0.05, [2, 3]);
+        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: z_flat.len() }];
+        let outcomes = ExecutionContext::production(seed, threads)
+            .map_indexed(usize::try_from(trials).unwrap(), |index, _| {
+                let trial = u32::try_from(index).expect("registered trial index fits u32");
+                let mut rng =
+                    sampler.rng.stream_for(StreamDomain::StatsCi, trial_stream(0xC0_12, trial));
+                let data = two_conditioner_testbed(8_000, 0.0, &mut rng);
+                let columns: Vec<&[f64]> = data.iter().map(Vec::as_slice).collect();
+                let request = CiBatchRequest {
+                    columns: &columns,
+                    queries: &queries,
+                    z_flat: &z_flat,
+                    significance: SignificanceMethod::BlockShuffle {
+                        replicates: 99,
+                        block_size: 1,
+                    },
+                    confidence: ConfidenceMethod::None,
+                };
+                let outcome = GpdcNystrom::new()
+                    .test_batch_adhoc(
+                        &request,
+                        &mut CiWorkspace::default(),
+                        &trial_ctx(seed, trial),
+                    )
+                    .ok()
+                    .map(|report| report.results[0].p_value < alpha);
+                Ok::<_, std::convert::Infallible>(outcome)
+            })
+            .expect("run every registered GPDC dataset");
+        let (mut rej, mut ran) = (0u32, 0u32);
+        for rejected in outcomes.into_iter().flatten() {
+            ran += 1;
+            rej += u32::from(rejected);
+        }
+        if smoke {
+            assert!(ran > 0, "at least one GPDC trial must report in preflight");
+            return;
+        }
+        assert!(
+            f64::from(trials - ran) <= f64::from(trials) * REFUSAL_CAP,
+            "{} of {trials} trials refused (cap {:.0}%)",
+            trials - ran,
+            REFUSAL_CAP * 100.0
         );
         assert!(ran >= 1_800, "only {ran} of {trials} replicates reported");
         assert_conditional_null_calibrated(
