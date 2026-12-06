@@ -729,7 +729,8 @@ def publication_coverage(indexed: dict) -> dict:
     }
 
 
-def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | None = None) -> dict:
+def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | None = None,
+                      *, records: list[dict] | None = None) -> dict:
     """In-crate snapshot consumed by `coverage_records_data`.
 
     `assurance/measurement/records.toml` stays the registry. Floats are decimal
@@ -737,7 +738,8 @@ def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | Non
     Attesting ids are not in that TOML; they are stamped here. No record is carried under a
     former identity, so the identity alias table is empty.
     """
-    records = load("assurance/measurement/records.toml").get("record") or []
+    if records is None:
+        records = load("assurance/measurement/records.toml").get("record") or []
     return {
         "records": [_coverage_record(row) for row in records],
         "functional_identity_aliases": [],

@@ -80,6 +80,50 @@ class SourceTests(Fixture):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_trace_snapshot_uses_no_release_measurement_records(self):
+        import generate_support_matrix_docs as generator
+
+        def structural(directory):
+            for name in ("support_matrix.json", "unit_support_status.json"):
+                (directory / name).write_text("{}\n", encoding="utf-8")
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(generator, "write_attribution_snapshots", side_effect=structural),
+            patch.object(generator, "load", side_effect=AssertionError("trace consulted the release ledger")),
+        ):
+            folder = Path(directory)
+            links.attribution_snapshots(folder)
+            self.assertEqual((folder / "coverage_records.json").read_text(encoding="utf-8"),
+                             links.render(generator.coverage_snapshot(attesting_ids=[], records=[])))
+
+    def test_scored_publications_need_no_second_smoke_run(self):
+        rows = [
+            {"id": "cov.scored", "test": "scored.rs::assay", "result_unit": ["capability", "owner"]},
+            {"id": "cov.diagnostic", "test": "diagnostic.rs::assay"},
+            {"id": "cov.legacy", "test": "legacy.rs::assay"},
+        ]
+        ledgers = {"verification_records": [], "coverage_records": rows}
+        measured = {"cov.scored": {"returned": [["capability", "owner"]]}, "cov.diagnostic": {}}
+        links.selectors_by_target.cache_clear()
+        self.addCleanup(links.selectors_by_target.cache_clear)
+        with (
+            patch.object(links, "registry", side_effect=ledgers.__getitem__),
+            patch.object(links, "measurement_receipt_links", return_value=measured),
+            patch.object(links, "coverage_test", return_value=("legacy", "assay")),
+            patch.object(links, "cited_units", return_value={}),
+            patch.object(links, "claimable_units", return_value={"capability\towner"}),
+            patch("evidence_audit.all_verification_rows", return_value=[]),
+        ):
+            self.assertEqual(links.wanted_targets(), ["legacy"])
+            projection, problems = links.project({})
+        self.assertEqual(problems, [])
+        self.assertEqual(projection["unadmitted_records"], ["cov.diagnostic"])
+        self.assertEqual(links.unpack(projection)["records"], {
+            "cov.scored": {"executed": [("capability", "owner")], "returned": [("capability", "owner")]},
+            "cov.diagnostic": {}, "cov.legacy": {},
+        })
+
     def test_standalone_return_supplies_only_the_exact_unit_witness(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "standalone.tsv"

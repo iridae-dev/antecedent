@@ -58,12 +58,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 
 import derived_outputs
+import tomllib
 from _repo import test_target
 from evidence_trace_receipts import TraceInputs, digest, observations
 
@@ -261,7 +261,10 @@ def selectors_by_target() -> dict[str, set[str]]:
         crate, binary, path = selector_parts(selector)
         if crate == FACADE:
             out[binary].add(path.rsplit("::", 1)[-1])
+    measured = measurement_receipt_links()
     for row in registry("coverage_records"):
+        if row["id"] in measured:
+            continue
         target, path = coverage_test(row["test"])
         if target is not None:
             out[target].add(path.rsplit("::", 1)[-1])
@@ -288,13 +291,14 @@ SNAPSHOT_PATHS = (
 
 def attribution_snapshots(directory: Path) -> dict[Path, str]:
     """Materialize precisely the structural tables the smoke binaries compile against."""
-    from generate_support_matrix_docs import write_attribution_snapshots
+    from generate_support_matrix_docs import (
+        coverage_snapshot,
+        write_attribution_snapshots,
+    )
 
     write_attribution_snapshots(directory)
-    coverage = load_json(ROOT / SNAPSHOT_PATHS[-1])
-    coverage["attesting_record_ids"] = []
     target = directory / "coverage_records.json"
-    encoded = render(coverage)
+    encoded = render(coverage_snapshot(attesting_ids=[], records=[]))
     if not target.is_file() or target.read_text(encoding="utf-8") != encoded:
         target.write_text(encoded, encoding="utf-8")
     return {ROOT / rel: hashlib.sha256((directory / Path(rel).name).read_bytes()).hexdigest()
@@ -354,7 +358,7 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
     except OSError:
         return {"status": "build_failed"}
     # libtest reports a passing `#[should_panic]` test as `test <name> - should panic ... ok`.
-    passed = set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$", done.stdout, re.M))
+    passed = set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$", done.stdout, re.MULTILINE))
     if done.returncode or not passed or passed != set(listed_names):
         trace.with_suffix(".failures.txt").write_text(done.stdout[-8000:] + done.stderr[-8000:], encoding="utf-8")
         return {"status": "failed", "failed_tests": sorted(set(listed_names) - passed)}
@@ -544,6 +548,40 @@ def registry(name: str) -> list[dict]:
     return tomllib.loads((ROOT / LEDGERS[name]).read_text(encoding="utf-8")).get("record", [])
 
 
+@functools.cache
+def measurement_receipt_links() -> dict[str, dict]:
+    """Use the formal run's authenticated publisher instead of a second smoke execution.
+
+    A formal diagnostic with no owner or declared assay stays unadmitted. Legacy
+    records still use smoke observations when they lack a sufficient receipt.
+    """
+    from claim_passes import pass_ref
+    from collect_coverage_records import measurement_owner, source_assays
+    from evidence_earning import measurement_binding
+    from evidence_manifests import Checker
+    from unit_index import earned_measurement_links
+
+    records = {row["id"]: row for row in registry("coverage_records")}
+    if not records:
+        return {}
+    definitions = source_assays(ROOT)
+    links = earned_measurement_links(records, definitions)
+    checker = Checker(ROOT)
+    for ident, record in records.items():
+        ref = pass_ref("measurement", ident)
+        if ident in definitions or record.get("dependency_manifest") != ref:
+            continue
+        try:
+            if measurement_owner(record) is not None:
+                continue
+            manifest = checker.prior_receipt(measurement_binding(record), ref)
+            if "release" in manifest["nix_build"] and "measurement_publication" not in manifest:
+                links[ident] = {}
+        except (OSError, KeyError, TypeError, ValueError):
+            continue
+    return links
+
+
 def selector_parts(selector: str) -> tuple[str, str, str]:
     # Python selectors have no Cargo crate or target.
     parts = selector.split("::", 2)
@@ -674,12 +712,24 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
 
     claimable = claimable_units()
     unadmitted = []
+    measured = measurement_receipt_links()
     from collect_coverage_records import measurement_owner
     for row in registry("coverage_records"):
         rid = row["id"]
         if row["test"].partition("::")[0].endswith(".py"):
             # Historical binding receipts cannot attest a Rust computation.
             records[rid] = {}
+            continue
+        if rid in measured:
+            owner = measurement_owner(row)
+            if owner is None:
+                records[rid] = {}
+                unadmitted.append(rid)
+            elif owner in claimable:
+                records[rid] = {"executed": {owner}, "returned": {owner}}
+            else:
+                problems.append(f"{rid}: receipt names an unknown evidence unit: {owner}")
+                records[rid] = {}
             continue
         target, path = coverage_test(row["test"])
         matches = tests.match(target, path)
