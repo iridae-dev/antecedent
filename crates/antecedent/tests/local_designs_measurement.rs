@@ -47,7 +47,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, ar1_noise, gaussian,
     grid_n, map_replicates, n_sim, stream_seed, uniform,
 };
-use common::measurement_bind::{bind_reported, constructions};
+use common::measurement_bind::{bind_reported, constructions, graphless_publisher};
 use common::reported::{GATE_LEVEL, gate, posterior_pair};
 
 const TREATMENT: f64 = 2.0;
@@ -281,8 +281,9 @@ fn score_design(
     }
     let rollout = result.quasi_rollout()?;
     let interval = rollout.overall().and_then(|effect| effect.interval);
-    let (construction, scope, validation) =
+    let (mut construction, scope, validation) =
         constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(&result)?);
     if first {
         // The runtime keys the interval it reports: the record names exactly that construction.
         assert_eq!(construction.query, QUERY);
@@ -478,7 +479,11 @@ fn measure_posterior(
         if rep == 0 {
             assert_eq!(result.logical_plan.estimator.as_deref(), Some(cell.estimator));
         }
-        let reported = constructions(&study.inspect().ok()?, &result);
+        let mut reported = constructions(&study.inspect().ok()?, &result);
+        let publisher = graphless_publisher(&result)?;
+        for (construction, _, _) in &mut reported {
+            construction.unit = None;
+        }
         if rep == 0 {
             for (construction, _, validation) in &reported {
                 assert_eq!(construction.query, QUERY);
@@ -492,19 +497,24 @@ fn measure_posterior(
             .as_ref()
             .and_then(antecedent::CausalPosterior::effect_column)
             .map(|column| posterior_pair(&result, column));
-        Some((reported, intervals))
+        Some((reported, intervals, publisher))
     });
     for scored in &runs {
-        let Some((reported, Some(intervals))) = scored else {
+        let Some((reported, Some([published, diagnostic]), publisher)) = scored else {
             for tally in &mut tallies {
                 tally.skip();
             }
             continue;
         };
-        for (tally, interval) in tallies.iter_mut().zip(*intervals) {
-            bind_reported(tally, reported);
-            tally.record(interval, truth);
+        // Only the reported 95% interval claims the graphless publisher.
+        let mut published_bases = reported.clone();
+        for (construction, _, _) in &mut published_bases {
+            construction.unit = Some(publisher.clone());
         }
+        bind_reported(&mut tallies[0], &published_bases);
+        tallies[0].record(*published, truth);
+        bind_reported(&mut tallies[1], reported);
+        tallies[1].record(*diagnostic, truth);
     }
     gate(&tallies, &[None, None]);
 }
@@ -598,6 +608,7 @@ fn score_fixed_bandwidth(
     };
     let (mut construction, scope, _) =
         constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(&result)?);
     construction.query = QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = cell.interval.into();

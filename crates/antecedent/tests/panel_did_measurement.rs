@@ -59,7 +59,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Interval method of the resampled routes' pointwise interval.
 const RESAMPLED: &str = "bootstrap_se";
@@ -105,6 +105,7 @@ fn resampled(
 ) -> Option<Scored> {
     let (mut construction, mut scope, _) =
         constructions(&study.inspect().ok()?, result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(result)?);
     construction.query = QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = RESAMPLED.into();
@@ -131,6 +132,7 @@ fn posterior(
     let (mut construction, scope, _) = constructions(&study.inspect().ok()?, result)
         .into_iter()
         .find(|(construction, _, _)| construction.interval_method == POSTERIOR)?;
+    construction.unit = Some(graphless_publisher(result)?);
     construction.query = QUERY.into();
     construction.structure = "design".into();
     Some(Scored { interval, truth, construction, scope, validation: NO_VALIDATION })
@@ -564,6 +566,7 @@ fn cluster_scored(
 ) -> Option<Scored> {
     let (mut construction, scope, _) =
         constructions(&study.inspect().ok()?, result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(result)?);
     construction.query = QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = CLUSTER_NORMAL.into();
