@@ -54,13 +54,13 @@
 
 mod common;
 
+use antecedent::analysis::predictive_assessment::PreparedPredictiveAssessment;
 use antecedent_core::ExecutionContext;
 use antecedent_kernels::{norm_cdf, norm_pdf};
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
     Outcome, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, RealizedObservations,
-    ScoreIntervalQuery, ScoreKind, ValidationDesign, assess_predictive_laws,
-    construct_expected_score_interval,
+    ScoreIntervalQuery, ScoreKind, ValidationDesign, construct_expected_score_interval,
 };
 use common::measurement::{
     Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
@@ -220,7 +220,7 @@ fn replicate(
 ) -> Option<Scored> {
     let spec = spec(design, truth, n, seed);
     let ctx = ExecutionContext::for_tests(seed);
-    let report = assess_predictive_laws(&spec, &ctx).ok()?;
+    let prepared = PreparedPredictiveAssessment::assess(&spec, &ctx).ok()?;
     let query = if difference {
         ScoreIntervalQuery {
             predictor: "forecast_b".to_owned(),
@@ -236,7 +236,12 @@ fn replicate(
             level: LEVEL,
         }
     };
-    let built = construct_expected_score_interval(&spec, &report, &query).ok()?;
+    let interval = prepared.expected_score_interval_with_context(&query, &ctx).ok()?;
+    // The construction key comes from the same sealed inputs used by the publisher.
+    let built =
+        construct_expected_score_interval(prepared.spec(), prepared.report(), &query).ok()?;
+    assert_eq!(interval.lower.to_bits(), built.interval.lower.to_bits());
+    assert_eq!(interval.upper.to_bits(), built.interval.upper.to_bits());
     let key = built.basis.key;
     Some(Scored {
         validation: key.validation,
@@ -262,7 +267,7 @@ fn replicate(
             posterior_draws: None,
             unidentified_mass: 0.0,
         },
-        interval: (built.interval.lower, built.interval.upper),
+        interval: (interval.lower, interval.upper),
     })
 }
 
