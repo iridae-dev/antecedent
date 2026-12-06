@@ -260,8 +260,10 @@ fn design(
     measured: &Measured,
 ) {
     let mut tallies = [
-        keyed(test, dgp, UNIT_INTERVAL, REPORTED_LEVEL, labels[0]),
-        keyed(test, dgp, UNIT_INTERVAL, REPORTED_LEVEL, labels[1]),
+        keyed(test, dgp, UNIT_INTERVAL, REPORTED_LEVEL, labels[0])
+            .for_product("counterfactual.unit_effect_intervals"),
+        keyed(test, dgp, UNIT_INTERVAL, REPORTED_LEVEL, labels[1])
+            .for_product("counterfactual.unit_effect_intervals"),
         keyed(test, dgp, MEAN_INTERVAL, REPORTED_LEVEL, "mean_ite"),
         keyed(test, dgp, MEAN_INTERVAL, GATE_LEVEL, "mean_ite"),
     ];
@@ -325,9 +327,9 @@ fn design(
 /// Interaction design at the consumer's `n = 2500`. The first `b = 0` and the
 /// first `b = 1` unit of each replicate are the designated units.
 #[doc = "antecedent-measurement-group 602 grid"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b0"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b1"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.unit_effect_intervals cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b0"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.unit_effect_intervals cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b1"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_interaction_bayesian_unit_and_mean_ite_coverage() {
@@ -363,9 +365,9 @@ const INTERACTION_MEASURED: Measured =
 /// Spline design at `n = 2500`. Units 0 and 1 of each replicate are the
 /// designated units (each an independent draw of `z`).
 #[doc = "antecedent-measurement-group 603 grid"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.unit_effect_intervals cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.unit_effect_intervals cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage() {
