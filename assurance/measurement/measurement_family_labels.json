@@ -410,19 +410,6 @@
       "review": "Fixed learned-joint/query cases and declared confidence; the learning algorithm is part of each fixed procedure."
     },
     {
-      "path": "crates/antecedent-estimate/tests/matched_odds_ratio_interval_measurement.rs",
-      "sha256": "2197a51a93c95ff1f4c0c3a0f70e5edbd991cb7ee887c58f33c81ebe31bf7d3b",
-      "labelled_calls": [],
-      "constructor_calls": [
-        {
-          "line": 96,
-          "call": "CoverageTally::for_record(",
-          "argument": "RecordKey {\n            test: \"matched_pairs_conditional_odds_ratio_wald_interval\",\n            dgp: \"matched_pairs_heterogeneous_baseline_known_conditional_odds_ratio\",\n            interval: \"wald_normal\",\n        },\n        LEVEL,"
-        }
-      ],
-      "review": "Fixed 1:1 matched-pair design with a declared conditional odds ratio and static record key."
-    },
-    {
       "path": "crates/antecedent-estimate/tests/nested_markov_fisher_measurement.rs",
       "sha256": "0b032eaf306d4e74c22646dcedc08ec350011ff1c03ab18e584216e412e73d8e",
       "labelled_calls": [
@@ -3755,6 +3742,19 @@
         }
       ],
       "review": "Three source-fixed two-decision fair-coin laws, four binary schedules, two fixed candidates for the optimum multiplicity, and 199 subject-level draws. The fixed family scores coverage of all three contrasts to never-treat over the 400/800/1600 source grid. The other laws train on alternating rows and independently evaluate the chosen schedule and all six class contrasts. The selected-value target is the known population value of the realized trained schedule, paired with a separately predeclared nominal lower bound on inclusion of every true optimum. Unique and tied studies have distinct declared outcome laws, and refused overlap remains in both denominators. Neither the family, labels nor score construction is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/matched_odds_ratio_interval_measurement.rs",
+      "sha256": "fd2c7d5ae7d221d30ee8f031d1af5f272af7ad54c6d1174730c53faade251535",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 103,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"matched_pairs_conditional_odds_ratio_wald_interval\",\n            dgp: \"matched_pairs_heterogeneous_baseline_known_conditional_odds_ratio\",\n            interval: \"wald_normal\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "Fixed 1:1 matched-pair design with a declared conditional odds ratio and static record key."
     },
     {
       "path": "crates/antecedent/tests/measured_exposure_measurement.rs",
