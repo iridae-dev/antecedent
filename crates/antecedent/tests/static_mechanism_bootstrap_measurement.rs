@@ -233,6 +233,19 @@ fn chain_target_variance() -> f64 {
     4.0 + NOISE * NOISE
 }
 
+fn execute_anomaly_variant(
+    test: &str,
+    builder: StudyBuilder,
+    (via, suite): Variant,
+    seed: u64,
+) -> (Study, StudyResult) {
+    let study =
+        builder.refute(suite).build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+    let result = grid_cell::run_variant(&study, &ExecutionContext::for_tests(seed))
+        .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+    (study, result)
+}
+
 /// Measure the frequentist anomaly attribution on the explicit DAG `z -> y`.
 fn anomaly_attribution(test: &'static str, family: u64) {
     let graph = dag(2, &[(0, 1)]);
@@ -253,17 +266,11 @@ fn anomaly_attribution(test: &'static str, family: u64) {
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let data = chain_data(grid_rows(N_ANOMALY), seed);
-            let (via, suite) = VARIANTS[variant];
-            let study = attach(Study::tabular(data), &graph, via)
+            let builder = attach(Study::tabular(data), &graph, VARIANTS[variant].0)
                 .query(query.clone())
                 .inference(InferenceMode::Frequentist)
-                .bootstrap_replicates(attribution_replicates())
-                .refute(suite)
-                .build()
-                .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
-            let result = grid_cell::run_variant(&study, &ExecutionContext::for_tests(seed))
-                .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
-            (study, result)
+                .bootstrap_replicates(attribution_replicates());
+            execute_anomaly_variant(test, builder, VARIANTS[variant], seed)
         },
         |result| vec![scalar_normal_pair(result)],
     );
@@ -330,7 +337,7 @@ fn anomaly_posterior(test: &'static str, family: u64) {
                 .query(query.clone())
                 .inference(InferenceMode::Frequentist)
                 .bootstrap_replicates(attribution_replicates());
-            execute(test, builder, POSTERIOR_VARIANTS[variant], seed)
+            execute_anomaly_variant(test, builder, POSTERIOR_VARIANTS[variant], seed)
         },
         |result| vec![scalar_normal_pair(result)],
     );
