@@ -299,6 +299,23 @@ class ReleaseMeasureTests(MeasureFixture):
             if traced:
                 self.assertIn("did not return capability:x", result["problems"][0])
 
+    def test_passing_release_preflight_does_not_repeat_the_run_for_coverage(self):
+        assayed = replace(group(), assays=(("capability:x", "p", "cov.x"),), source="crates/a/tests/suite.rs")
+
+        class Done:
+            returncode, stdout = 0, "test result: ok. 1 passed; 0 failed\n"
+
+        with (patch("subprocess.run", return_value=Done()) as release,
+              patch("evidence_capture.instrumented_run") as instrumented,
+              patch.object(cr, "source_assay_problem", return_value=None),
+              patch.object(cr, "source_publication_problem", return_value=None) as publication):
+            result = cr.measure(self.spec(assayed, release_binary="/bin/release", smoke=True, preflight=True))
+
+        release.assert_called_once()
+        publication.assert_called_once()
+        instrumented.assert_not_called()
+        self.assertEqual((result["status"], result["coverage"]), (0, {}))
+
 
 class ResumedBuildRecordTests(unittest.TestCase):
     def test_a_resumed_run_keeps_the_build_records_of_the_jobs_it_reuses(self):
