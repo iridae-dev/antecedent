@@ -20671,7 +20671,7 @@ prerequisite_records = ["discovery.sample_split_discovery", "inference.measured_
 prerequisite_reason = "The split and its receipt are the sample-split analysis; the attestation is the measured scalar facade, which resolves the interval against current coverage records."
 bounds = { cancellation = true }
 coverage_records = [
-  "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable",
+  "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable",
@@ -20722,7 +20722,7 @@ truth_design = "Linear-Gaussian DAGs of five, six and seven variables with the c
 truth_fixtures = ["crates/antecedent/tests/sample_split_effect_facade.rs::the_effect_is_the_adjusted_least_squares_coefficient_on_the_analysis_rows"]
 nominal_level = "0.95"
 acceptance_threshold = "Shared frozen rules: nominal 0.95 +/- 3 MCSE at 400 replicates, a 2000-replicate recheck when more than two points from the level, precision floor and ceiling +/- 2 MCSE from 1000 replicates, at every grid point; replicates that report no interval are excluded from coverage and their share must stay at least 0.9. No measurement has run."
-allocated_coverage_records = ["cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
+allocated_coverage_records = ["cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"]
 inherited_coverage_records = []
 boundary = "A statement about the method over the measured family only: not about one dataset's graph, not outside five to seven variables or the measured row range, not for weak or cancelling edges, a misspecified test, a declared completion or reused rows."
 truth_grid_allocation = "Total rows grid_n(1200): 600, 1200, 2400 (half to each part); replicate k uses 5 + k mod 3 variables; 400 replicates per grid point."
@@ -20797,7 +20797,7 @@ fixtures = [
   { id = "discovery.sample_split_effect.attested_replay.calibration", role = "calibration", intent = "Inside the measured analysis row range the interval resolves to a current attesting record and a fresh consumer replays it bit for bit; without such a record the interval is still reported and annotated as not calibrated." },
 ]
 inference_outputs = [
-  { id = "sample_split_effect.1", fields = ["sample_split_effect.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "design_based.split_effect_estimate", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "Structural coefficient of the supported collider family on a held-out split.", nominal_level = "0.95", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.average_effect.cpdag.frequentist.analytic_se.l95.split_effect_estimate_nominal_95_coverage.v2_validation_not_applicable"], inherited_coverage_records = [] },
+  { id = "sample_split_effect.1", fields = ["sample_split_effect.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "design_based.split_effect_estimate", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "Structural coefficient of the supported collider family on a held-out split.", nominal_level = "0.95", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.average_effect.cpdag.frequentist.analytic_se.l95.split_effect_estimate_nominal_95_coverage.v2_validation_not_applicable", "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"], inherited_coverage_records = [] },
 ]
 
 [[record]]

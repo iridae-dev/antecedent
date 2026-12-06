@@ -79,6 +79,8 @@ use common::measurement::{
 
 const BASE_ROWS: usize = 1200;
 const MIN_REPORTED_SHARE: f64 = 0.9;
+const DIRECT_UNIT: &str = "design_based.split_effect_estimate";
+const COMPILED_UNIT: &str = "structural.sample_split_effect";
 const INTERVAL: &str = "analytic_se";
 /// Smallest population partial correlation of any true edge the supported family admits.
 const MIN_MARGIN: f64 = 0.22;
@@ -360,7 +362,7 @@ fn contract(shape: Layout, seed: u64) -> StaticDiscoveryContract {
     contract
 }
 
-fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFacts) {
+fn bound(basis: &CalibrationBasis, functional: &str, unit: &str) -> (Construction, ScopeFacts) {
     (
         Construction {
             query: basis.query.to_string(),
@@ -376,7 +378,7 @@ fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFact
             functional: functional.to_owned(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tstructural.sample_split_effect".into()),
+            unit: Some(format!("capability\t{unit}")),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -418,6 +420,7 @@ fn recovered_on_split(
 fn split_replicate(
     draw: fn(u64, usize) -> (TabularData, Edges, Layout),
     suffix: Option<&str>,
+    unit: &str,
     rep: u64,
 ) -> Option<Scored> {
     let (data, edges, shape) = draw(rep, grid_n(BASE_ROWS));
@@ -440,7 +443,7 @@ fn split_replicate(
     Some(Scored {
         interval: estimate.interval(),
         truth: edges.xy,
-        construction: bound(&estimate.keyed_basis(), &functional),
+        construction: bound(&estimate.keyed_basis(), &functional, unit),
         recovered,
     })
 }
@@ -468,7 +471,7 @@ fn measured_source_replicate(rep: u64) -> Option<Scored> {
     Some(Scored {
         interval: (scalar.lower, scalar.upper),
         truth: edges.xy,
-        construction: bound(&estimate.keyed_basis(), FUNCTIONAL),
+        construction: bound(&estimate.keyed_basis(), FUNCTIONAL, COMPILED_UNIT),
         recovered,
     })
 }
@@ -497,7 +500,7 @@ fn reuse_replicate(rep: u64) -> Option<Scored> {
     Some(Scored {
         interval: (effect.lower, effect.upper),
         truth: edges.xy,
-        construction: bound(&basis, FUNCTIONAL),
+        construction: bound(&basis, FUNCTIONAL, COMPILED_UNIT),
         recovered: outcome.structure.is_fully_directed()
             && directed_pairs(&outcome.structure) == true_edges(shape),
     })
@@ -518,10 +521,10 @@ fn published_product(test: &str) -> Option<&'static str> {
 fn score(
     key: RecordKey,
     runs: &[Option<Scored>],
+    unit: &str,
     gated: bool,
 ) -> (CoverageTally, CoverageTally, CoverageTally) {
-    let mut tally = CoverageTally::for_record(key, LEVEL)
-        .measures("capability", "structural.sample_split_effect");
+    let mut tally = CoverageTally::for_record(key, LEVEL).measures("capability", unit);
     if let Some(product) = published_product(key.test) {
         tally = tally.for_product(product);
     }
@@ -567,7 +570,7 @@ fn score(
 
 fn named_boundary(test: &'static str, dgp: &'static str, runs: &[Option<Scored>]) {
     let key = RecordKey { test, dgp, interval: INTERVAL };
-    let (tally, reported, _) = score(key, runs, false);
+    let (tally, reported, _) = score(key, runs, COMPILED_UNIT, false);
     if test == "sample_split_cancelling_edge_boundary_95" {
         // Cancelling edges resolve at some sizes and not at others, so the probe cannot span
         // the grid with one record; its reported share and coverage are the printed result.
@@ -590,12 +593,14 @@ fn named_boundary(test: &'static str, dgp: &'static str, runs: &[Option<Scored>]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 605 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.split_effect_estimate sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_discovered_effect_nominal_95_coverage() {
     const TEST: &str = "sample_split_discovered_effect_nominal_95_coverage";
-    let runs = map_replicates(n_sim(), |rep| split_replicate(supported_family_data, None, rep));
+    let runs = map_replicates(n_sim(), |rep| {
+        split_replicate(supported_family_data, None, DIRECT_UNIT, rep)
+    });
     let key = RecordKey { test: TEST, dgp: "supported_family_data", interval: INTERVAL };
-    let (tally, ..) = score(key, &runs, true);
+    let (tally, ..) = score(key, &runs, DIRECT_UNIT, true);
     tally.assert();
 }
 
@@ -607,7 +612,7 @@ fn sample_split_measured_source_nominal_95_coverage() {
     const TEST: &str = "sample_split_measured_source_nominal_95_coverage";
     let runs = map_replicates(n_sim(), measured_source_replicate);
     let key = RecordKey { test: TEST, dgp: "supported_family_data", interval: INTERVAL };
-    let (tally, ..) = score(key, &runs, true);
+    let (tally, ..) = score(key, &runs, COMPILED_UNIT, true);
     tally.assert();
 }
 
@@ -617,7 +622,7 @@ fn sample_split_measured_source_nominal_95_coverage() {
 #[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
 fn sample_split_weak_edges_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
-        split_replicate(weak_edge_family_data, Some("weak_edges"), rep)
+        split_replicate(weak_edge_family_data, Some("weak_edges"), COMPILED_UNIT, rep)
     });
     named_boundary("sample_split_weak_edges_boundary_95", "weak_edge_family_data", &runs);
 }
@@ -626,7 +631,7 @@ fn sample_split_weak_edges_boundary_95() {
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sample_split_cancelling_edge_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
-        split_replicate(cancelling_edge_family_data, Some("cancelling_edge"), rep)
+        split_replicate(cancelling_edge_family_data, Some("cancelling_edge"), COMPILED_UNIT, rep)
     });
     named_boundary(
         "sample_split_cancelling_edge_boundary_95",
@@ -641,7 +646,12 @@ fn sample_split_cancelling_edge_boundary_95() {
 #[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
 fn sample_split_misspecified_test_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
-        split_replicate(misspecified_test_family_data, Some("misspecified_test"), rep)
+        split_replicate(
+            misspecified_test_family_data,
+            Some("misspecified_test"),
+            COMPILED_UNIT,
+            rep,
+        )
     });
     named_boundary(
         "sample_split_misspecified_test_boundary_95",

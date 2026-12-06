@@ -5715,21 +5715,21 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_effect_measurement.rs",
-      "sha256": "5c01e48ecb6bb5585b1a8070b2685ebc0a8160d5de712b7382f1bdc172eceaf3",
+      "sha256": "ef18e346f4af12214fe2285b68fa67f2eb3ff2e9598037f4266fdfc2ffb15222",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 523,
+          "line": 527,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 528,
+          "line": 531,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{} reported\", key.test), LEVEL"
         },
         {
-          "line": 529,
+          "line": 532,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{} recovered\", key.test), LEVEL"
         }
