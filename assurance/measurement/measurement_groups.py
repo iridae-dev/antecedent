@@ -42,10 +42,10 @@ checks for the expected type of evidence without considering input drift.
 Before anything builds, the owed selection must close every owed item (`owed_closure`):
 each study, record, interval route, allocated slot and ledger row names a selected group
 and, where it is known, the record id that group must emit. `plan` and `run` exit 1 listing
-any item no selected group can be shown to close. `preflight` (also `pilot`) smoke-runs the
-selected groups at every point they run at through the real runner, with the publication
-trace on, and checks each group end to end (`preflight_problems`); `run` refuses a group that
-has not passed it at HEAD. A run that stops part way resumes: a run of the same commit,
+any item no selected group can be shown to close. `preflight` (also `pilot`) optionally
+smoke-runs selected groups with the publication trace on and checks the results end to end
+(`preflight_problems`). Formal earning checks the publication and the measured result of
+each group directly. A run that stops part way resumes: a run of the same commit,
 decision context and replicate counts keeps the jobs that finished and passed
 (`completed_tasks`) and schedules only the rest; any other run's logs are archived first.
 """
@@ -961,7 +961,7 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
 
 
 # Groups whose smoke run passed every end-to-end check, by the commit they ran at
-# (`preflight_problems`). A formal run starts only when every selected group passed at HEAD.
+# (`preflight_problems`). These results are for diagnosis and planning.
 PREFLIGHT = ROOT / "target" / "measurement-preflight.json"
 
 
@@ -985,17 +985,6 @@ def record_preflight(sha: str, passed: set[str], failed: set[str]) -> None:
     PREFLIGHT.parent.mkdir(parents=True, exist_ok=True)
     PREFLIGHT.write_text(json.dumps({"sha": sha, "passed": sorted(keep | passed)}, indent=1) + "\n",
                          encoding="utf-8")
-
-
-def require_preflight(selection: Selection, sha: str) -> None:
-    """Refuse a formal run with a selected group that has not passed its preflight at `sha`."""
-    passed = preflight_passed(sha)
-    missing = [g.label for g in selection.groups if g.label not in passed]
-    if missing:
-        shown = "\n  ".join(missing[:20]) + (f"\n  ... and {len(missing) - 20} more" if len(missing) > 20 else "")
-        raise SystemExit(
-            f"FAIL: {len(missing)} selected group(s) have not passed the preflight at {sha[:12]}; run "
-            f"`bash assurance/measurement.sh --preflight` with the same selection first:\n  {shown}")
 
 
 def _expected_point(point: int | None) -> int:
@@ -1096,8 +1085,7 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
 
     A smoke run measures nothing; its logs stay apart from coverage logs. Each finished group
     is checked end to end (`preflight_problems`) and the groups that pass are recorded for
-    this commit (`PREFLIGHT`), so a later preflight of the same commit runs only the rest and
-    a formal run starts only when every selected group passed."""
+    this commit (`PREFLIGHT`), so a later preflight of the same commit runs only the rest."""
     from measurement_runner import Task, execute
 
     groups = selection.groups
@@ -1114,7 +1102,7 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
         return 0 if require_closure(selection) else 1
     if not passed:
         shutil.rmtree(PILOT_LOG_DIR, ignore_errors=True)
-    PILOT_LOG_DIR.mkdir(parents=True)
+    PILOT_LOG_DIR.mkdir(parents=True, exist_ok=True)
     PILOT_TIMINGS.parent.mkdir(parents=True, exist_ok=True)
     by_index = {g.index: g for g in todo}
     tasks = [Task(group.spec, point, 1, PILOT_NSIM) for group in todo for point in group.points]
@@ -1546,7 +1534,7 @@ def main() -> int:
         ("plan", "list the groups that would run"),
         ("pilot", "smoke-run them at every grid point: timings and the end-to-end preflight"),
         ("preflight", "the same smoke run as pilot: check every selected group end to end"),
-        ("run", "run them (each selected group must have passed its preflight at HEAD)"),
+        ("run", "earn measurements for the selected groups"),
     ):
         p = sub.add_parser(name, help=text)
         mode = p.add_mutually_exclusive_group()
@@ -1624,7 +1612,6 @@ def main() -> int:
         return pilot(selection, len(groups), args.jobs)
     if not require_closure(selection):
         return 1
-    require_preflight(selection, strict_git_head(ROOT))
     # The group table is read once (`gate_groups`); the runner reuses it.
     return run(selection, len(groups), args.jobs, shard=args.shards,
                specs=[group.spec for group in groups if group.spec is not None])

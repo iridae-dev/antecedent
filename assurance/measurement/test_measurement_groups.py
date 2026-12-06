@@ -886,20 +886,28 @@ class PreflightTest(unittest.TestCase):
         self.assertIn("suite: once_test: did not run", found[self.once.label])
         self.assertIn("suite: grid_test [grid point 1]: no log", found[self.grid.label])
 
-    def test_the_receipt_is_bound_to_its_commit_and_gates_the_run(self):
+    def test_the_preflight_result_is_bound_to_its_commit(self):
         receipt = self.logs / "preflight.json"
         with patch.object(groups, "PREFLIGHT", receipt):
             groups.record_preflight("a" * 40, {self.grid.label}, set())
             groups.record_preflight("a" * 40, {self.once.label}, set())
             self.assertEqual(groups.preflight_passed("a" * 40), {self.grid.label, self.once.label})
-            groups.require_preflight(self.selection, "a" * 40)
             # A failing group loses its earlier pass; another commit has passed nothing.
             groups.record_preflight("a" * 40, set(), {self.once.label})
-            with self.assertRaisesRegex(SystemExit, "1 selected group"):
-                groups.require_preflight(self.selection, "a" * 40)
+            self.assertEqual(groups.preflight_passed("a" * 40), {self.grid.label})
             self.assertEqual(groups.preflight_passed("b" * 40), set())
-            with self.assertRaisesRegex(SystemExit, "2 selected group"):
-                groups.require_preflight(self.selection, "b" * 40)
+
+    def test_formal_earning_can_start_with_no_preflight_receipt(self):
+        selected = self.selection.groups
+        with (patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
+              patch.object(sys, "argv", ["measurement_groups.py", "run", "--owed", "--jobs", "1"]),
+              patch.object(groups, "gate_groups", return_value=selected),
+              patch.object(groups, "select_owed", return_value=self.selection),
+              patch.object(groups, "print_plan"),
+              patch.object(groups, "run", return_value=0) as run):
+            self.assertEqual(groups.main(), 0)
+        run.assert_called_once_with(self.selection, len(selected), 1, shard=False,
+                                    specs=[group.spec for group in selected])
 
 
 class ResumeTest(unittest.TestCase):
