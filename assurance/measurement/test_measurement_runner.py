@@ -622,7 +622,8 @@ class BindRecordsTests(unittest.TestCase):
             events.append(("pin", commit))
             yield
 
-        with (patch.object(evidence_earning, "Snapshot", Snap), patch.object(evidence_earning, "Preparation", Prep),
+        with (patch("evidence_fingerprint.test_target", return_value=("t", "")),
+              patch.object(evidence_earning, "Snapshot", Snap), patch.object(evidence_earning, "Preparation", Prep),
               patch.object(evidence_earning, "publish_executed", staged),
               patch.object(evidence_earning, "restage", restaged),
               patch.object(evidence_manifests, "pinned_checkout", pinned),
@@ -636,7 +637,8 @@ class BindRecordsTests(unittest.TestCase):
         return result, events, Snap.made, checkout
 
     def test_one_snapshot_per_shared_inputs_and_one_checkout_check_before_one_write(self):
-        builds = {"a": {"artifact": {"output": "/nix/store/x"}}, "b": {"artifact": {"output": "/nix/store/x"}}}
+        artifact = {"output": "/nix/store/x", "crate": "a", "target_kind": "test", "target_name": "t"}
+        builds = {"a": {"artifact": artifact}, "b": {"artifact": artifact}}
 
         def item(rid, stems, test="crates/a/tests/t.rs::f", dgp=""):
             return {"id": rid, "kind": "measurement", "binding": {"key": rid}, "test": test, "dgp": dgp,
@@ -657,7 +659,7 @@ class BindRecordsTests(unittest.TestCase):
         self.assertEqual(kinds.count("index"), 1)
 
     def test_one_large_target_can_use_several_workers_without_splitting_shared_inputs(self):
-        build = {"a": {"artifact": {"output": "/nix/store/x"}}}
+        build = {"a": {"artifact": {"output": "/nix/store/x", "crate": "a", "target_kind": "test", "target_name": "t"}}}
         items = [
             {"id": f"r{i}", "kind": "measurement", "binding": {"key": f"r{i}"},
              "test": f"crates/a/tests/t.rs::f{i // 2}", "stems": frozenset({"a.p0"})}
@@ -685,14 +687,25 @@ class BindRecordsTests(unittest.TestCase):
         checkout.assert_called_once()
 
     def test_a_refused_record_writes_nothing(self):
-        builds = {"a": {"artifact": {"output": "/nix/store/x"}}}
+        builds = {"a": {"artifact": {"output": "/nix/store/x", "crate": "a", "target_kind": "test", "target_name": "t"}}}
 
         def refuse(built):
             raise ValueError("witness differs")
-        items = [{"id": "r1", "kind": "measurement", "binding": {"key": "r1"}, "test": "t", "dgp": "",
+        items = [{"id": "r1", "kind": "measurement", "binding": {"key": "r1"}, "test": "crates/a/tests/t.rs::f",
                   "stems": frozenset({"a"}), "check": refuse}]
         with self.assertRaisesRegex(ValueError, "witness"):
             self.run_bind(items, builds)
+
+    def test_artifact_mismatch_is_rejected_before_preparing_builds(self):
+        mismatched = {"artifact": {"crate": "a", "target_kind": "test", "target_name": "different"}}
+        item = {"id": "r1", "test": "crates/a/tests/t.rs::f", "stems": frozenset({"a"})}
+        with (patch("evidence_fingerprint.test_target", return_value=("t", "")),
+              patch("evidence_earning.Preparation") as prepare,
+              self.assertRaisesRegex(RuntimeError, "does not match the evidence assertion a::t::f")):
+            cr.bind_records(Path("/repo"), "c" * 40, [item],
+                            SimpleNamespace(builds={"a": mismatched}, target=lambda stems: "a"),
+                            None, label="test")
+        prepare.assert_not_called()
 
     def test_workers_are_bounded_whatever_the_cores(self):
         with patch.object(cr.os, "cpu_count", return_value=64), patch.dict(cr.os.environ, {}, clear=False):

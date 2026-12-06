@@ -219,9 +219,8 @@ def workspace_package_version(root: Path | None = None) -> str:
 def test_target(crate: str, stem: str, root: Path = REPO_ROOT) -> tuple[str, str]:
     """The test target that compiles `crates/<crate>/tests/<stem>.rs`, and the module prefix of its tests.
 
-    A file with its own `[[test]]` target is that target with an empty prefix; a file
-    folded into a `suite_NN.rs` aggregator by `scripts/consolidate_tests.py` runs inside
-    the suite binary under the module named after the file (`<stem>::`).
+    A file with its own target has an empty prefix. A file included by a suite
+    or an explicitly declared integration target runs under its module prefix.
     """
     crate_dir = root / "crates" / crate
     suites = sorted((crate_dir / "tests").glob("suite_*.rs"))
@@ -229,12 +228,15 @@ def test_target(crate: str, stem: str, root: Path = REPO_ROOT) -> tuple[str, str
     # every row, and the manifests of large crates take most of that time to parse.
     state = tuple((str(path), _stat_state(path)) for path in (crate_dir / "Cargo.toml", *suites))
     key = (str(crate_dir), stem, state)
-    if key not in _TEST_TARGETS:
-        _TEST_TARGETS[key] = _test_target(crate_dir, stem, suites)
-    return _TEST_TARGETS[key]
+    cached = _TEST_TARGETS.get(key)
+    if cached is None or any(_stat_state(path) != prior for path, prior in cached[1]):
+        resolution, inspected = _test_target(crate_dir, stem, suites)
+        cached = resolution, tuple((path, _stat_state(path)) for path in inspected)
+        _TEST_TARGETS[key] = cached
+    return cached[0]
 
 
-_TEST_TARGETS: dict[tuple, tuple[str, str]] = {}
+_TEST_TARGETS: dict[tuple, tuple[tuple[str, str], tuple]] = {}
 
 
 def _stat_state(path: Path) -> tuple[int, int, int] | None:
@@ -245,16 +247,28 @@ def _stat_state(path: Path) -> tuple[int, int, int] | None:
     return info.st_mtime_ns, info.st_size, info.st_ino
 
 
-def _test_target(crate_dir: Path, stem: str, suites: list[Path]) -> tuple[str, str]:
+def _test_target(
+    crate_dir: Path, stem: str, suites: list[Path],
+) -> tuple[tuple[str, str], list[Path]]:
     manifest = load_toml(crate_dir / "Cargo.toml")
+    declared = {}
     for entry in manifest.get("test", []):
-        if entry.get("path", f"tests/{entry['name']}.rs") == f"tests/{stem}.rs":
-            return entry["name"], ""
+        path = entry.get("path", f"tests/{entry['name']}.rs")
+        if path == f"tests/{stem}.rs":
+            return (entry["name"], ""), []
+        if Path(path).parent == Path("tests"):
+            declared[crate_dir / path] = entry["name"]
     include = re.compile(rf'#\[path\s*=\s*"{re.escape(stem)}\.rs"\]\s*mod\s+{re.escape(stem)}\s*;')
     for suite in suites:
         if include.search(suite.read_text(encoding="utf-8")):
-            return suite.stem, f"{stem}::"
-    return stem, ""
+            return (suite.stem, f"{stem}::"), []
+    if manifest.get("package", {}).get("autotests") is False:
+        inspected = [path for path in declared if path not in suites]
+        for path in inspected:
+            if path.is_file() and include.search(path.read_text(encoding="utf-8")):
+                return (declared[path], f"{stem}::"), inspected
+        return (stem, ""), inspected
+    return (stem, ""), []
 
 
 install_import_paths()

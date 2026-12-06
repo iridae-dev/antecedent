@@ -132,6 +132,16 @@ def compile_time_code(root: Path) -> dict[str, set[str]] | None:
 _HOST_UNITS: dict[tuple, bool] = {}
 
 
+def check_nix_assertion_target(info: dict, artifact: dict) -> None:
+    """Require the artifact that compiled the Rust assertion's Cargo target."""
+    target = info['target']
+    expected = ('lib', '') if target == ['--lib'] else (
+        ('test', target[1]) if len(target) == 2 and target[0] == '--test' else None)
+    observed = (artifact['crate'], artifact['target_kind'], artifact['target_name'])
+    if info['lang'] != 'rust' or expected is None or observed != (info['crate'], *expected):
+        raise RuntimeError(f'Nix build target {observed} does not match the evidence assertion {info["selector"]}')
+
+
 def _host_registry() -> str:
     """The compile-time registry a host build is assessed against."""
     import evidence_platforms
@@ -546,13 +556,7 @@ class Snapshot:
             resolve(path) for rel in row.get('fixtures', []) for path in (root / rel, root / f'{rel}.json')}
         info = locate(root, row)
         if nix_build is not None:
-            artifact = nix_build['artifact']
-            target = info['target']
-            expected = ('lib', '') if target == ['--lib'] else (
-                ('test', target[1]) if len(target) == 2 and target[0] == '--test' else None)
-            if info['lang'] != 'rust' or expected is None or (
-                    artifact['crate'], artifact['target_kind'], artifact['target_name']) != (info['crate'], *expected):
-                raise RuntimeError('Nix build target does not match the evidence assertion')
+            check_nix_assertion_target(info, nix_build['artifact'])
         names = closure(fp.graph, info['crate']) if info['lang'] == 'rust' else list(fp.graph)
         self.crate_dirs = sorted(fp.crate_dir(name).relative_to(root).as_posix() for name in names)
         self.scope_dir = (fp.crate_dir(info['crate']).relative_to(root).as_posix()

@@ -1055,8 +1055,8 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
 
     import claim_passes
     import evidence_objects
-    from evidence_fingerprint import coverage_row
-    from evidence_earning import Preparation, Snapshot, publish_executed, restage
+    from evidence_fingerprint import coverage_row, locate
+    from evidence_earning import Preparation, Snapshot, check_nix_assertion_target, publish_executed, restage
     from evidence_items import load_inventory
     from evidence_manifests import pinned_checkout
     from nix_evidence_build import Progress
@@ -1072,7 +1072,15 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
         # their own fields, which every record of the group names.
         shared = (frozenset(item["stems"]), item["test"], item.get("dgp", ""),
                   tuple(sorted(item.get("fields") or {})))
-        by_target.setdefault(evidence.target(item["stems"]), {}).setdefault(shared, []).append(index)
+        key = evidence.target(item["stems"])
+        target_groups = by_target.setdefault(key, {})
+        built = evidence.builds[key]
+        if shared not in target_groups:
+            row = coverage_row(item["test"], item.get("dgp", ""))
+            check_nix_assertion_target(locate(root, row), built["artifact"])
+        if item.get("check") is not None:
+            item["check"](built)
+        target_groups.setdefault(shared, []).append(index)
     builds = [evidence.builds[key] for key in sorted(by_target)]
     preparation = Preparation(root, allowed)
 
@@ -1084,9 +1092,6 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
             group = [items[i] for i in by_target[key][shared]]
             first = group[0]
             _, coverage = evidence(first["stems"])
-            for item in group:
-                if item.get("check") is not None:
-                    item["check"](built)
             snapshot = Snapshot(root, coverage_row(first["test"], first.get("dgp", "")),
                                 first["binding"], fp, nix_build=built, allowed_outputs=allowed,
                                 prepared=preparation)

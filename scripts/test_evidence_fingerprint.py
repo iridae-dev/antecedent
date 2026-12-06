@@ -70,6 +70,20 @@ class _TreeCase(unittest.TestCase):
 
 
 class SharedFingerprintTests(_TreeCase):
+    def test_explicit_harness_uses_the_nested_test_source(self):
+        self.write("crates/top/Cargo.toml",
+                   '[package]\nname = "top"\nversion = "1.0.0"\nautotests = false\n'
+                   '[[test]]\nname = "shared_harness"\npath = "tests/runner.rs"\n')
+        row = ef.coverage_row(self.record()["test"])
+        self.assertEqual(ef.locate(self.root, row)["target"], ["--test", "cov"])
+        self.write("crates/top/tests/runner.rs", '#[path = "cov.rs"]\nmod cov;\n')
+        resolved = ef.locate(self.root, row)
+        self.assertEqual(resolved["target"], ["--test", "shared_harness"])
+        self.assertEqual(resolved["selector"], "top::shared_harness::cov::cov_case")
+        self.assertIsNotNone(self.fingerprint())
+        self.write("crates/top/tests/runner.rs", "fn harness() {}\n")
+        self.assertEqual(ef.locate(self.root, row)["target"], ["--test", "cov"])
+
     def test_test_target_scan_replays_exact_inputs_for_each_assertion(self):
         test = "crates/top/tests/cov.rs"
         fixture = "crates/top/tests/shared/sample.txt"
