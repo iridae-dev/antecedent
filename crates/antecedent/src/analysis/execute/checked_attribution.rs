@@ -1718,6 +1718,20 @@ mod bayesian_checked_attribution_tests {
             checked_operation(&data, graph, &query, EstimatorId::GcmAttributionBayesian);
         let result = operation.execute(&data, &context()).expect("retained execution");
         let posterior = result.posterior.as_ref().expect("shared-population posterior");
+        let fresh = operation
+            .execute(&data, &context().with_memory_limit(Some(1 << 30)))
+            .expect("budgeted fresh refits");
+        let fresh_draws = &fresh.posterior.as_ref().expect("budgeted posterior").draws;
+        assert_eq!(posterior.draws.n_draws, fresh_draws.n_draws);
+        assert_eq!(posterior.draws.schema.n_quantities(), fresh_draws.schema.n_quantities());
+        for draw in 0..posterior.draws.n_draws {
+            for quantity in 0..posterior.draws.schema.n_quantities() {
+                assert_eq!(
+                    posterior.draws.get(draw, quantity).unwrap().to_bits(),
+                    fresh_draws.get(draw, quantity).unwrap().to_bits(),
+                );
+            }
+        }
         assert_eq!(posterior.draws.n_draws, 24);
         assert!(posterior.summaries.mean[0].is_finite());
         let truth: serde_json::Value = serde_json::from_str(include_str!(
