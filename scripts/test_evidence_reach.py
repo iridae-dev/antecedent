@@ -330,6 +330,24 @@ class ReachTests(Workspace):
 
 
 class SelectionTests(Workspace):
+    def test_shared_compiler_graph_preserves_each_records_exact_inputs(self):
+        compiled = inventory()
+
+        def bind(positions, graph=None):
+            selection = ei.Selection(self.root, compiled, callee_bodies=True, narrow=True)
+            for rel, text in positions:
+                selection.execute(rel, SOURCES[rel].index(text))
+            selection.settle(graph)
+            entries, tables = selection.entries(em.Checker(self.root, {}), ["crates/c"], "crates/c")
+            return entries, tables, selection.reasons
+
+        graph = ei.Selection(self.root, compiled).graph()
+        alpha = [(TEST, "assert!"), (LIB, "match classify"), (ROUTES, "q.x +")]
+        beta = [(TEST, "assert!"), (LIB, "match classify"), (ROUTES, "invert(q.y)")]
+        self.assertNotEqual(bind(alpha), bind(beta))
+        for positions in (alpha, beta, alpha):
+            self.assertEqual(bind(positions, graph), bind(positions))
+
     def test_a_sampled_run_binds_every_named_function_unless_narrowed(self):
         broad, _ = self.earn(narrow=False)
         self.assertIn("full", broad.parts[ROUTES]["fn:invert#0"])

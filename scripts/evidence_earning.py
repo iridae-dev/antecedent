@@ -259,6 +259,18 @@ class Preparation:
         self._recipes: dict[tuple, dict | None] = {}
         self._graphs: dict[int, tuple[dict, str]] = {}
         self._files: dict[str, bool] = {}
+        self._selection_graph = None
+
+    def selection_graph(self, selection):
+        """Reuse the last compiler graph while selecting records in a pinned checkout."""
+        from evidence_manifests import pin_key
+        pin = pin_key(self.root)
+        if pin is None:
+            return None
+        cached = self._selection_graph
+        if cached is None or cached[0] != pin or cached[1].inventory is not selection.inventory:
+            cached = self._selection_graph = pin, selection.graph()
+        return cached[1]
 
     def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
@@ -947,7 +959,8 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
     for path in snapshot.source_consumers:
         if path.suffix == '.rs' and path.is_relative_to(root):
             selection.keep_whole(path.relative_to(root).as_posix(), 'read as data')
-    selection.settle()
+    graph = snapshot.prepared.selection_graph(selection) if callee_bodies and snapshot.prepared else None
+    selection.settle(graph)
     entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir)
 
     spans: dict[Path, list[tuple[int, int]] | bool] = {}

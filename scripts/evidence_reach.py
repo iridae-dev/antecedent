@@ -847,7 +847,6 @@ class Graph:
         self._nodes: dict[Key, Node | None] = {}
         self._names: dict[Key, frozenset[str]] = {}
         self._seconds: dict[str, set[str]] | None = None
-        self._macro_idents: dict[str, frozenset[str]] = {}
         self._traits: set[str] | None = None
 
     def key(self, inventory_key: str) -> Key | None:
@@ -906,20 +905,20 @@ class Graph:
                 file, node, self_type(node), expansion=self.expansion(key) if node.kind == "macro" else None)
         return self._bodies[key]
 
-    def macro_idents(self, name: str) -> frozenset[str]:
+    def macro_idents(self, name: str, cache: dict[str, frozenset[str]]) -> frozenset[str]:
         """Every name the definitions of a workspace macro write, and those of the macros
         they invoke: what an invocation may name without the caller writing it."""
-        if name not in self._macro_idents:
-            self._macro_idents[name] = frozenset()  # a macro that invokes itself
+        if name not in cache:
+            cache[name] = frozenset()  # a macro that invokes itself
             found: set[str] = set()
             for key in self.macros().get(name, ()):
                 body = self.body(key)
                 for region in body.regions if body is not None else ():
                     found |= region.idents
                     for inner in region.macros:
-                        found |= self.macro_idents(inner)
-            self._macro_idents[name] = frozenset(found)
-        return self._macro_idents[name]
+                        found |= self.macro_idents(inner, cache)
+            cache[name] = frozenset(found)
+        return cache[name]
 
     def expansion(self, key: Key) -> File | None:
         """The items an item-position macro invocation expands to, when this module can
@@ -1043,6 +1042,8 @@ def reach(graph: Graph, roots: set[Key], *, executed: set[Key] = frozenset(), un
     waiting: set[Key] = set()          # items a new fact could change
     work: list[Key] = []
     facts = [0]
+    # Keep recursive expansion traversal local to this set of roots.
+    macro_idents: dict[str, frozenset[str]] = {}
 
     traits = workspace_traits(graph)
     soft = set(unseen) - set(roots)    # invocations nothing that runs has named yet
@@ -1126,7 +1127,7 @@ def reach(graph: Graph, roots: set[Key], *, executed: set[Key] = frozenset(), un
                 for target in macros.get(macro, ()):
                     name(target, key)
                 # What the macro writes is written here.
-                live_idents |= graph.macro_idents(macro)
+                live_idents |= graph.macro_idents(macro, macro_idents)
         if shut:
             waiting.add(key)
             closed[key] = shut

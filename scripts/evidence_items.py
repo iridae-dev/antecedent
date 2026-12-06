@@ -38,9 +38,13 @@ import re
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from derived_outputs import unbound
 from rust_items import File, ParseError, canonical, impl_parts, scope_entries
+
+if TYPE_CHECKING:
+    from evidence_reach import Graph
 
 PARTS = ("full", "sig", "head", "inner")
 _POSITION_MACRO = re.compile(r"\b(?:file|line|column)!\s*[(\[{]")
@@ -272,7 +276,7 @@ class Selection:
             return
         self.need(rel, node, "full")
 
-    def graph(self):
+    def graph(self) -> Graph:
         """The build's items as `evidence_reach` reads them, parsed as this selection does."""
         from evidence_reach import Graph
 
@@ -283,7 +287,7 @@ class Selection:
                 return None
         return Graph(files, self.inventory)
 
-    def settle(self) -> None:
+    def settle(self, graph: Graph | None = None) -> None:
         """Grow the selection from the executed positions held back for narrowing.
 
         The analysis is withdrawn, and the whole closure kept, when an executed position
@@ -291,7 +295,8 @@ class Selection:
         if not self.narrow or self.reach is not None or not self._executed:
             return
         from evidence_reach import reach, unseen_macros, unseen_roots
-        graph = self.graph()
+        if graph is None:
+            graph = self.graph()
         executed = {}
         for rel, offset in self._executed:
             file = self.file(rel)
