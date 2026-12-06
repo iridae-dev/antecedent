@@ -1536,7 +1536,8 @@ fn distribution_bayesian(
             .iter()
             .position(|a| a.outcomes[0].1.as_f64() == Some(1.0))
             .expect("Y = 1 atom");
-        let draws = posterior.draws.column(offset + atom).unwrap();
+        let column = offset + atom;
+        let draws = posterior.draws.column(column).unwrap();
         if !draws.iter().all(|p| (0.0..=1.0).contains(p)) {
             tally.skip();
             reported.skip();
@@ -1546,7 +1547,11 @@ fn distribution_bayesian(
         // published 95% interval is bound to the unit and recorded.
         bind_all(&mut [&mut reported], study, result);
         tally.record(quantile_interval(draws, LEVEL), truth);
-        reported.record(quantile_interval(draws, REPORTED_LEVEL), truth);
+        // The returned bounds use interpolated quantiles, unlike the diagnostic above.
+        reported.record(
+            Some((posterior.summaries.q025[column], posterior.summaries.q975[column])),
+            truth,
+        );
     }
     match measured {
         Some(measured) => tally.assert_boundary_at(measured.map(Some)),
