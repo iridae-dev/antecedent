@@ -70,6 +70,22 @@ class _TreeCase(unittest.TestCase):
 
 
 class SharedFingerprintTests(_TreeCase):
+    def test_test_target_scan_replays_exact_inputs_for_each_assertion(self):
+        test = "crates/top/tests/cov.rs"
+        fixture = "crates/top/tests/shared/sample.txt"
+        self.write(fixture, "calibration input")
+        self.write(test, 'const SAMPLE: &str = include_str!("shared/sample.txt");\n')
+        fp = ef.Fingerprinter(self.root, self.metadata, "", environ={})
+        with mock.patch.object(fp, "rust_test_files", wraps=fp.rust_test_files) as files:
+            with fp.tracking() as first:
+                a = fp.parts(ef.coverage_row(f"{test}::a"))
+            with fp.tracking() as second:
+                b = fp.parts(ef.coverage_row(f"{test}::b"))
+        files.assert_called_once_with(test, "top")
+        self.assertEqual(a, b)
+        self.assertEqual(vars(first), vars(second))
+        self.assertIn(self.root / fixture, second.files)
+
     def test_only_the_selected_integration_target_contributes_rust_reads(self):
         self.write("crates/top/tests/suite_99.rs",
                    'fn context() { std::env::var_os(dynamic_name); }\n')

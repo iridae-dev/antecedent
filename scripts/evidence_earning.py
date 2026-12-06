@@ -260,6 +260,7 @@ class Preparation:
         self._graphs: dict[int, tuple[dict, str]] = {}
         self._files: dict[str, bool] = {}
         self._selection_graph = None
+        self._data_sites = None
 
     def selection_graph(self, selection):
         """Reuse the last compiler graph while selecting records in a pinned checkout."""
@@ -271,6 +272,14 @@ class Preparation:
         if cached is None or cached[0] != pin or cached[1].inventory is not selection.inventory:
             cached = self._selection_graph = pin, selection.graph()
         return cached[1]
+
+    def data_sites(self, fp: Fingerprinter) -> dict[Path, set[tuple[Path, int]]]:
+        """Share the read-site index while the fingerprinter's source scan is complete."""
+        cached = self._data_sites
+        scan_count = len(fp._file_scans)
+        if cached is None or cached[0] is not fp or cached[1] != scan_count:
+            cached = self._data_sites = fp, scan_count, _data_sites(fp, self.resolve)
+        return cached[2]
 
     def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
@@ -299,6 +308,7 @@ class Preparation:
             self._state, self._checker = state, None
             self._resolved.clear()
             self._files.clear()
+            self._data_sites = None
         self._open = (nix_build, policy)
         try:
             yield
@@ -344,6 +354,7 @@ class Preparation:
             self._state, self._checker = state, None
             self._resolved.clear()
             self._files.clear()
+            self._data_sites = None
         self._opened = {id(build): (build, policy) for build, policy in zip(unique, policies, strict=False)}
         try:
             yield
@@ -426,6 +437,15 @@ class Preparation:
         return None if recipe is None else copy.deepcopy(recipe)
 
 
+def _data_sites(fp: Fingerprinter, resolve) -> dict[Path, set[tuple[Path, int]]]:
+    """Where every scanned Rust data read is written."""
+    sites: dict[Path, set[tuple[Path, int]]] = {}
+    for scan, _ in fp._file_scans.values():
+        for source, position, target in scan.sites:
+            sites.setdefault(resolve(target), set()).add((resolve(source), position))
+    return sites
+
+
 class Snapshot:
     """The inputs of one evidence record, taken before it executes.
 
@@ -462,10 +482,7 @@ class Snapshot:
                 test_crate = fp.crate_dir(located['crate'])
         self.source_consumers = {resolve(p) for p in used.data_reads(test_crate)}
         # Where each Rust data read is written, so a file read only by unselected items is not an input.
-        self.data_sites: dict[Path, set[tuple[Path, int]]] = {}
-        for scan, _ in fp._file_scans.values():
-            for source, position, target in scan.sites:
-                self.data_sites.setdefault(resolve(target), set()).add((resolve(source), position))
+        self.data_sites = prepared.data_sites(fp) if prepared is not None else _data_sites(fp, resolve)
         # Members of a shared test directory that no scanned source reads and no declaration
         # names: another test's data, hashed with the directory, never an input of this target.
         self.unread_members = {resolve(p) for p in used.shared_tree_files

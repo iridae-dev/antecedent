@@ -1185,14 +1185,19 @@ class Fingerprinter:
 
     def rust_test_side(self, row: dict, crate: str) -> tuple[str, Scan]:
         """Digest of the test files plus what they embed or read, and that scan."""
-        files = self.rust_test_files(row["evidence_test"], crate)
-        scan = self.scan_rust([f for f in files if f.suffix == ".rs"], self.crate_dir(crate), test_build=True)
-        declared, env = self.declared(scan.dynamic)
-        tests = self.root / "crates" / crate / "tests"
-        self._use(Usage(shared_tree_files={f for f in files if f.suffix != ".rs" and f.parent != tests}))
-        scan = Scan(scan.files, scan.env | env, scan.markers, scan.dynamic, scan.directories, scan.data_files,
-                    scan.test_data_files, scan.sites)
-        return _sha(self._tree(files), self._scan_digest(scan), declared), scan
+        path = row["evidence_test"]
+
+        def compute() -> tuple[str, Scan]:
+            files = self.rust_test_files(path, crate)
+            scan = self.scan_rust([f for f in files if f.suffix == ".rs"], self.crate_dir(crate), test_build=True)
+            declared, env = self.declared(scan.dynamic)
+            tests = self.root / "crates" / crate / "tests"
+            self._use(Usage(shared_tree_files={f for f in files if f.suffix != ".rs" and f.parent != tests}))
+            scan = Scan(scan.files, scan.env | env, scan.markers, scan.dynamic, scan.directories, scan.data_files,
+                        scan.test_data_files, scan.sites)
+            return _sha(self._tree(files), self._scan_digest(scan), declared), scan
+
+        return self._memo(f"rust-test:{crate}:{path}", compute)
 
     def parts(self, row: dict) -> dict:
         info = locate(self.root, row)
