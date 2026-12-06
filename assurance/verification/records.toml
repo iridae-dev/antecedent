@@ -17918,6 +17918,26 @@ carry = [
 ]
 
 [[record]]
+test = "antecedent::sampling_assumption_union_known_truth::the_free_text_design_still_runs_but_publishes_no_calibration_basis"
+roles = ["verification"]
+passed = true
+commit = "4fde7d1d4a9af63785570281b60f124188b37a67"
+dirty = false
+fingerprint = "6cbdded83a9482c9d0d6f88dc1632fdcf129dcae13eb8908617d3f502b1bd333"
+recorded_at = "2026-12-06T01:00:30Z"
+dependency_manifest = "pass:verification:antecedent::sampling_assumption_union_known_truth::the_free_text_design_still_runs_but_publishes_no_calibration_basis"
+
+[[record]]
+test = "antecedent::sampling_assumption_union_known_truth::the_typed_union_publishes_its_calibration_basis"
+roles = ["verification"]
+passed = true
+commit = "4fde7d1d4a9af63785570281b60f124188b37a67"
+dirty = false
+fingerprint = "6cbdded83a9482c9d0d6f88dc1632fdcf129dcae13eb8908617d3f502b1bd333"
+recorded_at = "2026-12-06T01:00:30Z"
+dependency_manifest = "pass:verification:antecedent::sampling_assumption_union_known_truth::the_typed_union_publishes_its_calibration_basis"
+
+[[record]]
 test = "antecedent::sampling_assumption_union_known_truth::the_union_is_the_basic_bootstrap_endpoint_formula_over_the_replicate_endpoints"
 roles = ["verification"]
 passed = true
