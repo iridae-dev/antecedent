@@ -30,7 +30,7 @@ record_sha256 = "e366f260908492d8420d59dfe0e7a16aed4048824fdda68ba54ca456d67f7a8
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/matrix.rs"
 items = ["const ALL", "enum CellStatus", "enum ProcedureComponent", "enum ProcedureRefusal", "fn as_str", "fn identifier", "fn is_adaptive", "fn paradigms_of", "fn procedure_cells", "fn procedure_refusal", "fn procedure_status", "fn supported_routes", "struct ProcedureCell"]
-sha256 = "731b6e0554f258c8345f6d6723624335616cb1b0418dc9d1f330b94608f404cf"
+sha256 = "72239568221f39f92c7c1e8a025c7a663b7e2c09ba42e0b2dea84e260b4c018d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
