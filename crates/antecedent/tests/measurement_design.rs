@@ -166,7 +166,7 @@ const TRANSPORT_CELL: Cell = Cell { estimator: "transport.trial_ipw", dgp: "tran
 
 /// Dahabreh trial-to-target IPW with its ratio-of-means delta-method SE.
 #[doc = "antecedent-measurement-group 552 grid"]
-#[doc = "antecedent-measurement-assay matrix:TransportQuery/Admg/explicit/Frequentist/none ~ cov.transport_query.admg.frequentist.analytic_se.l95.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:TransportQuery/Admg/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn transport_admg_trial_ipw_frequentist_nominal_coverage() {

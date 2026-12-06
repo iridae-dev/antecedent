@@ -170,7 +170,7 @@ const CHANGE_CELL: Cell = Cell { estimator: "gcm.attribution.bayesian", dgp: "ch
 /// population means is first-order Normal, so `posterior_quantile` coverage is
 /// asymptotically calibrated (n ≥ 600 per population).
 #[doc = "antecedent-measurement-group 554 grid"]
-#[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none ~ cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage() {
