@@ -1414,27 +1414,27 @@
     },
     {
       "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
-      "sha256": "2ee64ddbee7581d162e5b67e61e5ea7c4c1574af93e7e2b216d90759d1a2e8c7",
+      "sha256": "4af97bdf1ed542f6b62d05d2e5783a98c6e6d05a75e3cd8047a8f7f928c4f64a",
       "labelled_calls": [
         {
-          "line": 888,
+          "line": 887,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 962,
+          "line": 961,
           "call": ".labelled(",
           "argument": "\"choice_share\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 884,
+          "line": 883,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: \"choice_point_table\", dgp: label, interval: \"none\" },\n        measurement::REPORTED_LEVEL,"
         },
         {
-          "line": 954,
+          "line": 953,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"compiled_interval_table\",\n            dgp: \"dirichlet_prior_predictive_choice_shares\",\n            interval: \"posterior_quantile\",\n        },\n        measurement::REPORTED_LEVEL,"
         }
@@ -1443,7 +1443,7 @@
     },
     {
       "path": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs",
-      "sha256": "5d794190ce3bec5b471b1e95d29916b5ec2ce99e09b358afea9ad255c3b92077",
+      "sha256": "7c481d6c3f764446bfdb618248d2ef9b1fd7952c6f2b6e73be1d72b20465e1e0",
       "labelled_calls": [
         {
           "line": 479,
@@ -3758,7 +3758,7 @@
     },
     {
       "path": "crates/antecedent/tests/measured_exposure_measurement.rs",
-      "sha256": "86c0f1699ee520acbf7a0aac46b7c35f11d10d75ef45f93d91d7ad945e5434fc",
+      "sha256": "d29818f846bbae06459dfdae2c58db183fe5c1a63e2fcc7a86162f33261ca091",
       "labelled_calls": [
         {
           "line": 127,
@@ -5866,7 +5866,7 @@
     },
     {
       "path": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs",
-      "sha256": "60a91304d8296ba9ad90ed92ca4fcd02d7fe30c0cccd299440b7651ff0c3f4c3",
+      "sha256": "15b5e0512351344b57c68604d649012b6a2b45cf9471588cc0cab1c52c608380",
       "labelled_calls": [],
       "constructor_calls": [
         {

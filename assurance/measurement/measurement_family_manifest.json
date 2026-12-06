@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "3248797522f99d56e81fdd347df7b58b018f5af49d1dc9e2c6f8ed9a975d721d",
+  "label_audit_sha256": "e0007b9f235a574815c4f5d18eb2a431ef1a6539837bbfa3af31e72c29338f4b",
   "groups": [
     {
       "index": 1,
@@ -9851,7 +9851,7 @@
     {
       "index": 1966,
       "label": "compiled_twins_z_mechanism_sensitivity: assumption_range_table",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1967,
@@ -9916,7 +9916,7 @@
     {
       "index": 1979,
       "label": "scientific_bridge_interval_measurement: affine_bridge_interval_contains_the_fixture_value",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1980,
@@ -10001,7 +10001,7 @@
     {
       "index": 1996,
       "label": "measured_exposure_measurement: measured_exposure_point_matches_the_fixture",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1997,
@@ -13489,6 +13489,6 @@
       "grid": true
     }
   ],
-  "source_groups_sha256": "4f168f3a714da113d68cb7e8b56fce8cab5ebf1598f4f30c1f5c45225c33541f",
+  "source_groups_sha256": "ef8463b04c31edc6243059cd5a5146dc60e4c17709eb4201683e8e6f3484294f",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -848,11 +848,14 @@ GRID_TO_ONCE_REVIEW = {
     1937: "Repeated sampling at a source-fixed size (30 clusters per arm) seeded by the replicate alone: the three grid points drew identical data, so the grid only duplicated one look.",
     1938: "Repeated sampling at a source-fixed size (40 rows per cell) seeded by the replicate alone: the three grid points drew identical data, so the grid only duplicated one look.",
     1939: "Repeated sampling at a source-fixed size (24 clusters per group) seeded by the replicate alone: the three grid points drew identical data, so the grid only duplicated one look.",
+    1966: "The five contamination ranges use fixed finite mechanism laws. The same endpoints are checked against hand-computed extrema at every replicate; there is no sample-size axis.",
     1967: "Exact fixture: each literal published choice point is compared once with its published value; the sampled choice-share coverage stays the grid slot 1968.",
     1977: "Exact fixture: the deterministic exact-law envelope is checked once for containment instead of being repeated as replicates.",
     1978: "Exact fixture: fixed finite studies compared once with hand pooled values; it already ran one execution, three times over the grid.",
+    1979: "The affine bridge reads one Gaussian source estimate with a fixed known SE of 0.05. Its scope is this fixed source law, with one prospective look schedule on the base seed stream.",
     1989: "Exact fixture: hand-computed score cases compared once; it already ran one execution, three times over the grid.",
     1990: "Exact fixture: a seeded split on a fixed generated table compared once with pinned reference tables; it already ran one execution, three times over the grid.",
+    1996: "Exact fixture: the five published effect points use literal row counts and seeds with explicit Rubin arithmetic comparisons. The base point preserves the established fixture.",
 }
 
 

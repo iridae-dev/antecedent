@@ -386,7 +386,7 @@ fn planted_cases() -> (Vec<f64>, bool) {
     (values, true)
 }
 
-#[doc = "antecedent-measurement-group 1996 grid"]
+#[doc = "antecedent-measurement-group 1996 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.point.1 cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
