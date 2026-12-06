@@ -217,6 +217,23 @@ fn within_replicate<T>(body: impl FnOnce() -> T) -> T {
     body()
 }
 
+/// Share one prepared fit scope per replicate and return each variant's rows in seed order.
+pub fn runs_by_variant<T: Send>(
+    variants: usize,
+    run: impl Fn(u64, usize) -> T + Sync,
+) -> Vec<Vec<T>> {
+    let rows = map_replicates(n_sim(), |rep| {
+        within_replicate(|| (0..variants).map(|variant| run(rep, variant)).collect::<Vec<_>>())
+    });
+    let mut by_variant: Vec<_> = (0..variants).map(|_| Vec::with_capacity(rows.len())).collect();
+    for row in rows {
+        for (runs, value) in by_variant.iter_mut().zip(row) {
+            runs.push(value);
+        }
+    }
+    by_variant
+}
+
 /// Execute `study` as `study.run(ctx)` does. Inside a replicate of the grid driver, the study
 /// runs against the replicate's prepared handle ([`PreparedStudy::run_sharing_base`]), so its
 /// base fit is served when another variant of the replicate already fitted the same inputs;

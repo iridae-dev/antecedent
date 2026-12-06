@@ -47,6 +47,9 @@
 
 mod common;
 
+#[path = "common/grid_cell.rs"]
+mod grid_cell;
+
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
@@ -56,9 +59,10 @@ use antecedent_graph::{DenseNodeId, Pag};
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, grid_for, grid_n,
-    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
+    smoke_budget, stream_seed, uniform,
 };
 use common::measurement_bind::constructions;
+use grid_cell::{run_variant, runs_by_variant};
 use serde_json::Value;
 
 /// Posterior draws of a Bayesian execution.
@@ -299,8 +303,7 @@ fn measure_coordinate(
         let seed = stream_seed(coordinate.family, rep);
         let suite = SUITES[variant];
         let study = study(seed, suite);
-        let result = study
-            .run(&ExecutionContext::for_tests(seed))
+        let result = run_variant(&study, &ExecutionContext::for_tests(seed))
             .unwrap_or_else(|e| panic!("{test} {suite:?}: {e}"));
         assert_eq!(
             result.logical_plan.estimator.as_deref(),
@@ -318,14 +321,16 @@ fn measure_coordinate(
         );
         (interval, bound)
     };
-    let tallies: Vec<CoverageTally> = (0..SUITES.len())
-        .map(|variant| {
+    let tallies: Vec<CoverageTally> = runs_by_variant(SUITES.len(), execute)
+        .into_iter()
+        .enumerate()
+        .map(|(variant, runs)| {
             let key = RecordKey { test, dgp: coordinate.dgp, interval: IDENTIFIED_SET };
             let mut tally = CoverageTally::for_record(key, level);
             if variant > 0 {
                 tally = tally.named(format!("{test}#v{variant}"));
             }
-            for (interval, bound) in map_replicates(n_sim(), |rep| execute(rep, variant)) {
+            for (interval, bound) in runs {
                 if let Some((construction, scope, validation)) = bound {
                     tally.bind_validation(&construction, scope, validation);
                 }

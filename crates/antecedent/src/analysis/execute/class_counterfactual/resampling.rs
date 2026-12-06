@@ -129,17 +129,27 @@ impl CellWeights {
 /// The identified functionals of every case, each compiled once to be evaluated on the laws of
 /// many resamples.
 pub(super) struct CompiledCases<'c> {
-    draws: Vec<Vec<CounterfactualIdDraws<'c>>>,
+    draws: Vec<CounterfactualIdDraws<'c>>,
+    columns: Vec<usize>,
 }
 
 impl<'c> CompiledCases<'c> {
     pub(super) fn new(cases: &'c [Case]) -> Self {
-        Self {
-            draws: cases
-                .iter()
-                .map(|case| case.prepared.iter().map(|prepared| prepared.compile_draws()).collect())
-                .collect(),
+        // Distinct completions can identify the same functional on this table. Keep
+        // each completion's column and weight, and evaluate its shared functional once.
+        let mut draws = Vec::new();
+        let mut columns = Vec::new();
+        let mut by_functional = std::collections::HashMap::new();
+        for prepared in cases.iter().flat_map(|case| &case.prepared) {
+            let key = prepared.derivation().canonical_text();
+            let column = *by_functional.entry(key).or_insert_with(|| {
+                let column = draws.len();
+                draws.push(prepared.compile_draws());
+                column
+            });
+            columns.push(column);
         }
+        Self { draws, columns }
     }
 
     /// Values of every case's functional on `law`, laid out as [`super::case_values`] lays them
@@ -149,15 +159,13 @@ impl<'c> CompiledCases<'c> {
         law: &ExactDiscreteLaw,
         ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, CausalError> {
-        let mut values = Vec::with_capacity(self.draws.iter().map(Vec::len).sum());
-        for case in &self.draws {
-            for draws in case {
-                values.push(draws.effect(law, ctx)?.ok_or_else(|| {
-                    invalid_query("the outcome levels are not numeric; the contrast has no value")
-                })?);
-            }
+        let mut unique = Vec::with_capacity(self.draws.len());
+        for draws in &self.draws {
+            unique.push(draws.effect(law, ctx)?.ok_or_else(|| {
+                invalid_query("the outcome levels are not numeric; the contrast has no value")
+            })?);
         }
-        Ok(values)
+        Ok(self.columns.iter().map(|&column| unique[column]).collect())
     }
 }
 
@@ -303,5 +311,58 @@ impl super::super::Study {
             failed,
             requested,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use antecedent_core::{CounterfactualEventQuery, VariableId};
+    use antecedent_graph::{Admg, DenseNodeId};
+
+    #[test]
+    fn shared_draws_preserve_each_completion_column() {
+        let ctx = ExecutionContext::for_tests(37);
+        let mut graph = Admg::with_variables(2);
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let table = Table {
+            names: vec!["treatment".into(), "outcome".into()],
+            levels: vec![vec![0.0, 1.0]; 2],
+            cells: vec![0, 1, 2, 3],
+            cell_count: 4,
+        };
+        let query = CounterfactualEventQuery::effect_on_treated(
+            VariableId::from_raw(0),
+            1.0,
+            0.0,
+            VariableId::from_raw(1),
+            0.0,
+        )
+        .unwrap();
+        let prepared = crate::counterfactual_id::prepare_counterfactual_id(
+            graph,
+            table.names.clone(),
+            table.levels.clone(),
+            &query,
+            crate::counterfactual_id::CounterfactualIdOptions::default(),
+            &ctx,
+        )
+        .unwrap();
+        let cases = [
+            Case { prepared: vec![prepared.clone()], share: 1.0 },
+            Case { prepared: vec![prepared.clone()], share: 0.5 },
+        ];
+        let shared = CompiledCases::new(&cases);
+        assert_eq!(shared.draws.len(), 1);
+        let original = prepared.compile_draws();
+        for masses in [vec![2.0, 3.0, 5.0, 7.0], vec![7.0, 5.0, 3.0, 2.0]] {
+            let law = table.weighted_law(masses, &ctx).unwrap();
+            let value = original.effect(&law, &ctx).unwrap().unwrap().to_bits();
+            let shared = shared.values(&law, &ctx).unwrap();
+            assert_eq!(shared.into_iter().map(f64::to_bits).collect::<Vec<_>>(), [value; 2]);
+        }
+        let refused = table.weighted_law(vec![0.0, 0.0, 1.0, 1.0], &ctx).unwrap();
+        let expected = original.effect(&refused, &ctx).unwrap_err();
+        assert_eq!(shared.values(&refused, &ctx).unwrap_err().to_string(), expected.to_string());
     }
 }

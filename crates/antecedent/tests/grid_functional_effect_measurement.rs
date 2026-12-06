@@ -53,13 +53,14 @@ use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalAdmg, Tempora
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n,
-    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
+    smoke_budget, stream_seed, uniform,
 };
 use common::measurement_bind::constructions;
 use common::reported::REPORTED_LEVEL;
 use grid_cell::{
     Cell, PointTolerance, ScalarAccuracy, Target, measure_exact_fixture,
-    measure_published_response_from, measure_published_scalar, run_variant, sharing_base,
+    measure_published_response_from, measure_published_scalar, run_variant, runs_by_variant,
+    sharing_base,
 };
 use serde_json::Value;
 
@@ -481,14 +482,16 @@ fn measure_identified_set(
         );
         (interval, bound)
     };
-    let tallies: Vec<CoverageTally> = (0..coordinate.variants.len())
-        .map(|variant| {
+    let tallies: Vec<CoverageTally> = runs_by_variant(coordinate.variants.len(), execute)
+        .into_iter()
+        .enumerate()
+        .map(|(variant, runs)| {
             let key = RecordKey { test, dgp: coordinate.dgp, interval: IDENTIFIED_SET };
             let mut tally = CoverageTally::for_record(key, level);
             if variant > 0 {
                 tally = tally.named(format!("{test}#v{variant}"));
             }
-            for (interval, bound) in map_replicates(n_sim(), |rep| execute(rep, variant)) {
+            for (interval, bound) in runs {
                 if let Some((construction, scope, validation)) = bound {
                     tally.bind_validation(&construction, scope, validation);
                 }
