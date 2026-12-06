@@ -448,10 +448,14 @@ fn split_replicate(
     })
 }
 
-/// [`split_replicate`] on the supported family, with the interval the compiled
-/// `SampleSplitEffect` route publishes when it measures the estimate's source artifact.
-fn measured_source_replicate(rep: u64) -> Option<Scored> {
-    let (data, edges, shape) = supported_family_data(rep, grid_n(BASE_ROWS));
+/// The interval the compiled `SampleSplitEffect` route publishes when it measures
+/// the estimate's source artifact.
+fn measured_source_replicate(
+    draw: fn(u64, usize) -> (TabularData, Edges, Layout),
+    suffix: Option<&str>,
+    rep: u64,
+) -> Option<Scored> {
+    let (data, edges, shape) = draw(rep, grid_n(BASE_ROWS));
     let seed = stream_seed(0x000A_11CE, rep);
     let ctx = ExecutionContext::for_tests(seed);
     let estimate = estimate_effect_on_split(
@@ -463,15 +467,19 @@ fn measured_source_replicate(rep: u64) -> Option<Scored> {
     )
     .ok()?;
     let measured = antecedent::Study::compile_split_effect_source(estimate.source_artifact(), &ctx)
-        .ok()?
+        .expect("compile the returned split-effect source")
         .measure(&ctx)
-        .ok()?;
-    let scalar = measured.report().scalars.first()?;
+        .expect("replay the returned split-effect source");
+    let scalar = measured.report().scalars.first().expect("split effect publishes one interval");
     let recovered = recovered_on_split(&data, shape, &true_edges(shape), rep);
+    let functional = suffix.map_or_else(
+        || FUNCTIONAL.to_owned(),
+        |label| format!("{FUNCTIONAL}.named_boundary:{label}"),
+    );
     Some(Scored {
         interval: (scalar.lower, scalar.upper),
         truth: edges.xy,
-        construction: bound(&estimate.keyed_basis(), FUNCTIONAL, COMPILED_UNIT),
+        construction: bound(&estimate.keyed_basis(), &functional, COMPILED_UNIT),
         recovered,
     })
 }
@@ -610,7 +618,8 @@ fn sample_split_discovered_effect_nominal_95_coverage() {
 #[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_measured_source_nominal_95_coverage() {
     const TEST: &str = "sample_split_measured_source_nominal_95_coverage";
-    let runs = map_replicates(n_sim(), measured_source_replicate);
+    let runs =
+        map_replicates(n_sim(), |rep| measured_source_replicate(supported_family_data, None, rep));
     let key = RecordKey { test: TEST, dgp: "supported_family_data", interval: INTERVAL };
     let (tally, ..) = score(key, &runs, COMPILED_UNIT, true);
     tally.assert();
@@ -622,7 +631,7 @@ fn sample_split_measured_source_nominal_95_coverage() {
 #[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
 fn sample_split_weak_edges_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
-        split_replicate(weak_edge_family_data, Some("weak_edges"), COMPILED_UNIT, rep)
+        measured_source_replicate(weak_edge_family_data, Some("weak_edges"), rep)
     });
     named_boundary("sample_split_weak_edges_boundary_95", "weak_edge_family_data", &runs);
 }
@@ -646,12 +655,7 @@ fn sample_split_cancelling_edge_boundary_95() {
 #[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
 fn sample_split_misspecified_test_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
-        split_replicate(
-            misspecified_test_family_data,
-            Some("misspecified_test"),
-            COMPILED_UNIT,
-            rep,
-        )
+        measured_source_replicate(misspecified_test_family_data, Some("misspecified_test"), rep)
     });
     named_boundary(
         "sample_split_misspecified_test_boundary_95",
