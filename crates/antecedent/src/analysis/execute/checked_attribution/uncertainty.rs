@@ -7,6 +7,72 @@ use super::{
     VariableId, admit_posterior_columns, nan_effect, parametric_scm_identification,
 };
 
+/// A bound on the abduction and reconstruction for a one- or two-node linear DAG.
+/// The factual tail score reads only the original row and fixed reference. A
+/// bootstrap draw can use that score when all its Shapley coalitions can be scored.
+struct AnomalyScoreBounds {
+    observed: f64,
+    center: f64,
+    scale: f64,
+}
+
+impl AnomalyScoreBounds {
+    fn new(
+        model: &antecedent_model::CompiledCausalModel,
+        data: &TabularData,
+        query: &antecedent_core::AnomalyAttributionQuery,
+    ) -> Option<Self> {
+        use antecedent_core::AnomalyReference;
+
+        let AnomalyReference::Fixed { center, scale } = query.reference else { return None };
+        if !(1..=2).contains(&model.n_nodes()) || query.targets.len() != 1 {
+            return None;
+        }
+        let mut observed = 1.0_f64;
+        for &variable in model.output_layout.variables.iter() {
+            for value in data.float64_values(variable).ok()? {
+                if !value.is_finite() {
+                    return None;
+                }
+                observed = observed.max(value.abs());
+            }
+        }
+        Some(Self { observed, center: center.to_f64(), scale: scale.to_f64() })
+    }
+
+    fn finishes(
+        &self,
+        model: &antecedent_model::CompiledCausalModel,
+        store: &antecedent_model::CompiledMechanismStore,
+    ) -> bool {
+        use antecedent_model::MechanismSlot;
+
+        let mut magnitude = self.observed;
+        for gather in model.parent_gathers.iter() {
+            let MechanismSlot::LinearGaussian { intercept, coeffs, .. } = store.get(gather.child)
+            else {
+                return false;
+            };
+            if coeffs.len() != gather.n_parents() || !intercept.is_finite() {
+                return false;
+            }
+            magnitude = magnitude.max(intercept.abs());
+            for coefficient in coeffs.iter() {
+                if !coefficient.is_finite() {
+                    return false;
+                }
+                magnitude = magnitude.max(coefficient.abs());
+            }
+        }
+        // For M >= 1 bounding the data and parameters, the root residual is at
+        // most 2M and the reconstructed root at most 3M. The child's residual
+        // is at most 3M² and its reconstruction at most 7M². Leave slack for
+        // rounding here and in the Gaussian log-tail's quadratic term.
+        let standardized = (16.0 * magnitude * magnitude + self.center.abs()) / self.scale;
+        standardized < f64::MAX.sqrt() / 4.0
+    }
+}
+
 impl CheckedAttributionOperation {
     /// Frequentist mechanism-refit bootstrap of the first target's mean anomaly score:
     /// the point is that mean and the interval its bootstrap standard error.
@@ -40,6 +106,84 @@ impl CheckedAttributionOperation {
             &primary.rows,
             &unit,
         );
+        let computed = std::cell::Cell::new(false);
+        let reuse_static = self.lag_aligned.is_none()
+            && self.temporal_input.is_none()
+            && self.blocks.is_none()
+            && ctx.memory_limit_bytes().is_none()
+            && ctx.parallelism.max_threads.get() == 1
+            && ctx.progress.is_none();
+        let compute = || {
+            computed.set(true);
+            let bounds =
+                reuse_static.then(|| AnomalyScoreBounds::new(&fitted.model, data, query)).flatten();
+            self.anomaly_bootstrap_accounting(
+                query,
+                data,
+                fitted,
+                (primary, bounds),
+                replicates,
+                ctx,
+            )
+        };
+        // Keep each variant's admission above. Bounded and observed executions
+        // still run the draw loop, with its resource checks and progress callbacks.
+        let accounting = if reuse_static {
+            let cached = crate::analysis::prepared::base_reuse::reuse(
+                "static_anomaly_bootstrap",
+                |key| {
+                    key.debug("graph", &self.graph)
+                        .debug("schema", data.schema())
+                        .bytes("rows", &data.storage().content_digest())
+                        .debug("query", query)
+                        .debug("target", &primary.target)
+                        .debug("replicates", &replicates)
+                        .context(ctx);
+                },
+                || match compute() {
+                    Ok(accounting) if accounting.replicates_ok == Some(replicates) => {
+                        Ok(accounting)
+                    }
+                    incomplete => Err(incomplete),
+                },
+            );
+            match cached {
+                Ok(accounting) => accounting,
+                Err(incomplete) => incomplete?,
+            }
+        } else {
+            compute()?
+        };
+        if !computed.get() && ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled {
+                stage: super::super::super::stage::STAGE_UNCERTAINTY,
+            });
+        }
+        let mut estimate = EffectEstimate::new(
+            point,
+            f64::NAN,
+            antecedent_core::AssumptionSet::default(),
+            OverlapPolicy::ExplicitOverride,
+        );
+        estimate.uncertainty.bootstrap = accounting;
+        let diagnostic = self.bootstrap_disclosure(
+            &format!("mean anomaly score of target v{}", primary.target.raw()),
+            n,
+            &mut estimate,
+        );
+        Ok((estimate, Some(diagnostic)))
+    }
+
+    fn anomaly_bootstrap_accounting(
+        &self,
+        query: &antecedent_core::AnomalyAttributionQuery,
+        data: &TabularData,
+        fitted: &crate::gcm::FittedGcm,
+        (primary, bounds): (&antecedent_attribution::AnomalyScores, Option<AnomalyScoreBounds>),
+        replicates: u32,
+        ctx: &ExecutionContext,
+    ) -> Result<antecedent_estimate::BootstrapAccounting, CausalError> {
+        let n = data.row_count();
         let registry = crate::gcm::MechanismRegistry::standard();
         let scorer_query = if self.temporal_input.is_some() {
             query.clone()
@@ -88,6 +232,19 @@ impl CheckedAttributionOperation {
                     continue;
                 }
             };
+            if bounds.as_ref().is_some_and(|bounds| bounds.finishes(&fitted.model, &store)) {
+                if cancelled() {
+                    return Err(CausalError::Cancelled {
+                        stage: super::super::super::stage::STAGE_UNCERTAINTY,
+                    });
+                }
+                values.push(super::super::attribution_path::dirichlet_weighted_mean(
+                    &primary.scores,
+                    &primary.rows,
+                    &counts,
+                ));
+                continue;
+            }
             match self.score_anomalies(
                 &fitted.model.clone().with_mechanisms(store),
                 data,
@@ -127,20 +284,7 @@ impl CheckedAttributionOperation {
                 Err(_) => failed += 1,
             }
         }
-        let accounting = super::super::gcm_bootstrap::accounting(&values, failed, replicates);
-        let mut estimate = EffectEstimate::new(
-            point,
-            f64::NAN,
-            antecedent_core::AssumptionSet::default(),
-            OverlapPolicy::ExplicitOverride,
-        );
-        estimate.uncertainty.bootstrap = accounting;
-        let diagnostic = self.bootstrap_disclosure(
-            &format!("mean anomaly score of target v{}", primary.target.raw()),
-            n,
-            &mut estimate,
-        );
-        Ok((estimate, Some(diagnostic)))
+        Ok(super::super::gcm_bootstrap::accounting(&values, failed, replicates))
     }
 
     /// Frequentist mechanism-refit bootstrap of the total distribution change: each
@@ -452,5 +596,120 @@ impl CheckedAttributionOperation {
         let mut posterior_columns = vec![("total_change".to_owned(), totals)];
         posterior_columns.extend(components.unwrap_or_default());
         Ok(posterior_columns)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::analysis::prepared::base_reuse::served;
+    use antecedent_core::ExecutionContext;
+
+    #[test]
+    fn static_anomaly_variants_share_the_bootstrap_and_keep_their_publication() {
+        use antecedent_core::{AnomalyAttributionQuery, AnomalyReference, CausalQuery, VariableId};
+        use antecedent_graph::{Dag, DenseNodeId};
+
+        let input: Vec<f64> = (0..64).map(|row| f64::from(row % 13) / 7.0).collect();
+        let outcome: Vec<f64> = input
+            .iter()
+            .zip(0..64)
+            .map(|(value, row)| 2.0 * value + f64::from((row * 7) % 17) / 9.0)
+            .collect();
+        let data = antecedent_data::TabularData::from_f64_columns([
+            ("input", input.as_slice()),
+            ("outcome", outcome.as_slice()),
+        ])
+        .unwrap();
+        let mut graph = Dag::with_variables(2);
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let query = AnomalyAttributionQuery::new([VariableId::from_raw(1)], 64)
+            .with_reference(AnomalyReference::fixed(1.0, 2.0));
+        let fitted = crate::gcm::fit_gcm_internal(graph.clone(), &data).unwrap();
+        let bounds = super::AnomalyScoreBounds::new(&fitted.model, &data, &query).unwrap();
+        assert!(bounds.finishes(&fitted.model, &fitted.model.mechanisms));
+        let extreme = fitted
+            .model
+            .mechanisms
+            .with_replaced(
+                DenseNodeId::from_raw(1),
+                antecedent_model::MechanismSlot::LinearGaussian {
+                    intercept: 0.0,
+                    coeffs: [f64::MAX].into(),
+                    sigma: 1.0,
+                },
+            )
+            .unwrap();
+        assert!(!bounds.finishes(&fitted.model, &extreme));
+        let study = |accepted, suite| {
+            let study = crate::Study::tabular(data.clone());
+            let study = if accepted {
+                study.graph(crate::AcceptedGraph::from(graph.clone()))
+            } else {
+                study.graph(graph.clone())
+            };
+            study
+                .query(CausalQuery::AnomalyAttribution(query.clone()))
+                .bootstrap_replicates(100)
+                .refute(suite)
+                .build()
+                .unwrap()
+        };
+        let ctx = ExecutionContext::for_tests(31);
+        let explicit = study(false, crate::RefuteSuite::None);
+        let accepted = study(true, crate::RefuteSuite::Cheap);
+        let prepared = explicit.prepare_deferred(&ctx).unwrap();
+        prepared.run_sharing_base(&explicit, &ctx).unwrap();
+        let before = served();
+        let cached = prepared.run_sharing_base(&accepted, &ctx).unwrap();
+        assert!(served() > before, "the accepted graph reuses the explicit graph's draws");
+        let reference_ctx = ExecutionContext::for_tests(31).with_memory_limit(Some(1 << 30));
+        let direct = accepted.run(&reference_ctx).unwrap();
+        let scalars = |result: &crate::StudyResult| {
+            let estimate = result.estimate().as_effect().unwrap();
+            let bootstrap = estimate.uncertainty.bootstrap;
+            assert_eq!(bootstrap.replicates_ok, Some(100));
+            (estimate.ate.to_bits(), bootstrap.se.unwrap().to_bits(), bootstrap)
+        };
+        assert_eq!(scalars(&cached), scalars(&direct));
+        assert_eq!(cached.support_status(), direct.support_status());
+        assert_eq!(cached.unit(), direct.unit());
+        assert_eq!(cached.measurement(), direct.measurement());
+        assert_eq!(cached.statement_units(), direct.statement_units());
+        let contract = accepted.inspect().unwrap();
+        assert_eq!(
+            format!("{:?}", cached.calibration_bases(&contract).unwrap()),
+            format!("{:?}", direct.calibration_bases(&contract).unwrap()),
+        );
+        assert_eq!(cached.anomaly(), direct.anomaly());
+
+        let receiver = accepted.prepare_deferred(&ctx).unwrap();
+        receiver.estimate(&data, &ctx).unwrap();
+        let shared_result = receiver.estimate(&data, &ctx).unwrap();
+        let fresh_receiver = accepted.prepare_deferred(&ctx).unwrap();
+        let fresh_result = fresh_receiver.estimate(&data, &ctx).unwrap();
+        assert_eq!(
+            receiver.contract_for_result(&shared_result).unwrap().identities,
+            receiver.contract_for_result(&fresh_result).unwrap().identities,
+        );
+        let replay = |result| {
+            let artifact =
+                receiver.encode_contracted_result(result, "static-anomaly", &ctx).unwrap();
+            antecedent_io::replay_analysis_result(&artifact).unwrap()
+        };
+        let shared_replay = replay(&shared_result);
+        let fresh_replay = replay(&fresh_result);
+        assert_eq!(shared_replay.acceptance.unresolved, fresh_replay.acceptance.unresolved);
+        assert_eq!(
+            shared_replay.acceptance.accepts_as_replayed_program(),
+            fresh_replay.acceptance.accepts_as_replayed_program(),
+        );
+        assert_eq!(scalars(&shared_result), scalars(&fresh_result));
+
+        let cancelled = ExecutionContext::for_tests(31);
+        cancelled.cancellation.cancel();
+        assert!(matches!(
+            prepared.run_sharing_base(&accepted, &cancelled),
+            Err(crate::CausalError::Cancelled { .. }),
+        ));
     }
 }

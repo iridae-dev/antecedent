@@ -253,11 +253,17 @@ fn anomaly_attribution(test: &'static str, family: u64) {
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let data = chain_data(grid_rows(N_ANOMALY), seed);
-            let builder = attach(Study::tabular(data), &graph, VARIANTS[variant].0)
+            let (via, suite) = VARIANTS[variant];
+            let study = attach(Study::tabular(data), &graph, via)
                 .query(query.clone())
                 .inference(InferenceMode::Frequentist)
-                .bootstrap_replicates(attribution_replicates());
-            execute(test, builder, VARIANTS[variant], seed)
+                .bootstrap_replicates(attribution_replicates())
+                .refute(suite)
+                .build()
+                .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+            let result = grid_cell::run_variant(&study, &ExecutionContext::for_tests(seed))
+                .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+            (study, result)
         },
         |result| vec![scalar_normal_pair(result)],
     );
