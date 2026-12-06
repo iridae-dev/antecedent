@@ -4089,7 +4089,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_counterfactual.rs",
-      "sha256": "323dc4ded667436b8f01649685cfde65c599da994cfd5e1bef151517ce7b47de",
+      "sha256": "d05f28c3d01b1c507e589a12c7a7a9a8b31e7b04dfd7817454f2e65a902dcad4",
       "labelled_calls": [
         {
           "line": 184,
