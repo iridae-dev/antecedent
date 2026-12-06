@@ -1511,7 +1511,7 @@ fn interference(
         return;
     }
     if student_interval {
-        let target = Target::scalar(design.truth()).with_products(
+        let target = Target::new(design.truth()).with_products(
             "exposure_contrast_pointwise_95_student_interval",
             "exposure_contrast.point_accuracy",
         );

@@ -3067,7 +3067,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_mechanism_design_measurement.rs",
-      "sha256": "347280fc4d506754251c0c06d96b97f9c4f377da5799f155c1eb543592b6ca63",
+      "sha256": "99ce0d9670a1d8940c2077bbaac224873cd28f73a2019f291dfebbb016749bed",
       "labelled_calls": [
         {
           "line": 3071,
