@@ -1591,17 +1591,17 @@
     },
     {
       "path": "crates/antecedent/tests/counterfactual_capability_measurement.rs",
-      "sha256": "44277bf747ae96a8d2ce62bdf206ed52429924186fd8a11b999875cd8190c775",
+      "sha256": "f0307d1fb0f2f44220a618c3beb6022cda4033c240e498056d17f9140adfd93e",
       "labelled_calls": [
         {
-          "line": 85,
+          "line": 89,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 84,
+          "line": 88,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: label, interval: \"none\" }, LEVEL"
         }
