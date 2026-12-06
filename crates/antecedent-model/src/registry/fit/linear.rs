@@ -64,12 +64,18 @@ pub(super) fn fit_linear_gaussian_weighted(
             x[(1 + j) * rows + (n + j)] = sqrt_r;
         }
     }
-    let fit = backend.least_squares(&x, rows, ncols, &target, ls_ws).map_err(ModelError::from)?;
-    let intercept = fit.coefficients[0];
-    let coeffs: Arc<[f64]> = Arc::from(fit.coefficients[1..].to_vec());
+    let (coefficients, rss) = if weights.is_some() && ridge == 0.0 {
+        // Bootstrap refits read the coefficients and sigma only.
+        backend.least_squares_coefficients_and_rss(&x, rows, ncols, &target)?
+    } else {
+        let fit = backend.least_squares(&x, rows, ncols, &target, ls_ws)?;
+        (fit.coefficients, fit.rss)
+    };
+    let intercept = coefficients[0];
+    let coeffs: Arc<[f64]> = Arc::from(coefficients[1..].to_vec());
     // σ from the data rows only: a ridge fit's `fit.rss` also sums the penalty
     // pseudo-rows (`λ Σ β²`), which would inflate σ with the prior.
-    let rss = if ridge > 0.0 { data_rss(frame, y, intercept, &coeffs, weights) } else { fit.rss };
+    let rss = if ridge > 0.0 { data_rss(frame, y, intercept, &coeffs, weights) } else { rss };
     let sigma = residual_sigma(rss, n, ncols, y);
     Ok(MechanismSlot::LinearGaussian { intercept, coeffs, sigma })
 }

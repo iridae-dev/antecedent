@@ -357,6 +357,35 @@ impl FaerBackend {
         )
     }
 
+    /// Full-rank coefficients and residual sum of squares without a retained residual vector.
+    ///
+    /// The QR, rank check and residual summation are the same as the full fit.
+    /// # Errors
+    /// Invalid input shape or numerical rank deficiency, as in the full fit.
+    #[doc(hidden)]
+    pub fn least_squares_coefficients_and_rss(
+        &self,
+        x_colmajor: &[f64],
+        nrows: usize,
+        ncols: usize,
+        y: &[f64],
+    ) -> Result<(Vec<f64>, f64), StatsError> {
+        antecedent_core::execution_attempt::run_operation(
+            antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
+            || {
+                let (coefficients, _, _) = solve_full_rank(x_colmajor, nrows, ncols, y)?;
+                let rss = (0..nrows)
+                    .map(|row| {
+                        let residual = residual_at(x_colmajor, nrows, ncols, y, &coefficients, row);
+                        residual * residual
+                    })
+                    .sum();
+                crate::fit_counts::completed_solve();
+                Ok((coefficients, rss))
+            },
+        )
+    }
+
     /// A design that is factored on its first solve and reused for every later outcome.
     ///
     /// Internal to compiled execution and not a supported entry point.
@@ -922,13 +951,24 @@ pub(crate) fn write_residuals(
 ) -> f64 {
     let residuals = &mut residuals[..nrows];
     for row in 0..nrows {
-        let mut predicted = 0.0;
-        for column in 0..ncols {
-            predicted += design[column * nrows + row] * coefficients[column];
-        }
-        residuals[row] = y[row] - predicted;
+        residuals[row] = residual_at(design, nrows, ncols, y, coefficients, row);
     }
     residuals.iter().map(|residual| residual * residual).sum()
+}
+
+fn residual_at(
+    design: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    coefficients: &[f64],
+    row: usize,
+) -> f64 {
+    let mut predicted = 0.0;
+    for column in 0..ncols {
+        predicted += design[column * nrows + row] * coefficients[column];
+    }
+    y[row] - predicted
 }
 
 /// Minimum-norm coefficients of a column-major design, viewed in place.
@@ -1351,6 +1391,39 @@ mod tests {
         ));
         assert!(FaerBackend.least_squares_coefficients(&x, 4, 2, &y[..3]).is_err());
         assert!(FaerBackend.least_squares_coefficients(&x[..7], 4, 2, &y).is_err());
+    }
+
+    #[test]
+    fn coefficients_and_rss_match_the_full_weighted_fit_bit_for_bit() {
+        for n in [8, 31, 128] {
+            for scale in [1e-9, 1.0, 1e9] {
+                let mut x = vec![0.0; n * 2];
+                let y: Vec<_> = (0..n)
+                    .map(|row| {
+                        let root = ((row * 17 % 13) as f64).sqrt();
+                        x[row] = root;
+                        x[n + row] = scale * row as f64 * root;
+                        (2.0 + 0.7 * row as f64 + (row % 3) as f64) * root
+                    })
+                    .collect();
+                let full = FaerBackend
+                    .least_squares(&x, n, 2, &y, &mut LeastSquaresWorkspace::default())
+                    .unwrap();
+                let (coefficients, rss) =
+                    FaerBackend.least_squares_coefficients_and_rss(&x, n, 2, &y).unwrap();
+                assert!(
+                    coefficients
+                        .iter()
+                        .zip(full.coefficients)
+                        .all(|(fast, full)| fast.to_bits() == full.to_bits())
+                );
+                assert_eq!(rss.to_bits(), full.rss.to_bits());
+            }
+        }
+        assert!(matches!(
+            FaerBackend.least_squares_coefficients_and_rss(&[1.0; 8], 4, 2, &[1.0; 4]),
+            Err(StatsError::RankDeficient { .. })
+        ));
     }
 
     #[test]
