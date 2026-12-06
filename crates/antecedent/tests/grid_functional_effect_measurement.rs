@@ -53,7 +53,7 @@ use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalAdmg, Tempora
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n,
-    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
+    grid_point, map_replicates, n_sim, smoke_budget, stream_seed, uniform,
 };
 use common::measurement_bind::constructions;
 use common::reported::REPORTED_LEVEL;
@@ -67,7 +67,8 @@ use serde_json::Value;
 const DRAWS: usize = 400;
 
 fn grid_rows(base: usize) -> usize {
-    smoke_budget(grid_n(base), grid_for(base).n_at(0, base))
+    // Keep the smoke slices distinct while staying near the smallest formal design.
+    smoke_budget(grid_n(base), grid_for(base).n_at(0, base) + grid_point())
 }
 
 fn omitted_bootstrap() -> u32 {
