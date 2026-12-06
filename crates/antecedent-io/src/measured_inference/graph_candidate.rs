@@ -1377,7 +1377,11 @@ fn binary_target_weights(
 type TransportedPopulation =
     (AverageEffectQuery, PopulationRegistry, IdentifiedEstimand, Option<Vec<f64>>);
 
-#[allow(clippy::too_many_lines, reason = "one construction per transport target form")]
+/// One completed table and one target share the kernel weights of an adjustment set.
+type KernelTransportWeights = BTreeMap<Vec<u32>, Arc<[f64]>>;
+const MAX_CACHED_KERNEL_WEIGHTS: usize = 1 << 16;
+const MAX_CACHED_KERNEL_ADJUSTMENTS: usize = 16;
+
 fn transported_population(
     data: &TabularData,
     query: &AverageEffectQuery,
@@ -1385,6 +1389,7 @@ fn transported_population(
     target: TransportTarget<'_>,
     domains: &[u8],
     retain_weights: bool,
+    cached: Option<&mut KernelTransportWeights>,
 ) -> Result<TransportedPopulation, IoError> {
     let mut adjustment = atom.operation.adjustment.clone();
     for &selected in target.selections() {
@@ -1393,12 +1398,46 @@ fn transported_population(
         }
     }
     adjustment.sort_unstable();
+    let weights = match cached.as_ref().and_then(|cache| cache.get(&adjustment)) {
+        Some(weights) => Arc::clone(weights),
+        None => {
+            let weights =
+                Arc::<[f64]>::from(transport_weights(data, query, target, domains, &adjustment)?);
+            if let Some(cache) = cached
+                && cache.len() < MAX_CACHED_KERNEL_ADJUSTMENTS
+                && (cache.len() + 1).saturating_mul(weights.len()) <= MAX_CACHED_KERNEL_WEIGHTS
+            {
+                cache.insert(adjustment.clone(), Arc::clone(&weights));
+            }
+            weights
+        }
+    };
+    let retained_weights = retain_weights.then(|| weights.to_vec());
+    let handle = DistributionRef::from_raw(1);
+    let adjustment: Arc<[VariableId]> = adjustment.into_iter().map(VariableId::from_raw).collect();
     let mut estimand = atom.estimand.clone();
-    estimand.adjustment_set =
-        Arc::from(adjustment.iter().copied().map(VariableId::from_raw).collect::<Vec<_>>());
+    estimand.adjustment_set = Arc::clone(&adjustment);
+    let mut registry = PopulationRegistry::new();
+    registry.insert_distribution_with_dependence(handle, weights, adjustment);
+    Ok((
+        query.clone().with_target_population(TargetPopulation::CustomDistribution(handle)),
+        registry,
+        estimand,
+        retained_weights,
+    ))
+}
+
+#[allow(clippy::too_many_lines, reason = "one construction per transport target form")]
+fn transport_weights(
+    data: &TabularData,
+    query: &AverageEffectQuery,
+    target: TransportTarget<'_>,
+    domains: &[u8],
+    adjustment: &[u32],
+) -> Result<Vec<f64>, IoError> {
     let mut source_columns = Vec::with_capacity(adjustment.len());
     let mut target_columns = Vec::with_capacity(adjustment.len());
-    for &id in &adjustment {
+    for &id in adjustment {
         source_columns.push(data.float64_values(VariableId::from_raw(id)).map_err(invalid)?);
         target_columns.push(
             target
@@ -1420,7 +1459,7 @@ fn transported_population(
             })
             .collect()
     };
-    let weights = match target {
+    match target {
         TransportTarget::Binary(binary)
         | TransportTarget::ConfoundedBinary(binary)
         | TransportTarget::MarBinary(binary, _, _, _) => {
@@ -1475,7 +1514,7 @@ fn transported_population(
                     ));
                 }
             }
-            binary_target_weights(&source_keys, &source_count, &target_count)?
+            binary_target_weights(&source_keys, &source_count, &target_count)
         }
         TransportTarget::Kernel(kernel)
         | TransportTarget::ConfoundedKernel(kernel)
@@ -1491,7 +1530,7 @@ fn transported_population(
             kernel_transport_weights(
                 &source_columns,
                 &target_columns,
-                &adjustment,
+                adjustment,
                 domains,
                 kernel,
                 treatment.as_deref(),
@@ -1499,25 +1538,9 @@ fn transported_population(
                     TransportTarget::MarKernel(_, weights, _, _) => Some(weights),
                     _ => None,
                 },
-            )?
+            )
         }
-    };
-    let retained_weights = retain_weights.then(|| weights.clone());
-    let handle = DistributionRef::from_raw(1);
-    let mut registry = PopulationRegistry::new();
-    registry.insert_distribution_with_dependence(
-        handle,
-        Arc::<[f64]>::from(weights),
-        Arc::<[VariableId]>::from(
-            adjustment.iter().copied().map(VariableId::from_raw).collect::<Vec<_>>(),
-        ),
-    );
-    Ok((
-        query.clone().with_target_population(TargetPopulation::CustomDistribution(handle)),
-        registry,
-        estimand,
-        retained_weights,
-    ))
+    }
 }
 
 fn logistic_probability(value: f64) -> f64 {
@@ -1645,8 +1668,20 @@ fn execute(
         None
     };
     let imputer = transported_imputer.as_ref().unwrap_or(&rec.imputer);
+    let reuse_weights = ctx.memory_limit_bytes().is_none()
+        && matches!(
+            target,
+            Some(
+                TransportTarget::Kernel(_)
+                    | TransportTarget::ConfoundedKernel(_)
+                    | TransportTarget::MarKernel(_, _, _, _)
+            )
+        );
     for index in 0..parts.imputations {
         let (data, completed_digest) = complete_table(rec, imputer, index, &scoped)?;
+        // Graphs can share an adjustment set. Reuse its exact density ratio and mean tilt
+        // only within this completed table. Each graph still fits on its own posterior stream.
+        let mut kernel_weights = KernelTransportWeights::new();
         let graphs = if let Some(words) = &retained_words {
             graph_imputation_exact_dags(
                 &data,
@@ -1746,6 +1781,7 @@ fn execute(
                     target,
                     &parts.domains,
                     paired,
+                    reuse_weights.then_some(&mut kernel_weights),
                 )?;
                 // The logit child is a source conditional model. Target weights
                 // select covariates for prediction; they do not weight its likelihood.
@@ -3391,6 +3427,57 @@ mod tests {
 
     fn encoded(parts: GraphImputationParts) -> Vec<u8> {
         GraphImputationSource::new(parts, [9; 32]).unwrap().encode()
+    }
+
+    #[test]
+    fn kernel_transport_reuses_weights_without_changing_the_mar_receipt() {
+        let parts = parts(GraphSupport::PreTreatmentCovariates, 4, 100);
+        let columns = [2_u32, 3]
+            .into_iter()
+            .map(|column| {
+                (column, parts.columns[column as usize][..24].iter().copied().map(Some).collect())
+            })
+            .collect();
+        let target = MarTargetStandardization {
+            observation_mechanism_id: "known-observation".into(),
+            sampling_design_id: "sampled-target".into(),
+            frame: RawTargetFrame {
+                columns,
+                row_ids: (0..24).map(|row| format!("target:{row}")).collect(),
+                cluster_ids: (0..24).map(|row| format!("cluster:{}", row / 2)).collect(),
+                weights: (0..24).map(|row| if row % 3 == 0 { 2.0 } else { 1.0 }).collect(),
+                observation_probabilities: (0..24)
+                    .map(|row| if row % 2 == 0 { 0.75 } else { 0.5 })
+                    .collect(),
+                always_observed: vec![],
+            },
+            selection_targets: vec![2],
+            source_population: "source".into(),
+            target_population: "target".into(),
+            source_sample: "source-sample".into(),
+            target_sample: "target-sample".into(),
+            source_unit_ids: (0..100).map(|row| format!("source:{row}")).collect(),
+            bandwidths: vec![(2, 0.8), (3, 0.8)],
+            min_kernel_overlap: 1e-8,
+            kernel: true,
+            confounded: true,
+        };
+        let bytes = encoded(parts);
+        let ctx = ExecutionContext::for_tests(19);
+        let bounded = ctx.clone().with_memory_limit(Some(4 * MEMORY_LIMIT));
+        let reused = replay_mar_transport_point(&bytes, &target, &ctx).unwrap();
+        let fresh = replay_mar_transport_point(&bytes, &target, &bounded).unwrap();
+        assert_eq!(reused.receipt, fresh.receipt);
+        assert_eq!(reused.mean.to_bits(), fresh.mean.to_bits());
+        assert_eq!(reused.diagnostic_sd.to_bits(), fresh.diagnostic_sd.to_bits());
+        assert_eq!(reused.draws.len(), fresh.draws.len());
+        for (reused, fresh) in reused.draws.iter().zip(&fresh.draws) {
+            assert_eq!(reused.to_bits(), fresh.to_bits());
+        }
+        for (reused, fresh) in reused.unidentified_by_table.iter().zip(&fresh.unidentified_by_table)
+        {
+            assert_eq!(reused.to_bits(), fresh.to_bits());
+        }
     }
 
     #[test]
