@@ -240,7 +240,7 @@ fn law_protocol_publishes_the_providers_values() {
         "propagation_chain.provider_callback_law_posterior_protocol",
         "law_protocol_publishes_the_providers_values",
         "provider_callback.law_posterior_protocol.values.1",
-        "law_posterior_protocol",
+        "provider_callback_law_posterior_protocol",
         &values_of(&execution),
         &provider_values,
     );
@@ -279,7 +279,7 @@ fn replay_reuse_publishes_the_providers_value() {
         "propagation_chain.provider_callback_replay_policy",
         "replay_reuse_publishes_the_providers_value",
         "provider_callback.replay_policy.values.1",
-        "replay_policy",
+        "provider_callback_replay_policy",
         &values_of(&second),
         &provider_values,
     );
@@ -311,7 +311,7 @@ fn consumer_connection_publishes_the_providers_draws() {
         "propagation_chain.provider_callback_consumers",
         "consumer_connection_publishes_the_providers_draws",
         "provider_callback.consumers.values.1",
-        "consumers",
+        "provider_callback_consumers",
         &values_of(&execution),
         &provider_values,
     );
@@ -365,7 +365,7 @@ fn portable_result_resumes_the_providers_value() {
         "propagation_chain.provider_callback_portable_result",
         "portable_result_resumes_the_providers_value",
         "provider_callback.portable_result.values.1",
-        "portable_result",
+        "provider_callback_portable_result",
         &values_of(&answer),
         &provider_values,
     );

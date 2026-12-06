@@ -161,7 +161,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
         "propagation_chain.cyclic_evidence_joint_law",
         "aligned_cyclic_branches_publish_their_own_draws_row_for_row",
         "cyclic.cyclic_family.values.1",
-        "CyclicJointLaw",
+        "cyclic_family",
         &values,
     );
 }
@@ -191,7 +191,7 @@ fn aligned_laws_pair_as_columns_side_by_side() {
         "propagation_chain.joint_law_row_pairing",
         "aligned_laws_pair_as_columns_side_by_side",
         "joint_law.ledger_overlap_and_row_pairing.values.1",
-        "JointLawOf",
+        "row_pairing",
         &values,
     );
 }
