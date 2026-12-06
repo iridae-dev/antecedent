@@ -426,25 +426,27 @@ _RESOLVED: dict[tuple[str, str], tuple[list[Function], int] | None] = {}
 def resolve_selector(root: Path, selector: str) -> tuple[list[Function], int] | None:
     """The test function a trace selector `crate::target::path` names, with its crate's functions."""
     from evidence_audit import registered_rust_assertions
+    from evidence_links import test_matches
 
     cache_key = (str(root), selector)
     if cache_key in _RESOLVED:
         return _RESOLVED[cache_key]
-    crate, _target, *rest = selector.split("::")
-    candidates = _test_index(root).get((crate, rest[-1]), []) if rest else []
-    matched = None
+    crate, target, path = selector.split("::", 2)
+    candidates = _test_index(root).get((crate, path.rsplit("::", 1)[-1]), [])
+    if len(candidates) == 1:
+        _RESOLVED[cache_key] = candidates[0]
+        return candidates[0]
+    matches = []
     for functions, i in candidates:
         fn = functions[i]
-        if len(candidates) == 1:
-            matched = (functions, i)
-            break
         try:
             row, = registered_rust_assertions([(fn.path, fn.name)], root)
         except (ValueError, KeyError):
             continue
-        if f"{row['crate']}::{row['cargo_target']}::{row['libtest_name']}" == selector:
-            matched = (functions, i)
-            break
+        if ((row["crate"], row["cargo_target"]) == (crate, target)
+                and test_matches(path, row["libtest_name"])):
+            matches.append((functions, i))
+    matched = matches[0] if len(matches) == 1 else None
     _RESOLVED[cache_key] = matched
     return matched
 
