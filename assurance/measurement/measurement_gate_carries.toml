@@ -24,3 +24,9 @@ reviewed_at = "d3e5615dfef35bdb15035a3997b5bca3814c29ab"
 basis = "The changed provenance reads check the same two source records. The other edit only removes the early return in smoke mode. The formal 2,000-trial gate, seed, panel design and cutoffs are identical. The original run reported and covered all 2,000 trials with median width 0.1."
 inputs = ["assurance/verification/provenance/validate.confounding_sensitivity.toml", "assurance/verification/provenance/validate.nonparametric_sensitivity_neighborhood.toml"]
 receipts = { "antecedent-validate: scalable_sensitivity_replacement_validated_separately" = "a871632427757395ce3303445876d3d233613d124349864ceb30d5315e2e3ed0" }
+
+[[review]]
+reviewed_at = "b99d8c995585203cd37ca5607bc3d4c111d7b15f"
+basis = "The complete twelve-variable order MCMC gate at 3e3daf5a2e published 87 of 100 replicates and passed every edge tolerance. The only executed source change removes a bypass for fewer than 100 smoke replicates. The formal run executed the same 80% publication check, identical graph inputs, seeds, sampler, thresholds, and frozen family slot."
+inputs = []
+receipts = { "antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_at_twelve_variables" = "8462a31496210ea8b05e9f9b61d5a0ae317e17da6e6676719611e7aa4c80006a" }
