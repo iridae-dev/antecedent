@@ -5645,7 +5645,7 @@
     },
     {
       "path": "crates/antecedent/tests/remaining_capability_measurement.rs",
-      "sha256": "8534b5ba27ea252528b838f830fee6cb808b9b54d7f82bb8465610102563c052",
+      "sha256": "0828521f03a7893390ff10fb9312625bbd15f12592e7148d9fc2e7c24a7ba9a6",
       "labelled_calls": [
         {
           "line": 71,
