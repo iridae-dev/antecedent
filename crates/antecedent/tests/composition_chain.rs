@@ -56,7 +56,10 @@ use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
 #[cfg(feature = "development")]
-use common::measurement::{REPORTED_LEVEL, stream_seed};
+use common::measurement::{
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
+    map_replicates, n_sim, stream_seed,
+};
 use common::measurement::{gaussian, uniform};
 
 const ROWS: usize = 4_000;
