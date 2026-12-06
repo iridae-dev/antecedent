@@ -15,7 +15,7 @@ use antecedent::analysis::recalc_bayesian::{
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
-use measurement::{grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{assert_measured, grid_n, grid_seed, map_replicates, n_sim};
 
 #[test]
 #[ignore = "measurement: final measurement only"]
@@ -99,8 +99,12 @@ fn gaussian_adapter_posterior_summary_precision() {
         }
     }
     for i in 0..7 {
-        assert!(bias[i].abs() < 0.3, "native posterior standardized bias {bias:?}");
-        assert!(squared[i].sqrt() < 1.4, "native posterior standardized RMSE {squared:?}");
+        assert_measured(bias[i].abs() < 0.3, || {
+            format!("native posterior standardized bias {bias:?}")
+        });
+        assert_measured(squared[i].sqrt() < 1.4, || {
+            format!("native posterior standardized RMSE {squared:?}")
+        });
     }
     println!(
         "diagnostic-precision gaussian_adapter_posterior_summary_precision rows={n} draws={draws} repetitions={} standardized_bias={bias:?} standardized_squared_error={squared:?}; conditional_gaussian_only_no_sampling_coverage",

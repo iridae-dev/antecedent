@@ -17568,8 +17568,8 @@ id = "propagation_chain.adaptive_live_group_sequential"
 capability = "propagation_chain.adaptive_live_group_sequential"
 evidence_family = "Standardized statistics at the performed looks and their information fractions."
 provider = "antecedent_stats::adaptive_inference::group_sequential; antecedent_estimate::adaptive_inference::group_sequential_boundaries and group_sequential_decision."
-inference_claim = "interval"
-coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
+inference_claim = "point_only"
+coverage_records = []
 owners = ["antecedent-stats", "antecedent-estimate", "antecedent-io-core", "antecedent-io", "antecedent"]
 identity_inputs = ["spending function", "total alpha as bit pattern", "sidedness", "information fractions as bit patterns", "statistics as bit patterns"]
 wire_changes = ["Additive: adaptive_monitoring_contract_v1 stores and replays the boundaries; adaptive_inference_result_v1 the decision."]
@@ -17589,13 +17589,8 @@ routes = [
   { name = "antecedent_estimate.adaptive_inference.group_sequential_decision", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_estimate.adaptive_inference.group_sequential_decision.stagewise_adjusted_inference", stage = "uncertainty", reason_code = "route_not_supported", permanent_in_release = true, refusal_test = "crates/antecedent-estimate/tests/adaptive_inference_engineering.rs", refusal_assertion = "group_sequential_boundaries_and_decisions_follow_the_published_values" },
   { name = "antecedent_contract.adaptive_design.cell.group_sequential_with_adaptive_assignment", stage = "evaluate", reason_code = "route_not_supported", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "a_group_sequential_rule_is_not_supported_for_a_thompson_assignment" },
-  { name = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", claim = "interval" },
 ]
 fixtures = [
-  { id = "adaptive_inference.group_sequential.repeated_interval.construction", role = "construction", intent = "The repeated confidence interval at a look is the estimate plus and minus the look boundary times the standard error, and the Lan-DeMets boundaries match an independent grid recursion." },
-  { id = "adaptive_inference.group_sequential.repeated_interval.calibration", role = "calibration", intent = "Repeated-sampling coverage of the repeated confidence interval read at the stopping look, three looks, O'Brien-Fleming-type two-sided alpha 0.05, null, moderate and large effects over 120 to 480 units (group_sequential_repeated_interval_*_l95 in adaptive_inference_measurement.rs, measured by the calibration gate); the public interval and its binding to the attesting record are executed in the cited facade test.", shared_evidence = true },
-  { id = "adaptive_inference.group_sequential.repeated_interval.measured.positive", role = "positive", intent = "Inside the measured design the repeated confidence interval is reported bound to its attesting record.", shared_evidence = true },
-  { id = "adaptive_inference.group_sequential.python_repeated_interval.negative", role = "negative", intent = "Python surface: a measured interval outside the measured cells refuses with the protocol detail.", shared_evidence = true },
   { id = "adaptive_inference.group_sequential.published_boundaries.truth", role = "truth", intent = "One-sided O'Brien-Fleming-type boundaries match the published values for three and five looks." },
   { id = "adaptive_inference.group_sequential.crossing_probabilities_and_inflation.truth", role = "truth", intent = "Stage-wise crossing probabilities reproduce the spent alpha, the five-look inflation of the fixed critical value and the power by independent recursion." },
   { id = "adaptive_inference.group_sequential.random_walks_cross_at_spent_rates.truth", role = "truth", intent = "Fixed-seed random walks cross at the spent rates within four Monte Carlo standard deviations." },
@@ -17606,25 +17601,6 @@ fixtures = [
   { id = "adaptive_inference.group_sequential.python_fresh_process.artifact", role = "artifact", intent = "Python surface: a fresh process consumes both artifacts against the retained identity." },
   { id = "adaptive_inference.group_sequential.facade_spending_closed_form.truth", role = "truth", intent = "Through AdaptiveInferenceSession::analyse, the published alpha spent equals the Lan-DeMets closed form, the boundaries the grid recursion and gsDesign values, and the statistics an independent Welch computation." },
 ]
-[[record.inference_outputs]]
-id = "adaptive_inference.group_sequential.repeated_interval"
-fields = ["treatment_minus_control.point", "treatment_minus_control.lower", "treatment_minus_control.upper", "treatment_minus_control.level"]
-method = "Repeated confidence interval (Jennison and Turnbull): the Welch difference plus and minus the look's two-sided boundary times its standard error, simultaneous over looks and read at the last performed look."
-owner = "antecedent-io"
-operation_or_object = "antecedent_io::measured_inference::adaptive_interval::group_sequential"
-public_producers = ["antecedent.adaptive_inference.group_sequential.repeated_interval"]
-closed_producers = ["antecedent_estimate.adaptive_inference.group_sequential_decision.stagewise_adjusted_inference"]
-independent_consumers = ["adaptive_inference.group_sequential.fresh_reader_consumes.artifact"]
-method_source = "crates/antecedent-io/src/measured_inference/adaptive_interval.rs; crates/antecedent-estimate/src/adaptive_measured_interval.rs"
-truth_design = "Fixed 1:1 randomization, normal outcomes, three equally spaced looks with O'Brien-Fleming-type two-sided spending at alpha 0.05, effects 0.0, 0.3 and 0.8; coverage of the true effect by the interval read at the stopping look."
-truth_fixtures = ["adaptive_inference.group_sequential.repeated_interval.calibration"]
-nominal_level = "0.95"
-acceptance_threshold = "At least nominal within 3 MCSE (one-sided floor) at each grid point."
-allocated_coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
-inherited_coverage_records = []
-boundary = "Two-arm fixed 1:1 randomization with three O'Brien-Fleming-type two-sided looks at alpha 0.05, 120 to 480 units. Adaptive assignment, other spending or look schedules, stagewise-adjusted estimates and p-values refuse."
-truth_grid_allocation = "Null, moderate and large effect at 120 / 240 / 480 units."
-
 [[record.inference_outputs]]
 id = "adaptive_inference.group_sequential.point.1"
 fields = ["efficacy critical values", "alpha spent at each look", "first crossing look"]
@@ -17650,7 +17626,7 @@ capability = "design_based.adaptive_result_interval"
 evidence_family = "A result of an adaptive procedure asked for an interval or guarantee."
 provider = "antecedent::analysis::adaptive_inference::AdaptiveInferenceSession::interval; antecedent_estimate::adaptive_inference::WithheldGuarantee."
 inference_claim = "interval"
-coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_090_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_095_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_099_boundary_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_arm_mean_record_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_contrast_record_l95.v2_validation_not_applicable"]
+coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_090_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_095_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_099_boundary_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_arm_mean_record_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_contrast_record_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
 candidate_coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_whole_procedure_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_large_gap_boundary_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_equal_arms_boundary_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_whole_procedure_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_delayed_outcomes_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95.v2_validation_not_applicable"]
 owners = ["antecedent-estimate", "antecedent"]
 identity_inputs = ["the result's contract identity"]
@@ -17670,6 +17646,7 @@ refusals = [
   { detail = "measured_interval.variance_assumption_not_met", when = "A sampled counterfactual-transport interval is requested although its variance assumption is not met.", remedy = "Report the point value, or declare a sampling design that meets the variance assumption." },
 ]
 routes = [
+  { name = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", claim = "interval" },
   { name = "antecedent.adaptive_inference.interval", stage = "uncertainty", reason_code = "quantity_semantics_mismatch", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "fixed_sample_inference_of_adaptive_data_is_refused_while_the_posterior_runs" },
   { name = "antecedent.adaptive_inference.fixed_sample", stage = "evaluate", reason_code = "adaptive_design_ignored", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "fixed_sample_inference_of_adaptive_data_is_refused_while_the_posterior_runs" },
   { name = "antecedent.adaptive_inference.measured_interval", stage = "uncertainty", claim = "interval" },
@@ -17678,6 +17655,10 @@ routes = [
 ]
 shared_refusal_namespaces = [{ namespace = "measured_interval", owner_record = "inference.measured_scalar", sources = ["crates/antecedent-io/src/measured_inference/adaptive_interval.rs", "crates/antecedent-io/src/measured_inference/choice_interval.rs", "crates/antecedent-io/src/measured_inference/count_fitted_interval.rs", "crates/antecedent-io/src/measured_inference/recovery_temporal.rs", "crates/antecedent-io/src/sampled_counterfactual_transport_artifact.rs"] }]
 fixtures = [
+  { id = "adaptive_inference.group_sequential.repeated_interval.construction", role = "construction", intent = "The repeated confidence interval at a look is the estimate plus and minus the look boundary times the standard error, and the Lan-DeMets boundaries match an independent grid recursion." },
+  { id = "adaptive_inference.group_sequential.repeated_interval.calibration", role = "calibration", intent = "Repeated-sampling coverage of the repeated confidence interval read at the stopping look, three looks, O'Brien-Fleming-type two-sided alpha 0.05, null, moderate and large effects over 120 to 480 units (group_sequential_repeated_interval_*_l95 in adaptive_inference_measurement.rs, measured by the calibration gate); the public interval and its binding to the attesting record are executed in the cited facade test.", shared_evidence = true },
+  { id = "adaptive_inference.group_sequential.repeated_interval.measured.positive", role = "positive", intent = "Inside the measured design the repeated confidence interval is reported bound to its attesting record.", shared_evidence = true },
+  { id = "adaptive_inference.group_sequential.python_repeated_interval.negative", role = "negative", intent = "Python surface: a measured interval outside the measured cells refuses with the protocol detail.", shared_evidence = true },
   { id = "adaptive_inference.unsupported_guarantees.point_values_ship_uncalibrated.positive", role = "positive", intent = "The point values and uncalibrated variance are what an adaptive result reports, and the variance tracks the empirical variance in simulation." },
   { id = "adaptive_inference.unsupported_guarantees.interval_request_refused.negative", role = "negative", intent = "An interval request is refused as not_supported and fixed-sample inference as adaptive_design_ignored." },
   { id = "adaptive_inference.unsupported_guarantees.fresh_reader_consumes.artifact", role = "artifact", intent = "Every exported result refuses an interval request in a fresh consumer: it carries the closed guarantee and calibration status not_measured.", shared_evidence = true },
@@ -17770,6 +17751,25 @@ allocated_coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.f
 inherited_coverage_records = []
 boundary = "A selection on the data at the stopping look leaves a fixed-level interval without a pointwise guarantee; the confidence sequence is the interval for a stopping look. The route is not supported."
 truth_grid_allocation = "100 / 200 / 400 units, three designs."
+
+[[record.inference_outputs]]
+id = "adaptive_inference.group_sequential.repeated_interval"
+fields = ["treatment_minus_control.point", "treatment_minus_control.lower", "treatment_minus_control.upper", "treatment_minus_control.level"]
+method = "Repeated confidence interval (Jennison and Turnbull): the Welch difference plus and minus the look's two-sided boundary times its standard error, simultaneous over looks and read at the last performed look."
+owner = "antecedent-io"
+operation_or_object = "antecedent_io::measured_inference::adaptive_interval::group_sequential"
+public_producers = ["antecedent.adaptive_inference.group_sequential.repeated_interval"]
+closed_producers = ["antecedent_estimate.adaptive_inference.group_sequential_decision.stagewise_adjusted_inference"]
+independent_consumers = ["adaptive_inference.unsupported_guarantees.fresh_reader_consumes.artifact"]
+method_source = "crates/antecedent-io/src/measured_inference/adaptive_interval.rs; crates/antecedent-estimate/src/adaptive_measured_interval.rs"
+truth_design = "Fixed 1:1 randomization, normal outcomes, three equally spaced looks with O'Brien-Fleming-type two-sided spending at alpha 0.05, effects 0.0, 0.3 and 0.8; coverage of the true effect by the interval read at the stopping look."
+truth_fixtures = ["adaptive_inference.group_sequential.repeated_interval.calibration"]
+nominal_level = "0.95"
+acceptance_threshold = "At least nominal within 3 MCSE (one-sided floor) at each grid point."
+allocated_coverage_records = ["cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable", "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
+inherited_coverage_records = []
+boundary = "Two-arm fixed 1:1 randomization with three O'Brien-Fleming-type two-sided looks at alpha 0.05, 120 to 480 units. Adaptive assignment, other spending or look schedules, stagewise-adjusted estimates and p-values refuse."
+truth_grid_allocation = "Null, moderate and large effect at 120 / 240 / 480 units."
 
 [[record]]
 id = "composition_verification.claim_revalidation"

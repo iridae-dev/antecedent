@@ -672,7 +672,7 @@
     },
     {
       "path": "crates/antecedent/tests/adaptive_inference_measurement.rs",
-      "sha256": "70a887973f3335b0a4d36784bfe4f7ae294d17d0efbbfb845129f0d64de3858d",
+      "sha256": "6cc318a139f67c807a0280ad1e4954c821a79ce851f187a3b1e39f4519b6645f",
       "labelled_calls": [
         {
           "line": 46,
