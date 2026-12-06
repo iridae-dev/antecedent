@@ -2042,67 +2042,67 @@
     },
     {
       "path": "crates/antecedent/tests/discovered_transport_measurement.rs",
-      "sha256": "097135883a05cf6c3b1379f87a40add630b4e4aa381d80407458073412b998e8",
+      "sha256": "3245dfbc18a0cdf079a72f338a504d9dfa544bea3640b51df7ae8589a1767502",
       "labelled_calls": [
         {
-          "line": 366,
+          "line": 367,
           "call": ".labelled(",
           "argument": "\"fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set\","
         },
         {
-          "line": 553,
+          "line": 554,
           "call": ".labelled(",
           "argument": "\"full_allowed_edge_holm_including_contemporaneous_v1\""
         },
         {
-          "line": 657,
+          "line": 659,
           "call": ".labelled(",
           "argument": "\"full_allowed_edge_holm_including_contemporaneous_v1\""
         },
         {
-          "line": 814,
+          "line": 816,
           "call": ".labelled(",
           "argument": "\"pc_gsquared_analytic_v1\""
         },
         {
-          "line": 962,
+          "line": 964,
           "call": ".labelled(",
           "argument": "\"dsep_oracle_class_v1\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 358,
+          "line": 359,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"discovered_pag_transport_contrast_complete_procedure_coverage\",\n            dgp: \"latent_confounded_selection_on_z\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 545,
+          "line": 546,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"discovered_temporal_transport_contrast_complete_procedure_coverage\",\n            dgp: \"lagged_selection_on_autoregressive_z\",\n            interval: \"block_percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 649,
+          "line": 651,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage\",\n            dgp: \"lag_two_selection_on_autoregressive_z_six_variables\",\n            interval: \"block_percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 806,
+          "line": 808,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"discovered_static_class_transport_contrast_complete_procedure_coverage\",\n            dgp: \"compelled_collider_class_selection_on_z\",\n            interval: \"percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 954,
+          "line": 956,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"compelled_collider_class_selection_on_z\",\n            interval: \"percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1125,
+          "line": 1127,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: \"two_arm_fixed_risk_trial\", interval: \"none\" },\n        TRIAL_ACCURACY_LEVEL,"
         },
         {
-          "line": 1180,
+          "line": 1182,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: TEST,\n            dgp: \"deterministic_trial_or_rejected_null_class\",\n            interval: \"none\",\n        },\n        TRIAL_ACCURACY_LEVEL,"
         }

@@ -345,7 +345,8 @@ fn pag_interval(
     })
 }
 
-#[doc = "antecedent-measurement-group 697 grid"]
+// The reporting-rate and median-width gates use every replicate in the look.
+#[doc = "antecedent-measurement-group 697 grid whole"]
 #[doc = "antecedent-measurement-assay capability:design_based.discovered_trial_confidence_set transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -636,7 +637,8 @@ fn series_two_lags(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, Ta
 /// lags: PCMCI+ (maximum lag two) on the source series, the temporal class at horizon two,
 /// identification in every member, the estimate over the windowed tables and the circular block
 /// bootstrap interval, in every replicate.
-#[doc = "antecedent-measurement-group 699 grid"]
+// The 4,000-step grid point gates the full distribution of reported intervals.
+#[doc = "antecedent-measurement-group 699 grid whole"]
 #[doc = "antecedent-measurement-assay capability:temporal.discovered_temporal_class_envelope transport.cpdag_class_envelope.temporal_six_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
