@@ -4865,6 +4865,38 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "0a30c0594c8b88141fa536e1a046e24dec986d639e5243fbc9406b366d4bd024"
+measurement_receipt = "1f81f47e742ef676c031dd70065db72ec0c209b59a2a6fde0edf620fa5758f0a"
+chain = [
+  { from_fingerprint = "3e28b30e54843250b073d27972c131a11d37928a988eb554c687db5d81405123", to_fingerprint = "e0fdd55370b7b8f3061e1676f3bfec2c1153e6e942540c7928fe4ecd7a256d2a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "efb6493b4313767c95078620b162c5103734dc21e3f3df614d33f377dd1395d5"
+measurement_receipt = "0bba043394afdc16de046159ac8bbad79385153e87fa880a658bdc55ea44f406"
+chain = [
+  { from_fingerprint = "3e28b30e54843250b073d27972c131a11d37928a988eb554c687db5d81405123", to_fingerprint = "88d120ffd85bed8cbe027e06e33de2436ced39881c19879293b027da0d870573", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_kernel_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "c85eb4336ebcda3b7619565802b0e3832dfd9b6ae5b2f83a25d3d21741192159"
+measurement_receipt = "be304141f42a2b9a9e2eb170b6524e61e2dbe67b6fe07d15ac4c796fe6e2a763"
+chain = [
+  { from_fingerprint = "280d273fc4d503751455accd3b0450b9dbe5a0cd99e09825154faf9d995fe673", to_fingerprint = "200286ef07fbb7943aa05d94c3e1b753f876d4484fe3d3cd4416e39411099f46", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "26cb0ffac3d3ae3c0c30514d700dc192395e395ee8b309a5d4734f29ba31ce73"
+measurement_receipt = "54a8650d72bf64f708bf77acb9d76ba76c2be252ec8dd93aeea0b595dc449047"
+chain = [
+  { from_fingerprint = "d63eca3386e1d17c581b53ca3ae53f9edf32af0ba7ff42effac76cfef5062f08", to_fingerprint = "413e9a02c6bf1483b3d2c39854cf88ad4bdcef7bfc19482bd10bbdf92905cd6c", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_transport_target_frame_l95.v2_validation_none.v2_structure_graph_posterior"
 measurement_digest = "821e0c28dd23c733bc175ad0e17f6b9a1074668d0557ea26ffbbe3d56f2f3424"
 measurement_receipt = "b6b946f157ba921636e135e93ff87116edaf591e15697ad298daa58df15d93e3"
@@ -46628,6 +46660,30 @@ chain = [
   { from_fingerprint = "8da7c6b68371af1000ac18e1d7fa5e8abfbdf2b3df206739e6d35e693da7864c", to_fingerprint = "b0188b6a4a5a7b4b312f86ed856f7b8bdbbe3d64d1a11eb38d741836344ca28d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "b0188b6a4a5a7b4b312f86ed856f7b8bdbbe3d64d1a11eb38d741836344ca28d", to_fingerprint = "113c69b155a6dbfc69286f20cb2e4530230ea661b6093b4075c65e4e531d2a01", reason = "Only the static fixed-reference anomaly bootstrap changed. Other queries and temporal and bounded executions retain their scored implementation. The changed assay driver keeps the same samples, variants, thresholds and returned units.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "113c69b155a6dbfc69286f20cb2e4530230ea661b6093b4075c65e4e531d2a01", to_fingerprint = "1d1cd3a6c2915b9546a26546d3c3f058b4031c907fb40cd4a7b94c68e26f4e98", reason = "Equivalent canonical counterfactual functionals on the same law are evaluated once per draw. Every original completion column, weight, random stream and publication is kept. The identified-set assays group scopes by replicate and score each variant in its original seed order. Independent count-table truth, bitwise draws, typed refusal and retained-plan checks passed.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "16fa888e5acc9b1b007593d7adf554aa84a0da8ca7b8393f9102da3148863fee"
+measurement_receipt = "4a6a6ddcaf9658c2e871aed9538f5771ad67e87235193f962c9a8a06ae13ba05"
+chain = [
+  { from_fingerprint = "a4307b97f37afe61ff481a9a1c7bfea29a75fb583a3f2f8483a0b01f01484ca7", to_fingerprint = "544b5380af47a2ac8cc990c9dda6b60bf56a1f4166b839d55e624f3d4acbf4d0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "2d46781ad3d3944fea6effa298d25ac5bccb41397d0b2ae9593fb8142c9e771c"
+measurement_receipt = "0d3c0baebf2b66800a5e06ee7c46ed3195239544cc1d7482e1268cc7a6ff583c"
+chain = [
+  { from_fingerprint = "a4307b97f37afe61ff481a9a1c7bfea29a75fb583a3f2f8483a0b01f01484ca7", to_fingerprint = "5778bd3f5ae4b21bbd8344a8165f2c04bf2147a46f55e4e44851a1041ab99ae1", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "9c22b33d0c7772c9077d8493d55a9cbbabf8f0392cea56520d639848c7853947"
+measurement_receipt = "f6d0017c02787e59cf0b3ae76660ed5845bf8ef426a127dc2d7bcef9a9463b8a"
+chain = [
+  { from_fingerprint = "a4307b97f37afe61ff481a9a1c7bfea29a75fb583a3f2f8483a0b01f01484ca7", to_fingerprint = "14c46a92759258ea98899bdf54418ef559a666bf0f7775538f196fae11482633", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
