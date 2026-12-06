@@ -186,3 +186,283 @@ test = "crates/antecedent/tests/adaptive_inference_measurement.rs::group_sequent
 measurement_sha = "a3e7284a06b237cd0da30ed3fa97b34f9d7527fe"
 fingerprint = "93b76bc073dff9659370a4f4f3f86a520c48f2c5c35a0cdc12f17b66f84bfe70"
 dependency_manifest = "pass:measurement:cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"
+query = "AdmissibilityRules"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.decision_robust_verdicts"]
+assay_product = "admissibility_and_support_requirements.1"
+fixed_design = true
+probe = { p1 = { 1 = "4ccc5647ba978a1002da4fc800af83da" } }
+grid = [
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::admissibility_removes_the_declared_action"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.effect_constancy.not_applicable.frequentist.none.l95.effect_constancy_matches_cochrans_q.v2_validation_not_applicable.hand_value"
+query = "EffectConstancy"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 5
+n_max = 5
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "temporal.effect_constancy_test"]
+assay_product = "temporal_effect_constancy.1"
+fixed_design = true
+probe = { p1 = { 1 = "3ca79c57b1c813b659c712e4f21fc702" } }
+grid = [
+  { point = 1, n_min = 5, n_max = 5, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::effect_constancy_matches_cochrans_q"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.effect_constancy.not_applicable.frequentist.none.l95.effect_constancy_matches_cochrans_q.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value"
+query = "RepeatedMeasuresWeighting"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.adaptive_live_repeated_measures_weighting"]
+assay_product = "adaptive_inference.repeated_measures_weighting.point.1"
+fixed_design = true
+probe = { p1 = { 1 = "f5d345652a3fba8a1c8d739e3ccd35b8" } }
+grid = [
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::repeated_measures_weighting_matches_the_augmented_scores"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.robust_verdict.not_applicable.frequentist.none.l95.robust_verdict_keeps_the_invariant_action.v2_validation_not_applicable.hand_value"
+query = "RobustVerdict"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.decision_robust_verdicts"]
+assay_product = "robust_verdicts_and_result_artifact.1"
+fixed_design = true
+probe = { p1 = { 1 = "4ccc5647ba978a1002da4fc800af83da" } }
+grid = [
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::robust_verdict_keeps_the_invariant_action"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.robust_verdict.not_applicable.frequentist.none.l95.robust_verdict_keeps_the_invariant_action.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.structural_decision_policy.not_applicable.frequentist.none.l95.structural_policy_picks_the_maximin_action.v2_validation_not_applicable.hand_value"
+query = "StructuralDecisionPolicy"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.decision_structural_policy"]
+assay_product = "structural_decision_policy.1"
+fixed_design = true
+probe = { p1 = { 1 = "1819d703af3dc5d8fc60e8ee5740825c" } }
+grid = [
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::structural_policy_picks_the_maximin_action"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.structural_decision_policy.not_applicable.frequentist.none.l95.structural_policy_picks_the_maximin_action.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.synthetic_control.not_applicable.frequentist.none.l95.synthetic_control_matches_the_convex_combination.v2_validation_not_applicable.hand_value"
+query = "SyntheticControl"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "temporal.synthetic_control_point"]
+assay_product = "quasi.synthetic_control.effect"
+fixed_design = true
+probe = { p1 = { 1 = "344d7c59fdd941a695586c5beaa11f50" } }
+grid = [
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::synthetic_control_matches_the_convex_combination"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.synthetic_control.not_applicable.frequentist.none.l95.synthetic_control_matches_the_convex_combination.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.unit_change.not_applicable.frequentist.none.l95.unit_change_matches_the_linear_deviation.v2_validation_not_applicable.hand_value"
+query = "UnitChange"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 5
+n_max = 5
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.unit_change_attribution"]
+assay_product = "attribution.unit_change.contributions"
+fixed_design = true
+probe = { p1 = { 1 = "35ab5aafa2325f47022b065d43158102" } }
+grid = [
+  { point = 1, n_min = 5, n_max = 5, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/remaining_capability_measurement.rs::hand_value"
+test = "crates/antecedent/tests/remaining_capability_measurement.rs::unit_change_matches_the_linear_deviation"
+measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
+fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
+dependency_manifest = "pass:measurement:cov.unit_change.not_applicable.frequentist.none.l95.unit_change_matches_the_linear_deviation.v2_validation_not_applicable.hand_value"
