@@ -637,6 +637,10 @@ mod tests {
     use antecedent_core::ExecutionContext;
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the same fixture checks exact samples, publication ownership and replay together"
+    )]
     fn static_anomaly_variants_share_the_bootstrap_and_keep_their_publication() {
         use antecedent_core::{AnomalyAttributionQuery, AnomalyReference, CausalQuery, VariableId};
         use antecedent_graph::{Dag, DenseNodeId};

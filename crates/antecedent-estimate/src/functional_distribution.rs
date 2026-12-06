@@ -879,6 +879,10 @@ impl FunctionalDistribution {
     /// # Errors
     ///
     /// Evaluation failure or a non-finite posterior draw.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the posterior assembles and checks one shared draw schema and row-weight stream"
+    )]
     pub fn estimate_bayesian(
         &self,
         prepared: &PreparedFunctionalDistribution,
@@ -930,18 +934,17 @@ impl FunctionalDistribution {
                     &weights,
                 )?;
                 let keyed;
-                let provider: &dyn DistributionProvider = match dense.as_ref() {
-                    Some(provider) => provider,
-                    None => {
-                        keyed = provider_from_columns(
-                            &prepared.bootstrap_columns,
-                            n,
-                            &prepared.bootstrap_factors,
-                            &prepared.bootstrap_signatures,
-                            Some(&weights),
-                        )?;
-                        &keyed
-                    }
+                let provider: &dyn DistributionProvider = if let Some(provider) = dense.as_ref() {
+                    provider
+                } else {
+                    keyed = provider_from_columns(
+                        &prepared.bootstrap_columns,
+                        n,
+                        &prepared.bootstrap_factors,
+                        &prepared.bootstrap_signatures,
+                        Some(&weights),
+                    )?;
+                    &keyed
                 };
                 let est =
                     self.estimate_point_with(prepared, provider, conditioning_values, draw_ws)?;

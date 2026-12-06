@@ -274,8 +274,7 @@ mod tests {
     use antecedent_graph::{Dag, DenseNodeId};
     use antecedent_model::{MechanismRegistry, SelectionPolicy};
 
-    #[test]
-    fn shapley_relevance_ranks_causal_parent() {
+    fn parent_and_unrelated_feature() -> (CompiledCausalModel, TabularData) {
         let n = 40usize;
         let mut b = CausalSchemaBuilder::new();
         b.add_variable(
@@ -331,7 +330,12 @@ mod tests {
         let (store, _) = MechanismRegistry::standard()
             .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
-        let model = compiled.with_mechanisms(store);
+        (compiled.with_mechanisms(store), data)
+    }
+
+    #[test]
+    fn shapley_relevance_ranks_causal_parent() {
+        let (model, data) = parent_and_unrelated_feature();
         let scores = feature_relevance(
             &model,
             &data,
@@ -341,11 +345,26 @@ mod tests {
             &ExecutionContext::for_tests(2),
         )
         .unwrap();
+        // `y = 3x`: shifting the causal parent by δ = 1 moves E[Y] by about 3 (within the
+        // sampling error of the fitted root law), while the non-parent `z` cannot move Y at all.
+        // The fit of the exact relation `y = 3x` leaves a residual spread near 1e-9 (floating
+        // point error of the least-squares solve, which differs by build profile), and the
+        // intervention on `z` redraws that noise; the bound sits far below the parent's score.
+        assert_eq!(scores[0].feature, VariableId::from_raw(0));
+        assert_eq!(scores[1].feature, VariableId::from_raw(1));
+        assert!(scores[0].score > 1.5 && scores[0].score < 4.5, "x score {}", scores[0].score);
+        assert!(scores[1].score < 1e-6, "non-parent z score {}", scores[1].score);
+    }
+
+    #[test]
+    fn seeded_noise_replays_feature_relevance_across_refits_bit_for_bit() {
+        let (model, data) = parent_and_unrelated_feature();
         let ctx = ExecutionContext::for_tests(2);
         let options = FeatureRelevanceOptions { delta: 1.0, n_samples: 80, max_features: 8 };
         let noise = FeatureRelevanceNoise::prepare(&model, options.n_samples, &ctx).unwrap();
         let outcome = VariableId::from_raw(2);
         let features = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let scores = feature_relevance(&model, &data, outcome, &features, &options, &ctx).unwrap();
         let replay = feature_relevance_with_noise(
             &model,
             &data,
@@ -389,14 +408,5 @@ mod tests {
             }
         }
         assert_ne!(expected[0].score.to_bits(), scores[0].score.to_bits());
-        // `y = 3x`: shifting the causal parent by δ = 1 moves E[Y] by about 3 (within the
-        // sampling error of the fitted root law), while the non-parent `z` cannot move Y at all.
-        // The fit of the exact relation `y = 3x` leaves a residual spread near 1e-9 (floating
-        // point error of the least-squares solve, which differs by build profile), and the
-        // intervention on `z` redraws that noise; the bound sits far below the parent's score.
-        assert_eq!(scores[0].feature, VariableId::from_raw(0));
-        assert_eq!(scores[1].feature, VariableId::from_raw(1));
-        assert!(scores[0].score > 1.5 && scores[0].score < 4.5, "x score {}", scores[0].score);
-        assert!(scores[1].score < 1e-6, "non-parent z score {}", scores[1].score);
     }
 }

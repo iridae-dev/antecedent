@@ -1391,7 +1391,7 @@ mod outcome_model_tests {
         }
         let density = model.log_density(&outcomes, &covariates, 1, 2);
         for (pair, weights) in density.chunks_exact(2).zip(membership.chunks_exact(2)) {
-            assert!((pair[1] > pair[0]) == (weights[1] > weights[0]));
+            assert_eq!(pair[1] > pair[0], weights[1] > weights[0]);
         }
     }
 }

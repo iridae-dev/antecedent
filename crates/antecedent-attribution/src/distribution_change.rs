@@ -1099,7 +1099,7 @@ mod tests {
                 let weights = |offset| {
                     (0..40)
                         .map(|row| {
-                            let weight = ((row * 3 + seed + offset) % 7) as f64;
+                            let weight = f64::from((row * 3 + seed + offset) % 7);
                             if frequency_weights { weight } else { (weight + 1.0) / 4.0 }
                         })
                         .collect::<Vec<_>>()

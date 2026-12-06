@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_attribution::feature_relevance::FeatureRelevanceNoise;
+use antecedent_core::AttributeTarget;
 
 use super::{
     AttributionProcedure, CausalError, CausalPosterior, CausalQuery, CheckedAttributionOperation,
@@ -926,7 +927,6 @@ impl CheckedAttributionOperation {
             model: fitted.model.clone().with_mechanisms(store),
             assignments: fitted.assignments.clone(),
         };
-        use antecedent_core::AttributeTarget;
         let outcome = match (&attribute.target, feature_noise) {
             (
                 AttributeTarget::FeatureRelevance {

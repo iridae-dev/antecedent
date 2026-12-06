@@ -1413,19 +1413,18 @@ fn transported_population(
         }
     }
     adjustment.sort_unstable();
-    let weights = match cached.as_ref().and_then(|cache| cache.get(&adjustment)) {
-        Some(weights) => Arc::clone(weights),
-        None => {
-            let weights =
-                Arc::<[f64]>::from(transport_weights(data, query, target, domains, &adjustment)?);
-            if let Some(cache) = cached
-                && cache.len() < MAX_CACHED_KERNEL_ADJUSTMENTS
-                && (cache.len() + 1).saturating_mul(weights.len()) <= MAX_CACHED_KERNEL_WEIGHTS
-            {
-                cache.insert(adjustment.clone(), Arc::clone(&weights));
-            }
-            weights
+    let weights = if let Some(weights) = cached.as_ref().and_then(|cache| cache.get(&adjustment)) {
+        Arc::clone(weights)
+    } else {
+        let weights =
+            Arc::<[f64]>::from(transport_weights(data, query, target, domains, &adjustment)?);
+        if let Some(cache) = cached
+            && cache.len() < MAX_CACHED_KERNEL_ADJUSTMENTS
+            && (cache.len() + 1).saturating_mul(weights.len()) <= MAX_CACHED_KERNEL_WEIGHTS
+        {
+            cache.insert(adjustment.clone(), Arc::clone(&weights));
         }
+        weights
     };
     let retained_weights = retain_weights.then(|| weights.to_vec());
     let handle = DistributionRef::from_raw(1);
@@ -3474,7 +3473,13 @@ mod tests {
         let columns = [2_u32, 3]
             .into_iter()
             .map(|column| {
-                (column, parts.columns[column as usize][..24].iter().copied().map(Some).collect())
+                let values = parts.columns[column as usize][..24]
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .map(|(row, value)| (column == 3 || row % 5 != 0).then_some(value))
+                    .collect();
+                (column, values)
             })
             .collect();
         let target = MarTargetStandardization {
@@ -3485,10 +3490,11 @@ mod tests {
                 row_ids: (0..24).map(|row| format!("target:{row}")).collect(),
                 cluster_ids: (0..24).map(|row| format!("cluster:{}", row / 2)).collect(),
                 weights: (0..24).map(|row| if row % 3 == 0 { 2.0 } else { 1.0 }).collect(),
-                observation_probabilities: (0..24)
-                    .map(|row| if row % 2 == 0 { 0.75 } else { 0.5 })
+                observation_probabilities: parts.columns[3][..24]
+                    .iter()
+                    .map(|&z| if z >= 0.0 { 0.75 } else { 0.5 })
                     .collect(),
-                always_observed: vec![],
+                always_observed: vec![3],
             },
             selection_targets: vec![2],
             source_population: "source".into(),

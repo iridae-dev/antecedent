@@ -823,7 +823,7 @@ impl<'a> PreparedFixedWeightedGam<'a> {
             let Ok(factor) = smoother.factor(spec.lambda) else { return Ok(None) };
             edf_approx += smoother.edf(&factor) - 1.0;
         }
-        Ok(Some(Self { design, roots, weights, x, gram, chol, edf_approx }))
+        Ok(Some(Self { design, weights, roots, x, gram, chol, edf_approx }))
     }
 
     /// Fit an outcome without rebuilding or factoring the shared design.
