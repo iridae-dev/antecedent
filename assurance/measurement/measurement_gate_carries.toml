@@ -6,3 +6,9 @@ reviewed_at = "85323f32529cead2d023594dc4b21e03cae8ff6c"
 basis = "Compared all three original grid receipts, their source selection and their executed files. The only changed input is calibration_coverage.rs, whose changes are confined to the separate Wald IV and 2SLS HC1 interval-withholding tests and the helper called exclusively by those two tests. The RD probe and the code it executes are identical. Reviewed the integrated audit refresh: this probe retains the same slot and the same family budget and thresholds. Subsequent preflight changes preserve the formal execution code and every input traced by this probe."
 inputs = []
 receipts = { "antecedent-estimate: rd_sharp_hc1_curved_heterogeneous_probe" = "4d06b3f0b968fc0e1a0db1f4e19a8d6a62ae18fe305e895fa53677c754c89191" }
+
+[[review]]
+reviewed_at = "3f7e99fb386efde9b1727d13c50b57d41c2c3d1e"
+basis = "Compared all six original grid receipts, their source selections and the traced inputs. The only change is an added import and three smoke-only assertions inside the separate evsi_monte_carlo_score_error_and_net_value_precision test. Neither passing EVSI test nor any of its inputs or shared helpers changed."
+inputs = []
+receipts = { "evsi_precision_measurement: evsi_fixed_rank_selection_and_tie_precision" = "fc5e54b63e23ced04fe334b25e36b96fd7115663cfcc5491656df9956246f144", "evsi_precision_measurement: paired_crn_adaptive_rank_selection_precision" = "0da3a47e95e98ec9ef3b3103a414b1e23d88f09d9c4aa6393b0ed9589ec2bd98" }
