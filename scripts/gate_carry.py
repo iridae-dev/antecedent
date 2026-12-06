@@ -51,10 +51,10 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from functools import cache
 from pathlib import Path
 
-import tomllib
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from derived_outputs import unbound

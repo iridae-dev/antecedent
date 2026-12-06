@@ -58,12 +58,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 
 import derived_outputs
-import tomllib
 from _repo import test_target
 from evidence_trace_receipts import TraceInputs, digest, observations
 
