@@ -317,6 +317,21 @@ class ReleaseMeasureTests(MeasureFixture):
         instrumented.assert_not_called()
         self.assertEqual((result["status"], result["coverage"]), (0, {}))
 
+    def test_exact_publisher_can_use_one_instrumented_replicate_with_a_fallback(self):
+        assayed = replace(group(), assays=(("capability:x", "p", "cov.x"),), source="crates/a/tests/suite.rs")
+        spec = self.spec(assayed, release_binary="/bin/release")
+        sample = (0, "test result: ok. 1 passed; 0 failed\n", {"src.rs": {(1, 1)}}, None)
+        for problem, expected_counts in ((None, ["1"]), ("publisher not traced", ["1", str(cr.SLICE_NSIM)])):
+            with (self.subTest(problem=problem),
+                  patch("evidence_capture.instrumented_run", return_value=sample) as instrumented,
+                  patch.object(cr, "source_assay_problem", return_value=None),
+                  patch.object(cr, "source_publication_problem", return_value=problem)):
+                _, regions, _ = cr.coverage_slice(spec, assayed, {})
+                self.assertEqual(regions, sample[2])
+                self.assertEqual([call.kwargs["env"]["ANTECEDENT_MEASUREMENT_NSIM"]
+                                  for call in instrumented.call_args_list], expected_counts)
+                self.assertIn("ANTECEDENT_EVIDENCE_TRACE", instrumented.call_args_list[0].kwargs["env"])
+
 
 class ResumedBuildRecordTests(unittest.TestCase):
     def test_a_resumed_run_keeps_the_build_records_of_the_jobs_it_reuses(self):

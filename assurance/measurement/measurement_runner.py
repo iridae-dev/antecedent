@@ -10,10 +10,11 @@ code regions its runs executed, so each record it emits is bound to the items it
 measurement depended on.
 
 With a release build (`assurance/measurement/measurement-release.nix`) the replicates run on that
-uninstrumented, optimized binary, and the instrumented binary of the same source runs a
-smoke slice of `SLICE_NSIM` replicates, one thread, for coverage: counters in hot loops
-cost several times the work, and threads sharing them far more. Its records bind every
-function the executed code calls whole (`evidence_items.Selection.callee_bodies`).
+uninstrumented, optimized binary. The instrumented binary of the same source runs a
+single diagnostic replicate when it returns every exact declared product, otherwise
+it uses the existing `SLICE_NSIM` slice. Instrumentation runs on one thread because
+counters in hot loops cost several times the work. Its records bind the transitive
+bodies of reachable callees (`evidence_items.Selection.callee_bodies`).
 Release preflight checks the publication trace and emitted records. It does not collect
 executed regions because those checks do not read them and preflight earns no receipt.
 
@@ -282,6 +283,37 @@ def recheck_threads(threads: int) -> int:
     return max(1, threads)
 
 
+def coverage_slice(spec: dict, group: GroupSpec, base_env: dict[str, str]):
+    """Capture dependency regions, keeping formal scoring on the release binary."""
+    import tempfile
+
+    from evidence_capture import instrumented_run
+
+    env = {k: v for k, v in base_env.items()
+           if k not in ("ANTECEDENT_MEASUREMENT_TALLY_OUT", "ANTECEDENT_MEASUREMENT_PRIOR_TALLIES",
+                        "ANTECEDENT_MEASUREMENT_REPLICATE_START")}
+    env.update({"ANTECEDENT_MEASUREMENT_NSIM": str(min(SLICE_NSIM, spec["first_nsim"])),
+                "ANTECEDENT_MEASUREMENT_SMOKE": "1", "ANTECEDENT_MEASUREMENT_THREADS": "1"})
+    binary = spec["binary"]
+    args = libtest_args(group)
+
+    def capture(run_env):
+        return instrumented_run(binary, args, cwd=Path(spec["cwd"]), env=run_env,
+                                tools=spec["tools"], merge_output=True, failed_runs_count=True)
+
+    if group.assays and not spec["smoke"]:
+        with tempfile.TemporaryDirectory(prefix="antecedent-calibration-slice-") as scratch:
+            trace = Path(scratch) / "returned.tsv"
+            status, output, regions, problem = capture({**env, "ANTECEDENT_MEASUREMENT_NSIM": "1",
+                                                         "ANTECEDENT_EVIDENCE_TRACE": str(trace)})
+            if (status == 0 and regions and passed_tests(output)
+                    and source_assay_problem(group, output, spec["point"]) is None
+                    and source_publication_problem(group, trace, Path(binary), output) is None):
+                return output, regions, problem
+    _, output, regions, problem = capture(env)
+    return output, regions, problem
+
+
 def measure(spec: dict) -> dict:
     """One (group, grid point): first pass, recheck when asked. Runs in a worker process.
 
@@ -402,14 +434,7 @@ def measure(spec: dict) -> dict:
         # the instrumented binary says which code it runs. Its logs and tallies are discarded,
         # and so is its verdict: a test's assertions are stated for the measured replicate
         # count, so a slice that fails one still executed the code it reports.
-        slice_env = {k: v for k, v in base_env.items()
-                     if k not in ("ANTECEDENT_MEASUREMENT_TALLY_OUT", "ANTECEDENT_MEASUREMENT_PRIOR_TALLIES",
-                                  "ANTECEDENT_MEASUREMENT_REPLICATE_START")}
-        slice_env.update({"ANTECEDENT_MEASUREMENT_NSIM": str(min(SLICE_NSIM, first)),
-                          "ANTECEDENT_MEASUREMENT_SMOKE": "1", "ANTECEDENT_MEASUREMENT_THREADS": "1"})
-        _, slice_output, regions, problem = instrumented_run(
-            spec["binary"], libtest_args(group), cwd=Path(spec["cwd"]), env=slice_env,
-            tools=spec["tools"], merge_output=True, failed_runs_count=True)
+        slice_output, regions, problem = coverage_slice(spec, group, base_env)
         if regions is None or ran_tests(slice_output) < 1:
             problems.append(f"the coverage slice of {log} ran no test or could not be read: {problem}")
             status = 1
