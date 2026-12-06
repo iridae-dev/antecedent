@@ -187,7 +187,12 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
     let prepared = builder.build().ok()?.prepare(&ctx).ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
     let contract = prepared.contract_for_result(&result).expect("the execution contract");
-    let reported = constructions(&contract, &result);
+    let mut reported = constructions(&contract, &result);
+    if let Some(owner) = graphless_publisher(&result) {
+        for (construction, _, _) in &mut reported {
+            construction.unit = Some(owner.clone());
+        }
+    }
     let posterior = result.posterior.as_ref()?;
     let column = posterior.effect_column()?;
     let (lower, upper) = (posterior.summaries.q025[column], posterior.summaries.q975[column]);
