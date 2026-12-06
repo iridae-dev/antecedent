@@ -1227,7 +1227,7 @@ fn score_structural_envelope_in(
 
 #[cfg(feature = "development")]
 fn finite_scenario_envelope() -> ((f64, f64), f64) {
-    finite_scenario_envelope_through(false)
+    finite_scenario_envelope_through(true)
 }
 
 /// The conditional chain-scenario envelope and its truth, evaluated by the prepared set, or by
@@ -1556,13 +1556,13 @@ fn scenario_invariance_envelope() -> (f64, f64) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structural_envelope_contains_the_fixture_truth() {
-    let (_, truth) = finite_scenario_envelope();
+    let (bounds, truth) = finite_scenario_envelope();
     score_structural_envelope(
         "finite_scenario",
         "structural.transport_scenario_set",
         None,
         "conditional_chain_scenario_envelope",
-        || finite_scenario_envelope().0,
+        || bounds,
         truth,
         1_000_000,
     );

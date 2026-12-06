@@ -75,10 +75,7 @@ use antecedent_estimate::joint_bayesian_transport::{
     TargetData, TransportGraphClass, VaryingBlock,
 };
 use antecedent_estimate::learned_joint_transport::{LearnedJointFit, LearnedJointModel};
-use antecedent_estimate::scenario_covariance::{
-    CovarianceMethod, ExactEnumerationOptions, ScenarioCovariance, ScenarioRowEstimator,
-    SharedRowBootstrapOptions, exact_or_bootstrap_covariance,
-};
+use antecedent_estimate::scenario_covariance::{CovarianceMethod, ScenarioCovariance};
 use antecedent_estimate::temporal_dependent_interval::{
     DependentIntervalConfig, IntervalMethod, SequenceHistory, UnitHistories,
 };
@@ -86,9 +83,8 @@ use antecedent_estimate::temporal_initial_state::{
     InitialStateLaw, InitialStatePopulation, InitialStateSpec,
 };
 use antecedent_estimate::{
-    DoseBasis, EmpiricalTableOptions, EstimationError, LearnedContinuousOptions, LearnerSpec,
-    LinearSpec, RegimeSample, SmoothedDoseInput, SmoothedDoseOptions, StatisticalTransportInput,
-    TrialSampling,
+    DoseBasis, EmpiricalTableOptions, LearnedContinuousOptions, LearnerSpec, LinearSpec,
+    RegimeSample, SmoothedDoseInput, SmoothedDoseOptions, StatisticalTransportInput, TrialSampling,
 };
 use antecedent_expr::{Assignment, ExactEvaluationLimits, InterventionAssignment};
 use antecedent_graph::TemporalDag;
@@ -473,31 +469,14 @@ fn multinomial_covariance(left: fn((u8, u8, u8)) -> f64, right: fn((u8, u8, u8))
     (cross - mean(&a) * mean(&b)) / n
 }
 
-fn row_estimator(
-    id: &str,
-    units: &[Arc<str>],
-    score: fn((u8, u8, u8)) -> f64,
-) -> ScenarioRowEstimator {
-    let scores: Vec<f64> = TABLE.into_iter().map(score).collect();
-    let n = scores.len();
-    ScenarioRowEstimator::new(id, "snapshot:rows-v1", units.to_vec(), move |counts| {
-        if counts.len() != scores.len() {
-            return Err(EstimationError::unsupported("row multiplicities do not match the table"));
-        }
-        Ok(counts.iter().zip(&scores).map(|(c, s)| f64::from(*c) * s).sum::<f64>() / n as f64)
-    })
-}
-
 #[doc = "antecedent-measurement-group 2183 once"]
 #[doc = "antecedent-measurement-assay capability:structural.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.shared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shared_scenario_covariance_matches_the_multinomial() {
-    let units: Vec<Arc<str>> = (0..TABLE.len()).map(|i| Arc::from(format!("u{i}"))).collect();
-    let family = vec![row_estimator("a", &units, score_a), row_estimator("b", &units, score_b)];
-    let exact = ExactEnumerationOptions { max_compositions: 10_000, max_failure_mass: 0.0 };
-    let bootstrap = SharedRowBootstrapOptions { replicates: 2, seed: 1, max_failure_fraction: 0.0 };
-    let out = exact_or_bootstrap_covariance(&family, &exact, &bootstrap, &ctx())
+    let out = Study::compile_scenario_covariance(covariance_spec(), &ctx())
+        .unwrap()
+        .covariance(&ctx())
         .unwrap_or_else(|err| panic!("scenario covariance refused: {err:?}"));
     assert_eq!(out.method, CovarianceMethod::ExactEnumeration);
     assert_eq!(out.failed_replicates, 0);
@@ -626,8 +605,9 @@ fn compiled_scenario_covariance_matches_the_multinomial() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn declared_scenario_covariance_matches_the_multinomial() {
-    antecedent::evidence_unit!("capability", "structural.declared_scenario_covariance");
-    let out = StudyBuilder::scenario_shared_covariance(&covariance_spec(), &ctx())
+    let out = Study::compile_scenario_covariance(covariance_spec(), &ctx())
+        .unwrap()
+        .covariance(&ctx())
         .unwrap_or_else(|err| panic!("scenario covariance refused: {err:?}"));
     score_published_covariance(
         "declared_scenario_covariance_matches_the_multinomial",

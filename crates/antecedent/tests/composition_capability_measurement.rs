@@ -1052,15 +1052,15 @@ fn weighted_joint_draws_report_the_enumerated_moments() {
 }
 
 #[doc = "antecedent-measurement-group 2287 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.aligned_draw_moments aligned_joint_draws.2 cov.aligned_joint_draws_interval.not_applicable.frequentist.none.l95.functional_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.posterior_interval_aligned_draws chain_measurement.posterior_interval_aligned_draws.1 cov.aligned_joint_draws_interval.not_applicable.frequentist.none.l95.functional_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn functional_posterior_draw_interval_tracks_the_gaussian_quantiles() {
     let (values, passed) =
         gaussian_tail_errors(DistributionMeaningWire::CausalFunctionalPosterior, 0x3305_0000);
     fixture(
-        "propagation_chain.aligned_draw_moments",
-        "aligned_joint_draws.2",
+        "propagation_chain.posterior_interval_aligned_draws",
+        "chain_measurement.posterior_interval_aligned_draws.1",
         "functional_posterior_draw_interval_tracks_the_gaussian_quantiles",
         "AlignedJointDrawsInterval",
         "gaussian_posterior",
@@ -1209,15 +1209,15 @@ fn interventional_law_answers_its_own_thresholds() {
 }
 
 #[doc = "antecedent-measurement-group 2290 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.interventional_probability_above distribution_meanings.2 cov.distribution_meanings_interval.not_applicable.frequentist.none.l95.parameter_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.posterior_interval_meaning chain_measurement.posterior_interval_meaning.1 cov.distribution_meanings_interval.not_applicable.frequentist.none.l95.parameter_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn parameter_posterior_draw_interval_tracks_the_gaussian_quantiles() {
     let (values, passed) =
         gaussian_tail_errors(DistributionMeaningWire::ParameterPosterior, 0x3308_0000);
     fixture(
-        "propagation_chain.interventional_probability_above",
-        "distribution_meanings.2",
+        "propagation_chain.posterior_interval_meaning",
+        "chain_measurement.posterior_interval_meaning.1",
         "parameter_posterior_draw_interval_tracks_the_gaussian_quantiles",
         "DistributionMeaningsInterval",
         "gaussian_posterior",
