@@ -757,9 +757,8 @@ fn sequential_query(n: usize) -> SequentialContrastQuery {
     }
 }
 
-/// One wide-probability sequential-contrast replicate; the frequentist interval is the
-/// published Wald interval. A fitted probability outside `[0.05, 0.95]` is refused by the route
-/// before an interval exists.
+/// One wide-probability replicate with the published Wald or equal-tailed posterior interval.
+/// A fitted probability outside `[0.05, 0.95]` is refused before an interval exists.
 fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     let n = grid_n(SEQUENTIAL_BASE_N);
     let data = wide_sequential_panel(n, seed);
@@ -788,16 +787,11 @@ fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     let (interval, (mut construction, scope, validation)) = if bayesian {
         let found = reported
             .into_iter()
-            .find(|(construction, _, _)| {
-                construction.interval_method == "posterior_absolute_deviation"
-            })
-            .expect("published symmetric posterior construction");
-        let [lo, hi] = result
-            .sequential_contrast()
-            .expect("sequential contrast")
-            .posterior_symmetric_interval
-            .expect("published symmetric posterior interval");
-        ((lo, hi), found)
+            .find(|(construction, _, _)| construction.interval_method == POSTERIOR_INTERVAL)
+            .expect("published equal-tailed posterior construction");
+        let posterior = result.posterior.as_ref().expect("published sequential posterior");
+        let column = posterior.effect_column().expect("posterior contrast column");
+        ((posterior.summaries.q025[column], posterior.summaries.q975[column]), found)
     } else {
         let [lower, upper] = result
             .sequential_contrast()
@@ -810,14 +804,12 @@ fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     assert_eq!(construction.structure, "design");
     assert!(construction.functional.is_empty());
     assert_eq!(validation, "not_applicable");
-    if !bayesian {
-        construction.unit = graphless_publisher(&result);
-    }
+    construction.unit = graphless_publisher(&result);
     Some(Replicate { coordinate: String::new(), interval, construction, scope })
 }
 
 fn measure_wide_sequential(test: &'static str, bayesian: bool, seed: u64) {
-    let interval = if bayesian { "posterior_absolute_deviation" } else { NORMAL_INTERVAL };
+    let interval = if bayesian { POSTERIOR_INTERVAL } else { NORMAL_INTERVAL };
     // Each independently seeded replicate supplies exactly one returned interval.
     // A retry is allowed only for the typed positivity refusal in run_wide_sequential.
     let runs = map_replicates(n_sim(), |rep| {
@@ -1658,7 +1650,7 @@ fn sequential_crossfit_contrast_wald_interval_wide_probability_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 1669 grid"]
-#[doc = "antecedent-measurement-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_absolute_deviation.l95.bayesian_sequential_crossfit_contrast_posterior_wide_probability_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_crossfit_contrast_posterior_wide_probability_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_crossfit_contrast_posterior_wide_probability_coverage() {
