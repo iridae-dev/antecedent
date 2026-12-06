@@ -6,6 +6,7 @@ use super::{
     Diagnostic, EffectEstimate, ExecutionContext, OverlapPolicy, TableView, TabularData,
     VariableId, admit_posterior_columns, nan_effect, parametric_scm_identification,
 };
+use antecedent_attribution::distribution_change::PreparedFrequencyChangeRefit;
 
 /// A bound on the abduction and reconstruction for a one- or two-node linear DAG.
 /// The factual tail score reads only the original row and fixed reference. A
@@ -74,6 +75,16 @@ impl AnomalyScoreBounds {
 }
 
 impl CheckedAttributionOperation {
+    /// Reuse is scoped to the static path without a budget or observer requiring a fresh refit.
+    fn can_reuse_static_refits(&self, ctx: &ExecutionContext) -> bool {
+        self.lag_aligned.is_none()
+            && self.temporal_input.is_none()
+            && self.blocks.is_none()
+            && ctx.memory_limit_bytes().is_none()
+            && ctx.parallelism.max_threads.get() == 1
+            && ctx.progress.is_none()
+    }
+
     /// Frequentist mechanism-refit bootstrap of the first target's mean anomaly score:
     /// the point is that mean and the interval its bootstrap standard error.
     #[allow(
@@ -107,12 +118,7 @@ impl CheckedAttributionOperation {
             &unit,
         );
         let computed = std::cell::Cell::new(false);
-        let reuse_static = self.lag_aligned.is_none()
-            && self.temporal_input.is_none()
-            && self.blocks.is_none()
-            && ctx.memory_limit_bytes().is_none()
-            && ctx.parallelism.max_threads.get() == 1
-            && ctx.progress.is_none();
+        let reuse_static = self.can_reuse_static_refits(ctx);
         let compute = || {
             computed.set(true);
             let bounds =
@@ -314,6 +320,8 @@ impl CheckedAttributionOperation {
         let _admitted = super::super::gcm_bootstrap::admit_replicates(ctx, replicates, 1, rows)?;
         let mut totals = Vec::with_capacity(usize::try_from(replicates).unwrap_or(0));
         let mut failed = 0_u32;
+        let reuse_static = self.can_reuse_static_refits(ctx);
+        let mut prepared = None;
         for replicate in 0..replicates {
             if ctx.cancellation.is_cancelled() {
                 return Err(CausalError::Cancelled {
@@ -340,17 +348,29 @@ impl CheckedAttributionOperation {
                 antecedent_core::derive_stream(u64::from(replicate), 1),
                 ctx,
             )?;
-            match self.change_attribution(
-                model,
-                data,
-                query,
-                options,
-                Some(antecedent_attribution::PopulationRefit::Counts {
-                    baseline: &baseline_counts,
-                    comparison: &comparison_counts,
-                }),
-                ctx,
-            ) {
+            let draw = if reuse_static {
+                let run_refit = |refit: &PreparedFrequencyChangeRefit<'_>| {
+                    refit.refit(&baseline_counts, &comparison_counts, ctx)
+                };
+                match &prepared {
+                    Some(refit) => run_refit(refit),
+                    None => PreparedFrequencyChangeRefit::new(model, data, query, options)
+                        .and_then(|refit| run_refit(prepared.insert(refit))),
+                }
+            } else {
+                self.change_attribution(
+                    model,
+                    data,
+                    query,
+                    options,
+                    Some(antecedent_attribution::PopulationRefit::Counts {
+                        baseline: &baseline_counts,
+                        comparison: &comparison_counts,
+                    }),
+                    ctx,
+                )
+            };
+            match draw {
                 Ok(draw) => totals.push(draw.total_change),
                 Err(_) if ctx.cancellation.is_cancelled() => {
                     return Err(CausalError::Cancelled {

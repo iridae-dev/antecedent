@@ -406,34 +406,127 @@ pub fn distribution_change_with_frequency_weights(
     crate::change_common::validate_change_sample_count(options.measure, options.n_samples)?;
     validate_distribution_change_query(query)?;
     let (baseline_data, comparison_data) = resolve_change_populations(data, query)?;
-    if baseline_counts.len() != baseline_data.row_count()
-        || comparison_counts.len() != comparison_data.row_count()
+    check_frequency_lengths(&baseline_data, &comparison_data, baseline_counts, comparison_counts)?;
+    PreparedFrequencyChangeRefit::from_populations(
+        graph_model,
+        baseline_data,
+        comparison_data,
+        query,
+        options,
+    )?
+    .refit(baseline_counts, comparison_counts, ctx)
+}
+
+fn check_frequency_lengths(
+    baseline: &TabularData,
+    comparison: &TabularData,
+    baseline_counts: &[f64],
+    comparison_counts: &[f64],
+) -> Result<(), AttributionError> {
+    if baseline_counts.len() != baseline.row_count()
+        || comparison_counts.len() != comparison.row_count()
     {
         return Err(AttributionError::invalid_input(
             "bootstrap attribution counts must match resolved population sizes",
         ));
     }
-    let registry = MechanismRegistry::standard();
-    let (_, baseline_assignments) =
-        registry.assign_and_fit(graph_model, &baseline_data, SelectionPolicy::BestScore)?;
-    let (_, comparison_assignments) =
-        registry.assign_and_fit(graph_model, &comparison_data, SelectionPolicy::BestScore)?;
-    let cancelled = || ctx.cancellation.is_cancelled();
-    let baseline = registry.refit_frequency_weighted_polled(
-        graph_model,
-        &baseline_data,
-        &baseline_assignments,
-        baseline_counts,
-        &cancelled,
-    )?;
-    let comparison = registry.refit_frequency_weighted_polled(
-        graph_model,
-        &comparison_data,
-        &comparison_assignments,
-        comparison_counts,
-        &cancelled,
-    )?;
-    distribution_change_with_mechanisms(graph_model, baseline, comparison, query, options, ctx)
+    Ok(())
+}
+
+/// Population rows and families prepared once for repeated frequency-weighted change refits.
+///
+/// Internal to compiled execution. Each draw still refits the same mechanisms and executes
+/// the same allocation on its own counts.
+#[doc(hidden)]
+pub struct PreparedFrequencyChangeRefit<'a> {
+    model: &'a CompiledCausalModel,
+    baseline: TabularData,
+    comparison: TabularData,
+    baseline_assignments: Vec<antecedent_model::MechanismAssignment>,
+    comparison_assignments: Vec<antecedent_model::MechanismAssignment>,
+    query: &'a ChangeAttributionQuery,
+    options: &'a DistributionChangeOptions,
+}
+
+impl<'a> PreparedFrequencyChangeRefit<'a> {
+    /// Resolve both populations and select their standard mechanism families.
+    /// # Errors
+    /// Invalid change request, empty populations or failed family selection.
+    pub fn new(
+        graph_model: &'a CompiledCausalModel,
+        data: &TabularData,
+        query: &'a ChangeAttributionQuery,
+        options: &'a DistributionChangeOptions,
+    ) -> Result<Self, AttributionError> {
+        crate::change_common::validate_change_sample_count(options.measure, options.n_samples)?;
+        validate_distribution_change_query(query)?;
+        let (baseline_data, comparison_data) = resolve_change_populations(data, query)?;
+        Self::from_populations(graph_model, baseline_data, comparison_data, query, options)
+    }
+
+    fn from_populations(
+        model: &'a CompiledCausalModel,
+        baseline: TabularData,
+        comparison: TabularData,
+        query: &'a ChangeAttributionQuery,
+        options: &'a DistributionChangeOptions,
+    ) -> Result<Self, AttributionError> {
+        let registry = MechanismRegistry::standard();
+        let (_, baseline_assignments) =
+            registry.assign_and_fit(model, &baseline, SelectionPolicy::BestScore)?;
+        let (_, comparison_assignments) =
+            registry.assign_and_fit(model, &comparison, SelectionPolicy::BestScore)?;
+        Ok(Self {
+            model,
+            baseline,
+            comparison,
+            baseline_assignments,
+            comparison_assignments,
+            query,
+            options,
+        })
+    }
+
+    /// Refit both populations and attribute the outcome using the draw's own counts.
+    /// # Errors
+    /// Invalid counts, a refused refit or allocation, or cancellation.
+    pub fn refit(
+        &self,
+        baseline_counts: &[f64],
+        comparison_counts: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
+        check_frequency_lengths(
+            &self.baseline,
+            &self.comparison,
+            baseline_counts,
+            comparison_counts,
+        )?;
+        let registry = MechanismRegistry::standard();
+        let cancelled = || ctx.cancellation.is_cancelled();
+        let baseline = registry.refit_frequency_weighted_polled(
+            self.model,
+            &self.baseline,
+            &self.baseline_assignments,
+            baseline_counts,
+            &cancelled,
+        )?;
+        let comparison = registry.refit_frequency_weighted_polled(
+            self.model,
+            &self.comparison,
+            &self.comparison_assignments,
+            comparison_counts,
+            &cancelled,
+        )?;
+        distribution_change_with_mechanisms(
+            self.model,
+            baseline,
+            comparison,
+            self.query,
+            self.options,
+            ctx,
+        )
+    }
 }
 
 fn distribution_change_with_mechanisms(
@@ -845,6 +938,58 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let model = CompiledCausalModel::compile(g).unwrap();
         (model, data)
+    }
+
+    #[test]
+    fn prepared_frequency_refits_match_each_fresh_change_allocation() {
+        let (model, data) = two_period_chain_with_noise();
+        let query = ChangeAttributionQuery::new(
+            VariableId::from_raw(1),
+            PopulationSelector::TimeRange { start: 0, end: 40 },
+            PopulationSelector::TimeRange { start: 40, end: 80 },
+        )
+        .with_allocation(AllocationMethod::Shapley { approximation: ShapleyConfig::exact() });
+        let options = DistributionChangeOptions {
+            measure: DifferenceMeasure::MeanDiff,
+            n_samples: 40,
+            seed: 3,
+        };
+        let ctx = ExecutionContext::for_tests(1);
+        let prepared = PreparedFrequencyChangeRefit::new(&model, &data, &query, &options).unwrap();
+        for seed in 0..4 {
+            let counts = |offset| {
+                (0..40).map(|row| ((row * 3 + seed + offset) % 7) as f64).collect::<Vec<_>>()
+            };
+            let baseline = counts(0);
+            let comparison = counts(2);
+            let fresh = antecedent_core::execution_attempt::observe_execution(|| {
+                distribution_change_with_frequency_weights(
+                    &model,
+                    &data,
+                    &query,
+                    &options,
+                    &baseline,
+                    &comparison,
+                    &ctx,
+                )
+            });
+            let reused = antecedent_core::execution_attempt::observe_execution(|| {
+                prepared.refit(&baseline, &comparison, &ctx)
+            });
+            let solve = antecedent_core::execution_attempt::Operation::LeastSquaresSolve;
+            assert!(reused.report.counts(solve).completed < fresh.report.counts(solve).completed);
+            let fresh = fresh.result.unwrap();
+            let reused = reused.result.unwrap();
+            assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
+            assert_eq!(fresh.total_change.to_bits(), reused.total_change.to_bits());
+            assert!(
+                fresh
+                    .contributions
+                    .iter()
+                    .zip(reused.contributions.iter())
+                    .all(|(a, b)| a.contribution.to_bits() == b.contribution.to_bits())
+            );
+        }
     }
 
     #[test]
