@@ -11932,6 +11932,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.published"
+measurement_digest = "be5262831736241e19d3bba8b27dd091f38e997f676c7e50280b503672cc311d"
+measurement_receipt = "2d9c60dce1e1584df96e4894ba6911b748f632aa90c1b6dc1aa73eacf799f37a"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "8b02f98261239fbb6216ca4cfc576b1d037a96823b4415e439396a52b035d93f", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "1aea475d7993fa2f0ac63e9c6d703d5d382a0aacd4b735818dccb43fc99d3281"
+measurement_receipt = "63251020a344d03759f480f18aa12edbc2031289eac3e039a8ba87766b2688e9"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "2e40f8174d0c6601d29a8875e79c1147b9588ba98cbbd38be3390537c1859f72", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.published"
+measurement_digest = "02e342b0c8e0a36a499f1f0687f362c0abbed5da9532cee8723d4725664096c1"
+measurement_receipt = "81b7f31bbae23ccf625d95e59e323e77391f6364f0f16271a23324121b35dcea"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "0247c1b19b30515a8c9874b08e94fb4533d37ed5813e8f2606101a150bd542f3", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "84f38cca1095adafbe687ff9ca9b6a91499f2748770806bcad1794e98c9784b8"
+measurement_receipt = "c2a801fd25fd25ef6658460374a40f508ce0bc925d4ef8e3fd8dede41468c0d6"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "9d08a404afdd2265fc5736dd0bc1014c9474f36e45755dfa52055c2b1dde2f5f", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.published"
+measurement_digest = "2a5bcc23d97da73631129a0df62f682b722bbab2a565d09f318efe432dd99208"
+measurement_receipt = "1cbaf12e0f7b2536d50407650148e252f5b57c71cd90fe0f9705f997f6d34327"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "390a6af00147d4633c99434b0181c8e747daca69861e2528ac384c42396964d7", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "b2d940e26f8f1ca2fcf0b3a74e48c00f9c6e7224391367a7a5f616033fd4bc48"
+measurement_receipt = "e368f6543ff6c5c810cb6a9621d60f1e4bafe3f158ef0efd4f1125e66b193f98"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "9d9c1bba1151f7887f36a60f820930da87c1c949712ccc7c59e3bf9df4d4c7c2", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"
 measurement_digest = "d0fb4c126775f48a0b6b6b2d739eba559eff30facf478ebad85ad8889c741296"
 measurement_receipt = "0cc768a1d98dfea5b24d9276cbf51c6bc44e70de4d28875ba484910a4cba059d"
@@ -11962,6 +12010,54 @@ chain = [
   { from_fingerprint = "cce0ec4b992515211b825befe4fe50d609e72867e8746457a3483156c3e7a36e", to_fingerprint = "499c511ece238ced5675bc5f3be2b100015c1fe294d77dca34c53d1f32729ed0", reason = "Only the static fixed-reference anomaly bootstrap changed. Other queries and temporal and bounded executions retain their scored implementation. The changed assay driver keeps the same samples, variants, thresholds and returned units.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "499c511ece238ced5675bc5f3be2b100015c1fe294d77dca34c53d1f32729ed0", to_fingerprint = "1a5709bb76e75c516ed16a0c42be0187eec8e533e38ea612e6e58e87155b23bc", reason = "Only reuse of equivalent counterfactual functionals and preparation in two identified-set assay groups changed. This evidence keeps its original scientific claim, data, uncertainty and publisher.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "1a5709bb76e75c516ed16a0c42be0187eec8e533e38ea612e6e58e87155b23bc", to_fingerprint = "509d44fa5a65f2e8bfe75d9789be167a725bc6b442f0b499bc7de127e7a15929", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.published"
+measurement_digest = "9290efca487af8fdc706f931dbef6feb06a13ebf0ba66882bee00066aa809c81"
+measurement_receipt = "16c920c92d82cbf20e4e059723b436cbf50d5c8a5007547e81fd1cb1fa60aad5"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "ffcc525501c808e935fb5df22c0280e2b4d79bddb5ad086e5a1d8fd9ec5ccb1d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "8ee3d142dd6c4caf41c74121f6bb0b2d0f72e68746ec94ff8e953adee591fda0"
+measurement_receipt = "5475cfc1be3b3c7ad66eeda52e79a0ca63cc809ab6311af682954339916b30ef"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "3505df62cc2602dd21c75ef4e181dc4a6ff910f48c299be793da87a5784fdedd", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.published"
+measurement_digest = "c551d5b60629467fa982ca885198f193cf27418a66a3800ce67a728f6231963c"
+measurement_receipt = "1845f9675b3793c60719419cec2c83599f5fd214201ac21f8181ada14ef785d0"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "8adecbe594db415aeb290f16045d85ae90d2efbb5be452dd972b4fab98a315d9", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "d85df7e3243f44fcadec0617dcfc8dc51b156fee4628a59c50f19637a6d1bcf1"
+measurement_receipt = "05fd622f81083d181fdace11e1822121f7542e9c88d0e8b3df12727215594b9e"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "be6e8fc182a497deb47f281af08d1aa1dde809e49c7667afd4e3ca8ae3dbbf3b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.published"
+measurement_digest = "3ef0cc473d6da8ebe1fd7ff1aa6f3a24e1479c4a3604d14f616be67b4159c8ae"
+measurement_receipt = "e8b3b87f0c44c83bbb1cb14fe1ebcb5d44fe886342c58b75a1b3779bebf13b21"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "7da265ceb1e7fe82f0403bb5dac21cc7b7830f142168ba1c2416e8fd9dfbb000", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "d87415e539b26511de892e4d02a35932a43d4fe68900f0a82fb7806830e576fb"
+measurement_receipt = "3fd5f88486d341a7fc1036015e3ae007b3d793fc9a9c123e2592d867b9e914a5"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "220d1f6db9c8fa4688c40eb580c18f3d3079b45502255f8fe7f81f88499088f0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -26070,6 +26166,198 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "bbd1b995da49a2334763a695b8757ad9e6146aea71d0e11f8890e218d51ce94b"
+measurement_receipt = "3bac92fb6750fc104a177fc533ff44a7b5885442b5b5b450c7a1b8cb49cda5e1"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "a41e7c2730e4babe3933d651b7f03339e5d945409e78c8d1ba26fb6616e24938", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "5106ad1c37721a2354cb69aa8a70f1e51e100db72fce0bad648ffa196e4c545b"
+measurement_receipt = "fee9b4931b96093bc1f01ea617ebfc78e6293e8edf927f117faaec6b947b7608"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "36d68f9d71cd7943ebd7793b8c5b7e680314f21d274c374fb030148875bb031d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full"
+measurement_digest = "cc067f2b19e822bdab8aba314200d3fb18fda429218ac6f442f6b04f04681613"
+measurement_receipt = "640b595b05c98eb6f21473472a15a26b81d91f1710e57af81e1bd0e918524db3"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "9c00937ebad22303bc2288defb7ec05d33ced0a7530d5e1ac188910746f277df", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "c7afcfd98c1edfa58040021c7d8532554365144d1c7f2b01044b694bec855fbe"
+measurement_receipt = "46e9d7874f299b4bfdac96f5004d07af8f5ba70ee9fcc9dfcc8193fd212f2eed"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "1cbd7aa62fe1fcc29da39d9cd27d40a1f009a0e1a3ce1f0f36f0c5932984822d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none"
+measurement_digest = "68d5e80055b384c40f4b4fa2f5d744576a03a227659aedbf27b440a07773a797"
+measurement_receipt = "0cd47e0483ab43fb99d915216b8ee99f5f45818cf0477d20e047c0238e372be4"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "48bcca90254288842460742aed0a0ffcd2d42a025ef29129ba540131082022ab", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "43128e107f7c20889f21100620cf7606e8482955ac89f210fae6559be87debdc"
+measurement_receipt = "7ff4f738a06642d27dc74beff3fbf10b276581c8f4c707bf6cbc6d7a97077e81"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "49a54b5fe07a9efd82ce6db132b8b65410d2b8763cb3d04f3dc3e9a3909a00ab", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "f62d90fbe83e897f7844796e68504a2c1f38552490eb3204f05e6d27acb41b10"
+measurement_receipt = "d3e0e502520386c5e1249354b7c9779c606d4c5ab2786427e7ede4468a3f9fd4"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "f82b814131c3ed5f363da4607102460e90203c3034839be388ef4e1d8c6ad629", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "88d7853526922291f8f613267e22fef1c4a57927e9e322e4e8fadd60a8feaf8d"
+measurement_receipt = "3a3b656338beff55d30a7d37a15d1e4bdaf5e92021fd482c5a47dfc38844bc76"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "3679a462647ea248eced22250d8883c4fc6f687e54ad41e5100db65430ee1f24", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full"
+measurement_digest = "3e8564f91d01eacb9ec5ec1582094bd2c29594ed883b439fc5403f60be93fadb"
+measurement_receipt = "cdf513971f34b69e173587ccff3b409f9160a2a20d6c016570b719b16bb35a75"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "07aa4a032371b06610645b7744f304ff643000a80a9dbab6bd46056e4a1494d0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "d3c33fc1b52c0ae006847d74be6f474edfe456af193cb26141a1dabf98269a7a"
+measurement_receipt = "b84f3886d83541fff41e1b14bb86dcb8df15f331840bdf8aec76b031c60aca90"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "a3516a6d723b69f718790c9784a60f8d3fa7bf9e5bcc610973e79eee3bd1bbf6", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none"
+measurement_digest = "9c6d73079142d1f88eede8f611e136d8123a5deeb6b20b464f1df6f1ba8032ea"
+measurement_receipt = "70f5f52becd520a3567238adea7d0ed891a51762e23521db41b6678bfe7421c5"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "79f95854b49c3ecec606c722f6c744d31576d2c7bac5ade3819ba74f617c5cde", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "63d09231b552be54d9e305c2982869b7cd6420815d8395abe472f3e7fbe3d2cc"
+measurement_receipt = "6bd8a85a2980a4d90c6b75ddf1fc9a0a8a5395d5926662bc1ef285a4f0299b2c"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "be99fec4228f9e40b0094d33237d6e87310a95ca6b0575721cf9d779ae626e24", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap"
+measurement_digest = "1db258a034aca430b2b6ffa53d3c160fda85465c1200699e885d567a3e763aca"
+measurement_receipt = "d0f73d6be9b93368950bfe28f585e2bb42c38a0531477ed3c03f4f26642b91d4"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "62c776fc74e21b7bc7480af7fcc70196a282212d4bea5e187386e720a39d95d4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "16cb7df120b24cb413707d8fb46a2bc9bcdc3778332f71b2b938af108c205055"
+measurement_receipt = "86846386fd9249ab2acc9bbe931c189e2c975525bcaddce3432e2956e21b4e06"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "eff716adc9d60307bdef43c917fc0a0f6f81fc7e3e77e3208804fbb1e94c6091", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full"
+measurement_digest = "8a9112077e18eb14e0ce1e311b507e9e6e64929eeea1a863f6428f6a2fc52987"
+measurement_receipt = "545d66b7f8dcb34bf788ad6299c918274ce74256b1a84c878d16a704b716f456"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "16e99cbbbf0b40e5ea4b7f0e172ad1613fbf69890a353a4842f9572b06159f57", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "e516e171c48c3ddd6b416ba872b292a03be721636ea4d131f4a6117ad7344890"
+measurement_receipt = "e94c9b6fbe57aaafc26986a04a9929e63fb7d1152f4ab5ba9744544e62c59bc5"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "111754bcacb9b444b50568b4dd0d899304eb639439c72cde3f1ef898b2124ea0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none"
+measurement_digest = "02ca6155bb02158149f4f31b800eee91ff2d68d0953f2e5aab8fcecda9b7d90a"
+measurement_receipt = "5347418a5e9eb2a9d22c9eff5d63f2916a11085524c86628884f6d8f4854068c"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "9e8e5d3336575183f4f660ebce14d28cb88c3654f53ad9127e678677726067ef", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "254aa460cfcc3cd05b63643c32f6ad2ed71c317e72841c2d4aee2b6ad93b0b9b"
+measurement_receipt = "4b72593cfa4fd6abdf1fe169fe918ef6d42088dceae1acaf08cd7f585a6e3295"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "eb4f229f52e57b130cbb871230cb751abfba40aa050cfc01fbddba7c2525722f", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap"
+measurement_digest = "02a8047080b855992a27147b66ebfacf60c8563308d805b579488a9a26810757"
+measurement_receipt = "60377e17edee04847b2ea2af267f0dba209e498de70e64fc7e57411c5ff079ce"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "3c025654051de7064e0e4874c82d0692bfa5d5469384b52c8dd15e229459c73b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "98e9b4ee28f30c4a08612bc6ef3b2a897b5d9542bb1e5c225c5f78579520af16"
+measurement_receipt = "f5579ff98d3e96ddca9b5c56196946d7eb52581f399ea0d8ca87f48a359853bf"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "0df225d4426db0b87c6612834aaf547d1c01345809d8f834ba0fb151daeda2c4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full"
+measurement_digest = "6be14b72103d404acb543156dd72b48615d5249f987d97bb85cccffef28d87e7"
+measurement_receipt = "221ddd8501ededf89227a084eeaaece31e59b9fb2535584436e85671bb5a747c"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "c7da8c14b6492d599265c7e9b08dc2411756024c372fe030f0169f5b5843aa73", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "7a6394e15707576449ba681dddb097541a18779e85124e91705bbc1a1599a1ee"
+measurement_receipt = "00769fb32edd7fb4025b17f4693128b854a07a9d167f8f9c2a890c6e4529520f"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "8316c77cb394c7f26692e02ac7c866af8aebf55b10c6f917b072b2631b890ba4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none"
+measurement_digest = "8176e5abda46ff4e0686fdf782a2e409cac664cd17c147b4a1d7dc6177010985"
+measurement_receipt = "cdc933bbbdc9285b1e8c6c3689df3803eb03b147578bd5018cf1e387b6e44818"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "927f63138b1dcfa7cc5688d1c700182f4597897998ac52ae07cad9f1e832df89", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "b42e5e59941dd11b1fc2555081ffd940067462814fa810474169f6f9652e7d03"
+measurement_receipt = "ba3fe73477cd053c90ea5f0b0fd2bdaa5564bac7a705d3f7a9f70396c1fd759c"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "034129861b342e8bdbf608e5d9da49a6e6548e8756a5ff305f2fb6f308d1c7cc", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_cheap"
 measurement_digest = "77b5f7fe8919768269b20ae2aba71ddb9ed5ea45bd51e2a9bff38e5f06b247c8"
 measurement_receipt = "a7bc2cbce03879d6308d8142a82862252aeda5f2080b71645b4072a3603db41e"
@@ -30293,6 +30581,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap"
+measurement_digest = "af67bfc13ffa9484f910ea4651bad14391f67bf36b745cd76c10da1176c24f24"
+measurement_receipt = "5fe756a0470fafdc4e85e0f7ed9c6c118302e51b2cc61ba52f43bd44d714b185"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "6dea0112d1a9cf66e0b30f248e8bf0ef833d668e7154cca0f001b9644a23068d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "05a0b1c4d9eaf76a9055afa612b31592c7096812b20cf587848bb1c16c8a3ae2"
+measurement_receipt = "f44af59f618241a7b50ee410992324688dfa8432773229fdf4d0b3a1bbd9f13c"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "322f61ddbe2dee8341a946db25a3b730fe4db7caca07ee62fbaa5d7d30e6c5ef", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_full"
+measurement_digest = "b44a3ddeffdde7afdecca6ece77e4b7f451f2320ce8744dcb52a7f309242b910"
+measurement_receipt = "82618ee197ad8d5a174e39457c1b0c1677bc98b53e335077ee33f65dd58de1b9"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "9054797a82af800f39d830ef0ad3a35b9253b90b32cebd90313ed477184a331a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "0ed45832a6e26a1db9f3f01ea9a5a4a610c9f7a13cbeb6f4dffc8695d5dad5c6"
+measurement_receipt = "29c59ebe25d0be420e1e9371621dcd18ecd3b6c2050f011f9a3a4a2dbf6ee962"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "c34a52b3df8a3367a228a30e3b2df8fc11153079787f8354a426accf6ffae87a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"
+measurement_digest = "7c983badc6f40b8329bea5f289c57fc0f8703c8f289e992be42ec2347d968831"
+measurement_receipt = "92acac01f63e39da825278aa342a0af9c0bfae960c8333590f99dc02faa04dd2"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "f75a71a831a477e241a68c4235821e4a0ee2cd08dbf189bd3a5b29d0c994e745", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "fd55484afd0e11ad4c0bc7afc7a6f10056a75f519810a436296a11171cafa856"
+measurement_receipt = "1923a7afeebe66871b064104dafc72761dec55896b2803fed9c177ce03ad0ad0"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "17f0a940ff64a6acea48f73705dbd573aa4b5292a4b4171d4c3c0b49b4837273", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"
 measurement_digest = "93e0f74dd26765bb7a74c837ea8679a44596908508427b881c7469316f328ecc"
 measurement_receipt = "745f7987366e471ad708ef5b208d610d2ba7fccfa02f23c27efd93993df0af78"
@@ -30323,6 +30659,54 @@ chain = [
   { from_fingerprint = "68f56d3fed7dca1923340a11fc40709152aa6241404e291b59d11f9b3694280b", to_fingerprint = "eb2f404776757c7154cd9be7ae4d54f1fb967f9a6527e307710518631a65060a", reason = "Only the static fixed-reference anomaly bootstrap changed. Other queries and temporal and bounded executions retain their scored implementation. The changed assay driver keeps the same samples, variants, thresholds and returned units.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "eb2f404776757c7154cd9be7ae4d54f1fb967f9a6527e307710518631a65060a", to_fingerprint = "d077d07dd2c6cd29171f184c2bce946078fc05b0f932908208801f89df827719", reason = "Only reuse of equivalent counterfactual functionals and preparation in two identified-set assay groups changed. This evidence keeps its original scientific claim, data, uncertainty and publisher.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "d077d07dd2c6cd29171f184c2bce946078fc05b0f932908208801f89df827719", to_fingerprint = "250922c19203bffd809699bd6ddbe9d1462eaa77ce6a27578013d7602b0c17d8", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap"
+measurement_digest = "cc94c9ff4d2486e2e87b4212e918d544664c99ff447ba3671f8a298cf11d44b3"
+measurement_receipt = "3297341f9a3abb9e32bed91bc39b83930834f3348dcebfb59aeabd2d4f68248a"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "d37d5ecf1e9be467d53e4397b3277d06bb635b05ae625ddeef2000e2d4c39940", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "1cfcf7d8bf2f5adbcd91d40f06ac4ea1440bdf3115b108a9a4df24af98de8c5e"
+measurement_receipt = "6bb3170d1ef5c6a29e7372c33011749ebd976d0ff0fbdc989816ed8fca35301d"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "69eb9464510d9592462bf41701c4820fee8af1fec24c4afbdf32ba048b875038", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_full"
+measurement_digest = "3e8201cc7499f76702d9c013eb8cf7934af47c40a6fd32224fdf445444101c73"
+measurement_receipt = "ade01abd8bd547887ac605ef3f16458ce3736d7c9acd6594db022762868f5a20"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "d63066115e2ee1c9c3d23f327271957531f03d295da7898d8cc9cd9d8c59c9cc", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "5229a75970e3e8041adb7c4b14e01beaefcfb92bff6273775395f1b759f3b6f7"
+measurement_receipt = "ba4ebc252704750bbe0c578833be0cf13eaff23d727db17468b7564b6d7f53c3"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "6e9017f142b339f6017c58d9cadbc1bac9a7f963d3c74512aa00e3ea61a2e09a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"
+measurement_digest = "f837ad482516c3ab45018bfb04fc313b09ee0686547aa7e24f012293b9b48dfd"
+measurement_receipt = "2fe8689e46eeaa918b99cfc469fccafe16b9fbb7e2acc4c06b9647796de0128b"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "d1e3a202d0b43fc1cf208bd97b106d8b7eb2412d5df2aef3a21276b26ba85cfd", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "fb06fd18f7eaafc0d49af50bdd0977148f0cf36d2e04f9da4aaf49523090bdc6"
+measurement_receipt = "1200359037a576657e20a9b6a6f06deefa3508f14f649b5005c088100c313a07"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "281eb7565729a96919df5bfffdbe1c4773045caaab33604ce32cf63a88b5e047", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -48932,6 +49316,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_cheap"
+measurement_digest = "1fdbd0559c5e4e81b12fa055bc94e1457bee257fe76fed82eb1e944b517888b6"
+measurement_receipt = "367ef3c38173d80b0c6cea429b8c7556db91bc98084fe27465db65dec0dd3204"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "b16bb7a9c9e827c1577bd1259eeac5d6d0d23fd4279dacd93960a585ff999662", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "3ef3bf3b02bfa2d233b92d988d13bb56e4f416a1e6173f8e3a5eb23b2b5d3b1e"
+measurement_receipt = "63d34f1c0ebf83e77672f38b1a2f65e6feab4762ed137fa60799baffed964444"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "fc4781458405c8120bcc1498ee0cb064faaae997c38672bdf7ff5bd144cd314f", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_full"
+measurement_digest = "db1da115c59ea6e7b577ce82eda2bd3c576223ee1862c19656f068ad3b517dc4"
+measurement_receipt = "ba6b75c71e0f4801f3ca570f5b50ea5e24a5b335140f54daaf5000f10f005ce1"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "3880ecd2f5cd013655fd3f44109b72bd1d542feb485462c74d14ca22c667ed53", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "4400372753aeb5d510181569ca8714e94eda9f80181f4bdded710cafc094272b"
+measurement_receipt = "78fd7b1d971beb0a28ab25f37fcb90f51091f63df5a770f1c578b6170d598dcc"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "3511820d5bcb86d4b791645ec8849d86de03662642cc38c91d10818936bdc1d5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none"
+measurement_digest = "c898b76fcc35daaa138081db0a33411fa5251b9df718fbbec8de6205e3951510"
+measurement_receipt = "0e15668c2efe8227dc9867e83740062f8a580dcf2d32372825c2f4fcb640f8b9"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "ffa8607033b4f3cca429b9413d3fb341a76a422c1eb61e0030e2a4cbc50d68e2", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "22b9ab767e7d2b572077bbd9291be8f70669ec20ffffc7f783a80f145a97d246"
+measurement_receipt = "58bde9dcd92949e03ad7ee84dbed10a890d94fe196a062a836e7415f2593bf82"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "c376f89ac1fbbe5dc2659b87616896ca0a55d0709f1292ba2887a4774e00468e", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"
 measurement_digest = "a3baa46218140521fd4d5a186b2b628d3df330ac4c9731282721b0184bab019d"
 measurement_receipt = "092e1fde5c3a3eeb5338db1a2c574c2af58509db2642e4bebfe032b7648b74f6"
@@ -48962,6 +49394,54 @@ chain = [
   { from_fingerprint = "77fbd5d94c2617acbfaf1be984a35bf4f269557e0a4967fc2ff02a37df32b868", to_fingerprint = "fa134c2da3a36dbf2a950f91729728b07a37c1c2c92511761bdddf0217e134a6", reason = "Only the static fixed-reference anomaly bootstrap changed. Other queries and temporal and bounded executions retain their scored implementation. The changed assay driver keeps the same samples, variants, thresholds and returned units.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "fa134c2da3a36dbf2a950f91729728b07a37c1c2c92511761bdddf0217e134a6", to_fingerprint = "5ac62eb77690ce6271b9e4f8bb1fbd169b650cc2073ab181a0eb0ea8784f0507", reason = "Only reuse of equivalent counterfactual functionals and preparation in two identified-set assay groups changed. This evidence keeps its original scientific claim, data, uncertainty and publisher.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "5ac62eb77690ce6271b9e4f8bb1fbd169b650cc2073ab181a0eb0ea8784f0507", to_fingerprint = "620edc04b665b69bee9bd8c87e36cd4cbd4d5418344ac073c1424bf8040cad2a", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_cheap"
+measurement_digest = "8cc1facf24c872a8aecdd617871af95a5754a60b263fb60f0357423c36f2a8dd"
+measurement_receipt = "1b85b1b4fc160ad418cf4a31185cf8a32fee5518b44675cfd460252471f4b480"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "2bc97291137f237678b38461cebf0946d0d0a69e38cc6318f043eac9138f6f3d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "5f92d04a74383729f0554445f134fadbb97f7a064b5155adf39de629dfd4c5e1"
+measurement_receipt = "74d673187617f47d5c125b063ea23e0bfbb6dd0138f88a9882d928ffe710109c"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "29d85a7d19db21dff96713a69faf2d32c8b501244553ebb31bfa0dc6fbb6dc9e", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_full"
+measurement_digest = "21fc761fddfdfa6cddc8bca0aa00c94134095f9e6cdf3e7b524c6a0f50c1fec9"
+measurement_receipt = "d801853b51d60c3496ede3365b4948c9ddb85150a686dc9522eb68194a29b021"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "4ad3919fbb6b30a08d999250c1437809c01d46f19370f2ccb5763a305dd44cf9", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "2e502e1079b89ebf454522bcfb383e16efc142ac70b293c68a8cd15447fca157"
+measurement_receipt = "246da3069d4ad9bc6d06ad93aa1cbe9705727fdf06315d114f19dfb600a754d1"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "974217f6ebd5457715f8b93be1669ec1f79eaa4249ef0041eb7ee8b89b7946c9", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none"
+measurement_digest = "9dba702dd46cd3cc69860cae48d5297bcea8e3544fb7b918c78dc027c3a2fffc"
+measurement_receipt = "e1d9dc9cbdf384cebdaf01f8eb6a55093b0ea3044cdfaa3fe61725b5eb4cdffd"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "437fbb247c27b758259e3a1311c924865a81fb889e56fccafdb6ab4476cee99a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "abe6b5c33eb2b78f0ae8aed1eee4c940e3a4d61cbadf6737c0140000ac4a0194"
+measurement_receipt = "6d56f349288bac4ad51f5271bd548a54fc6f22821ee3785196ded8cb6f5306f6"
+chain = [
+  { from_fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4", to_fingerprint = "b1fbeb7c5c89527f0c31c6ec11b4a098407148af946df49bac00cb4a7cb96804", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The newer identified-set implementation reuses only equivalent preparation and canonical evaluations. The original weights, seeded laws, refusal and publication remain the same and independent retained-plan and bitwise draw checks passed. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
