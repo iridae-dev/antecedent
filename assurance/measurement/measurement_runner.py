@@ -14,6 +14,8 @@ uninstrumented, optimized binary, and the instrumented binary of the same source
 smoke slice of `SLICE_NSIM` replicates, one thread, for coverage: counters in hot loops
 cost several times the work, and threads sharing them far more. Its records bind every
 function the executed code calls whole (`evidence_items.Selection.callee_bodies`).
+Release preflight checks the publication trace and emitted records. It does not collect
+executed regions because those checks do not read them and preflight earns no receipt.
 
 The first pass runs `first_nsim` replicates. When it passes, ran at least one test,
 is not a smoke run, ran fewer than `recheck_nsim` replicates and printed
@@ -395,7 +397,7 @@ def measure(spec: dict) -> dict:
         output += "".join(f"measurement-rechecked-test {t}\n" for t in tests)
         stamp(recheck_log, output)
         coverage.append(regions)
-    if release is not None and status == 0:
+    if release is not None and status == 0 and not spec.get("preflight", False):
         # The measurement ran uninstrumented: a smoke slice of the same test, one thread, on
         # the instrumented binary says which code it runs. Its logs and tallies are discarded,
         # and so is its verdict: a test's assertions are stated for the measured replicate
