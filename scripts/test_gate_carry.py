@@ -11,6 +11,7 @@ _assurance_sys.path.extend(
     if str(root / directory) not in _assurance_sys.path
 )
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -121,6 +122,37 @@ class StaleInputs(unittest.TestCase):
 
 
 class GroupCarried(unittest.TestCase):
+    def test_metadata_refresh_and_post_scoring_binding_preserve_a_review(self):
+        receipt = [row("g")]
+        definition = {"label": "g", "tests": ["original"]}
+        reviewed = "b" * 40
+        reviews = {("g", carry.receipt_digest(definition, receipt)): (reviewed, frozenset())}
+        manifest = {"source_groups_sha256": "a", "label_audit_sha256": "a", "family_alpha": 0.05}
+        refreshed = {**manifest, "source_groups_sha256": "b", "label_audit_sha256": "b"}
+        runner = "def score():\n    return 1\n\ndef bind_records(items):\n    return items\n"
+        cases = [
+            (carry.FAMILY_MANIFEST, json.dumps(manifest), json.dumps(refreshed), True),
+            (carry.FAMILY_MANIFEST, json.dumps(manifest), json.dumps({**refreshed, "family_alpha": 0.1}), False),
+            (carry.MEASUREMENT_RUNNER, runner, runner.replace("return items", "return sorted(items)"), True),
+            (carry.MEASUREMENT_RUNNER, runner, runner.replace("return 1", "return 2"), False),
+        ]
+        self.addCleanup(carry.review_input_changed.cache_clear)
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(carry, "ROOT", Path(tmp)),
+            patch.object(carry, "gate_definitions", return_value={"g": definition}),
+            patch.object(carry, "reviewed_receipts", return_value=reviews),
+        ):
+            for path, before, after, expected in cases:
+                with self.subTest(path=path, expected=expected):
+                    carry.review_input_changed.cache_clear()
+                    file = Path(tmp) / path
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_text(after, encoding="utf-8")
+                    with patch.object(carry.subprocess, "check_output", return_value=before):
+                        valid, _ = carry.group_carried(receipt, {reviewed: frozenset({path})})
+                    self.assertEqual(valid, expected)
+
     def test_source_declared_gate_uses_its_exact_selection_for_review(self):
         definition = {"label": "panel: bias", "package": "antecedent", "target": "panel",
                       "ignored": True, "grid": False, "tests": ["bias"]}

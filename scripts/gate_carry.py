@@ -46,6 +46,7 @@ _assurance_sys.path.extend(
 
 
 import argparse
+import ast
 import hashlib
 import json
 import re
@@ -175,14 +176,53 @@ def receipt_digest(definition: dict, rows: list[dict]) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+FAMILY_MANIFEST = "assurance/measurement/measurement_family_manifest.json"
+MEASUREMENT_RUNNER = "assurance/measurement/measurement_runner.py"
 # Inputs shared by the reviewed measurement jobs beyond the recorded Rust footprints.
 # Each review also checked the literal conformance fixtures read by its test sources.
 REVIEW_INPUTS = {
-    "flake.nix", "flake.lock", "assurance/measurement/measurement_groups.py", "assurance/measurement/measurement_runner.py",
+    "flake.nix", "flake.lock", "assurance/measurement/measurement_groups.py", MEASUREMENT_RUNNER,
     "assurance/measurement/measurement_shards.py",
-    "assurance/measurement/measurement_decision.py", "assurance/measurement/measurement_family_manifest.json",
+    "assurance/measurement/measurement_decision.py", FAMILY_MANIFEST,
     "release/acceptance_manifest.toml",
 }
+
+
+@cache
+def review_input_changed(sha: str, path: str) -> bool:
+    """Compare the parts of a reviewed input that can change the scored gate."""
+    if path not in (FAMILY_MANIFEST, MEASUREMENT_RUNNER):
+        return True
+    try:
+        before = subprocess.check_output(
+            ["git", "show", f"{sha}:{path}"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+        )
+        after = (ROOT / path).read_text(encoding="utf-8")
+        if path == FAMILY_MANIFEST:
+            previous, current = json.loads(before), json.loads(after)
+            if not isinstance(previous, dict) or not isinstance(current, dict):
+                return True
+            if previous.keys() != current.keys():
+                return True
+            # The exact test selection is already in the receipt digest. These two
+            # hashes check the source catalog and label review used to generate it.
+            for name in ("source_groups_sha256", "label_audit_sha256"):
+                previous.pop(name, None)
+                current.pop(name, None)
+            return previous != current
+        return runner_scoring_source(before) != runner_scoring_source(after)
+    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError):
+        return True
+
+
+def runner_scoring_source(source: str) -> str:
+    tree = ast.parse(source)
+    # This function binds receipts after scoring. Keep its signature and every
+    # caller in the comparison so moving it into scoring still requires review.
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == "bind_records":
+            node.body = [ast.Pass()]
+    return ast.dump(tree)
 
 
 def group_carried(rows: list[dict | None], changed: dict[str, frozenset[str]] | None = None) -> tuple[bool, str]:
@@ -209,7 +249,11 @@ def group_carried(rows: list[dict | None], changed: dict[str, frozenset[str]] | 
             paths = changed[sha] if changed is not None and sha in changed else changed_since(sha)
             stale = stale_inputs(list(files), sha, paths, definition=definition)
             if review:
-                stale.extend(sorted(paths.intersection(REVIEW_INPUTS | review[1])))
+                stale.extend(sorted(
+                    (paths & review[1]) | {
+                        path for path in paths & REVIEW_INPUTS if review_input_changed(sha, path)
+                    }
+                ))
                 stale.extend(sorted(p for p in paths if p.startswith("nix/")))
         except subprocess.CalledProcessError:
             return False, f"{row['group']}: cannot verify changes since {sha}"
