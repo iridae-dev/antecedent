@@ -71,6 +71,7 @@
 
 mod common;
 
+use antecedent::analysis::compiled_measurement_transport::PooledDifferentialTransportRequest;
 use antecedent::analysis::joint_law_propagation::{
     PropagationClaim, PropagationDraws, propagate_aligned_linear_spread,
 };
@@ -93,9 +94,7 @@ use antecedent_estimate::measurement::{
     DataBinding, PosteriorLinearData, correct_latent_posterior_linear_effect,
     corrected_functional_interval,
 };
-use antecedent_estimate::measurement_transport_pooled::{
-    PooledDifferentialRequest, PopulationValidation, transport_pooled_differential_prevalence,
-};
+use antecedent_estimate::measurement_transport_pooled::PopulationValidation;
 use antecedent_stats::measurement_error::TwoByTwoCounts;
 use antecedent_stats::{NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate};
 use common::measurement::{
@@ -861,6 +860,7 @@ fn measurement_correction_wald_products() {
 // ---------------------------------------------------------------------------
 
 const SIMULATION: &str = "equal_tailed_simulation_interval";
+const POOLED_PRODUCT: &str = "measurement.model_contract.pooled_differential_interval";
 
 fn expit(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
@@ -912,18 +912,14 @@ fn pooled_replicate(seed: u64, tau: f64, target_validated: bool) -> Option<Readi
     let observed_positive = binomial(&mut next, total, recorded);
     let own = target_validated
         .then(|| validation_of(&mut next, "target", m, target_sensitivity, target_specificity));
-    let correction = transport_pooled_differential_prevalence(
-        PooledDifferentialRequest {
-            sources: &sources,
-            target_validation: own.as_ref(),
-            target_population: "target",
-            observed_positive,
-            observed_total: total,
-            draws: DRAWS,
-        },
-        &ctx(seed),
-    )
-    .ok()?;
+    let mut request =
+        PooledDifferentialTransportRequest::new(sources, "target", observed_positive, total, DRAWS);
+    if let Some(validation) = own {
+        request = request.with_target_validation(validation);
+    }
+    let run =
+        Study::compile_pooled_differential_transport(request).ok()?.execute(&ctx(seed)).ok()?;
+    let correction = run.correction;
     Some(Reading {
         interval: correction.interval,
         construction: construction(
@@ -944,13 +940,16 @@ fn pooled_replicate(seed: u64, tau: f64, target_validated: bool) -> Option<Readi
     })
 }
 
+#[doc = "antecedent-measurement-group 1347 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.pooled_differential_transport measurement.model_contract.pooled_differential_interval cov.measurement_corrected_functional.dag.frequentist.equal_tailed_simulation_interval.l95.measurement_pooled_differential_heterogeneous_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_heterogeneous_l95() {
-    measure(
+    measure_assay(
         "measurement_pooled_differential_heterogeneous_l95",
         "six_sources_logit_error_rates_between_population_sd_0_3_target_unvalidated",
-        Some("structural.pooled_differential_transport"),
+        "structural.pooled_differential_transport",
+        POOLED_PRODUCT,
         SIMULATION,
         0.3,
         0x4D08_0000,
@@ -958,13 +957,16 @@ fn measurement_pooled_differential_heterogeneous_l95() {
     );
 }
 
+#[doc = "antecedent-measurement-group 1348 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.pooled_differential_transport measurement.model_contract.pooled_differential_interval cov.measurement_corrected_functional.dag.frequentist.equal_tailed_simulation_interval.l95.measurement_pooled_differential_target_validated_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_target_validated_l95() {
-    measure(
+    measure_assay(
         "measurement_pooled_differential_target_validated_l95",
         "six_sources_logit_error_rates_between_population_sd_0_3_target_validated",
-        Some("structural.pooled_differential_transport"),
+        "structural.pooled_differential_transport",
+        POOLED_PRODUCT,
         SIMULATION,
         0.3,
         0x4D09_0000,
@@ -972,6 +974,8 @@ fn measurement_pooled_differential_target_validated_l95() {
     );
 }
 
+#[doc = "antecedent-measurement-group 1349 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.pooled_differential_transport measurement.model_contract.pooled_differential_interval cov.measurement_corrected_functional.dag.frequentist.equal_tailed_simulation_interval.l95.measurement_pooled_differential_homogeneous_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_homogeneous_l95() {
@@ -987,6 +991,7 @@ fn measurement_pooled_differential_homogeneous_l95() {
         0x4D0A_0000,
         |seed| pooled_replicate(seed, 0.0, false),
     )
+    .for_product(POOLED_PRODUCT)
     .assert_one_sided(
         CoverageSide::Upper,
         "the target prevalence covered at least nominally when the error rates do not differ by population",

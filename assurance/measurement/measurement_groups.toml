@@ -2234,30 +2234,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "measurement_composition_measurement: measurement_pooled_differential_heterogeneous_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_pooled_differential_heterogeneous_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_pooled_differential_target_validated_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_pooled_differential_target_validated_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_pooled_differential_homogeneous_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_pooled_differential_homogeneous_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "fitted_model_measurement: attribute_distribution_change_dag_frequentist_bootstrap_coverage"
 package = "antecedent"
 target = "fitted_model_measurement"
