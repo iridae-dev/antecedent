@@ -554,12 +554,14 @@ def write_release_notes_block(cells: list[dict], counts: dict, axes: dict,
     body_lines = [
         f"**{counts['headline']}.** Entry-point routes are not counted.",
         "",
-        f"{counts['matrix_supported']} supported of "
-        f"{counts['cartesian'] - counts['n_a']} meaningful "
-        f"matrix cells ({counts['n_a']} n/a typed impossibilities are not a coverage gap). "
-        f"{counts.get('listed_failing', 0)} cells with a compile recipe lack a current "
-        f"verification pass. {counts['reason_backed_refused']} have no honest recipe and are "
-        "refused with their reason.",
+        (
+            f"{counts['matrix_supported']} supported of "
+            f"{counts['cartesian'] - counts['n_a']} meaningful "
+            f"matrix cells ({counts['n_a']} n/a typed impossibilities are not a coverage gap). "
+            f"{counts.get('listed_failing', 0)} cells with a compile recipe lack a current "
+            f"verification pass. {counts['reason_backed_refused']} have no honest recipe and are "
+            "refused with their reason."
+        ),
         "",
         measurement_summary(cells, indexed),
         "",
@@ -672,7 +674,13 @@ def _coverage_record(row: dict) -> dict:
     # `measurement()` reports the kind and the target from these.
     item["role"] = str(row.get("role") or "")
     if isinstance(one_sided := row.get("one_sided"), dict):
-        item["one_sided"] = {"side": str(one_sided["side"]), "target": _f64(one_sided["target"])}
+        # The assay's nominal level is the numeric threshold. Its named target
+        # describes the event that counts as a success.
+        item["one_sided"] = {
+            "side": str(one_sided["side"]),
+            "target": item["nominal"],
+            "criterion": str(one_sided["target"]),
+        }
     # Only a boundary record that passed an independent confirmation carries these.
     if row.get("confirmation"):
         item["confirmation"] = _coverage_grid(row["confirmation"])

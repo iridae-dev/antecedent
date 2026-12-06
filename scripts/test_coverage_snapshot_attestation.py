@@ -84,6 +84,32 @@ class GeneratedWriteTests(unittest.TestCase):
 class SnapshotAttestationTests(unittest.TestCase):
     """The snapshot's attesting ids are the live `current` set and nothing cached."""
 
+    def test_one_sided_record_preserves_the_numeric_threshold_and_scored_event(self):
+        row = {
+            "nominal": 0.95,
+            "observed": 0.97,
+            "mcse": 0.008,
+            "replicates": 400,
+            "n_min": 120,
+            "n_max": 120,
+            "replicates_min": 0,
+            "posterior_draws_min": 0,
+            "unidentified_mass_max": 0,
+            "role": "one_sided",
+            "interval_method": "repeated_confidence_interval",
+            "validation_schema": 2,
+            "validation": {},
+            "dgp": "fixture",
+            "test": "fixture",
+            "measurement_sha": "fixture",
+            "one_sided": {"side": "upper", "target": "the interval covers the true effect"},
+        }
+        with patch.object(generator, "load", return_value={"record": [row]}):
+            record, = generator.coverage_snapshot(attesting_ids=[])["records"]
+        self.assertEqual(record["one_sided"], {
+            "side": "upper", "target": "0.95", "criterion": "the interval covers the true effect",
+        })
+
     def test_attesting_ids_come_only_from_the_live_current_set(self):
         cases = [
             ("live current set is the only authority", {"return_value": ["cov.current"]}, ["cov.current"]),
