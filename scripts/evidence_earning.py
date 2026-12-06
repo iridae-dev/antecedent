@@ -264,10 +264,13 @@ class Preparation:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
         validated policy and the checkout state they were made in."""
         from nix_artifact_identity import recheck_artifact
+        from nix_evidence_build import release_binary
         from nix_evidence_source import _clean_head
         require_compile_environment(self.root)
         policy = _validated_build(self.root, nix_build)
         recheck_artifact(self.root, nix_build['artifact'])
+        if 'release' in nix_build:
+            release_binary(nix_build)
         commit = _clean_head(self.root, self.allowed_outputs)[0]
         if commit != nix_build['source']['commit']:
             raise RuntimeError('Nix source commit does not match the checkout')
@@ -296,6 +299,7 @@ class Preparation:
         """`_nix_checks` of several builds of one commit: each build's policy and artifact,
         and one check of the checkout for them all."""
         from nix_artifact_identity import recheck_artifact
+        from nix_evidence_build import release_binary
         from nix_evidence_source import _clean_head
         require_compile_environment(self.root)
         commits = {build['source']['commit'] for build in builds}
@@ -305,6 +309,8 @@ class Preparation:
         for build in builds:
             policies.append(_validated_build(self.root, build))
             recheck_artifact(self.root, build['artifact'])
+            if 'release' in build:
+                release_binary(build)
         commit = _clean_head(self.root, self.allowed_outputs)[0]
         if commit != commits.pop():
             raise RuntimeError('Nix source commit does not match the checkout')
@@ -825,8 +831,12 @@ def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tu
     snapshot.mark_nix_executed(str(target_binary(built["artifact"])), checkout_checked=checkout_checked)
     sliced = "release" in built
     if sliced:
-        from nix_evidence_build import release_binary
-        release_binary(built)  # refused if its bytes changed since the build
+        if checkout_checked and snapshot.prepared is not None:
+            # The preparation checks the scored binary before and after the batch.
+            snapshot.prepared.policy(built)
+        else:
+            from nix_evidence_build import release_binary
+            release_binary(built)
     # When the instrumented binary ran only a slice of the replicates, a function the
     # measured code calls is bound whole even if the slice never entered it.
     select_items(snapshot, Path(built["artifact"]["output"]) / "compiler-inventory", coverage,
