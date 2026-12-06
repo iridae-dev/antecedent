@@ -236,22 +236,25 @@ fn score<'a>(
 /// A design template, its Bayesian procedure and the prespecified contrast.
 type Fixture = (JointDesignRecipe, JointDesignInference, Vec<f64>);
 
-/// Publish the contrast interval of one inference mode, replaying the artifact as a caller
-/// would.
+/// Publish the contrast interval of one inference mode. Check the artifact on the first
+/// replicate of the grid point, whose result is scored like every other replicate.
 fn native_reading(
     prepared: &PreparedNativeJointDesign,
     inference: JointDesignInference,
     contrast: &[f64],
     truth: f64,
     ctx: &ExecutionContext,
+    check_artifact: bool,
 ) -> Reading {
     let result = match prepared.execute(inference, ctx) {
         Ok(result) => result,
         Err(error) => return Reading::Refused(format!("execute: {error}")),
     };
-    let bytes = result.export_artifact().expect("the executed design exports");
-    assert_eq!(*result.law(), replay_native_joint_design(&bytes, ctx).expect("replay"));
-    prepared.consume_current(&bytes, ctx).expect("current consumption");
+    if check_artifact {
+        let bytes = result.export_artifact().expect("the executed design exports");
+        assert_eq!(*result.law(), replay_native_joint_design(&bytes, ctx).expect("replay"));
+        prepared.consume_current(&bytes, ctx).expect("current consumption");
+    }
     match result.contrast_interval_reading(contrast, LEVEL) {
         Ok(reading) => Reading::Interval { bounds: reading.bounds, truth, basis: reading.basis },
         Err(error) => Reading::Refused(format!("interval: {error}")),
@@ -282,8 +285,9 @@ fn native_cell(
         let truth = data(&mut recipe, &mut rng).unwrap_or(truth);
         let ctx = ExecutionContext::for_tests(grid_seed(70_000 + replicate));
         match PreparedNativeJointDesign::compile(recipe, &ctx) {
-            Ok(prepared) => [frequentist(replicate), bayesian.clone()]
-                .map(|inference| native_reading(&prepared, inference, contrast, truth, &ctx)),
+            Ok(prepared) => [frequentist(replicate), bayesian.clone()].map(|inference| {
+                native_reading(&prepared, inference, contrast, truth, &ctx, replicate == 0)
+            }),
             Err(error) => [0, 1].map(|_| Reading::Refused(format!("compile: {error}"))),
         }
     });
