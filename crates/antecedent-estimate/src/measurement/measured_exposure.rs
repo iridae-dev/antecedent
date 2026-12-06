@@ -13,9 +13,11 @@
 //!
 //! where the exposure model (a softmax in the covariates, or the supplied probabilities) and
 //! the outcome model (Gaussian, or logistic for a 0/1 outcome) are fitted by EM on a row
-//! bootstrap of the units. The measurement parameters are redrawn for every draw: Beta draws
-//! of declared or validated rates, normal draws of a logistic detection function's parameters
-//! with their covariance, bootstrap refits of the latent-class model. The draws are proper
+//! bootstrap of the units. For a misclassified binary exposure and a Gaussian outcome, the
+//! imputation fits separate covariate slopes by exposure to preserve effect modification.
+//! Each draw redraws the measurement parameters: Beta draws of declared or validated rates,
+//! normal draws of a logistic detection function's parameters with their covariance, or
+//! bootstrap refits of the latent-class model. The draws are proper
 //! multiple imputations when the imputation models contain the relations the analysis relies
 //! on; that is an assumption of the route and is part of its record.
 //!
@@ -551,25 +553,31 @@ fn fit_exposure_model(
     }
 }
 
-/// `E[y | level j, z] = a + b j + g z`: Gaussian, or logistic for a 0/1 outcome.
+/// Gaussian or logistic conditional outcome model. For misclassified binary
+/// exposure with a Gaussian outcome, the mean includes the interaction `j z`.
 struct OutcomeModel {
     binary: bool,
+    effect_modification: bool,
     beta: Vec<f64>,
     variance: f64,
 }
 
 impl OutcomeModel {
-    fn row(z: &[f64], level: usize) -> Vec<f64> {
-        let mut row = Vec::with_capacity(2 + z.len());
+    fn row(&self, z: &[f64], level: usize, row: &mut Vec<f64>) {
+        row.clear();
         row.push(1.0);
-        row.push(level as f64);
+        let level = level as f64;
+        row.push(level);
         row.extend_from_slice(z);
-        row
+        if self.effect_modification {
+            row.extend(z.iter().map(|value| level * value));
+        }
     }
 
     fn fit(&mut self, y: &[f64], z: &[f64], pz: usize, r: &[f64], levels: usize, steps: usize) {
         let n = y.len();
-        let q = 2 + pz;
+        let q = self.beta.len();
+        let mut x = Vec::with_capacity(q);
         let zi = |i: usize| &z[i * pz..(i + 1) * pz];
         if self.binary {
             for _ in 0..steps {
@@ -581,7 +589,7 @@ impl OutcomeModel {
                         if w < 1e-12 {
                             continue;
                         }
-                        let x = Self::row(zi(i), j);
+                        self.row(zi(i), j, &mut x);
                         let eta: f64 = x.iter().zip(&self.beta).map(|(a, b)| a * b).sum();
                         let mu = 1.0 / (1.0 + (-eta.clamp(-30.0, 30.0)).exp());
                         let c = w * mu * (1.0 - mu);
@@ -611,7 +619,7 @@ impl OutcomeModel {
         for i in 0..n {
             for j in 0..levels {
                 let w = r[i * levels + j];
-                let x = Self::row(zi(i), j);
+                self.row(zi(i), j, &mut x);
                 for a in 0..q {
                     rhs[a] += w * x[a] * y[i];
                     for b in 0..q {
@@ -629,7 +637,7 @@ impl OutcomeModel {
         for i in 0..n {
             for j in 0..levels {
                 let w = r[i * levels + j];
-                let x = Self::row(zi(i), j);
+                self.row(zi(i), j, &mut x);
                 let mu: f64 = x.iter().zip(&self.beta).map(|(a, b)| a * b).sum();
                 num += w * (y[i] - mu).powi(2);
                 den += w;
@@ -643,9 +651,10 @@ impl OutcomeModel {
     fn log_density(&self, y: &[f64], z: &[f64], pz: usize, levels: usize) -> Vec<f64> {
         let n = y.len();
         let mut out = vec![0.0; n * levels];
+        let mut x = Vec::with_capacity(self.beta.len());
         for i in 0..n {
             for j in 0..levels {
-                let x = Self::row(&z[i * pz..(i + 1) * pz], j);
+                self.row(&z[i * pz..(i + 1) * pz], j, &mut x);
                 let eta: f64 = x.iter().zip(&self.beta).map(|(a, b)| a * b).sum();
                 out[i * levels + j] = if self.binary {
                     // y log(mu) + (1 - y) log(1 - mu), stably.
@@ -702,19 +711,18 @@ fn posterior(
     levels: usize,
     fixed_prior: Option<&[f64]>,
     rows: &[usize],
+    misclassified: bool,
 ) -> Vec<f64> {
     let n = y.len();
     let p = 1 + pz;
-    let design = |i: usize| {
-        let mut row = Vec::with_capacity(p);
-        row.push(1.0);
-        row.extend_from_slice(&z[i * pz..(i + 1) * pz]);
-        row
+    let append_row = |design: &mut Vec<f64>, i: usize| {
+        design.push(1.0);
+        design.extend_from_slice(&z[i * pz..(i + 1) * pz]);
     };
     let (mut xb, mut yb, mut zb, mut lb) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut fb = Vec::new();
     for &i in rows {
-        xb.extend(design(i));
+        append_row(&mut xb, i);
         yb.push(y[i]);
         zb.extend_from_slice(&z[i * pz..(i + 1) * pz]);
         lb.extend_from_slice(&likelihood[i * levels..(i + 1) * levels]);
@@ -724,7 +732,10 @@ fn posterior(
     }
     let m = rows.len();
     let binary = y.iter().all(|&v| v == 0.0 || v == 1.0);
-    let mut model = OutcomeModel { binary, beta: vec![0.0; 2 + pz], variance: 1.0 };
+    let effect_modification = misclassified && !binary && pz > 0;
+    let terms = 2 + pz + usize::from(effect_modification) * pz;
+    let mut model =
+        OutcomeModel { binary, effect_modification, beta: vec![0.0; terms], variance: 1.0 };
     let mut phi = vec![0.0; p * (levels - 1)];
     let mut r = vec![0.0; m * levels];
     for i in 0..m {
@@ -751,6 +762,7 @@ fn posterior(
         }
         out
     };
+    let mut next = vec![0.0; levels];
     for _ in 0..EM_ITERATIONS {
         let prior_b = if fixed_prior.is_some() {
             fb.clone()
@@ -765,7 +777,6 @@ fn posterior(
             let row = &logf[i * levels..(i + 1) * levels];
             let max = row.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let mut sum = 0.0;
-            let mut next = vec![0.0; levels];
             for j in 0..levels {
                 next[j] = prior_b[i * levels + j] * lb[i * levels + j] * (row[j] - max).exp();
                 sum += next[j];
@@ -782,7 +793,7 @@ fn posterior(
     }
     let mut x_all = Vec::with_capacity(n * p);
     for i in 0..n {
-        x_all.extend(design(i));
+        append_row(&mut x_all, i);
     }
     let prior = fixed_prior.map_or_else(|| prior_of(&phi, &x_all, n), <[f64]>::to_vec);
     let logf = model.log_density(y, z, pz, levels);
@@ -1252,9 +1263,11 @@ pub fn impute_exposure(
     let z = standardised_rows(data);
     let pz = data.covariate_count;
     let fixed = prepared.fixed_prior.as_deref();
+    let misclassified = matches!(declaration, ExposureMeasurement::Misclassified { .. });
     let everyone: Vec<usize> = (0..n).collect();
     let point_lik = prepared.likelihood(data.outcome, None)?;
-    let point = posterior(&point_lik, data.outcome, &z, pz, levels, fixed, &everyone);
+    let point =
+        posterior(&point_lik, data.outcome, &z, pz, levels, fixed, &everyone, misclassified);
     let denominator = (levels - 1) as f64;
     let probability: Vec<f64> = (0..n)
         .map(|i| (0..levels).map(|j| j as f64 * point[i * levels + j]).sum::<f64>() / denominator)
@@ -1265,7 +1278,8 @@ pub fn impute_exposure(
         check_cancelled(ctx)?;
         let boot: Vec<usize> = (0..n).map(|_| stream.below(n)).collect();
         let likelihood = prepared.likelihood(data.outcome, Some((&mut stream, &boot)))?;
-        let post = posterior(&likelihood, data.outcome, &z, pz, levels, fixed, &boot);
+        let post =
+            posterior(&likelihood, data.outcome, &z, pz, levels, fixed, &boot, misclassified);
         for i in 0..n {
             let u = stream.next();
             let mut cumulative = 0.0;
@@ -1352,4 +1366,32 @@ pub fn pool_measured_effect(
 ) -> Result<MeasuredEffect, MeasurementError> {
     let pooled = rubin_pool(points, variances, None).map_err(|error| invalid(error.to_string()))?;
     Ok(MeasuredEffect { pooled, points: points.to_vec(), variances: variances.to_vec(), naive })
+}
+
+#[cfg(test)]
+mod outcome_model_tests {
+    use super::OutcomeModel;
+
+    #[test]
+    fn gaussian_imputation_fits_the_exposures_distinct_covariate_slopes() {
+        let covariates = [-2.0, -1.0, 1.0, 2.0, -2.0, -1.0, 1.0, 2.0];
+        let outcomes = [0.0, 0.5, 1.5, 2.0, 0.5, 1.5, 3.5, 4.5];
+        let membership =
+            [1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
+        let mut model = OutcomeModel {
+            binary: false,
+            effect_modification: true,
+            beta: vec![0.0; 4],
+            variance: 1.0,
+        };
+        model.fit(&outcomes, &covariates, 1, &membership, 2, 1);
+        // Independent conditional laws are `1 + 0.5 z` and `2.5 + z`.
+        for (&fitted, expected) in model.beta.iter().zip([1.0, 1.5, 0.5, 0.5]) {
+            assert!((fitted - expected).abs() < 1e-8);
+        }
+        let density = model.log_density(&outcomes, &covariates, 1, 2);
+        for (pair, weights) in density.chunks_exact(2).zip(membership.chunks_exact(2)) {
+            assert!((pair[1] > pair[0]) == (weights[1] > weights[0]));
+        }
+    }
 }
