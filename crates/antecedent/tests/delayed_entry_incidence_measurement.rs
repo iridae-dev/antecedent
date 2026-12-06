@@ -310,7 +310,32 @@ fn band_replicate(
         .zip(&*band.upper)
         .map(|((&time, &lower), &upper)| (lower, upper, exact(time)))
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-    let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    let (mut construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    // The primary unit may own the pointwise interval. Read the separate band
+    // publisher from the graphless route the executed result recorded.
+    let method = if fixed_known {
+        "arm_stratified_subject_bootstrap_ipcw_supremum_band"
+    } else {
+        "arm_stratified_subject_bootstrap_supremum_band"
+    };
+    let claim = if incidence {
+        "simultaneous_95_cumulative_incidence_difference_band"
+    } else {
+        "simultaneous_95_survival_difference_band"
+    };
+    let band_route =
+        format!("survival:delayed_entry_two_arm_individual_randomized:{method}:{claim}");
+    let published = result.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code.as_ref() == antecedent_io::graphless_support::GRAPHLESS_ROUTE_CODE
+            && diagnostic.fields.iter().any(|(name, value)| {
+                name.as_ref() == antecedent_io::graphless_support::ROUTE_FIELD
+                    && value.as_ref() == band_route
+            })
+    });
+    if !published {
+        return None;
+    }
+    construction.unit = Some(format!("graphless\t{band_route}"));
     assert_eq!(scope.replicates_ok, Some(BAND_BOOTSTRAP));
     let censoring = if fixed_known { "fixed_known" } else { "unweighted" };
     let endpoint = if incidence { "incidence:1" } else { "survival" };
