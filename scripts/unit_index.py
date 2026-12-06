@@ -520,8 +520,9 @@ def performance_states(
         assays = products.setdefault(product, [])
         if assay not in assays:
             assays.append(assay)
-    declared = (set(source.get("coverage_records", []))
-                | set(source.get("candidate_coverage_records", []))) - foreign
+    # A candidate study becomes a release obligation through a declared output
+    # or a source-owned assay. Historical candidate studies keep their evidence.
+    declared = set(source.get("coverage_records", [])) - foreign
     declared.update(record for records in products.values() for record in records)
     assays = {
         record: (

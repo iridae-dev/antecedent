@@ -468,6 +468,24 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         self.assertEqual(products, {"interval": {"assays": ["cov.kept"], "state": "owed"}})
         self.assertEqual(summary, "owed")
 
+    def test_candidate_receipt_does_not_stand_in_for_a_published_output(self):
+        source = {
+            "candidate_coverage_records": ["cov.prototype"],
+            "inference_outputs": [{"id": "interval", "allocated_coverage_records": ["cov.published"]}],
+        }
+        cases = [
+            (set(), {"cov.prototype"}, "owed"),
+            ({"cov.published"}, {"cov.prototype", "cov.published"}, "current"),
+        ]
+        for returned, current, expected in cases:
+            with self.subTest(expected=expected):
+                assays, products, summary = unit_index.performance_states(
+                    source, ["cov.prototype"], returned, current, True,
+                )
+                self.assertEqual(assays, {"cov.published": expected})
+                self.assertEqual(products, {"interval": {"assays": ["cov.published"], "state": expected}})
+                self.assertEqual(summary, "flagged" if expected == "owed" else "current")
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {
