@@ -94,6 +94,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 ### Fixed
 
 - **Assurance fingerprints track the tested unit and its dependencies.** Record inputs project the Rust items, feature guards, and observed support rows a test depends on. Regenerating admission tables no longer flags unrelated records. Standalone verification credits the exact assertion and operation it exercises.
+- **Measurement evidence survives regeneration and partial runs.** Passing gate receipts carry across generated support and coverage updates. Measurement preflight handles smoke slices shorter than the first fingerprint prefix. The collector accepts a deterministic fixture's single successful comparison in its frozen source context. Statistical assays still require their frozen sampling decisions.
 - **Compiled transport scenario verification.** The verification assertion compares the scenario set with target-population truth.
 - **Finite MAG equivalence memory admission.** The audit reserves scratch and membership storage under the caller’s memory limit and shared pool before allocating it.
 - **`Outcome.capabilities` for families inspected as mappings.** An outcome whose value's `inspect()` returns a mapping raised on `capabilities`; it now lists the operations the shared result base derives from the object.
