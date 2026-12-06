@@ -6,18 +6,18 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[cfg(test)]
 use antecedent_core::VariableId;
 use antecedent_core::{
-    AttributionComponents, ChangeAttributionQuery, ComponentId, ExecutionContext,
+    AttributionComponents, ChangeAttributionQuery, ComponentId, ExecutionContext, StreamDomain,
 };
 use antecedent_data::{TableView, TabularData};
 use antecedent_graph::{BitSet, DenseNodeId, GraphWorkspace};
 use antecedent_model::{
     CompiledCausalModel, CompiledMechanismStore, MechanismRegistry, MechanismSlot,
-    MechanismWorkspace, SelectionPolicy,
+    MechanismWorkspace, ParentBatch, SelectionPolicy,
 };
 
 use crate::change_common::{
@@ -334,6 +334,7 @@ fn distribution_change_on_populations(
         comparison_mechs,
         query,
         options,
+        None,
         ctx,
     )
 }
@@ -373,7 +374,7 @@ pub fn distribution_change_with_row_weights(
         query,
         options,
     )?
-    .refit_row_weights(baseline_weights, comparison_weights, ctx)
+    .refit_row_weights_inner(baseline_weights, comparison_weights, false, ctx)
 }
 
 /// Evaluate a mechanism attribution after refitting both populations under
@@ -434,6 +435,7 @@ pub struct PreparedChangeRefit<'a> {
     comparison: TabularData,
     baseline_assignments: Vec<antecedent_model::MechanismAssignment>,
     comparison_assignments: Vec<antecedent_model::MechanismAssignment>,
+    standard_normals: OnceLock<(u64, Arc<[f64]>)>,
     query: &'a ChangeAttributionQuery,
     options: &'a DistributionChangeOptions,
 }
@@ -475,6 +477,7 @@ impl<'a> PreparedChangeRefit<'a> {
             comparison,
             baseline_assignments,
             comparison_assignments,
+            standard_normals: OnceLock::new(),
             query,
             options,
         })
@@ -487,6 +490,16 @@ impl<'a> PreparedChangeRefit<'a> {
         &self,
         baseline_weights: &[f64],
         comparison_weights: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
+        self.refit_row_weights_inner(baseline_weights, comparison_weights, true, ctx)
+    }
+
+    fn refit_row_weights_inner(
+        &self,
+        baseline_weights: &[f64],
+        comparison_weights: &[f64],
+        reuse_noise: bool,
         ctx: &ExecutionContext,
     ) -> Result<ChangeAttributionResult, AttributionError> {
         let registry = MechanismRegistry::standard();
@@ -502,14 +515,53 @@ impl<'a> PreparedChangeRefit<'a> {
             &self.comparison_assignments,
             comparison_weights,
         )?;
+        let standard_normals =
+            reuse_noise.then(|| self.common_gaussian_noise(&baseline, &comparison, ctx)).flatten();
         distribution_change_with_mechanisms(
             self.model,
             baseline,
             comparison,
             self.query,
             self.options,
+            standard_normals,
             ctx,
         )
+    }
+
+    /// Reuse the standard normals of the common-random-number stream. With only linear
+    /// Gaussian slots, every hybrid consumes one normal per row in the same node order.
+    fn common_gaussian_noise(
+        &self,
+        baseline: &CompiledMechanismStore,
+        comparison: &CompiledMechanismStore,
+        ctx: &ExecutionContext,
+    ) -> Option<Arc<[f64]>> {
+        const MAX_CACHED_NORMALS: usize = 1 << 16;
+        let cells = self.model.n_nodes().checked_mul(self.options.n_samples)?;
+        if cells > MAX_CACHED_NORMALS
+            || self.model.parent_gathers.len() != self.model.n_nodes()
+            || ctx.memory_limit_bytes().is_some()
+            || ctx.parallelism.max_threads.get() != 1
+            || ctx.progress.is_some()
+            || !baseline
+                .slots
+                .iter()
+                .chain(comparison.slots.iter())
+                .all(|slot| matches!(slot, MechanismSlot::LinearGaussian { .. }))
+        {
+            return None;
+        }
+        let seed = ctx.rng.master_seed();
+        let (cached_seed, normals) = self.standard_normals.get_or_init(|| {
+            let mut rng = ctx.rng.stream_for(
+                StreamDomain::Attribution,
+                stream_tag(DISTRIBUTION_STREAM, self.options.seed),
+            );
+            let normals =
+                (0..cells).map(|_| antecedent_kernels::standard_normal(&mut rng)).collect();
+            (seed, normals)
+        });
+        (*cached_seed == seed).then(|| Arc::clone(normals))
     }
 
     /// Refit both populations and attribute the outcome using the draw's own counts.
@@ -549,6 +601,7 @@ impl<'a> PreparedChangeRefit<'a> {
             comparison,
             self.query,
             self.options,
+            None,
             ctx,
         )
     }
@@ -560,6 +613,7 @@ fn distribution_change_with_mechanisms(
     comparison_mechs: CompiledMechanismStore,
     query: &ChangeAttributionQuery,
     options: &DistributionChangeOptions,
+    standard_normals: Option<Arc<[f64]>>,
     ctx: &ExecutionContext,
 ) -> Result<ChangeAttributionResult, AttributionError> {
     let outcome_dense = resolve_outcome_dense(graph_model, query.outcome)?;
@@ -599,6 +653,7 @@ fn distribution_change_with_mechanisms(
         ctx,
         ws: MechanismWorkspace::default(),
         values_buf: Vec::new(),
+        gaussian_draws: standard_normals.map(GaussianDraws::new),
         baseline_law: None,
         law_memo: crate::change_common::LawMemo::default(),
     };
@@ -708,6 +763,54 @@ pub(crate) fn joint_players(
     Ok((players, kinds))
 }
 
+/// Scratch for replaying the standard normals of a purely linear Gaussian hybrid.
+struct GaussianDraws {
+    standard_normals: Arc<[f64]>,
+    parents: Vec<f64>,
+    noise: Vec<f64>,
+}
+
+impl GaussianDraws {
+    fn new(standard_normals: Arc<[f64]>) -> Self {
+        Self { standard_normals, parents: Vec::new(), noise: Vec::new() }
+    }
+
+    fn evaluate(
+        &mut self,
+        model: &CompiledCausalModel,
+        n_rows: usize,
+        values: &mut Vec<f64>,
+        ws: &mut MechanismWorkspace,
+    ) -> Result<(), AttributionError> {
+        values.resize(self.standard_normals.len(), 0.0);
+        self.noise.resize(n_rows, 0.0);
+        for (gather, normals) in
+            model.parent_gathers.iter().zip(self.standard_normals.chunks_exact(n_rows))
+        {
+            let slot = model.mechanisms.get(gather.child);
+            let MechanismSlot::LinearGaussian { sigma, .. } = slot else {
+                return Err(AttributionError::unsupported("expected a linear Gaussian hybrid"));
+            };
+            self.parents.resize(gather.n_parents() * n_rows, 0.0);
+            gather.gather(values, n_rows, &mut self.parents);
+            let parents =
+                ParentBatch { n_rows, n_parents: gather.n_parents(), values: &self.parents };
+            for (noise, normal) in self.noise.iter_mut().zip(normals) {
+                *noise = *sigma * *normal;
+            }
+            let start = gather.child.as_usize() * n_rows;
+            antecedent_model::mechanism::evaluate_column(
+                slot,
+                parents,
+                &self.noise,
+                &mut values[start..start + n_rows],
+                ws,
+            )?;
+        }
+        Ok(())
+    }
+}
+
 struct MechanismSwapPayoff<'a> {
     /// Hybrid model whose slots reflect `scratch`: baseline slots everywhere except
     /// comparison slots for set mechanism-player bits.
@@ -727,6 +830,7 @@ struct MechanismSwapPayoff<'a> {
     ws: MechanismWorkspace,
     /// Reused ancestral-sample buffer (`n_samples × n_nodes`).
     values_buf: Vec<f64>,
+    gaussian_draws: Option<GaussianDraws>,
     /// Cached `(μ₀, σ₀²)` of the all-baseline outcome law for KL payoffs.
     baseline_law: Option<(f64, f64)>,
     /// Outcome laws computed so far, by coalition.
@@ -775,6 +879,10 @@ impl CoalitionPayoff for MechanismSwapPayoff<'_> {
             ctx: self.ctx,
             ws: MechanismWorkspace::default(),
             values_buf: Vec::new(),
+            gaussian_draws: self
+                .gaussian_draws
+                .as_ref()
+                .map(|draws| GaussianDraws::new(Arc::clone(&draws.standard_normals))),
             baseline_law: self.baseline_law,
             law_memo: crate::change_common::LawMemo::default(),
         }))
@@ -815,6 +923,11 @@ impl MechanismSwapPayoff<'_> {
                 slots[idx] = src.slots[idx].clone();
             }
             self.scratch = coalition.clone();
+        }
+        if let Some(draws) = &mut self.gaussian_draws {
+            draws.evaluate(&self.hybrid, self.n_samples, &mut self.values_buf, &mut self.ws)?;
+            let start = self.outcome.as_usize() * self.n_samples;
+            return Ok(antecedent_stats::mean_var(&self.values_buf[start..start + self.n_samples]));
         }
         sample_outcome_law(
             &self.hybrid,
@@ -1025,6 +1138,16 @@ mod tests {
                 );
             }
         }
+        assert_eq!(prepared.standard_normals.get().unwrap().1.len(), 80);
+
+        let other_ctx = ExecutionContext::for_tests(2);
+        let weights = [1.0; 40];
+        let fresh = distribution_change_with_row_weights(
+            &model, &data, &query, &options, &weights, &weights, &other_ctx,
+        )
+        .unwrap();
+        let reused = prepared.refit_row_weights(&weights, &weights, &other_ctx).unwrap();
+        assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
     }
 
     #[test]
