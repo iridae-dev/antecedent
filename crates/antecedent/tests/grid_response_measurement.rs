@@ -56,7 +56,9 @@ use antecedent_graph::{
     Admg, Cpdag, Dag, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TemporalAdmg,
 };
 use antecedent_prob::InferenceDiagnostics;
-use common::measurement::{REPORTED_LEVEL, gaussian, grid_for, grid_n, smoke_budget, stream_seed};
+use common::measurement::{
+    REPORTED_LEVEL, gaussian, grid_for, grid_n, grid_point, smoke_budget, stream_seed,
+};
 use common::static_dgp::response_data;
 use grid_cell::{
     Cell, PointTolerance, Target, measure_published_response, run_variant, sharing_base,
@@ -860,7 +862,7 @@ fn measure_coordinate(
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let base = design.base_n;
-            let n = smoke_budget(grid_n(base), grid_for(base).n_at(0, base));
+            let n = smoke_budget(grid_n(base), grid_for(base).n_at(0, base) + grid_point());
             let data = (design.data)(n, seed);
             execute(&design, mode, variants[variant], &data, seed, REPORTED_LEVEL)
         },

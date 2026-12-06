@@ -50,7 +50,7 @@ use antecedent_data::TabularData;
 use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
-use common::measurement::{gaussian, grid_for, grid_n, smoke_budget, stream_seed};
+use common::measurement::{gaussian, grid_for, grid_n, grid_point, smoke_budget, stream_seed};
 use common::reported::scalar_normal_pair;
 use grid_cell::{Cell, Target, measure};
 
@@ -142,7 +142,7 @@ fn execute(test: &str, builder: StudyBuilder, variant: Variant, seed: u64) -> (S
 }
 
 fn grid_rows(base: usize) -> usize {
-    smoke_budget(grid_n(base), grid_for(base).n_at(0, base))
+    smoke_budget(grid_n(base), grid_for(base).n_at(0, base) + grid_point())
 }
 
 // ============================================================= counterfactual

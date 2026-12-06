@@ -55,7 +55,7 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{DenseNodeId, Pag};
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{
-    Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, grid_for, grid_n,
+    Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, grid_for, grid_n, grid_point,
     map_replicates, n_sim, smoke_budget, stream_seed, uniform,
 };
 use common::measurement_bind::constructions;
@@ -65,7 +65,7 @@ use serde_json::Value;
 const DRAWS: usize = 400;
 
 fn grid_rows(base: usize) -> usize {
-    smoke_budget(grid_n(base), grid_for(base).n_at(0, base))
+    smoke_budget(grid_n(base), grid_for(base).n_at(0, base) + grid_point())
 }
 
 /// Estimator every coordinate of this file executes.

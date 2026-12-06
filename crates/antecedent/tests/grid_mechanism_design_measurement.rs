@@ -80,7 +80,8 @@ use antecedent_graph::{
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{
     Construction, CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
-    grid_for, grid_n, grid_seed, map_replicates, n_sim, smoke_budget, stream_seed, unit_uniform,
+    grid_for, grid_n, grid_point, grid_seed, map_replicates, n_sim, smoke_budget, stream_seed,
+    unit_uniform,
 };
 use common::measurement_bind::constructions;
 use common::reported::{posterior_pair, published_scalar_interval, scalar_normal_pair};
@@ -383,7 +384,7 @@ const N_ANOMALY: usize = 1000;
 /// Rows of each population of a change design.
 const N_POPULATION: usize = 600;
 fn grid_rows(base: usize) -> usize {
-    smoke_budget(grid_n(base), grid_for(base).n_at(0, base))
+    smoke_budget(grid_n(base), grid_for(base).n_at(0, base) + grid_point())
 }
 /// Posterior draws of a Bayesian attribution.
 fn attribution_draws() -> usize {
