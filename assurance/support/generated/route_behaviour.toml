@@ -7543,7 +7543,6 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale", stage = "evaluate", status = "supported", claim = "interval" },
 ]
 
 [[record]]
@@ -9477,6 +9476,7 @@ routes = [
   { route = "antecedent.adaptive_participant_procedure.ParticipantProcedure.simulate", stage = "evaluate", status = "supported", claim = "none" },
   { route = "antecedent.adaptive_participant_procedure.ParticipantProcedure.read_history", stage = "evaluate", status = "supported", claim = "none" },
   { route = "antecedent.adaptive_participant_procedure.ParticipantProcedure.run", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.adaptive_participant_procedure.ParticipantProcedure.amend_borrowing", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent_io_core.adaptive_monitoring_contract_artifact.consume_procedure_section", stage = "consume", status = "supported", claim = "none" },
   { route = "antecedent.python.adaptive_inference.ParticipantProcedure.declare", stage = "prepare", status = "supported", claim = "none" },
@@ -12919,7 +12919,7 @@ lowered = true
 refusals = [
 ]
 routes = [
-  { route = "antecedent.PreparedMixedSource.estimate", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedMixedSource.estimate", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 
 [[record]]
