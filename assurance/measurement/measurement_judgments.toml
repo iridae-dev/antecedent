@@ -642,6 +642,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.attribute.temporal_dag.bayesian.posterior_quantile.l95.temporal_block_posterior_covers_the_intercept_shift.v2_validation_not_applicable.total_change"
+measurement_digest = "8d78093966b2a648f3a38eb0a58fdf728bb9899449be22e0a3d8c3f1211be28b"
+measurement_receipt = "5416a8b196deaa5674a4ea8dff104ec1f3c7977afddc67c4de96cd11b21384e4"
+chain = [
+  { from_fingerprint = "3ac9dd44e5a7f9b42c0dbca8fb17202a84b16a0b215cad4ec16b1ee799995a20", to_fingerprint = "110a447524f15f57e84a276954ca1a3e547186559a07dfc6c74f183bcefcef43", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.attribute.temporal_dag.frequentist.circular_block_se.l95.temporal_block_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.total_change"
 measurement_digest = "c89398edf41ce4f381e9c2f976eb3783af84ccf009e54b300b8738e8271d3e3c"
 measurement_receipt = "eec591750841d2d7f1ae9caaaf46e23e70e6bbee077ca09c356aa43a86cdbe16"
@@ -6947,6 +6955,14 @@ chain = [
   { from_fingerprint = "37d8ad1e2f10c7ec51c502ab39d3071634ac3eff1d45cc47b64cd6854db4a61e", to_fingerprint = "4baf675a427a16adc64758fb0af77180d4be50857264cde3467ec03e36df79ed", reason = "The scoring subprocess projects the same returned compiled units and exactly owned tallies. The original source, seeded datasets, intervals, records and decisions are preserved. Full trace mode stays in verification and dependency capture.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "4baf675a427a16adc64758fb0af77180d4be50857264cde3467ec03e36df79ed", to_fingerprint = "a10c2526cb529deebe2f109646342e2b896aa4a9a522881dadd4b07d7c96e915", reason = "Equivalent dense bindings reuse their exact operand layout while every draw still supplies current cell values, result bits, errors and operation counts. Weighted mechanism refits keep their original QR and residual sum, without retaining unused residual vectors. The static change bootstrap selects families once on the same original populations and refits and allocates every seeded draw, matching all fresh change results bit for bit. Evidence retains the original scientific claim and result.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "a10c2526cb529deebe2f109646342e2b896aa4a9a522881dadd4b07d7c96e915", to_fingerprint = "1be11e6393ef377d397d7bf868b3a3cad61a95575cd3e62a75a0899dc01a25e7", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "36eaf3a17d5c857fb3f53150e958c1a0507c24ba160f634bf540782c209bd61f"
+measurement_receipt = "7cb8b4fd8029dfc6dc1a68d5a74f4a5749628f6c93ada58c373254bb923c766b"
+chain = [
+  { from_fingerprint = "eee0fe827b4024833c86a9798d8902ad101fa171aaecdeeb1afb4a11b0216995", to_fingerprint = "1b746910072d4d4839729514775a95ed00de8b9a52ce65d0b4d35954dd20863d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
