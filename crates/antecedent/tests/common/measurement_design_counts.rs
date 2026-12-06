@@ -31,6 +31,7 @@ impl CoverageTally {
         if !smoke() {
             self.check_skips();
         }
+        self.panel_attempts = Some(attempted);
         self.skipped = 0;
         if final_look {
             let prediction = self.level;

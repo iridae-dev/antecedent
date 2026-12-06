@@ -967,6 +967,8 @@ pub struct CoverageTally {
     covered: u32,
     scored: u32,
     skipped: u32,
+    /// Full fixed panel budget when nominal coverage is conditional on a returned interval.
+    panel_attempts: Option<u32>,
     /// Scored replicates that produced a finite, ordered interval.
     with_interval: u32,
     length_sum: f64,
@@ -1093,6 +1095,7 @@ impl CoverageTally {
             covered: 0,
             scored: 0,
             skipped: 0,
+            panel_attempts: None,
             with_interval: 0,
             length_sum: 0.0,
             lengths: Vec::new(),
@@ -1726,17 +1729,18 @@ impl CoverageTally {
     /// The unique publisher bound to every attempt it answered, including the current extension.
     ///
     /// Refused attempts (skips and unbound refusal misses, see [`Self::push_event`]) are not
-    /// attempts of the publisher: they keep the owner while their share is within the skip cap
-    /// ([`skips_within_cap`]), and they always count as misses in [`Self::rate`].
+    /// attempts of the publisher. They keep the owner while their share of all attempts is
+    /// within the skip cap, including for panel coverage conditioned on returning an interval.
     pub fn observed_owner(&self) -> Option<&str> {
         let record = self.record.as_ref()?;
+        let attempted = self.panel_attempts.unwrap_or_else(|| self.attempts());
         record
             .observed_units
             .first()
             .filter(|owner| {
-                record.owned_attempts + record.refused_attempts == self.attempts()
+                record.owned_attempts + record.refused_attempts == attempted
                     && record.owned_attempts > 0
-                    && skips_within_cap(record.refused_attempts, self.attempts())
+                    && skips_within_cap(record.refused_attempts, attempted)
                     && matches!(record.pending_owner, PendingOwner::Unbound)
                     && record.observed_units.len() == 1
                     && (record.units.is_empty()
@@ -1811,7 +1815,8 @@ impl CoverageTally {
         });
         if let Some((kind, unit)) = owner.and_then(|owner| owner.split_once('\t')) {
             payload["result_unit"] = serde_json::json!([kind, unit]);
-            if record.refused_attempts > 0 {
+            // Scoped panels report the full budget and refusals separately in interval_counts.
+            if self.panel_attempts.is_none() && record.refused_attempts > 0 {
                 payload["refused_replicates"] = serde_json::json!(record.refused_attempts);
             }
         }
