@@ -4037,7 +4037,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_composition_measurement.rs",
-      "sha256": "4ef7fd53a2319bb1ad8327a32db540bada63526ab8b45811a22547797260e592",
+      "sha256": "184bb6b405040b53bb46dbdb0cdcb22d12d6458c562007b9a97e4ce0840a5c02",
       "labelled_calls": [
         {
           "line": 172,
@@ -4062,7 +4062,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1307,
+          "line": 1306,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },\n        COMPOSED_LEVEL,"
         }
@@ -6407,7 +6407,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_class_measurement.rs",
-      "sha256": "d0073f03ed2eaed263bec6ac6d43fb4a1c55be617a56b3f8548bd1f909ae12cf",
+      "sha256": "24eed394a6d713c60a31bb6d16c96b11d5e8c808dacb3604311fcdaa080dce42",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -6426,27 +6426,27 @@
           "argument": "format!(\"{test} short-series-warned\"), 0.95"
         },
         {
-          "line": 592,
+          "line": 594,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{test}::l90_gate\"), LEVEL"
         },
         {
-          "line": 593,
+          "line": 595,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 750,
+          "line": 752,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 752,
+          "line": 754,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{name} identified-set interval [true effect]\"), LEVEL"
         },
         {
-          "line": 761,
+          "line": 763,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{name} identified-set interval [other endpoint, info]\"),\n                        LEVEL,"
         }
