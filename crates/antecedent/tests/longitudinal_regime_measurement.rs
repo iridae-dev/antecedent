@@ -202,7 +202,9 @@ fn fitted_q_coverage(
     external_training_fold: Option<u32>,
     label: Option<&'static str>,
 ) {
-    let subjects = grid_n(800);
+    // The registered products both require at least 800 subjects. Keep the
+    // standalone study's grid, and keep every point of the formal grid in scope.
+    let subjects = grid_n(if label.is_some() { 1_600 } else { 800 });
     let datasets = map_replicates(n_sim(), |seed| {
         let seed = seed ^ 0x4913_0000;
         let mut assignment = uniform(seed, 121);

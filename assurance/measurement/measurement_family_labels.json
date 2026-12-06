@@ -1771,7 +1771,7 @@
     },
     {
       "path": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs",
-      "sha256": "94999b684b6c8a38d09d09e7f0f86014622874a66378721e2bcef917a10c63b0",
+      "sha256": "35d034364a5e2da581d47cae394f68bbd5bb1929f4dae31d2d684482c6ce266e",
       "labelled_calls": [
         {
           "line": 223,
@@ -1784,17 +1784,17 @@
           "argument": "label"
         },
         {
-          "line": 519,
+          "line": 522,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 614,
+          "line": 617,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 671,
+          "line": 674,
           "call": ".labelled(",
           "argument": "label"
         }
@@ -1811,17 +1811,17 @@
           "argument": "RecordKey {\n            test,\n            dgp: \"independent_delayed_entry_two_cause_complete_analysis_grid\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 510,
+          "line": 513,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"binary_baseline_entry_and_conditional_loss_pre_entry_survival_source\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 613,
+          "line": 616,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 667,
+          "line": 670,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"simultaneous_band\" },\n        REPORTED_LEVEL,"
         }
@@ -3637,25 +3637,25 @@
     },
     {
       "path": "crates/antecedent/tests/longitudinal_regime_measurement.rs",
-      "sha256": "7d209fb411d7ec3621189a2133a654d0523a627061cc92afc00e8c9ccf1185d4",
+      "sha256": "6e399d71679ce3155f22cef7fbefbb15468185ac4f63caeca63d11c606d0343d",
       "labelled_calls": [
         {
-          "line": 287,
+          "line": 289,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 334,
+          "line": 336,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 419,
+          "line": 421,
           "call": ".labelled(",
           "argument": "\"g_formula\""
         },
         {
-          "line": 502,
+          "line": 504,
           "call": ".labelled(",
           "argument": "label"
         }
@@ -3667,22 +3667,22 @@
           "argument": "RecordKey {\n            test: \"four_period_sequential_dr_coverage\",\n            dgp: \"four_randomized_fair_coin_decisions_monotone_censoring_additive_gaussian_value\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 278,
+          "line": 280,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"two_fair_coin_decisions_binary_baseline_additive_normal_terminal_reward\",\n            interval: \"percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 330,
+          "line": 332,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"always_treat_additive_gaussian_regime\", interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 411,
+          "line": 413,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"fair_binary_subjects_fixed_known_q_regime_value_5\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 494,
+          "line": 496,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                test,\n                dgp: \"fair_coin_actions_additive_msm_gaussian_error\",\n                interval: \"analytic_se\",\n            },\n            REPORTED_LEVEL,"
         }

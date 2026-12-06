@@ -500,7 +500,10 @@ fn conditional_survival_band(seed: u64) -> Option<((f64, f64), f64, Construction
             (lower, upper, fixture::truth(1, time) - fixture::truth(0, time))
         })
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-    let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    let (mut construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    // The standardized band is the returned graphless unit even when the
+    // matrix support status is absent.
+    construction.unit = Some(common::measurement_bind::graphless_publisher(&result)?);
     assert_eq!(scope.replicates_ok, Some(fixture::DRAWS));
     assert_eq!(construction.functional, STRATIFIED_REFIT_BAND);
     Some(((lower, upper), truth, construction, scope))
