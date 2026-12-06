@@ -20,7 +20,7 @@
 //! * repeated measurements: two or three replicates per unit of `X + N(0, 0.5)`,
 //!   `Y = 1 + 1.5 X + N(0,1)`, truth 1.5.
 //!
-//! Latent posterior route (`correct_latent_posterior_linear_effect`): `X ~ N(0,1)`,
+//! Latent posterior route (`PreparedMeasurementModel::estimate`): `X ~ N(0,1)`,
 //! `W = X + N(0,1)`, `Y = 1 + 2 X + N(0,1)`. The provider's posterior is the conditional law of
 //! `X` given `W` alone (posterior-mean substitution), or joint draws of `X` given `(W, Y)` that
 //! first draw the outcome model's parameters from their posterior (proper imputations, combined
@@ -79,7 +79,11 @@ use antecedent::{
     BayesianConfig, InferenceMode, MeasurementAnalysisBinding, MeasurementInput, Study,
     StudyBuilder,
 };
-use antecedent_contract::PropagationOperation;
+use antecedent_contract::{
+    ExternalCapability, ExternalPosteriorKind, ExternalScientificObject, ExternalTrustState,
+    PosteriorProviderContract, PropagationOperation, ProviderObjectIdentity, QuantityRole,
+    ScientificQuantity,
+};
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
@@ -90,10 +94,6 @@ use antecedent_core::{
     TemporalDesignFunctional, TemporalDesignQuery, VariableId,
 };
 use antecedent_data::TabularData;
-use antecedent_estimate::measurement::{
-    DataBinding, PosteriorLinearData, correct_latent_posterior_linear_effect,
-    corrected_functional_interval,
-};
 use antecedent_estimate::measurement_transport_pooled::PopulationValidation;
 use antecedent_stats::measurement_error::TwoByTwoCounts;
 use antecedent_stats::{NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate};
@@ -664,6 +664,32 @@ fn posterior_model(conditioned: bool) -> MeasurementModel {
     )
 }
 
+fn posterior_object() -> ExternalScientificObject {
+    ExternalScientificObject::Posterior(PosteriorProviderContract {
+        identity: ProviderObjectIdentity {
+            provider_id: "vendor".into(),
+            object_id: "latent-1".into(),
+            version_id: "v3".into(),
+            snapshot_id: "snap".into(),
+            request_id: "req-1".into(),
+        },
+        kind: ExternalPosteriorKind::Parameter,
+        quantities: vec![ScientificQuantity {
+            variable_id: "construct:latent".into(),
+            variable_name: "latent".into(),
+            role: QuantityRole::Covariate,
+            units: "unit".into(),
+            population_id: "cohort".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "value".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }],
+        capabilities: vec![ExternalCapability::Sample, ExternalCapability::Mean],
+    })
+}
+
 /// `X ~ N(0,1)`, `W = X + N(0,1)`, `Y = 1 + 2 X + N(0,1)`.
 ///
 /// Outcome-free posterior: the provider knows the measurement law, so `X` given `W` has mean
@@ -727,28 +753,27 @@ fn posterior_replicate(seed: u64, conditioned: bool) -> Option<Reading> {
             }
         }
     }
-    let binding = DataBinding {
-        population_id: "cohort".into(),
-        regime_id: "observational".into(),
-        arm_id: None,
-        representation: scalar(),
-    };
-    let data = PosteriorLinearData {
-        outcome: &y,
-        draws: &draws,
-        draw_count: DRAWS,
-        covariates: &[],
-        covariate_count: 0,
-    };
-    let effect = correct_latent_posterior_linear_effect(
-        &posterior_model(conditioned),
-        &binding,
-        &data,
-        &ctx(seed),
+    let object = posterior_object();
+    let attested = ExternalTrustState::attest(&object, "vendor").ok()?;
+    let ctx = ctx(seed);
+    let estimate = StudyBuilder::measurement_model(
+        posterior_model(conditioned),
+        analysis_binding(),
+        MeasurementInput::LatentPosterior {
+            outcome: y,
+            draws,
+            draw_count: DRAWS,
+            covariates: Vec::new(),
+            covariate_count: 0,
+        },
+        Some((&object, &attested)),
+        &ctx,
     )
+    .ok()?
+    .estimate(&ctx)
     .ok()?;
     Some(Reading {
-        interval: corrected_functional_interval(&effect.record, REPORTED_LEVEL).ok()?,
+        interval: estimate.interval(REPORTED_LEVEL).ok()?,
         construction: construction(
             "MeasurementCorrectedFunctional",
             "Dag",
