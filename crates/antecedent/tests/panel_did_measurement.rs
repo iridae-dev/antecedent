@@ -339,11 +339,13 @@ fn adjusted_interval(
 ) -> Option<Scored> {
     let seed = grid_seed(seed_base + rep);
     let mut rng = CausalRng::from_seed(seed);
+    let assignment_slope =
+        if nuisance == DidNuisanceMethod::InverseProbabilityWeighting { 0.75 } else { 1.0 };
     let (mut y, mut x, mut treated, mut post, mut units) = (vec![], vec![], vec![], vec![], vec![]);
     for i in 0..n {
         // Uniform on (-sqrt 3, sqrt 3): unit variance and a propensity bounded away from one.
         let covariate = 3.0_f64.sqrt() * (2.0 * rng.next_f64() - 1.0);
-        let d = rng.next_f64() < sigmoid(covariate);
+        let d = rng.next_f64() < sigmoid(assignment_slope * covariate);
         let alpha = standard_normal(&mut rng) + covariate;
         let label: Arc<str> = Arc::from(format!("s{i:05}"));
         for after in [false, true] {
@@ -393,6 +395,8 @@ fn covariate_adjusted_outcome_regression_multiplier_interval() {
 
 /// Inverse-probability weighting of the untreated change by the logistic cohort propensity,
 /// multiplier refit.
+/// The assignment slope of three quarters gives true propensities between 0.21 and 0.79,
+/// leaving room for fitted propensity variation within the route's overlap requirement.
 #[doc = "antecedent-measurement-group 1425 grid"]
 #[doc = "antecedent-measurement-assay graphless:difference_in_differences:covariate_adjusted_two_period:inverse_probability_weighting_cluster_multiplier_refit:pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_inverse_probability_multiplier_interval.v2_validation_not_applicable"]
 #[test]
@@ -400,13 +404,13 @@ fn covariate_adjusted_outcome_regression_multiplier_interval() {
 fn covariate_adjusted_inverse_probability_multiplier_interval() {
     measure(
         "covariate_adjusted_inverse_probability_multiplier_interval",
-        "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
+        "two_period_conditional_trends_logistic_three_quarter_slope_known_effect_on_treated",
         RESAMPLED,
         |rep| {
             adjusted_interval(
                 DidNuisanceMethod::InverseProbabilityWeighting,
                 grid_n(400).max(300),
-                860_000,
+                9_860_000,
                 rep,
             )
         },

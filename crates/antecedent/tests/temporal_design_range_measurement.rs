@@ -173,6 +173,9 @@ fn replicate(
     let study = builder.build().ok()?;
     let prepared = study.prepare(&ctx).ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
+    // Below 99 completed refits, a numerical interval can be present without
+    // the admitted bootstrap publisher. Count those attempts as coverage misses.
+    let publisher = graphless_publisher(&result)?;
     let fit = result.temporal_design()?;
     assert_eq!(
         fit.coordinates.first().map(ToString::to_string).as_deref(),
@@ -189,7 +192,7 @@ fn replicate(
     // A design route has no graph and runs no validation suite, so its record is keyed on
     // the design axes: structure `design`, no validation mode applies.
     construction.structure = "design".into();
-    construction.unit = graphless_publisher(&result);
+    construction.unit = Some(publisher);
     if !bayesian {
         construction.interval_method = "percentile_bootstrap".into();
         construction.se_kind = "percentile".into();
