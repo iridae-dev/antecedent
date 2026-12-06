@@ -31,7 +31,7 @@ use antecedent_design::{
     DesignRanker, GaussianMeanSignal, SamplingPlan, ScoreEvaluation,
 };
 use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
-use measurement::{grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{assert_measured, grid_n, grid_seed, map_replicates, n_sim};
 
 fn problem(intercept: f64) -> DecisionProblem<usize, f64> {
     DecisionProblem::new(
@@ -229,12 +229,15 @@ fn evsi_monte_carlo_score_error_and_net_value_precision() {
         let variance = results.iter().map(|r| r.1 * r.1).sum::<f64>() / count;
         let rmse = (results.iter().map(|r| r.0 * r.0).sum::<f64>() / count).sqrt();
         let contained = results.iter().filter(|r| r.0.abs() <= 1.96 * r.1).count() as f64 / count;
-        assert!(bias.abs() <= 4.5 * (variance / count).sqrt(), "MC bias={bias}");
-        assert!((0.6..1.4).contains(&(rmse / variance.sqrt())), "MC SE/RMSE mismatch");
-        assert!(
-            (contained - 0.95).abs() <= 3. * (0.95 * 0.05 / count).sqrt(),
-            "MC error containment={contained}"
-        );
+        assert_measured(bias.abs() <= 4.5 * (variance / count).sqrt(), || {
+            format!("MC bias={bias}")
+        });
+        assert_measured((0.6..1.4).contains(&(rmse / variance.sqrt())), || {
+            "MC SE/RMSE mismatch".into()
+        });
+        assert_measured((contained - 0.95).abs() <= 3. * (0.95 * 0.05 / count).sqrt(), || {
+            format!("MC error containment={contained}")
+        });
         if cost > 0.5 {
             assert!(results.iter().all(|r| r.2 < 0.), "negative net value falsely positive");
         }

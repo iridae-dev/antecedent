@@ -15,7 +15,7 @@ use antecedent::analysis::recalc_receipt::{RecalcRequestCode, RecalcRunError, Ut
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_io::{PriorMapping, replay_analysis_result};
 use antecedent_prob::{GaussianCoefficientPrior, PosteriorQuantityKind, PriorSet, PriorSpec};
-use measurement::{grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{assert_measured, grid_n, grid_seed, map_replicates, n_sim};
 
 fn inverse(mut a: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     let n = a.len();
@@ -191,8 +191,10 @@ fn assert_precision(name: &str, results: &[Vec<f64>], n: usize, draws: usize) {
         }
     }
     for i in 0..7 {
-        assert!(bias[i].abs() < 0.3, "{name} standardized bias {bias:?}");
-        assert!(squared[i].sqrt() < 1.4, "{name} standardized RMSE {squared:?}");
+        assert_measured(bias[i].abs() < 0.3, || format!("{name} standardized bias {bias:?}"));
+        assert_measured(squared[i].sqrt() < 1.4, || {
+            format!("{name} standardized RMSE {squared:?}")
+        });
     }
     println!(
         "diagnostic-precision {name} rows={n} draws={draws} repetitions={} standardized_bias={bias:?} standardized_squared_error={squared:?}; conditional_student_t_only_no_sampling_coverage",

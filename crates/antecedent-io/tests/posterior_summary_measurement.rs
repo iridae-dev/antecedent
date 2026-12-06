@@ -13,7 +13,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
-use measurement::{grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{assert_measured, grid_n, grid_seed, map_replicates, n_sim};
 
 fn identity(meaning: DistributionMeaningWire) -> DistributionIdentity {
     let quantities = ["z", "q"].map(|name| ScientificQuantity {
@@ -99,8 +99,12 @@ fn posterior_type7_quantile_precision() {
                 }
             }
             for i in 0..4 {
-                assert!(bias[i].abs() < 0.3, "posterior quantile MC bias {bias:?}");
-                assert!(squared[i].sqrt() < 1.4, "posterior quantile MC RMSE {squared:?}");
+                assert_measured(bias[i].abs() < 0.3, || {
+                    format!("posterior quantile MC bias {bias:?}")
+                });
+                assert_measured(squared[i].sqrt() < 1.4, || {
+                    format!("posterior quantile MC RMSE {squared:?}")
+                });
             }
             println!(
                 "diagnostic-precision posterior_type7_quantile_precision meaning={meaning:?} mass={mass} draws={draws} repetitions={} standardized_bias={bias:?} standardized_squared_error={squared:?}; posterior_mass_only_no_sampling_coverage",
