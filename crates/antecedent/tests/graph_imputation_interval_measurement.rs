@@ -1,4 +1,4 @@
-//! Whole-method candidate measurement; no coverage authority before review and attestation.
+//! Prior-predictive coverage of the published interval and a fixed-effect candidate diagnostic.
 #![cfg(feature = "measurement-internal")]
 
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
@@ -7,12 +7,14 @@ mod candidate;
 mod measurement;
 
 use antecedent::analysis::graph_imputation::{
-    GraphImputationSpec, GraphImputationSupport, graph_imputation_calibration_candidate,
-    graph_imputation_prior_predictive_calibration_candidate,
+    CompiledGraphImputation, GraphImputationSpec, GraphImputationSupport,
+    graph_imputation_calibration_candidate,
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{ImputationSpec, TabularData};
-use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
+};
 use std::sync::Arc;
 
 /// The protocol every cell runs: its parameters are part of the reported construction, so a
@@ -74,7 +76,6 @@ fn dataset(
 #[test]
 #[ignore = "measurement: run through assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 780 grid"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation graph_imputation_label.v2:support=treatment_root_direct_effect:rule=unique_minimal_backdoor_adjustment_set:variables=3:graphs=6:domains=100:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev2.nearest_rank_95.l95.graph_imputation_mar_bic_nearest_rank_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_mar_bic_nearest_rank_candidate() {
     let n = grid_n(200);
     let results = map_replicates(n_sim(), |replicate| {
@@ -99,7 +100,7 @@ fn graph_imputation_mar_bic_nearest_rank_candidate() {
     for result in results {
         match result {
             Some((lower, upper, basis)) => {
-                candidate::bind_owned(&mut tally, &basis, "graph_imputation.graph_imputation");
+                candidate::bind(&mut tally, &basis);
                 tally.record(Some((lower, upper)), 0.8);
             }
             None => tally.skip(),
@@ -136,20 +137,45 @@ fn prior_predictive_cell(
         let truth = 2.0 * effect_rng.uniform() - 1.0;
         let mut rng = candidate::Generator::new(seed);
         let source = dataset(&mut rng, n, variables, confounding, truth)?;
-        let candidate = graph_imputation_prior_predictive_calibration_candidate(
-            source,
-            &spec(support, variables),
-            &ExecutionContext::for_tests(seed),
-        )
-        .ok()?;
-        Some((truth, candidate))
+        let ctx = ExecutionContext::for_tests(seed);
+        let plan =
+            CompiledGraphImputation::compile(source, &spec(support, variables), &ctx).ok()?;
+        let measured = plan.execute(&ctx).ok()?.measured().ok()?;
+        let scalar = measured.report().scalars.first()?;
+        let basis = scalar.calibration.basis.clone()?;
+        Some((truth, (scalar.lower, scalar.upper, basis)))
     });
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: "nearest_rank_95" }, 0.95);
     let mut skipped = 0u64;
     for result in results {
         if let Some((truth, (lower, upper, basis))) = result {
-            candidate::bind_owned(&mut tally, &basis, "graph_imputation.graph_imputation");
+            let key = basis.key;
+            tally.bind_validation(
+                &Construction {
+                    query: key.query,
+                    graph_class: key.graph_class,
+                    structure: key.structure,
+                    modality: key.modality,
+                    inference: key.inference,
+                    estimator: key.estimator,
+                    interval_method: key.interval_method,
+                    se_kind: key.se_kind,
+                    dependence: key.dependence,
+                    posterior: key.posterior,
+                    functional: key.functional,
+                    identification: key.identification,
+                    reported_level: key.level,
+                    unit: Some("capability\tgraph_imputation.graph_imputation".into()),
+                },
+                ScopeFacts {
+                    row_count: basis.scope.row_count,
+                    replicates_ok: basis.scope.replicates_ok,
+                    posterior_draws: basis.scope.posterior_draws,
+                    unidentified_mass: basis.scope.unidentified_mass,
+                },
+                &key.validation,
+            );
             tally.record(Some((lower, upper)), truth);
         } else {
             skipped += 1;

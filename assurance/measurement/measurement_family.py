@@ -246,7 +246,7 @@ SOURCE_REVIEW = {
     "learned_continuous_measurement.rs": "Fixed learned continuous procedures and generative configurations; learning is inside each fixed scoring procedure.",
     "missing_outcome_measurement.rs": "Prespecified missingness/outcome constructors and static test identities.",
     "multilevel_interval_measurement.rs": "Fixed multilevel interval/query cases and source-declared confidence.",
-    "mz_transport_measurement.rs": "Fixed limited-experiment transport queries and static producer identities. The source-declared live study measures the empirical publisher’s 999-replicate target mean interval on an independent-study sample-size grid against the directly enumerated target SCM. A withheld interval misses that replicate.",
+    "mz_transport_measurement.rs": "Fixed limited-experiment transport queries and static producer identities. The source-declared studies measure the empirical publisher’s 999-replicate target mean interval on independent-study and shared-unit sample-size grids against the directly enumerated target SCM. A withheld interval misses that replicate.",
     "predictive_score_interval_measurement.rs": "Prespecified predictive-score methods/truths/levels and source-fixed test names.",
     "randomized_interval_measurement.rs": "Fixed randomized procedures and source-declared interval levels.",
     "sample_split_effect_measurement.rs": "Fixed sample-split procedures and named interval targets.",

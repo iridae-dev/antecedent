@@ -2807,16 +2807,16 @@
     },
     {
       "path": "crates/antecedent/tests/graph_imputation_interval_measurement.rs",
-      "sha256": "d1d4f376d469f9ff4c8f175fa3f5bdc2da4c74347910c2a2fd2b637bef7a5ac4",
+      "sha256": "2401ebf03b579e36a94470254149da12432e55e05f4237d31c4a6609a18d3341",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 91,
+          "line": 92,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"graph_imputation_mar_bic_nearest_rank_candidate\",\n            dgp: \"randomized_binary_covariate_linear_normal_mar_by_treatment\",\n            interval: \"nearest_rank_95\",\n        },\n        0.95,"
         },
         {
-          "line": 148,
+          "line": 149,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"nearest_rank_95\" }, 0.95"
         }
@@ -4692,26 +4692,26 @@
     },
     {
       "path": "crates/antecedent/tests/mz_transport_measurement.rs",
-      "sha256": "9984e28542e2885c04406e0267405eec32099f71287bf61a2e07e7aed3240b7b",
+      "sha256": "a0e8de91648c2599d8b61a1728e257b278cd0f819a967764239fc3c431e09307",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 245,
+          "line": 241,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"multi_source_mz_independent_studies\",\n            dgp: \"mz_figure_1_independent_studies\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 271,
+          "line": 267,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"multi_source_mz_shared_units\",\n            dgp: \"mz_figure_1_shared_units\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 299,
+          "line": 295,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"multi_source_mz_live_independent_studies\",\n            dgp: \"mz_figure_1_live_independent_studies\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
       ],
-      "review": "Fixed limited-experiment transport queries and static producer identities. The source-declared live study measures the empirical publisher\u2019s 999-replicate target mean interval on an independent-study sample-size grid against the directly enumerated target SCM. A withheld interval misses that replicate."
+      "review": "Fixed limited-experiment transport queries and static producer identities. The source-declared studies measure the empirical publisher\u2019s 999-replicate target mean interval on independent-study and shared-unit sample-size grids against the directly enumerated target SCM. A withheld interval misses that replicate."
     },
     {
       "path": "crates/antecedent/tests/mz_transport_point_reference.rs",

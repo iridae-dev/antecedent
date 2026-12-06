@@ -4,9 +4,7 @@
 //! The target, source `a` and source `b` structural models of the shared
 //! fixture enumerate every supplied law and the target's interventional truth
 //! `P*(Y = 1 | do(X = 1))`. Each replicate draws fresh count tables from those
-//! laws and scores the internal estimator the public route withholds
-//! (`not_supported`) until these records exist:
-//! [`antecedent_estimate::mz_transport_bootstrap_interval`].
+//! laws and scores the target mean interval published by the empirical transport route.
 //!
 //! * `multi_source_mz_independent_studies`: every regime is its own declared
 //!   study with its own `n` rows; each table is resampled on its own stream.
@@ -29,7 +27,6 @@ mod common;
 mod transport_fixture;
 
 use antecedent_core::{EvidenceCatalog, ExecutionContext, RegimeId, Value};
-use antecedent_estimate::mz_transport_bootstrap_interval;
 use antecedent_expr::{Assignment, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     BoundMzTransportFunctional, MZ_TRANSPORT_DEFAULT_LIMITS, MzTransportDecision,
@@ -46,13 +43,9 @@ use transport_fixture::mz_fixture::{
 use transport_fixture::z_scm::vid;
 
 const INTERVAL: &str = "percentile_bootstrap";
-/// The joint percentile bootstrap's existing replicate floor.
-const REPLICATES: u32 = 199;
-/// The independent-study interval showed 0.941 coverage in 8,000 datasets at
-/// 1,600 rows/law with 199 bootstrap draws. Its 2.5% tail quantile has only
-/// about five draws there, so measure the same estimator with a more stable
-/// tail before support the independent-study coordinate.
-const INDEPENDENT_REPLICATES: u32 = 999;
+/// The empirical publisher's fixed bootstrap budget.
+const BOOTSTRAP_REPLICATES: u32 = 999;
+const UNIT: &str = "design_based.mz_transport_empirical";
 
 fn construction(dependence: &str) -> Construction {
     Construction {
@@ -69,7 +62,7 @@ fn construction(dependence: &str) -> Construction {
         functional: "target_interventional_mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\tdesign_based.mz_transport_identification".into()),
+        unit: Some(format!("capability\t{UNIT}")),
     }
 }
 
@@ -183,32 +176,35 @@ fn measure(
     functional: &BoundMzTransportFunctional,
     n: usize,
     dependence: &str,
-    bootstrap_replicates: u32,
     data: impl Fn(u64) -> ExactTransportData + Sync,
 ) {
     let truth = truth();
+    let graph = graph();
     let rows = map_replicates(n_sim(), |rep| {
         let data = data(rep);
         let ctx = ExecutionContext::for_tests(rep);
-        mz_transport_bootstrap_interval(
-            functional,
-            &data,
-            &[request()],
+        let result = antecedent::StudyBuilder::mz_transport_empirical(
+            graph.clone(),
+            functional.clone(),
+            MZ_TRANSPORT_DEFAULT_LIMITS,
+            data,
+            vec![request()],
             ExactEvaluationLimits::default(),
-            bootstrap_replicates,
-            REPORTED_LEVEL,
             &ctx,
         )
-        .ok()
-        .and_then(Result::ok)
-        .map(|intervals| {
-            let band = intervals.requests[0]
-                .mean_intervals
-                .iter()
-                .find(|(variable, _, _)| *variable == vid(Y))
-                .map(|(_, lo, hi)| (*lo, *hi));
-            (intervals.replicates_ok, band)
-        })
+        .ok()?
+        .estimate(&ctx)
+        .ok()?;
+        assert_eq!(result.publication_unit(), Some(UNIT));
+        let uncertainty = result.uncertainty();
+        let band = uncertainty
+            .mean_intervals
+            .first()?
+            .iter()
+            .find(|(variable, _, _)| *variable == vid(Y).raw())
+            .map(|&(_, lower, upper)| (lower, upper))?;
+        assert_eq!(uncertainty.replicates_requested, BOOTSTRAP_REPLICATES);
+        Some((uncertainty.replicates_ok, band))
     });
     for row in rows {
         match row {
@@ -223,7 +219,7 @@ fn measure(
                     },
                     "not_applicable",
                 );
-                tally.record(band, truth);
+                tally.record(Some(band), truth);
             }
             None => tally.skip(),
         }
@@ -233,7 +229,7 @@ fn measure(
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 700 grid"]
-#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_identification target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"]
 fn multi_source_mz_independent_studies() {
     let (catalog, exact) = evidence();
     let catalog = with_studies(&catalog);
@@ -250,8 +246,8 @@ fn multi_source_mz_independent_studies() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "design_based.mz_transport_identification");
-    measure(&mut tally, &functional, n, "iid", INDEPENDENT_REPLICATES, |rep| {
+    .measures("capability", UNIT);
+    measure(&mut tally, &functional, n, "iid", |rep| {
         mz_figure_1_independent_studies(&exact, n, rep.wrapping_mul(1_000_003))
     });
     tally.assert();
@@ -260,7 +256,7 @@ fn multi_source_mz_independent_studies() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 701 grid"]
-#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_identification target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
 fn multi_source_mz_shared_units() {
     let (catalog, exact) = evidence();
     // The declared catalog and law shapes; every replicate redraws the counts.
@@ -276,8 +272,8 @@ fn multi_source_mz_shared_units() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "design_based.mz_transport_identification");
-    measure(&mut tally, &functional, n, "shared_units", REPLICATES, |rep| {
+    .measures("capability", UNIT);
+    measure(&mut tally, &functional, n, "shared_units", |rep| {
         mz_figure_1_shared_units(&exact, &shared, n, rep.wrapping_mul(1_000_033))
     });
     tally.assert();
@@ -323,11 +319,11 @@ fn multi_source_mz_live_independent_studies() {
         let uncertainty = result.uncertainty();
         assert_eq!(uncertainty.method.as_deref(), Some(INTERVAL));
         assert_eq!(uncertainty.coverage_target, Some(REPORTED_LEVEL));
-        assert_eq!(uncertainty.replicates_requested, INDEPENDENT_REPLICATES);
+        assert_eq!(uncertainty.replicates_requested, BOOTSTRAP_REPLICATES);
         let band = if uncertainty.available() {
             assert_eq!(
                 uncertainty.replicates_ok + uncertainty.replicates_failed,
-                INDEPENDENT_REPLICATES,
+                BOOTSTRAP_REPLICATES,
             );
             assert_eq!(uncertainty.mean_intervals.len(), 1);
             let mean = &uncertainty.mean_intervals[0];
