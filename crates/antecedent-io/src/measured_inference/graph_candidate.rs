@@ -966,6 +966,21 @@ impl<'a> TransportTarget<'a> {
     }
 }
 
+/// Sum a symmetric kernel in ascending partner-row order for every source row.
+fn symmetric_kernel_row_sums(sums: &mut [f64], kernel: impl Fn(usize, usize) -> f64) {
+    sums.fill(-0.0);
+    for row in 0..sums.len() {
+        let (prefix, following) = sums.split_at_mut(row + 1);
+        let row_sum = &mut prefix[row];
+        *row_sum += kernel(row, row);
+        for (offset, partner_sum) in following.iter_mut().enumerate() {
+            let value = kernel(row, row + 1 + offset);
+            *row_sum += value;
+            *partner_sum += value;
+        }
+    }
+}
+
 #[allow(clippy::float_cmp, reason = "coded binary levels and treatment arms are compared exactly")]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn kernel_transport_weights(
@@ -1058,12 +1073,12 @@ fn kernel_transport_weights(
     {
         return Err(invalid("invalid MAR target weights"));
     }
+    // Source pairs are symmetric. Reuse the target-row scratch after its last read.
+    symmetric_kernel_row_sums(&mut row_kernel, |row, partner| kernel(row, partner, false));
     let mut weights = Vec::with_capacity(source_rows);
-    for source_row in 0..source_rows {
-        let numerator = numerators[source_row] / target_total;
-        let denominator =
-            (0..source_rows).map(|other| kernel(source_row, other, false)).sum::<f64>()
-                / source_rows as f64;
+    for (numerator, denominator) in numerators.into_iter().zip(row_kernel) {
+        let numerator = numerator / target_total;
+        let denominator = denominator / source_rows as f64;
         let weight = numerator / denominator;
         if !weight.is_finite() || weight < 0.0 {
             return Err(execution_refused("kernel target-to-source density ratio is invalid"));
@@ -3427,6 +3442,30 @@ mod tests {
 
     fn encoded(parts: GraphImputationParts) -> Vec<u8> {
         GraphImputationSource::new(parts, [9; 32]).unwrap().encode()
+    }
+
+    #[test]
+    fn symmetric_kernel_sums_preserve_source_row_order_and_compute_each_pair_once() {
+        let values = [0.2_f64, -0.3, 0.2, 1.0, 0.1, 200.0, -0.9];
+        let levels = [0_u8, 0, 1, 1, 0, 0, 1];
+        let kernel = |row: usize, partner: usize| {
+            if levels[row] != levels[partner] {
+                return 0.0;
+            }
+            let distance = (values[row] - values[partner]) / 0.35;
+            (-0.5 * distance * distance).exp()
+        };
+        let expected: [u64; 7] = std::array::from_fn(|row| {
+            (0..values.len()).map(|partner| kernel(row, partner)).sum::<f64>().to_bits()
+        });
+        let calls = std::cell::Cell::new(0);
+        let mut sums = [f64::NAN; 7];
+        symmetric_kernel_row_sums(&mut sums, |row, partner| {
+            calls.set(calls.get() + 1);
+            kernel(row, partner)
+        });
+        assert_eq!(sums.map(f64::to_bits), expected);
+        assert_eq!(calls.get(), values.len() * (values.len() + 1) / 2);
     }
 
     #[test]
