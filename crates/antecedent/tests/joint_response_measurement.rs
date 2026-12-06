@@ -110,7 +110,7 @@ enum Reading {
     Refused(String),
 }
 
-fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
+fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis, unit: &str) {
     tally.bind_validation(
         &Construction {
             query: basis.query.to_string(),
@@ -126,7 +126,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tjoint_panel.joint_design".into()),
+            unit: Some(format!("capability\t{unit}")),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -189,9 +189,16 @@ fn score<'a>(
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: target.interval }, LEVEL)
             .named(format!("{test} {}", target.mode));
-    if let Some(product) = published_product(test) {
+    let product = published_product(test);
+    if let Some(product) = product {
         tally = tally.for_product(product);
     }
+    let unit = match product {
+        Some("joint_response.interval_readings.selected_value") => {
+            "joint_panel.joint_panel_program_selection"
+        }
+        _ => "joint_panel.joint_design",
+    };
     let mut refusals = std::collections::BTreeMap::<String, usize>::new();
     for reading in readings {
         let (basis, refusal) = match reading {
@@ -205,7 +212,7 @@ fn score<'a>(
             *refusals.entry(refusal).or_default() += 1;
             continue;
         };
-        bind_basis(&mut tally, basis);
+        bind_basis(&mut tally, basis, unit);
         match reading {
             Reading::Interval { bounds, truth, .. } => {
                 tally.record(Some((bounds[0], bounds[1])), *truth);
@@ -1173,7 +1180,7 @@ fn randomized_selection_cell(test: &'static str, signal: f64) {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1397 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_selection joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_exact_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_exact_ties_l95", 0.0);
 }
@@ -1182,7 +1189,7 @@ fn joint_response_randomized_selection_exact_ties_l95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1398 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_selection joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_near_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_near_ties_l95", 0.02);
 }
@@ -1191,7 +1198,7 @@ fn joint_response_randomized_selection_near_ties_l95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1399 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_selection joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_separated_l95() {
     randomized_selection_cell("joint_response_randomized_selection_separated_l95", 0.2);
 }
@@ -1257,7 +1264,7 @@ fn structural_selection_data(seed: u64, n: usize) -> InstrumentedSelectionReques
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1400 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_panel_program_selection joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
 fn joint_response_structural_selection_weak_separation_l95() {
     let test = "joint_response_structural_selection_weak_separation_l95";
     let n = 64 * scale();

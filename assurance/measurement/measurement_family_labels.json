@@ -3433,7 +3433,7 @@
     },
     {
       "path": "crates/antecedent/tests/joint_response_measurement.rs",
-      "sha256": "6595adde5bef4ff16c7bdce350057f8ef5fa82ffc1b91b6babaff3104e79ede0",
+      "sha256": "4043647a472338ff6826d632b333fc34620488f871ff3b3029c92858fc45fc6a",
       "labelled_calls": [],
       "constructor_calls": [
         {

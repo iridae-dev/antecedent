@@ -25556,6 +25556,25 @@ fixtures = [
  { id = "joint_response.interval_readings.joint_excursion_replay.artifact", role = "artifact", intent = "Python: a joint excursion update exports, replays historically with the same posterior weights and no current authority, verifies against the current ledger, and refuses once the experiment is withdrawn." },
 ]
 [[record.inference_outputs]]
+id = "joint_response.interval_readings.selected_value"
+fields = ["JointResponseReading.bounds", "JointResponseReading.basis", "JointResponseReading.calibration"]
+method = "Held-out estimate of the selected program's value -/+ the normal quantile times its standard error, at 95%."
+owner = "antecedent"
+operation_or_object = "antecedent::analysis::joint_panel::selection::RandomizedSelectionResult::selected_value_reading; antecedent::analysis::joint_panel::selection::instrumented::InstrumentedSelectionResult::selected_value_reading"
+public_producers = ["antecedent.joint_panel.RandomizedSelectionResult.selected_value_reading"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/joint_panel/measured_intervals.rs; crates/antecedent/src/analysis/joint_panel/designs/native.rs"
+truth_design = "Three randomized programs with the two best on training data generated and one selected, at exact ties, a 0.02 and a 0.2 standard-deviation advantage; and a continuous dose with a nearly flat quadratic structural response selected by certified search over the training dose range; the truth is the value of whichever program was selected."
+truth_fixtures = ["joint_response.interval_readings.selected_value_normal_interval.truth", "joint_response.interval_readings.selected_value_normal_interval.construction"]
+nominal_level = "0.95"
+acceptance_threshold = "Nominal 0.95 within the gate band at each grid point; the conformal contrast and the decomposition regions are held to at least nominal."
+allocated_coverage_records = ["cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
+inherited_coverage_records = []
+boundary = "Randomized selection: 240 to 960 units in each of the training and held-out samples, three programs of equal cost, unit outcome noise. Structural selection: 64 to 256 units a side, one dose, a two-term polynomial response, a strong instrument, weak separation. The interval covers the value of the selected program on independent held-out units from the same sampling frame, a premise the caller declares; it is not a statement about the best program. The simultaneous max-statistic intervals of the feasible set, training values, optimism diagnostics and certificates carry no coverage record."
+truth_grid_allocation = "Four designs at one, two and four times the smallest samples."
+
+[[record.inference_outputs]]
 id = "joint_response.interval_readings.values.1"
 allocated_coverage_records = ["cov.joint_panel_program_selection.not_applicable.frequentist.none.l95.joint_panel_program_selection_matches_the_balanced_hand_values.v2_validation_not_applicable.hand_value"]
 fields = ["fitted-panel responses and parameter law", "search certificates and best-found programs", "training values and optimism diagnostics", "per-ordering and sequential contributions", "terminal decisions and next-study rankings"]
@@ -25753,25 +25772,6 @@ allocated_coverage_records = ["cov.joint_response.not_applicable.frequentist.nor
 inherited_coverage_records = []
 boundary = "Measured smallest designs, each up to four times larger: switchback 512 sequences over 16 histories (the runtime requires at least 32 sequences per requested history: at 64 and 256 sequences the unnormalized inverse-probability estimator is skewed and the interval covers 0.933 and 0.941, and with fewer than about 30 per history some history is often unobserved and the design refuses); structural instruments 128 units; cohort difference-in-differences 16 units, four per regime; synthetic rollouts 40 pre-periods (a joint 95% conformal region over two rollouts is refused below 39; the conformal contrast is conservative by the union bound); continuous longitudinal 96 episodes with 128 bootstrap refits and 512 posterior draws; weighted geo 8 units with unequal weights and at least four units per program, a data set with an empty arm refused; factorial 128 equally weighted units, at least 32 per program; finite longitudinal 512 episodes; encouragement 800 units with an estimated first stage of at least 0.4. Every Bayesian cell declares its likelihood scale at the generating value, which the library cannot check, except the synthetic posterior: its inverse-gamma variance prior is measured with its mean at the generating residual variance (a prior mean 3.3 times larger covered 0.9975), and the runtime keys the interval as measured only when that mean is within a factor of two of the pre-period fit error. One contrast per design was measured; the key does not restrict the coefficients. Other native designs (adaptive and static regimes, excursions, cluster and matched-pair decision experiments, the exact switchback randomization test) have no measured interval."
 truth_grid_allocation = "Nine designs in two modes at one, two and four times the smallest design."
-
-[[record.inference_outputs]]
-id = "joint_response.interval_readings.selected_value"
-fields = ["JointResponseReading.bounds", "JointResponseReading.basis", "JointResponseReading.calibration"]
-method = "Held-out estimate of the selected program's value -/+ the normal quantile times its standard error, at 95%."
-owner = "antecedent"
-operation_or_object = "antecedent::analysis::joint_panel::selection::RandomizedSelectionResult::selected_value_reading; antecedent::analysis::joint_panel::selection::instrumented::InstrumentedSelectionResult::selected_value_reading"
-public_producers = ["antecedent.joint_panel.RandomizedSelectionResult.selected_value_reading"]
-closed_producers = []
-independent_consumers = []
-method_source = "crates/antecedent/src/analysis/joint_panel/measured_intervals.rs; crates/antecedent/src/analysis/joint_panel/designs/native.rs"
-truth_design = "Three randomized programs with the two best on training data generated and one selected, at exact ties, a 0.02 and a 0.2 standard-deviation advantage; and a continuous dose with a nearly flat quadratic structural response selected by certified search over the training dose range; the truth is the value of whichever program was selected."
-truth_fixtures = ["joint_response.interval_readings.selected_value_normal_interval.truth", "joint_response.interval_readings.selected_value_normal_interval.construction"]
-nominal_level = "0.95"
-acceptance_threshold = "Nominal 0.95 within the gate band at each grid point; the conformal contrast and the decomposition regions are held to at least nominal."
-allocated_coverage_records = ["cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable", "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
-inherited_coverage_records = []
-boundary = "Randomized selection: 240 to 960 units in each of the training and held-out samples, three programs of equal cost, unit outcome noise. Structural selection: 64 to 256 units a side, one dose, a two-term polynomial response, a strong instrument, weak separation. The interval covers the value of the selected program on independent held-out units from the same sampling frame, a premise the caller declares; it is not a statement about the best program. The simultaneous max-statistic intervals of the feasible set, training values, optimism diagnostics and certificates carry no coverage record."
-truth_grid_allocation = "Four designs at one, two and four times the smallest samples."
 
 [[record.inference_outputs]]
 id = "joint_response.interval_readings.reference_region"
