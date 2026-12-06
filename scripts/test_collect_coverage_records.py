@@ -836,6 +836,18 @@ class OneSidedRoleTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "minimum success-rate criterion"):
                 collector.merge_grid("rid", {k: {**row, **invalid} for k, row in points.items()})
 
+    def test_short_smoke_grid_can_finish_before_the_first_fingerprint(self) -> None:
+        points = {
+            k: _point(k, 0.95, "gated", replicates=8, prefix_digests={})
+            for k in range(3)
+        }
+        self.assertNotIn("probe", collector.merge_grid("rid", points, smoke=True))
+        with self.assertRaisesRegex(SystemExit, "malformed or missing prefix_digests"):
+            collector.merge_grid("rid", points)
+        points[0]["replicates"] = 10
+        with self.assertRaisesRegex(SystemExit, "malformed or missing prefix_digests"):
+            collector.merge_grid("rid", points, smoke=True)
+
     def test_an_exact_fixture_records_one_returned_output(self) -> None:
         payload = _point(
             1, 1.0, "exact_fixture", interval_method="none", replicates=1, bound_replicates=1,
