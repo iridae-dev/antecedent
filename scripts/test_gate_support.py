@@ -221,7 +221,6 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             # What `generate_compiled_units.route_units` reads: one program family whose derived
             # unit is the same product, so the route is a second way the compiler reaches it.
             for relative, text in (
-                ("crates/antecedent/src/strategy_table/ids.rs", ""),
                 (gate_support.PROGRAM_FAMILIES_SOURCE,
                  "macro_rules! program_families {\n    Product => Interval;\n}\n"),
                 (gate_support.PLAN_ROUTE_SOURCE, ""),
@@ -233,14 +232,24 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
+            graphless = {
+                "family": "randomized", "design": "trial", "method": "ht",
+                "inference_claim": "point", "route": "Trial",
+                "estimand": "treatment effect", "limitations": "fixed assignment design",
+            }
+            claimed_sources = {("graphless", gate_support.graphless_ident(graphless)): graphless}
             with (patch.object(gate_evidence_closure, "load_toml", return_value={}),
-                  patch("unit_sources.claim_sources", return_value={}),
-                  patch.object(gate_support, "parse_estimators", return_value={}),
+                  patch("unit_sources.claim_sources", return_value=claimed_sources),
                   patch.object(unit_index, "temporal_modality_checks", return_value={}),
                   patch.object(unit_index, "construction_units", return_value={})):
-                self.assertEqual(gate_evidence_closure.unit_claim_problems(root), [
+                missing = [
                     "standalone capability interval.product: claim is owed",
                     "route Product: claim is owed",
+                ]
+                self.assertEqual(gate_evidence_closure.unit_claim_problems(root), missing)
+                del graphless["estimand"]
+                self.assertEqual(gate_evidence_closure.unit_claim_problems(root), [
+                    missing[0], "graphless randomized:trial:ht:point: claim is owed", missing[1],
                 ])
         self.assertEqual(publishers, {"interval.product"})
         metadata = {"support_unit": False}

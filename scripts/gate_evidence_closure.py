@@ -431,28 +431,23 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         record = records.get(unit)
         return record is not None and has_check(record) and declared("capability", unit, record)
 
-    named: set[str] = set()
     for ident in sorted(gate_support.standalone_capability_publishers(root, problems=problems)):
         if not publisher(ident):
             problems.append(f"standalone capability {ident}: {OWED}")
     for cell in cells:
-        named.update(cell.get("estimators") or [])
         ident = gate_support.cell_ident(cell)
         if not has_check(cell) or not declared("matrix", ident, cell):
             problems.append(f"cell {ident}: {OWED}")
-    # A graphless route an owner may name: one with a row that holds its claim.
+    # Graphless publishers are keyed by the compiler's family, design, method and claim.
+    # The strategy registry also contains selectors for these routes and for constructions.
+    # Claims follow the resulting publisher keys, including the typed construction checks below.
     claimed_routes: set[str] = set()
     for row in graphless:
-        named.update(row.get("estimators") or [])
         ident = gate_support.graphless_ident(row)
         if not has_check(row) or not declared("graphless", ident, row):
             problems.append(f"graphless {ident}: {OWED}")
         elif ident in graphless_cells:
             claimed_routes.add(graphless_cells[ident])
-    text = (root / "crates/antecedent/src/strategy_table/ids.rs").read_text(encoding="utf-8")
-    for wire in gate_support.parse_estimators(text):
-        if wire not in named:
-            problems.append(f"estimator {wire}: {OWED}")
     families = (root / gate_support.PROGRAM_FAMILIES_SOURCE).read_text(encoding="utf-8")
     family_names = set(gate_support.program_family_rows(families))
     derived = generate_compiled_units.route_units(root)
