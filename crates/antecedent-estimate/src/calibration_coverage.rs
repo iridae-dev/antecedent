@@ -1075,7 +1075,17 @@ fn wald_iv_analytic_ci_coverage() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn wald_iv_hc1_ci_coverage() {
-    wald_coverage("wald_iv_hc1_ci_coverage", "wald_iv_hc1", AnalyticSeKind::Hc1, 15);
+    let query =
+        AverageEffectQuery::with_levels(VariableId::from_raw(0), VariableId::from_raw(1), 0.0, 1.0);
+    let est = WaldIv::new().with_bootstrap_replicates(0).with_se_kind(AnalyticSeKind::Hc1);
+    let ctx = ExecutionContext::for_tests(15);
+    let replicates = map_replicates(n_sim(), |replicate| {
+        let (data, estimand) = binary_iv_scm(n_obs(), 15_000 + replicate);
+        let prep = est.prepare(&data, &estimand, &query).unwrap();
+        let effect = est.fit(&prep, &ctx, AssumptionSet::new()).unwrap();
+        assert_hc1_point_without_interval(&effect);
+    });
+    eprintln!("wald_iv_hc1: interval withheld in {} replicates", replicates.len());
 }
 
 // ------------------------------------------------------------------ 2SLS
@@ -1196,13 +1206,29 @@ fn iv_2sls_analytic_ci_coverage() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn iv_2sls_hc1_heteroskedastic_ci_coverage() {
-    two_sls_coverage(
-        "iv_2sls_hc1_heteroskedastic_ci_coverage",
-        "iv_2sls_hc1_heteroskedastic",
-        AnalyticSeKind::Hc1,
-        true,
-        36_000,
-    );
+    let query =
+        AverageEffectQuery::with_levels(VariableId::from_raw(0), VariableId::from_raw(1), 0.0, 1.0);
+    let est =
+        TwoStageLeastSquares::new().with_bootstrap_replicates(0).with_se_kind(AnalyticSeKind::Hc1);
+    let ctx = ExecutionContext::for_tests(36_000);
+    let replicates = map_replicates(n_sim(), |replicate| {
+        let (data, estimand) = two_sls_scm(grid_n(500), 36_000 + replicate, true);
+        let prep = est.prepare(&data, &estimand, &query).unwrap();
+        let mut ws = TwoStageLeastSquaresWorkspace::default();
+        let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        assert_hc1_point_without_interval(&effect);
+    });
+    eprintln!("iv_2sls_hc1_heteroskedastic: interval withheld in {} replicates", replicates.len());
+}
+
+/// These gate-only probes check the reported point and the withholding decision on each draw.
+fn assert_hc1_point_without_interval(effect: &crate::adjustment::EffectEstimate) {
+    assert!(effect.ate.is_finite(), "HC1 point estimate must be finite");
+    assert!(!effect.se_analytic().is_finite(), "Wald SE must not be published");
+    assert!(effect.se_bootstrap().is_none());
+    let diag = effect.diagnostics.first_stage.as_ref().expect("first-stage diagnostics");
+    assert!(diag.anderson_rubin.is_none());
+    assert_eq!(diag.uncertainty_withheld, Some("anderson_rubin_requires_homoskedastic"));
 }
 
 // ------------------------------------------------------------- front-door
