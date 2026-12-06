@@ -2048,6 +2048,47 @@ fingerprint = "20a2923a8519b7ddb4780233dfc5299cc6629ebb04d8e5e69232002c3ed174e1"
 dependency_manifest = "pass:measurement:cov.admg_conditional.not_applicable.frequentist.none.l95.admg_conditional_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg"
+query = "AdmgConditional"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.admg_conditional_bayesian"]
+assay_product = "transport.admg_conditional.bayesian.point.1"
+probe = { p0 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p1 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p2 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_and_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg"
+
+[[record]]
 id = "cov.admg_exact.not_applicable.frequentist.none.l95.admg_exact_matches_the_count_table.v2_validation_not_applicable.hand_value"
 query = "AdmgExact"
 graph_class = "NotApplicable"
@@ -49522,6 +49563,88 @@ fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
 dependency_manifest = "pass:measurement:cov.batch_joint_family.not_applicable.frequentist.none.l95.batch_family_covariance_matches_the_influences.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"
+query = "BatchRetargetScore"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 3
+n_max = 3
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.batch_retarget_covariance_bayesian"]
+assay_product = "estimate.batch_retarget_covariance.bayesian.point.1"
+probe = { p0 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p1 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p2 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" } }
+grid = [
+  { point = 0, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::scores_0_1_0_5_against_1_2_2_5"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::coefficient_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"
+
+[[record]]
+id = "cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"
+query = "BinaryPrevalence"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 1000
+n_max = 1000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.binary_misclassification"]
+assay_product = "measurement.binary_misclassification.point.1"
+probe = { p0 = { 1 = "4aa403f4c4639bdc3cb2b742de31d2eb" }, p1 = { 1 = "4aa403f4c4639bdc3cb2b742de31d2eb" }, p2 = { 1 = "4aa403f4c4639bdc3cb2b742de31d2eb" } }
+grid = [
+  { point = 0, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::prevalence_0_3_and_risk_difference_0_2"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"
+
+[[record]]
 id = "cov.binary_recovery.not_applicable.frequentist.none.l95.binary_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"
 query = "BinaryRecovery"
 graph_class = "NotApplicable"
@@ -49936,6 +50059,47 @@ fingerprint = "e4ea301f2d7f1a0ca1de768babe231603a6548ff6cd474c15546d9b210883c9f"
 dependency_manifest = "pass:measurement:cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics"
 
 [[record]]
+id = "cov.categorical_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.categorical"
+query = "CategoricalCoefficient"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 9
+n_max = 9
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.categorical_treatment_bayesian"]
+assay_product = "estimate.categorical_treatment.bayesian.point.1"
+probe = { p0 = { 1 = "3675b35392733a8e8a27bf7d6aa31d9b" }, p1 = { 1 = "3675b35392733a8e8a27bf7d6aa31d9b" }, p2 = { 1 = "3675b35392733a8e8a27bf7d6aa31d9b" } }
+grid = [
+  { point = 0, n_min = 9, n_max = 9, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 9, n_max = 9, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 9, n_max = 9, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::three_group_hand_anchor_wide_prior"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::posterior_mean_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.categorical_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.categorical"
+
+[[record]]
 id = "cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_matches_the_adjacent_steps.v2_validation_not_applicable.hand_value"
 query = "CategoricalMonotonicity"
 graph_class = "NotApplicable"
@@ -49974,6 +50138,47 @@ test = "crates/antecedent/tests/estimate_capability_measurement.rs::categorical_
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
 dependency_manifest = "pass:measurement:cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_matches_the_adjacent_steps.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"
+query = "CategoricalProportion"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 10000
+n_max = 10000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.probabilistic_categorical_measurement"]
+assay_product = "measurement.probabilistic_categorical.point.1"
+probe = { p0 = { 1 = "4f735647f0e5ecba3cda811b347312d8" }, p1 = { 1 = "4f735647f0e5ecba3cda811b347312d8" }, p2 = { 1 = "4f735647f0e5ecba3cda811b347312d8" } }
+grid = [
+  { point = 0, n_min = 10000, n_max = 10000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 10000, n_max = 10000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 10000, n_max = 10000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::confusion_inversion_10_000"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"
 
 [[record]]
 id = "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r1"
@@ -53989,6 +54194,47 @@ test = "crates/antecedent/tests/sample_split_measurement.rs::sample_split_effect
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "89dc1edbddb6b23b992aff5c79bbd58da9c0db4bafb2a504e8b397a83f10823b"
 dependency_manifest = "pass:measurement:cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"
+
+[[record]]
+id = "cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"
+query = "ClusteredScore"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 3
+n_max = 3
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.clustered_dml_aipw_bayesian"]
+assay_product = "estimate.clustered_dml_aipw.bayesian.point.1"
+probe = { p0 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p1 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p2 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" } }
+grid = [
+  { point = 0, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::scores_0_1_0_5_against_1_2_2_5"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::coefficient_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"
 
 [[record]]
 id = "cov.cohort_mean.not_applicable.frequentist.none.l95.cohort_mean_matches_the_weighted_rows.v2_validation_not_applicable.hand_value"
@@ -62038,6 +62284,47 @@ test = "crates/antecedent/tests/effect_constancy_consumers_measurement.rs::sourc
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "c2e2a2060c0d0e770390d58d15dd2bb235c40073ac572b4ee6f6daed8f3ef93c"
 dependency_manifest = "pass:measurement:cov.constancy_consumers.not_applicable.frequentist.none.l95.source_scores_and_policy_leaders_match_the_hand_values.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"
+query = "ConstancyContrast"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "temporal.effect_constancy_bayesian"]
+assay_product = "temporal.effect_constancy.bayesian.point.1"
+probe = { p0 = { 1 = "dae1780fccacb40be5d2d513614f63a6" }, p1 = { 1 = "dae1780fccacb40be5d2d513614f63a6" }, p2 = { 1 = "dae1780fccacb40be5d2d513614f63a6" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::partitions_1_and_2_se_0_5"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::scalar_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"
 
 [[record]]
 id = "cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_incremental_value_credible_interval.v2_validation_not_applicable"
@@ -71212,6 +71499,47 @@ fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2"
 dependency_manifest = "pass:measurement:cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_switchback_delta_interval.v2_validation_none"
 
 [[record]]
+id = "cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals"
+query = "DecisionFunctional"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.decision_functionals_bayesian"]
+assay_product = "decision.functionals.bayesian.point.1"
+probe = { p0 = { 1 = "b7f040cfeadf74d1414f13c83eed05f2" }, p1 = { 1 = "b7f040cfeadf74d1414f13c83eed05f2" }, p2 = { 1 = "b7f040cfeadf74d1414f13c83eed05f2" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_3_tiny_dirichlet"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::decision_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals"
+
+[[record]]
 id = "cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"
 query = "DecisionReport"
 graph_class = "NotApplicable"
@@ -71524,6 +71852,47 @@ test = "crates/antecedent/tests/design_capability_measurement.rs::ranking_net_va
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9"
 dependency_manifest = "pass:measurement:cov.design_ranking_artifact.not_applicable.frequentist.none.l95.ranking_net_values_match_the_frozen_signals.v2_validation_not_applicable.net"
+
+[[record]]
+id = "cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"
+query = "DetectionPrevalence"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2000
+n_max = 2000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "associational.detection_dependent_prevalence_correction"]
+assay_product = "measurement.detection_dependent_prevalence.point.1"
+probe = { p0 = { 1 = "89f909e0a9d5eb47ea1bc172c808d75f" }, p1 = { 1 = "89f909e0a9d5eb47ea1bc172c808d75f" }, p2 = { 1 = "89f909e0a9d5eb47ea1bc172c808d75f" } }
+grid = [
+  { point = 0, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::logistic_detection_oracle"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"
 
 [[record]]
 id = "cov.directional_derivative.dag.bayesian.posterior_quantile.l90.directional_derivative_bayesian_nominal_90_coverage.v2_validation_none.j_0"
@@ -86529,6 +86898,47 @@ fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
 dependency_manifest = "pass:measurement:cov.dml_score_retarget.dag.frequentist.none.l95.dml_scores_recover_the_retargeted_effects.v2_validation_not_applicable"
 
 [[record]]
+id = "cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid"
+query = "DoseGrid"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 24
+n_max = 24
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.dose_grid_functional_bayesian"]
+assay_product = "estimate.dose_grid_functional.bayesian.point.1"
+probe = { p0 = { 1 = "069d864db790b74079e76043ed908adf" }, p1 = { 1 = "069d864db790b74079e76043ed908adf" }, p2 = { 1 = "069d864db790b74079e76043ed908adf" } }
+grid = [
+  { point = 0, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::line_y_equals_1_plus_2d_at_8"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::posterior_mean_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid"
+
+[[record]]
 id = "cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic"
 query = "DoseGridFunctional"
 graph_class = "NotApplicable"
@@ -97730,6 +98140,47 @@ fingerprint = "65209d775b4797c9375d31ff6e4456ae41f9984aae8c435da4737495de99b418"
 dependency_manifest = "pass:measurement:cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"
+query = "ExposureLogOdds"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 1
+n_max = 1
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "associational.exposure_misclassification_correction"]
+assay_product = "measurement.exposure_misclassification.point.1"
+probe = { p0 = { 1 = "7ffbebbce20488732d4c30bdc63fe4a7" }, p1 = { 1 = "7ffbebbce20488732d4c30bdc63fe4a7" }, p2 = { 1 = "7ffbebbce20488732d4c30bdc63fe4a7" } }
+grid = [
+  { point = 0, n_min = 1, n_max = 1, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 1, n_max = 1, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 1, n_max = 1, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::exposure_oracle_cases"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"
+
+[[record]]
 id = "cov.external_feedback_worlds.not_applicable.frequentist.none.l95.external_equilibrium_matches_the_clamped_closed_form.v2_validation_not_applicable.hand_value"
 query = "ExternalFeedbackWorlds"
 graph_class = "NotApplicable"
@@ -97968,6 +98419,47 @@ test = "crates/antecedent/tests/design_capability_measurement.rs::finite_action_
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9"
 dependency_manifest = "pass:measurement:cov.finite_action_decision.not_applicable.frequentist.none.l95.finite_action_decision_matches_the_hand_expected_utilities.v2_validation_not_applicable.closed_form"
+
+[[record]]
+id = "cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"
+query = "FiniteActionInverse"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.finite_action_inverse_bayesian"]
+assay_product = "decision.finite_action_inverse.bayesian.point.1"
+probe = { p0 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" }, p1 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" }, p2 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_3_tiny_dirichlet"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::decision_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"
 
 [[record]]
 id = "cov.finite_discrete.not_applicable.frequentist.none.l95.finite_discrete_matches_the_hand_table.v2_validation_not_applicable.hand_value"
@@ -98528,6 +99020,47 @@ test = "crates/antecedent/tests/typed_functional_measurement.rs::functionals_mat
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "d75cb01ce357c3ffc419ce7f3543c8a77f5c3333640323d96b7fd62fb285f231"
 dependency_manifest = "pass:measurement:cov.functional.not_applicable.frequentist.none.l95.functionals_match_the_finite_law.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"
+query = "FunctionalInverse"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.functional_inverse_bayesian"]
+assay_product = "decision.functional_inverse.bayesian.point.1"
+probe = { p0 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" }, p1 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" }, p2 = { 1 = "0d0dcb2663879c5592416b619fbd14c3" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_3_tiny_dirichlet"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::decision_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"
 
 [[record]]
 id = "cov.gaussian_posterior.not_applicable.frequentist.none.l95.gaussian_posterior_summaries_match_the_conjugate_law.v2_validation_not_applicable.posterior"
@@ -135851,6 +136384,88 @@ fingerprint = "84a596a179fe1a7702b292a741bf2d1abc62c65bf36fc4035fbbd2b91043edae"
 dependency_manifest = "pass:measurement:cov.language_parity.not_applicable.frequentist.none.l95.python_built_law_reports_the_enumerated_moments.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.latent_class.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.latent_class"
+query = "LatentClass"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.latent_class_effects_bayesian"]
+assay_product = "estimate.latent_class_effects.bayesian.point.1"
+probe = { p0 = { 1 = "66d21e2d9469267d5b11ce57f5d37784" }, p1 = { 1 = "66d21e2d9469267d5b11ce57f5d37784" }, p2 = { 1 = "66d21e2d9469267d5b11ce57f5d37784" } }
+grid = [
+  { point = 0, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::one_class_normal_equations"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.latent_class.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.latent_class"
+
+[[record]]
+id = "cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"
+query = "LatentCoding"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 20570
+n_max = 20570
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "associational.repeat_codings_latent_class"]
+assay_product = "measurement.repeat_codings_latent_class.point.1"
+probe = { p0 = { 1 = "375bdba2846f9a3a6b178e03f589ddde" }, p1 = { 1 = "375bdba2846f9a3a6b178e03f589ddde" }, p2 = { 1 = "375bdba2846f9a3a6b178e03f589ddde" } }
+grid = [
+  { point = 0, n_min = 20570, n_max = 20570, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 20570, n_max = 20570, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 20570, n_max = 20570, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::latent_class_oracle"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"
+
+[[record]]
 id = "cov.latent_soft_intervention.dag.frequentist.none.l95.latent_soft_forecast_recovers_the_shifted_means.v2_validation_not_applicable"
 query = "LatentSoftIntervention"
 graph_class = "Dag"
@@ -135939,6 +136554,47 @@ test = "crates/antecedent/tests/supplied_formula_measurement.rs::learned_categor
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "2dc2d7ed6ed8fdbba51568da15a41f00a697531fd4319a02f47d8dbd0d854225"
 dependency_manifest = "pass:measurement:cov.learned_categorical.not_applicable.frequentist.none.l95.learned_categorical_matches_the_group_proportion.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.learned_continuous.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.learned_continuous"
+query = "LearnedContinuous"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.learned_continuous_trial_bayesian"]
+assay_product = "transport.learned_continuous_trial.bayesian.point.1"
+probe = { p0 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" }, p1 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" }, p2 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::scores_1_and_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.learned_continuous.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.learned_continuous"
 
 [[record]]
 id = "cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"
@@ -136424,6 +137080,47 @@ test = "crates/antecedent/tests/local_designs_measurement.rs::temporal_fuzzy_rd_
 measurement_sha = "27b3f7f23381f2e40aceedfa8e119f4b9a4a2e1f"
 fingerprint = "fd5da733661cf050584081ce4635c6be7c07b82bd0fafca57dcd47fe22dfdf43"
 dependency_manifest = "pass:measurement:cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.local_quadratic.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.quadratic_dose"
+query = "LocalQuadratic"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 24
+n_max = 24
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.quadratic_dose_bayesian"]
+assay_product = "estimate.quadratic_dose.bayesian.point.1"
+probe = { p0 = { 1 = "a8446f5740c9dbd203f86a2e19002c85" }, p1 = { 1 = "a8446f5740c9dbd203f86a2e19002c85" }, p2 = { 1 = "a8446f5740c9dbd203f86a2e19002c85" } }
+grid = [
+  { point = 0, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 24, n_max = 24, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::line_y_equals_1_plus_2d_at_10"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::posterior_mean_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.local_quadratic.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.quadratic_dose"
 
 [[record]]
 id = "cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.all_corners"
@@ -138330,6 +139027,47 @@ fingerprint = "cfd8dc559c6eafa8df5fe563860ddf125b9a821c333afa2e11a27b5fca8ff908"
 dependency_manifest = "pass:measurement:cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism"
+query = "MechanismCoefficient"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.mechanism_discrepancy_bayesian"]
+assay_product = "sensitivity.mechanism_discrepancy.bayesian.point.1"
+probe = { p0 = { 1 = "9b7ea6aeb7e430988cb14eade4845cad" }, p1 = { 1 = "9b7ea6aeb7e430988cb14eade4845cad" }, p2 = { 1 = "9b7ea6aeb7e430988cb14eade4845cad" } }
+grid = [
+  { point = 0, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::one_parent_ols_y_1_3_2_4"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::coefficient_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism"
+
+[[record]]
 id = "cov.mechanism_composition_contrast.dag.frequentist.delta_method_wald.l95.composed_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable"
 query = "MechanismCompositionContrast"
 graph_class = "Dag"
@@ -138465,6 +139203,47 @@ test = "crates/antecedent/tests/mechanism_selection_measurement.rs::constant_tie
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "adda628f6c42fb60ca8f5a8dd8b9a91e70f8824972355f7b1b848e69a9545ea8"
 dependency_manifest = "pass:measurement:cov.mechanism_selection.not_applicable.frequentist.none.l95.constant_tie_matches_the_fixture.v2_validation_not_applicable.exact_tie"
+
+[[record]]
+id = "cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"
+query = "MediationCoefficient"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 4
+n_max = 4
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.nonlinear_mediation_bayesian"]
+assay_product = "estimate.nonlinear_mediation.bayesian.point.1"
+probe = { p0 = { 1 = "f888de525676a9759786b76e8ec605e8" }, p1 = { 1 = "f888de525676a9759786b76e8ec605e8" }, p2 = { 1 = "f888de525676a9759786b76e8ec605e8" } }
+grid = [
+  { point = 0, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 4, n_max = 4, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::shared_normal_equations"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::equation_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"
 
 [[record]]
 id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_cheap"
@@ -147106,6 +147885,47 @@ fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8"
 dependency_manifest = "pass:measurement:cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"
 
 [[record]]
+id = "cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"
+query = "MsmAte"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.marginal_structural_model_bayesian"]
+assay_product = "sensitivity.marginal_structural_model.bayesian.point.1"
+probe = { p0 = { 1 = "d0a150b8bb6d4b2c149d1e8595464e41" }, p1 = { 1 = "d0a150b8bb6d4b2c149d1e8595464e41" }, p2 = { 1 = "d0a150b8bb6d4b2c149d1e8595464e41" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::two_stratum_binary_outcome"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::scalar_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"
+
+[[record]]
 id = "cov.msm_bounds.not_applicable.frequentist.none.l95.sharp_bounds_match_the_hand_derivation.v2_validation_not_applicable.hand_value"
 query = "MsmBounds"
 graph_class = "NotApplicable"
@@ -147322,6 +148142,47 @@ test = "crates/antecedent/tests/composition_capability_measurement.rs::multi_sou
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "84a596a179fe1a7702b292a741bf2d1abc62c65bf36fc4035fbbd2b91043edae"
 dependency_manifest = "pass:measurement:cov.multi_source.not_applicable.frequentist.none.l95.multi_source_matches_the_two_row_law.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"
+query = "MultiSource"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.multi_source_limited_experiment_bayesian"]
+assay_product = "transport.multi_source_limited_experiment.bayesian.point.1"
+probe = { p0 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p1 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p2 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_and_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"
 
 [[record]]
 id = "cov.native_response.not_applicable.frequentist.none.l95.native_response_matches_the_aligned_law.v2_validation_not_applicable.hand_value"
@@ -167663,6 +168524,47 @@ test = "crates/antecedent/tests/grid_temporal_effect_measurement.rs::path_specif
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "7fb8e3ec76dd59b14ee526bef67eb28b7ed964a0298fb0d68fe3c20d90cf9ae4"
 dependency_manifest = "pass:measurement:cov.path_specific_effect.temporal_pag.frequentist.none.l95.path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.penalized_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.penalized"
+query = "PenalizedScore"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 3
+n_max = 3
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.penalized_propensity_aipw_bayesian"]
+assay_product = "estimate.penalized_propensity_aipw.bayesian.point.1"
+probe = { p0 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p1 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" }, p2 = { 1 = "d7a6786d8d715e4a31daea83c74d52f4" } }
+grid = [
+  { point = 0, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::scores_0_1_0_5_against_1_2_2_5"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::coefficient_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.penalized_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.penalized"
 
 [[record]]
 id = "cov.period_value.not_applicable.frequentist.none.l95.period_shift_matches_the_hand_law.v2_validation_not_applicable.hand_value"
@@ -192088,6 +192990,47 @@ test = "crates/antecedent/tests/recovery_whole_method_measurement.rs::binary_mis
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "2d92af6a96bed5745c3102ddcc94ef2f3dbf99a617e2afff2fd86a54a384fda9"
 dependency_manifest = "pass:measurement:cov.recovered_effect.m_graph.frequentist.bootstrap_bca.l95.binary_missingness_whole_row_recovery_bca_l95.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.refresh_mean.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.refresh"
+query = "RefreshMean"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 3
+n_max = 3
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "temporal.new_period_refresh_bayesian"]
+assay_product = "temporal.new_period_refresh.bayesian.point.1"
+probe = { p0 = { 1 = "78fd8a08f5456ebf00ffb56161292c81" }, p1 = { 1 = "78fd8a08f5456ebf00ffb56161292c81" }, p2 = { 1 = "78fd8a08f5456ebf00ffb56161292c81" } }
+grid = [
+  { point = 0, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::new_period_outcomes_3_5_10"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::scalar_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.refresh_mean.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.refresh"
 
 [[record]]
 id = "cov.regression_calibration.not_applicable.frequentist.none.l95.regression_calibration_matches_the_factorial.v2_validation_not_applicable.hand_value"
@@ -234764,6 +235707,47 @@ fingerprint = "7875610f1ba60a00fe16a840fa11f13b1da6a0532b9ae73e9cf1c3af06a50968"
 dependency_manifest = "pass:measurement:cov.scenario_claims.not_applicable.frequentist.none.l95.scenario_ranges_match_the_hand_utilities.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"
+query = "ScenarioCovariance"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 3
+n_max = 3
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.shared_scenario_covariance_bayesian"]
+assay_product = "transport.shared_scenario_covariance.bayesian.point.1"
+probe = { p0 = { 1 = "b80ec8f8e219f6c3f78edabed7dc5ab4" }, p1 = { 1 = "b80ec8f8e219f6c3f78edabed7dc5ab4" }, p2 = { 1 = "b80ec8f8e219f6c3f78edabed7dc5ab4" } }
+grid = [
+  { point = 0, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 3, n_max = 3, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::paired_replicates_0_1_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::equation_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"
+
+[[record]]
 id = "cov.scenario_envelope.not_applicable.frequentist.none.l95.scenario_envelope_points_match_the_enumerated_truths.v2_validation_not_applicable.hand_value"
 query = "ScenarioEnvelope"
 graph_class = "NotApplicable"
@@ -246499,6 +247483,88 @@ test = "crates/antecedent/tests/smoothed_dose_caller_measurement.rs::smoothed_do
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "851dcdfe980d416801082c377ed59c25f32b0b60f6a7c0ab6347eacf2d087873"
 dependency_manifest = "pass:measurement:cov.smoothed_dose.not_applicable.frequentist.none.l95.smoothed_dose_matches_the_oracle.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.smoothed_dose.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"
+query = "SmoothedDose"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.smoothed_dose_response_bayesian"]
+assay_product = "transport.smoothed_dose_response.bayesian.point.1"
+probe = { p0 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" }, p1 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" }, p2 = { 1 = "b013042a4d9f8bcb49c3223f8afe2881" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::scores_1_and_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.smoothed_dose.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"
+
+[[record]]
+id = "cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"
+query = "SoftExposure"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 12
+n_max = 12
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "associational.soft_exposure_correction"]
+assay_product = "measurement.soft_exposure.point.1"
+probe = { p0 = { 1 = "96682b223a3df02947b585b1fde95b3f" }, p1 = { 1 = "96682b223a3df02947b585b1fde95b3f" }, p2 = { 1 = "96682b223a3df02947b585b1fde95b3f" } }
+grid = [
+  { point = 0, n_min = 12, n_max = 12, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 12, n_max = 12, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 12, n_max = 12, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/measurement_measurement.rs::soft_exposure_oracle"
+test = "crates/antecedent/tests/measurement_measurement.rs::measurement_point_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "88956abb1494d06f4410efe8324af33c4981ff81f8d4421e64916764f32b41bc"
+dependency_manifest = "pass:measurement:cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"
 
 [[record]]
 id = "cov.stability_frequencies.not_applicable.frequentist.none.l95.frequencies_match_the_hand_counts.v2_validation_not_applicable.hand_value"
@@ -291383,6 +292449,47 @@ fingerprint = "eed64ec1442806f5a5bcb2f9d2ed31e38719efdc9465ef3a8ee587ad4cba612b"
 dependency_manifest = "pass:measurement:cov.trial_contrast.not_applicable.frequentist.none.l95.trial_aipw_matches_the_noise_free_contrast.v2_validation_not_applicable.hand_value"
 
 [[record]]
+id = "cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"
+query = "TwoStep"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 2
+n_max = 2
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.two_step_temporal_bayesian"]
+assay_product = "transport.two_step_temporal.bayesian.point.1"
+probe = { p0 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p1 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" }, p2 = { 1 = "e1d2c5654dfe73744ae09233c08e12c0" } }
+grid = [
+  { point = 0, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 2, n_max = 2, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::weights_1_and_3"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::transport_posterior_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"
+
+[[record]]
 id = "cov.two_step_temporal.not_applicable.frequentist.none.l95.two_step_matches_the_enumerated_means.v2_validation_not_applicable.hand_value"
 query = "TwoStepTemporal"
 graph_class = "NotApplicable"
@@ -291919,6 +293026,47 @@ test = "crates/antecedent/tests/remaining_capability_measurement.rs::unit_change
 measurement_sha = "339498ede0f884adab1fb78898238c6a6a5f4df6"
 fingerprint = "764a640e50273b377991a4d684677ef34d9bd477136d4463e6ef23c51bb5da6e"
 dependency_manifest = "pass:measurement:cov.unit_change.not_applicable.frequentist.none.l95.unit_change_matches_the_linear_deviation.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.vector_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.vector"
+query = "VectorCoefficient"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 6
+n_max = 6
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.vector_treatment_bayesian"]
+assay_product = "estimate.vector_treatment.bayesian.point.1"
+probe = { p0 = { 1 = "3d36b0c66ce472f398bd8a6148f29cb1" }, p1 = { 1 = "3d36b0c66ce472f398bd8a6148f29cb1" }, p2 = { 1 = "3d36b0c66ce472f398bd8a6148f29cb1" } }
+grid = [
+  { point = 0, n_min = 6, n_max = 6, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 1, n_min = 6, n_max = 6, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+  { point = 2, n_min = 6, n_max = 6, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/posterior_mean_measurement.rs::six_row_joint_regression_wide_prior"
+test = "crates/antecedent/tests/posterior_mean_measurement.rs::posterior_mean_matches_the_fixture"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "52e9e046a18cd196fb5a6c172da0813f8690c5502e616500b96c08f797e46f0c"
+dependency_manifest = "pass:measurement:cov.vector_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.vector"
 
 [[record]]
 id = "cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_inference_matches_the_hand_solved_ols.v2_validation_not_applicable.hand_value"
