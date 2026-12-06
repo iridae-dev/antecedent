@@ -10,6 +10,7 @@ use antecedent_core::{
     StreamDomain, SupportRegion, SupportReport, SupportStatus, VariableId,
 };
 use antecedent_data::TabularData;
+use antecedent_stats::gam::PreparedFixedWeightedGam;
 use antecedent_stats::{
     AdditiveDesign, GlmFamily, QuantileRule, equal_tail_interval_sorted, silverman_bandwidth,
 };
@@ -965,15 +966,11 @@ impl ContinuousResponseEstimator {
             }
         };
         let folds = if point_derivative { self.cross_fit_folds(&samples[0])? } else { vec![] };
-        let target_designs: Vec<AdditiveDesign> = if point_derivative {
-            vec![]
-        } else {
-            samples
-                .iter()
-                .map(|sample| self.outcome_target_design(sample))
-                .collect::<Result<_, _>>()?
-        };
-        Ok(DerivativeInputs { samples, bandwidth, folds, target_designs })
+        // The vector routes already require identical complete rows across outcomes.
+        // Every outcome therefore sees the same predictors, basis and draw weights.
+        let target_design =
+            if point_derivative { None } else { Some(self.outcome_target_design(&samples[0])?) };
+        Ok(DerivativeInputs { samples, bandwidth, folds, target_design })
     }
 
     /// One Bayesian-bootstrap draw per stream, in draw order. Draws are independent, so they
@@ -991,7 +988,7 @@ impl ContinuousResponseEstimator {
         draws_n: usize,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Vec<DerivativeDraw>, EstimationError> {
-        let DerivativeInputs { samples, bandwidth, folds, target_designs } = inputs;
+        let DerivativeInputs { samples, bandwidth, folds, target_design } = inputs;
         let bandwidth = *bandwidth;
         let n = samples[0].len();
         ctx.map_indexed::<_, EstimationError, _>(draws_n, |draw, ctx| {
@@ -1001,6 +998,11 @@ impl ContinuousResponseEstimator {
             let mut rng =
                 ctx.rng.stream_for(StreamDomain::Bayesian, (0xADEB_0002_u64 << 32) | draw as u64);
             let weights = bootstrap_weights(n, &mut rng);
+            let prepared = target_design
+                .as_ref()
+                .map(|design| PreparedFixedWeightedGam::prepare(design, Some(&weights)))
+                .transpose()?
+                .flatten();
             let mut out = DerivativeDraw {
                 scalar: 0.0,
                 corrected: 0.0,
@@ -1055,10 +1057,11 @@ impl ContinuousResponseEstimator {
                 }
                 ResponseFunctional::DirectionalDerivative { at, direction, .. } => {
                     for (s, sample) in samples.iter().enumerate() {
-                        let fit = Self::fit_outcome_target_weighted(
+                        let fit = Self::fit_outcome_target_with_prepared(
                             sample,
-                            &target_designs[s],
+                            target_design.as_ref().expect("GAM target design"),
                             Some(&weights),
+                            prepared.as_ref(),
                         )?;
                         out.edf[s] += fit.edf_approx;
                         let gradient = Self::plugin_gradient_only_at_fit(&fit, at)?;
@@ -1068,10 +1071,11 @@ impl ContinuousResponseEstimator {
                 }
                 ResponseFunctional::Jacobian { at, scale, .. } => {
                     for (s, sample) in samples.iter().enumerate() {
-                        let fit = Self::fit_outcome_target_weighted(
+                        let fit = Self::fit_outcome_target_with_prepared(
                             sample,
-                            &target_designs[s],
+                            target_design.as_ref().expect("GAM target design"),
                             Some(&weights),
+                            prepared.as_ref(),
                         )?;
                         out.edf[s] += fit.edf_approx;
                         let (level, gradient) = if matches!(
@@ -1252,8 +1256,8 @@ struct DerivativeInputs {
     bandwidth: f64,
     /// Cross-fitting folds of the point route (empty for the GAM routes).
     folds: Vec<CrossFitFold>,
-    /// Plug-in target designs of the GAM routes (empty for the point route).
-    target_designs: Vec<AdditiveDesign>,
+    /// Shared plug-in target design of the GAM routes.
+    target_design: Option<AdditiveDesign>,
 }
 
 /// A draw's transformed derivative on a log-outcome scale, or NaN when the draw's fitted

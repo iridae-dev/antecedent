@@ -691,10 +691,6 @@ impl AdditiveDesign {
 ///
 /// # Errors
 /// Invalid response or weights, as for [`fit_gam_weighted_design`].
-#[allow(
-    clippy::too_many_lines,
-    reason = "assemble, certify and unpack one fixed-penalty additive system"
-)]
 pub fn fit_gam_fixed_weighted_design(
     design: &AdditiveDesign,
     y: &[f64],
@@ -703,147 +699,210 @@ pub fn fit_gam_fixed_weighted_design(
 ) -> Result<Option<GamFit>, StatsError> {
     let n = design.nrows;
     validate_response(y, n)?;
-    validate_weights(weights, n)?;
-    let specs = &design.specs;
-    let p = 1 + specs.iter().map(|s| s.n_basis - 1).sum::<usize>();
-    if specs.iter().any(|s| s.auto_lambda) || p > 64 || n.saturating_mul(p) > 262_144 {
+    let Some(prepared) = PreparedFixedWeightedGam::prepare(design, weights)? else {
         return Ok(None);
-    }
-    let weights = match weights {
-        Some(w) => {
-            let total: f64 = w.iter().sum();
-            w.iter().map(|w| w * n as f64 / total).collect::<Vec<_>>()
-        }
-        None => vec![1.0; n],
     };
-    let roots: Vec<_> = weights.iter().map(|w| w.sqrt()).collect();
-    let y_mean = y.iter().zip(&weights).map(|(y, w)| y * w).sum::<f64>() / n as f64;
-    let centered: Vec<_> = y.iter().zip(&roots).map(|(y, root)| (y - y_mean) * root).collect();
-    let mut x = Vec::with_capacity(n * p);
-    x.extend_from_slice(&roots);
-    let mut penalties = Vec::with_capacity(specs.len());
-    for (spec, basis) in specs.iter().zip(&design.bases) {
-        for column in basis.chunks_exact(n).take(spec.n_basis - 1) {
-            x.extend(column.iter().zip(&roots).map(|(v, root)| v * root));
+    Ok(prepared.fit_validated(y, workspace))
+}
+
+/// A conditioned fixed-penalty additive system shared by responses with the
+/// same complete rows, predictors and observation weights.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct PreparedFixedWeightedGam<'a> {
+    design: &'a AdditiveDesign,
+    weights: Vec<f64>,
+    roots: Vec<f64>,
+    x: Vec<f64>,
+    gram: Vec<f64>,
+    chol: Vec<f64>,
+    edf_approx: f64,
+}
+
+impl<'a> PreparedFixedWeightedGam<'a> {
+    /// Prepare a weighted design. A declined factorization can use backfitting.
+    /// # Errors
+    /// Invalid weights or roughness penalty.
+    pub fn prepare(
+        design: &'a AdditiveDesign,
+        weights: Option<&[f64]>,
+    ) -> Result<Option<Self>, StatsError> {
+        let n = design.nrows;
+        validate_weights(weights, n)?;
+        let specs = &design.specs;
+        let p = 1 + specs.iter().map(|s| s.n_basis - 1).sum::<usize>();
+        if specs.iter().any(|s| s.auto_lambda) || p > 64 || n.saturating_mul(p) > 262_144 {
+            return Ok(None);
         }
-        penalties.push(roughness_penalty(spec.penalty, spec.knots.as_deref(), spec.n_basis)?);
-    }
-    let mut gram = vec![0.0; p * p];
-    let support = reference_gram(n, p)
-        .then(|| design.support.get_or_init(|| RowSupport::of(n, specs, &design.bases)));
-    // Every smooth is no wider than the reduced design, so a design on the sparse reference loop
-    // forms its smooths' marginal Grams in the same pass.
-    let mut smooth_grams = if let Some(support) = support {
-        reduced_design_and_smooth_grams(specs, support, (&design.bases, &roots), &x, n, &mut gram)
+        let weights = match weights {
+            Some(w) => {
+                let total: f64 = w.iter().sum();
+                w.iter().map(|w| w * n as f64 / total).collect::<Vec<_>>()
+            }
+            None => vec![1.0; n],
+        };
+        let roots: Vec<_> = weights.iter().map(|w| w.sqrt()).collect();
+        let mut x = Vec::with_capacity(n * p);
+        x.extend_from_slice(&roots);
+        let mut penalties = Vec::with_capacity(specs.len());
+        for (spec, basis) in specs.iter().zip(&design.bases) {
+            for column in basis.chunks_exact(n).take(spec.n_basis - 1) {
+                x.extend(column.iter().zip(&roots).map(|(v, root)| v * root));
+            }
+            penalties.push(roughness_penalty(spec.penalty, spec.knots.as_deref(), spec.n_basis)?);
+        }
+        let mut gram = vec![0.0; p * p];
+        let support = reference_gram(n, p)
+            .then(|| design.support.get_or_init(|| RowSupport::of(n, specs, &design.bases)));
+        // Every smooth is no wider than the reduced design, so a design on the sparse reference loop
+        // forms its smooths' marginal Grams in the same pass.
+        let mut smooth_grams = if let Some(support) = support {
+            reduced_design_and_smooth_grams(
+                specs,
+                support,
+                (&design.bases, &roots),
+                &x,
+                n,
+                &mut gram,
+            )
             .into_iter()
             .map(Some)
             .collect()
-    } else {
-        form_xtx(&x, n, p, &mut gram);
-        vec![None; specs.len()]
-    };
-    let mut off = 1;
-    for (spec, penalty) in specs.iter().zip(&penalties) {
-        for i in 0..spec.n_basis - 1 {
-            for j in 0..spec.n_basis - 1 {
-                gram[(off + i) * p + off + j] += spec.lambda * penalty[i * spec.n_basis + j];
-            }
-        }
-        off += spec.n_basis - 1;
-    }
-    let Some(chol) = crate::gram::cholesky_spd(&gram, p) else { return Ok(None) };
-    let low = (0..p).map(|i| chol[i * p + i].abs()).fold(f64::INFINITY, f64::min);
-    let high = (0..p).map(|i| chol[i * p + i].abs()).fold(0.0_f64, f64::max);
-    if !low.is_finite() || low < 1e-5 * high {
-        return Ok(None);
-    }
-    // Bound conditioning of the actual reduced system, rather than trusting
-    // its pivots alone. Small marginal splines need not imply a well-conditioned
-    // joint design when predictors are nearly duplicates.
-    let mut inverse_rows = vec![0.0_f64; p];
-    for col in 0..p {
-        let mut unit = vec![0.0; p];
-        unit[col] = 1.0;
-        let Some(inverse_col) = crate::gram::chol_solve(&chol, p, &unit) else { return Ok(None) };
-        for (sum, value) in inverse_rows.iter_mut().zip(inverse_col) {
-            *sum += value.abs();
-        }
-    }
-    let norm = gram
-        .chunks_exact(p)
-        .map(|row| row.iter().map(|v| v.abs()).sum::<f64>())
-        .fold(0.0_f64, f64::max);
-    let inverse_norm = inverse_rows.into_iter().fold(0.0_f64, f64::max);
-    if !inverse_norm.is_finite() || norm * inverse_norm > 1e8 {
-        return Ok(None);
-    }
-    let rhs: Vec<_> = x
-        .chunks_exact(n)
-        .map(|col| col.iter().zip(&centered).map(|(a, b)| a * b).sum::<f64>())
-        .collect();
-    let Some(beta) = crate::gram::chol_solve(&chol, p, &rhs) else { return Ok(None) };
-    for i in 0..p {
-        let value: f64 = (0..p).map(|j| gram[i * p + j] * beta[j]).sum();
-        let scale = rhs[i].abs() + (0..p).map(|j| (gram[i * p + j] * beta[j]).abs()).sum::<f64>();
-        if !value.is_finite() || (value - rhs[i]).abs() > 64.0 * p as f64 * f64::EPSILON * scale {
-            return Ok(None);
-        }
-    }
-    workspace.prepare(n, specs.iter().map(|s| s.n_basis).max().unwrap_or(0));
-    let mut coefficients = vec![0.0; design.total_coefs];
-    let mut centers = Vec::with_capacity(specs.len());
-    let mut edf_approx = 1.0;
-    let mut off = 1;
-    for (j, (spec, basis)) in specs.iter().zip(&design.bases).enumerate() {
-        let coefficient = design.coef_offsets[j];
-        coefficients[coefficient..coefficient + spec.n_basis - 1]
-            .copy_from_slice(&beta[off..off + spec.n_basis - 1]);
-        let mut mean = 0.0;
-        for row in 0..n {
-            let value: f64 =
-                (0..spec.n_basis - 1).map(|b| basis[b * n + row] * beta[off + b]).sum();
-            mean += weights[row] * value;
-        }
-        centers.push(mean / n as f64);
-        let smoother = if let Some(smooth) = smooth_grams[j].take() {
-            PenalizedSmoother::with_gram(smooth, spec.n_basis, penalties[j].clone())
         } else {
-            let weighted: Vec<_> = basis
-                .chunks_exact(n)
-                .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
-                .collect();
-            PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
+            form_xtx(&x, n, p, &mut gram);
+            vec![None; specs.len()]
         };
-        let Ok(factor) = smoother.factor(spec.lambda) else { return Ok(None) };
-        edf_approx += smoother.edf(&factor) - 1.0;
-        off += spec.n_basis - 1;
-    }
-    let intercept = y_mean + beta[0] + centers.iter().sum::<f64>();
-    for row in 0..n {
-        let mut prediction = y_mean + beta[0];
         let mut off = 1;
-        for (spec, basis) in specs.iter().zip(&design.bases) {
-            for b in 0..spec.n_basis - 1 {
-                prediction += basis[b * n + row] * beta[off + b];
+        for (spec, penalty) in specs.iter().zip(&penalties) {
+            for i in 0..spec.n_basis - 1 {
+                for j in 0..spec.n_basis - 1 {
+                    gram[(off + i) * p + off + j] += spec.lambda * penalty[i * spec.n_basis + j];
+                }
             }
             off += spec.n_basis - 1;
         }
-        workspace.fitted[row] = prediction;
+        let Some(chol) = crate::gram::cholesky_spd(&gram, p) else { return Ok(None) };
+        let low = (0..p).map(|i| chol[i * p + i].abs()).fold(f64::INFINITY, f64::min);
+        let high = (0..p).map(|i| chol[i * p + i].abs()).fold(0.0_f64, f64::max);
+        if !low.is_finite() || low < 1e-5 * high {
+            return Ok(None);
+        }
+        // Bound conditioning of the actual reduced system, rather than trusting
+        // its pivots alone. Small marginal splines need not imply a well-conditioned
+        // joint design when predictors are nearly duplicates.
+        let mut inverse_rows = vec![0.0_f64; p];
+        for col in 0..p {
+            let mut unit = vec![0.0; p];
+            unit[col] = 1.0;
+            let Some(inverse_col) = crate::gram::chol_solve(&chol, p, &unit) else {
+                return Ok(None);
+            };
+            for (sum, value) in inverse_rows.iter_mut().zip(inverse_col) {
+                *sum += value.abs();
+            }
+        }
+        let norm = gram
+            .chunks_exact(p)
+            .map(|row| row.iter().map(|v| v.abs()).sum::<f64>())
+            .fold(0.0_f64, f64::max);
+        let inverse_norm = inverse_rows.into_iter().fold(0.0_f64, f64::max);
+        if !inverse_norm.is_finite() || norm * inverse_norm > 1e8 {
+            return Ok(None);
+        }
+        let mut edf_approx = 1.0;
+        for (j, (spec, basis)) in specs.iter().zip(&design.bases).enumerate() {
+            let smoother = if let Some(smooth) = smooth_grams[j].take() {
+                PenalizedSmoother::with_gram(smooth, spec.n_basis, penalties[j].clone())
+            } else {
+                let weighted: Vec<_> = basis
+                    .chunks_exact(n)
+                    .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
+                    .collect();
+                PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
+            };
+            let Ok(factor) = smoother.factor(spec.lambda) else { return Ok(None) };
+            edf_approx += smoother.edf(&factor) - 1.0;
+        }
+        Ok(Some(Self { design, roots, weights, x, gram, chol, edf_approx }))
     }
-    Ok(Some(GamFit {
-        intercept,
-        coefficients,
-        smooths: design.smooths.clone(),
-        fitted: workspace.fitted.clone(),
-        residuals: y.iter().zip(&workspace.fitted).map(|(y, fit)| y - fit).collect(),
-        edf_approx,
-        boundary_lambda_smooths: vec![],
-        iterations: 1,
-        converged: true,
-        diagnostics: FitDiagnostics::new(p, None, "gam", workspace.grow_count),
-        raw_cols: specs.iter().map(|s| s.raw_col).collect(),
-        centers,
-    }))
+
+    /// Fit an outcome without rebuilding or factoring the shared design.
+    /// # Errors
+    /// Invalid response.
+    pub fn fit(
+        &self,
+        y: &[f64],
+        workspace: &mut GamWorkspace,
+    ) -> Result<Option<GamFit>, StatsError> {
+        validate_response(y, self.design.nrows)?;
+        Ok(self.fit_validated(y, workspace))
+    }
+
+    fn fit_validated(&self, y: &[f64], workspace: &mut GamWorkspace) -> Option<GamFit> {
+        let Self { design, roots, weights, x, gram, chol, edf_approx } = self;
+        let n = design.nrows;
+        let p = x.len() / n;
+        let specs = &design.specs;
+        let y_mean = y.iter().zip(weights).map(|(y, w)| y * w).sum::<f64>() / n as f64;
+        let centered: Vec<_> = y.iter().zip(roots).map(|(y, root)| (y - y_mean) * root).collect();
+        let rhs: Vec<_> = x
+            .chunks_exact(n)
+            .map(|col| col.iter().zip(&centered).map(|(a, b)| a * b).sum::<f64>())
+            .collect();
+        let beta = crate::gram::chol_solve(chol, p, &rhs)?;
+        for i in 0..p {
+            let value: f64 = (0..p).map(|j| gram[i * p + j] * beta[j]).sum();
+            let scale =
+                rhs[i].abs() + (0..p).map(|j| (gram[i * p + j] * beta[j]).abs()).sum::<f64>();
+            if !value.is_finite() || (value - rhs[i]).abs() > 64.0 * p as f64 * f64::EPSILON * scale
+            {
+                return None;
+            }
+        }
+        workspace.prepare(n, specs.iter().map(|s| s.n_basis).max().unwrap_or(0));
+        let mut coefficients = vec![0.0; design.total_coefs];
+        let mut centers = Vec::with_capacity(specs.len());
+        let mut off = 1;
+        for (j, (spec, basis)) in specs.iter().zip(&design.bases).enumerate() {
+            let coefficient = design.coef_offsets[j];
+            coefficients[coefficient..coefficient + spec.n_basis - 1]
+                .copy_from_slice(&beta[off..off + spec.n_basis - 1]);
+            let mut mean = 0.0;
+            for row in 0..n {
+                let value: f64 =
+                    (0..spec.n_basis - 1).map(|b| basis[b * n + row] * beta[off + b]).sum();
+                mean += weights[row] * value;
+            }
+            centers.push(mean / n as f64);
+            off += spec.n_basis - 1;
+        }
+        let intercept = y_mean + beta[0] + centers.iter().sum::<f64>();
+        for row in 0..n {
+            let mut prediction = y_mean + beta[0];
+            let mut off = 1;
+            for (spec, basis) in specs.iter().zip(&design.bases) {
+                for b in 0..spec.n_basis - 1 {
+                    prediction += basis[b * n + row] * beta[off + b];
+                }
+                off += spec.n_basis - 1;
+            }
+            workspace.fitted[row] = prediction;
+        }
+        Some(GamFit {
+            intercept,
+            coefficients,
+            smooths: design.smooths.clone(),
+            fitted: workspace.fitted.clone(),
+            residuals: y.iter().zip(&workspace.fitted).map(|(y, fit)| y - fit).collect(),
+            edf_approx: *edf_approx,
+            boundary_lambda_smooths: vec![],
+            iterations: 1,
+            converged: true,
+            diagnostics: FitDiagnostics::new(p, None, "gam", workspace.grow_count),
+            raw_cols: specs.iter().map(|s| s.raw_col).collect(),
+            centers,
+        })
+    }
 }
 
 /// Fit the additive GAM of an expanded [`AdditiveDesign`] to `y` under optional
@@ -1686,6 +1745,47 @@ fn roughness_edf(
     reason = "tests assert exactly representable basis values and copied inputs"
 )]
 mod tests {
+    #[test]
+    fn shared_weighted_factorization_preserves_both_outcomes_bit_for_bit() {
+        let n = 64;
+        let first = linspace(n, -2.0, 2.0);
+        let second: Vec<_> = (0..n).map(|i| first[(i * 13) % n]).collect();
+        let predictors: Vec<_> = first.iter().chain(&second).copied().collect();
+        let design = AdditiveDesign::expand(
+            &predictors,
+            n,
+            2,
+            &[SmoothSpec::new(0, 6, 0.0), SmoothSpec::new(1, 6, 1.0)],
+        )
+        .unwrap();
+        let weights: Vec<_> = (0..n).map(|i| 0.25 + (i % 7) as f64 / 4.0).collect();
+        let prepared = PreparedFixedWeightedGam::prepare(&design, Some(&weights)).unwrap().unwrap();
+        for response in [
+            first.iter().zip(&second).map(|(x, z)| x * x + z).collect::<Vec<_>>(),
+            first.iter().zip(&second).map(|(x, z)| 2.0 * x - z * z).collect::<Vec<_>>(),
+        ] {
+            let standalone = fit_gam_fixed_weighted_design(
+                &design,
+                &response,
+                Some(&weights),
+                &mut GamWorkspace::default(),
+            )
+            .unwrap()
+            .unwrap();
+            let reused = prepared.fit(&response, &mut GamWorkspace::default()).unwrap().unwrap();
+            assert_eq!(standalone.intercept.to_bits(), reused.intercept.to_bits());
+            assert_eq!(standalone.edf_approx.to_bits(), reused.edf_approx.to_bits());
+            for (fresh, shared) in [
+                (&standalone.coefficients, &reused.coefficients),
+                (&standalone.centers, &reused.centers),
+                (&standalone.fitted, &reused.fitted),
+                (&standalone.residuals, &reused.residuals),
+            ] {
+                assert!(fresh.iter().zip(shared).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
+        }
+    }
+
     #[test]
     fn review_custom_unclamped_knots_preserve_boundary_basis() {
         let knots: Vec<_> = (0..12).map(f64::from).collect();

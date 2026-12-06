@@ -1,9 +1,9 @@
 //! Cross-fitted nuisance and outcome-target fits.
 
+use antecedent_stats::gam::PreparedFixedWeightedGam;
 use antecedent_stats::{
     AdditiveDesign, FaerBackend, GamWorkspace, GaussianMixtureDensity, PredictorMatrix,
-    RoughnessPenalty, SmoothSpec, fit_gam, fit_gam_fixed_weighted_design, fit_gam_weighted_design,
-    gaussian_density,
+    RoughnessPenalty, SmoothSpec, fit_gam, fit_gam_weighted_design, gaussian_density,
 };
 
 use crate::EstimationError;
@@ -435,12 +435,22 @@ impl ContinuousResponseEstimator {
         design: &AdditiveDesign,
         weights: Option<&[f64]>,
     ) -> Result<antecedent_stats::GamFit, EstimationError> {
+        let prepared = weights
+            .map(|w| PreparedFixedWeightedGam::prepare(design, Some(w)))
+            .transpose()?
+            .flatten();
+        Self::fit_outcome_target_with_prepared(sample, design, weights, prepared.as_ref())
+    }
+
+    pub(super) fn fit_outcome_target_with_prepared(
+        sample: &CompleteSample,
+        design: &AdditiveDesign,
+        weights: Option<&[f64]>,
+        prepared: Option<&PreparedFixedWeightedGam<'_>>,
+    ) -> Result<antecedent_stats::GamFit, EstimationError> {
         let mut gam_ws = GamWorkspace::default();
-        let direct = if weights.is_some() {
-            fit_gam_fixed_weighted_design(design, &sample.outcome, weights, &mut gam_ws)?
-        } else {
-            None
-        };
+        let direct =
+            prepared.map(|fit| fit.fit(&sample.outcome, &mut gam_ws)).transpose()?.flatten();
         let fit = match direct {
             Some(fit) => fit,
             None => fit_gam_weighted_design(
