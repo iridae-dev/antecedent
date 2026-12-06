@@ -12,6 +12,7 @@ use antecedent_core::{
 };
 use antecedent_data::TemporalIndexer;
 use antecedent_expr::IdentifiedEstimand;
+use antecedent_kernels::quantile_type7_sorted;
 use antecedent_stats::{CompiledDesign, DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
 
 use super::{
@@ -193,7 +194,6 @@ impl FittedSurface {
             })
             .collect();
         let band = self.bootstrap.as_ref().map(|boot| {
-            let z = antecedent_stats::NORMAL_Q975;
             let mut draws: Vec<Vec<f64>> = boot
                 .draws
                 .iter()
@@ -210,10 +210,33 @@ impl FittedSurface {
             inflate_replicates(&mean, &mut draws, self.inflation());
             let dispersion = cell_dispersion(&self.horizons, cells, self.block.length);
             dispersion.inflate(&mean, &mut draws);
-            let se: Vec<f64> = (0..cells.len()).map(|cell| sample_std_cell(&draws, cell)).collect();
+            let (lower, upper) = if self.weighted {
+                // The Bayesian construction publishes posterior quantiles. Read them
+                // from the very draws retained for cross-horizon composition.
+                let mut column = Vec::with_capacity(draws.len());
+                (0..cells.len())
+                    .map(|cell| {
+                        column.clear();
+                        column.extend(draws.iter().map(|draw| draw[cell]));
+                        column.sort_by(f64::total_cmp);
+                        (
+                            quantile_type7_sorted(&column, 0.025),
+                            quantile_type7_sorted(&column, 0.975),
+                        )
+                    })
+                    .unzip()
+            } else {
+                let z = antecedent_stats::NORMAL_Q975;
+                let se: Vec<f64> =
+                    (0..cells.len()).map(|cell| sample_std_cell(&draws, cell)).collect();
+                (
+                    mean.iter().zip(&se).map(|(m, s)| m - z * s).collect(),
+                    mean.iter().zip(&se).map(|(m, s)| m + z * s).collect(),
+                )
+            };
             CellBand {
-                lower: mean.iter().zip(&se).map(|(m, s)| m - z * s).collect(),
-                upper: mean.iter().zip(&se).map(|(m, s)| m + z * s).collect(),
+                lower,
+                upper,
                 draws,
                 dispersion,
                 interpretation: if self.weighted {
