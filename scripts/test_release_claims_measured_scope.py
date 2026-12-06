@@ -33,3 +33,9 @@ class LiveCalibrationClaims(unittest.TestCase):
             entry = release.entry_text(rows[0], present)
             self.assertIn("`not_measured`", entry)
             self.assertNotIn("withheld", entry)
+        with self.subTest(case="partially measured interval reports its available evidence"):
+            rows, present = self.projection('["c", "missing"]')
+            self.assertEqual(release.effective_claim(rows[0], present), ("point_only", True))
+            entry = release.entry_text(rows[0], present)
+            self.assertIn("1 of 2 allocated coverage records are available", entry)
+            self.assertNotIn("No measured coverage record backs it", entry)

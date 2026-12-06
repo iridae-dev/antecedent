@@ -297,9 +297,7 @@ def extract_block(text: str, begin: str, end: str) -> str | None:
     if begin not in text or end not in text:
         return None
     inner = text.split(begin, 1)[1].split(end, 1)[0]
-    if inner.startswith("\n"):
-        inner = inner[1:]
-    return inner
+    return inner.removeprefix("\n")
 
 
 def wrap_block(begin: str, body: str, end: str) -> str:
@@ -337,14 +335,15 @@ GLOSSARY = (
     ),
     (
         "`calibrated`",
-        "An interval with a coverage record measured at its own coordinate; shown to readers "
-        "as a *statistical interval*. A cell is described this way only once its records exist, "
-        "and each result still reports its own calibration status from the native matcher.",
+        (
+            "An interval with a coverage record measured at its own coordinate; shown to readers "
+            "as a *statistical interval*. A cell is described this way only once its records exist, "
+            "and each result still reports its own calibration status from the native matcher."
+        ),
     ),
     (
         "`structural_envelope`",
-        "The range of an answer over explicitly supplied structural scenarios. "
-        "Not a confidence interval.",
+        "The range of an answer over explicitly supplied structural scenarios. Not a confidence interval.",
     ),
     (
         "`assumption_range`",
@@ -353,8 +352,7 @@ GLOSSARY = (
     ("`none`", "No numerical claim: identification or inspection only."),
     (
         "statistical interval",
-        "The reader-facing name of a `calibrated` interval; it appears only beside a measured "
-        "coverage record.",
+        "The reader-facing name of a `calibrated` interval; it appears only beside a measured coverage record.",
     ),
 )
 
@@ -416,7 +414,7 @@ def complete_qualifier(guarantee: str) -> str | None:
 
 def qualifier_regex(words: str) -> re.Pattern[str]:
     """The qualifier's words in order, allowing an inserted 'the' ('within the declared class')."""
-    return re.compile(r"\s+(?:the\s+)?".join(re.escape(w) for w in words.split()), re.I)
+    return re.compile(r"\s+(?:the\s+)?".join(re.escape(w) for w in words.split()), re.IGNORECASE)
 
 
 def guarantee_text(rec: dict) -> str:
@@ -436,6 +434,8 @@ def guarantee_text(rec: dict) -> str:
 def entry_text(rec: dict, present: set[str]) -> str:
     name = rec["id"].split(".", 1)[-1].replace("_", " ")
     claim, pending = effective_claim(rec, present)
+    allocated = set(rec.get("coverage_records") or [])
+    measured = len(allocated & present)
     lines = [
         f"<!-- cell: {rec['id']} -->",
         f"### {name}",
@@ -448,10 +448,16 @@ def entry_text(rec: dict, present: set[str]) -> str:
         f"- Bounds: {numeric_bounds(rec)}.",
     ]
     if pending and supported_uncertainty(rec):
-        lines.append(
-            "- Interval: returned without a coverage claim. No measured coverage record backs "
-            "it, so its calibration status is `not_measured`; the claim is the point."
-        )
+        if measured:
+            lines.append(
+                f"- Interval: {measured} of {len(allocated)} allocated coverage records are available. "
+                "Each result reports its calibration for the procedure and scope used."
+            )
+        else:
+            lines.append(
+                "- Interval: returned without a coverage claim. No measured coverage record backs "
+                "it, so its calibration status is `not_measured`; the claim is the point."
+            )
     elif pending and not closed_uncertainty(rec):
         lines.append(
             "- Interval: no measured coverage record backs an interval here, so no coverage "
