@@ -9399,6 +9399,7 @@ measurement_digest = "2f9083746c144dba076db9b7c05f51eedcf4284444c9b56f78370ceded
 measurement_receipt = "f87b18db4181965bcd9edfe742ea6d7d695332682f8839e667b4dd6ecd869bf1"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "609b11642f129237e984704164cb309b9306f8295f03cb1693b8f91b8d0e248a", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "609b11642f129237e984704164cb309b9306f8295f03cb1693b8f91b8d0e248a", to_fingerprint = "547ebf617d900a7d454629f8037fdc6b5f6b76416551575179fcefd479cec3d5", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -13337,6 +13338,7 @@ measurement_digest = "8515f4e70c9004d9476cffa783c0b2d3cde047522de974d3b897389a2f
 measurement_receipt = "21abe986164e706205b260957431bd3642402d0ddae814a5c1b1b9899cdabdfe"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "63e140ad922054154174cbda133a0bb17d4acf71a230b4e7304369b55d2d6e4f", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "63e140ad922054154174cbda133a0bb17d4acf71a230b4e7304369b55d2d6e4f", to_fingerprint = "d174ecc1ffb6a6dc7f7658fdc3fe461ce13271d4e6ec33d69ae2c93dca82a324", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -13353,6 +13355,7 @@ measurement_digest = "e256b2d9671a5515f916cbaac810a7593386d9021c535cc1d765a5f009
 measurement_receipt = "5fc6e5ee8c2339a14f80841f9c3ac9bc1ddea2fd4d7700cad1844d99d5a99143"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "81940791052b53032a1957926daa582e3b5dbd09756c307c192e21be0d7c4b16", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "81940791052b53032a1957926daa582e3b5dbd09756c307c192e21be0d7c4b16", to_fingerprint = "3ebbbdce118df8250c7e863811596b128b320d768b38d49c5d442fa4f0f6fd0d", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -13521,6 +13524,7 @@ measurement_digest = "fb0bf9dd7f243ac84b78d60f5b8a643e6cd8447e30217f0cd5b0513f76
 measurement_receipt = "7731ab545519a8fef992ee97f101aea66a899d995ad5decb47d09173eb278a76"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "fd9bbb7768cc8aa3d80adf3e650882afac798a5577b6d06aa21f66424fd736b9", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "fd9bbb7768cc8aa3d80adf3e650882afac798a5577b6d06aa21f66424fd736b9", to_fingerprint = "3569a7c00ee646c9fb30d61c383feab2c13418a53f729febf0cd4fbc4720d0fa", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -13731,6 +13735,7 @@ measurement_digest = "311800b7f532ca7a7fae6745841172308a72366191a1df610a1129f5a4
 measurement_receipt = "aa400df68e0e6b3347503f2de82e065df9e740f776efe4884ae807209f706c93"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "66f40da7934ec7928daad56f0da22b8453478fe0e605b6c94e7a4f5f5d0e70c8", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "66f40da7934ec7928daad56f0da22b8453478fe0e605b6c94e7a4f5f5d0e70c8", to_fingerprint = "835f1292acc8cb4a58f14d0f601105545a971d91a0c63643284299725b004b5c", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -23910,6 +23915,7 @@ measurement_digest = "424a08ce87bb79f213ce171877315888849b36d9f15ef59d93b83620fb
 measurement_receipt = "6137fd303ca600cead91fd46bd502da770b6c4e10f950a961dde0de9910b0708"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "357a2726fc82f7163d714fa32a88d499cd444da169a8bcc380213f0c658747d2", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "357a2726fc82f7163d714fa32a88d499cd444da169a8bcc380213f0c658747d2", to_fingerprint = "2afede8528f9cc90e1fb1726a6110e64d480fdb04f3c06f1d8ce2de857f61e9b", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -23918,6 +23924,7 @@ measurement_digest = "29c354065542b202b343211e3cc4ac794fbfe0951d4d1565986d0f04ec
 measurement_receipt = "a5eff92e22e09f9a7477d9de44f4eb0aa33b5ee743e75fb18ef0d2ef7d3602d1"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "4fe50d96b8e219c3533f63595cd9a8aa78bad958107aceb2ead3dea06bbd3366", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "4fe50d96b8e219c3533f63595cd9a8aa78bad958107aceb2ead3dea06bbd3366", to_fingerprint = "9c4da1f67eaa83313f4f5de109b1ba0d876d75dd1a50abb9c5348234b9ebf819", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -23958,6 +23965,7 @@ measurement_digest = "8567c29a920d2c1c0c39101d8540fe6ec71a905a96563ea9fc1932762a
 measurement_receipt = "557c6f94542cc8a0de0b37c205e3080c32045b8aa5e6f3239b46cac817d8172d"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "5993407da486e43a3e97a332c56755ef246a7bbc3f4e95143b295fe2aa82e34b", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "5993407da486e43a3e97a332c56755ef246a7bbc3f4e95143b295fe2aa82e34b", to_fingerprint = "4c7b03a3f0685693b9d7725c4d263d854016ba78d287a4f92472a3669dab2099", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -25638,6 +25646,7 @@ measurement_digest = "819d57f9dda4ccba5c17c54efc146ce411944fb600815a553070ff355f
 measurement_receipt = "3963707580fef5771d40865011eef526130c3a96c8175c279f5d4681b237859b"
 chain = [
   { from_fingerprint = "cf73ccbc533966701a3bf6af3e6995db5eb4afff3483af9efc39aeb3115ef9a9", to_fingerprint = "b12a7c2f69d147d8726fad15a546530c5b7327200d8c2ece8f8ffbbf4affd544", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "b12a7c2f69d147d8726fad15a546530c5b7327200d8c2ece8f8ffbbf4affd544", to_fingerprint = "a256b5e0dcdd3588d06582d47831fcdb82d5322bfbe8bba4ab9830658313e368", reason = "The external signal assay now executes its declared compiled publisher. The module import edits serve that assay alone. This separate test, its executed code, synthetic inputs and scoring are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]

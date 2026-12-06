@@ -887,7 +887,7 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
     )
     .labelled(label);
     // Every label names the choice capability that publishes the point.
-    let unit = format!("choice_inference.{label}");
+    let unit = format!("propagation_chain.choice_{label}");
     tally = tally.measures("capability", &unit).for_product(product.unwrap_or("point_accuracy"));
     // One execution of fixed inputs: an exact fixture, not a success rate over copies.
     tally.bind_validation(

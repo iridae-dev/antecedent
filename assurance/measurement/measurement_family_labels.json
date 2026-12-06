@@ -1414,7 +1414,7 @@
     },
     {
       "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
-      "sha256": "aa6dc9a1f39cd7a3b37ff8969168ec3f4bf7d2be37593f27af7e620cae78a779",
+      "sha256": "2ee64ddbee7581d162e5b67e61e5ea7c4c1574af93e7e2b216d90759d1a2e8c7",
       "labelled_calls": [
         {
           "line": 888,
@@ -1975,27 +1975,27 @@
     },
     {
       "path": "crates/antecedent/tests/design_capability_measurement.rs",
-      "sha256": "0a1a005cb54037107a6df8af2bb0adf74ae215b2723bb0f017f164e386962578",
+      "sha256": "f15782c7baa5dfab83bb46c8550b9df397e3e0cad22ca4907b881be830d0b0e1",
       "labelled_calls": [
         {
-          "line": 103,
+          "line": 104,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 1233,
+          "line": 1225,
           "call": ".labelled(",
           "argument": "\"separated\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 102,
+          "line": 103,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 1229,
+          "line": 1221,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"two_point_prior_gaussian_mean\", interval: \"none\" },\n        LEVEL,"
         }
@@ -2736,7 +2736,7 @@
     },
     {
       "path": "crates/antecedent/tests/gcm_capability_measurement.rs",
-      "sha256": "3bb0de3ed5b568c1f3b96797157197a55eb8151c9d10da20e820bd569bc92108",
+      "sha256": "2fa0aa43de183fdf549dc990b1a3897bbf49c9efb2a7006f6650882ee662e9ed",
       "labelled_calls": [
         {
           "line": 230,
@@ -5238,7 +5238,7 @@
     },
     {
       "path": "crates/antecedent/tests/preference_capability_measurement.rs",
-      "sha256": "30d53f947b81fb947eb2f67684e01e215efcb4c40ea79948ac839311358b37fe",
+      "sha256": "062094cea9b64a30710a8d3e100d9f8fca9d3fed71cd9b80db3ceec74013fcc8",
       "labelled_calls": [
         {
           "line": 102,

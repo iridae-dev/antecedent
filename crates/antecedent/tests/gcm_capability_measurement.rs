@@ -1417,8 +1417,9 @@ fn mechanism_change_detections(
         .build()
         .map_err(|error| eprintln!("{test}: {error}"))
         .ok()?;
-    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
-    match result.attribution().map(|payload| payload.outcome.clone()) {
+    let execution =
+        antecedent::CompiledExecution::run(&study, &ExecutionContext::for_tests(seed)).ok()?;
+    match execution.result().attribution().map(|payload| payload.outcome.clone()) {
         Some(AttributionOutcome::MechanismChange(found)) => Some(found),
         _ => None,
     }

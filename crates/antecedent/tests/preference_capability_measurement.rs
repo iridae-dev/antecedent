@@ -762,6 +762,8 @@ fn holm(p: &[f64]) -> Vec<f64> {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn consumer_contrasts_match_the_closed_forms() {
+    use antecedent::analysis::effect_constancy_consumers::published_transport_diagnostic;
+
     // A pair with effects 1 and 2, standard errors 0.5 and covariance 0.125: Var(a - b) = 0.25,
     // so the difference -1 has standard error 0.5, z = -2 and p = erfc(sqrt 2); one contrast
     // leaves Holm the identity. An independent family 1, 2, 2.1 has pair variances 0.5 and
@@ -777,8 +779,8 @@ fn consumer_contrasts_match_the_closed_forms() {
         alpha: 0.05,
     })
     .unwrap_or_else(|error| panic!("{test}: {error:?}"));
-    let pair = consumer(&covariance)
-        .transport_diagnostic("a", "b")
+    let ctx = ExecutionContext::for_tests(1);
+    let pair = published_transport_diagnostic(&consumer(&covariance), "a", "b", &ctx)
         .unwrap_or_else(|error| panic!("{test}: {}", error.message));
     let mut values = vec![
         pair.contrast.difference,
@@ -805,8 +807,7 @@ fn consumer_contrasts_match_the_closed_forms() {
     for (index, ((left, right), difference)) in
         [(("p0", "p1"), -1.0), (("p0", "p2"), -1.1), (("p1", "p2"), -0.1)].into_iter().enumerate()
     {
-        let contrast = reader
-            .transport_diagnostic(left, right)
+        let contrast = published_transport_diagnostic(&reader, left, right, &ctx)
             .unwrap_or_else(|error| panic!("{test}: {left}-{right}: {}", error.message))
             .contrast;
         passed &= (contrast.difference - difference).abs() < 1e-12

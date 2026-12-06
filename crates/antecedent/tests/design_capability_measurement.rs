@@ -16,7 +16,10 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::design_planning_programs::compile_identification_repair;
-use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
+use antecedent::analysis::design_ranking::{
+    CandidateDeclWire, CostDeclWire, DesignRankingRequestWire, ExternalDeclWire,
+    ExternalLawDeclWire, ProviderDeclWire, SignalDeclWire, evaluate,
+};
 use antecedent::analysis::input_decision_programs::{
     compile_evidence_obligations, compile_finite_action_decision, compile_prior_signal_adaptation,
 };
@@ -24,10 +27,8 @@ use antecedent::analysis::repair::consume_repair_artifact;
 use antecedent::design::proposal_receipt::{ProposalBundle, verify};
 use antecedent::{BayesianConfig, Dag as StudyDag, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{
-    EvidenceObligation, EvidenceObligationKind, EvidenceObligationSpec, ExternalCapability,
-    ExternalScientificObject, ExternalTrustState, ObligationProvenance, ObligationRegime,
-    ObligationScope, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
-    SignalProviderContract,
+    EvidenceObligation, EvidenceObligationKind, EvidenceObligationSpec, ObligationProvenance,
+    ObligationRegime, ObligationScope, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::{
     AssumptionSet, AverageEffectQuery, CancellationToken, CausalQuery, CausalSchemaBuilder,
@@ -42,8 +43,8 @@ use antecedent_design::prior_signal::{
     CandidateSignalSource, NativeSignalFamily, PriorSignalRequest, PriorSourceInput, SourceToTarget,
 };
 use antecedent_design::signal::{
-    ExternalLaw, ExternalSignal, ExternalSignalBody, NativeGaussianMeanSignal, PreparedLaw,
-    SignalLimits, SignalProvider, SignalRequest, SignalTrustLabel, SignalUpdateMode,
+    NativeGaussianMeanSignal, PreparedLaw, SignalLimits, SignalProvider, SignalRequest,
+    SignalTrustLabel, SignalUpdateMode,
 };
 use antecedent_design::{
     AffineUtility, BackdoorRepairFamily, CandidateDesign, DecisionPrior, DecisionProblem,
@@ -627,49 +628,40 @@ fn frozen_signal_updates_the_binary_state() {
         "ExternalSignal",
         1,
         || {
-            let request = SignalRequest {
-                candidate_id: "study-a".into(),
-                prior_id: "prior-1".into(),
-                state_quantity: quantity("schema:theta"),
-                observation_quantity: quantity("schema:signal"),
+            let candidate = EvsiCandidate::try_from(CandidateDeclWire {
+                semantic_id: "study-a".into(),
                 sample_size: 1,
-                rng_seed: 7,
-                evidence_lineage: vec!["snapshot:a".into()],
-                conditional_independence: "iid_given_state".into(),
-                limits: SignalLimits::default(),
-            };
-            let object = ExternalScientificObject::Signal(SignalProviderContract {
-                identity: ProviderObjectIdentity {
+                cost: CostDeclWire { amount: STUDY_COST, unit: "study_cost".into() },
+                signal: SignalDeclWire {
+                    prior_id: "prior-1".into(),
+                    state_quantity: ScientificQuantityWire::from(&quantity("schema:theta")),
+                    observation_quantity: ScientificQuantityWire::from(&quantity("schema:signal")),
+                    rng_seed: 7,
+                    evidence_lineage: vec!["snapshot:a".into()],
+                    conditional_independence: "iid_given_state".into(),
+                    max_sample_size: None,
+                    max_support: None,
+                },
+                provider: ProviderDeclWire::External(Box::new(ExternalDeclWire {
                     provider_id: "lab".into(),
                     object_id: "signal".into(),
                     version_id: "v1".into(),
                     snapshot_id: "snap".into(),
-                    request_id: request.fingerprint(),
-                },
-                candidate_id: request.candidate_id.clone(),
-                prior_id: request.prior_id.clone(),
-                observation: request.observation_quantity.clone(),
-                capabilities: vec![ExternalCapability::Sample, ExternalCapability::Update],
-            });
-            let trust = ExternalTrustState::attest(&object, "lab-qa").unwrap();
-            let law = ExternalLaw::Posterior {
-                states: vec![0.0, 1.0],
-                statistics: vec![0.0, 1.0],
-                predictive: vec![0.5, 0.5],
-                posterior: vec![vec![0.75, 0.25], vec![0.25, 0.75]],
-            };
-            let provider = ExternalSignal::new(
-                object,
-                trust,
-                ExternalSignalBody {
-                    sample_size: request.sample_size,
-                    state_quantity: request.state_quantity.clone(),
-                    observation_quantity: request.observation_quantity.clone(),
-                    law,
-                },
-            )
+                    attestor: "lab-qa".into(),
+                    law: ExternalLawDeclWire::Posterior {
+                        states: vec![0.0, 1.0],
+                        statistics: vec![0.0, 1.0],
+                        predictive: vec![0.5, 0.5],
+                        posterior: vec![vec![0.75, 0.25], vec![0.25, 0.75]],
+                    },
+                    attested_candidate_id: None,
+                    attested_prior_id: None,
+                    attested_sample_size: None,
+                })),
+                reused_observation_ids: vec![],
+            })
             .unwrap();
-            let prepared = provider.prepare(&request).unwrap();
+            let prepared = candidate.provider.prepare(&candidate.signal_request).unwrap();
             let PreparedLaw::Likelihood(signal) = &prepared.law else {
                 panic!("an external posterior is consumed as a likelihood");
             };
