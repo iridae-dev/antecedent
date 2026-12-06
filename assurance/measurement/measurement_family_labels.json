@@ -1316,32 +1316,32 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "061d1491be9987ec382166e17c3b84444fc822b97605796f41d2511114b05d75",
+      "sha256": "8b0bb5a803f1124558c4674d1ea063b2f725a1782e5043e4ab2a85efccd07f45",
       "labelled_calls": [
         {
-          "line": 569,
+          "line": 586,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 601,
+          "line": 618,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 564,
+          "line": 581,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 591,
+          "line": 608,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { interval: \"none\", ..key },\n                    accuracy.level,"
         },
         {
-          "line": 695,
+          "line": 712,
           "call": "CoverageTally::for_record(",
           "argument": "key, FIXTURE_LEVEL"
         }
@@ -3041,11 +3041,11 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_measurement.rs",
-      "sha256": "e6d41bbda7022501fb791d817f0b809577bbaab6f9ed2fa1c59fd9961528062d",
+      "sha256": "4dc0eb3d3120571881bcc3cf32cbf85752c3f2ffbd8d98640fd61f2c1be0dd54",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 487,
+          "line": 490,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
@@ -3054,11 +3054,11 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_posterior_measurement.rs",
-      "sha256": "efa728434175756bfde80670b1d577b5d9593e53dcf717ce5ade3318bd17c945",
+      "sha256": "2434d08bc717eca431ffde1d15346f637bc6f36b332c3d8649261754cc79d855",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 324,
+          "line": 329,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
