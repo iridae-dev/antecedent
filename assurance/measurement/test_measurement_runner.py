@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import measurement_runner as cr
@@ -429,7 +430,7 @@ class BindRecordsTests(unittest.TestCase):
     """`bind_records`: one preparation of every target, one staged snapshot per shared input
     set, one checkout check right before one write of objects and of the pass index."""
 
-    def run_bind(self, items, builds):
+    def run_bind(self, items, builds, workers=1):
         import claim_passes
         import evidence_earning
         import evidence_items
@@ -495,7 +496,7 @@ class BindRecordsTests(unittest.TestCase):
               patch.object(evidence_objects, "write", side_effect=lambda root, o: events.append(("write", len(o)))),
               patch.object(claim_passes, "write_index",
                            side_effect=lambda root, change: events.append(("index", None)))):
-            result = cr.bind_records(Path("/repo"), "c" * 40, items, Evidence(), None, label="test", workers=1)
+            result = cr.bind_records(Path("/repo"), "c" * 40, items, Evidence(), None, label="test", workers=workers)
         return result, events, Snap.made, checkout
 
     def test_one_snapshot_per_shared_inputs_and_one_checkout_check_before_one_write(self):
@@ -518,6 +519,34 @@ class BindRecordsTests(unittest.TestCase):
         self.assertEqual(kinds[-3:], ["checkout", "write", "index"])
         self.assertEqual(kinds.count("write"), 1)
         self.assertEqual(kinds.count("index"), 1)
+
+    def test_one_large_target_can_use_several_workers_without_splitting_shared_inputs(self):
+        build = {"a": {"artifact": {"output": "/nix/store/x"}}}
+        items = [
+            {"id": f"r{i}", "kind": "measurement", "binding": {"key": f"r{i}"},
+             "test": f"crates/a/tests/t.rs::f{i // 2}", "stems": frozenset({"a.p0"})}
+            for i in range(10)
+        ]
+        partition = []
+
+        class Pool:
+            def imap_unordered(self, worker, tasks):
+                partition.extend(len(chunk) for _, chunk in tasks)
+                return map(worker, reversed(tasks))
+
+            def close(self):
+                pass
+
+            def join(self):
+                pass
+
+        with patch("multiprocessing.get_context", return_value=SimpleNamespace(Pool=lambda _: Pool())):
+            result, events, made, checkout = self.run_bind(items, build, workers=3)
+        self.assertEqual(partition, [2, 2, 1])
+        self.assertEqual(made, 5)
+        self.assertEqual(set(result), {item["id"] for item in items})
+        self.assertEqual(events.count(("write", 10)), 1)
+        checkout.assert_called_once()
 
     def test_a_refused_record_writes_nothing(self):
         builds = {"a": {"artifact": {"output": "/nix/store/x"}}}

@@ -904,9 +904,17 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
                 published.append((item["id"], claim_passes.pass_ref(item["kind"], item["id"]), address))
         return published, objects, sum(len(by_target[key][shared]) for shared in shared_groups)
 
-    # Longest first: a target's records are one task, so one large target never starts last.
-    tasks = sorted(((key, sorted(groups, key=lambda g: (sorted(g[0]), g[1:]))) for key, groups in by_target.items()),
-                   key=lambda task: -sum(len(by_target[task[0]][g]) for g in task[1]))
+    # One shared input group is indivisible. A large target can use several workers after
+    # its build and inventory have been validated together with the other targets.
+    group_count = sum(map(len, by_target.values()))
+    count = bind_workers(group_count) if workers is None else max(1, min(workers, group_count))
+    chunk_size = (group_count + count - 1) // count
+    tasks = []
+    for key, groups in by_target.items():
+        ordered = sorted(groups, key=lambda g: (sorted(g[0]), g[1:]))
+        tasks.extend((key, ordered[start:start + chunk_size])
+                     for start in range(0, len(ordered), chunk_size))
+    tasks.sort(key=lambda task: -len(task[1]))
     results: dict[str, tuple[str, str]] = {}
     objects: dict[str, bytes] = {}
     done = [0]
@@ -921,8 +929,7 @@ def bind_records(root: Path, commit: str, items: list[dict], evidence: RunEviden
         import gc
         gc.collect()
         gc.freeze()
-        count = bind_workers(len(tasks)) if workers is None else max(1, workers)
-        with Progress(f"{label}: bind {len(items)} record(s) of {len(tasks)} target(s) on {count} worker(s)",
+        with Progress(f"{label}: bind {len(items)} record(s) of {len(by_target)} target(s) on {count} worker(s)",
                       lambda: f"{done[0]}/{len(items)} bound"):
             if count == 1:
                 outcomes = map(bind, tasks)

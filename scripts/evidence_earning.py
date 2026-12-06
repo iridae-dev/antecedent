@@ -721,9 +721,11 @@ class Snapshot:
 
     def verify_commit(self, sha: str) -> None:
         """Collected logs may attest only inputs actually present in their commit."""
+        prepared = self.prepared if self.prepared is not None and self.prepared.is_open else None
         files = [i['path'] for i in self.manifest['inputs']
-                 if i['kind'] in ('evidence_file', 'build_recipe') and (self.root / i['path']).is_file()]
-        status = self.prepared.status if self.prepared is not None and self.prepared.is_open else None
+                 if i['kind'] in ('evidence_file', 'build_recipe')
+                 and (prepared.is_file(i['path']) if prepared is not None else (self.root / i['path']).is_file())]
+        status = prepared.status if prepared is not None else None
         tracked, changed = _commit_state(self.root, sha, status)
         if any(path not in tracked for path in files):
             raise RuntimeError('measurement inputs are not all tracked at the measured commit')
