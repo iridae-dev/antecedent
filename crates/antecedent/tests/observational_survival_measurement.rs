@@ -24,7 +24,9 @@ use antecedent::analysis::observational_survival::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
+use common::measurement::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, map_replicates_from,
+};
 use observational_effects::{Censoring, HORIZON, survival_study, survival_truth};
 
 const LEVEL: f64 = 0.95;
@@ -98,7 +100,7 @@ fn scope(rows: u64) -> ScopeFacts {
 /// about `1 / sqrt(2 (R - 1))` under near-normal sampling, 0.035 at `R = 400`. The root mean
 /// square of the reported standard errors varies far less across datasets than one estimate
 /// does, so the ratio's Monte Carlo error is dominated by the empirical SD's.
-const SE_STUDY_REPLICATES: u64 = 400;
+const SE_STUDY_REPLICATES: u32 = 400;
 
 /// Allowed relative error of the reported standard error against the sampling SD: 0.15 is
 /// above four Monte Carlo standard errors (4 x 0.035) of the ratio at `R = 400`.
@@ -121,35 +123,14 @@ fn estimates_and_errors(report: &ObservationalSurvivalReportWire) -> [(f64, f64)
 /// the estimator's sampling spread across freshly drawn datasets, which the code under test
 /// never sees; a replicate that fails to fit is returned as `None` and fails the study.
 fn sampling_ratios() -> Option<[f64; 6]> {
-    let seeds: Vec<u64> = (0..SE_STUDY_REPLICATES).collect();
-    let threads = std::thread::available_parallelism().map_or(1, usize::from).max(1);
-    let chunk = seeds.len().div_ceil(threads);
-    let runs: Vec<Option<[(f64, f64); 6]>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = seeds
-            .chunks(chunk)
-            .map(|block| {
-                scope.spawn(move || {
-                    block
-                        .iter()
-                        .map(|&r| {
-                            let data = survival_study(
-                                1500,
-                                0x5345_0000 + r,
-                                Censoring::Independent(0.1),
-                                1.0,
-                            );
-                            let report = ObservationalSurvivalEffect::evaluate(
-                                &request(&data, 0x5346_0000 + r),
-                                &ExecutionContext::for_tests(r),
-                            )
-                            .ok()?;
-                            (report.n_obs == 1500).then(|| estimates_and_errors(&report))
-                        })
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        handles.into_iter().flat_map(|handle| handle.join().unwrap()).collect()
+    let runs = map_replicates_from(0, SE_STUDY_REPLICATES, |r| {
+        let data = survival_study(1500, 0x5345_0000 + r, Censoring::Independent(0.1), 1.0);
+        let report = ObservationalSurvivalEffect::evaluate(
+            &request(&data, 0x5346_0000 + r),
+            &ExecutionContext::for_tests(r),
+        )
+        .ok()?;
+        (report.n_obs == 1500).then(|| estimates_and_errors(&report))
     });
     let runs: Vec<[(f64, f64); 6]> = runs.into_iter().collect::<Option<_>>()?;
     let n = runs.len() as f64;

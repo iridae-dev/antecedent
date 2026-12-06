@@ -1853,7 +1853,7 @@ fn mediation_fit(seed: u64) -> Option<NonlinearMediation> {
 
 /// Independent full-fit repetitions of a bootstrap standard-error study: the frozen
 /// `nonlinear_mediation.1` and `latent_class_effects.1` rules ask for at least 1000.
-const SE_STUDY_REPETITIONS: u64 = 1000;
+const SE_STUDY_REPETITIONS: u32 = 1000;
 
 /// The frozen rule's variance tolerance: the mean reported bootstrap variance agrees with the
 /// empirical variance of the full-fit estimates within 20 percent.
@@ -1871,17 +1871,7 @@ fn bootstrap_se_study(
     fit: impl Fn(u64) -> Option<(Vec<f64>, Vec<f64>)> + Sync,
     truths: &[f64],
 ) -> Option<Vec<[f64; 2]>> {
-    let seeds: Vec<u64> = (0..SE_STUDY_REPETITIONS).collect();
-    let threads = std::thread::available_parallelism().map_or(1, usize::from).max(1);
-    let chunk = seeds.len().div_ceil(threads);
-    let fit = &fit;
-    let runs: Vec<Option<(Vec<f64>, Vec<f64>)>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = seeds
-            .chunks(chunk)
-            .map(|block| scope.spawn(move || block.iter().map(|&r| fit(r)).collect::<Vec<_>>()))
-            .collect();
-        handles.into_iter().flat_map(|handle| handle.join().unwrap()).collect()
-    });
+    let runs = map_replicates_from(0, SE_STUDY_REPETITIONS, fit);
     let runs: Vec<(Vec<f64>, Vec<f64>)> = runs.into_iter().collect::<Option<_>>()?;
     let valid = runs.iter().all(|(points, errors)| {
         points.len() == truths.len()
