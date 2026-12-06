@@ -6264,3 +6264,35 @@ from_fingerprint = "7fc4178141135f8ae95ccb891a82a358f9800f477e20c89eecb50ee54287
 to_fingerprint = "2020f8b72a6585695a0ef6108ca011080bbd33596a4a96fc38a5066f4d1bccca"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "f26b9f758e608b5271a73b5fd06612a8262f8c71bf7836f4379031e8ab239a53"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "3e528efb665906417d2001cf4b369e580279be752a3b0462823514f3ca59d805"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "31781905b2bc1618ab1d7cafed26abc407295be1abb0bf97b93baea7538de73a"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "410aa8962171fb6c12b007893cf8aac285df94428676729e7c17b9f34536740c"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
