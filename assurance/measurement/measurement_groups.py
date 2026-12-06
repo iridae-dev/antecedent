@@ -89,8 +89,8 @@ CONSOLE_DIR = ROOT / "target" / "measurement-console"
 REGISTRY = ROOT / "assurance" / "measurement" / "records.toml"
 GATE_REGISTRY = ROOT / "assurance" / "measurement" / "measurement_gates.toml"
 # Wall-clock seconds of each (group, grid point) task from earlier local runs:
-# label, seconds, exit, sha, worker threads the task ran with. Older rows have
-# no threads column and are read as whole-machine runs.
+# Label, scoring seconds (empty after recovery), exit, SHA, worker threads, replicates.
+# Older rows have no threads column and are read as whole-machine runs.
 TIMINGS = ROOT / "target" / "measurement-timings.tsv"
 PILOT_TIMINGS = ROOT / "target" / "measurement-pilot-timings.tsv"
 # Optional per-task duration estimates, `label<TAB>seconds` rows (assurance/measurement/measurement_estimates.py
@@ -1510,8 +1510,11 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
             done.append(task.group.index)
             if result["status"] != 0:
                 failed.append(label)
+            # A recovered score only repeated its code capture. Keep earlier scoring
+            # timings as scheduling estimates, while recording this run's verdict.
+            scoring_seconds = "" if result.get("recovered") else f"{result['seconds']:.1f}"
             with TIMINGS.open("a", encoding="utf-8", newline="\n") as timings:
-                timings.write(f"{label}\t{result['seconds']:.1f}\t{result['status']}\t{sha}"
+                timings.write(f"{label}\t{scoring_seconds}\t{result['status']}\t{sha}"
                               f"\t{task.threads}\t{FIRST_NSIM}\n")
             verdict = "ok" if result["status"] == 0 else "FAILED: " + "; ".join(result["problems"] or ["see its log"])
             if result.get("recovered"):

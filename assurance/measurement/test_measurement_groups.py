@@ -782,6 +782,35 @@ class EvidenceArchiveTest(unittest.TestCase):
                 scheduled = [(t.group.index, t.point) for t in execute.call_args.args[1]]
                 self.assertEqual(scheduled, [(2, None), (1, None)])
 
+    def test_recovered_verdict_keeps_the_earlier_simulation_duration(self) -> None:
+        group = groups.Group(1, "suite: recovered", False, False, _spec(1, "suite: recovered"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            timings = root / "times.tsv"
+            previous = f"{group.label}\t101.5\t0\t{'b' * 40}\t1\t400\n"
+            timings.write_text(previous, encoding="utf-8")
+
+            def execute(_root, tasks, *, on_done, **_kwargs):
+                task, = tasks
+                on_done(task, {"status": 0, "seconds": 0.4, "recovered": True, "rechecked": False})
+
+            with (
+                patch.object(groups, "measurement_source_sha", return_value="a" * 40),
+                patch.object(groups, "formal_decision_environment", return_value={}),
+                patch.object(groups, "archive_logs"),
+                patch.object(groups, "estimated_durations", return_value={}),
+                patch.object(groups, "PILOT_TIMINGS", root / "pilot.tsv"),
+                patch.object(groups, "LOG_DIR", root / "records"),
+                patch.object(groups, "TIMINGS", timings),
+                patch("measurement_runner.execute", side_effect=execute),
+            ):
+                selection = groups.Selection([group], 0, {1: "selected"})
+                self.assertEqual(groups.run(selection, 1, 1, resume_publications=True), 0)
+                self.assertEqual(groups.last_durations(), {group.label: 101.5})
+            saved = timings.read_text(encoding="utf-8")
+            self.assertTrue(saved.startswith(previous))
+            self.assertEqual(saved.splitlines()[-1].split("\t")[:4], [group.label, "", "0", "a" * 40])
+
 
 def _record_line(rid: str, point: int, **extra) -> str:
     import json
