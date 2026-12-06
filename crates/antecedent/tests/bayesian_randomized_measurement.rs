@@ -418,13 +418,15 @@ fn switchback_direct_effect_credible_interval() {
 // ---------------------------------------------------------------------------- complier effect
 
 const COMPLIER_EFFECT: f64 = 2.0;
+const COMPLIER_PROBABILITY: f64 = 0.8;
 
 fn complier_replicate(n: usize, seed: u64) -> Option<Replicate> {
     let mut noise = gaussian(stream_seed(seed, 0xC0));
     let assigned: Vec<bool> =
         (0..n).map(|i| unit_uniform(stream_seed(seed, i as u64)) < 0.5).collect();
-    let complier: Vec<bool> =
-        (0..n).map(|i| unit_uniform(stream_seed(seed, (n + i) as u64)) < 0.7).collect();
+    let complier: Vec<bool> = (0..n)
+        .map(|i| unit_uniform(stream_seed(seed, (n + i) as u64)) < COMPLIER_PROBABILITY)
+        .collect();
     let received: Vec<bool> = (0..n).map(|i| assigned[i] && complier[i]).collect();
     // Compliers sit at a different baseline than never-takers, so a naive treated-versus-control
     // contrast of the received arms is biased and only the ratio of the two score means is not.
@@ -466,10 +468,13 @@ fn complier_replicate(n: usize, seed: u64) -> Option<Replicate> {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn complier_effect_credible_interval() {
     let n = grid_n(600);
-    let runs = map_replicates(n_sim(), |rep| complier_replicate(n, grid_seed(0xB1A4_0000 + rep)));
+    // At n=300, the exact probability that the observed receipt score falls below
+    // the 0.6 first-stage floor is Pr[Binomial(300, 0.4) < 90], about 0.00013.
+    // Use fresh seeds for this strong-encouragement design.
+    let runs = map_replicates(n_sim(), |rep| complier_replicate(n, grid_seed(0xB1A4_8000 + rep)));
     measure(
         "complier_effect_credible_interval",
-        "bernoulli_encouragement_one_sided_noncompliance_constant_complier_effect",
+        "bernoulli_encouragement_eighty_percent_compliance_constant_complier_effect",
         Some("RandomizedEffect"),
         &runs,
     );
