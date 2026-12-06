@@ -7,6 +7,10 @@
 //! the provider's domains, once per evaluation; its scratch assignment holds level codes, and
 //! a lookup is integer arithmetic and one indexed read.
 //!
+//! A checked program can retain the resolved layout of a small provider and reuse it with a
+//! later law of the same shape. This resolves operands only: the current law supplies every cell
+//! and each evaluation keeps its own scratch bindings and work counts.
+//!
 //! The evaluation is the same computation: the same operations in the same order on the same
 //! [`Quantity`] arithmetic, the same support rows in the same order, and the same errors, so
 //! its value is bit-identical to [`CompiledEvaluator::eval_slot`]'s on the same provider. A
@@ -22,7 +26,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use antecedent_core::execution_attempt::{Operation, record_operations};
 use antecedent_core::{Value, VariableId};
@@ -31,8 +35,8 @@ use crate::eval::{CompiledEvaluator, EvalOp};
 use crate::execution_counts::{StaticWork, note_static_work_times};
 use crate::extended::{Quantity, QuantitySum};
 use crate::provider::{
-    Assignment, DenseTableProvider, EvalError, FactorSpec, MAX_EMPIRICAL_SUPPORT_ROWS,
-    level_position,
+    Assignment, DenseTableProvider, DenseTableShape, EvalError, FactorSpec,
+    MAX_EMPIRICAL_SUPPORT_ROWS, level_position,
 };
 use crate::{CausalExprArena, ContrastOp, InterventionAssignment};
 
@@ -76,6 +80,7 @@ impl SavedCodes {
 const MAX_SYMBOLIC_TABLES: usize = 4096;
 
 /// One axis of a bound table: the variable and the table level of each provider level.
+#[derive(Debug)]
 struct Axis {
     local: usize,
     levels: Box<[Option<usize>]>,
@@ -83,12 +88,14 @@ struct Axis {
 }
 
 /// A factor's table, resolved.
-struct BoundTable<'p> {
+#[derive(Debug)]
+struct BoundTable {
     axes: Box<[Axis]>,
-    cells: &'p [f64],
+    index: usize,
 }
 
 /// One intervention of a factor: a declared level, or a do-value read from the assignment.
+#[derive(Debug)]
 struct BoundIntervention {
     local: usize,
     variable: VariableId,
@@ -99,14 +106,15 @@ struct BoundIntervention {
 /// returns for them.
 type Support = Result<Box<[usize]>, EvalError>;
 
-enum BoundOp<'p> {
+#[derive(Debug)]
+enum BoundOp {
     Distribution {
         /// The factor's variables then its conditioning variables, checked bound in order.
         checks: Box<[(usize, VariableId)]>,
         interventions: Box<[BoundIntervention]>,
         /// Radix of each symbolic intervention, in order; a table per combination of codes.
         symbolic_radices: Box<[usize]>,
-        tables: Box<[Option<BoundTable<'p>>]>,
+        tables: Box<[Option<BoundTable>]>,
     },
     Fold {
         vars: Box<[usize]>,
@@ -121,21 +129,33 @@ enum BoundOp<'p> {
     Structural,
 }
 
-/// A compiled evaluator bound to one dense provider.
+/// An evaluator and the current provider's cells, using the checked layout of its operands.
 pub(crate) struct DenseBinding<'e, 'p> {
     evaluator: &'e CompiledEvaluator,
     arena: &'e CausalExprArena,
     provider: &'p DenseTableProvider,
-    /// Local variable universe, sorted by raw id.
+    layout: Arc<DenseLayout>,
+}
+
+/// Layout of an immutable program resolved against one exact dense provider shape.
+#[derive(Debug)]
+struct DenseLayout {
     vars: Vec<VariableId>,
-    /// Declared levels of each local variable (`None` without a declared domain).
     domains: Vec<Option<Arc<[Value]>>>,
-    /// Numeric value of each level of each local variable, as `outcome` reads it.
     outcomes: Vec<Box<[Option<f64>]>>,
-    ops: Vec<BoundOp<'p>>,
-    /// The free variables of each hoisted slot as locals (`None` for every other slot): the
-    /// memo key of a slot an enclosing fold re-enters, as the generic evaluation keys it.
+    ops: Vec<BoundOp>,
     memo_keys: Vec<Option<Box<[usize]>>>,
+}
+
+/// One reusable layout per immutable functional program; it retains no provider values.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DenseBindingCache(Arc<OnceLock<(DenseTableShape, Arc<DenseLayout>)>>);
+
+struct LayoutBuilder<'e, 'p> {
+    evaluator: &'e CompiledEvaluator,
+    arena: &'e CausalExprArena,
+    provider: &'p DenseTableProvider,
+    layout: DenseLayout,
 }
 
 /// Successful and failed factor lookups of one evaluation.
@@ -156,14 +176,52 @@ impl Tally {
 }
 
 impl<'e, 'p> DenseBinding<'e, 'p> {
-    /// Bind `evaluator` to `provider` for evaluation from `env`, or `None` when a binding
-    /// cannot be held as level codes.
     pub(crate) fn bind(
         evaluator: &'e CompiledEvaluator,
         arena: &'e CausalExprArena,
         provider: &'p DenseTableProvider,
         env: &Assignment,
+        cache: Option<&DenseBindingCache>,
     ) -> Option<Self> {
+        if let Some((shape, layout)) = cache.and_then(|cache| cache.0.get())
+            && shape.matches(provider)
+            && env.entries().iter().all(|(var, _)| layout.vars.binary_search(var).is_ok())
+        {
+            return Some(Self { evaluator, arena, provider, layout: Arc::clone(layout) });
+        }
+        let layout = Arc::new(LayoutBuilder::bind(evaluator, arena, provider, env)?);
+        if let Some(cache) = cache
+            && cache.0.get().is_none()
+            && layout.is_small()
+            && let Some(shape) = provider.small_shape()
+        {
+            let _ = cache.0.set((shape, Arc::clone(&layout)));
+        }
+        Some(Self { evaluator, arena, provider, layout })
+    }
+
+    /// Evaluate the root, declining an initial value outside the dense domains.
+    pub(crate) fn evaluate(&self, env: &Assignment) -> Option<Result<f64, EvalError>> {
+        let mut codes: Vec<Option<Code>> = vec![None; self.layout.vars.len()];
+        for (v, value) in env.entries() {
+            let local = self.layout.local(*v);
+            codes[local] = Some(self.layout.code(local, value)?);
+        }
+        let mut run =
+            Run { binding: self, env: codes, tally: Tally::default(), memo: HashMap::new() };
+        let result = run.eval(self.evaluator.root, false).map(|q| q.value.to_f64());
+        run.tally.flush();
+        Some(result)
+    }
+}
+
+impl<'e, 'p> LayoutBuilder<'e, 'p> {
+    fn bind(
+        evaluator: &'e CompiledEvaluator,
+        arena: &'e CausalExprArena,
+        provider: &'p DenseTableProvider,
+        env: &Assignment,
+    ) -> Option<DenseLayout> {
         let mut vars: Vec<VariableId> = env.entries().iter().map(|(v, _)| *v).collect();
         for op in &evaluator.ops {
             match op {
@@ -196,38 +254,142 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
             evaluator,
             arena,
             provider,
-            vars,
-            domains,
-            outcomes,
-            ops: Vec::new(),
-            memo_keys: Vec::new(),
+            layout: DenseLayout { vars, domains, outcomes, ops: Vec::new(), memo_keys: Vec::new() },
         };
         let mut ops = Vec::with_capacity(evaluator.ops.len());
         for op in &evaluator.ops {
             ops.push(binding.bind_op(op)?);
         }
-        binding.ops = ops;
-        binding.memo_keys = evaluator
+        binding.layout.ops = ops;
+        binding.layout.memo_keys = evaluator
             .hoisted
             .iter()
             .zip(&evaluator.free_vars)
             .map(|(&hoisted, free)| {
-                hoisted.then(|| free.iter().map(|v| binding.local(*v)).collect())
+                hoisted.then(|| free.iter().map(|v| binding.layout.local(*v)).collect())
             })
             .collect();
-        Some(binding)
+        Some(binding.layout)
     }
 
-    fn local(&self, var: VariableId) -> usize {
-        self.vars.binary_search_by_key(&var.raw(), |v| v.raw()).expect("variable in universe")
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The match binds each evaluator operation in one place."
+    )]
+    fn bind_op(&self, op: &EvalOp) -> Option<BoundOp> {
+        let arena = self.arena;
+        Some(match op {
+            EvalOp::Distribution {
+                variables,
+                conditioned_on,
+                intervention,
+                domain,
+                population,
+                regime,
+            } => {
+                let variables = arena.var_set(*variables);
+                let conditioned_on = arena.var_set(*conditioned_on);
+                let assignments = arena.intervention_assignments(*intervention);
+                let checks: Box<[(usize, VariableId)]> = variables
+                    .iter()
+                    .chain(conditioned_on)
+                    .map(|&v| (self.layout.local(v), v))
+                    .collect();
+                let mut interventions = Vec::with_capacity(assignments.len());
+                let mut symbolic_radices = Vec::new();
+                for a in assignments {
+                    let local = self.layout.local(a.variable);
+                    let constant = if a.is_symbolic() {
+                        let levels = self.layout.domains[local].as_deref()?;
+                        // A do-value is read only when finite; a code form holds it exactly
+                        // only when every level it can take is.
+                        if levels.iter().any(|v| v.as_f64().is_some_and(|x| !x.is_finite())) {
+                            return None;
+                        }
+                        symbolic_radices.push(levels.len());
+                        None
+                    } else {
+                        Some(self.layout.code(local, &a.value)?)
+                    };
+                    interventions.push(BoundIntervention { local, variable: a.variable, constant });
+                }
+                let combinations: usize = symbolic_radices.iter().product();
+                if combinations > MAX_SYMBOLIC_TABLES {
+                    return None;
+                }
+                let mut tables = Vec::with_capacity(combinations);
+                let mut resolved: Vec<InterventionAssignment> = assignments.to_vec();
+                for combination in 0..combinations {
+                    // Mixed radix over the symbolic interventions, the last fastest.
+                    let mut rest = combination;
+                    let mut digit = symbolic_radices.len();
+                    for (a, bound) in resolved.iter_mut().zip(&interventions).rev() {
+                        if bound.constant.is_none() {
+                            digit -= 1;
+                            let radix = symbolic_radices[digit];
+                            let levels = self.layout.domains[bound.local].as_deref()?;
+                            a.value = levels[rest % radix].clone();
+                            rest /= radix;
+                        }
+                    }
+                    let spec = FactorSpec {
+                        variables,
+                        conditioned_on,
+                        intervention: &resolved,
+                        domain: *domain,
+                        population: arena.population(*population),
+                        regime: *regime,
+                    };
+                    tables.push(self.provider.table_of(&spec).map(|(index, domains)| {
+                        let axes = checks
+                            .iter()
+                            .zip(domains)
+                            .map(|(&(local, _), table_levels)| Axis {
+                                local,
+                                levels: self.layout.domains[local]
+                                    .as_deref()
+                                    .unwrap_or(&[])
+                                    .iter()
+                                    .map(|level| level_position(table_levels, level))
+                                    .collect(),
+                                len: table_levels.len(),
+                            })
+                            .collect();
+                        BoundTable { axes, index }
+                    }));
+                }
+                BoundOp::Distribution {
+                    checks,
+                    interventions: interventions.into(),
+                    symbolic_radices: symbolic_radices.into(),
+                    tables: tables.into(),
+                }
+            }
+            EvalOp::SumOut { variables, .. } | EvalOp::IntegralOut { variables, .. } => {
+                let vars: Box<[usize]> =
+                    arena.var_set(*variables).iter().map(|&v| self.layout.local(v)).collect();
+                let support = self.layout.support(&vars);
+                BoundOp::Fold { vars, support }
+            }
+            EvalOp::Expectation { function, distribution } => {
+                let random = &self.evaluator.density_vars[*distribution];
+                BoundOp::Expectation {
+                    outcome: self.layout.local(function.variable()),
+                    free: self.evaluator.free_vars[*distribution]
+                        .iter()
+                        .map(|v| (self.layout.local(*v), random.contains(v)))
+                        .collect(),
+                }
+            }
+            EvalOp::Kernel { .. }
+            | EvalOp::Product { .. }
+            | EvalOp::Ratio { .. }
+            | EvalOp::Contrast { .. } => BoundOp::Structural,
+        })
     }
+}
 
-    /// The code of `value` among `var`'s declared levels, when it is exactly one of them.
-    fn code(&self, local: usize, value: &Value) -> Option<Code> {
-        let domain = self.domains[local].as_deref()?;
-        Code::try_from(domain.iter().position(|level| level == value)?).ok()
-    }
-
+impl DenseLayout {
     /// The provider's support over `vars`: one row per combination of declared levels, or the
     /// error its support returns.
     fn support(&self, vars: &[usize]) -> Support {
@@ -249,132 +411,28 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
         Ok(radices.into())
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "The match binds each evaluator operation in one place."
-    )]
-    fn bind_op(&self, op: &EvalOp) -> Option<BoundOp<'p>> {
-        let arena = self.arena;
-        Some(match op {
-            EvalOp::Distribution {
-                variables,
-                conditioned_on,
-                intervention,
-                domain,
-                population,
-                regime,
-            } => {
-                let variables = arena.var_set(*variables);
-                let conditioned_on = arena.var_set(*conditioned_on);
-                let assignments = arena.intervention_assignments(*intervention);
-                let checks: Box<[(usize, VariableId)]> =
-                    variables.iter().chain(conditioned_on).map(|&v| (self.local(v), v)).collect();
-                let mut interventions = Vec::with_capacity(assignments.len());
-                let mut symbolic_radices = Vec::new();
-                for a in assignments {
-                    let local = self.local(a.variable);
-                    let constant = if a.is_symbolic() {
-                        let levels = self.domains[local].as_deref()?;
-                        // A do-value is read only when finite; a code form holds it exactly
-                        // only when every level it can take is.
-                        if levels.iter().any(|v| v.as_f64().is_some_and(|x| !x.is_finite())) {
-                            return None;
-                        }
-                        symbolic_radices.push(levels.len());
-                        None
-                    } else {
-                        Some(self.code(local, &a.value)?)
-                    };
-                    interventions.push(BoundIntervention { local, variable: a.variable, constant });
-                }
-                let combinations: usize = symbolic_radices.iter().product();
-                if combinations > MAX_SYMBOLIC_TABLES {
-                    return None;
-                }
-                let mut tables = Vec::with_capacity(combinations);
-                let mut resolved: Vec<InterventionAssignment> = assignments.to_vec();
-                for combination in 0..combinations {
-                    // Mixed radix over the symbolic interventions, the last fastest.
-                    let mut rest = combination;
-                    let mut digit = symbolic_radices.len();
-                    for (a, bound) in resolved.iter_mut().zip(&interventions).rev() {
-                        if bound.constant.is_none() {
-                            digit -= 1;
-                            let radix = symbolic_radices[digit];
-                            let levels = self.domains[bound.local].as_deref()?;
-                            a.value = levels[rest % radix].clone();
-                            rest /= radix;
-                        }
-                    }
-                    let spec = FactorSpec {
-                        variables,
-                        conditioned_on,
-                        intervention: &resolved,
-                        domain: *domain,
-                        population: arena.population(*population),
-                        regime: *regime,
-                    };
-                    tables.push(self.provider.table_of(&spec).map(|(domains, cells)| {
-                        let axes = checks
-                            .iter()
-                            .zip(domains)
-                            .map(|(&(local, _), table_levels)| Axis {
-                                local,
-                                levels: self.domains[local]
-                                    .as_deref()
-                                    .unwrap_or(&[])
-                                    .iter()
-                                    .map(|level| level_position(table_levels, level))
-                                    .collect(),
-                                len: table_levels.len(),
-                            })
-                            .collect();
-                        BoundTable { axes, cells }
-                    }));
-                }
-                BoundOp::Distribution {
-                    checks,
-                    interventions: interventions.into(),
-                    symbolic_radices: symbolic_radices.into(),
-                    tables: tables.into(),
-                }
-            }
-            EvalOp::SumOut { variables, .. } | EvalOp::IntegralOut { variables, .. } => {
-                let vars: Box<[usize]> =
-                    arena.var_set(*variables).iter().map(|&v| self.local(v)).collect();
-                let support = self.support(&vars);
-                BoundOp::Fold { vars, support }
-            }
-            EvalOp::Expectation { function, distribution } => {
-                let random = &self.evaluator.density_vars[*distribution];
-                BoundOp::Expectation {
-                    outcome: self.local(function.variable()),
-                    free: self.evaluator.free_vars[*distribution]
-                        .iter()
-                        .map(|v| (self.local(*v), random.contains(v)))
-                        .collect(),
-                }
-            }
-            EvalOp::Kernel { .. }
-            | EvalOp::Product { .. }
-            | EvalOp::Ratio { .. }
-            | EvalOp::Contrast { .. } => BoundOp::Structural,
-        })
+    fn is_small(&self) -> bool {
+        const MAX_LAYOUT_ENTRIES: usize = 256;
+        self.vars.len() <= MAX_LAYOUT_ENTRIES
+            && self.ops.len() <= MAX_LAYOUT_ENTRIES
+            && self
+                .ops
+                .iter()
+                .map(|op| match op {
+                    BoundOp::Distribution { tables, .. } => tables.len(),
+                    _ => 0,
+                })
+                .sum::<usize>()
+                <= MAX_LAYOUT_ENTRIES
     }
 
-    /// Evaluate the root from `env`, or `None` when `env` holds a value that is not one of its
-    /// variable's declared levels.
-    pub(crate) fn evaluate(&self, env: &Assignment) -> Option<Result<f64, EvalError>> {
-        let mut codes: Vec<Option<Code>> = vec![None; self.vars.len()];
-        for (v, value) in env.entries() {
-            let local = self.local(*v);
-            codes[local] = Some(self.code(local, value)?);
-        }
-        let mut run =
-            Run { binding: self, env: codes, tally: Tally::default(), memo: HashMap::new() };
-        let result = run.eval(self.evaluator.root, false).map(|q| q.value.to_f64());
-        run.tally.flush();
-        Some(result)
+    fn local(&self, var: VariableId) -> usize {
+        self.vars.binary_search_by_key(&var.raw(), |v| v.raw()).expect("variable in universe")
+    }
+
+    fn code(&self, local: usize, value: &Value) -> Option<Code> {
+        let domain = self.domains[local].as_deref()?;
+        Code::try_from(domain.iter().position(|level| level == value)?).ok()
     }
 }
 
@@ -394,7 +452,7 @@ impl Run<'_, '_, '_> {
     /// generic evaluation reads its memo (so the lookups recorded agree too).
     fn eval(&mut self, slot: usize, track: bool) -> Result<Quantity, EvalError> {
         let binding = self.binding;
-        let Some(locals) = &binding.memo_keys[slot] else {
+        let Some(locals) = &binding.layout.memo_keys[slot] else {
             return self.eval_op(slot, track);
         };
         let codes: Box<[Option<Code>]> = locals.iter().map(|&local| self.env[local]).collect();
@@ -409,7 +467,7 @@ impl Run<'_, '_, '_> {
 
     fn eval_op(&mut self, slot: usize, track: bool) -> Result<Quantity, EvalError> {
         let binding = self.binding;
-        match (&binding.evaluator.ops[slot], &binding.ops[slot]) {
+        match (&binding.evaluator.ops[slot], &binding.layout.ops[slot]) {
             (
                 EvalOp::Distribution { .. },
                 BoundOp::Distribution { checks, interventions, symbolic_radices, tables },
@@ -512,7 +570,7 @@ impl Run<'_, '_, '_> {
     fn lookup(
         &self,
         checks: &[(usize, VariableId)],
-        table: Option<&BoundTable<'_>>,
+        table: Option<&BoundTable>,
     ) -> Result<f64, EvalError> {
         // Bindings are checked before the factor, as the provider does.
         for &(local, var) in checks {
@@ -527,7 +585,7 @@ impl Run<'_, '_, '_> {
             let level = axis.levels[code].ok_or(EvalError::MissingTableEntry)?;
             flat = flat * axis.len + level;
         }
-        let value = table.cells[flat];
+        let value = self.binding.provider.table_cells(table.index)[flat];
         if value.is_nan() {
             return Err(EvalError::MissingTableEntry);
         }
@@ -587,7 +645,7 @@ impl Run<'_, '_, '_> {
         if let Some(&(parameter, _)) =
             free.iter().find(|(local, random)| self.env[*local].is_none() && !random)
         {
-            return Err(EvalError::MissingBinding(binding.vars[parameter]));
+            return Err(EvalError::MissingBinding(binding.layout.vars[parameter]));
         }
         // Locals are ordered by raw variable id, so sorting locals sorts the variables.
         let mut enum_vars: Vec<usize> =
@@ -599,16 +657,16 @@ impl Run<'_, '_, '_> {
         enum_vars.dedup();
         let weighted_outcome = |run: &mut Self| -> Result<Quantity, EvalError> {
             let dens = run.eval(distribution, track)?;
-            let var = binding.vars[outcome];
+            let var = binding.layout.vars[outcome];
             let y = run.env[outcome]
-                .and_then(|code| binding.outcomes[outcome][code as usize])
+                .and_then(|code| binding.layout.outcomes[outcome][code as usize])
                 .ok_or(EvalError::MissingBinding(var))?;
             Ok(Quantity::leaf(y, track).times(dens, track))
         };
         if enum_vars.is_empty() {
             return weighted_outcome(self);
         }
-        let radices = binding.support(&enum_vars)?;
+        let radices = binding.layout.support(&enum_vars)?;
         let saved = SavedCodes::save(&self.env, enum_vars.iter().copied());
         let result = self.fold_rows(&enum_vars, &radices, track, |run, ()| weighted_outcome(run));
         saved.restore(&mut self.env, enum_vars.iter().copied());
@@ -619,8 +677,8 @@ impl Run<'_, '_, '_> {
     fn assignment(&self) -> Assignment {
         let binding = self.binding;
         Assignment::from_pairs(self.env.iter().enumerate().filter_map(|(local, code)| {
-            let levels = binding.domains[local].as_deref()?;
-            Some((binding.vars[local], levels[(*code)? as usize].clone()))
+            let levels = binding.layout.domains[local].as_deref()?;
+            Some((binding.layout.vars[local], levels[(*code)? as usize].clone()))
         }))
     }
 }
@@ -765,11 +823,11 @@ mod tests {
         provider: &dyn DistributionProvider,
         env: &Assignment,
     ) -> EvaluationSummary {
-        let attempt = observe_execution(|| {
-            Ok::<_, ()>(count_static_work(|| {
-                compiled.evaluate_with(arena, provider, &EvalContext::default(), env)
-            }))
-        });
+        observed(|| compiled.evaluate_with(arena, provider, &EvalContext::default(), env))
+    }
+
+    fn observed(evaluate: impl FnOnce() -> Result<f64, EvalError>) -> EvaluationSummary {
+        let attempt = observe_execution(|| Ok::<_, ()>(count_static_work(evaluate)));
         let (result, work) = attempt.result.unwrap();
         let counts = [Operation::ProviderInvocation, Operation::FactorEvaluation].map(|op| {
             let c = attempt.report.counts(op);
@@ -816,6 +874,41 @@ mod tests {
         })
     }
 
+    #[test]
+    fn a_reused_layout_reads_the_current_law_and_preserves_execution_counts() {
+        use crate::{FunctionalProgram, ProgramLimits, ProgramSchema, ProgramVariable};
+        use std::sync::Arc;
+
+        let (t, y) = (v(0), v(1));
+        let mut arena = CausalExprArena::new();
+        let root = symbolic_mean(&mut arena, t, y);
+        let fresh = arena.compile(root).unwrap();
+        let schema = ProgramSchema::new([
+            (t, ProgramVariable { name: Arc::from("treatment") }),
+            (y, ProgramVariable { name: Arc::from("outcome") }),
+        ]);
+        let program =
+            FunctionalProgram::new(arena.clone(), schema, root, root, ProgramLimits::default())
+                .unwrap()
+                .compile()
+                .unwrap();
+        let env = Assignment::from_pairs([(t, f(1.0))]);
+        let levels = [(t, vec![f(0.0), f(1.0)]), (y, vec![f(0.0), f(4.0)])];
+        let reordered = [(t, vec![f(1.0), f(0.0)]), (y, vec![f(4.0), f(0.0)])];
+        let cache = super::DenseBindingCache::default();
+        for (i, domain) in [&levels, &levels, &reordered, &levels].into_iter().enumerate() {
+            let current = provider(&arena, &fresh, domain, 712 + i as u64, i == 3);
+            let expected = run(&fresh, &arena, &current, &env);
+            let actual =
+                observed(|| program.evaluate_with(&current, &EvalContext::default(), &env));
+            assert_eq!(actual, expected);
+            let binding =
+                super::DenseBinding::bind(&fresh, &arena, &current, &env, Some(&cache)).unwrap();
+            let (_, cached) = cache.0.get().unwrap();
+            assert_eq!(Arc::ptr_eq(cached, &binding.layout), i != 2);
+        }
+    }
+
     /// Bound to a dense provider's tables, every functional evaluates bit-identically to the
     /// per-lookup evaluation, with the same errors and the same recorded work, on tables with
     /// absent and zero cells and from initial bindings inside and outside the declared levels.
@@ -856,7 +949,7 @@ mod tests {
                     assert_eq!(fast, slow, "root {r}, seed {seed}, env {env:?}");
                     compared += 1;
                     bound += usize::from(
-                        super::DenseBinding::bind(&compiled, &arena, &dense, env)
+                        super::DenseBinding::bind(&compiled, &arena, &dense, env, None)
                             .and_then(|b| b.evaluate(env))
                             .is_some(),
                     );

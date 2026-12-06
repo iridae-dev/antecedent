@@ -541,7 +541,7 @@ fn canonical_interventions(
 /// The identity every cell of one factor shares: its variables, conditioners, intervention,
 /// domain, population and regime. A table is inserted cell by cell, so the provider keeps the
 /// last factor's identity and shares it with the next cell of the same factor.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 struct FactorIdentity {
     variables: Arc<[VariableId]>,
     conditioned_on: Arc<[VariableId]>,
@@ -1141,7 +1141,22 @@ impl DenseTableProvider {
     }
 }
 
-type DenseTableView<'a> = (&'a [Arc<[Value]>], &'a [f64]);
+/// The parts of a dense provider that resolve expression operands, excluding cell values.
+#[derive(Debug)]
+pub(crate) struct DenseTableShape {
+    domains: FxHashMap<VariableId, Arc<[Value]>>,
+    tables: Vec<(FactorIdentity, Vec<Arc<[Value]>>)>,
+}
+
+impl DenseTableShape {
+    pub(crate) fn matches(&self, provider: &DenseTableProvider) -> bool {
+        self.domains == provider.domains
+            && self.tables.len() == provider.tables.len()
+            && self.tables.iter().zip(&provider.tables).all(|((identity, domains), table)| {
+                *identity == table.identity && *domains == table.domains
+            })
+    }
+}
 
 impl DenseTableProvider {
     /// The declared domain of `var`.
@@ -1150,11 +1165,31 @@ impl DenseTableProvider {
     }
 
     /// The table [`DistributionProvider::probability`] reads for `spec`.
-    pub(crate) fn table_of(&self, spec: &FactorSpec<'_>) -> Option<DenseTableView<'_>> {
+    pub(crate) fn table_of(&self, spec: &FactorSpec<'_>) -> Option<(usize, &[Arc<[Value]>])> {
         self.tables
             .iter()
-            .find(|t| t.identity.describes(spec))
-            .map(|t| (t.domains.as_slice(), &*t.cells))
+            .enumerate()
+            .find(|(_, table)| table.identity.describes(spec))
+            .map(|(index, table)| (index, table.domains.as_slice()))
+    }
+
+    /// The current law's cells at a table index already resolved against this provider's shape.
+    pub(crate) fn table_cells(&self, index: usize) -> &[f64] {
+        &self.tables[index].cells
+    }
+
+    /// Retain the shape of a small provider. Larger laws can still bind for one evaluation.
+    pub(crate) fn small_shape(&self) -> Option<DenseTableShape> {
+        const MAX_TABLES: usize = 64;
+        const MAX_LEVELS: usize = 256;
+        if self.tables.len() > MAX_TABLES
+            || self.domains.values().map(|domain| domain.len().max(1)).sum::<usize>() > MAX_LEVELS
+        {
+            return None;
+        }
+        let tables =
+            self.tables.iter().map(|table| (table.identity.clone(), table.domains.clone()));
+        Some(DenseTableShape { domains: self.domains.clone(), tables: tables.collect() })
     }
 }
 

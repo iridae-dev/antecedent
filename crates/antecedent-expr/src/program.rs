@@ -2,6 +2,7 @@
 //!
 //! Structural checking here does not establish normalization or causal identification.
 
+use crate::dense_eval::DenseBindingCache;
 use crate::{
     Assignment, CausalExprArena, CompiledEvaluator, DistributionProvider, DomainRef, EvalContext,
     EvalError, ExprId, ExprNode, InterventionSetId, PopulationKeyId, VarSetId,
@@ -188,7 +189,11 @@ impl FunctionalProgram {
     /// Compile an evaluator bound to this program's arena and executable root.
     pub fn compile(&self) -> Result<ProgramEvaluator, EvalError> {
         let evaluator = self.0.arena.compile(self.0.mapping.executable)?;
-        Ok(ProgramEvaluator { program: self.clone(), evaluator })
+        Ok(ProgramEvaluator {
+            program: self.clone(),
+            evaluator,
+            dense_binding: DenseBindingCache::default(),
+        })
     }
 }
 
@@ -197,6 +202,7 @@ impl FunctionalProgram {
 pub struct ProgramEvaluator {
     program: FunctionalProgram,
     evaluator: CompiledEvaluator,
+    dense_binding: DenseBindingCache,
 }
 impl ProgramEvaluator {
     /// Evaluate the executable root.
@@ -214,7 +220,13 @@ impl ProgramEvaluator {
         ctx: &EvalContext,
         env: &Assignment,
     ) -> Result<f64, EvalError> {
-        self.evaluator.evaluate_program(&self.program.0.arena, provider, ctx, env)
+        self.evaluator.evaluate_program(
+            &self.program.0.arena,
+            provider,
+            ctx,
+            env,
+            &self.dense_binding,
+        )
     }
 }
 

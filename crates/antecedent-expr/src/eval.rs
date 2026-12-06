@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use antecedent_core::{Value, VariableId};
 
-use crate::dense_eval::DenseBinding;
+use crate::dense_eval::{DenseBinding, DenseBindingCache};
 use crate::extended::{Quantity, QuantitySum};
 use crate::provider::{Assignment, DistributionProvider, EvalContext, EvalError, FactorSpec};
 use crate::{
@@ -105,8 +105,9 @@ impl CompiledEvaluator {
         provider: &dyn DistributionProvider,
         ctx: &EvalContext,
         env: &Assignment,
+        cache: &DenseBindingCache,
     ) -> Result<f64, EvalError> {
-        self.evaluate_with(arena, provider, ctx, env)
+        self.evaluate_bound(arena, provider, ctx, env, Some(cache))
     }
 
     /// Compile an expression DAG into slot-addressed ops (post-order).
@@ -158,10 +159,21 @@ impl CompiledEvaluator {
         ctx: &EvalContext,
         env: &Assignment,
     ) -> Result<f64, EvalError> {
-        // A dense provider is read through a binding of this plan to its tables: the same
-        // computation, with every factor and level resolved once per evaluation.
+        self.evaluate_bound(arena, provider, ctx, env, None)
+    }
+
+    fn evaluate_bound(
+        &self,
+        arena: &CausalExprArena,
+        provider: &dyn DistributionProvider,
+        ctx: &EvalContext,
+        env: &Assignment,
+        cache: Option<&DenseBindingCache>,
+    ) -> Result<f64, EvalError> {
+        // The layout is reusable when the tables' domains and identities are the same.
+        // Cell values and scratch state always belong to this particular evaluation.
         if let Some(dense) = provider.dense_tables()
-            && let Some(binding) = DenseBinding::bind(self, arena, dense, env)
+            && let Some(binding) = DenseBinding::bind(self, arena, dense, env, cache)
             && let Some(result) = binding.evaluate(env)
         {
             return result;
