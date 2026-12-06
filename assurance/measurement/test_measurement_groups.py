@@ -844,6 +844,21 @@ class PreflightTest(unittest.TestCase):
         self.assertEqual(found[self.grid.label],
                          ["suite: grid_test [grid point 1]: expected record(s) not emitted: ['cov.grid']"])
 
+    def test_scoped_point_group_can_pass_before_its_route_interval_group_runs(self):
+        self.write_clean()
+        self.write(self.once, None, [_record_line("cov.once", 1, interval_method="none")])
+        producers = [(self.once.label, "cov.once"), (self.grid.label, "cov.grid")]
+        self.selection.closure["route:cap/r"] = producers
+        full = self.selection
+        self.selection = groups.filter_selection(full, [self.once.label])
+        self.assertEqual(self.selection.closure["route:cap/r"], producers)
+        self.assertEqual(self.problems(), {})
+        self.selection = full
+        for point in (0, 1, 2):
+            self.write(self.grid, point, [_record_line("cov.grid", point, interval_method="none")])
+        self.assertIn("route:cap/r: none of its expected records carries an interval",
+                      self.problems()[self.once.label])
+
     def test_runner_verdicts_collector_refusals_and_point_records_route_intervals(self):
         self.write_clean()
         self.results[1, 0] = {"status": 1, "problems": ["cov.grid: scored tally has no matching publication receipt"]}

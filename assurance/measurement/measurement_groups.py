@@ -790,8 +790,11 @@ def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
         if any(fnmatch.fnmatchcase(group.label, pattern) for pattern in patterns)
     ]
     labels = {g.label for g in chosen}
-    closure = {ident: [pair for pair in pairs if pair[0] in labels]
-               for ident, pairs in selection.closure.items()}
+    closure = {}
+    for ident, pairs in selection.closure.items():
+        selected = [pair for pair in pairs if pair[0] in labels]
+        if selected:
+            closure[ident] = pairs if ident.startswith("route:") else selected
     return Selection(
         chosen, selection.owed_records, {g.index: selection.reasons[g.index] for g in chosen},
         {ident: pairs for ident, pairs in closure.items() if pairs}, selection.unclosed, complete=False,
@@ -1073,13 +1076,17 @@ def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: 
                 problems[group.label].append(f"collector refuses its lines: {error}")
             for rejection in rejected.values():
                 problems[group.label].append("collector rejects the group: " + "; ".join(rejection["reasons"]))
+    checked_labels = {group.label for group in selection.groups}
     for ident, pairs in selection.closure.items():
         if not ident.startswith("route:"):
+            continue
+        producers = {label for label, _ in pairs}
+        if not producers <= checked_labels:
             continue
         records = [record for label, rid in pairs
                    for record in ([emitted[label].get(rid)] if rid is not None else emitted[label].values())]
         if not any(r and r.get("interval_method") not in (None, "", "none") for r in records):
-            for label in {label for label, _ in pairs}:
+            for label in producers:
                 problems[label].append(f"{ident}: none of its expected records carries an interval")
     return {label: found for label, found in problems.items() if found}
 
@@ -1105,7 +1112,8 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
               f"smoke-running the other {len(todo)}")
     if not todo:
         return 0 if require_closure(selection) else 1
-    shutil.rmtree(PILOT_LOG_DIR, ignore_errors=True)
+    if not passed:
+        shutil.rmtree(PILOT_LOG_DIR, ignore_errors=True)
     PILOT_LOG_DIR.mkdir(parents=True)
     PILOT_TIMINGS.parent.mkdir(parents=True, exist_ok=True)
     by_index = {g.index: g for g in todo}
@@ -1159,7 +1167,8 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
         PILOT_TIMINGS.unlink(missing_ok=True)
         print("FAIL: HEAD or the working tree changed during the pilot")
         return 1
-    checked = Selection(todo, selection.owed_records, selection.reasons, selection.closure)
+    checked = Selection(todo, selection.owed_records, selection.reasons, selection.closure,
+                        selection.unclosed, complete=selection.complete)
     problems = preflight_problems(checked, PILOT_LOG_DIR, results or {}, sha)
     record_preflight(sha, {g.label for g in todo} - problems.keys(), set(problems))
     closed = require_closure(selection)
