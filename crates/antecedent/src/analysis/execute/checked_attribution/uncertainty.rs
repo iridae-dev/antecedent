@@ -76,7 +76,7 @@ impl AnomalyScoreBounds {
 
 impl CheckedAttributionOperation {
     /// Reuse is scoped to the static path without a budget or observer requiring a fresh refit.
-    fn can_reuse_static_refits(&self, ctx: &ExecutionContext) -> bool {
+    pub(super) fn can_reuse_static_refits(&self, ctx: &ExecutionContext) -> bool {
         self.lag_aligned.is_none()
             && self.temporal_input.is_none()
             && self.blocks.is_none()

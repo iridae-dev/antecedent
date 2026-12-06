@@ -6,12 +6,17 @@ use antecedent_core::{
     ComponentId, ExecutionContext, Intervention, ShapleyConfig, StreamDomain, Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData};
-use antecedent_model::{CompiledCausalModel, MechanismWorkspace, sample_interventional};
+use antecedent_model::{
+    CompiledCausalModel, InterventionOverlay, MechanismSlot, MechanismWorkspace, NodeEvaluation,
+    NodeNoise, ParentBatch, ValueBatchMut, evaluate_node, sample_interventional,
+};
 
 use crate::coalition::Coalition;
 use crate::error::AttributionError;
 use crate::result::FeatureRelevance;
 use crate::shapley::{CoalitionPayoff, estimate_shapley};
+
+const FEATURE_SEED: u64 = 0xFEA7;
 
 /// Shift, sampling and size limits of [`feature_relevance`].
 #[derive(Debug, Clone, Copy)]
@@ -41,6 +46,60 @@ pub fn feature_relevance(
     features: &[VariableId],
     options: &FeatureRelevanceOptions,
     ctx: &ExecutionContext,
+) -> Result<Vec<FeatureRelevance>, AttributionError> {
+    feature_relevance_with_noise(model, data, outcome, features, options, ctx, None)
+}
+
+/// Reuse the identical seeded normal stream across feature-relevance mechanism refits.
+#[doc(hidden)]
+pub struct FeatureRelevanceNoise {
+    normals: Vec<f64>,
+    seed: u64,
+}
+
+impl FeatureRelevanceNoise {
+    /// Prepare a bounded cache for a serial, unbounded static Gaussian refit.
+    #[must_use]
+    pub fn prepare(
+        model: &CompiledCausalModel,
+        samples: usize,
+        ctx: &ExecutionContext,
+    ) -> Option<Self> {
+        let count = model.n_nodes().checked_mul(samples.max(1))?;
+        if count > 1_000_000 || !Self::eligible(model, ctx) {
+            return None;
+        }
+        let mut rng = ctx.rng.stream_for(StreamDomain::Attribution, FEATURE_SEED);
+        Some(Self {
+            normals: (0..count).map(|_| antecedent_kernels::standard_normal(&mut rng)).collect(),
+            seed: ctx.rng.master_seed(),
+        })
+    }
+
+    fn eligible(model: &CompiledCausalModel, ctx: &ExecutionContext) -> bool {
+        ctx.memory_limit_bytes().is_none()
+            && ctx.parallelism.max_threads.get() == 1
+            && ctx.progress.is_none()
+            && model
+                .mechanisms
+                .slots
+                .iter()
+                .all(|slot| matches!(slot, MechanismSlot::LinearGaussian { .. }))
+    }
+}
+
+/// The normal feature-relevance calculation, with an optional exact seeded replay across refits.
+/// # Errors
+/// Sampling / size failures.
+#[doc(hidden)]
+pub fn feature_relevance_with_noise(
+    model: &CompiledCausalModel,
+    data: &TabularData,
+    outcome: VariableId,
+    features: &[VariableId],
+    options: &FeatureRelevanceOptions,
+    ctx: &ExecutionContext,
+    noise: Option<&FeatureRelevanceNoise>,
 ) -> Result<Vec<FeatureRelevance>, AttributionError> {
     let FeatureRelevanceOptions { delta, n_samples, max_features } = *options;
     if features.len() > max_features {
@@ -84,7 +143,13 @@ pub fn feature_relevance(
         n_samples: n_samples.max(1),
         ctx,
         ws: MechanismWorkspace::default(),
-        seed: 0xFEA7_u64,
+        normals: noise
+            .filter(|noise| {
+                noise.seed == ctx.rng.master_seed()
+                    && model.n_nodes().checked_mul(n_samples.max(1)) == Some(noise.normals.len())
+                    && FeatureRelevanceNoise::eligible(model, ctx)
+            })
+            .map(|noise| noise.normals.as_slice()),
     };
     let shapley = ShapleyConfig::exact();
     let est = estimate_shapley(&players, &shapley, &mut payoff, ctx)?;
@@ -109,7 +174,7 @@ struct FeaturePayoff<'a> {
     n_samples: usize,
     ctx: &'a ExecutionContext,
     ws: MechanismWorkspace,
-    seed: u64,
+    normals: Option<&'a [f64]>,
 }
 
 impl CoalitionPayoff for FeaturePayoff<'_> {
@@ -123,7 +188,7 @@ impl CoalitionPayoff for FeaturePayoff<'_> {
             n_samples: self.n_samples,
             ctx: self.ctx,
             ws: MechanismWorkspace::default(),
-            seed: self.seed,
+            normals: self.normals,
         }))
     }
 
@@ -135,7 +200,10 @@ impl CoalitionPayoff for FeaturePayoff<'_> {
             }
         }
         // Common random numbers across coalitions (fixed seed).
-        let mut rng = self.ctx.rng.stream_for(StreamDomain::Attribution, self.seed);
+        if let Some(normals) = self.normals {
+            return self.replay_coalition(&interventions, normals);
+        }
+        let mut rng = self.ctx.rng.stream_for(StreamDomain::Attribution, FEATURE_SEED);
         let batch = sample_interventional(
             self.model,
             &interventions,
@@ -146,6 +214,50 @@ impl CoalitionPayoff for FeaturePayoff<'_> {
         )?;
         let col = batch.column(self.outcome.as_usize())?;
         Ok(col.iter().sum::<f64>() / col.len().max(1) as f64)
+    }
+}
+
+impl FeaturePayoff<'_> {
+    fn replay_coalition(
+        &mut self,
+        interventions: &[Intervention],
+        normals: &[f64],
+    ) -> Result<f64, AttributionError> {
+        let model = self.model;
+        let rows = self.n_samples;
+        let overlay = InterventionOverlay::from_interventions(model, interventions)?;
+        let mut buffer = vec![0.0; normals.len()];
+        let mut values = ValueBatchMut::new(rows, model.n_nodes(), &mut buffer)?;
+        let mut parent_buffer = Vec::new();
+        let mut noise = vec![0.0; rows];
+        let mut normal_columns = normals.chunks_exact(rows);
+        let mut policy_rng = self.ctx.rng.stream_for(StreamDomain::Attribution, FEATURE_SEED);
+        for gather in overlay.gathers(model) {
+            parent_buffer.resize(gather.n_parents() * rows, 0.0);
+            gather.gather(values.values, rows, &mut parent_buffer);
+            // Hard sets consume no random values. Every other node consumes one normal per row,
+            // in the same execution order as the sampler, even when its fitted sigma is zero.
+            if overlay.hard_set[gather.child.as_usize()].is_none() {
+                let MechanismSlot::LinearGaussian { sigma, .. } =
+                    model.mechanisms.get(gather.child)
+                else {
+                    unreachable!("only fitted Gaussian mechanisms are eligible");
+                };
+                for (value, normal) in noise.iter_mut().zip(normal_columns.next().unwrap()) {
+                    *value = *sigma * *normal;
+                }
+            }
+            evaluate_node(
+                NodeEvaluation { model, overlay: &overlay, ctx: Some(self.ctx) },
+                gather,
+                ParentBatch { n_rows: rows, n_parents: gather.n_parents(), values: &parent_buffer },
+                NodeNoise::Column { noise: &noise, policy_rng: &mut policy_rng },
+                &mut values,
+                &mut self.ws,
+            )?;
+        }
+        let start = self.outcome.as_usize() * rows;
+        Ok(values.values[start..start + rows].iter().sum::<f64>() / rows as f64)
     }
 }
 
@@ -229,6 +341,54 @@ mod tests {
             &ExecutionContext::for_tests(2),
         )
         .unwrap();
+        let ctx = ExecutionContext::for_tests(2);
+        let options = FeatureRelevanceOptions { delta: 1.0, n_samples: 80, max_features: 8 };
+        let noise = FeatureRelevanceNoise::prepare(&model, options.n_samples, &ctx).unwrap();
+        let outcome = VariableId::from_raw(2);
+        let features = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let replay = feature_relevance_with_noise(
+            &model,
+            &data,
+            outcome,
+            &features,
+            &options,
+            &ctx,
+            Some(&noise),
+        )
+        .unwrap();
+        for (sampled, replayed) in scores.iter().zip(replay) {
+            assert_eq!(sampled.feature, replayed.feature);
+            assert_eq!(sampled.score.to_bits(), replayed.score.to_bits());
+        }
+        let new_store = model
+            .mechanisms
+            .with_replaced(
+                DenseNodeId::from_raw(2),
+                MechanismSlot::LinearGaussian { intercept: 0.3, coeffs: [2.4].into(), sigma: 0.65 },
+            )
+            .unwrap();
+        let refit = model.with_mechanisms(new_store);
+        let expected =
+            feature_relevance(&refit, &data, outcome, &features, &options, &ctx).unwrap();
+        for ctx in [&ctx, &ExecutionContext::for_tests(9)] {
+            let replay = feature_relevance_with_noise(
+                &refit,
+                &data,
+                outcome,
+                &features,
+                &options,
+                ctx,
+                Some(&noise),
+            )
+            .unwrap();
+            let fresh =
+                feature_relevance(&refit, &data, outcome, &features, &options, ctx).unwrap();
+            for (fresh, replayed) in fresh.iter().zip(replay) {
+                assert_eq!(fresh.feature, replayed.feature);
+                assert_eq!(fresh.score.to_bits(), replayed.score.to_bits());
+            }
+        }
+        assert_ne!(expected[0].score.to_bits(), scores[0].score.to_bits());
         // `y = 3x`: shifting the causal parent by δ = 1 moves E[Y] by about 3 (within the
         // sampling error of the fitted root law), while the non-parent `z` cannot move Y at all.
         // The fit of the exact relation `y = 3x` leaves a residual spread near 1e-9 (floating

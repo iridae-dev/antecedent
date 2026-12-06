@@ -1,6 +1,8 @@
 //! Fitted-model attribution resampling and uncertainty.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_attribution::feature_relevance::FeatureRelevanceNoise;
+
 use super::{
     AttributionProcedure, CausalError, CausalPosterior, CausalQuery, CheckedAttributionOperation,
     Diagnostic, EffectEstimate, ExecutionContext, Replicates, SampledWeights, TableView,
@@ -507,6 +509,14 @@ impl CheckedAttributionOperation {
             }
         };
         let fitted = self.mechanisms.fit(&self.graph, data)?;
+        let feature_noise = match attribute.map(|query| &query.target) {
+            Some(antecedent_core::AttributeTarget::FeatureRelevance { n_samples, .. })
+                if self.can_reuse_static_refits(ctx) =>
+            {
+                FeatureRelevanceNoise::prepare(&fitted.model, *n_samples, ctx)
+            }
+            _ => None,
+        };
         let mut stream =
             ctx.rng.stream_for(antecedent_core::StreamDomain::Attribution, 0xA77B_7A7E);
         let mut out = Replicates { names: Vec::new(), rows: Vec::new(), failed: 0 };
@@ -537,6 +547,7 @@ impl CheckedAttributionOperation {
                     rng,
                     replicate as u64,
                     ctx,
+                    feature_noise.as_ref(),
                 ),
                 (None, Some(simulate)) => self.simulate_replicate(
                     simulate,
@@ -717,7 +728,7 @@ impl CheckedAttributionOperation {
         clippy::too_many_arguments,
         reason = "the bounded operation keeps its execution inputs and resource accounting together"
     )]
-    pub(super) fn attribute_replicate(
+    fn attribute_replicate(
         &self,
         attribute: &antecedent_core::AttributeQuery,
         fitted: &crate::gcm::FittedGcm,
@@ -726,6 +737,7 @@ impl CheckedAttributionOperation {
         rng: &mut antecedent_core::CausalRng,
         replicate: u64,
         ctx: &ExecutionContext,
+        feature_noise: Option<&FeatureRelevanceNoise>,
     ) -> Result<Vec<(String, f64)>, CausalError> {
         use antecedent_core::{AttributeTarget, ChangeEstimator};
         let draw = |op: &Self,
@@ -856,14 +868,26 @@ impl CheckedAttributionOperation {
                 // mechanisms (and, for the last three, the rows): refit them on the whole
                 // table under one weight vector and recompute.
                 let weights = draw(self, data.row_count(), None, rng, replicate)?;
-                self.whole_table_replicate(attribute, fitted, data, bayesian, &weights, ctx)
+                self.whole_table_replicate(
+                    attribute,
+                    fitted,
+                    data,
+                    bayesian,
+                    &weights,
+                    ctx,
+                    feature_noise,
+                )
             }
         }
     }
 
     /// The quantities of an attribution recomputed on mechanisms refit on the whole table under
     /// one weight vector.
-    pub(super) fn whole_table_replicate(
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the refit retains the original inputs and their optional reusable simulation noise"
+    )]
+    fn whole_table_replicate(
         &self,
         attribute: &antecedent_core::AttributeQuery,
         fitted: &crate::gcm::FittedGcm,
@@ -871,6 +895,7 @@ impl CheckedAttributionOperation {
         bayesian: bool,
         weights: &[f64],
         ctx: &ExecutionContext,
+        feature_noise: Option<&FeatureRelevanceNoise>,
     ) -> Result<Vec<(String, f64)>, CausalError> {
         let registry = crate::gcm::MechanismRegistry::standard();
         let store = if bayesian {
@@ -901,17 +926,47 @@ impl CheckedAttributionOperation {
             model: fitted.model.clone().with_mechanisms(store),
             assignments: fitted.assignments.clone(),
         };
-        let outcome = crate::analysis::structure_route::run_attribute_with_fit(
-            &refit,
-            &self.graph,
-            data,
-            attribute,
-            None,
-            crate::analysis::structure_route::ChangeReading::default(),
-            None,
-            None,
-            ctx,
-        )?;
+        use antecedent_core::AttributeTarget;
+        let outcome = match (&attribute.target, feature_noise) {
+            (
+                AttributeTarget::FeatureRelevance {
+                    outcome,
+                    features,
+                    delta,
+                    n_samples,
+                    max_features,
+                },
+                Some(noise),
+            ) => {
+                let scores =
+                    antecedent_attribution::feature_relevance::feature_relevance_with_noise(
+                        &refit.model,
+                        data,
+                        *outcome,
+                        features,
+                        &antecedent_attribution::FeatureRelevanceOptions {
+                            delta: *delta,
+                            n_samples: *n_samples,
+                            max_features: *max_features,
+                        },
+                        ctx,
+                        Some(noise),
+                    )
+                    .map_err(CausalError::from)?;
+                crate::analysis::structure_route::AttributionOutcome::FeatureRelevance(scores)
+            }
+            _ => crate::analysis::structure_route::run_attribute_with_fit(
+                &refit,
+                &self.graph,
+                data,
+                attribute,
+                None,
+                crate::analysis::structure_route::ChangeReading::default(),
+                None,
+                None,
+                ctx,
+            )?,
+        };
         attribution_quantities_weighted(&outcome, weights).ok_or_else(|| CausalError::Compile {
             message: "this attribution has no mechanism-refit replicate".into(),
         })
