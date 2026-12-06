@@ -2,31 +2,37 @@
 # complete receipt set to the tree where its changes were reviewed.
 
 [[review]]
-reviewed_at = "4d45c51c6c13c0f1eebdae7dc221ddc35d97e5bf"
-basis = "Compared all three original grid receipts, their source selection and their executed files. The only changed input is calibration_coverage.rs, whose changes are confined to the separate Wald IV and 2SLS HC1 interval-withholding tests and the helper called exclusively by those two tests. The RD probe and the code it executes are identical. Reviewed the integrated audit refresh: this probe retains the same slot and the same family budget and thresholds. Subsequent preflight changes preserve the formal execution code and every input traced by this probe. The reviewed scheduler edit only filters point assays out of interval-route ownership. The frozen formal decision, the gate selection, and all executed gate source inputs remain the same."
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "Compared all three original grid receipts, their source selection and their executed files. The only changed input is calibration_coverage.rs, whose changes are confined to the separate Wald IV and 2SLS HC1 interval-withholding tests and the helper called exclusively by those two tests. The RD probe and the code it executes are identical. Reviewed the integrated audit refresh: this probe retains the same slot and the same family budget and thresholds. Subsequent preflight changes preserve the formal execution code and every input traced by this probe. The reviewed scheduler edit only filters point assays out of interval-route ownership. The frozen formal decision, the gate selection, and all executed gate source inputs remain the same. The new runner changes optional preflight, dependency capture, and batch collection. The formal release replicates, decision bounds, test selection, seeds, and receipt counts are unchanged."
 inputs = []
 receipts = { "antecedent-estimate: rd_sharp_hc1_curved_heterogeneous_probe" = "4d06b3f0b968fc0e1a0db1f4e19a8d6a62ae18fe305e895fa53677c754c89191" }
 
 [[review]]
-reviewed_at = "4d45c51c6c13c0f1eebdae7dc221ddc35d97e5bf"
-basis = "Compared all six original grid receipts, their source selections and the traced inputs. The only change is an added import and three smoke-only assertions inside the separate evsi_monte_carlo_score_error_and_net_value_precision test. Neither passing EVSI test nor any of its inputs or shared helpers changed. The reviewed scheduler edit only filters point assays out of interval-route ownership. The frozen formal decision, the gate selection, and all executed gate source inputs remain the same."
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "Compared all six original grid receipts, their source selections and the traced inputs. The only change is an added import and three smoke-only assertions inside the separate evsi_monte_carlo_score_error_and_net_value_precision test. Neither passing EVSI test nor any of its inputs or shared helpers changed. The reviewed scheduler edit only filters point assays out of interval-route ownership. The frozen formal decision, the gate selection, and all executed gate source inputs remain the same. The new runner changes optional preflight, dependency capture, and batch collection. The formal release replicates, decision bounds, test selection, seeds, and receipt counts are unchanged."
 inputs = []
 receipts = { "evsi_precision_measurement: evsi_fixed_rank_selection_and_tie_precision" = "fc5e54b63e23ced04fe334b25e36b96fd7115663cfcc5491656df9956246f144", "evsi_precision_measurement: paired_crn_adaptive_rank_selection_precision" = "0da3a47e95e98ec9ef3b3103a414b1e23d88f09d9c4aa6393b0ed9589ec2bd98" }
 
 [[review]]
-reviewed_at = "4d45c51c6c13c0f1eebdae7dc221ddc35d97e5bf"
-basis = "Both gate bodies draw 2,000 identical seeded 8,000-row panels and test the same queries and 99 shuffles. The parallel fixture and the serial helper create the same per-trial contexts and GPDC ignores the workspace. Both apply the 5 percent refusal cap, exact conditional-null region and 0.93 coverage floor. The original formal run reported all 2,000 trials with 78 rejections. Provenance contents agree across the embedded and materialized paths."
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "Both gate bodies draw 2,000 identical seeded 8,000-row panels and test the same queries and 99 shuffles. The parallel fixture and the serial helper create the same per-trial contexts and GPDC ignores the workspace. Both apply the 5 percent refusal cap, exact conditional-null region and 0.93 coverage floor. The original formal run reported all 2,000 trials with 78 rejections. Provenance contents agree across the embedded and materialized paths. The new runner changes optional preflight, dependency capture, and batch collection. The formal release replicates, decision bounds, test selection, seeds, and receipt counts are unchanged."
 inputs = ["assurance/verification/provenance/ci.gpdc.toml", "assurance/verification/provenance/ci.gpdc_nystrom.toml"]
 receipts = { "antecedent-stats: scalable_gpdc_replacement_validated_separately" = "62d0b811336d9336dc4b0eca6b96063c70ccb75c79a254faf6046e8c822f4591" }
 
 [[review]]
-reviewed_at = "4d45c51c6c13c0f1eebdae7dc221ddc35d97e5bf"
-basis = "The changed provenance reads check the same two source records. The other edit only removes the early return in smoke mode. The formal 2,000-trial gate, seed, panel design and cutoffs are identical. The original run reported and covered all 2,000 trials with median width 0.1."
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "The changed provenance reads check the same two source records. The other edit only removes the early return in smoke mode. The formal 2,000-trial gate, seed, panel design and cutoffs are identical. The original run reported and covered all 2,000 trials with median width 0.1. The new runner changes optional preflight, dependency capture, and batch collection. The formal release replicates, decision bounds, test selection, seeds, and receipt counts are unchanged."
 inputs = ["assurance/verification/provenance/validate.confounding_sensitivity.toml", "assurance/verification/provenance/validate.nonparametric_sensitivity_neighborhood.toml"]
 receipts = { "antecedent-validate: scalable_sensitivity_replacement_validated_separately" = "a871632427757395ce3303445876d3d233613d124349864ceb30d5315e2e3ed0" }
 
 [[review]]
-reviewed_at = "4d45c51c6c13c0f1eebdae7dc221ddc35d97e5bf"
-basis = "The complete twelve-variable order MCMC gate at 3e3daf5a2e published 87 of 100 replicates and passed every edge tolerance. The only executed source change removes a bypass for fewer than 100 smoke replicates. The formal run executed the same 80% publication check, identical graph inputs, seeds, sampler, thresholds, and frozen family slot."
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "The complete twelve-variable order MCMC gate at 3e3daf5a2e published 87 of 100 replicates and passed every edge tolerance. The only executed source change removes a bypass for fewer than 100 smoke replicates. The formal run executed the same 80% publication check, identical graph inputs, seeds, sampler, thresholds, and frozen family slot. The new runner changes optional preflight, dependency capture, and batch collection. The formal release replicates, decision bounds, test selection, seeds, and receipt counts are unchanged."
 inputs = []
 receipts = { "antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_at_twelve_variables" = "8462a31496210ea8b05e9f9b61d5a0ae317e17da6e6676719611e7aa4c80006a" }
+
+[[review]]
+reviewed_at = "1129faeb3a5c4e9f35e9988cc757b5479140c3fd"
+basis = "The only changed executed code adds publication trace lines for the already returned statement units. It only reads the result and diagnostic fields and writes to the trace when that feature is enabled. The result, fixtures, decisions, selection, and the recorded gate risk slot and total risk allocation are unchanged."
+inputs = []
+receipts = { "bayesian_basis_prior_precision: mapped_native_source_prior_adapter_summary_precision" = "75f217f9e15ec7906e819e65fbc0995a5ef84e6a9e764850962ea098e4654c8b", "bayesian_basis_prior_precision: quadratic_basis_nig_adapter_summary_precision" = "db97f1eeac5bec44b21aa85506afec88ce5c272b70c13b8137f4ec8ef31d3e40", "bayesian_recalc_measurement: gaussian_adapter_posterior_summary_precision" = "46a2638636f3063c0d24bbb3f414874154ebadf0852b65737984ebcc34abe532", "panel_did_measurement: rollout_two_way_fixed_effects_is_biased_for_the_simple_aggregate" = "dfef5bb74becd41edf0c45148c073ed7f6b2ee263233510c658d91979ad8b7c4", "static_envelope_measurement: unknown_two_scenario_joint_band_nominal_95_coverage" = "709da368c9c121298013badbe068fcba0499c6314ee80a0ed1285c6f0a3a4b62", "static_measurement: response_curve_dag_frequentist_weak_overlap_probe" = "c77346e8365bcebe2b43ed4251bb80a9bee5bea4f68d5c4a94e02aea295d99bf", "temporal_class_measurement: bayesian_temporal_cpdag_heterogeneous_se_identified_set_covers_noisy_completion" = "024db85720ed7874dfbaa1dcd74c1a677b49ed0364b977d8275fa00bd95322f7" }
