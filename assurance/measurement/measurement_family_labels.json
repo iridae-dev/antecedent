@@ -6644,7 +6644,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_response_measurement.rs",
-      "sha256": "6a2d4f41ab9c0799eb1c1b55159bf8d2e31b7d68f894fb52b96faa777cebce94",
+      "sha256": "40e45052c47ee7f756586279ea398005fd3349aa464806394c10ba4c339c9942",
       "labelled_calls": [
         {
           "line": 279,
@@ -6741,7 +6741,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_wider_range_measurement.rs",
-      "sha256": "0a84349b3946cc69def80987f8fbeb327c06bcdbcf31b8e335ad354ed757f54f",
+      "sha256": "4b963690ebf785e00b7959e84408fbb081b40bf82594169fe8c3b44f1b6b0563",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -6750,12 +6750,12 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 825,
+          "line": 877,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"sequential_panel_wide_probabilities\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 829,
+          "line": 881,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{test}_overlap_refusals\"), REPORTED_LEVEL"
         }

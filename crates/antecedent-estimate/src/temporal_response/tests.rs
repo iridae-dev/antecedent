@@ -1056,6 +1056,18 @@ fn joint_horizon_replicates_are_retained_on_request_and_couple_the_horizons() {
     let (point, ..) = pointwise(&posterior);
     for cell in 0..cells {
         assert!((point[cell] - mean[cell]).abs() < 1e-12, "same full-sample point surface");
+        let mut draws: Vec<f64> = weighted.chunks_exact(cells).map(|row| row[cell]).collect();
+        draws.sort_by(f64::total_cmp);
+        assert_eq!(
+            wl[cell].to_bits(),
+            antecedent_kernels::quantile_type7_sorted(&draws, 0.025).to_bits(),
+            "cell {cell} lower endpoint"
+        );
+        assert_eq!(
+            wu[cell].to_bits(),
+            antecedent_kernels::quantile_type7_sorted(&draws, 0.975).to_bits(),
+            "cell {cell} upper endpoint"
+        );
         let ratio = (wu[cell] - wl[cell]) / (upper[cell] - lower[cell]);
         assert!(
             (0.25..4.0).contains(&ratio),

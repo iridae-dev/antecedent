@@ -61,7 +61,7 @@ use antecedent_core::{
     CausalQuery, ExecutionContext, SequentialContrastQuery, TemporalAssignment,
     TemporalDesignFunctional, TemporalDesignQuery, TemporalDoseTarget, VariableId,
 };
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim, stream_seed, uniform,
@@ -757,9 +757,50 @@ fn sequential_query(n: usize) -> SequentialContrastQuery {
     }
 }
 
+struct WideSequentialDiagnostics {
+    fitted_wald: [f64; 2],
+    oracle_wald: [f64; 2],
+    symmetric_posterior: Option<[f64; 2]>,
+    fitted_minus_oracle: f64,
+}
+
+fn score_wald(scores: &[f64]) -> (f64, [f64; 2]) {
+    let rows = f64::from(u32::try_from(scores.len()).expect("bounded assay rows"));
+    let center = scores.iter().sum::<f64>() / rows;
+    let width = antecedent_stats::NORMAL_Q975 * antecedent_stats::sample_std(scores) / rows.sqrt();
+    (center, [center - width, center + width])
+}
+
+/// Independently evaluate the two-regime score with the synthetic law's known
+/// propensities and conditional means on this exact admitted panel.
+#[allow(clippy::float_cmp, reason = "the synthetic action indicators are exactly zero or one")]
+fn oracle_sequential_scores(data: &TabularData) -> Vec<f64> {
+    let [l0, a0, l1, a1, y] = [0, 1, 2, 3, 4]
+        .map(|column| data.float64_values(VariableId::from_raw(column)).expect("fixture column"));
+    (0..y.len())
+        .map(|row| {
+            let first = expit(1.5 * l0[row]);
+            let second = expit(1.2 * (l1[row] - 0.4));
+            let score = |action, first_probability, second_probability| {
+                let q0 = 1.0 + 0.7 * l0[row] + CONTRAST_TRUTH * action;
+                let q1 = 1.0 + 0.5 * l0[row] + 2.5 * action + 0.4 * l1[row];
+                let first_match = a0[row] == action;
+                let second_match = a1[row] == action;
+                q0 + flag(first_match) * (q1 - q0) / first_probability
+                    + flag(first_match && second_match) * (y[row] - q1)
+                        / (first_probability * second_probability)
+            };
+            score(1.0, first, second) - score(0.0, 1.0 - first, 1.0 - second)
+        })
+        .collect()
+}
+
 /// One wide-probability replicate with the published Wald or equal-tailed posterior interval.
 /// A fitted probability outside `[0.05, 0.95]` is refused before an interval exists.
-fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
+fn run_wide_sequential(
+    seed: u64,
+    bayesian: bool,
+) -> Option<(Replicate, WideSequentialDiagnostics)> {
     let n = grid_n(SEQUENTIAL_BASE_N);
     let data = wide_sequential_panel(n, seed);
     let builder =
@@ -805,7 +846,18 @@ fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     assert!(construction.functional.is_empty());
     assert_eq!(validation, "not_applicable");
     construction.unit = graphless_publisher(&result);
-    Some(Replicate { coordinate: String::new(), interval, construction, scope })
+    let fitted = result.sequential_contrast().expect("published sequential scores");
+    let (fitted_center, fitted_wald) = score_wald(&fitted.contrast_scores);
+    let (oracle_center, oracle_wald) = score_wald(&oracle_sequential_scores(&data));
+    Some((
+        Replicate { coordinate: String::new(), interval, construction, scope },
+        WideSequentialDiagnostics {
+            fitted_wald,
+            oracle_wald,
+            symmetric_posterior: fitted.posterior_symmetric_interval,
+            fitted_minus_oracle: fitted_center - oracle_center,
+        },
+    ))
 }
 
 fn measure_wide_sequential(test: &'static str, bayesian: bool, seed: u64) {
@@ -816,8 +868,8 @@ fn measure_wide_sequential(test: &'static str, bayesian: bool, seed: u64) {
         let initial = grid_seed(stream_seed(seed, rep));
         for refused in 0..1024 {
             let panel_seed = if refused == 0 { initial } else { stream_seed(initial, refused) };
-            if let Some(run) = run_wide_sequential(panel_seed, bayesian) {
-                return (refused, run);
+            if let Some((run, diagnostics)) = run_wide_sequential(panel_seed, bayesian) {
+                return (refused, run, diagnostics);
             }
         }
         panic!("{test}: no interval after 1024 independent panels in replicate {rep}");
@@ -827,14 +879,36 @@ fn measure_wide_sequential(test: &'static str, bayesian: bool, seed: u64) {
         REPORTED_LEVEL,
     );
     let mut refusals = CoverageTally::new(format!("{test}_overlap_refusals"), REPORTED_LEVEL);
-    for (refused, run) in runs {
+    let mut fitted_wald_covered = 0;
+    let mut oracle_wald_covered = 0;
+    let mut symmetric_covered = 0;
+    let mut misses = [0, 0];
+    let mut center_difference = 0.0;
+    let admitted = runs.len();
+    let covers = |[lo, hi]: [f64; 2]| lo <= CONTRAST_TRUTH && CONTRAST_TRUTH <= hi;
+    for (refused, run, diagnostics) in runs {
         let (lo, hi) = run.interval;
         assert!(lo.is_finite() && hi.is_finite() && lo <= hi, "{test}: invalid interval");
         tally.absorb(&refused);
         refusals.record(Some((0.0, f64::from(u32::try_from(refused).expect("retry limit")))), 0.0);
         tally.bind_validation(&run.construction, run.scope, "not_applicable");
         tally.record(Some(run.interval), CONTRAST_TRUTH);
+        fitted_wald_covered += usize::from(covers(diagnostics.fitted_wald));
+        oracle_wald_covered += usize::from(covers(diagnostics.oracle_wald));
+        symmetric_covered += usize::from(diagnostics.symmetric_posterior.is_some_and(covers));
+        misses[0] += usize::from(CONTRAST_TRUTH < lo);
+        misses[1] += usize::from(CONTRAST_TRUTH > hi);
+        center_difference += diagnostics.fitted_minus_oracle;
     }
+    let symmetric_posterior = bayesian.then_some(symmetric_covered);
+    let mean_center_difference =
+        center_difference / f64::from(u32::try_from(admitted).expect("bounded assay replicates"));
+    eprintln!(
+        "{test}: same admitted panels ({admitted}), fitted Wald covered {fitted_wald_covered}, \
+         oracle Wald covered {oracle_wald_covered}, symmetric posterior covered \
+         {symmetric_posterior:?}, published lower/upper misses {misses:?}, \
+         mean fitted minus oracle center {mean_center_difference:.6}"
+    );
     tally.assert_with_overlap_refusals(&refusals);
 }
 
