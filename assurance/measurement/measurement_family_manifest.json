@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "436ec47d747702f1cbd9eb7725bee40b6eab3e6ac45bd45af6c332bf5d5d77d1",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "cd86d3d2c7e862c4b41e6e667195abec790ea80cae7e41ced6ac8073a072ef26",
+  "label_audit_sha256": "6a39e60077f4f7cb17f7bad3f468aeba16587ed3c91d157ed8888c03309dc312",
   "groups": [
     {
       "index": 1,
@@ -13489,6 +13489,6 @@
       "grid": true
     }
   ],
-  "source_groups_sha256": "4c460bfa509867c744702ba0120c687d4562a2605007c2f987b15013eaab0502",
+  "source_groups_sha256": "de63afef96c3ab605ac8d788556e4c4b35830e58e20561a9821f2328036f6ee2",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
