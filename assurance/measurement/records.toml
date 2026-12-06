@@ -2408,6 +2408,46 @@ fingerprint = "2e0462e08135c46d9237abaa4c1766780790527902e65800e0e852f908f3e8f7"
 dependency_manifest = "pass:measurement:cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_rare_types_l95.v2_validation_not_applicable"
 
 [[record]]
+id = "cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"
+query = "CrossWorld"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 400
+n_max = 400
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "structural.cross_world_edge_contrast"]
+assay_product = "counterfactual.path_specific_edge.point"
+fixed_design = true
+probe = { p1 = { 1 = "710f2db148b6b0edd582478fd692cc84" } }
+grid = [
+  { point = 1, n_min = 400, n_max = 400, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/counterfactual_capability_measurement.rs::linear_scm"
+test = "crates/antecedent/tests/counterfactual_capability_measurement.rs::edge_contrasts_match_the_linear_scm"
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+fingerprint = "3eceb61589625cb786dea772bcc3087255bf2c3a1476fc0fbc94c48bca08cf51"
+dependency_manifest = "pass:measurement:cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"
+
+[[record]]
 id = "cov.effect_constancy.not_applicable.frequentist.none.l95.effect_constancy_matches_cochrans_q.v2_validation_not_applicable.hand_value"
 query = "EffectConstancy"
 graph_class = "NotApplicable"
@@ -3136,6 +3176,86 @@ test = "crates/antecedent/tests/grid_static_measurement.rs::intervention_respons
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
 dependency_manifest = "pass:measurement:cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none.v2_structure_accepted"
+
+[[record]]
+id = "cov.inverse_outcome.not_applicable.frequentist.none.l95.inverse_classification_matches_the_analytic_inverse.v2_validation_not_applicable.linear_response"
+query = "InverseOutcome"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 5
+n_max = 5
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.finite_action_inverse"]
+assay_product = "decision.finite_action_inverse.classification"
+fixed_design = true
+probe = { p1 = { 1 = "99dca76bc671e2b2cd0bd250ecd43409" } }
+grid = [
+  { point = 1, n_min = 5, n_max = 5, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/counterfactual_capability_measurement.rs::linear_response"
+test = "crates/antecedent/tests/counterfactual_capability_measurement.rs::inverse_classification_matches_the_analytic_inverse"
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+fingerprint = "3eceb61589625cb786dea772bcc3087255bf2c3a1476fc0fbc94c48bca08cf51"
+dependency_manifest = "pass:measurement:cov.inverse_outcome.not_applicable.frequentist.none.l95.inverse_classification_matches_the_analytic_inverse.v2_validation_not_applicable.linear_response"
+
+[[record]]
+id = "cov.joint_response.dag.frequentist.none.l95.joint_world_contrast_matches_the_additive_law.v2_validation_not_applicable.additive_law"
+query = "JointResponse"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = ""
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = ""
+identification = "point"
+nominal = 0.95
+n_min = 360
+n_max = 360
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 1
+boundary = false
+role = "exact_fixture"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "static_response.joint_linear_response_worlds"]
+assay_product = "response.joint_linear_worlds.point"
+fixed_design = true
+probe = { p1 = { 1 = "7a4e0740646fe85d4307da517596aebb" } }
+grid = [
+  { point = 1, n_min = 360, n_max = 360, observed = 1.0, mcse = 0.0, replicates = 1, boundary = false, role = "exact_fixture" },
+]
+dgp = "crates/antecedent/tests/counterfactual_capability_measurement.rs::additive_law"
+test = "crates/antecedent/tests/counterfactual_capability_measurement.rs::joint_world_contrast_matches_the_additive_law"
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+fingerprint = "3eceb61589625cb786dea772bcc3087255bf2c3a1476fc0fbc94c48bca08cf51"
+dependency_manifest = "pass:measurement:cov.joint_response.dag.frequentist.none.l95.joint_world_contrast_matches_the_additive_law.v2_validation_not_applicable.additive_law"
 
 [[record]]
 id = "cov.matched_odds_ratio.not_applicable.frequentist.wald_normal.l95.matched_pairs_conditional_odds_ratio_wald_interval.v2_validation_not_applicable"
