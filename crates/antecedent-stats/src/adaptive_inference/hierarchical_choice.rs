@@ -419,6 +419,9 @@ impl HierarchicalChoicePosterior {
                 })
                 .collect();
             let n = |d: usize| if steps[d] > 0.0 { ZOOM_GRID } else { 1 };
+            let concentrations: Vec<f64> =
+                (0..n(2)).map(|e| cube.lo[2] + steps[2] * e as f64).collect();
+            let terms = self.concentration_terms(&concentrations);
             let mut found: Vec<([f64; 3], f64)> = Vec::new();
             let mut peak = f64::NEG_INFINITY;
             for a in 0..n(0) {
@@ -426,19 +429,16 @@ impl HierarchicalChoicePosterior {
                     return Err(Error::Cancelled);
                 }
                 let c = cube.lo[0] + steps[0] * a as f64;
+                let cc = c.clamp(region.c_lo + 1e-12, region.c_hi - 1e-12);
                 for b in 0..n(1) {
                     let t = cube.lo[1] + steps[1] * b as f64;
-                    for e in 0..n(2) {
-                        let v = cube.lo[2] + steps[2] * e as f64;
-                        let (cc, tt) = (
-                            c.clamp(region.c_lo + 1e-12, region.c_hi - 1e-12),
-                            t.clamp(1e-12, 1.0 - 1e-12),
-                        );
-                        let jac = self.place(region, cc, tt, &mut scratch);
-                        let value = self.log_target(&mut scratch, v) + jac;
+                    let jac = self.place(region, cc, t.clamp(1e-12, 1.0 - 1e-12), &mut scratch);
+                    let lp = self.log_share_prior(&scratch.pi);
+                    for term in &terms {
+                        let value = self.log_target_at(&mut scratch, term, lp) + jac;
                         if value.is_finite() {
                             peak = peak.max(value);
-                            found.push(([c, t, v], value));
+                            found.push(([c, t, term.v], value));
                         }
                     }
                 }
