@@ -939,12 +939,12 @@ def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False, fixed:
     )
     if "decision_protocol" in governing:
         record["decision_protocol"] = governing["decision_protocol"]
-    if probe := probe_table(rid, ordered):
+    if probe := probe_table(rid, ordered, smoke=smoke):
         record["probe"] = probe
     return record
 
 
-def probe_table(rid: str, ordered: list[dict]) -> dict[str, dict[str, str]] | None:
+def probe_table(rid: str, ordered: list[dict], *, smoke: bool = False) -> dict[str, dict[str, str]] | None:
     """The record's `probe`: each grid point's prefix digests, or `None` when the
     lines carry none. Digests must be well formed at every point or absent at all."""
     tables = [p.get("prefix_digests") for p in ordered]
@@ -954,6 +954,9 @@ def probe_table(rid: str, ordered: list[dict]) -> dict[str, dict[str, str]] | No
     for payload, table in zip(ordered, tables, strict=True):
         point = int(payload["grid_point"])
         exact = payload.get("role") == "exact_fixture"
+        # A short smoke slice can end before the first formal fingerprint.
+        if smoke and not exact and table == {} and 0 < payload["replicates"] < DIGEST_PREFIXES[0]:
+            continue
         ok = (
             isinstance(table, dict)
             and table
