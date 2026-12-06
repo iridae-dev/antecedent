@@ -1,4 +1,8 @@
 # Reviewed pass/fail gate carries (scripts/gate_carry.py). Each [[review]] binds a gate's
 # complete receipt set to the tree where its changes were reviewed.
 
-review = []
+[[review]]
+reviewed_at = "aa153417525ed64befb899cef19b0ce791338315"
+basis = "Compared all three original grid receipts, their source selection and their executed files. The only changed input is calibration_coverage.rs, whose changes are confined to the separate Wald IV and 2SLS HC1 interval-withholding tests and the helper called exclusively by those two tests. The RD probe and the code it executes are identical."
+inputs = []
+receipts = { "antecedent-estimate: rd_sharp_hc1_curved_heterogeneous_probe" = "4d06b3f0b968fc0e1a0db1f4e19a8d6a62ae18fe305e895fa53677c754c89191" }
