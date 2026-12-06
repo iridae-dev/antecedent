@@ -161,8 +161,12 @@ def reviewed_receipts() -> dict[tuple[str, str], tuple[str, frozenset[str]]]:
 
 @cache
 def gate_definitions() -> dict[str, dict]:
-    rows = load_toml(ROOT / "assurance/measurement/measurement_groups.toml")["group"]
-    return {row["label"].translate(str.maketrans(" /:", "___")): row for row in rows}
+    from measurement_family import group_slots
+    from measurement_source_groups import source_groups
+
+    table = load_toml(ROOT / "assurance/measurement/measurement_groups.toml")
+    return {row["label"].translate(str.maketrans(" /:", "___")): row
+            for _, row in group_slots(table, source_groups(ROOT)) if row is not None}
 
 
 def receipt_digest(definition: dict, rows: list[dict]) -> str:

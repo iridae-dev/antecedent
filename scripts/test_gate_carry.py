@@ -121,6 +121,24 @@ class StaleInputs(unittest.TestCase):
 
 
 class GroupCarried(unittest.TestCase):
+    def test_source_declared_gate_uses_its_exact_selection_for_review(self):
+        definition = {"label": "panel: bias", "package": "antecedent", "target": "panel",
+                      "ignored": True, "grid": False, "tests": ["bias"]}
+        receipt = [row("panel__bias")]
+        reviewed = "b" * 40
+        reviews = {("panel: bias", carry.receipt_digest(definition, receipt)): (reviewed, frozenset())}
+        changes = {SHA: frozenset(FILES), reviewed: frozenset()}
+        carry.gate_definitions.cache_clear()
+        self.addCleanup(carry.gate_definitions.cache_clear)
+        with (
+            patch.object(carry, "load_toml", return_value={"group": []}),
+            patch("measurement_source_groups.source_groups", return_value={1: definition}),
+            patch.object(carry, "reviewed_receipts", return_value=reviews),
+        ):
+            self.assertTrue(carry.group_carried(receipt, changes)[0])
+            definition["tests"] = ["other_test"]
+            self.assertFalse(carry.group_carried(receipt, changes)[0])
+
     def test_carried_only_when_every_point_passed_and_is_bound(self):
         none = {SHA: frozenset()}
         self.assertTrue(carry.group_carried([row("a.p0"), row("a.p1")], none)[0])
