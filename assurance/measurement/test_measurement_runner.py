@@ -76,12 +76,12 @@ class TableTests(unittest.TestCase):
                 cr.build_target_selection(groups, first + second, invalid)
 
     def test_the_table_lists_every_gate_group_in_order(self):
+        from measurement_family import MANIFEST_PATH
+
         groups = cr.load_groups(REPO_ROOT)
-        import tomllib
-        table = tomllib.loads((REPO_ROOT / cr.GROUPS).read_text(encoding="utf-8"))
-        reserved = set(table.get("reserved_group_indices", []))
-        slots = range(1, len(groups) + len(reserved) + 1)
-        self.assertEqual([g.index for g in groups], [i for i in slots if i not in reserved])
+        frozen = json.loads((REPO_ROOT / MANIFEST_PATH).read_text(encoding="utf-8"))["groups"]
+        scheduled = [{"index": g.index, "label": g.label, "grid": g.grid} for g in groups]
+        self.assertEqual(scheduled, [row for row in frozen if row["label"] != f"reserved slot {row['index']}"])
         self.assertEqual(len({g.label for g in groups}), len(groups))
         self.assertTrue(all(g.tests for g in groups))
 
@@ -221,6 +221,35 @@ class MeasureTests(MeasureFixture):
 
 
 class ReleaseMeasureTests(MeasureFixture):
+    def test_interrupted_recheck_reuses_only_an_intact_first_pass(self):
+        attempts = []
+
+        def plain(argv, *, cwd, env, text, stdout, stderr):
+            replicates = env["ANTECEDENT_MEASUREMENT_NSIM"]
+            attempts.append(replicates)
+            if replicates == "400":
+                Path(env["ANTECEDENT_MEASUREMENT_TALLY_OUT"]).write_text('first-pass tallies', encoding="utf-8")
+                return SimpleNamespace(returncode=0, stdout="measurement-recheck x\ntest result: ok. 1 passed\n")
+            if len(attempts) == 2:
+                raise InterruptedError("interrupted during recheck")
+            return SimpleNamespace(returncode=0, stdout="test result: ok. 1 passed\n")
+
+        spec = self.spec(group(), release_binary="/bin/release")
+        slice_result = (0, "test result: ok. 1 passed; 0 failed\n", {}, None)
+        with patch("subprocess.run", plain), patch("evidence_capture.instrumented_run", return_value=slice_result):
+            with self.assertRaises(InterruptedError):
+                cr.measure(spec)
+            log = self.dir / "suite_one.p1.log"
+            first_pass = log.read_bytes()
+            spec["env"]["ANTECEDENT_MEASUREMENT_THREADS"] = "2"
+            self.assertEqual(cr.measure(spec)["status"], 0)
+            self.assertEqual(attempts, ["400", "2000", "2000"])
+            self.assertEqual(log.read_bytes(), first_pass)
+
+            (self.dir / "suite_one.p1.tallies.jsonl").write_text("damaged", encoding="utf-8")
+            self.assertEqual(cr.measure(spec)["status"], 0)
+            self.assertEqual(attempts[-2:], ["400", "2000"])
+
     def test_replicates_run_on_the_release_binary_and_a_slice_gives_the_coverage(self):
         runs = []
 

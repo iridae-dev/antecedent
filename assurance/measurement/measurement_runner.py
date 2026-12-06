@@ -30,6 +30,8 @@ seeds. The recheck keeps the worker count the scheduler reserved for the job
 (`recheck_threads`): the core budget still holds that reservation until the job
 returns, so the recheck does not take cores the budget did not admit. A long job is
 widened before it starts, and a sharded job already occupies one core per shard.
+An extendable release run checkpoints its validated first pass before the recheck.
+An interrupted recheck can then resume without rerunning the first replicate range.
 """
 from __future__ import annotations
 
@@ -44,6 +46,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import collections
+import hashlib
 import json
 import os
 import re
@@ -314,6 +317,14 @@ def coverage_slice(spec: dict, group: GroupSpec, base_env: dict[str, str]):
     return output, regions, problem
 
 
+def _first_pass_checkpoint(identity: str, log: Path, tallies: Path) -> dict:
+    def digest(path: Path) -> str:
+        with path.open("rb") as source:
+            return hashlib.file_digest(source, "sha256").hexdigest()
+
+    return {"identity": identity, "log": digest(log), "tallies": digest(tallies)}
+
+
 def measure(spec: dict) -> dict:
     """One (group, grid point): first pass, recheck when asked. Runs in a worker process.
 
@@ -350,11 +361,12 @@ def measure(spec: dict) -> dict:
     publication = stem.with_name(stem.name + ".publication.json")
     publication.unlink(missing_ok=True)
     log, tallies = stem.with_name(stem.name + ".log"), stem.with_name(stem.name + ".tallies.jsonl")
+    checkpoint = stem.with_name(stem.name + ".first-pass.json")
     recheck_log = stem.with_name(stem.name + ".recheck.log")
     recheck_tallies = stem.with_name(stem.name + ".recheck.tallies.jsonl")
     # Shard states stay out of `log_dir/*.log`, which the collector reads.
     shards_dir = stem.parent / "shards" / stem.name
-    for stale in (tallies, recheck_tallies, recheck_log):
+    for stale in (recheck_tallies, recheck_log):
         stale.unlink(missing_ok=True)
     base_env = {k: v for k, v in spec["env"].items() if k != "ANTECEDENT_MEASUREMENT_GRID_POINT"}
     if spec["point"] is not None:
@@ -368,16 +380,35 @@ def measure(spec: dict) -> dict:
 
     first = spec["first_nsim"]
     env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(first), "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(tallies)}
+    args = libtest_args(group)
     shards = int(spec.get("shards", 1))
-    sharded = None
-    if shards > 1 and not group.whole:
-        sharded = sharded_extension(
-            measured_run, libtest_args(group), env, start=0, end=first, shards=shards, prior=None,
-            tally_out=tallies, work_dir=shards_dir / "first")
-    if sharded is not None:
-        status, output, regions, problem, _ = sharded
+    resumable = release is not None and not group.whole and not spec["smoke"]
+    reuse = False
+    identity = ""
+    if resumable:
+        identity = _shard_identity(
+            [release, spec["cwd"], spec["sha"], spec.get("decision_context") or "", *args],
+            {k: v for k, v in env.items() if k != "ANTECEDENT_MEASUREMENT_THREADS"},
+            (0, first),
+        )
+        try:
+            reuse = json.loads(checkpoint.read_text(encoding="utf-8")) == _first_pass_checkpoint(identity, log, tallies)
+        except (OSError, ValueError):
+            pass
+    if reuse:
+        status, output, regions, problem = 0, log.read_text(encoding="utf-8"), {}, None
     else:
-        status, output, regions, problem = measured_run(libtest_args(group), env)
+        checkpoint.unlink(missing_ok=True)
+        tallies.unlink(missing_ok=True)
+        sharded = None
+        if shards > 1 and not group.whole:
+            sharded = sharded_extension(
+                measured_run, args, env, start=0, end=first, shards=shards, prior=None,
+                tally_out=tallies, work_dir=shards_dir / "first")
+        if sharded is not None:
+            status, output, regions, problem, _ = sharded
+        else:
+            status, output, regions, problem = measured_run(args, env)
     problems = [problem] if problem is not None else []
     if status == 0 and passed_tests(output) < 1:
         problems.append(f"no test ran for this group (renamed or filtered away): {log}")
@@ -391,11 +422,16 @@ def measure(spec: dict) -> dict:
         problems.append(f"{group.label}: {mismatch}")
         output = _without_assay_records(output)
         status = 1
-    stamp(log, output)
+    if not reuse:
+        stamp(log, output)
     coverage = [regions]
     rechecked = False
     if (status == 0 and not spec["smoke"] and first < spec["recheck_nsim"] and _RECHECK.search(output)):
         rechecked = True
+        if resumable and not reuse and tallies.is_file():
+            temporary = checkpoint.with_suffix(".tmp")
+            temporary.write_text(json.dumps(_first_pass_checkpoint(identity, log, tallies)), encoding="utf-8")
+            temporary.replace(checkpoint)
         tests = sorted(set(_RECHECK_TEST.findall(output))) if group.tests is None else []
         threads = int(base_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
         # A `whole` group pools across its replicates and cannot be extended: its recheck
@@ -451,8 +487,6 @@ def measure(spec: dict) -> dict:
 def _shard_identity(args: list[str], env: dict[str, str], bounds: tuple[int, int]) -> str:
     """What a shard's tallies depend on: its command, environment (source commit, decision
     context, grid point, replicate counts) and range. A kept shard is reused only under it."""
-    import hashlib
-
     text = json.dumps({"args": args, "env": sorted(env.items()), "bounds": list(bounds)}, sort_keys=True)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
