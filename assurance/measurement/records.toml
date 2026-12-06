@@ -49168,6 +49168,104 @@ fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
 dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"
 
 [[record]]
+id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
+query = "ClassicalTransport"
+graph_class = "Admg"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.smoothed_dose_transport_aipw"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "cluster"
+posterior = ""
+functional = "smoothed_dose_response"
+identification = "point"
+nominal = 0.95
+n_min = 2100
+n_max = 2100
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.945
+mcse = 0.011399013115178002
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.smoothed_dose_clustered_weighted"]
+assay_product = "transport.smoothed_dose_response.clustered_weighted.percentile_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 378, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.708171849973396, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "2448a0bc9dcae7f73a1bac0467f9777a", 32 = "33498c652c20d656ce095937f4e2622a", 100 = "8d86164231fe1ee82d1ae75facce3499", 320 = "dfa5981c21a1c0aa863e40e4c5d10bd0" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 378, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.708171849973396, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2100, n_max = 2100, observed = 0.945, mcse = 0.011399013115178002, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::smoothed_dose_shared_cluster_components_tilted_target"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::clustered_weighted_smoothed_dose_interval_covers_the_tilted_target"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_continuous_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
+query = "ClassicalTransport"
+graph_class = "Admg"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.learned_trial_aipw"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "iid"
+posterior = ""
+functional = "target_mean_contrast"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 500
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.965
+mcse = 0.009188987974744557
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.learned_continuous_trial_bootstrap"]
+assay_product = "transport.learned_continuous_trial.bootstrap_interval.percentile_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "7be342eea17c146eacffadd9c5073dc1", 32 = "52fa62347bd26a97ca43c2463c76a30d", 100 = "389ecabf9858eaae78861899f61905c6", 320 = "e7d93a05d15e9dca96ac24213ff28c2c" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 500, n_max = 500, observed = 0.965, mcse = 0.009188987974744557, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::learned_continuous_nested_cohort_good_overlap"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::learned_continuous_bootstrap_interval_covers_the_contrast"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_continuous_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
+
+[[record]]
 id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"
 query = "ClassicalTransport"
 graph_class = "Admg"
@@ -49282,6 +49380,55 @@ test = "crates/antecedent/tests/learned_continuous_bootstrap_measurement.rs::lea
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "cdb8b039a1637ef2d7b357a14430922a82ecaeb9e5d5ae5afabaa8b0c0b7c97a"
 dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
+query = "ClassicalTransport"
+graph_class = "Admg"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.learned_trial_aipw"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "iid"
+posterior = ""
+functional = "target_mean_contrast"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 500
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9625
+mcse = 0.004248161366991606
+replicates = 2000
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.learned_trial_aipw_bootstrap"]
+assay_product = "transport.learned_trial_aipw.bootstrap.percentile_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1925, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.009150673432299628, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "fb7f4dae888c943717453e7ababcbdb4", 32 = "0828711ede882f931f9b97f25411ebad", 100 = "ee7b71e95ecf5226ccb759d15e979061", 320 = "a50d41d7942992e0e3f2b562fa32828e", 1000 = "55c2399d49e60a85af0094c89d54e7bf" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1925, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.009150673432299628, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }, point = 1, n_min = 500, n_max = 500, observed = 0.9625, mcse = 0.004248161366991606, replicates = 2000, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::learned_continuous_independent_samples_good_overlap"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::learned_trial_bootstrap_interval_covers_the_contrast"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
 
 [[record]]
 id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"
@@ -49509,6 +49656,104 @@ test = "crates/antecedent/tests/transport_statistical_measurement.rs::recursive_
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "1a8c2e66a4c9ed65dbc25644947bd9f6020fdc6ab1eedf6f05f157c09d8e8162"
 dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.recursive_frontdoor_nominal_coverage.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"
+query = "ClassicalTransport"
+graph_class = "Admg"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.smoothed_dose_transport_aipw"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "block"
+posterior = ""
+functional = "smoothed_dose_response"
+identification = "point"
+nominal = 0.95
+n_min = 2100
+n_max = 2100
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9325
+mcse = 0.0125442965127583
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.smoothed_dose_serial"]
+assay_product = "transport.smoothed_dose_response.serial.percentile_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 373, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.1452978133652831, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "a56296d7bca842a8f8fcbe971c0b6423", 32 = "f5bcf164a4964f81e6c4acff145634c2", 100 = "18c336f4b7386e343bd3aac00aef469d", 320 = "13be81650ec18036ab9df02382c6fe0c" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 373, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.1452978133652831, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2100, n_max = 2100, observed = 0.9325, mcse = 0.0125442965127583, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::smoothed_dose_autoregressive_rows"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::serial_smoothed_dose_interval_covers_the_target"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
+query = "ClassicalTransport"
+graph_class = "Admg"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.smoothed_dose_transport_aipw"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "block"
+posterior = ""
+functional = "smoothed_dose_response"
+identification = "point"
+nominal = 0.95
+n_min = 2100
+n_max = 2100
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9475
+mcse = 0.01115165346484547
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.smoothed_dose_serial_weighted"]
+assay_product = "transport.smoothed_dose_response.serial_weighted.percentile_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 379, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.8817758750677922, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "251dcd71c2cd9c8ba27c1a78b7fcd2ff", 32 = "d07ada77b200acaf0609947dd14a546f", 100 = "33a67ba0da10ccee5db4d9eabb9018f3", 320 = "f32ba5ec2b2f93165672c0aab75c293f" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 379, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.8817758750677922, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2100, n_max = 2100, observed = 0.9475, mcse = 0.01115165346484547, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::smoothed_dose_autoregressive_rows_tilted_target"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::serial_weighted_smoothed_dose_interval_covers_the_tilted_target"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
 
 [[record]]
 id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.shared_factor_target_observational_nominal_coverage.v2_validation_not_applicable"
@@ -77126,6 +77371,55 @@ test = "crates/antecedent/tests/transport_capability_measurement.rs::discovered_
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
 dependency_manifest = "pass:measurement:cov.discovered_temporal_estimate.not_applicable.frequentist.none.l95.discovered_temporal_point_matches_the_stationary_target.v2_validation_not_applicable.hand_value"
+
+[[record]]
+id = "cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable"
+query = "DiscoveredTransport"
+graph_class = "Cpdag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "transport.empirical_table_plugin"
+interval_method = "percentile_bootstrap"
+se_kind = "percentile"
+dependence = "iid"
+posterior = ""
+functional = "target_interventional_contrast"
+identification = "discovered_class"
+nominal = 0.95
+n_min = 8000
+n_max = 8000
+replicates_min = 200
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "design_based.discovered_static_transport_estimate"]
+assay_product = "transport.discovered_static_estimate.contrast_interval"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "607058d73097cc045f32a2ffc3452808", 32 = "893dc2a822505176aff9830d43d799e4", 100 = "af04b1b6e668b929b6bbc3f26c4e24cd", 320 = "68a55c03f40d3659ce76034d95a322aa" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 8000, n_max = 8000, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::compelled_collider_class_selection_on_z"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::compelled_class_contrast_interval_covers_the_target"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable"
 
 [[record]]
 id = "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable"
@@ -115537,6 +115831,177 @@ fingerprint = "ddf0ea02e13ff087b86ff1e74b8e75f01c855c85947b793ad664cfa04e284ff4"
 dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.interventional_distribution_admg_frontdoor_bayesian_nominal_coverage.v2_validation_none"
 
 [[record]]
+id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "17285b5c5787f5f8c0c796e645ab20c8", 32 = "b7638f7b69bcd5552d926db53126017d", 100 = "85dda13887d8a9c73037be41c0f0a5d9", 320 = "a99ccad7161af1bf8016746aef82ddd6" }, p1 = { 10 = "d2933f137bc9ff846810aacad2b28789", 32 = "8c9e481996d7ceec91c52976381a2a73", 100 = "fe3549da08957df952e4bf0e449d025b", 320 = "bd312862effb329c5f79f2283192e16a" }, p2 = { 10 = "bc6fce041f83d61d45318572f0243180", 32 = "1fbbd1602c21a15d52a6dd56dd802987", 100 = "4a313da80c12adeb8a658e33267116da", 320 = "346410e7dcaf0b8b735b527e86a38b1e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.965, mcse = 0.009188987974744557, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 381, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.9359398985824383, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.9525, mcse = 0.010635289135702893, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "17285b5c5787f5f8c0c796e645ab20c8", 32 = "b7638f7b69bcd5552d926db53126017d", 100 = "85dda13887d8a9c73037be41c0f0a5d9", 320 = "a99ccad7161af1bf8016746aef82ddd6" }, p1 = { 10 = "d2933f137bc9ff846810aacad2b28789", 32 = "8c9e481996d7ceec91c52976381a2a73", 100 = "fe3549da08957df952e4bf0e449d025b", 320 = "bd312862effb329c5f79f2283192e16a" }, p2 = { 10 = "bc6fce041f83d61d45318572f0243180", 32 = "1fbbd1602c21a15d52a6dd56dd802987", 100 = "4a313da80c12adeb8a658e33267116da", 320 = "346410e7dcaf0b8b735b527e86a38b1e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.965, mcse = 0.009188987974744557, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 381, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.9359398985824383, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.9525, mcse = 0.010635289135702893, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "17285b5c5787f5f8c0c796e645ab20c8", 32 = "b7638f7b69bcd5552d926db53126017d", 100 = "85dda13887d8a9c73037be41c0f0a5d9", 320 = "a99ccad7161af1bf8016746aef82ddd6" }, p1 = { 10 = "d2933f137bc9ff846810aacad2b28789", 32 = "8c9e481996d7ceec91c52976381a2a73", 100 = "fe3549da08957df952e4bf0e449d025b", 320 = "bd312862effb329c5f79f2283192e16a" }, p2 = { 10 = "bc6fce041f83d61d45318572f0243180", 32 = "1fbbd1602c21a15d52a6dd56dd802987", 100 = "4a313da80c12adeb8a658e33267116da", 320 = "346410e7dcaf0b8b735b527e86a38b1e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.965, mcse = 0.009188987974744557, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 381, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.9359398985824383, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.9525, mcse = 0.010635289135702893, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
 id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.interventional_distribution_admg_frontdoor_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"
 query = "InterventionalDistribution"
 graph_class = "Admg"
@@ -115649,6 +116114,180 @@ test = "crates/antecedent/tests/measurement_distribution_admg.rs::interventional
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "92339d0fbcf64ac99cdb6de529c1a64c00cc1ec0e78a3c3ce72b129d7be62d9f"
 dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.interventional_distribution_admg_frontdoor_frequentist_nominal_coverage.v2_validation_none"
+
+[[record]]
+id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "8298cef2bd0607fbfa56b03c3c2df944", 32 = "096b75f2a3ce44bbecb0af967ac9984e", 100 = "cb682dc0250c0da6379765aa1c860357", 320 = "68451bcc8364c51c82298ce3a56a1fae" }, p1 = { 10 = "eb228ddb871fae0376b8cb970890cb1d", 32 = "de356d75c41a8837622984a989bb03ad", 100 = "36248ccb44365bd11e802641a23bed32", 320 = "6d046d6a6b10edc9e8a69c1c35ad23ad" }, p2 = { 10 = "ee4c40488d34dd44a4751023b921ca01", 32 = "99549ee0f4bb377024364fca0fb36920", 100 = "533defe30c1d65785a0701b636ef8710", 320 = "912e8fd80ec8d500c211ca8fc37a8e6e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "8298cef2bd0607fbfa56b03c3c2df944", 32 = "096b75f2a3ce44bbecb0af967ac9984e", 100 = "cb682dc0250c0da6379765aa1c860357", 320 = "68451bcc8364c51c82298ce3a56a1fae" }, p1 = { 10 = "eb228ddb871fae0376b8cb970890cb1d", 32 = "de356d75c41a8837622984a989bb03ad", 100 = "36248ccb44365bd11e802641a23bed32", 320 = "6d046d6a6b10edc9e8a69c1c35ad23ad" }, p2 = { 10 = "ee4c40488d34dd44a4751023b921ca01", 32 = "99549ee0f4bb377024364fca0fb36920", 100 = "533defe30c1d65785a0701b636ef8710", 320 = "912e8fd80ec8d500c211ca8fc37a8e6e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Admg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Admg/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "8298cef2bd0607fbfa56b03c3c2df944", 32 = "096b75f2a3ce44bbecb0af967ac9984e", 100 = "cb682dc0250c0da6379765aa1c860357", 320 = "68451bcc8364c51c82298ce3a56a1fae" }, p1 = { 10 = "eb228ddb871fae0376b8cb970890cb1d", 32 = "de356d75c41a8837622984a989bb03ad", 100 = "36248ccb44365bd11e802641a23bed32", 320 = "6d046d6a6b10edc9e8a69c1c35ad23ad" }, p2 = { 10 = "ee4c40488d34dd44a4751023b921ca01", 32 = "99549ee0f4bb377024364fca0fb36920", 100 = "533defe30c1d65785a0701b636ef8710", 320 = "912e8fd80ec8d500c211ca8fc37a8e6e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
 
 [[record]]
 id = "cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
@@ -115994,6 +116633,351 @@ test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_b
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
 dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "7ecf7f5932fd436a78f66b3a46197df1", 32 = "0e816ab3a6d66d9e85a9b02804f2dfda", 100 = "fdd49bc14ae5fb443bb73d08e2876fc6", 320 = "3a8e7df7bb41696fef4d4027f5558c66" }, p1 = { 10 = "9fe6b71d755ba23e9c6396ce36b4aac7", 32 = "4c286b7969dac0cf4b990c9dc40a5077", 100 = "5c2ac3c74cf38dd612c3db98ca9366b8", 320 = "023af390c80e9e39933938e57253498a" }, p2 = { 10 = "a7d9916ee12ddd878adaeca21b81d574", 32 = "3b143f472b67097953334e79e8163ac2", 100 = "ef5c5bfe09967f11f7e3c98ab8926078", 320 = "9af0a145972c2dd7b64f643755660bce" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "7ecf7f5932fd436a78f66b3a46197df1", 32 = "0e816ab3a6d66d9e85a9b02804f2dfda", 100 = "fdd49bc14ae5fb443bb73d08e2876fc6", 320 = "3a8e7df7bb41696fef4d4027f5558c66" }, p1 = { 10 = "9fe6b71d755ba23e9c6396ce36b4aac7", 32 = "4c286b7969dac0cf4b990c9dc40a5077", 100 = "5c2ac3c74cf38dd612c3db98ca9366b8", 320 = "023af390c80e9e39933938e57253498a" }, p2 = { 10 = "a7d9916ee12ddd878adaeca21b81d574", 32 = "3b143f472b67097953334e79e8163ac2", 100 = "ef5c5bfe09967f11f7e3c98ab8926078", 320 = "9af0a145972c2dd7b64f643755660bce" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "7ecf7f5932fd436a78f66b3a46197df1", 32 = "0e816ab3a6d66d9e85a9b02804f2dfda", 100 = "fdd49bc14ae5fb443bb73d08e2876fc6", 320 = "3a8e7df7bb41696fef4d4027f5558c66" }, p1 = { 10 = "9fe6b71d755ba23e9c6396ce36b4aac7", 32 = "4c286b7969dac0cf4b990c9dc40a5077", 100 = "5c2ac3c74cf38dd612c3db98ca9366b8", 320 = "023af390c80e9e39933938e57253498a" }, p2 = { 10 = "a7d9916ee12ddd878adaeca21b81d574", 32 = "3b143f472b67097953334e79e8163ac2", 100 = "ef5c5bfe09967f11f7e3c98ab8926078", 320 = "9af0a145972c2dd7b64f643755660bce" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "7f4e524678a675b525854f0535199675", 32 = "513afd01a86df023636c70d3c164d9da", 100 = "dc4e6ae9707ab8ce9cbea68b79c65728", 320 = "aab157af94a291d7639934e20f0666ae" }, p1 = { 10 = "fea6747fe6cbc329d7aac1f77e2232c0", 32 = "7319c4b284ba74819e8227e5ba07c890", 100 = "38ade54ccaa53968fbc8c30561706494", 320 = "598b938061205bab035dd415ce1eb166" }, p2 = { 10 = "687a9b1b7de65e78477d240876a97f5b", 32 = "1b9fe85e235b0d597a9a70ba99ecd3cf", 100 = "6ec6993dc69810bba5c0450c86f86213", 320 = "bc452238c5f6c1f7b4404e83e3eb1085" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "7f4e524678a675b525854f0535199675", 32 = "513afd01a86df023636c70d3c164d9da", 100 = "dc4e6ae9707ab8ce9cbea68b79c65728", 320 = "aab157af94a291d7639934e20f0666ae" }, p1 = { 10 = "fea6747fe6cbc329d7aac1f77e2232c0", 32 = "7319c4b284ba74819e8227e5ba07c890", 100 = "38ade54ccaa53968fbc8c30561706494", 320 = "598b938061205bab035dd415ce1eb166" }, p2 = { 10 = "687a9b1b7de65e78477d240876a97f5b", 32 = "1b9fe85e235b0d597a9a70ba99ecd3cf", 100 = "6ec6993dc69810bba5c0450c86f86213", 320 = "bc452238c5f6c1f7b4404e83e3eb1085" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Cpdag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Cpdag/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "7f4e524678a675b525854f0535199675", 32 = "513afd01a86df023636c70d3c164d9da", 100 = "dc4e6ae9707ab8ce9cbea68b79c65728", 320 = "aab157af94a291d7639934e20f0666ae" }, p1 = { 10 = "fea6747fe6cbc329d7aac1f77e2232c0", 32 = "7319c4b284ba74819e8227e5ba07c890", 100 = "38ade54ccaa53968fbc8c30561706494", 320 = "598b938061205bab035dd415ce1eb166" }, p2 = { 10 = "687a9b1b7de65e78477d240876a97f5b", 32 = "1b9fe85e235b0d597a9a70ba99ecd3cf", 100 = "6ec6993dc69810bba5c0450c86f86213", 320 = "bc452238c5f6c1f7b4404e83e3eb1085" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::compelled_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_cpdag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
 
 [[record]]
 id = "cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_cheap"
@@ -118201,6 +119185,696 @@ fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
 dependency_manifest = "pass:measurement:cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
 
 [[record]]
+id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.9975
+mcse = 0.002496873044429746
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "421934269e4beed43c6ff4fe40d1b3ad", 32 = "f9bad05c5b6d6f858323f8be4f6ce67e", 100 = "a6354d2d9bd9a07b9e753a51549133a6", 320 = "a89f25d7eb1538d8f52a779318c78bfb" }, p1 = { 10 = "3bf0e0e795b650b891e1ec4412470414", 32 = "2a8506d147d7a86dc6c3ca412aabc403", 100 = "cc380fb3050fde25b43328c004a4a1aa", 320 = "248d3e3d5e1ac19365f56dfedbb109d7" }, p2 = { 10 = "2419fef4d9cde014dc120c82b8ead9d6", 32 = "617b0357e25f6d81992b1e9ec0e507e9", 100 = "f854a0bf1b96aa17d5bed41b55c57f5b", 320 = "2d79bb35c058f4602454f513a142c7c9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9975, mcse = 0.002496873044429746, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.9975
+mcse = 0.002496873044429746
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "421934269e4beed43c6ff4fe40d1b3ad", 32 = "f9bad05c5b6d6f858323f8be4f6ce67e", 100 = "a6354d2d9bd9a07b9e753a51549133a6", 320 = "a89f25d7eb1538d8f52a779318c78bfb" }, p1 = { 10 = "3bf0e0e795b650b891e1ec4412470414", 32 = "2a8506d147d7a86dc6c3ca412aabc403", 100 = "cc380fb3050fde25b43328c004a4a1aa", 320 = "248d3e3d5e1ac19365f56dfedbb109d7" }, p2 = { 10 = "2419fef4d9cde014dc120c82b8ead9d6", 32 = "617b0357e25f6d81992b1e9ec0e507e9", 100 = "f854a0bf1b96aa17d5bed41b55c57f5b", 320 = "2d79bb35c058f4602454f513a142c7c9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9975, mcse = 0.002496873044429746, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.9975
+mcse = 0.002496873044429746
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "421934269e4beed43c6ff4fe40d1b3ad", 32 = "f9bad05c5b6d6f858323f8be4f6ce67e", 100 = "a6354d2d9bd9a07b9e753a51549133a6", 320 = "a89f25d7eb1538d8f52a779318c78bfb" }, p1 = { 10 = "3bf0e0e795b650b891e1ec4412470414", 32 = "2a8506d147d7a86dc6c3ca412aabc403", 100 = "cc380fb3050fde25b43328c004a4a1aa", 320 = "248d3e3d5e1ac19365f56dfedbb109d7" }, p2 = { 10 = "2419fef4d9cde014dc120c82b8ead9d6", 32 = "617b0357e25f6d81992b1e9ec0e507e9", 100 = "f854a0bf1b96aa17d5bed41b55c57f5b", 320 = "2d79bb35c058f4602454f513a142c7c9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 399, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 0.9999999987713106, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9975, mcse = 0.002496873044429746, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "f05950289621c2e2c1bfa1e4df1c51cb", 32 = "c8b1fe4d163696fb449b076f10837f1c", 100 = "88ddfc738cde9741e44a792a923c1fc7", 320 = "c716272b4321b12459e74a8a0187753a" }, p1 = { 10 = "2205832ebbb5e867280e0b4edc998f51", 32 = "7b4072e0b6b8e27d4ef9739f20598c95", 100 = "de7044e93b30c61a42232e79a62b965e", 320 = "c1256035266edaf6761ceab0d5e9c610" }, p2 = { 10 = "1b9205a4dab36a7d4c10956fa9d5c15c", 32 = "293b672ff0a61ab12effb647e07f0cfd", 100 = "e4cd7b57cb25a0e9026077d284a27dc6", 320 = "fd4d3cd69236e256de92e66bd381a0b0" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "f05950289621c2e2c1bfa1e4df1c51cb", 32 = "c8b1fe4d163696fb449b076f10837f1c", 100 = "88ddfc738cde9741e44a792a923c1fc7", 320 = "c716272b4321b12459e74a8a0187753a" }, p1 = { 10 = "2205832ebbb5e867280e0b4edc998f51", 32 = "7b4072e0b6b8e27d4ef9739f20598c95", 100 = "de7044e93b30c61a42232e79a62b965e", 320 = "c1256035266edaf6761ceab0d5e9c610" }, p2 = { 10 = "1b9205a4dab36a7d4c10956fa9d5c15c", 32 = "293b672ff0a61ab12effb647e07f0cfd", 100 = "e4cd7b57cb25a0e9026077d284a27dc6", 320 = "fd4d3cd69236e256de92e66bd381a0b0" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "functional.distribution"
+interval_method = "posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "conjugate_gaussian.gaussian_identity.prior_scale=10"
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 0
+posterior_draws_min = 400
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Bayesian/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "f05950289621c2e2c1bfa1e4df1c51cb", 32 = "c8b1fe4d163696fb449b076f10837f1c", 100 = "88ddfc738cde9741e44a792a923c1fc7", 320 = "c716272b4321b12459e74a8a0187753a" }, p1 = { 10 = "2205832ebbb5e867280e0b4edc998f51", 32 = "7b4072e0b6b8e27d4ef9739f20598c95", 100 = "de7044e93b30c61a42232e79a62b965e", 320 = "c1256035266edaf6761ceab0d5e9c610" }, p2 = { 10 = "1b9205a4dab36a7d4c10956fa9d5c15c", 32 = "293b672ff0a61ab12effb647e07f0cfd", 100 = "e4cd7b57cb25a0e9026077d284a27dc6", 320 = "fd4d3cd69236e256de92e66bd381a0b0" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_bayesian_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "b40d1e7fe5a98db8b782fe7cdb4e6997", 32 = "ad7809363d82abbd63cb360bc01e10c1", 100 = "5ca266a63646c0cd2aa809047d38acd1", 320 = "a9c4a9d03a2cbcb2ac434cfbc30ecc38" }, p1 = { 10 = "e23a43784001d6ac8904d8bc9f7a169a", 32 = "883c656cac343d300bbccc78a8671bbd", 100 = "f4a3a1ebe451eddd108ace685e497af1", 320 = "dbd96d9f962525c1b584c9232d384595" }, p2 = { 10 = "15133b0b91dc4a63c4c86c7e908afea0", 32 = "83f95a7dbb8a0a97b6dfffc76dbde09c", 100 = "55c4ad87fa373b5d2a4e7a5ea2b4c864", 320 = "7f77246d45d5e9349c6d57c7a206b01e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "b40d1e7fe5a98db8b782fe7cdb4e6997", 32 = "ad7809363d82abbd63cb360bc01e10c1", 100 = "5ca266a63646c0cd2aa809047d38acd1", 320 = "a9c4a9d03a2cbcb2ac434cfbc30ecc38" }, p1 = { 10 = "e23a43784001d6ac8904d8bc9f7a169a", 32 = "883c656cac343d300bbccc78a8671bbd", 100 = "f4a3a1ebe451eddd108ace685e497af1", 320 = "dbd96d9f962525c1b584c9232d384595" }, p2 = { 10 = "15133b0b91dc4a63c4c86c7e908afea0", 32 = "83f95a7dbb8a0a97b6dfffc76dbde09c", 100 = "55c4ad87fa373b5d2a4e7a5ea2b4c864", 320 = "7f77246d45d5e9349c6d57c7a206b01e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.94
+mcse = 0.011874342087037922
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "b40d1e7fe5a98db8b782fe7cdb4e6997", 32 = "ad7809363d82abbd63cb360bc01e10c1", 100 = "5ca266a63646c0cd2aa809047d38acd1", 320 = "a9c4a9d03a2cbcb2ac434cfbc30ecc38" }, p1 = { 10 = "e23a43784001d6ac8904d8bc9f7a169a", 32 = "883c656cac343d300bbccc78a8671bbd", 100 = "f4a3a1ebe451eddd108ace685e497af1", 320 = "dbd96d9f962525c1b584c9232d384595" }, p2 = { 10 = "15133b0b91dc4a63c4c86c7e908afea0", 32 = "83f95a7dbb8a0a97b6dfffc76dbde09c", 100 = "55c4ad87fa373b5d2a4e7a5ea2b4c864", 320 = "7f77246d45d5e9349c6d57c7a206b01e" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 376, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.41461049048963466, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 0.94, mcse = 0.011874342087037922, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "e8cb69662d5b6027044a313126370553", 32 = "d2a37cb906875d16530ce17154ecd741", 100 = "49b5a760f422d7e0e39f26b635e4654a", 320 = "550e13f0025aaa5933929e623c469b39" }, p1 = { 10 = "9d571775610697ae1dbe7ac2f0480af8", 32 = "bdf4fe6e797029bc13839205c991d9b7", 100 = "8f9b2ed6f645c21c15ddb982751d8bc6", 320 = "84f2c5033c266f400e2e832bf70127ea" }, p2 = { 10 = "8c0e911bba7e8f122410903235fd1586", 32 = "789f5fc0120525b86afd4695c06aa630", 100 = "eb3657ad2caae9dc35a37d8b4a6049e4", 320 = "59ec642a5f32566a65b3522bc60051d9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "e8cb69662d5b6027044a313126370553", 32 = "d2a37cb906875d16530ce17154ecd741", 100 = "49b5a760f422d7e0e39f26b635e4654a", 320 = "550e13f0025aaa5933929e623c469b39" }, p1 = { 10 = "9d571775610697ae1dbe7ac2f0480af8", 32 = "bdf4fe6e797029bc13839205c991d9b7", 100 = "8f9b2ed6f645c21c15ddb982751d8bc6", 320 = "84f2c5033c266f400e2e832bf70127ea" }, p2 = { 10 = "8c0e911bba7e8f122410903235fd1586", 32 = "789f5fc0120525b86afd4695c06aa630", 100 = "eb3657ad2caae9dc35a37d8b4a6049e4", 320 = "59ec642a5f32566a65b3522bc60051d9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "Pag"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 300
+n_max = 1200
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/Pag/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "e8cb69662d5b6027044a313126370553", 32 = "d2a37cb906875d16530ce17154ecd741", 100 = "49b5a760f422d7e0e39f26b635e4654a", 320 = "550e13f0025aaa5933929e623c469b39" }, p1 = { 10 = "9d571775610697ae1dbe7ac2f0480af8", 32 = "bdf4fe6e797029bc13839205c991d9b7", 100 = "8f9b2ed6f645c21c15ddb982751d8bc6", 320 = "84f2c5033c266f400e2e832bf70127ea" }, p2 = { 10 = "8c0e911bba7e8f122410903235fd1586", 32 = "789f5fc0120525b86afd4695c06aa630", 100 = "eb3657ad2caae9dc35a37d8b4a6049e4", 320 = "59ec642a5f32566a65b3522bc60051d9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 300, n_max = 300, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 600, n_max = 600, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 1200, n_max = 1200, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::collider_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_pag_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
 id = "cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
 query = "InterventionalDistribution"
 graph_class = "TemporalAdmg"
@@ -118544,6 +120218,351 @@ test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_tempora
 measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
 fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
 dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "71679c931ce3a965abf26a6b0a6c78cd", 32 = "17d476d18bbbc6cab9c9967b63570bc6", 100 = "c4959a214e2b735994afb52f1c7b495a", 320 = "0d5143a2da33ed754583e89d53c28494" }, p1 = { 10 = "74a8e54cc07268bbdf39c796dd707ac5", 32 = "6e33f260b5af911b1bddbcec89f36c48", 100 = "d7f120482271830406c591136e1de56d", 320 = "c44e05f856d0ebae8a65da0b68914248" }, p2 = { 10 = "5d2e215eb348cde25f9d1c1608606725", 32 = "e5c22d78c5c323c8b8de8eb9f46aed46", 100 = "994d42d23f960563b5c4ace26b2d52aa", 320 = "5026cde9186cb090cef0217916e22d36" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "71679c931ce3a965abf26a6b0a6c78cd", 32 = "17d476d18bbbc6cab9c9967b63570bc6", 100 = "c4959a214e2b735994afb52f1c7b495a", 320 = "0d5143a2da33ed754583e89d53c28494" }, p1 = { 10 = "74a8e54cc07268bbdf39c796dd707ac5", 32 = "6e33f260b5af911b1bddbcec89f36c48", 100 = "d7f120482271830406c591136e1de56d", 320 = "c44e05f856d0ebae8a65da0b68914248" }, p2 = { 10 = "5d2e215eb348cde25f9d1c1608606725", 32 = "e5c22d78c5c323c8b8de8eb9f46aed46", 100 = "994d42d23f960563b5c4ace26b2d52aa", 320 = "5026cde9186cb090cef0217916e22d36" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "bootstrap_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "71679c931ce3a965abf26a6b0a6c78cd", 32 = "17d476d18bbbc6cab9c9967b63570bc6", 100 = "c4959a214e2b735994afb52f1c7b495a", 320 = "0d5143a2da33ed754583e89d53c28494" }, p1 = { 10 = "74a8e54cc07268bbdf39c796dd707ac5", 32 = "6e33f260b5af911b1bddbcec89f36c48", 100 = "d7f120482271830406c591136e1de56d", 320 = "c44e05f856d0ebae8a65da0b68914248" }, p2 = { 10 = "5d2e215eb348cde25f9d1c1608606725", 32 = "e5c22d78c5c323c8b8de8eb9f46aed46", 100 = "994d42d23f960563b5c4ace26b2d52aa", 320 = "5026cde9186cb090cef0217916e22d36" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 384, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.4289039716624938, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.96, mcse = 0.009797958971132717, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "cheap"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/cheap"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "4fcb2dde164e2648449d2b82bc287574", 32 = "1c20250f270e3cd07582e064ea8d78a9", 100 = "7a5dd7734bcd2fcdbfafec3fa1f6dfca", 320 = "1dc0f58e95bb8e2afd4f7ef652c98f7c" }, p1 = { 10 = "bfaa7e33739be1948d9611422e62c0e9", 32 = "efeee3336de72fbe9a9de34e499e128a", 100 = "9d8903fab6ec73b902255af41f852a78", 320 = "771beba8c8421ad7aeab7014c42cf593" }, p2 = { 10 = "64a91a7f027e2d21ccad776f12aed34b", 32 = "20b759527bf08376f0b39af852cd4555", 100 = "17bee817739395662186a68228ccf338", 320 = "83181c6f05aa05b9f81443772e4c1d82" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "full"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/full"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "4fcb2dde164e2648449d2b82bc287574", 32 = "1c20250f270e3cd07582e064ea8d78a9", 100 = "7a5dd7734bcd2fcdbfafec3fa1f6dfca", 320 = "1dc0f58e95bb8e2afd4f7ef652c98f7c" }, p1 = { 10 = "bfaa7e33739be1948d9611422e62c0e9", 32 = "efeee3336de72fbe9a9de34e499e128a", 100 = "9d8903fab6ec73b902255af41f852a78", 320 = "771beba8c8421ad7aeab7014c42cf593" }, p2 = { 10 = "64a91a7f027e2d21ccad776f12aed34b", 32 = "20b759527bf08376f0b39af852cd4555", 100 = "17bee817739395662186a68228ccf338", 320 = "83181c6f05aa05b9f81443772e4c1d82" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+
+[[record]]
+id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+query = "InterventionalDistribution"
+graph_class = "TemporalAdmg"
+structure = "graph_posterior"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "functional.distribution"
+interval_method = "none"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.point_accuracy"
+identification = "point"
+nominal = 0.95
+n_min = 500
+n_max = 2000
+replicates_min = 199
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 1.0
+mcse = 0.0
+replicates = 400
+boundary = false
+role = "one_sided"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/none"]
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+one_sided = { side = "lower", target = "absolute_probability_error_within_three_design_standard_errors" }
+probe = { p0 = { 10 = "4fcb2dde164e2648449d2b82bc287574", 32 = "1c20250f270e3cd07582e064ea8d78a9", 100 = "7a5dd7734bcd2fcdbfafec3fa1f6dfca", 320 = "1dc0f58e95bb8e2afd4f7ef652c98f7c" }, p1 = { 10 = "bfaa7e33739be1948d9611422e62c0e9", 32 = "efeee3336de72fbe9a9de34e499e128a", 100 = "9d8903fab6ec73b902255af41f852a78", 320 = "771beba8c8421ad7aeab7014c42cf593" }, p2 = { 10 = "64a91a7f027e2d21ccad776f12aed34b", 32 = "20b759527bf08376f0b39af852cd4555", 100 = "17bee817739395662186a68228ccf338", 320 = "83181c6f05aa05b9f81443772e4c1d82" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 500, n_max = 500, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 400, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = true, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2000, n_max = 2000, observed = 1.0, mcse = 0.0, replicates = 400, boundary = false, role = "one_sided" },
+]
+dgp = "crates/antecedent/tests/grid_static_measurement.rs::front_door_binary_data"
+test = "crates/antecedent/tests/grid_static_measurement.rs::distribution_temporal_admg_frequentist_graph_posterior"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd"
+dependency_manifest = "pass:measurement:cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
 
 [[record]]
 id = "cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"
@@ -122808,6 +124827,64 @@ fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790"
 dependency_manifest = "pass:measurement:cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"
 
 [[record]]
+id = "cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
+query = "JointResponse"
+graph_class = "NotApplicable"
+structure = "design"
+modality = "native_design_contrast"
+inference = "Bayesian"
+estimator = "joint_design.full_history_gformula"
+interval_method = "equal_tailed_posterior"
+se_kind = ""
+dependence = "independent_episodes"
+posterior = "longitudinal_dirichlet"
+functional = "longitudinal_regime_population_mean"
+identification = "point"
+nominal = 0.95
+n_min = 512
+n_max = 2048
+replicates_min = 0
+posterior_draws_min = 1024
+unidentified_mass_max = 0.0
+observed = 0.9395
+mcse = 0.005331029450303197
+replicates = 2000
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "joint_panel.joint_design"]
+assay_product = "joint_response.interval_readings.native_contrast"
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1879, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.03984567459596926, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "705181f866fe1a2d5027aaf62e8e3d79", 32 = "2c751003ab3be657fb5144feedbe4cd0", 100 = "2fe08c5027e1729894c723ec2fe942fa", 320 = "631d45cb1e17a2e8a1a9409ca5d9631f" }, p1 = { 10 = "352b3853de363e6200d0b1705d904071", 32 = "b12e3fcafdc8ff5673a638905e0c29bb", 100 = "da48841dd2df55eac9469aad2a651f8c", 320 = "f2433fbe7ae2385f381ed7a0fb5d6392", 1000 = "abf0fd1b224b8077492b06859a109f7a" }, p2 = { 10 = "8bc990e62e30329706bb1a8d28f412c3", 32 = "435a5f65da6cee774f88030f981453da", 100 = "e03540f81994fffc17725dab580ef51d", 320 = "0005a5d6be0fe653d5740e45988d9075" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 386, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.19795891443758915, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 512, n_max = 512, observed = 0.965, mcse = 0.009188987974744557, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1879, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.03984567459596926, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }, point = 1, n_min = 1024, n_max = 1024, observed = 0.9395, mcse = 0.005331029450303197, replicates = 2000, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 381, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.9359398985824383, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2048, n_max = 2048, observed = 0.9525, mcse = 0.010635289135702893, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/joint_response_measurement.rs::finite_longitudinal_data"
+test = "crates/antecedent/tests/joint_response_measurement.rs::joint_response_finite_longitudinal_contrast_l95"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790"
+dependency_manifest = "pass:measurement:cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
+
+[[record]]
 id = "cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"
 query = "JointResponse"
 graph_class = "NotApplicable"
@@ -123447,6 +125524,64 @@ test = "crates/antecedent/tests/joint_response_measurement.rs::joint_response_co
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790"
 dependency_manifest = "pass:measurement:cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
+query = "JointResponse"
+graph_class = "NotApplicable"
+structure = "design"
+modality = "native_design_contrast"
+inference = "Frequentist"
+estimator = "joint_design.full_history_gformula"
+interval_method = "normal_approximation"
+se_kind = ""
+dependence = "independent_episodes"
+posterior = ""
+functional = "longitudinal_regime_population_mean"
+identification = "point"
+nominal = 0.95
+n_min = 512
+n_max = 2048
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.935
+mcse = 0.012326293035621046
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "joint_panel.joint_design"]
+assay_product = "joint_response.interval_readings.native_contrast"
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "8940ef750ada376969e6f27d3b6a6a64", 32 = "c0fbf89660502e1fedfd97eddc5c3f5c", 100 = "b750eb1f54a9402ab466a4dc872b2db8", 320 = "d96d7cba82a507ec1e81159e129e0eb6" }, p1 = { 10 = "d6bf2dd1f7ad2169dcf6bf0b2f221fc9", 32 = "0349385bb85411b8807ba3913c49e558", 100 = "eb48826f3db3ee982228fb10cab73745", 320 = "00d2d71ce7126d9b6afc2b91d7f06503", 1000 = "a0a657d8c6ab0e1ac0db4a7f6457df60" }, p2 = { 10 = "a75b42348b3ad7d3ef36b7d90a523a46", 32 = "6f0d2bc3d2b78e603f7f2166508df5e2", 100 = "e80f8a408d1e19bd8391e16233897f17", 320 = "9161106300cdcdba9876a65fb7f7b9f7" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 374, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.2129385210937826, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 512, n_max = 512, observed = 0.935, mcse = 0.012326293035621046, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1915, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.13151751634353992, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }, point = 1, n_min = 1024, n_max = 1024, observed = 0.9575, mcse = 0.004510751046111944, replicates = 2000, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 377, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5507653296118379, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 2048, n_max = 2048, observed = 0.9425, mcse = 0.01163977555625537, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/joint_response_measurement.rs::finite_longitudinal_data"
+test = "crates/antecedent/tests/joint_response_measurement.rs::joint_response_finite_longitudinal_contrast_l95"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790"
+dependency_manifest = "pass:measurement:cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
 
 [[record]]
 id = "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"
@@ -196456,6 +198591,202 @@ fingerprint = "699443c948037b5c38149df2e657338993e134797e6c193df40e8fe8f920a886"
 dependency_manifest = "pass:measurement:cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_3"
 
 [[record]]
+id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"
+query = "ResponseJacobian"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "response.gam_derivative"
+interval_method = "analytic_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.mean.complete"
+identification = "point"
+nominal = 0.95
+n_min = 1000
+n_max = 1000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.945
+mcse = 0.011399013115178002
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "static_effect.response_gam_derivative"]
+assay_product = "estimate.response_gam_derivative.pointwise_band"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 378, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.708171849973396, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "71712ae0e030411c3919607ccb5e59ec", 32 = "c12c3b144dceb18f27705031e4e8e0e7", 100 = "311d3d5c9c2239a8b57f40a9244aacfa", 320 = "a0cc26cce6b9a041c28ab805f77f3199" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 378, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.708171849973396, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.945, mcse = 0.011399013115178002, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_data"
+test = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_derivative_band_covers_the_additive_jacobian"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
+dependency_manifest = "pass:measurement:cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"
+
+[[record]]
+id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"
+query = "ResponseJacobian"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "response.gam_derivative"
+interval_method = "analytic_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.mean.complete"
+identification = "point"
+nominal = 0.95
+n_min = 1000
+n_max = 1000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.955
+mcse = 0.010365206220813944
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "static_effect.response_gam_derivative"]
+assay_product = "estimate.response_gam_derivative.pointwise_band"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "842e02aaee0bc1bdb09287e449e3f05e", 32 = "d67b5e6fcfd45269a032fc00b95440d2", 100 = "a4f8fc27db9ae37f465e9efaab83eb4d", 320 = "6dd978828802f315420769260ed0b7f3" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_data"
+test = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_derivative_band_covers_the_additive_jacobian"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
+dependency_manifest = "pass:measurement:cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"
+
+[[record]]
+id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"
+query = "ResponseJacobian"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "response.gam_derivative"
+interval_method = "analytic_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.mean.complete"
+identification = "point"
+nominal = 0.95
+n_min = 1000
+n_max = 1000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9425
+mcse = 0.01163977555625537
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "static_effect.response_gam_derivative"]
+assay_product = "estimate.response_gam_derivative.pointwise_band"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 377, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5507653296118379, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "89e2533cab58eac43932fc08c47331a8", 32 = "76a02c61a6cb7fc42ce4b9d1ee9fc409", 100 = "2ade5b91f598ecd247106303c1a6d391", 320 = "1d1acd4697497e711ab04131a02772f9" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 377, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5507653296118379, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.9425, mcse = 0.01163977555625537, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_data"
+test = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_derivative_band_covers_the_additive_jacobian"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
+dependency_manifest = "pass:measurement:cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"
+
+[[record]]
+id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"
+query = "ResponseJacobian"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Frequentist"
+estimator = "response.gam_derivative"
+interval_method = "analytic_se"
+se_kind = ""
+dependence = "iid"
+posterior = ""
+functional = "all_observed.mean.complete"
+identification = "point"
+nominal = 0.95
+n_min = 1000
+n_max = 1000
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9575
+mcse = 0.010086345968684594
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "static_effect.response_gam_derivative"]
+assay_product = "estimate.response_gam_derivative.pointwise_band"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "db4ee5e2fdac1f41ceccace895283139", 32 = "a7bc450f12b4fed65daebf6e4f744539", 100 = "d82b54a36423c79c015e613930ee2823", 320 = "b27e245a4f23320dd5a11890609b7793" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 1000, n_max = 1000, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_data"
+test = "crates/antecedent/tests/estimate_capability_measurement.rs::gam_derivative_band_covers_the_additive_jacobian"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7"
+dependency_manifest = "pass:measurement:cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"
+
+[[record]]
 id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"
 query = "ResponseJacobian"
 graph_class = "Dag"
@@ -257618,6 +259949,55 @@ test = "crates/antecedent/tests/temporal_recalc_measurement.rs::temporal_checked
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
 fingerprint = "d7f134ec8cd9bf28f6df90ce2009c50cd511b3c1e05797e61f262ede25030dc5"
 dependency_manifest = "pass:measurement:cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_response_studentized_l95.v2_validation_not_applicable"
+
+[[record]]
+id = "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"
+query = "TemporalTransport"
+graph_class = "SelectionAdmg"
+structure = "fixed"
+modality = "panel"
+inference = "Frequentist"
+estimator = "dependent_temporal_interval"
+interval_method = "bootstrap_studentized"
+se_kind = ""
+dependence = "whole_unit"
+posterior = ""
+functional = "marginalized_initial_state"
+identification = "point"
+nominal = 0.95
+n_min = 100
+n_max = 100
+replicates_min = 500
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.9575
+mcse = 0.010086345968684594
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "temporal.temporal_dependent_interval"]
+assay_product = "dependent_temporal_interval.studentized"
+fixed_design = true
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p1 = { 10 = "2e3fe5bf236853718611c84c25d5e7e9", 32 = "d91d0163f9ed41b6e741b49c6cc576f1", 100 = "ae3fa5e120da71a80805362615cd06a6", 320 = "51e85db45c92920a7176183bdd094926" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 100, n_max = 100, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/transport_capability_measurement.rs::independent_units_shared_shock_fixed_target"
+test = "crates/antecedent/tests/transport_capability_measurement.rs::temporal_dependent_interval_covers_the_marginalized_response"
+measurement_sha = "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a"
+dependency_manifest = "pass:measurement:cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"
 
 [[record]]
 id = "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_two_step_units_studentized_l95.v2_validation_not_applicable"

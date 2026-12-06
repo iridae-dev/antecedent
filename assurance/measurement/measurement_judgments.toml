@@ -7426,6 +7426,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
+measurement_digest = "15ec6776a763cddd6bfb3efd091610eabb3db28ff2d06ee61e1dacfb34960b08"
+measurement_receipt = "2d9e6446cce80e2367d90a1c8ffc75c77167e918dde225e7aa526b508080b808"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "4a27a5c9cf0373de3a014190dbba0629f0838bc66e98e7319ff09c65686ca1f1", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_continuous_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
+measurement_digest = "dff131ae0a65c77e0c86d461bd4ca0adc6ddfe4f3e46fdd7c559ad7cd58b265b"
+measurement_receipt = "e8607e732f991d82b96ad2134b4c2fa582dd01d0792f8e6421d87d9c1d148551"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "e423588a8aab458bbeb2c90d31b26ca3b86b1a41fc434ff50942a4b832b9bcf0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"
 measurement_digest = "e8be05d800f548807b9173390d708fe5804d082a9e803812780f3e3ef196c861"
 measurement_receipt = "f0564928717007939e37bc24b40a924e80ee0ba9034fad28296e6489827da550"
@@ -7439,6 +7455,14 @@ measurement_digest = "f3865af0748bf5f3fbcee81b066a391101a298cc2c219b43030b47ca66
 measurement_receipt = "111fa59172506376a67242fa7106665ef85f6843175e08bf9e3ecc17d1955737"
 chain = [
   { from_fingerprint = "cdb8b039a1637ef2d7b357a14430922a82ecaeb9e5d5ae5afabaa8b0c0b7c97a", to_fingerprint = "38c3f00dc23fd5c536c47462bb654590e31c97deb7a5244c51598e6edaa46ccb", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"
+measurement_digest = "41598e5e168c747b388d3926933b02f6aebe953ab533a9a47100b29398eeb687"
+measurement_receipt = "1e0aaad5bb9a2328c5a71cc842095373e24c1246ac02d41633c578a4c5e45ee6"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "b2d6c0059933594b2cfdd8afeeec133e5848fd10f7436f41fba5a289477a0389", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -7471,6 +7495,22 @@ measurement_digest = "d78179e8fcf7f6b7d1d8b931fd5fab6142591cf6ad256b473bc30f4b9a
 measurement_receipt = "ce1bd7b13196882a9c8ab416e28a5f4275aec86bcbca168a31527232e9285ff6"
 chain = [
   { from_fingerprint = "1a8c2e66a4c9ed65dbc25644947bd9f6020fdc6ab1eedf6f05f157c09d8e8162", to_fingerprint = "e808a131cefc41d9b49928114059c40aa3da5fdab411e7a08ad4daba3e109869", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"
+measurement_digest = "86340e6dec2a7798e0c0ce86cb64bdd004561aaf8ce90b02ea2dd1496eac9ca9"
+measurement_receipt = "3516b162eb369213db4c8b0fb2c3c5463e4f30f8d1da24814d71d2e2cdb8c5fd"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "c7b8bde51c27b3db7f5d49322cdf3e034907cc7a8632941b43b7d8a2442111c6", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"
+measurement_digest = "bd2c0125dcd35ad51d56ab439bfd5ee7e3751045258138aa5ce07da61b155054"
+measurement_receipt = "ded3709bf440e989c7c6f10dd64c53a800d4f52e4b6d3f0ad32b79ae292c51a5"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "fa2b2329dac04155b1ed9414a32a5564a2db7a6e5da1286b094fccd56a5991cb", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -11668,6 +11708,14 @@ measurement_digest = "2b2be4b25313314ff2b3a04f1a463a4a62a171dadff1bfa83790ab8fab
 measurement_receipt = "2df8b6ca7b4b0b05065c346c7692ff465616742da5a3d716f680e8a2f0c2f28f"
 chain = [
   { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "8f866188d56df865820ef4e4b1846c77005a4c17eff377c2cebad87c61313745", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The transport test file edits affect two other scenario-covariance fixtures; this assay and its scoring helper are unchanged. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable"
+measurement_digest = "d3b0b4a58d7c115bb2488b42764a69c1a9882db124a4477cedbfcb3932d9ba98"
+measurement_receipt = "49d0a3c22f0ed6f6b81337e6dcb3dc0d6c1e0feda2b1593db3ad4e8114053827"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "cba01b5776407fde3501a1e156ec5d886aad931cb75b2d76f25c8064f0c06b40", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -17545,6 +17593,30 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "bd61d07316090754514aa70f0bd8c4f6ad8b22805790bfc7695c1221459485d4"
+measurement_receipt = "88d6a4ea4bb3717558f031ed5ca16a62f3727bd63285695cc7a39b815884829d"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "633ecef2ae888c61fbbcffee16b99ff9695edb11e5e931bd1ad9abcc9101127b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "e4a36ec2c6b527c6ae082fb6c65b48e65c4504ca8ac982e9639b557a08bfed50"
+measurement_receipt = "aad79e6479f1f880d3aa3712f7e54679441b3d13796864e581d1e037eb416262"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "33899612ae59f0ec32215531e1626c3f4f72a37b2296163ca867a00950f23bc5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "a580d009f86787816613a5761173148bbbad39dd2819996001ede91dd5761382"
+measurement_receipt = "aa7d5ae8989e387fdd19e81af30e7e9fe9f426148b0a9326eff1ce1bb75a9539"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "ec50655b97533162780db77eade124f41d305b7a2dad52c3caf55bdec301958c", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.interventional_distribution_admg_frontdoor_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"
 measurement_digest = "902323398f390737492aac67bab25d64fa4e51c7493d3c20fd2570608f420554"
 measurement_receipt = "12cc3648358d362b59800f1b97a9cc95757d2320864c37d60b7f3d710a2da02f"
@@ -17558,6 +17630,30 @@ measurement_digest = "284f712dffbb7a1fdd3c86543e397d13ec0164e73a5779fd4402aca303
 measurement_receipt = "1d982926ec6195b9e16715e0f69198ced34acc867e1c3555c94cfe1ebb24384f"
 chain = [
   { from_fingerprint = "92339d0fbcf64ac99cdb6de529c1a64c00cc1ec0e78a3c3ce72b129d7be62d9f", to_fingerprint = "5da3a0f5d54e8f10c05cef2426d27ab5f2c40fbd895c1ee2b59448b040b2352d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "7ccb1b2d184dd87650ed253e1106c47f33537a1c16a97039237af1300628bb39"
+measurement_receipt = "2f41d32e0011e087f1c5a4fdb0276cc833e335c165265f0e9f82604521051bf7"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "091e218a56bfa09ead057a2cb46e26755002208d843bab56253074d8cb6213a9", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "ce1cde542fd64b905425b18fd967018202a22f2e012ba1cc66843ad136e513f2"
+measurement_receipt = "9ca716c1354c28841a70508f2d29c0485d33fb5034a783350f5ba9b220f62245"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "960420d61902cf65185a5ba37befdc09efbc42813c4fabd9c62cec870cf5070e", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "58953eaaf3335af91a207efdd91cab2a1990d69a74db2b00097ddc919d18c747"
+measurement_receipt = "adf1aedc536db472e32c867e4a6bbb4de0c62407e068d3f8ebe99644af71562a"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "45204d1c8a0941386debf7fa10cc2b613f64d97b50da8edc4ed3dd8675ed38bb", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -17606,6 +17702,54 @@ measurement_digest = "62bfcf9d940255710c864e6650c06630fee4c9599441e35f65de0f3996
 measurement_receipt = "b22946e50fa9a1f9ec1368ef5f061636ea0e2dc47fcb184e1051efb172cf49e6"
 chain = [
   { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "39fcd7c9e477bd19feeda315fe18fb6fe00d1ddd3cd2cd7b9164f7cfae14b4b4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "028104b4dc77a6e3b87f7d6d93517c75b7643199d4f632db00852fe0d8b8fe7a"
+measurement_receipt = "9d2e74c8747d811a91a624c3c9a80e816fc7872f8812b48a13c68e4e1c14c720"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4252f33e74627bfec6a390f6af70da07b87edda9f2f2ac3c177614f442d08ee6", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "5ff497ab29966ff8627c2b5994ad4d75b6165166f6a6db30de28bec9b8a813e3"
+measurement_receipt = "a116ec6a9b5914334414478916ec63f25b09b5a597fafcd77f14bdc9374f7074"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "2df9045e3acfbb353eb1aea8ef67bee7a443a61132cdde152c055b95ef0a7193", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "811b9aa744eb82543a03dc0ca7addade59222b8649c87f66af0a2973ecd24ca2"
+measurement_receipt = "fbfa843f1585a70f43aec112c0916ce43fc5194a6d1294961b06fcb443d8a7c3"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "3682e7e49ff2db12a8836172b1d630a0da72bba4b4c6af9c4fd80d7ba1bb8837", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "015bcd1a3943b9d97cd5eb4cd8a6acbc8241f0d001f15f2f71cd919ae87af054"
+measurement_receipt = "df9ee5fc477e38b89864f9d3bacc6492d1bc2c337bc155f115c76e40cc9e6975"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4eb2b79a576ca332ff1f467bb3bc099b2dd44cf5fafd434cb4b7fcf8210cea58", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "166cb0e9432cec575e6ee07b0b71ae204d68a3379e1e5e5bd55320da660a01c4"
+measurement_receipt = "997a5528cce2bf894f1b7dbbfb1a8135e5a371ab188e2879fdad63ed56bf50fd"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4b3e6e74128fcbbc3b0e427e6ffe598be2168259543eabc04cb7aac032ff00dc", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "a21dab5f960d7bc2fd72b731fdca56a360c37897b80df2b4da7ebe84eaf55ae7"
+measurement_receipt = "da2effc52639bf0dd094c3cee822b4d713da4f6b76a390bbaa90cb4733552369"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "aa40380daefe8d8f4fea2270c01b02c6362749bae7cf300112aab6f772c8710c", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -17927,6 +18071,102 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "a2c851e4e0ea8fd4bc6667d66c1cd28944d129e67ac472035d75a06993ff7294"
+measurement_receipt = "e4c7b79a74f63acca4f5587067fbfbc3196f1cfc70234bb663970d912b55e1d7"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "516a9515d9fa0eee480f25ee94ba2a2b386cc29c09a647dfd6592e12cfb706c5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "3dd74f7842a9fe7f4d0b2f4d9ae6b59c8a07ad833bdc61f514dccb0310138185"
+measurement_receipt = "6772bbdca77394de5ea3826366e4a5b1890f5512a523ffb51c8991c6433b5dbc"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4c4eb15d567f2fd672e4dd3cdbc17c265323356c0e79623bd0e770bff580a051", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "0720d8d324dd145c55830a0c31dc1bd5dd5b8bbfb0d5717a711fe237f421f3cc"
+measurement_receipt = "ea1b63f1574150ba15f8a8e61415ceaeee2196718d0e2f395e1639632809b8ff"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "0ba45f609b6575fb165444c6bd5fe27a9c0824bcd12e14418b7d6950c391159d", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "bfa05cb74c4f8e59d6a0b8a28d5cdf8713d5225d36ef03c00d7792aa4ebba787"
+measurement_receipt = "339d9d4e6e48a282421e5f4eaaa10f9a4f9e19f856ff6fc14f06e41e465387a3"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "f0c0857c7da34642f493b338ca643977ccdc5b0a84ae77d4914d6a949d7853e5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "71062327ffbb2fd5955ccffde07a60b7f14163099e9e78414161290cea5eba23"
+measurement_receipt = "14eab4b96db6bc35690d7ff3c346b281d696e3d86308d74cefcf4d9bd54a19eb"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "fc1fd773cf6b6b421eb706e653e0c4be2afcbc5b6eeda36ae29951bb551ec9a5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "986846bb46debe1c22fcff0eef3d352aefbf455dcb646261dfc9e7a343c1a910"
+measurement_receipt = "98b64f82d3b1afa1a9615becbeefd960f92b06e826fc1b7d6ed7b3e5f545ef62"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "c43638982fd2b1ec8692ca3b109c11089e9e637eb413e7047cc1f9c8e28bc443", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "834cd14ea1fedf5154564fd438de8e05eae67c99b99a1a23870f416f7a5a12d4"
+measurement_receipt = "0c5a467b637cfa77cc593e4667e63568aab96678abbfa6a4c65541e7934613ed"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "e35117b3a99be810dddf8683bdb446f00266ac04778d001382fc6a353277e86c", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "7daf9cdd136c14cba98b1c70692a8d5261c1bbbc1fe536dd9ef46ea1a51f2bb2"
+measurement_receipt = "7a6b27509c1d4218ff9789f320be937e921849a1c533c93776d160ad3ab8978d"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "347382084a8d5a3079e86b2925d872ff1960e476bb3897b4d2f3b1c61ce4c0f3", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "dd68a12fc47d25ecac1ba9799b581c2d55936589904c0c15811598d8136908cc"
+measurement_receipt = "d0f35a4089bdfcad2c05a2c78ef6c554da76c740c9e4e6db77a89a8b45412c96"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "be10d87031aac7bb926f367477c2d594531208dd0ef29f4a1cc1fbfe593eb684", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "f0d3f1d7f397272e04d1dd99d2a6b3d89ec475392265c90b4d0c29a0bf670ad6"
+measurement_receipt = "63602846c862ae22bc8f355282d56b01dfca1898fae1f01592b690b36412618a"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "f90862fdc51c8231dfdbe1c9729e8a63e80384481641f24886c9e00c70e80015", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "faba701281b9c4ba6169d145c8c4c287d9f2164f4cbe8cbac62252e51230a548"
+measurement_receipt = "7e8c8199448125f1cc8b211c8ccd16c8f263410af39efc1877b726cc7ab75e37"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "ab79d79d7df7593776aca90dd1d8898bfcf17c8a1a80c7396b33ee9ae984bd14", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "b2dbab45e03d85258e2836d3d293588d73b75976c03100be44f0e56b87437175"
+measurement_receipt = "382a45ab5ffb3425a57c1df57701f95558bda074fdae9a718e4d037cbf284946"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "dff5ff3a7f1d1fe523b4c9c448f3e340abd98e80ad91bba1ce9681d08943e067", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
 measurement_digest = "360f7b2026b5c6786d6235df4d92cda5515e7b60ee6e99b66ceb60de9f2806ed"
 measurement_receipt = "4c081799ccd0825ad1e5e0dc2f9ec872b9fd93ee50684a862b8e4ad673f62285"
@@ -17972,6 +18212,54 @@ measurement_digest = "f901e24f666124b426cb97fbab6051f9b647d9c2b23e7ac96253677477
 measurement_receipt = "c568cbcdecd5fad12af1b7a9fd74a02b04e76402dd383acd6515db3947f11a44"
 chain = [
   { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "59984f38e193193e60752f56f25e1deb6481b63b418df1aa753722204e6422fa", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "72c7da737c35fa122eb99fadfc311df6ba4614fcee2028dab99b6b673d9474b8"
+measurement_receipt = "7f250aee6f6128105c948cfe40db3092334cad27d3df171be420bb387031e1f0"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4dbf8b21b10abb68511a6fd297c51a5bce596211a360d3999c8de5ca2fcae0b1", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "3d3a00a476d746760844c6ff70fc2299e3a19d703c2bd1f913b93de1ff9fda15"
+measurement_receipt = "aa7d9c411dd4ab7586a738dc73f8d0249f092f9c9e416758a61a670e9a8ff2a9"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "4b56e59048b7a0208f4ac54d321d201e562c21ac7bbe6dffbf0e7447cf0b551b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "998de467f2b1ca08d16e438e4c6121053ea3b642b52fe20045157f9b1021787e"
+measurement_receipt = "a0e804cd9a5e0d5c0f91e22b4a92da16d17b2194563aa5b33c9e39187b3c6c8a"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "b26f25c07a58010c9f40c19dc3669db746b0d9854dbd401aee8f0b4f7a464cd3", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "864b594b9780304f8141387ab9258a568f0f19429a87b8673297bbf4a185e49f"
+measurement_receipt = "025b002bb5acb621b4ec28e9e4bbc768dcb71fde91429879d8a06a748d85e3c3"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "a88f82786e53421f9698eb96a83199e58213c477e3b07f2062606e12e468e442", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "5adfd2dfcad23a626f9531f8d6552d54cc745af886c88d606de30744f06e2c63"
+measurement_receipt = "8cc542cc7deb796d2d07abe60119e8b2b05e4853064853c3abe09bf5981537fb"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "21e7102bd475fe35fac33475742cc528d2c37aeb3dc9173b6261231c6a70713f", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "dc9a6fb86bbcb25d2c2484b77c39cbb57c6c1523bce1e9357526ae0acc14e834"
+measurement_receipt = "1ac617c74e842ec1841bdada88412b34d090a99bbf9330bc80a38b021903b37d"
+chain = [
+  { from_fingerprint = "071cb2f710459e34835a58ab599ff6a515c7f6840391929fb93e7d0732235ffd", to_fingerprint = "1d5c886811a93756e86856e54e10d6b6016b3d22b35b5dd887d42d3d3ffc59c4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The changed grid interval row requires an interference payload absent from this assay. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -18601,6 +18889,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
+measurement_digest = "4aa5d0f8e9cfac9d3c9c3e37532cf100d7e00c94b286cd3e8b5a0f4e1505c3ae"
+measurement_receipt = "92cbc23a75d7faf5d3b7c5cc0677b9cab55f539cb2d88f0e3476f33dddac6fc2"
+chain = [
+  { from_fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790", to_fingerprint = "a116721fb23fdc737078f80bfd7d4f7ac25a0ad4aeb797f12431886050120ce1", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"
 measurement_digest = "512701516cf3991a712cee6d422f0d6b156bebe488667c1622b08b67a38c0db7"
 measurement_receipt = "83e3fd7d08aadffd75b2f92dacc388a5280d8fcd0429c428fbd3adf3fc15973e"
@@ -18686,6 +18982,14 @@ measurement_digest = "4b3c11fb1f087b12a69bbcffb001e5d7651bc92a32554fab7383b9cc9e
 measurement_receipt = "bb341310ef66f4504fc6ada42053111b1b05222ff62be44a9b6c1f51f8f9c528"
 chain = [
   { from_fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790", to_fingerprint = "b0c0b3cb1f2d21b57f635a6e81238527d6c1599e5a3e37c8f42838a52c7817c6", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"
+measurement_digest = "3ede4753d935b9a0ac5fc55143ff56f1d95d7e2ba6db70273aa0320133437a75"
+measurement_receipt = "41c17aceb00e90a5df8ce3c1a6b2e7108a839562e3be0725e508ed5fb87734ec"
+chain = [
+  { from_fingerprint = "bc6d1ec252573330e48e23bcfa08cffbbb5206b417f8a1ac189d27d13d08f790", to_fingerprint = "0d418c635504d7039de029f239e69b46d92eb82c82606056f4f0753e74eaf6d1", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -29608,6 +29912,38 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"
+measurement_digest = "57dffe643e9bbd80c248235833aad2ed8f8ec36afbbae9b2fcf42c17932fed15"
+measurement_receipt = "b82a4ca4cdc10019f662e24b75e3e6b1ac787574f53d7dd35d04490449e3e021"
+chain = [
+  { from_fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7", to_fingerprint = "558cf06a996bd93cc62e7fdeb45b97be510a539f1dd13c3fe2f081c878944849", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"
+measurement_digest = "e5b4293553db6b4ecfe169e0e663613fdda8b65a7f10509381427c3fc080b582"
+measurement_receipt = "a0a4cbd0ba9c733c567ccf5838eb9596f133cf200c0aa3287135b8abbd05677f"
+chain = [
+  { from_fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7", to_fingerprint = "bf78ce071cc672d4fe74e5f563f391d6ecf936a9557673028e6789eba2da0a70", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"
+measurement_digest = "9ff9249fc37038e0b3a9c1b735a4db84338337e277bb3de74cb7b07d694965d6"
+measurement_receipt = "eeafa76e0207f069704c91394c68011f8fdda9f6c81a8ef809ca4afb4d6899ba"
+chain = [
+  { from_fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7", to_fingerprint = "847f7dd13b95dc692b74452cc1185338871a190ce77ffa2a1fa83d9a4f31b83a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"
+measurement_digest = "fb03e037c319fe7b1f788f8e9e89f030ad79074059412fe0b5374dc145300490"
+measurement_receipt = "e8a55e777339f7e7c73af8c8cc9aa9b0332814287405cd4540b59a4ebf61393a"
+chain = [
+  { from_fingerprint = "080d808efd16d89687ae2cb6a98b84373e77fc206c033cc7a3508b16153bbfa7", to_fingerprint = "df923ac5392dd070c3cf5c3b85555c78632122c03e4fb294b7ada1efdc7609b2", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The added returned-statement traces preserve the product, numeric values and scoring. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"
 measurement_digest = "7ddd58bc2ebeeca8b7d6cc7b67e3c7717648e79ec7e62565f559903e3e8e9e64"
 measurement_receipt = "7a49fab4ded3316ed57dfa13449e3ecffb6cd9eb769bea1a095a198fd65e5b1e"
@@ -38828,6 +39164,14 @@ measurement_digest = "edfadd07f94d45bbf06f025ae359c01dd062457300f9c9ea37b49c6414
 measurement_receipt = "5fe552fab291681da23448646fd5a56b6a02007e3a2146c73942c3121e3ba6b7"
 chain = [
   { from_fingerprint = "d7f134ec8cd9bf28f6df90ce2009c50cd511b3c1e05797e61f262ede25030dc5", to_fingerprint = "4698c8e1baabfb9f8e19ce942ede2d45c479adfc1bb61e8e33c40a09d66915b2", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"
+measurement_digest = "4f4721c050477f4ed63a310fac4b63e27fa5edd0ea5409f1112190ad6c8a2f1e"
+measurement_receipt = "5d4904cd5a2d75be4e67ef669a4db36fc18ba3ab5e5b78d23597af601477906a"
+chain = [
+  { from_fingerprint = "9482828acc3af8f56dd574592ce34f58fc9b9f84265165e873f87cad791ef59a", to_fingerprint = "b1df2a1683d76fa4d40f6506983426169c4df61b6f5e7dcb1a151fe1898871c8", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The rewritten scenario-covariance fixtures and their imports are outside this independently scored transport test. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
