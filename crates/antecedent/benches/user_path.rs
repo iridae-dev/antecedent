@@ -882,6 +882,7 @@ fn bench_compiler_overhead(c: &mut Criterion) {
 
 /// Rows of a `--test` smoke of a refutation job: the build is exercised, not the cost.
 const REFUTATION_SMOKE_ROWS: usize = 1000;
+const COUNTERFACTUAL_REFUTATION_SMOKE_ROWS: usize = 64;
 
 /// Rows dropped from the head of a simulated series, so its lagged terms are populated.
 const SERIES_BURN: usize = 10;
@@ -892,8 +893,19 @@ fn smoke_run() -> bool {
 
 /// Row count of a refutation job: the base grid point of the route's measurement test, or a toy
 /// size under `--test`.
-fn refutation_rows(base: usize) -> usize {
-    if smoke_run() { base.min(REFUTATION_SMOKE_ROWS) } else { base }
+fn refutation_rows(route: &RefutationRoute) -> usize {
+    if !smoke_run() {
+        return route.rows;
+    }
+    // The full counterfactual suite refits a model of the observed units for
+    // each refutation. Keep that setup bounded during the smoke test.
+    let limit = match route.name {
+        "counterfactual_bayesian" | "counterfactual_class_bayesian" => {
+            COUNTERFACTUAL_REFUTATION_SMOKE_ROWS
+        }
+        _ => REFUTATION_SMOKE_ROWS,
+    };
+    route.rows.min(limit)
 }
 
 /// `n` standard-normal draws of the stream keyed by `seed`. The seed is scrambled first: the
@@ -1413,7 +1425,7 @@ fn bench_user_path_refutation(c: &mut Criterion) {
     // job at its defaults is printed beside the refutation count the suite produced.
     let mut failures = Vec::new();
     for route in &routes {
-        let rows = refutation_rows(route.rows);
+        let rows = refutation_rows(route);
         for (label, suite) in [("full", RefuteSuite::Full), ("cheap", RefuteSuite::Cheap)] {
             let id = format!("{GROUP}/{}/{label}", route.name);
             if !selected(&id) {
@@ -1440,7 +1452,7 @@ fn bench_user_path_refutation(c: &mut Criterion) {
     group.warm_up_time(std::time::Duration::from_millis(500));
     group.measurement_time(std::time::Duration::from_secs(5));
     for route in routes {
-        let rows = refutation_rows(route.rows);
+        let rows = refutation_rows(&route);
         let build = route.build;
         let route_ctx = route.context();
         for (label, suite) in [("full", RefuteSuite::Full), ("cheap", RefuteSuite::Cheap)] {
