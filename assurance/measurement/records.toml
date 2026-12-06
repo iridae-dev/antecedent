@@ -9,3 +9,61 @@
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
 # `measurement_sha` (scripts/evidence_fingerprint.py); assurance/measurement/measurement_status.py
 # compares it with the tree. It is an annotation: no code change fails on it.
+
+[[record]]
+id = "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"
+query = "BridgedClaimInterval"
+graph_class = "NotApplicable"
+structure = "fixed"
+modality = "claim_value"
+inference = "Frequentist"
+estimator = "scientific_bridge_trial_level_linear"
+interval_method = "student_t_prediction_interval"
+se_kind = "declared_source_standard_error"
+dependence = "source_independent_of_mapping_evidence"
+posterior = ""
+functional = "bridge=surrogate_terminal_outcome;direction=none"
+identification = "point"
+nominal = 0.95
+n_min = 15
+n_max = 40
+replicates_min = 0
+posterior_draws_min = 0
+unidentified_mass_max = 0.0
+observed = 0.955
+mcse = 0.010365206220813944
+replicates = 400
+boundary = false
+role = "gated"
+validation_schema = 2
+validation = "not_applicable"
+result_unit = ["capability", "propagation_chain.scientific_bridge_interval"]
+assay_product = "scientific_bridge.interval.trial_level_prediction"
+decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }
+probe = { p0 = { 10 = "8beadf30d60c2087a4afd3c520a1da59", 32 = "5c4b71018f984361988519d5831375c4", 100 = "063065eb602d4100ebbf253677e3cdc7", 320 = "5bb2f9cb63d196442bb4b3fdcc1854e2" }, p1 = { 10 = "a671c6c6a4f05ac179872898d66acb25", 32 = "da7e69651c87f0dac2d062abbc039f3e", 100 = "d7c662032ec9d31f70e2d64f3e1767be", 320 = "0bd40edfbbbc5ce95a284b8d8fcebe9c", 1000 = "5708c91f17fb13d0642ee847d73fdc67" }, p2 = { 10 = "8b20c82490ec720cd6605ce4d3fad038", 32 = "fe76dc8b2b3d70af96307e8a1a827962", 100 = "7ed188e8bf58a6145327bb92545275ea", 320 = "f6cc4477571968f965e9ad77487cdbf6" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 383, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5823228776017932, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 15, n_max = 15, observed = 0.9575, mcse = 0.010086345968684594, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 1924, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.25, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.012610176968311834, planned_replicates = 2000, scored = 2000, validation_domain = "coverage_measurement" }, point = 1, n_min = 20, n_max = 20, observed = 0.962, mcse = 0.004275277768753747, replicates = 2000, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 382, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.7541341085223611, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 40, n_max = 40, observed = 0.955, mcse = 0.010365206220813944, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::linear_trial_level_relation_residual_sd_0_15_new_trial_source_se_0_1"
+test = "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::surrogate_trial_level_prediction_interval_l95"
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+fingerprint = "9bfd0a953bc870f5200454e635203201a87f75813b94b81d9bffb1ed2c46f638"
+dependency_manifest = "pass:measurement:cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"
