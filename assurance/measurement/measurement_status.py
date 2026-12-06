@@ -151,7 +151,7 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
     checker = Checker(root)
     carried, _ = judgments.load(root)
     carried_ids = {rid for rid, _ in carried}
-    reviewed_inputs = None
+    legacy_inputs = None
     attestations_by_id = judgments.by_record(load_attestations(root / "assurance/measurement/measurement_probe_attestations.toml"))
     out: dict[str, str | None] = {}
     for rec in records:
@@ -173,11 +173,13 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
             judgment = carried.get((rec.get("id"), measurement_digest(rec)))
             if judgment:
                 try:
-                    reviewed_inputs = reviewed_inputs or tree_fingerprinter(root)
-                    _, reviewed = judgments.review(
-                        checker, rec, judgment, reviewed_inputs, attestations_by_id.get(rec.get("id"), []),
-                    )
-                    if reviewed == judgment["chain"][-1]["to_fingerprint"]:
+                    prior_probes = attestations_by_id.get(rec.get("id"), [])
+                    latest = judgment["chain"][-1]["to_fingerprint"]
+                    _, reviewed = judgments.review(checker, rec, judgment, prior_probes)
+                    if reviewed != latest:
+                        legacy_inputs = legacy_inputs or tree_fingerprinter(root)
+                        _, reviewed = judgments.review(checker, rec, judgment, prior_probes, legacy=legacy_inputs)
+                    if reviewed == latest:
                         length = len(judgment["chain"]) + int("probe_receipt" in judgment)
                         now = f"judgment:{length}:{reviewed}"
                 except judgments.REVIEW_ERRORS:
@@ -682,7 +684,7 @@ def cmd_justify(args: argparse.Namespace) -> int:
         return 1
     attestations = judgments.by_record(load_attestations())
     current = set(current_ids(records=records))
-    checker, fp = Checker(ROOT), tree_fingerprinter()
+    checker = Checker(ROOT)
     updates = {}
     for record in records:
         rid = record["id"]
@@ -693,7 +695,7 @@ def cmd_justify(args: argparse.Namespace) -> int:
         try:
             prior_probes = attestations.get(rid, [])
             row = ledger.get(key) or judgments.new_chain(checker, record, prior_probes)
-            start, reviewed = judgments.review(checker, record, row, fp, prior_probes)
+            start, reviewed = judgments.review(checker, record, row, prior_probes)
             chain = row["chain"]
             predecessor = chain[-1]["to_fingerprint"] if chain else start
             entry = dict(zip(judgments.CHAIN_FIELDS, (predecessor, reviewed, args.reason.strip(),

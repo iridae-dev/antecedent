@@ -157,7 +157,7 @@ class JudgmentTests(unittest.TestCase):
 
     def carry(self, attestations):
         anchored = judgments.new_chain(self.checker, self.record, attestations)
-        start, reviewed = judgments.review(self.checker, self.record, anchored, None, attestations)
+        start, reviewed = judgments.review(self.checker, self.record, anchored, attestations)
         anchored["chain"].append(dict(zip(judgments.CHAIN_FIELDS,
             [start, reviewed, "Reviewed the revised implementation.", "reviewer"], strict=True)))
         return anchored
@@ -173,17 +173,31 @@ class JudgmentTests(unittest.TestCase):
         return status.classify([self.record], attestation, now)["a"]
 
     def test_judgment_binds_the_measured_receipt_and_remains_rooted(self):
-        with patch("evidence_fingerprint.coverage_fingerprint", return_value=NOW):
+        with patch("evidence_fingerprint.coverage_fingerprint", side_effect=AssertionError):
             chain = self.carry([])
             judgments.write(self.root, {judgments.key(chain): chain})
             self.assertEqual(self.currency([]), status.Status(status.CURRENT, "judgment", 1))
         self.assertEqual(judgments.references(self.root), {self.measurement_address})
         self.checker.judgment_fingerprint.assert_called_with(
-            measurement_binding(self.record), self.measurement_address, context=[self.measurement_address, NOW],
+            measurement_binding(self.record), self.measurement_address,
+            context=[self.measurement_address], project=True,
         )
         self.checker.judgment_fingerprint.return_value = OLD
         with patch("evidence_fingerprint.coverage_fingerprint", return_value=NOW):
             self.assertEqual(self.currency([]).status, status.PROBE_OWED)
+
+    def test_existing_unprojected_judgment_can_still_carry(self):
+        chain = self.carry([])
+        judgments.write(self.root, {judgments.key(chain): chain})
+        self.checker.judgment_fingerprint.side_effect = (
+            lambda *args, project, **kwargs: OLD if project else self.reviewed
+        )
+        with patch("evidence_fingerprint.coverage_fingerprint", return_value=NOW):
+            self.assertEqual(self.currency([]), status.Status(status.CURRENT, "judgment", 1))
+        self.checker.judgment_fingerprint.assert_called_with(
+            measurement_binding(self.record), self.measurement_address,
+            context=[self.measurement_address, NOW], project=False,
+        )
 
     def test_bounded_probe_is_a_connected_previous_carry(self):
         with (
@@ -199,7 +213,7 @@ class JudgmentTests(unittest.TestCase):
             self.assertEqual(self.currency([mismatch]).status, status.PROBE_OWED)
             chain["chain"][0]["from_fingerprint"] = OLD
             with self.assertRaisesRegex(ValueError, "does not begin"):
-                judgments.review(self.checker, self.record, chain, None, [])
+                judgments.review(self.checker, self.record, chain, [])
         self.assertEqual(judgments.references(self.root), {self.measurement_address, self.probe_address})
 
     def test_disconnected_or_unexecuted_provenance_is_refused(self):
@@ -228,9 +242,7 @@ class JudgmentTests(unittest.TestCase):
             patch.object(status, "load_records", return_value=[self.record]),
             patch.object(status, "load_attestations", return_value=[]),
             patch.object(status, "current_ids", return_value=[]),
-            patch.object(status, "tree_fingerprinter", return_value=object()),
             patch("evidence_manifests.Checker", return_value=self.checker),
-            patch("evidence_fingerprint.coverage_fingerprint", return_value=NOW),
             redirect_stdout(output),
         ):
             self.assertEqual(status.main(command), 0)

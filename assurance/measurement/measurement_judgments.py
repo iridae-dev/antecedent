@@ -132,20 +132,25 @@ def source_binding(checker, record: dict, judgment: dict) -> tuple[dict, str]:
     return bound, reference
 
 
-def review(checker, record: dict, judgment: dict, fp, attestations: list[dict]) -> tuple[str, str]:
-    from evidence_fingerprint import coverage_fingerprint
-
+def review(checker, record: dict, judgment: dict, attestations: list[dict], *,
+           legacy=None) -> tuple[str, str]:
+    """Bind the receipt's current selected inputs, with support for older written carries."""
     if failed_probe(record, attestations):
         raise ValueError("the recorded probe found a mismatch")
     bound, reference = source_binding(checker, record, judgment)
     start = bound["fingerprint"]
     if judgment["chain"] and judgment["chain"][0]["from_fingerprint"] != start:
         raise ValueError("judgment chain does not begin at its prior receipt")
-    current = coverage_fingerprint(fp, record)
-    if not hex_digest(current):
-        raise ValueError("no comparable dependency fingerprint for this measurement")
+    context = [judgment["measurement_receipt"]]
+    if legacy is not None:
+        from evidence_fingerprint import coverage_fingerprint
+
+        current = coverage_fingerprint(legacy, record)
+        if not hex_digest(current):
+            raise ValueError("no comparable legacy dependency fingerprint for this measurement")
+        context.append(current)
     reviewed = checker.judgment_fingerprint(
-        bound, reference, context=[judgment["measurement_receipt"], current],
+        bound, reference, context=context, project=legacy is None,
     )
     return start, reviewed
 
