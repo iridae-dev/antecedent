@@ -248,7 +248,7 @@ fn rollout_callaway_santanna_not_yet_treated_multiplier_interval() {
                     DidComparisonGroup::NotYetTreated,
                 ),
                 DidResamplingScheme::ClusterMultiplier,
-                3 * grid_n(60),
+                3 * grid_n(60).max(54),
                 810_000,
                 rep,
             )
@@ -321,7 +321,7 @@ fn rollout_imputation_multiplier_interval() {
             rollout_interval(
                 rollout_spec(RolloutDidEstimator::Imputation, DidComparisonGroup::NotYetTreated),
                 DidResamplingScheme::ClusterMultiplier,
-                3 * grid_n(60),
+                3 * grid_n(60).max(54),
                 840_000,
                 rep,
             )
@@ -405,7 +405,7 @@ fn covariate_adjusted_inverse_probability_multiplier_interval() {
         |rep| {
             adjusted_interval(
                 DidNuisanceMethod::InverseProbabilityWeighting,
-                grid_n(400),
+                grid_n(400).max(300),
                 860_000,
                 rep,
             )
@@ -497,7 +497,7 @@ fn augmented_panel_true_nuisance_bootstrap_interval() {
 fn bayesian_rollout_interval(rep: u64) -> Option<Scored> {
     let seed = grid_seed(890_000 + rep);
     let mut rng = CausalRng::from_seed(seed);
-    let (data, units, periods, cohorts) = staggered(3 * grid_n(60), &mut rng);
+    let (data, units, periods, cohorts) = staggered(3 * grid_n(60).max(54), &mut rng);
     let query = rollout_query(
         units,
         periods,
