@@ -17,34 +17,32 @@ use std::collections::BTreeSet;
 use std::f64::consts::PI;
 use std::sync::Arc;
 
+use antecedent::analysis::adaptive_inference::{
+    AdaptiveDesignDeclaration, AdaptiveInferenceSession, AdaptiveRequest, AssignmentFamily,
+    DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability, OutcomeStructure,
+    PolicyEpoch, ProcedureCell, StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
+};
+use antecedent::analysis::claim_decision_programs::{
+    SuppliedClaimSet, compile_supplied_claim_decision,
+};
+use antecedent::analysis::effect_constancy::EffectConstancy;
 use antecedent::analysis::{TemporalInitialState, TemporalWindow};
-use antecedent_attribution::unit_change;
+use antecedent::{CompiledExecution, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
-    AllocationMethod, CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint,
-    ShapleyConfig, SmallRoleSet, SupportStatus, UnitChangeQuery, ValueType, VariableId,
+    AllocationMethod, CausalQuery, CausalSchemaBuilder, ExecutionContext, MeasurementSpec,
+    RoleHint, SemanticDigest, ShapleyConfig, SmallRoleSet, SupportStatus, SyntheticControlQuery,
+    UnitChangeQuery, ValueType, VariableId,
 };
 use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
+use antecedent_design::decision_adapters::{AdaptedDecision, ClaimProbability, SuppliedClaim};
 use antecedent_design::decision_contract::{
     ActionKind, AdmissibilityRules, AdmissibleDecisionContract, DecisionAction, DecisionContract,
-    DecisionCriterion, DeclaredExclusion, StructuralPolicy, UncertaintyKind, UtilityExpr,
+    DecisionCriterion, DeclaredExclusion, StructuralPolicy, UtilityExpr,
 };
-use antecedent_design::decision_robustness::{
-    AtomSupport, ClaimProfile, RobustVerdict, evaluate_robust,
-};
-use antecedent_design::decision_structural::{
-    AtomEvidence, StructuralAtom, StructuralVerdict, evaluate_structural,
-};
-use antecedent_estimate::adaptive_inference::{
-    Estimand, OutcomeModelPrior, WeightScheme, WeightedHistory, WeightedOptions,
-    adaptively_weighted_estimate,
-};
-use antecedent_estimate::effect_constancy::{
-    ContrastFamily, EffectEstimandIdentity, PartitionDependence, PartitionEstimate,
-    PartitionSupport, test_effect_constancy,
-};
-use antecedent_estimate::synthetic_control::fit_synthetic_control;
+use antecedent_design::decision_robustness::{AtomSupport, RobustVerdict};
+use antecedent_design::decision_structural::{AtomEvidence, StructuralVerdict};
 use antecedent_estimate::temporal_dependent_interval::{
     SequenceHistory, TemporalUnitPanel, UnitHistories,
 };
@@ -53,13 +51,15 @@ use antecedent_estimate::temporal_initial_state::{
 };
 use antecedent_estimate::temporal_refresh::ObservationPeriod;
 use antecedent_graph::{Dag, DenseNodeId};
+use antecedent_io::effect_constancy_artifact::{
+    DependenceWire, EffectConstancyRequestWire, EffectEstimandWire, FamilyWire, PartitionWire,
+};
 use antecedent_io::temporal_initial_state_artifact::TemporalPremisesWire;
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
-use antecedent_model::{CompiledCausalModel, MechanismRegistry, SelectionPolicy};
 
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
@@ -254,27 +254,28 @@ fn effect_constancy_matches_cochrans_q() {
     // Two independent estimates 0 and 2, each with standard error 1.
     // Weights are equal, the pooled effect is 1, and Cochran's Q is 2 on 1 df.
     // The chi-square tail equals erfc(1), and the one pair contrast has the same tail.
-    let identity = EffectEstimandIdentity {
+    let identity = EffectEstimandWire {
         estimand: "ate_difference".into(),
         units: "outcome".into(),
         regime: "do(a=1)-do(a=0)".into(),
         population: "target".into(),
     };
-    let partition = |label: &str, effect: f64| PartitionEstimate {
+    let partition = |label: &str, effect: f64| PartitionWire {
         label: label.into(),
         coordinate: label.into(),
-        support: PartitionSupport::Supported,
+        support: "supported".into(),
         estimand: identity.clone(),
         effect,
         standard_error: 1.0,
     };
-    let result = test_effect_constancy(
-        &[partition("early", 0.0), partition("late", 2.0)],
-        &PartitionDependence::Independent,
-        &ContrastFamily::AllPairs,
-        0.05,
-    )
+    let published = EffectConstancy::evaluate(&EffectConstancyRequestWire {
+        partitions: vec![partition("early", 0.0), partition("late", 2.0)],
+        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+        family: FamilyWire { kind: "all_pairs".into(), reference: None },
+        alpha: 0.05,
+    })
     .unwrap();
+    let result = published.result();
     let tail = erfc_one();
     close(result.test.statistic, 2.0, "cochran q");
     assert_eq!(result.test.degrees_of_freedom, 1);
@@ -328,15 +329,25 @@ fn synthetic_control_matches_the_convex_combination() {
         ("d", 3, 2.0),
     ];
     let outcome: Vec<f64> = rows.iter().map(|row| row.2).collect();
-    let units: Vec<String> = rows.iter().map(|row| row.0.to_owned()).collect();
-    let periods: Vec<i64> = rows.iter().map(|row| row.1).collect();
-    let fit = fit_synthetic_control(&outcome, &units, &periods, "a", 3).unwrap();
+    let units: Vec<_> = rows.iter().map(|row| Arc::<str>::from(row.0)).collect();
+    let periods: Vec<_> = rows.iter().map(|row| row.1).collect();
+    let query = SyntheticControlQuery::new(
+        VariableId::from_raw(0),
+        units,
+        periods,
+        Arc::<str>::from("a"),
+        3,
+    );
+    let data = TabularData::from_f64_columns([("y", outcome.as_slice())]).unwrap();
+    let study = Study::tabular(data).query(query).build().unwrap();
+    let published = study.run(&ExecutionContext::for_tests(1)).unwrap();
+    let fit = published.synthetic_control().expect("published synthetic control");
     close(fit.effect, 3.0, "post gap");
     close(fit.pre_treatment_rmse, 0.0, "pre rmse");
     let weights: Vec<f64> = fit.donor_weights.iter().map(|(_, weight)| *weight).collect();
     let want = [0.5, 0.5, 0.0];
     assert_eq!(
-        fit.donor_weights.iter().map(|(unit, _)| unit.as_str()).collect::<Vec<_>>(),
+        fit.donor_weights.iter().map(|(unit, _)| unit.as_ref()).collect::<Vec<_>>(),
         ["b", "c", "d"]
     );
     for (got, want) in weights.iter().zip(want) {
@@ -404,12 +415,25 @@ fn exact_law(a: f64, b: f64) -> Box<DistributionArtifact> {
     )
 }
 
-fn atom(id: &str, a: f64, b: f64) -> StructuralAtom {
-    StructuralAtom {
+fn atom(id: &str, a: f64, b: f64) -> SuppliedClaim {
+    SuppliedClaim {
         id: id.into(),
-        probability: None,
+        probability: ClaimProbability::Unspecified,
         evidence: AtomEvidence::Evaluated(exact_law(a, b)),
+        support: AtomSupport::supported(),
     }
+}
+
+fn decide_scenarios(
+    contract: AdmissibleDecisionContract,
+    claims: Vec<SuppliedClaim>,
+) -> AdaptedDecision {
+    let ctx = ExecutionContext::for_tests(1);
+    compile_supplied_claim_decision(contract, SuppliedClaimSet::FiniteScenarios(claims), &ctx)
+        .unwrap()
+        .execute(&ctx)
+        .unwrap()
+        .decision
 }
 
 fn decision_contract(policy: StructuralPolicy) -> DecisionContract {
@@ -436,11 +460,12 @@ fn decision_contract(policy: StructuralPolicy) -> DecisionContract {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structural_policy_picks_the_maximin_action() {
     // A pays 5 then 3, so its worst case is 3. B pays 4 then 6, so its worst case is 4.
-    let result = evaluate_structural(
-        &decision_contract(StructuralPolicy::Maximin),
-        &[atom("s1", 5.0, 4.0), atom("s2", 3.0, 6.0)],
-    )
-    .unwrap();
+    let contract = AdmissibleDecisionContract {
+        contract: decision_contract(StructuralPolicy::Maximin),
+        rules: AdmissibilityRules::default(),
+    };
+    let result =
+        decide_scenarios(contract, vec![atom("s1", 5.0, 4.0), atom("s2", 3.0, 6.0)]).structural;
     assert_eq!(result.verdict, StructuralVerdict::WorstCaseChoice("B".into()));
     assert_eq!(result.actions[0].range, Some((3.0, 5.0)));
     assert_eq!(result.actions[1].range, Some((4.0, 6.0)));
@@ -472,9 +497,8 @@ fn admissibility_removes_the_declared_action() {
             ..AdmissibilityRules::default()
         },
     };
-    let claims = ClaimProfile { uncertainty: UncertaintyKind::Point, support: vec![] };
-    let (_, robust) =
-        evaluate_robust(&contract, &[atom("s1", 5.0, 3.0), atom("s2", 6.0, 2.0)], &claims).unwrap();
+    let robust =
+        decide_scenarios(contract, vec![atom("s1", 5.0, 3.0), atom("s2", 6.0, 2.0)]).robust;
     assert_eq!(robust.verdict, RobustVerdict::StructurallyRobust("B".into()));
     assert_eq!(robust.actions[0].declared_exclusion.as_deref(), Some("legal"));
     assert_eq!(robust.actions[0].range, Some((5.0, 6.0)));
@@ -509,15 +533,8 @@ fn robust_verdict_keeps_the_invariant_action() {
             ..AdmissibilityRules::default()
         },
     };
-    let claims = ClaimProfile {
-        uncertainty: UncertaintyKind::StructuralEnvelope,
-        support: vec![
-            ("s1".into(), AtomSupport::supported()),
-            ("s2".into(), AtomSupport::supported()),
-        ],
-    };
-    let (_, robust) =
-        evaluate_robust(&contract, &[atom("s1", 5.0, 3.0), atom("s2", 6.0, 2.0)], &claims).unwrap();
+    let robust =
+        decide_scenarios(contract, vec![atom("s1", 5.0, 3.0), atom("s2", 6.0, 2.0)]).robust;
     assert_eq!(robust.verdict, RobustVerdict::StructurallyRobust("A".into()));
     assert!(robust.shortfalls.is_empty());
     assert_eq!(robust.actions[0].range, Some((5.0, 6.0)));
@@ -587,14 +604,18 @@ fn unit_change_matches_the_linear_deviation() {
         TabularData::new(OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap());
     let mut graph = Dag::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let compiled = CompiledCausalModel::compile(graph).unwrap();
-    let (store, _) = MechanismRegistry::standard()
-        .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
-        .unwrap();
-    let model = compiled.with_mechanisms(store);
     let query = UnitChangeQuery::new(VariableId::from_raw(1), 20)
         .with_allocation(AllocationMethod::Shapley { approximation: ShapleyConfig::exact() });
-    let result = unit_change(&model, &data, &query, &ExecutionContext::for_tests(1)).unwrap();
+    let study = Study::tabular(data)
+        .graph(graph)
+        .query(CausalQuery::UnitChange(query))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let execution = CompiledExecution::run(&study, &ExecutionContext::for_tests(1)).unwrap();
+    let result = execution.result().payload().unit_change().expect("published unit change");
     assert_eq!(result.contributions.len(), want.len());
     for (got, want) in result.contributions.iter().zip(&want) {
         close(*got, *want, "shapley contribution");
@@ -620,31 +641,55 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
     // are -2 and -0.5, and the measurement counts 2 and 3 are the uniform weights.
     // The estimate is (2 * -2 + 3 * -0.5) / 5 = -1.1 and the plug-in variance is
     // ((2 * -0.9)^2 + (3 * 0.6)^2) / 5^2 = 6.48 / 25 = 0.2592.
-    let measurements: [&[f64]; 2] = [&[1.0, 1.0], &[0.0, 0.0, 0.0]];
-    let outcomes: Vec<f64> =
-        measurements.iter().map(|rows| rows.iter().sum::<f64>() / rows.len() as f64).collect();
-    let multiplier: Vec<f64> = measurements.iter().map(|rows| rows.len() as f64).collect();
-    let assigned = [0_usize, 1];
-    let probabilities = [0.5, 0.5, 0.5, 0.5];
-    let history = WeightedHistory {
-        arms: 2,
-        assigned: &assigned,
-        probabilities: &probabilities,
-        outcomes: &outcomes,
-        multiplier: Some(&multiplier),
-    };
-    let options = WeightedOptions {
-        scheme: WeightScheme::Uniform,
-        prior: OutcomeModelPrior { mean: 0.0, strength: 1.0 },
+    let arms = vec![0, 1];
+    let session = AdaptiveInferenceSession::prepare(AdaptiveDesignDeclaration {
+        label: "two_weighted_subjects".into(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::EpsilonGreedy,
+            outcome: OutcomeStructure::RepeatedMeasures,
+            monitoring: MonitoringStrategy::FinalAnalysisOnly,
+            stopping: StoppingRuleKind::NoStopping,
+        },
+        arm_labels: vec!["control".into(), "treatment".into()],
+        assigned_arm: arms.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([1; 32]),
+        }]),
+        assignment_probabilities: Some(vec![vec![0.5, 0.5]; 2]),
+        exposure: Some(arms),
+        availability: Some(OutcomeAvailability {
+            available_at_look: vec![Some(0), Some(0)],
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes: vec![vec![1.0, 1.0], vec![0.0, 0.0, 0.0]],
+        interim_analyses: Some(vec![InterimAnalysis {
+            units_enrolled: 2,
+            information_fraction: 1.0,
+        }]),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::NoStopping,
+            spec: StoppingSpec::NoStopping,
+            ended_by_rule: false,
+        }),
         probability_floor: 0.05,
-    };
-    let fit = adaptively_weighted_estimate(
-        &history,
-        Estimand::Contrast { plus: 1, minus: 0 },
-        &options,
-        &ExecutionContext::for_tests(1),
-    )
+    })
     .unwrap();
+    let published = session
+        .analyse(
+            &AdaptiveRequest::AdaptiveWeighting {
+                look: 0,
+                plus_arm: 1,
+                minus_arm: Some(0),
+                scheme: "uniform".into(),
+                prior_mean: 0.0,
+                prior_strength: 1.0,
+                size_weighted: true,
+            },
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+    let values = &published.result.values;
     let contrasts = [-2.0, -0.5];
     let weights = [2.0, 3.0];
     let weight_sum = 5.0;
@@ -657,8 +702,8 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
         .map(|(weight, value)| (weight * (value - want_estimate)).powi(2))
         .sum::<f64>()
         / (weight_sum * weight_sum);
-    close(fit.estimate, want_estimate, "weighted contrast");
-    close(fit.uncalibrated_variance, want_variance, "plug-in variance");
+    close(values[0], want_estimate, "weighted contrast");
+    close(values[1], want_variance, "plug-in variance");
     close(want_estimate, -1.1, "hand contrast");
     close(want_variance, 0.2592, "hand variance");
     score(
@@ -666,6 +711,6 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
         "repeated_measures_weighting_matches_the_augmented_scores",
         "adaptive_inference.repeated_measures_weighting.point.1",
         "RepeatedMeasuresWeighting",
-        &[fit.estimate, fit.uncalibrated_variance],
+        &values[..2],
     );
 }

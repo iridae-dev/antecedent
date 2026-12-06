@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
 _assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
 for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
@@ -21,10 +22,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from _repo import ensure_scripts_on_path, load_toml
+from _repo import ensure_scripts_on_path
 
 ensure_scripts_on_path()
-import measurement_groups as groups  # noqa: E402
+import measurement_groups as groups
 
 
 class SimulationBudgetTest(unittest.TestCase):
@@ -69,13 +70,13 @@ class SimulationBudgetTest(unittest.TestCase):
 class OwedSelectionTest(unittest.TestCase):
     """`--owed` runs exactly the owed list: owed records' groups and the groups named for a route."""
 
-    LABELS = [
+    LABELS = (
         "facade_current: existing",  # its record is current
         "facade_stale: old_test",  # its record is owed
         "facade_new: brand_new_test",  # no record; a route names it
         "facade_unrelated: extra",  # no record, no route
         "antecedent-prob: sbc",  # a pass/fail gate
-    ]
+    )
 
     def candidates(self) -> list[groups.Group]:
         return [groups.Group(i, label, False, True) for i, label in enumerate(self.LABELS, 1)]
@@ -88,7 +89,7 @@ class OwedSelectionTest(unittest.TestCase):
         return SimpleNamespace(
             current_owed=lambda: (items, {}, {}),
             load_records=lambda: records,
-            split_group=lambda spec: tuple((spec.partition(": ")[0], spec.partition(": ")[2])),
+            split_group=lambda spec: (spec.partition(": ")[0], spec.partition(": ")[2]),
         )
 
     def select(self, items):
@@ -161,13 +162,16 @@ class OwedSelectionTest(unittest.TestCase):
             self.assertTrue(groups.require_closure(narrowed))
 
     def test_closure_names_each_items_producer_and_expected_record(self):
+        point_id = "cov.effect.dag.frequentist.none.l95.point_fixture"
         assay = groups.Group(6, "other_file: assay_test", False, True, SimpleNamespace(
             package="antecedent", target="other_file", tests=("assay_test",), assays=(
-                ("capability:cap", "product", "cov.cap.first"),)),
-            required_records=("cov.cap.first",))
+                ("capability:cap", "product", "cov.cap.first"),
+                ("capability:cap", "point", point_id))),
+            required_records=("cov.cap.first", point_id))
         slot = groups.Group(7, "weighted: slot_test", False, True, required_records=("cov.slot",))
         items = [
             {"kind": "route", "id": "route:cap/r", "reason": "no_record", "groups": []},
+            {"kind": "coverage", "id": "coverage:other_file: assay_test", "groups": [assay.label]},
             {"kind": "slot", "id": "cov.slot", "reason": "no_record", "groups": []},
             {"kind": "coverage", "id": "coverage:weighted: slot_test", "groups": ["weighted: slot_test"]},
             {"kind": "ledger", "id": "pending:x", "reason": "no_record", "groups": ["other_file: assay_test"]},
@@ -177,6 +181,9 @@ class OwedSelectionTest(unittest.TestCase):
             closure, unclosed = groups.owed_closure(items, [assay, slot], {})
         # The route closes through a record another file's group declares for its unit.
         self.assertEqual(closure["route:cap/r"], [("other_file: assay_test", "cov.cap.first")])
+        self.assertEqual(closure["coverage:other_file: assay_test"], [
+            (assay.label, "cov.cap.first"), (assay.label, point_id),
+        ])
         self.assertEqual(closure["cov.slot"], [("weighted: slot_test", "cov.slot")])
         self.assertEqual(closure["coverage:weighted: slot_test"], [("weighted: slot_test", "cov.slot")])
         self.assertEqual(closure["pending:x"], [("other_file: assay_test", None)])
@@ -322,8 +329,9 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             groups.filter_selection(selection, ["facade_current: existing"])
 
     def test_exact_schedule_matches_module_and_target_instead_of_historical_label(self) -> None:
-        from measurement_runner import GroupSpec
         from unittest.mock import patch
+
+        from measurement_runner import GroupSpec
 
         spec = GroupSpec(1, "measurement_binding: example", "antecedent", "suite_01", (),
                          ("measurement_binding::example",), True, True)
@@ -656,7 +664,7 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
             )
             with (
                 patch.dict(
-                    sys.modules, {"measurement_status": SimpleNamespace(load_records=lambda: [])}
+                    sys.modules, {"measurement_status": SimpleNamespace(load_records=list)}
                 ),
                 patch.object(groups, "GATE_REGISTRY", ledger),
             ):

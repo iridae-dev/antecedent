@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
+
 _assurance_here = _assurance_path(__file__).resolve()
 _assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
 for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
@@ -304,7 +305,7 @@ def _macro_test(path: Path, function: str) -> bool | None:
             return None
         capture = re.escape(rule[1])
         if forward := re.fullmatch(rf"\s*(\w+)!\s*\(\s*\${capture}\s*,.*\)\s*;\s*",
-                                    source[start + 1:stop], re.S):
+                                    source[start + 1:stop], re.DOTALL):
             name = forward[1]
             continue
         definition = re.search(rf"\bfn\s+\${capture}\s*\(\s*\)\s*\{{", source[start + 1:stop])
@@ -632,6 +633,8 @@ def only_matches(pattern: str, *names: str) -> bool:
 # open ledger row (a cell owed to measurement, a published statement no measurement covers, a supported
 # coordinate with no measured estimator grid) whose groups have produced no record.
 GROUPED_KINDS = ("route", "ledger")
+# Source-declared record IDs encode the interval method before their nominal level.
+POINT_RECORD_ID = re.compile(r"^cov\.(?:[^.]+\.){3}none\.l\d+\.")
 
 
 def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection:
@@ -711,14 +714,15 @@ def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict
     closure: dict[str, list[tuple[str, str | None]]] = {}
     unclosed: list[str] = []
     by_label = {g.label: g for g in chosen}
-    owners: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    interval_owners: dict[str, list[tuple[str, str]]] = defaultdict(list)
     slots: dict[str, list[str]] = defaultdict(list)
     for group in chosen:
         for record in group.required_records:
             slots[record].append(group.label)
         if group.spec is not None:
             for owner, _, assay in group.spec.assays:
-                owners[owner].append((group.label, assay))
+                if not POINT_RECORD_ID.match(assay):
+                    interval_owners[owner].append((group.label, assay))
     for item in items:
         kind, ident = item["kind"], item["id"]
         expected: list[tuple[str, str | None]] = []
@@ -740,7 +744,7 @@ def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict
                                  and selector[:2] == (g.spec.package, g.spec.target))]
         elif kind == "route":
             unit = ident.removeprefix("route:").partition("/")[0]
-            expected = [(label, assay) for label, assay in owners.get(f"capability:{unit}", ())]
+            expected = interval_owners.get(f"capability:{unit}", []).copy()
             expected += [(g.label, None) for g in chosen
                          if any(route_group_matches(g, status.split_group(spec)) for spec in item["groups"])]
             why = (f"no selected group declares an assay owned by capability:{unit}"
@@ -878,7 +882,7 @@ def recheck_rates() -> dict[str, float]:
 
 
 def _clock(seconds: float) -> str:
-    seconds = int(round(seconds))
+    seconds = round(seconds)
     hours, rest = divmod(seconds, 3600)
     minutes, secs = divmod(rest, 60)
     return f"{hours}h{minutes:02d}m" if hours else f"{minutes}m{secs:02d}s"
@@ -1134,7 +1138,7 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
             for value in re.findall(
                 r"^test result: ok\..*?finished in ([0-9.]+)s",
                 log.read_text(encoding="utf-8") if log.is_file() else "",
-                re.M,
+                re.MULTILINE,
             )
         )
         # Libtest rounds very short tests to 0.00s. A small positive floor
@@ -1316,7 +1320,7 @@ def archive_logs() -> None:
                 re.findall(
                     r"^measurement-measured-at ([0-9a-f]{40})$",
                     log.read_text(encoding="utf-8"),
-                    re.M,
+                    re.MULTILINE,
                 )
             )
     sha = next(iter(stamps)) if len(stamps) == 1 else ("mixed" if stamps else "unstamped")
@@ -1451,7 +1455,7 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
             logs = [stem.with_name(stem.name + ".log")]
             try:
                 text = logs[0].read_text(encoding="utf-8")
-                if re.search(r"^measurement-recheck ", text, re.M):
+                if re.search(r"^measurement-recheck ", text, re.MULTILINE):
                     logs.append(stem.with_name(stem.name + ".recheck.log"))
                 texts = [log.read_text(encoding="utf-8") for log in logs]
             except OSError:
