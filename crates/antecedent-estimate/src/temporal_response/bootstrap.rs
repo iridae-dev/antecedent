@@ -117,11 +117,12 @@ pub(super) fn bayesian_bootstrap_surface(
     }
     let (start, len) = common_time_window(rows)?;
     let block = block_length.clamp(1, len);
+    let mut block_weights = vec![0.0; len.div_ceil(block)];
     let mut weights = Vec::with_capacity(len);
     bayesian_surface_draws(horizons, replicates, ctx, |refit, rng| {
+        antecedent_kernels::fill_bayesian_bootstrap_weights(rng, &mut block_weights, false);
         weights.clear();
-        while weights.len() < len {
-            let weight = antecedent_kernels::bayesian_bootstrap_weights(rng, 1, false)[0];
+        for &weight in &block_weights {
             weights.extend(std::iter::repeat_n(weight, block.min(len - weights.len())));
         }
         refit.run_weighted(horizons, rows, start, &weights)
@@ -178,12 +179,12 @@ pub(super) fn bayesian_bootstrap_surface_gapped(
         return None;
     }
     let block = block_length.clamp(1, end - start);
+    let mut block_weights = vec![0.0; (end - start).div_ceil(block)];
+    let mut weights = Vec::with_capacity(times.len());
     bayesian_surface_draws(horizons, replicates, ctx, |refit, rng| {
-        let n_blocks = (end - start).div_ceil(block);
-        let block_weights: Vec<f64> = (0..n_blocks)
-            .map(|_| antecedent_kernels::bayesian_bootstrap_weights(rng, 1, false)[0])
-            .collect();
-        let weights: Vec<f64> = times.iter().map(|t| block_weights[(t - start) / block]).collect();
+        antecedent_kernels::fill_bayesian_bootstrap_weights(rng, &mut block_weights, false);
+        weights.clear();
+        weights.extend(times.iter().map(|t| block_weights[(t - start) / block]));
         refit.run_weighted_rows(horizons, &row_of, &weights)
     })
 }
