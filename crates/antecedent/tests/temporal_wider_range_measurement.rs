@@ -66,7 +66,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim, stream_seed, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Per-decision effect of the two-arm panel.
 const TWO_ARM_EFFECT: f64 = 1.25;
@@ -632,6 +632,7 @@ fn execute_design(
     // A design route has no graph and runs no validation suite, so its record is keyed on
     // the design axes: structure `design`, no validation mode applies.
     construction.structure = "design".into();
+    construction.unit = graphless_publisher(&result);
     if !bayesian {
         construction.interval_method = declared.0.into();
         construction.se_kind = declared.1.into();
@@ -784,7 +785,7 @@ fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     };
     let contract = prepared.contract_for_result(&result).expect("reported sequential construction");
     let reported = constructions(&contract, &result);
-    let (interval, (construction, scope, validation)) = if bayesian {
+    let (interval, (mut construction, scope, validation)) = if bayesian {
         let found = reported
             .into_iter()
             .find(|(construction, _, _)| {
@@ -809,6 +810,9 @@ fn run_wide_sequential(seed: u64, bayesian: bool) -> Option<Replicate> {
     assert_eq!(construction.structure, "design");
     assert!(construction.functional.is_empty());
     assert_eq!(validation, "not_applicable");
+    if !bayesian {
+        construction.unit = graphless_publisher(&result);
+    }
     Some(Replicate { coordinate: String::new(), interval, construction, scope })
 }
 
