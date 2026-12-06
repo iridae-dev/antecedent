@@ -20674,7 +20674,6 @@ coverage_records = [
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
-  "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable",
 ]
 refusals = [
   { detail = "split_effect.source_invalid", remedy = "Supply a finite rectangular float table and two distinct role columns." },
@@ -20730,21 +20729,20 @@ truth_grid_allocation = "Total rows grid_n(1200): 600, 1200, 2400 (half to each 
 [[record.inference_outputs]]
 id = "sample_split_effect.2"
 fields = ["effect", "lower", "upper"]
-method = "the same construction measured outside the gated family: weak edges, an exactly cancelling edge, a confounder invisible to the partial-correlation test, and discovery plus estimation on the same rows"
+method = "the same construction measured outside the gated family: weak edges, an exactly cancelling edge, and a confounder invisible to the partial-correlation test"
 owner = "antecedent-io"
 operation_or_object = "sample_split_effect"
 public_producers = []
 closed_producers = ["antecedent.sample_split_effect.SplitEffect.measure"]
 independent_consumers = ["discovery.sample_split_effect.attested_replay.calibration"]
 method_source = "crates/antecedent-io/src/measured_inference/split_effect.rs"
-truth_design = "Weak edges in [0.05, 0.25]; W->Y set to minus the W->X->Y path; confounder entering through w^2 - 1; and the gated family with discovery and estimation on all rows (key structure discovered_full_row_reuse)."
+truth_design = "Weak edges in [0.05, 0.25]; W->Y set to minus the W->X->Y path; confounder entering through w^2 - 1. The separate full-row reuse diagnostic runs on the gated family."
 truth_fixtures = ["crates/antecedent/tests/sample_split_effect_facade.rs::the_basis_is_keyed_under_the_split_structure_and_its_own_estimator"]
 nominal_level = "0.95"
 acceptance_threshold = "Named boundaries: measured and recorded, never gated, always a boundary record under a key that cannot match a gated execution."
 allocated_coverage_records = [
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable",
   "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
-  "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable",
 ]
 inherited_coverage_records = []
 boundary = "Outside the supported family: the measured coverage states where the construction stops holding and supports nothing."

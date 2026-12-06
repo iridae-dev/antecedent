@@ -484,8 +484,14 @@ fn measured_source_replicate(
     })
 }
 
-/// Discovery and estimation on the same rows (the post-selection construction).
-fn reuse_replicate(rep: u64) -> Option<Scored> {
+struct FullRowComparison {
+    interval: (f64, f64),
+    truth: f64,
+    recovered: bool,
+}
+
+/// Internal post-selection comparison using the same rows for discovery and estimation.
+fn reuse_replicate(rep: u64) -> Option<FullRowComparison> {
     let (data, edges, shape) = supported_family_data(rep, grid_n(BASE_ROWS));
     let seed = stream_seed(0x000A_11CE, rep);
     let ctx = ExecutionContext::for_tests(seed);
@@ -504,11 +510,9 @@ fn reuse_replicate(rep: u64) -> Option<Scored> {
         LEVEL,
     )
     .ok()?;
-    let basis = effect.keyed_basis(REUSE_STRUCTURE, REUSE_DEPENDENCE);
-    Some(Scored {
+    Some(FullRowComparison {
         interval: (effect.lower, effect.upper),
         truth: edges.xy,
-        construction: bound(&basis, FUNCTIONAL, COMPILED_UNIT),
         recovered: outcome.structure.is_fully_directed()
             && directed_pairs(&outcome.structure) == true_edges(shape),
     })
@@ -519,9 +523,9 @@ fn published_product(test: &str) -> Option<&'static str> {
     match test {
         "sample_split_discovered_effect_nominal_95_coverage"
         | "sample_split_measured_source_nominal_95_coverage" => Some("sample_split_effect.1"),
-        "sample_split_weak_edges_boundary_95"
-        | "sample_split_misspecified_test_boundary_95"
-        | "sample_split_full_row_reuse_boundary_95" => Some("sample_split_effect.2"),
+        "sample_split_weak_edges_boundary_95" | "sample_split_misspecified_test_boundary_95" => {
+            Some("sample_split_effect.2")
+        }
         _ => None,
     }
 }
@@ -667,8 +671,29 @@ fn sample_split_misspecified_test_boundary_95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 609 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable"]
 fn sample_split_full_row_reuse_boundary_95() {
-    let runs = map_replicates(n_sim(), reuse_replicate);
-    named_boundary("sample_split_full_row_reuse_boundary_95", "supported_family_data", &runs);
+    let mut coverage = CoverageTally::new("full-row comparator coverage", LEVEL);
+    let mut reported = CoverageTally::new("full-row comparator interval availability", LEVEL);
+    let mut recovery = CoverageTally::new("full-row comparator graph recovery", LEVEL);
+    for comparison in map_replicates(n_sim(), reuse_replicate) {
+        if let Some(scored) = comparison {
+            coverage.record(Some(scored.interval), scored.truth);
+            reported.record(Some((0.0, 1.0)), 0.5);
+            recovery.record(scored.recovered.then_some((0.0, 1.0)), 0.5);
+        } else {
+            coverage.skip();
+            reported.record(None, 0.5);
+            recovery.record(None, 0.5);
+        }
+    }
+    coverage.persist();
+    reported.persist();
+    recovery.persist();
+    eprintln!(
+        "full-row comparison ({REUSE_STRUCTURE}, {REUSE_DEPENDENCE}): {} of {} returned intervals covered, {} of {} graphs recovered",
+        coverage.covered(),
+        reported.covered(),
+        recovery.covered(),
+        recovery.attempts(),
+    );
 }

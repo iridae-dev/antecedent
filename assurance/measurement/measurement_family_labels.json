@@ -5715,23 +5715,38 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_effect_measurement.rs",
-      "sha256": "b1dbe8328cffe3d0d69eb177aba89e0e3be957e2768affbdf910ad72d03085f6",
+      "sha256": "5d6ba1b154f8cd6402cf73fb8381284bee19c289b77a88bf40c42023850b3681",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 535,
+          "line": 539,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 539,
+          "line": 543,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{} reported\", key.test), LEVEL"
         },
         {
-          "line": 540,
+          "line": 544,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{} recovered\", key.test), LEVEL"
+        },
+        {
+          "line": 675,
+          "call": "CoverageTally::new(",
+          "argument": "\"full-row comparator coverage\", LEVEL"
+        },
+        {
+          "line": 676,
+          "call": "CoverageTally::new(",
+          "argument": "\"full-row comparator interval availability\", LEVEL"
+        },
+        {
+          "line": 677,
+          "call": "CoverageTally::new(",
+          "argument": "\"full-row comparator graph recovery\", LEVEL"
         }
       ],
       "review": "Fixed sample-split procedures and named interval targets."
