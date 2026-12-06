@@ -715,16 +715,14 @@ fn posterior(
 ) -> Vec<f64> {
     let n = y.len();
     let p = 1 + pz;
-    let design = |i: usize| {
-        let mut row = Vec::with_capacity(p);
-        row.push(1.0);
-        row.extend_from_slice(&z[i * pz..(i + 1) * pz]);
-        row
+    let append_row = |design: &mut Vec<f64>, i: usize| {
+        design.push(1.0);
+        design.extend_from_slice(&z[i * pz..(i + 1) * pz]);
     };
     let (mut xb, mut yb, mut zb, mut lb) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut fb = Vec::new();
     for &i in rows {
-        xb.extend(design(i));
+        append_row(&mut xb, i);
         yb.push(y[i]);
         zb.extend_from_slice(&z[i * pz..(i + 1) * pz]);
         lb.extend_from_slice(&likelihood[i * levels..(i + 1) * levels]);
@@ -764,6 +762,7 @@ fn posterior(
         }
         out
     };
+    let mut next = vec![0.0; levels];
     for _ in 0..EM_ITERATIONS {
         let prior_b = if fixed_prior.is_some() {
             fb.clone()
@@ -778,7 +777,6 @@ fn posterior(
             let row = &logf[i * levels..(i + 1) * levels];
             let max = row.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let mut sum = 0.0;
-            let mut next = vec![0.0; levels];
             for j in 0..levels {
                 next[j] = prior_b[i * levels + j] * lb[i * levels + j] * (row[j] - max).exp();
                 sum += next[j];
@@ -795,7 +793,7 @@ fn posterior(
     }
     let mut x_all = Vec::with_capacity(n * p);
     for i in 0..n {
-        x_all.extend(design(i));
+        append_row(&mut x_all, i);
     }
     let prior = fixed_prior.map_or_else(|| prior_of(&phi, &x_all, n), <[f64]>::to_vec);
     let logf = model.log_density(y, z, pz, levels);
