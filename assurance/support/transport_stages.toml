@@ -5539,7 +5539,7 @@ graph = "not_applicable_the_result_is_a_property_of_the_retained_assignment_hist
 evidence = "observed_bernoulli_counts_per_arm"
 functional = "beta_bernoulli_posterior_probability_best_expected_loss"
 guarantee = "exact_posterior_given_declared_prior_point_only"
-notes = "Point-only; the credible interval is not supported."
+notes = "The live conjugate result publishes posterior summaries. The compiled adaptive interval publishes the credible interval."
 
 [[routes]]
 route = "antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval"
@@ -5595,7 +5595,7 @@ graph = "not_applicable_the_result_is_a_property_of_the_retained_assignment_hist
 evidence = "bounded_arm_outcomes_in_pull_order"
 functional = "uncalibrated_confidence_sequence_of_arm_means"
 guarantee = "time_uniform_sequence_theorem_not_measured_as_a_procedure"
-notes = "Sequence numbers labelled uncalibrated; the whole-procedure guarantee is not supported."
+notes = "The live result publishes sequence values. The compiled adaptive interval reports the calibration of the requested scalar and procedure."
 
 [[routes]]
 route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee"
@@ -5603,7 +5603,7 @@ notes = "Interval of the result reported with its calibration status (calibrated
 
 [[routes]]
 route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale"
-notes = "The predictable plug-in empirical Bernstein betting sequence is a selectable construction of the anytime-valid arm sequences; it is checked against an independent high-precision evaluation of its formula."
+notes = "ParticipantProcedure publishes simultaneous predictable plug-in empirical Bernstein sequences at its declared interim looks. The coverage assays read the reported intervals from the whole procedure."
 
 [[routes]]
 route = "antecedent_estimate.adaptive_inference.group_sequential_decision"

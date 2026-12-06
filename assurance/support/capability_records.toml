@@ -17306,7 +17306,6 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_estimate.adaptive_inference.bayesian_posterior", stage = "evaluate", claim = "point_only" },
-  { name = "antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval", stage = "uncertainty", claim = "interval" },
 ]
 fixtures = [
   { id = "adaptive_inference.bayesian_posterior.beta_credible_interval.construction", role = "construction", intent = "The equal-tailed Beta credible interval equals the explicit quantile functions of Beta(1,1), Beta(2,1) (sqrt p) and Beta(1,2) (1 - sqrt(1-p)), computed in the test.", shared_evidence = true },
@@ -17327,7 +17326,7 @@ method = "Conjugate Beta-Bernoulli update with quadrature of the best-arm and ex
 owner = "antecedent-estimate"
 operation_or_object = "antecedent_estimate::adaptive_inference::bayesian_posterior"
 public_producers = ["antecedent_estimate.adaptive_inference.bayesian_posterior"]
-closed_producers = ["antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval"]
+closed_producers = []
 independent_consumers = ["adaptive_inference.bayesian_posterior.resealed_result_refused.artifact"]
 method_source = "crates/antecedent-stats/src/adaptive_inference/beta_bernoulli.rs; crates/antecedent-estimate/src/adaptive_inference.rs"
 truth_design = "Closed forms, integer-shape sums, scipy quadrature and exact enumeration of a Thompson tree; finite fixture checks, not a repeated-sampling study."
@@ -17336,7 +17335,7 @@ nominal_level = "none; exact posterior under the declared prior, no frequentist 
 acceptance_threshold = "Asserted values within the stated tolerances in crates/antecedent-stats/tests/adaptive_inference_oracle.rs."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "No interval, credible interval, error rate or coverage statement is supported: the guarantee route is not supported and refuses with not_supported until whole-procedure coverage of this exact procedure is measured."
+boundary = "The live point result publishes conjugate posterior summaries. CompiledAdaptiveInterval publishes the credible interval for a named result."
 truth_grid_allocation = "No repeated-sampling grid allocated; the declared point checks are the cited fixtures."
 
 [[record]]
@@ -17416,7 +17415,6 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate", stage = "evaluate", claim = "point_only" },
-  { name = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.interval", stage = "uncertainty", claim = "interval" },
   { name = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.probability_clipping", stage = "evaluate", reason_code = "adaptive_assumption_violated", permanent_in_release = true, refusal_test = "crates/antecedent-estimate/tests/adaptive_inference_engineering.rs", refusal_assertion = "weighted_estimates_match_the_hand_calculation_and_never_clip" },
 ]
 fixtures = [
@@ -17437,7 +17435,7 @@ method = "Augmented inverse-probability scores with a predictable shrunk-mean ou
 owner = "antecedent-estimate"
 operation_or_object = "antecedent_estimate::adaptive_inference::adaptively_weighted_estimate"
 public_producers = ["antecedent_estimate.adaptive_inference.adaptively_weighted_estimate"]
-closed_producers = ["antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.interval"]
+closed_producers = []
 independent_consumers = ["adaptive_inference.adaptive_weighting.fresh_reader_consumes.artifact"]
 method_source = "crates/antecedent-stats/src/adaptive_inference/weighting.rs; crates/antecedent-estimate/src/adaptive_inference.rs"
 truth_design = "Exact-fraction hand calculation, exact enumeration of an adaptive policy and a fixed-seed whole-procedure simulation with known truth; finite checks, not a measured coverage study."
@@ -17446,7 +17444,7 @@ nominal_level = "none; the variance is uncalibrated, no interval target"
 acceptance_threshold = "Asserted values within the stated tolerances; the Wald interval design in the calibration suite is not_measured."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "No interval, credible interval, error rate or coverage statement is supported: the guarantee route is not supported and refuses with not_supported until whole-procedure coverage of this exact procedure is measured."
+boundary = "The live point result publishes the weighted effect and its plug-in variance. CompiledAdaptiveInterval publishes the requested inferential interval."
 truth_grid_allocation = "Whole-procedure design with a named data-generating process and the three-point sample-size grid is frozen in the calibration suite; no coverage ids are allocated until measured."
 
 [[record]]
@@ -17471,7 +17469,6 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate", stage = "evaluate", claim = "point_only" },
-  { name = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate.interval", stage = "uncertainty", claim = "interval" },
   { name = "antecedent_estimate.adaptive_inference.hierarchical_clustered_outcome", stage = "evaluate", reason_code = "route_not_supported", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "the_hierarchical_cluster_cell_is_not_delivered_not_analysed_as_repeated_measures" },
 ]
 fixtures = [
@@ -17491,7 +17488,7 @@ method = "Subject-mean reduction followed by the adaptively weighted augmented i
 owner = "antecedent-estimate"
 operation_or_object = "antecedent_estimate::adaptive_inference::adaptively_weighted_estimate"
 public_producers = ["antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate"]
-closed_producers = ["antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate.interval"]
+closed_producers = []
 independent_consumers = ["adaptive_inference.repeated_measures_weighting.fresh_reader_consumes.artifact"]
 method_source = "crates/antecedent-estimate/src/adaptive_inference.rs"
 truth_design = "Hand calculation and a fixed-seed repeated-measures simulation with a known contrast."
@@ -17500,7 +17497,7 @@ nominal_level = "none; uncalibrated variance"
 acceptance_threshold = "Asserted values within the stated tolerances; the calibration design is not_measured."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "No interval, credible interval, error rate or coverage statement is supported: the guarantee route is not supported and refuses with not_supported until whole-procedure coverage of this exact procedure is measured."
+boundary = "The live point result publishes the subject-level effect and its plug-in variance. CompiledAdaptiveInterval publishes the requested weighted interval."
 truth_grid_allocation = "Whole-procedure design with a named data-generating process and the three-point sample-size grid is frozen in the calibration suite; no coverage ids are allocated until measured."
 
 [[record]]
@@ -17529,8 +17526,6 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences", stage = "evaluate", claim = "point_only" },
-  { name = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee", stage = "uncertainty", claim = "interval" },
-  { name = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale", stage = "evaluate", claim = "interval" },
 ]
 fixtures = [
   { id = "adaptive_inference.anytime_valid_sequence.confidence_sequence_radius.construction", role = "construction", intent = "The time-uniform confidence-sequence radius equals the closed-form boundary computed in the test.", shared_evidence = true },
@@ -17549,7 +17544,7 @@ method = "Normal-mixture Hoeffding confidence sequence tuned for a declared samp
 owner = "antecedent-estimate"
 operation_or_object = "antecedent_estimate::adaptive_inference::anytime_valid_arm_sequences"
 public_producers = []
-closed_producers = ["antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee"]
+closed_producers = []
 independent_consumers = ["adaptive_inference.anytime_valid_sequence.fresh_reader_consumes.artifact"]
 method_source = "crates/antecedent-stats/src/adaptive_inference/confidence_sequence.rs; crates/antecedent-estimate/src/adaptive_inference.rs"
 truth_design = "Closed-form boundary and fixed-seed simulation of the optional-stopping property with a known mean."
@@ -17558,7 +17553,7 @@ nominal_level = "0.95 time-uniform; the whole-procedure coverage under adaptive 
 acceptance_threshold = "Asserted values within the stated tolerances; whole-procedure coverage must lie in the harness band at every grid point before any route opens."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "No interval, credible interval, error rate or coverage statement is supported: the guarantee route is not supported and refuses with not_supported until whole-procedure coverage of this exact procedure is measured."
+boundary = "The live result publishes sequence values. CompiledAdaptiveInterval publishes the interval and reports the measurement for the requested scalar and procedure scope."
 truth_grid_allocation = "Whole-procedure design with a named data-generating process and the three-point sample-size grid is frozen in the calibration suite; no coverage ids are allocated until measured."
 
 [[record]]
@@ -17644,6 +17639,10 @@ refusals = [
   { detail = "measured_interval.variance_assumption_not_met", when = "A sampled counterfactual-transport interval is requested although its variance assumption is not met.", remedy = "Report the point value, or declare a sampling design that meets the variance assumption." },
 ]
 routes = [
+  { name = "antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.interval", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate.interval", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee", stage = "uncertainty", claim = "interval" },
   { name = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", claim = "interval" },
   { name = "antecedent.adaptive_inference.interval", stage = "uncertainty", reason_code = "quantity_semantics_mismatch", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "fixed_sample_inference_of_adaptive_data_is_refused_while_the_posterior_runs" },
   { name = "antecedent.adaptive_inference.fixed_sample", stage = "evaluate", reason_code = "adaptive_design_ignored", permanent_in_release = true, refusal_test = "crates/antecedent/tests/adaptive_inference_facade.rs", refusal_assertion = "fixed_sample_inference_of_adaptive_data_is_refused_while_the_posterior_runs" },
@@ -22557,6 +22556,7 @@ routes = [
   { name = "antecedent.adaptive_participant_procedure.ParticipantProcedure.simulate", stage = "evaluate", claim = "none" },
   { name = "antecedent.adaptive_participant_procedure.ParticipantProcedure.read_history", stage = "evaluate", claim = "none" },
   { name = "antecedent.adaptive_participant_procedure.ParticipantProcedure.run", stage = "evaluate", claim = "none" },
+  { name = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale", stage = "evaluate", claim = "interval" },
   { name = "antecedent.adaptive_participant_procedure.ParticipantProcedure.amend_borrowing", stage = "prepare", claim = "none" },
   { name = "antecedent_io_core.adaptive_monitoring_contract_artifact.consume_procedure_section", stage = "consume", claim = "none" },
   { name = "antecedent.python.adaptive_inference.ParticipantProcedure.declare", stage = "prepare", claim = "none" },

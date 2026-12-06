@@ -7479,7 +7479,6 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.bayesian_posterior", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval", stage = "uncertainty", status = "supported", claim = "interval" },
 ]
 
 [[record]]
@@ -7512,7 +7511,6 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.probability_clipping", stage = "evaluate", status = "closed", reason_code = "adaptive_assumption_violated", claim = "point_only" },
 ]
 
@@ -7527,7 +7525,6 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate.interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_estimate.adaptive_inference.hierarchical_clustered_outcome", stage = "evaluate", status = "closed", reason_code = "route_not_supported", claim = "point_only" },
 ]
 
@@ -7546,7 +7543,6 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.betting_martingale", stage = "evaluate", status = "supported", claim = "interval" },
 ]
 
@@ -7579,6 +7575,10 @@ refusals = [
   { code = "route_not_supported", detail = "measured_interval.variance_assumption_not_met" },
 ]
 routes = [
+  { route = "antecedent_estimate.adaptive_inference.bayesian_posterior.credible_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent_estimate.adaptive_inference.adaptively_weighted_estimate.interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent_estimate.adaptive_inference.repeated_measures_weighted_estimate.interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent_estimate.adaptive_inference.anytime_valid_arm_sequences.guarantee", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent.adaptive_inference.interval", stage = "uncertainty", status = "closed", reason_code = "quantity_semantics_mismatch", claim = "interval" },
   { route = "antecedent.adaptive_inference.fixed_sample", stage = "evaluate", status = "closed", reason_code = "adaptive_design_ignored", claim = "interval" },
