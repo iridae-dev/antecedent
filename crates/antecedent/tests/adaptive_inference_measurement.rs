@@ -501,7 +501,7 @@ fn group_sequential_repeated_interval(
 }
 
 fn repeated_interval_design(test: &'static str, dgp: &'static str, effect: f64) {
-    let unit = "propagation_chain.adaptive_live_group_sequential";
+    let unit = "design_based.adaptive_result_interval";
     let n = common::measurement::grid_n(240);
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: "repeated_confidence_interval" },
@@ -556,7 +556,7 @@ fn repeated_interval_design(test: &'static str, dgp: &'static str, effect: f64) 
 }
 
 #[doc = "antecedent-measurement-group 54 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_null_effect_l95() {
@@ -568,7 +568,7 @@ fn group_sequential_repeated_interval_null_effect_l95() {
 }
 
 #[doc = "antecedent-measurement-group 55 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_moderate_effect_l95() {
@@ -580,7 +580,7 @@ fn group_sequential_repeated_interval_moderate_effect_l95() {
 }
 
 #[doc = "antecedent-measurement-group 56 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_large_effect_l95() {
