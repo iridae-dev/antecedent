@@ -449,6 +449,9 @@ fn complier_replicate(n: usize, seed: u64) -> Option<Replicate> {
         .query(query)
         .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(DRAWS)));
     let (result, reported) = execute(builder, &data, seed)?;
+    // A diagnostic posterior below the first-stage floor is not the graphless
+    // publication. Count that attempt as a refusal and a coverage miss.
+    graphless_publisher(&result)?;
     let column = result.posterior.as_ref()?.effect_column()?;
     Some(Replicate {
         interval: posterior_interval(&result, column)?,
