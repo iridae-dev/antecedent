@@ -977,7 +977,13 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
         problems.append(
             f"{label}: expected grid points {expected_points} in order"
         )
-    if any(
+    probe = rec.get("probe")
+    fixture_replays = (
+        role == "exact_fixture" and rec.get("interval_method") == "none"
+        and isinstance(probe, dict)
+        and collector.repeated_exact_fixture(grid, [probe.get(f"p{point}") for point in expected_points])
+    )
+    if not fixture_replays and any(
         int(lo["n_max"]) >= int(hi["n_min"])
         for lo, hi in zip(grid, grid[1:], strict=False)
     ):

@@ -876,6 +876,34 @@ class OneSidedRoleTest(unittest.TestCase):
             record, collector, Path("."), resolves=lambda *args: True,
         )))
 
+    def test_identical_exact_comparisons_can_share_one_fixed_sample_size(self) -> None:
+        points = {
+            k: _point(
+                k, 1.0, "exact_fixture", interval_method="none", replicates=1,
+                bound_replicates=1, n_min=6, n_max=6, mcse=0.0, boundary=False,
+                graph_class="Admg", inference="Frequentist", structure="fixed", modality="tabular",
+                estimator="fixture", se_kind="", dependence="iid", posterior="", functional="point",
+                identification="point", result_unit=["capability", "fixture"],
+                test="crates/example/tests/study.rs::t", dgp="crates/example/tests/study.rs::dgp",
+                prefix_digests={"1": "ab" * 16},
+            )
+            for k in range(3)
+        }
+        rid = points[0]["id"].replace("percentile_bootstrap", "none")
+        for payload in points.values():
+            payload["id"] = rid
+        record = collector.merge_grid(rid, points)
+        record["measurement_sha"] = "a" * 40
+        self.assertEqual((record["n_min"], record["n_max"], record["replicates"]), (6, 6, 1))
+        problems = collector.measurement_status.record_shape_problems(
+            record, collector, Path("."), resolves=lambda *args: True,
+        )
+        self.assertFalse(any("strictly increase" in problem or "exact fixture" in problem
+                             for problem in problems), problems)
+        points[1]["prefix_digests"] = {"1": "ac" * 16}
+        with self.assertRaisesRegex(SystemExit, "does not scale"):
+            collector.merge_grid(rid, points)
+
     def test_a_one_sided_record_keeps_its_side_and_target(self) -> None:
         points = {
             k: _point(k, obs, "one_sided", one_sided=UPPER)

@@ -225,8 +225,15 @@ def performance_record_problem(record: dict) -> str | None:
         return None
     if record.get("role") == "exact_fixture":
         digests = record.get("prefix_digests")
-        if digests is None and isinstance(record.get("probe"), dict) and len(record["probe"]) == 1:
-            digests = next(iter(record["probe"].values()))
+        probe = record.get("probe")
+        if digests is None and isinstance(probe, dict):
+            grid = record.get("grid")
+            if len(probe) == 1 or (
+                isinstance(grid, list)
+                and all(isinstance(point, dict) for point in grid)
+                and repeated_exact_fixture(grid, [probe.get(f"p{k}") for k in range(GRID_POINTS)])
+            ):
+                digests = next(iter(probe.values()))
         if (record.get("replicates") != 1 or record.get("one_sided") is not None
                 or not isinstance(digests, dict) or set(map(str, digests)) != {"1"}):
             return "an exact fixture is one comparison of its returned values, not a success rate"
@@ -811,6 +818,29 @@ def attach_confirmation(rid: str, record: dict, points: dict[int, dict]) -> None
         record["confirmed_passing_range"] = recovered
 
 
+def repeated_exact_fixture(points: list[dict], digests: list[dict | None]) -> bool:
+    """One fixed-row comparison repeated in each preallocated slot of an older assay."""
+    if len(points) != GRID_POINTS or len(digests) != GRID_POINTS:
+        return False
+    n = points[0].get("n_min")
+    if type(n) is not int or n < 1:
+        return False
+    first = digests[0]
+    return (
+        isinstance(first, dict)
+        and set(first) == {"1"}
+        and isinstance(first["1"], str)
+        and re.fullmatch(r"[0-9a-f]{32}", first["1"]) is not None
+        and all(digest == first for digest in digests)
+        and all(
+            point.get("role") == "exact_fixture" and point.get("n_min") == point.get("n_max") == n
+            and point.get("replicates") == 1 and point.get("observed") == 1.0
+            and point.get("mcse") == 0.0 and point.get("boundary") is False
+            for point in points
+        )
+    )
+
+
 def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False, fixed: bool = False) -> dict:
     """One registry row from a record's per-point payloads.
 
@@ -878,13 +908,18 @@ def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False, fixed:
                 f"record {rid}: grid point {payload['grid_point']} measured another construction "
                 f"({', '.join(differs)} differ from point 0)"
             )
-    for low, high in zip(ordered, ordered[1:], strict=False):
-        if not int(low["n_max"]) < int(high["n_min"]):
-            raise SystemExit(
-                f"record {rid}: grid point {high['grid_point']} measured {high['n_min']} rows, not "
-                f"more than point {low['grid_point']}'s {low['n_max']}; the design does not scale "
-                "its sample size with the grid (SampleGrid in tests/common/calibration.rs)"
-            )
+    fixture_replays = repeated_exact_fixture(ordered, [p.get("prefix_digests") for p in ordered])
+    if fixture_replays:
+        for payload in ordered:
+            coverage_decision_logs.require_exact_comparison(payload)
+    else:
+        for low, high in zip(ordered, ordered[1:], strict=False):
+            if not int(low["n_max"]) < int(high["n_min"]):
+                raise SystemExit(
+                    f"record {rid}: grid point {high['grid_point']} measured {high['n_min']} rows, not "
+                    f"more than point {low['grid_point']}'s {low['n_max']}; the design does not scale "
+                    "its sample size with the grid (SampleGrid in tests/common/calibration.rs)"
+                )
     roles = {str(p["role"]) for p in ordered}
     unknown = sorted(roles - set(ROLES))
     if unknown:
