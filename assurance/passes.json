@@ -10,6 +10,7 @@
   "pass:formal:identity.static_graph_and_law_identities": "a0f24a8a8270f346dd6477a038dbd8ff886061db6ef92c20e04f2d0e04e17e18",
   "pass:formal:revalidation.raised_only_by_recomputation": "8b511b4b640c884355770804590867ee507c7930a75149e62769375c4fb42019",
   "pass:formal:support.summary_never_better_than_label": "3fef9efe358d3ea4d830b95f0e52ab2da61cc5a715ba3e2f06be442c3070e2f9",
+  "pass:measurement:cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable": "56fe3ae3ba843748baaadc185414497fd20710e035e33114a2c25278ab31a574",
   "pass:verification:antecedent-stats::foundations_oracle::descriptive_reductions_match_frozen_numpy_outputs": "f925a017a0920b0f1b92d875a25c6d70353b4770d8d15ec017a665eaa9c717bb",
   "pass:verification:antecedent-stats::foundations_oracle::gam_basis_matches_scipy_oracle_and_fit_matches_self_snapshot": "4ce7cd4cd9d51d988d6dcc41ad0fee3f9c8fbc0fa0ae72283f9ff45c2cd8e357",
   "pass:verification:antecedent-stats::foundations_oracle::glm_families_match_frozen_statsmodels_outputs": "bd86db5d0977ec7855d335b0002fec0a7383510b4f1f3c96c23dcf3d0c896da8",
