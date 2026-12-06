@@ -97,6 +97,18 @@ coverage_decisions = []
 executed_files = ["crates/antecedent-core/src/execution/admission.rs", "crates/antecedent-core/src/execution/budget.rs", "crates/antecedent-core/src/execution/cancel.rs", "crates/antecedent-core/src/execution/context.rs", "crates/antecedent-core/src/execution/rng.rs", "crates/antecedent-estimate/src/adaptive_inference.rs", "crates/antecedent-estimate/tests/adaptive_inference_measurement.rs", "crates/antecedent-kernels/src/special.rs", "crates/antecedent-stats/src/adaptive_inference/group_sequential.rs", "crates/antecedent-stats/src/adaptive_inference/mod.rs", "crates/antecedent-stats/src/special.rs", "crates/antecedent/tests/common/measurement.rs", "crates/antecedent/tests/common/measurement_decision.rs"]
 
 [[gate]]
+group = "antecedent-discovery__order_mcmc_marginals_match_the_exact_posterior_at_ten_variables"
+passed = 1
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+decision_protocol = { cell_cap_per_group = 256, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], validation_domain = "coverage_measurement" }
+coverage_decisions = []
+executed_files = ["crates/antecedent-core/src/adjacency_mask.rs", "crates/antecedent-core/src/execution/admission.rs", "crates/antecedent-core/src/execution/budget.rs", "crates/antecedent-core/src/execution/cancel.rs", "crates/antecedent-core/src/execution/context.rs", "crates/antecedent-core/src/execution/pipeline.rs", "crates/antecedent-core/src/execution/rng.rs", "crates/antecedent-core/src/execution_attempt.rs", "crates/antecedent-core/src/identity.rs", "crates/antecedent-core/src/ids.rs", "crates/antecedent-core/src/numerical_admission.rs", "crates/antecedent-core/src/row_mask.rs", "crates/antecedent-core/src/schema.rs", "crates/antecedent-core/src/search.rs", "crates/antecedent-data/src/buffer.rs", "crates/antecedent-data/src/column.rs", "crates/antecedent-data/src/dataset.rs", "crates/antecedent-data/src/storage.rs", "crates/antecedent-data/src/table.rs", "crates/antecedent-data/src/vector_vars.rs", "crates/antecedent-discovery/src/adjacency_mask.rs", "crates/antecedent-discovery/src/constraints.rs", "crates/antecedent-discovery/src/exact_enumeration.rs", "crates/antecedent-discovery/src/exact_marginals.rs", "crates/antecedent-discovery/src/graph_mcmc.rs", "crates/antecedent-discovery/src/graph_posterior.rs", "crates/antecedent-discovery/src/graph_posterior_calibration.rs", "crates/antecedent-discovery/src/graph_posterior_constraints.rs", "crates/antecedent-discovery/src/graph_posterior_diagnostics.rs", "crates/antecedent-discovery/src/graph_score.rs", "crates/antecedent-discovery/src/indexing.rs", "crates/antecedent-discovery/src/order_mcmc.rs", "crates/antecedent-discovery/src/pc.rs", "crates/antecedent-discovery/src/test_tables.rs", "crates/antecedent-graph/src/error.rs", "crates/antecedent-kernels/src/cholesky.rs", "crates/antecedent-kernels/src/gram.rs", "crates/antecedent-kernels/src/numeric.rs", "crates/antecedent-kernels/src/posterior_reduce.rs", "crates/antecedent-kernels/src/scalar.rs", "crates/antecedent-kernels/src/special.rs", "crates/antecedent-prob/src/mcmc_stats.rs", "crates/antecedent-state/src/graph_score.rs", "crates/antecedent-stats/src/special.rs"]
+
+[[gate]]
 group = "antecedent-discovery__pc_null_fpr_near_alpha"
 passed = 1
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
