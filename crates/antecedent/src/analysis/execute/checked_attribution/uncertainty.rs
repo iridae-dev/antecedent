@@ -6,7 +6,7 @@ use super::{
     Diagnostic, EffectEstimate, ExecutionContext, OverlapPolicy, TableView, TabularData,
     VariableId, admit_posterior_columns, nan_effect, parametric_scm_identification,
 };
-use antecedent_attribution::distribution_change::PreparedFrequencyChangeRefit;
+use antecedent_attribution::distribution_change::PreparedChangeRefit;
 
 /// A bound on the abduction and reconstruction for a one- or two-node linear DAG.
 /// The factual tail score reads only the original row and fixed reference. A
@@ -349,12 +349,12 @@ impl CheckedAttributionOperation {
                 ctx,
             )?;
             let draw = if reuse_static {
-                let run_refit = |refit: &PreparedFrequencyChangeRefit<'_>| {
+                let run_refit = |refit: &PreparedChangeRefit<'_>| {
                     refit.refit(&baseline_counts, &comparison_counts, ctx)
                 };
                 match &prepared {
                     Some(refit) => run_refit(refit),
-                    None => PreparedFrequencyChangeRefit::new(model, data, query, options)
+                    None => PreparedChangeRefit::new(model, data, query, options)
                         .and_then(|refit| run_refit(prepared.insert(refit))),
                 }
             } else {
@@ -551,6 +551,8 @@ impl CheckedAttributionOperation {
         let mut component_admitted = None;
         let mut components: Option<Vec<(String, Vec<f64>)>> = None;
         let mut totals = Vec::with_capacity(draws);
+        let reuse_static = self.can_reuse_static_refits(ctx);
+        let mut prepared = None;
         for replicate in 0..draws {
             if ctx.cancellation.is_cancelled() {
                 return Err(CausalError::Cancelled {
@@ -575,8 +577,17 @@ impl CheckedAttributionOperation {
                 antecedent_core::derive_stream(replicate as u64, 1),
                 ctx,
             )?;
-            let draw = self
-                .change_attribution(
+            let draw = if reuse_static {
+                let run_refit = |refit: &PreparedChangeRefit<'_>| {
+                    refit.refit_row_weights(&baseline_weights, &comparison_weights, ctx)
+                };
+                match &prepared {
+                    Some(refit) => run_refit(refit),
+                    None => PreparedChangeRefit::new(model, data, query, options)
+                        .and_then(|refit| run_refit(prepared.insert(refit))),
+                }
+            } else {
+                self.change_attribution(
                     model,
                     data,
                     query,
@@ -587,7 +598,8 @@ impl CheckedAttributionOperation {
                     }),
                     ctx,
                 )
-                .map_err(CausalError::rejected)?;
+            }
+            .map_err(CausalError::rejected)?;
             totals.push(draw.total_change);
             let columns = components.get_or_insert_with(|| {
                 draw.contributions

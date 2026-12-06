@@ -366,24 +366,14 @@ pub fn distribution_change_with_row_weights(
             "Bayesian attribution row weights must match resolved population sizes",
         ));
     }
-    let registry = MechanismRegistry::standard();
-    let (_, baseline_assignments) =
-        registry.assign_and_fit(graph_model, &baseline_data, SelectionPolicy::BestScore)?;
-    let (_, comparison_assignments) =
-        registry.assign_and_fit(graph_model, &comparison_data, SelectionPolicy::BestScore)?;
-    let baseline = registry.refit_weighted(
+    PreparedChangeRefit::from_populations(
         graph_model,
-        &baseline_data,
-        &baseline_assignments,
-        baseline_weights,
-    )?;
-    let comparison = registry.refit_weighted(
-        graph_model,
-        &comparison_data,
-        &comparison_assignments,
-        comparison_weights,
-    )?;
-    distribution_change_with_mechanisms(graph_model, baseline, comparison, query, options, ctx)
+        baseline_data,
+        comparison_data,
+        query,
+        options,
+    )?
+    .refit_row_weights(baseline_weights, comparison_weights, ctx)
 }
 
 /// Evaluate a mechanism attribution after refitting both populations under
@@ -407,7 +397,7 @@ pub fn distribution_change_with_frequency_weights(
     validate_distribution_change_query(query)?;
     let (baseline_data, comparison_data) = resolve_change_populations(data, query)?;
     check_frequency_lengths(&baseline_data, &comparison_data, baseline_counts, comparison_counts)?;
-    PreparedFrequencyChangeRefit::from_populations(
+    PreparedChangeRefit::from_populations(
         graph_model,
         baseline_data,
         comparison_data,
@@ -433,12 +423,12 @@ fn check_frequency_lengths(
     Ok(())
 }
 
-/// Population rows and families prepared once for repeated frequency-weighted change refits.
+/// Population rows and families prepared once for repeated weighted change refits.
 ///
 /// Internal to compiled execution. Each draw still refits the same mechanisms and executes
-/// the same allocation on its own counts.
+/// the same allocation on its own weights.
 #[doc(hidden)]
-pub struct PreparedFrequencyChangeRefit<'a> {
+pub struct PreparedChangeRefit<'a> {
     model: &'a CompiledCausalModel,
     baseline: TabularData,
     comparison: TabularData,
@@ -448,7 +438,10 @@ pub struct PreparedFrequencyChangeRefit<'a> {
     options: &'a DistributionChangeOptions,
 }
 
-impl<'a> PreparedFrequencyChangeRefit<'a> {
+#[doc(hidden)]
+pub type PreparedFrequencyChangeRefit<'a> = PreparedChangeRefit<'a>;
+
+impl<'a> PreparedChangeRefit<'a> {
     /// Resolve both populations and select their standard mechanism families.
     /// # Errors
     /// Invalid change request, empty populations or failed family selection.
@@ -485,6 +478,38 @@ impl<'a> PreparedFrequencyChangeRefit<'a> {
             query,
             options,
         })
+    }
+
+    /// Refit both populations and attribute the outcome using the draw's own row weights.
+    /// # Errors
+    /// Invalid weights, a refused refit or allocation, or cancellation.
+    pub fn refit_row_weights(
+        &self,
+        baseline_weights: &[f64],
+        comparison_weights: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
+        let registry = MechanismRegistry::standard();
+        let baseline = registry.refit_weighted(
+            self.model,
+            &self.baseline,
+            &self.baseline_assignments,
+            baseline_weights,
+        )?;
+        let comparison = registry.refit_weighted(
+            self.model,
+            &self.comparison,
+            &self.comparison_assignments,
+            comparison_weights,
+        )?;
+        distribution_change_with_mechanisms(
+            self.model,
+            baseline,
+            comparison,
+            self.query,
+            self.options,
+            ctx,
+        )
     }
 
     /// Refit both populations and attribute the outcome using the draw's own counts.
@@ -941,7 +966,7 @@ mod tests {
     }
 
     #[test]
-    fn prepared_frequency_refits_match_each_fresh_change_allocation() {
+    fn prepared_weighted_refits_match_each_fresh_change_allocation() {
         let (model, data) = two_period_chain_with_noise();
         let query = ChangeAttributionQuery::new(
             VariableId::from_raw(1),
@@ -955,40 +980,50 @@ mod tests {
             seed: 3,
         };
         let ctx = ExecutionContext::for_tests(1);
-        let prepared = PreparedFrequencyChangeRefit::new(&model, &data, &query, &options).unwrap();
-        for seed in 0..4 {
-            let counts = |offset| {
-                (0..40).map(|row| ((row * 3 + seed + offset) % 7) as f64).collect::<Vec<_>>()
-            };
-            let baseline = counts(0);
-            let comparison = counts(2);
-            let fresh = antecedent_core::execution_attempt::observe_execution(|| {
-                distribution_change_with_frequency_weights(
-                    &model,
-                    &data,
-                    &query,
-                    &options,
-                    &baseline,
-                    &comparison,
-                    &ctx,
-                )
-            });
-            let reused = antecedent_core::execution_attempt::observe_execution(|| {
-                prepared.refit(&baseline, &comparison, &ctx)
-            });
-            let solve = antecedent_core::execution_attempt::Operation::LeastSquaresSolve;
-            assert!(reused.report.counts(solve).completed < fresh.report.counts(solve).completed);
-            let fresh = fresh.result.unwrap();
-            let reused = reused.result.unwrap();
-            assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
-            assert_eq!(fresh.total_change.to_bits(), reused.total_change.to_bits());
-            assert!(
-                fresh
-                    .contributions
-                    .iter()
-                    .zip(reused.contributions.iter())
-                    .all(|(a, b)| a.contribution.to_bits() == b.contribution.to_bits())
-            );
+        let prepared = PreparedChangeRefit::new(&model, &data, &query, &options).unwrap();
+        for frequency_weights in [true, false] {
+            for seed in 0..4 {
+                let weights = |offset| {
+                    (0..40)
+                        .map(|row| {
+                            let weight = ((row * 3 + seed + offset) % 7) as f64;
+                            if frequency_weights { weight } else { (weight + 1.0) / 4.0 }
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let baseline = weights(0);
+                let comparison = weights(2);
+                let run_fresh = if frequency_weights {
+                    distribution_change_with_frequency_weights
+                } else {
+                    distribution_change_with_row_weights
+                };
+                let fresh = antecedent_core::execution_attempt::observe_execution(|| {
+                    run_fresh(&model, &data, &query, &options, &baseline, &comparison, &ctx)
+                });
+                let reused = antecedent_core::execution_attempt::observe_execution(|| {
+                    if frequency_weights {
+                        prepared.refit(&baseline, &comparison, &ctx)
+                    } else {
+                        prepared.refit_row_weights(&baseline, &comparison, &ctx)
+                    }
+                });
+                let solve = antecedent_core::execution_attempt::Operation::LeastSquaresSolve;
+                assert!(
+                    reused.report.counts(solve).completed < fresh.report.counts(solve).completed
+                );
+                let fresh = fresh.result.unwrap();
+                let reused = reused.result.unwrap();
+                assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
+                assert_eq!(fresh.total_change.to_bits(), reused.total_change.to_bits());
+                assert!(
+                    fresh
+                        .contributions
+                        .iter()
+                        .zip(reused.contributions.iter())
+                        .all(|(a, b)| a.contribution.to_bits() == b.contribution.to_bits())
+                );
+            }
         }
     }
 
