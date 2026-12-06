@@ -6740,3 +6740,51 @@ from_fingerprint = "83d9864530f11c55cbe2f994348d00516e736422c4227f70891dcd7683c2
 to_fingerprint = "a121687af54693f48e07ec3cdec68282eb7463b59ba840ab3f76225335eb45d5"
 reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
 author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-estimate"
+evidence = "adversarial"
+from_fingerprint = "d03cf9f4e11915a632d781c0520b5254b5a5f50a8b77c8257a93d501d87f0118"
+to_fingerprint = "9adc5d5ecc8751c1f51489f369ef87d5701706ab1f87f6ae170320730fd54e8c"
+reason = "The measurement-error input guards, bound identities, campaign mutation anchors and their witnesses are unchanged. The reviewed implementation changes fitted Gaussian outcomes and preserves input, allocation and refusal semantics."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-estimate"
+evidence = "fuzz"
+from_fingerprint = "c7c3556a35432b113ac29076e6a02f364d22909c95bd1c5863d2e42a955ca691"
+to_fingerprint = "99b3c2055f45642b44bde4ad41013bcbc8c50b3a2833ee486486d32b040e86a1"
+reason = "The measurement-error input guards, bound identities, campaign mutation anchors and their witnesses are unchanged. The reviewed implementation changes fitted Gaussian outcomes and preserves input, allocation and refusal semantics."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "fd90fda4b291f36d614abd595f67db25546c82d6cbe4cd45af942409a41acc79"
+reason = "The only change to this input file extends a test to compare every retained Bayesian change posterior draw bit for bit. The route and all fuzz and adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "9e3b331de0d248a41b3fae96391a3515b4658bdcbdca0eab19612ed0969e15f5"
+reason = "The only change to this input file extends a test to compare every retained Bayesian change posterior draw bit for bit. The route and all fuzz and adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "40a150f2d26da03e2c33374c73a3a6cec454150dd1bd997d51aabd2a28d8b1eb"
+reason = "The only change to this input file extends a test to compare every retained Bayesian change posterior draw bit for bit. The route and all fuzz and adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "c086f98c175cc2df15649c815b921e29cea5d4e6cf98602edbd2dc4b6891b215"
+reason = "The only change to this input file extends a test to compare every retained Bayesian change posterior draw bit for bit. The route and all fuzz and adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
