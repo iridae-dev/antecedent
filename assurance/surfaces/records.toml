@@ -6660,3 +6660,83 @@ from_fingerprint = "44fce32494bb4e6f9c81642d263d9d57d585336552ece3a13f5370e3cdfe
 to_fingerprint = "19364d8488b181fc42a2e7e487a0cbcee4fa41f2affd1ef89660d8046e8027a8"
 reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries. The expanded study scope names the previously unchanged discovery validation source. The existing boundary receipt detected the same discovery alpha grid mutation."
 author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-io"
+evidence = "adversarial"
+from_fingerprint = "c2071fe34739dbfa5af0c1cb0190c4e6f85d20286e9656ddee04e29a6dfb3567"
+to_fingerprint = "c7e6918acff5762c3a9f9bf0f9c94122af1c8c3caa6e78ed313c9ab7d937909d"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-io"
+evidence = "fuzz"
+from_fingerprint = "b11844acb02bc1cda908081ae2464c8e94342e7e3ae58a3455a3ce657a412e0f"
+to_fingerprint = "9a6269ecb3423ae8f0a141d3c97d233f2d26778707ab60922d52a8b7a4321160"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
+evidence = "adversarial"
+from_fingerprint = "caef10aaaa8d4830bb5626f3a4ea7b8469b6906c333344ad10ce17abb42ee2ca"
+to_fingerprint = "fc1d251fb1e1bf794438f00f205dcbe666324d8c9e4945012075a6a393240376"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
+evidence = "fuzz"
+from_fingerprint = "41db96ccd51c5ea23d7260aa6c6f14c44faa1116adea6807486c53fa6bd80419"
+to_fingerprint = "5fb4a73ad18715ed83da252f6a68c03f3eab3ccc513950b0caca17579088c6e3"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
+evidence = "adversarial"
+from_fingerprint = "1aa436ae6cb7b194428c48e2133ff33d4a2a5ee102bc4185b897c44e9c0b30a5"
+to_fingerprint = "29f50d85c5ed74911397b26762070ca833c76e92e255bca99b2ba85de278e765"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
+evidence = "fuzz"
+from_fingerprint = "db006c3f2916aadea0518de40910a199ca0b0b3b12a23d0e01f9ea57e02124e7"
+to_fingerprint = "cb00c9416483e8037a7086889ad71ed0b542415acb8793dde3a222ef88d33588"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceResultInterval"
+evidence = "adversarial"
+from_fingerprint = "a73961cb56f00048cd2c6dd76a5dd5eebeb719da935d652f16edc08db7c38d90"
+to_fingerprint = "40b74222587d3e7631c092944db8fc09b5ac45e7e422f7259b744671465ace0b"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ChoiceResultInterval"
+evidence = "fuzz"
+from_fingerprint = "479be3b1d1689523c663393e3f49946a47d7e59df2faf2fbf2bd96950e21181a"
+to_fingerprint = "cbae91b1589b38ff9446591e3acac9082d4130e60d1de90647b03e18f4f30d03"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:choice_inference_result_v1"
+evidence = "adversarial"
+from_fingerprint = "f0e3167ecb9c22903aa4d169ca5d82c1ab33635d05d354d544e52d639692b3e0"
+to_fingerprint = "50fa7ce9d9e120b9a13fdd164ab55f356cb8498ec293bc28f864dc194914e317"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:choice_inference_result_v1"
+evidence = "fuzz"
+from_fingerprint = "83d9864530f11c55cbe2f994348d00516e736422c4227f70891dcd7683c2e2b4"
+to_fingerprint = "a121687af54693f48e07ec3cdec68282eb7463b59ba840ab3f76225335eb45d5"
+reason = "The same tested choice quadrature terms and checked live inference produce the same bytes as independent artifact replay. The evidence cases, mutations, fuzz targets and input validation are identical. The appended differential test compares live and replayed artifact bytes."
+author = "charles.hinshaw@iridae.com"
