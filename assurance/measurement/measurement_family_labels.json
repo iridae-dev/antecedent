@@ -852,27 +852,27 @@
     },
     {
       "path": "crates/antecedent/tests/bayesian_randomized_measurement.rs",
-      "sha256": "89c32a7c7d6974e05c8d0205ebe7a58df2767ec09478bcd4e08001ce6d9475b3",
+      "sha256": "e8c61eae1d635216a3dcda8434ff80c27533b1fa6a11230fb49e660b35223ba3",
       "labelled_calls": [
         {
-          "line": 147,
+          "line": 152,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 1025,
+          "line": 1030,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 145,
+          "line": 150,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1017,
+          "line": 1022,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"graphless_ipow_shrinkage\",\n            dgp: \"post_stratified_gaussian_ipow_pseudo_units_5\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -1364,7 +1364,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/measurement_bind.rs",
-      "sha256": "fac4ac6e431b56b28f0c7f74cb87b85fe40d35b59765a4444db3ab6920724ccc",
+      "sha256": "7be4f62bf61a66642c089e15d7a28c26c4dc4f88fe51a898efb796d635911aee",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared immutable construction/record-key binding, no measurement outcomes choose hypotheses."
@@ -6484,22 +6484,22 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_measurement.rs",
-      "sha256": "fff3638c59eb3dd9581c00377bfae855e99971a0e318c665169d3b75a5335551",
+      "sha256": "40cb8d19818d5ef8535014209935b4420135f8c5f477803c9afc964463ad513d",
       "labelled_calls": [
         {
-          "line": 819,
+          "line": 822,
           "call": ".labelled(",
           "argument": "name"
         }
       ],
       "constructor_calls": [
         {
-          "line": 786,
+          "line": 789,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 819,
+          "line": 822,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
@@ -6521,32 +6521,32 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_statements_measurement.rs",
-      "sha256": "4bd83827202ba762a5e40ff01b55bc660f86bea9f1e6661a9694bb901a1779a1",
+      "sha256": "285f281bb586cef6b09837d8820dbace85931600415dd8a0c9f6eb0ed4691c0c",
       "labelled_calls": [
         {
-          "line": 714,
+          "line": 717,
           "call": ".labelled(",
           "argument": "name"
         },
         {
-          "line": 741,
+          "line": 744,
           "call": ".labelled(",
           "argument": "\"band\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 714,
+          "line": 717,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 741,
+          "line": 744,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 765,
+          "line": 768,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }

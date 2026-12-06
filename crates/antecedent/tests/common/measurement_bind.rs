@@ -83,6 +83,15 @@ pub fn constructions(
         .collect()
 }
 
+/// The graphless publisher is stamped on the returned result. The separate
+/// matrix support status can be absent on a graphless execution.
+pub fn graphless_publisher(result: &StudyResult) -> Option<String> {
+    result
+        .unit()
+        .filter(|unit| unit.kind() == "graphless")
+        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()))
+}
+
 /// Keep the publisher only when the assay scores that exact returned interval and its full
 /// runtime basis. A projection can still describe historical scores without an owner.
 pub fn keep_exact_publisher(

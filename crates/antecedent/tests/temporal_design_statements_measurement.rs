@@ -29,7 +29,7 @@ use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
     map_replicates, n_sim, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 use std::sync::{Arc, OnceLock};
 
 /// Per-decision effect of the two-arm panel.
@@ -653,6 +653,9 @@ fn publish(
     let contract = prepared.contract_for_result(&result).ok()?;
     let (mut construction, mut scope, _) = constructions(&contract, &result).into_iter().next()?;
     construction.structure = "design".into();
+    if let Some(owner) = graphless_publisher(&result) {
+        construction.unit = Some(owner);
+    }
     construction.dependence = "cluster".into();
     construction.reported_level = REPORTED_LEVEL;
     scope.replicates_ok = fit.replicates.and_then(|(ok, _)| u32::try_from(ok).ok());
