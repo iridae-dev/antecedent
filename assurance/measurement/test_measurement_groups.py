@@ -907,15 +907,17 @@ class PreflightTest(unittest.TestCase):
 
     def test_formal_earning_can_start_with_no_preflight_receipt(self):
         selected = self.selection.groups
-        with (patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
-              patch.object(sys, "argv", ["measurement_groups.py", "run", "--owed", "--jobs", "1"]),
-              patch.object(groups, "gate_groups", return_value=selected),
-              patch.object(groups, "select_owed", return_value=self.selection),
-              patch.object(groups, "print_plan"),
-              patch.object(groups, "run", return_value=0) as run):
-            self.assertEqual(groups.main(), 0)
-        run.assert_called_once_with(self.selection, len(selected), 1, shard=False,
-                                    specs=[group.spec for group in selected])
+        for extra in ([], ["--capture-first"]):
+            with (self.subTest(extra=extra),
+                  patch.object(groups, "PREFLIGHT", self.logs / "missing.json"),
+                  patch.object(sys, "argv", ["measurement_groups.py", "run", "--owed", "--jobs", "1", *extra]),
+                  patch.object(groups, "gate_groups", return_value=selected),
+                  patch.object(groups, "select_owed", return_value=self.selection),
+                  patch.object(groups, "print_plan"),
+                  patch.object(groups, "run", return_value=0) as run):
+                self.assertEqual(groups.main(), 0)
+                run.assert_called_once_with(self.selection, len(selected), 1, shard=False, shard_seconds=None,
+                                            specs=[group.spec for group in selected], capture_first=bool(extra))
 
 
 class ResumeTest(unittest.TestCase):

@@ -1462,7 +1462,7 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
 
 
 def run(selection: Selection, total: int, jobs: int, shard: bool = False,
-        specs: list | None = None, shard_seconds: float | None = None) -> int:
+        specs: list | None = None, shard_seconds: float | None = None, capture_first: bool = False) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
     (group, grid point) task longest first, `jobs` at a time (assurance/measurement/measurement_runner.py)."""
     import measurement_decision as decision
@@ -1523,7 +1523,7 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
     # A task starts only when its threads or shards fit the cores the running ones leave.
     execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
             recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished,
-            budget=SimulationBudget(CORES), groups=specs)
+            budget=SimulationBudget(CORES), groups=specs, capture_first=capture_first)
     print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")
     if failed:
         print(f"FAIL: {len(failed)} grid job(s) failed the measurement gate:")
@@ -1585,6 +1585,11 @@ def main() -> int:
         # task's own parallelism. `--jobs N` gives each job ceil(cores / N)
         # threads (threads_per_job).
         p.add_argument("--jobs", type=int, default=CORES)
+        if name == "run":
+            p.add_argument(
+                "--capture-first", action="store_true",
+                help="capture and cache the code evidence for the selected grids before release simulations",
+            )
         p.add_argument(
             "--estimates",
             metavar="TSV",
@@ -1632,7 +1637,7 @@ def main() -> int:
         return 1
     # The group table is read once (`gate_groups`); the runner reuses it.
     return run(selection, len(groups), args.jobs, shard=args.shards, shard_seconds=args.shard_seconds,
-               specs=[group.spec for group in groups if group.spec is not None])
+               specs=[group.spec for group in groups if group.spec is not None], capture_first=args.capture_first)
 
 
 if __name__ == "__main__":

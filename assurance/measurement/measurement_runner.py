@@ -317,6 +317,46 @@ def coverage_slice(spec: dict, group: GroupSpec, base_env: dict[str, str]):
     return output, regions, problem
 
 
+def capture_regions(spec: dict) -> tuple[dict | None, str | None]:
+    """Use or record one instrumented slice for this exact grid execution."""
+    stem = Path(spec["stem"])
+    cache = stem.with_name(stem.name + ".coverage-slice.json")
+    group = GroupSpec(**spec["group"])
+    env = {key: value for key, value in spec["env"].items()
+           if key not in ("ANTECEDENT_MEASUREMENT_GRID_POINT", "ANTECEDENT_MEASUREMENT_THREADS")}
+    if spec["point"] is not None:
+        env["ANTECEDENT_MEASUREMENT_GRID_POINT"] = str(spec["point"])
+    # The Nix store path identifies the exact instrumented binary. The remaining
+    # inputs identify the slice's entry point, data grid and decision environment.
+    inputs = {key: spec[key] for key in ("sha", "binary", "cwd", "tools", "group", "first_nsim", "smoke")}
+    inputs["decision_context"] = spec.get("decision_context")
+    inputs["env"] = env
+    encoded = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    identity = hashlib.sha256(encoded).hexdigest()
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if saved["schema"] == 1 and saved["identity"] == identity:
+            regions = saved["regions"]
+            packed = json.dumps(regions, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            if hashlib.sha256(packed).hexdigest() == saved["digest"]:
+                return {source: {tuple(point) for point in points} for source, points in regions.items()}, None
+    except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        pass
+    output, regions, problem = coverage_slice(spec, group, env)
+    if regions is None or ran_tests(output) < 1 or (spec.get("capture_only") and not regions):
+        return None, f"the coverage slice of {stem}.log ran no test or could not be read: {problem}"
+    if not spec.get("capture_only"):
+        return regions, None
+    ordered = {source: sorted(points) for source, points in regions.items()}
+    packed = json.dumps(ordered, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    temporary = cache.with_suffix(".tmp")
+    temporary.write_text(json.dumps({
+        "schema": 1, "identity": identity, "regions": ordered, "digest": hashlib.sha256(packed).hexdigest(),
+    }), encoding="utf-8")
+    temporary.replace(cache)
+    return regions, None
+
+
 def _first_pass_checkpoint(identity: str, log: Path, tallies: Path) -> dict:
     def digest(path: Path) -> str:
         with path.open("rb") as source:
@@ -482,9 +522,9 @@ def measure(spec: dict) -> dict:
         # the instrumented binary says which code it runs. Its logs and tallies are discarded,
         # and so is its verdict: a test's assertions are stated for the measured replicate
         # count, so a slice that fails one still executed the code it reports.
-        slice_output, regions, problem = coverage_slice(spec, group, base_env)
-        if regions is None or ran_tests(slice_output) < 1:
-            problems.append(f"the coverage slice of {log} ran no test or could not be read: {problem}")
+        regions, problem = capture_regions(spec)
+        if problem is not None:
+            problems.append(problem)
             status = 1
         coverage = [regions or {}]
     if release is not None and status == 0 and group.assays and not spec["smoke"]:
@@ -659,7 +699,7 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             first_nsim: int, recheck_nsim: int, acceptance_nsim: int = 2000, smoke: bool = False,
             confirm: bool = False, decision_context: str | None = None, on_done=None,
             release: bool = True, budget=None, groups: list[GroupSpec] | None = None,
-            preflight: bool = False) -> dict:
+            preflight: bool = False, capture_first: bool = False) -> dict:
     """Build every task's test binary in one Nix derivation from clean HEAD, then measure
     the tasks in the order given, `jobs` at a time, through the shared runner. `groups` is
     every group (`load_groups`), read here when the caller has not.
@@ -673,9 +713,11 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     With a `budget` (`measurement_groups.SimulationBudget` of the cores), a task is submitted
     only when its worker threads, or its shards, fit what the running tasks leave free.
     `preflight` makes a smoke run check the publication trace a formal run checks. The build
-    records already in `log_dir` (a resumed run's) are kept beside this run's."""
+    records already in `log_dir` (a resumed run's) are kept beside this run's.
+    With `capture_first`, every instrumented slice is prepared in a separate phase
+    after the shared build. The release simulation then reads its exact cached slice."""
     import json
-    from dataclasses import asdict
+    from dataclasses import asdict, replace
 
     import evidence_capture
     from evidence_earning import _validated_build
@@ -685,6 +727,8 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     root = root.resolve()
     if not tasks:
         return {}
+    if capture_first and (smoke or preflight or not release):
+        raise ValueError("capture-first requires a formal run with release binaries")
     if not smoke:
         # A formal measurement carries the complete frozen decision context, whoever calls.
         import measurement_family
@@ -750,6 +794,21 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             "decision_context": decision_context, "shards": task.shards, "preflight": preflight,
         }
         specs.append((task, spec))
+    if capture_first:
+        captures = [(replace(task, threads=1, shards=1), {**spec, "capture_only": True})
+                    for task, spec in specs]
+        captured = 0
+        failures = []
+        with Progress(f"capture evidence for {len(captures)} grids before simulation",
+                      lambda: f"{captured}/{len(captures)} captured"):
+            for _, result in _dispatch(captures, budget):
+                captured += 1
+                if result["problem"]:
+                    failures.append(result["problem"])
+        if failures:
+            raise SystemExit("coverage capture failed before simulation:\n  " + "\n  ".join(failures))
+        if _clean_head(root)[0] != sha:
+            raise SystemExit("measurement source changed during coverage capture")
     results = {}
     for task, result in _dispatch(specs, budget):
         stem = stem_of(log_dir, task.group, task.point, confirm)
@@ -813,6 +872,9 @@ def _dispatch(specs: list[tuple[Task, dict]], budget):
 def _timed_measure(spec: dict) -> dict:
     import time
     begin = time.monotonic()
+    if spec.get("capture_only"):
+        _, problem = capture_regions(spec)
+        return {"problem": problem}
     result = measure(spec)
     result["seconds"] = time.monotonic() - begin
     return result

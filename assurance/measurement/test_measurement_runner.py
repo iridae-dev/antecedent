@@ -245,6 +245,24 @@ class MeasureTests(MeasureFixture):
 
 
 class ReleaseMeasureTests(MeasureFixture):
+    def test_prepared_coverage_reuses_only_an_intact_slice_for_the_same_grid(self):
+        spec = self.spec(group(), release_binary="/bin/release")
+        original = {"src.rs": {(4, 1)}}
+        output = "test result: ok. 1 passed; 0 failed\n"
+        with patch.object(cr, "coverage_slice", return_value=(output, original, None)) as run:
+            self.assertEqual(cr.capture_regions({**spec, "capture_only": True}), (original, None))
+            cache = self.dir / "suite_one.p1.coverage-slice.json"
+            self.assertTrue(cache.is_file())
+            self.assertEqual(cr.capture_regions(spec), (original, None))
+            run.assert_called_once()
+            self.assertEqual(cr.capture_regions({**spec, "point": 2}), (original, None))
+            self.assertEqual(run.call_count, 2)
+            corrupted = json.loads(cache.read_text(encoding="utf-8"))
+            corrupted["regions"]["src.rs"] = [[99, 1]]
+            cache.write_text(json.dumps(corrupted), encoding="utf-8")
+            self.assertEqual(cr.capture_regions(spec), (original, None))
+            self.assertEqual(run.call_count, 3)
+
     def test_interrupted_recheck_reuses_only_an_intact_first_pass(self):
         attempts = []
 
@@ -635,7 +653,53 @@ class BindRecordsTests(unittest.TestCase):
                 self.assertEqual(cr.bind_workers(100), 2)
 
 
-class BuildKeyingTests(unittest.TestCase):
+class BuildKeyingTests(MeasureFixture):
+    def test_capture_first_uses_one_build_then_runs_the_simulations(self):
+        import evidence_capture
+        import evidence_earning
+        import measurement_family
+        import measurement_preflight
+        import nix_evidence_build
+        import nix_evidence_source
+
+        spec = group()
+        tasks = [cr.Task(spec, point, threads=2, shards=2, nsim=400) for point in (0, 1)]
+        built = {spec.build_target: {
+            "artifact": {"output": "/nix/store/instrumented", "binary": "bin/test"},
+            "release": {"output": "/nix/store/release", "binary": "bin/test"},
+        }}
+        phases = []
+
+        def dispatch(items, _budget):
+            phases.append([bool(spec.get("capture_only")) for _, spec in items])
+            for task, spec in items:
+                if spec.get("capture_only"):
+                    self.assertEqual((task.threads, task.shards), (1, 1))
+                    yield task, {"problem": None}
+                else:
+                    self.assertEqual((task.threads, task.shards), (2, 2))
+                    yield task, {"status": 0, "coverage": {"src.rs": {(2, 1)}}}
+
+        with (
+            patch.object(measurement_preflight, "validate_inherited"),
+            patch.object(measurement_family, "current_config"),
+            patch.object(nix_evidence_source, "_clean_head", return_value=("a" * 40, "sha1")),
+            patch.object(nix_evidence_build, "evidence_deps_targets", return_value=([], {})),
+            patch.object(nix_evidence_build, "build_committed_targets", return_value=built) as build,
+            patch.object(nix_evidence_build, "attach_release_builds") as attach,
+            patch.object(evidence_earning, "_validated_build"),
+            patch.object(evidence_capture, "configure"),
+            patch.object(cr, "build_features", return_value={}),
+            patch.object(cr.Acceptance, "load"),
+            patch.object(cr, "_dispatch", side_effect=dispatch),
+        ):
+            results = cr.execute(self.dir, tasks, env={}, log_dir=self.dir / "logs", jobs=2,
+                                 first_nsim=400, recheck_nsim=2000, groups=[spec], capture_first=True)
+        self.assertEqual(phases, [[True, True], [False, False]])
+        self.assertEqual(set(results), {task.key for task in tasks})
+        build.assert_called_once()
+        attach.assert_called_once()
+
     def test_a_run_shares_the_dependency_build_and_reuses_a_superset_build(self):
         import nix_evidence_build
         import nix_evidence_source
