@@ -54,6 +54,7 @@ import sys
 from functools import cache
 from pathlib import Path
 
+import tomllib
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from derived_outputs import unbound
@@ -63,7 +64,7 @@ SOURCE_PREFIX = "/antecedent-source/"
 # Files whose change can alter every build, whichever crate a group executed.
 WORKSPACE_INPUTS = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain")
 WORKSPACE_INPUT_DIRS = (".cargo/",)
-MEASURED_AT = re.compile(r"^measurement-measured-at ([0-9a-f]{40})$", re.M)
+MEASURED_AT = re.compile(r"^measurement-measured-at ([0-9a-f]{40})$", re.MULTILINE)
 
 
 def executed_files(coverage: dict) -> list[str]:
@@ -92,7 +93,29 @@ def changed_since(sha: str, root: Path = ROOT) -> frozenset[str]:
     return frozenset(p for p in out.split("\0") if p)
 
 
-def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = None) -> list[str]:
+@cache
+def changed_test_targets(sha: str, path: str) -> tuple[str, frozenset[str]] | None:
+    """Return the changed explicit test targets if the rest of the crate manifest is unchanged."""
+    try:
+        old = tomllib.loads(subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=ROOT, text=True))
+        current = load_toml(ROOT / path)
+        old_tests = old.pop("test", [])
+        current_tests = current.pop("test", [])
+        old_by_name = {row["name"]: row for row in old_tests}
+        current_by_name = {row["name"]: row for row in current_tests}
+        name = current["package"]["name"]
+    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError):
+        return None
+    if old != current or len(old_by_name) != len(old_tests) or len(current_by_name) != len(current_tests):
+        return None
+    return name, frozenset(
+        target for target in old_by_name.keys() | current_by_name.keys()
+        if old_by_name.get(target) != current_by_name.get(target)
+    )
+
+
+def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = None, *,
+                 definition: dict | None = None) -> list[str]:
     """The changed inputs that stop a pass at `sha` describing the tree, empty when carried."""
     changed = changed_since(sha) if changed is None else changed
     executed = set(files)
@@ -102,6 +125,12 @@ def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = No
         if unbound(path):
             continue
         crate = "/".join(path.split("/")[:2])
+        if (definition and definition.get("package") and definition.get("target")
+                and crate in crates and path == f"{crate}/Cargo.toml" and path not in executed
+                and (test_changes := changed_test_targets(sha, path)) is not None):
+            package, targets = test_changes
+            if definition["package"] != package or definition["target"] not in targets:
+                continue
         if (
             path in executed
             or path in WORKSPACE_INPUTS
@@ -174,7 +203,7 @@ def group_carried(rows: list[dict | None], changed: dict[str, frozenset[str]] | 
         sha = review[0] if review else str(row["measurement_sha"])
         try:
             paths = changed[sha] if changed is not None and sha in changed else changed_since(sha)
-            stale = stale_inputs(list(files), sha, paths)
+            stale = stale_inputs(list(files), sha, paths, definition=definition)
             if review:
                 stale.extend(sorted(paths.intersection(REVIEW_INPUTS | review[1])))
                 stale.extend(sorted(p for p in paths if p.startswith("nix/")))
