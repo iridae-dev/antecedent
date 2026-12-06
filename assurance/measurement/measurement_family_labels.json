@@ -6060,7 +6060,7 @@
     },
     {
       "path": "crates/antecedent/tests/static_measurement.rs",
-      "sha256": "322aaae51c781e5d5df68a22237e7df92d5ebc7edfa406ca7bbf0b3dcb7f1a41",
+      "sha256": "44a2bb93f5dd041172db73b0c2fd3b6b92e79043366409e246135ec72b301e0b",
       "labelled_calls": [
         {
           "line": 255,
@@ -6078,7 +6078,7 @@
           "argument": "*label"
         },
         {
-          "line": 1801,
+          "line": 1806,
           "call": ".labelled(",
           "argument": "\"linear_outcome\""
         }
@@ -6185,62 +6185,62 @@
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1606,
+          "line": 1611,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"distribution_data\", interval: \"bootstrap_se\" },\n        PUBLISHED_LEVEL,"
         },
         {
-          "line": 1724,
+          "line": 1729,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{}::l90_gate\", key.test), LEVEL"
         },
         {
-          "line": 1725,
+          "line": 1730,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1799,
+          "line": 1804,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{}::linear_outcome::l90_gate\", key.test), LEVEL"
         },
         {
-          "line": 1801,
+          "line": 1806,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1901,
+          "line": 1906,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{test}::target{k}::l95_gate\"), 0.95"
         },
         {
-          "line": 2137,
+          "line": 2142,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{test}::l95_gate\"), 0.95"
         },
         {
-          "line": 2528,
+          "line": 2533,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{TEST}::{label}\"), 0.95"
         },
         {
-          "line": 2546,
+          "line": 2551,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{TEST}::levels_away_from_zero\"), 0.99"
         },
         {
-          "line": 2614,
+          "line": 2619,
           "call": "CoverageTally::new(",
           "argument": "\"unknown_tier_scenarios_straddle_zero_rate\", 0.95"
         },
         {
-          "line": 2736,
+          "line": 2741,
           "call": "CoverageTally::new(",
           "argument": "format!(\"counterfactual_interaction_subgroup_unit_effects_point_accuracy::{label}\"),\n            0.95,"
         },
         {
-          "line": 2827,
+          "line": 2832,
           "call": "CoverageTally::new(",
           "argument": "format!(\"counterfactual_exp_modifier_unit_effects_point_accuracy::{label}\"),\n            0.95,"
         }
