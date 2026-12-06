@@ -74,7 +74,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim, stream_seed, uniform, unit_uniform,
 };
-use common::measurement_bind::{bind_reported, constructions};
+use common::measurement_bind::{bind_reported, constructions, graphless_publisher};
 
 const INTERVAL: &str = "posterior_quantile";
 const DRAWS: usize = 2_000;
@@ -107,7 +107,12 @@ fn execute(
     let prepared = builder.build().ok()?.prepare(&ctx).ok()?;
     let result = prepared.estimate(data, &ctx).ok()?;
     let contract = prepared.contract_for_result(&result).expect("the execution contract");
-    let reported = constructions(&contract, &result);
+    let mut reported = constructions(&contract, &result);
+    if let Some(owner) = graphless_publisher(&result) {
+        for (construction, _, _) in &mut reported {
+            construction.unit = Some(owner.clone());
+        }
+    }
     Some((result, reported))
 }
 

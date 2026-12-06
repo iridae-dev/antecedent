@@ -61,7 +61,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
     n_sim, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Per-decision effect of the two-arm panel.
 const TWO_ARM_EFFECT: f64 = 1.25;
@@ -754,6 +754,9 @@ fn execute(design: Design, bayesian: bool, units: usize, seed: u64) -> Option<Re
     // A design route has no graph and runs no validation suite, so its record is keyed on
     // the design axes: structure `design`, no validation mode applies.
     construction.structure = "design".into();
+    if let Some(owner) = graphless_publisher(&result) {
+        construction.unit = Some(owner);
+    }
     if !bayesian {
         let (method, se_kind) = design.interval();
         construction.interval_method = method.into();
