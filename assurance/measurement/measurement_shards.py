@@ -57,6 +57,10 @@ class ShardError(ValueError):
     """The shard states cannot be merged into the state of one run."""
 
 
+class DuplicateTallyKey(ShardError):
+    """The tally names cannot identify the separate states of an extension."""
+
+
 def plan_ranges(start: int, end: int, shards: int, tail: int | None = None
                 ) -> tuple[list[tuple[int, int]], tuple[int, int]] | None:
     """Split `start..end` into up to `shards` parallel ranges and a short tail.
@@ -89,7 +93,7 @@ def load_states(path: Path) -> dict[str, dict]:
             continue
         state = json.loads(line)
         if state["key"] in out:
-            raise ShardError(f"two tallies wrote the key {state['key']}")
+            raise DuplicateTallyKey(f"two tallies wrote the key {state['key']}")
         out[state["key"]] = state
     return out
 

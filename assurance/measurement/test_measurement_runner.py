@@ -205,6 +205,30 @@ class MeasureTests(MeasureFixture):
         self.assertNotIn("ANTECEDENT_MEASUREMENT_REPLICATE_START", recheck[1])
         self.assertNotIn("ANTECEDENT_MEASUREMENT_PRIOR_TALLIES", recheck[1])
 
+    def test_duplicate_tally_keys_run_each_look_whole(self):
+        from measurement_shards import END_ENV, PRIOR_ENV, START_ENV, TALLY_ENV
+
+        whole_looks = []
+        tally = '{"key":"same interval","record":{"validation":"cheap"}}\n'
+        tally += '{"key":"same interval","record":{"validation":"full"}}\n'
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            Path(env[TALLY_ENV]).write_text(tally, encoding="utf-8")
+            result = "test result: ok. 1 passed; 0 failed\n"
+            if END_ENV in env:
+                return 0, result, {}, None
+            self.assertNotIn(START_ENV, env)
+            self.assertNotIn(PRIOR_ENV, env)
+            whole_looks.append((env["ANTECEDENT_MEASUREMENT_NSIM"], env["ANTECEDENT_MEASUREMENT_THREADS"]))
+            if len(whole_looks) == 1:
+                result = "measurement-recheck please\n" + result
+            return 0, result, {}, None
+
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(group(), shards=2))
+        self.assertEqual((result["status"], result["rechecked"]), (0, True))
+        self.assertEqual(whole_looks, [("400", "2"), ("2000", "2")])
+
     def test_a_run_with_no_passed_test_fails_and_is_not_rechecked(self):
         with patch("evidence_capture.instrumented_run",
                    return_value=(0, "measurement-recheck x\nrunning 0 tests\n", {}, None)):
@@ -228,7 +252,7 @@ class ReleaseMeasureTests(MeasureFixture):
             replicates = env["ANTECEDENT_MEASUREMENT_NSIM"]
             attempts.append(replicates)
             if replicates == "400":
-                Path(env["ANTECEDENT_MEASUREMENT_TALLY_OUT"]).write_text('first-pass tallies', encoding="utf-8")
+                Path(env["ANTECEDENT_MEASUREMENT_TALLY_OUT"]).write_text('{"key":"first pass"}\n', encoding="utf-8")
                 return SimpleNamespace(returncode=0, stdout="measurement-recheck x\ntest result: ok. 1 passed\n")
             if len(attempts) == 2:
                 raise InterruptedError("interrupted during recheck")

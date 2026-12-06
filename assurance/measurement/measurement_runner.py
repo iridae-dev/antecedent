@@ -332,6 +332,8 @@ def measure(spec: dict) -> dict:
     first_nsim, recheck_nsim, smoke, sha, decision_context. Returns the verdict, the
     regions every run executed, and whether it rechecked."""
     from evidence_capture import instrumented_run, merge_coverage
+    from measurement_shards import DuplicateTallyKey, PRIOR_ENV, START_ENV, load_states
+
     group = GroupSpec(**spec["group"])
     release = spec.get("release_binary")
 
@@ -378,6 +380,29 @@ def measure(spec: dict) -> dict:
             lines.append(f"measurement-decision-context {spec['decision_context']}\n")
         path.write_text("".join(lines), encoding="utf-8", newline="\n")
 
+    def run_look(args, env, tally_out, directory, prior=None):
+        try:
+            if prior is not None:
+                load_states(prior)
+            if shards > 1 and not group.whole:
+                result = sharded_extension(
+                    measured_run, args, env, start=first if prior is not None else 0,
+                    end=int(env["ANTECEDENT_MEASUREMENT_NSIM"]), shards=shards, prior=prior,
+                    tally_out=tally_out, work_dir=directory,
+                )
+                if result is not None:
+                    return result[:4]
+        except DuplicateTallyKey:
+            # Multiple construction variants can share a tally label. Run this look at its
+            # registered replicate count without restoring an ambiguous partial state.
+            fresh_env = {key: value for key, value in env.items() if key not in (START_ENV, PRIOR_ENV)}
+            threads = int(fresh_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
+            fresh_env["ANTECEDENT_MEASUREMENT_THREADS"] = str(max(shards, threads))
+            return measured_run(args, fresh_env)
+        except (KeyError, OSError, ValueError) as error:
+            return 1, "", None, f"invalid prior tally: {error}"
+        return measured_run(args, env)
+
     first = spec["first_nsim"]
     env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(first), "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(tallies)}
     args = libtest_args(group)
@@ -400,15 +425,7 @@ def measure(spec: dict) -> dict:
     else:
         checkpoint.unlink(missing_ok=True)
         tallies.unlink(missing_ok=True)
-        sharded = None
-        if shards > 1 and not group.whole:
-            sharded = sharded_extension(
-                measured_run, args, env, start=0, end=first, shards=shards, prior=None,
-                tally_out=tallies, work_dir=shards_dir / "first")
-        if sharded is not None:
-            status, output, regions, problem, _ = sharded
-        else:
-            status, output, regions, problem = measured_run(args, env)
+        status, output, regions, problem = run_look(args, env, tallies, shards_dir / "first")
     problems = [problem] if problem is not None else []
     if status == 0 and passed_tests(output) < 1:
         problems.append(f"no test ran for this group (renamed or filtered away): {log}")
@@ -443,15 +460,10 @@ def measure(spec: dict) -> dict:
         if not whole:
             env["ANTECEDENT_MEASUREMENT_REPLICATE_START"] = str(first)
             env["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"] = str(tallies)
-        sharded = None
-        if shards > 1 and not whole:
-            sharded = sharded_extension(
-                measured_run, libtest_args(group, tests), env, start=first, end=spec["recheck_nsim"],
-                shards=shards, prior=tallies, tally_out=recheck_tallies, work_dir=shards_dir / "recheck")
-        if sharded is not None:
-            status, output, regions, problem, _ = sharded
-        else:
-            status, output, regions, problem = measured_run(libtest_args(group, tests), env)
+        status, output, regions, problem = run_look(
+            libtest_args(group, tests), env, recheck_tallies, shards_dir / "recheck",
+            prior=tallies if not whole else None,
+        )
         if status == 0 and passed_tests(output) < 1:
             problems.append(f"no test ran for this group (renamed or filtered away): {recheck_log}")
             status = 1
@@ -505,8 +517,9 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
     (`_shard_identity`), so a failed shard, or a killed job, reruns only the ranges that did
     not finish. A failed shard is rerun once; if it fails again, or the states cannot merge,
     the job fails naming the shard and the error, and the passed shards' tallies stay for the
-    next run. Returns `(status, output, regions, problem, equivalent_seconds)`, or `None` only
-    when the range is too small to split (the caller then runs it whole)."""
+    next run. Duplicate tally keys are raised separately so the caller can run the entire
+    look without restoring any partial tally. Returns `(status, output, regions, problem,
+    equivalent_seconds)`, or `None` when the range is too small to split."""
     import time
     from concurrent.futures import ThreadPoolExecutor
 
@@ -578,6 +591,8 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
     try:
         merged = shard.merge(shard.load_states(prior) if prior is not None else None,
                              [(a, b, shard.load_states(out)) for (a, b), out, *_ in done])
+    except shard.DuplicateTallyKey:
+        raise
     except (shard.ShardError, KeyError, ValueError) as error:
         return 1, "", None, f"replicate shards {start}..{tail_start} could not merge: {error}", spent
     merged_path = work_dir / "merged.tallies.jsonl"
