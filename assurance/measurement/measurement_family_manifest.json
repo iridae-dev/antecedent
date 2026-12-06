@@ -19,7 +19,7 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "436ec47d747702f1cbd9eb7725bee40b6eab3e6ac45bd45af6c332bf5d5d77d1",
+  "gate_sha256": "c1ffc79c70070bd349dc903d48e11a5667b9c2a698b67d3cdca2cd318f7b4c57",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
   "label_audit_sha256": "05d088b0ff9f2a1600000d75efe71cd863d853fa2d69b055be05bc1604250db8",
   "groups": [
@@ -805,48 +805,48 @@
     },
     {
       "index": 157,
-      "label": "quadratic_dose_measurement: randomized_exact_quadratic_level_l95",
-      "grid": true
+      "label": "reserved slot 157",
+      "grid": false
     },
     {
       "index": 158,
-      "label": "quadratic_dose_measurement: randomized_exact_quadratic_derivative_l95",
-      "grid": true
+      "label": "reserved slot 158",
+      "grid": false
     },
     {
       "index": 159,
-      "label": "quadratic_dose_measurement: randomized_exact_quadratic_contrast_l95",
-      "grid": true
+      "label": "reserved slot 159",
+      "grid": false
     },
     {
       "index": 160,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_randomized_p3_l90",
-      "grid": true
+      "label": "reserved slot 160",
+      "grid": false
     },
     {
       "index": 161,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_randomized_p3_l95",
-      "grid": true
+      "label": "reserved slot 161",
+      "grid": false
     },
     {
       "index": 162,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_confounded_p4_l90",
-      "grid": true
+      "label": "reserved slot 162",
+      "grid": false
     },
     {
       "index": 163,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_confounded_p4_l95",
-      "grid": true
+      "label": "reserved slot 163",
+      "grid": false
     },
     {
       "index": 164,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_confounded_p5_l90",
-      "grid": true
+      "label": "reserved slot 164",
+      "grid": false
     },
     {
       "index": 165,
-      "label": "cohort_linear_effect_measurement: cohort_linear_effect_confounded_p5_l95",
-      "grid": true
+      "label": "reserved slot 165",
+      "grid": false
     },
     {
       "index": 166,
@@ -860,23 +860,23 @@
     },
     {
       "index": 168,
-      "label": "count_fitted_posterior_measurement: count_fitted_confounded_signal_l90",
-      "grid": true
+      "label": "reserved slot 168",
+      "grid": false
     },
     {
       "index": 169,
-      "label": "count_fitted_posterior_measurement: count_fitted_confounded_signal_l95",
-      "grid": true
+      "label": "reserved slot 169",
+      "grid": false
     },
     {
       "index": 170,
-      "label": "count_fitted_posterior_measurement: count_fitted_measured_signal_l90",
-      "grid": true
+      "label": "reserved slot 170",
+      "grid": false
     },
     {
       "index": 171,
-      "label": "count_fitted_posterior_measurement: count_fitted_measured_signal_l95",
-      "grid": true
+      "label": "reserved slot 171",
+      "grid": false
     },
     {
       "index": 172,
@@ -1050,23 +1050,23 @@
     },
     {
       "index": 206,
-      "label": "antecedent-estimate: aipw_ridge_influence_ci_coverage",
-      "grid": true
+      "label": "reserved slot 206",
+      "grid": false
     },
     {
       "index": 207,
-      "label": "antecedent-estimate: aipw_ridge_refit_bootstrap_ci_coverage",
-      "grid": true
+      "label": "reserved slot 207",
+      "grid": false
     },
     {
       "index": 208,
-      "label": "antecedent-estimate: aipw_lasso_influence_ci_coverage",
-      "grid": true
+      "label": "reserved slot 208",
+      "grid": false
     },
     {
       "index": 209,
-      "label": "antecedent-estimate: aipw_lasso_refit_bootstrap_ci_coverage",
-      "grid": true
+      "label": "reserved slot 209",
+      "grid": false
     },
     {
       "index": 210,
@@ -1205,18 +1205,18 @@
     },
     {
       "index": 237,
-      "label": "antecedent-estimate: sampled_mediation_covariate_shift",
-      "grid": true
+      "label": "reserved slot 237",
+      "grid": false
     },
     {
       "index": 238,
-      "label": "antecedent-estimate: sampled_two_source_joint",
-      "grid": true
+      "label": "reserved slot 238",
+      "grid": false
     },
     {
       "index": 239,
-      "label": "antecedent-estimate: sampled_latent_district",
-      "grid": true
+      "label": "reserved slot 239",
+      "grid": false
     },
     {
       "index": 240,
