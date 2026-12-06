@@ -195,9 +195,6 @@ name = "learned_joint_transport"
 name = "matched_case_control"
 
 [[test]]
-name = "matched_odds_ratio_interval_measurement"
-
-[[test]]
 name = "measurement_models"
 
 [[test]]

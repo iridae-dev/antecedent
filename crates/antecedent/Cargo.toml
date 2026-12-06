@@ -1936,6 +1936,10 @@ name = "descriptive_comparison_interval_measurement"
 path = "tests/descriptive_comparison_interval_measurement.rs"
 
 [[test]]
+name = "matched_odds_ratio_interval_measurement"
+path = "tests/matched_odds_ratio_interval_measurement.rs"
+
+[[test]]
 name = "graph_falsification_reference_facade"
 path = "tests/graph_falsification_reference_facade.rs"
 

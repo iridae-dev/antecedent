@@ -1,7 +1,7 @@
 //! Whole-method coverage of the Wald interval of the conditional odds ratio of 1:1 matched
 //! case-control sets, against the known conditional odds ratio of the generating law.
 //!
-//! The procedure scored is `conditional_odds_ratio` end to end and the log-scale Wald interval
+//! The procedure scores the compiled matched-odds-ratio fit and its log-scale Wald interval
 //! `log_odds_ratio_interval(0.95)` from the observed information over the informative sets
 //! (the exponentiated interval is a monotone map of the same limits, so its coverage of the odds
 //! ratio is the coverage of the log odds ratio). Its construction is pinned by the closed form
@@ -29,11 +29,13 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 
-#[path = "../../antecedent/tests/common/measurement.rs"]
+#[path = "common/measurement.rs"]
 mod measurement;
 
+use antecedent::analysis::descriptive_programs::{
+    DescriptiveOutcome, DescriptiveRequest, compile_descriptive,
+};
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::conditional_odds_ratio;
 use measurement::{
     Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
     stream_seed, unit_uniform,
@@ -62,8 +64,13 @@ fn interval(n: usize, seed: u64) -> Option<(f64, f64)> {
             exposed.push(f64::from(x));
         }
     }
-    let fit = conditional_odds_ratio(&stratum, &case, &exposed, &ExecutionContext::for_tests(seed))
-        .ok()?;
+    let ctx = ExecutionContext::for_tests(seed);
+    let program =
+        compile_descriptive(DescriptiveRequest::MatchedOddsRatio { stratum, case, exposed }, &ctx)
+            .ok()?;
+    let DescriptiveOutcome::MatchedOddsRatio(fit) = program.evaluate(&ctx).ok()? else {
+        unreachable!("matched-odds-ratio program returned another outcome");
+    };
     fit.log_odds_ratio_interval(LEVEL)
 }
 
@@ -82,7 +89,7 @@ fn construction() -> Construction {
         functional: "log_conditional_odds_ratio".into(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some("capability\tdesign_based.matched_case_control".into()),
     }
 }
 
