@@ -15,13 +15,12 @@ version = 1
 id = "design_based.mz_transport_identification"
 capability = "design_based.mz_transport_identification"
 evidence_family = "Per-source joint-regime experimental laws do(Z_i=z) with their jointly measured margins; target observational joint. do(A,B) is never inferred from separate do(A) and do(B) entries."
-provider = "Existing exact finite-law evaluator; empirical tables through the same checked formula (no separate estimator route)."
-inference_claim = "interval"
+provider = "Identifies and binds the exact finite-law formula. The empirical publication unit evaluates counted laws and supplies the joint bootstrap interval."
+inference_claim = "point_only"
 owners = ["antecedent-core", "antecedent-identify", "antecedent-expr", "antecedent-estimate", "antecedent-io", "antecedent", "python/antecedent/transport"]
 identity_inputs = ["graph digest", "ordered-canonical source set (sorted by population id; permutation invariant)", "per-source selection targets", "per-source controllable set", "per-source supplied regime set with intervention values", "target query (outcomes, treatments, values)", "search limits and memory cap (stored in the proof search receipt and bound by the premises digest)", "the whole evidence catalog: environments, regimes, and every binding's snapshot and dataset ids, sampling design, weights, schema names and dependence declaration, plus the target sampling contract and each law's snapshot (data-identity digest; refresh-replaceable)"]
 wire_changes = ["Additive: multi-source z-transport artifact v1 (separate from the v2 single-source artifact); per-leaf source population on proof nodes; success-path search receipt (limits in force, memory cap, operations consumed, depth reached, stages explored and unevaluated) stored in the proof, digested with the premises and compared exactly by the consumer, which replays under the stored limits (refusing limits above its own maxima); sampling-dependence declaration per source pair."]
 compatibility = "The single- and two-source routes and their artifacts are unchanged; two-source queries keep their registered factorizations. The new route is a superset only through its own artifact version."
-coverage_records = ["cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable", "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
 search = true
 search_impl = ["crates/antecedent-identify/src/sid/mz_transport.rs", "crates/antecedent-identify/src/sid.rs"]
 surface = ["python/antecedent/transport/_multi_source.py"]
@@ -70,7 +69,6 @@ routes = [
   { name = "antecedent.transport.advanced.PreparedMultiSourceZTransportStage.bind_snapshot", stage = "prepare", claim = "point_only" },
   { name = "antecedent.transport.advanced.PreparedMultiSourceZTransportStage.export", stage = "representation", claim = "point_only" },
   { name = "antecedent.transport.advanced.consume_multi_source_z_transport_artifact", stage = "consume", claim = "point_only" },
-  { name = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap", stage = "uncertainty", claim = "interval" },
 ]
 fixtures = [
   { id = "transport.multi_source_limited_experiment.joint_percentile_bootstrap.construction", role = "construction", intent = "The reported joint percentile-bootstrap request and contrast intervals equal hand-computed type-7 percentiles of the exact point estimates of the replicate law sets, rebuilt without the interval code." },
@@ -30695,7 +30693,7 @@ compatibility = "A live Rust result requires current evidence for its exact prod
 search = false
 bounds = { cancellation = true }
 refusals = []
-routes = [{ name = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", claim = "none", reason_code = "not_supported" }]
+routes = [{ name = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", claim = "point_only" }]
 fixtures = [
   { id = "transport.mz_exact_point.truth.1", role = "truth", intent = "Evaluate both exact target intervention laws and their contrast against the enumerated complementary-source SCM.", shared_evidence = true },
 ]
@@ -30706,6 +30704,7 @@ capability = "design_based.mz_transport_empirical"
 evidence_family = "Rust reference construction under the declared fit or transport inputs."
 provider = "antecedent.PreparedMzTransport.estimate.empirical"
 inference_claim = "interval"
+coverage_records = ["cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable", "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable", "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
 owners = ["antecedent"]
 identity_inputs = ["retained Rust request, inputs and exact product"]
 wire_changes = ["The live publication gate preserves the numeric and wire contract."]
@@ -30713,7 +30712,10 @@ compatibility = "A live Rust result requires current evidence for its exact prod
 search = false
 bounds = { cancellation = true }
 refusals = []
-routes = [{ name = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", claim = "none", reason_code = "not_supported" }]
+routes = [
+  { name = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap", stage = "uncertainty", claim = "interval" },
+]
 fixtures = [
   { id = "transport.mz_empirical.truth.1", role = "truth", intent = "Evaluate the target point from empirical laws and report the nominal joint percentile bootstrap when sampling dependence supports it.", shared_evidence = true },
   { id = "transport.mz_empirical.interval_construction.truth", role = "truth", intent = "Every resample of a deterministic outcome yields exactly zero arm means, contrasts and bootstrap endpoints." },
