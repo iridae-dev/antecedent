@@ -72,7 +72,9 @@ use common::measurement::{
     Z95, ar1_noise, gaussian, grid_n, grid_seed, map_replicates, n_sim, normal_interval,
     stream_seed, uniform, unit_uniform,
 };
-use common::measurement_bind::{bind_reported, constructions, keep_exact_publisher};
+use common::measurement_bind::{
+    bind_reported, constructions, graphless_publisher, keep_exact_publisher,
+};
 
 /// One replicate's construction, scope facts and validation mode as the bind helpers take them.
 type Reported = (Construction, ScopeFacts, &'static str);
@@ -436,6 +438,7 @@ fn bayesian_replicate(panel: Panel, pre: usize, scored: Bayesian, seed: u64) -> 
     assert_eq!(construction.query, SC_QUERY);
     assert_eq!(scope.row_count, pre as u64);
     assert_eq!(validation, NO_VALIDATION);
+    construction.unit = Some(graphless_publisher(&result)?);
     match scored {
         Bayesian::First => construction.functional.push_str("+period=1"),
         Bayesian::Last => {
