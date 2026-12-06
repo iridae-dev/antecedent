@@ -1259,6 +1259,8 @@ def require_frozen_collection_decisions(logs: list[Path], texts: LogTexts | None
     """New collection needs frozen decision evidence, never inferred from legacy logs.
 
     Named boundary records are diagnostic and cannot establish a passing range.
+    A deterministic exact fixture carries its one successful comparison in the
+    frozen source context. It has no sampling decision.
     The current family protocol has no independent confirmation allocation, so
     confirmations cannot be collected as passing evidence under that protocol.
 
@@ -1288,6 +1290,12 @@ def require_frozen_collection_decisions(logs: list[Path], texts: LogTexts | None
             continue
         for record in records:
             if record.get("role") == "named_boundary":
+                continue
+            if record.get("role") == "exact_fixture":
+                try:
+                    coverage_decision_logs.require_exact_comparison(record)
+                except ValueError as error:
+                    raise SystemExit(f"{log.name}: {error}") from error
                 continue
             if "decision_protocol" not in record:
                 raise SystemExit(f"{log.name}: statistical record lacks decision protocol")

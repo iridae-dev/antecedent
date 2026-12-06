@@ -25,6 +25,26 @@ import measurement_decision as decision
 import measurement_family as family
 
 
+def require_exact_comparison(record: dict) -> None:
+    """Audit the returned output of one deterministic fixture without a sampling look."""
+    digests = record.get("prefix_digests")
+    if (
+        record.get("interval_method") != "none"
+        or type(record.get("replicates")) is not int
+        or record["replicates"] != 1
+        or record.get("bound_replicates") != 1
+        or record.get("observed") != 1.0
+        or record.get("mcse") != 0.0
+        or record.get("boundary") is not False
+        or any(key in record for key in ("decision_protocol", "one_sided", "smoke"))
+        or not isinstance(digests, dict)
+        or set(digests) != {"1"}
+        or not isinstance(digests["1"], str)
+        or re.fullmatch(r"[0-9a-f]{32}", digests["1"]) is None
+    ):
+        raise ValueError("exact fixture must carry one passing published comparison")
+
+
 def audit_logs(
     logs: list[Path],
     sha: str,
@@ -92,7 +112,8 @@ def audit_logs(
         for record in records:
             family.validate_measurement_construction(config, groups[group]["label"], record)
         if records and any(
-            "decision_protocol" not in record and record.get("role") != "named_boundary"
+            "decision_protocol" not in record
+            and record.get("role") not in {"named_boundary", "exact_fixture"}
             for record in records
         ):
             raise ValueError(f"{log.name}: mixed legacy and family decisions")
@@ -169,6 +190,11 @@ def audit_logs(
                 bound[row["record_id"]] = row["decision_protocol"]
         for record in records:
             value = record.get("decision_protocol")
+            if record.get("role") == "exact_fixture":
+                if record.get("measured_at") != sha or record.get("grid_point") != point:
+                    raise ValueError(f"{log.name}: record source/grid differs from decision context")
+                require_exact_comparison(record)
+                continue
             if value is None and record.get("role") == "named_boundary":
                 continue
             if value is None or bound.get(record["id"]) != value:

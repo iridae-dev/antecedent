@@ -33,6 +33,24 @@ class CollectionDecisionRequired(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([confirmation])
 
+    def test_exact_fixtures_require_a_passing_comparison_instead_of_a_sampling_look(self):
+        record = {"role": "exact_fixture", "interval_method": "none", "replicates": 1,
+                  "bound_replicates": 1, "observed": 1.0, "mcse": 0.0, "boundary": False,
+                  "prefix_digests": {"1": "a" * 32}}
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "fixture.log"
+            def write(row):
+                log.write_text("measurement-decision-context {}\n"
+                               "measurement-record " + json.dumps(row) + "\n", encoding="utf-8")
+            write(record)
+            collector.require_frozen_collection_decisions([log])
+            for change in ({"observed": 0.0}, {"bound_replicates": 0},
+                           {"replicates": 400}, {"decision_protocol": {}},
+                           {"prefix_digests": {"1": "missing"}}, {"smoke": True}):
+                write({**record, **change})
+                with self.assertRaisesRegex(SystemExit, "one passing published comparison"):
+                    collector.require_frozen_collection_decisions([log])
+
     def test_passing_pass_fail_gate_is_collectible_only_with_its_context(self):
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / "gate.p0.log"
