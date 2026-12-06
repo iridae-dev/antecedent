@@ -39,7 +39,6 @@ routes = [
   { route = "antecedent.transport.advanced.PreparedMultiSourceZTransportStage.bind_snapshot", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.transport.advanced.PreparedMultiSourceZTransportStage.export", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent.transport.advanced.consume_multi_source_z_transport_artifact", stage = "consume", status = "supported", claim = "point_only" },
-  { route = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap", stage = "uncertainty", status = "supported", claim = "interval" },
 ]
 
 [[record]]
@@ -7563,9 +7562,8 @@ refusals = [
 ]
 routes = [
   { route = "antecedent_estimate.adaptive_inference.group_sequential_decision", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent_estimate.adaptive_inference.group_sequential_decision.stagewise_adjusted_inference", stage = "uncertainty", status = "closed", reason_code = "route_not_supported", claim = "interval" },
-  { route = "antecedent_contract.adaptive_design.cell.group_sequential_with_adaptive_assignment", stage = "evaluate", status = "closed", reason_code = "route_not_supported", claim = "interval" },
-  { route = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent_estimate.adaptive_inference.group_sequential_decision.stagewise_adjusted_inference", stage = "uncertainty", status = "closed", reason_code = "route_not_supported", claim = "point_only" },
+  { route = "antecedent_contract.adaptive_design.cell.group_sequential_with_adaptive_assignment", stage = "evaluate", status = "closed", reason_code = "route_not_supported", claim = "point_only" },
 ]
 
 [[record]]
@@ -7581,6 +7579,7 @@ refusals = [
   { code = "route_not_supported", detail = "measured_interval.variance_assumption_not_met" },
 ]
 routes = [
+  { route = "antecedent.adaptive_inference.group_sequential.repeated_interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent.adaptive_inference.interval", stage = "uncertainty", status = "closed", reason_code = "quantity_semantics_mismatch", claim = "interval" },
   { route = "antecedent.adaptive_inference.fixed_sample", stage = "evaluate", status = "closed", reason_code = "adaptive_design_ignored", claim = "interval" },
   { route = "antecedent.adaptive_inference.measured_interval", stage = "uncertainty", status = "supported", claim = "interval" },
@@ -12694,7 +12693,7 @@ lowered = true
 refusals = [
 ]
 routes = [
-  { route = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 
 [[record]]
@@ -12703,7 +12702,8 @@ lowered = true
 refusals = [
 ]
 routes = [
-  { route = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap", stage = "uncertainty", status = "supported", claim = "interval" },
 ]
 
 [[record]]

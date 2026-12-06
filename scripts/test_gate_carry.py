@@ -80,7 +80,11 @@ class StaleInputs(unittest.TestCase):
         self.assertEqual(carry.executed_files(coverage), ["crates/a/src/x.rs"])
 
     def test_assurance_projections_carry_even_in_executed_crates(self):
-        from derived_outputs import COVERAGE_SNAPSHOT, UNIT_ADMISSION, UNIT_STATUS_SNAPSHOT
+        from derived_outputs import (
+            COVERAGE_SNAPSHOT,
+            UNIT_ADMISSION,
+            UNIT_STATUS_SNAPSHOT,
+        )
 
         files = [*FILES, "crates/antecedent-io-core/src/calibration.rs", UNIT_ADMISSION]
         changed = frozenset({
@@ -90,6 +94,30 @@ class StaleInputs(unittest.TestCase):
         self.assertEqual(carry.stale_inputs(files, SHA, changed), [
             "crates/antecedent-io-core/src/calibration.rs",
         ])
+
+    def test_only_the_changed_crate_test_targets_stale_their_gate(self):
+        path = "crates/antecedent-core/Cargo.toml"
+        old = {"package": {"name": "antecedent-core"}, "test": [{"name": "kept"}]}
+        current = {**old, "test": [*old["test"], {"name": "moved", "path": "tests/moved.rs"}]}
+        with (
+            patch.object(carry.subprocess, "check_output", return_value=(
+                '[package]\nname = "antecedent-core"\n[[test]]\nname = "kept"\n'
+            )),
+            patch.object(carry, "load_toml", side_effect=lambda _: dict(current)),
+        ):
+            carry.changed_test_targets.cache_clear()
+            self.addCleanup(carry.changed_test_targets.cache_clear)
+            changed = frozenset({path})
+            for package, target, expected in (
+                ("antecedent-core", "kept", []),
+                ("antecedent-core", "moved", [path]),
+                ("another-crate", "moved", []),
+            ):
+                definition = {"package": package, "target": target}
+                self.assertEqual(carry.stale_inputs(FILES, SHA, changed, definition=definition), expected)
+            current["features"] = {"feature": []}
+            carry.changed_test_targets.cache_clear()
+            self.assertEqual(carry.stale_inputs(FILES, SHA, changed, definition=definition), [path])
 
 
 class GroupCarried(unittest.TestCase):
