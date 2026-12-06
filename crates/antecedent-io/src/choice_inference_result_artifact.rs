@@ -1103,10 +1103,10 @@ impl ChoiceInferenceResultArtifact {
             })?;
             let result = replay_choice_result(contract, spec, ctx)
                 .map_err(|error| result_refusal(&error))?;
-            let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?;
-            encode_meta(&meta, artifact_id)
+            let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result)?;
+            Ok((artifact, encode_meta(&meta, artifact_id)?))
         };
-        let bytes = seal().map_err(|error| match error.refusal() {
+        let (artifact, bytes) = seal().map_err(|error: Error| match error.refusal() {
             Some((code, detail, message)) => {
                 crate::IoError::Refused { code, message: format!("{detail}: {message}") }
             }
@@ -1115,7 +1115,7 @@ impl ChoiceInferenceResultArtifact {
                 message: format!("choice_inference.input_invalid: {error}"),
             },
         })?;
-        Self::measure_interval(&bytes, ctx)
+        artifact.measure_checked_interval(bytes, ctx)
     }
 
     /// Consume an artifact by replay and recomputation.

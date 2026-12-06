@@ -5,8 +5,8 @@
 //! and stopping rule), one named result ([`ChoiceRequest`]) and the artifact id the result is
 //! sealed under into a lowered program: the request and artifact id are the program's question,
 //! the contract its source. [`CompiledChoiceInterval::execute`] runs what the deprecated
-//! `ChoiceInferenceSession::measured_interval` runs: the result is sealed, replayed by a fresh
-//! reader and measured by `ChoiceInferenceResultArtifact::measure_interval`, which reports the
+//! `ChoiceInferenceSession::measured_interval` runs: the result is sealed and replay-checked
+//! before reporting the
 //! equal-tailed credible interval of the first option's (population) share as a measured scalar
 //! with the calibration slot of its choice cell. A study outside the measured cells still
 //! reports its interval, annotated; a stopping decision has no interval and is refused.

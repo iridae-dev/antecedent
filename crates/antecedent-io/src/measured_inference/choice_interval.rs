@@ -200,18 +200,25 @@ impl ChoiceInferenceResultArtifact {
                 },
             )
         })?;
-        let reading =
-            reading(artifact.contract(), artifact.spec(), &artifact.result().values, ctx)?;
-        let premises =
-            crate::digest_hex(IdentityDomain::Claim, &(reading.cell, artifact.identity()))?;
-        let data = crate::identity::digest_canonical(IdentityDomain::Claim, bytes).to_hex();
+        artifact.measure_checked_interval(bytes.to_vec(), ctx)
+    }
+
+    /// Build the same measured envelope from the artifact that has already been checked.
+    pub(crate) fn measure_checked_interval(
+        &self,
+        bytes: Vec<u8>,
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredInference, IoError> {
+        let reading = reading(self.contract(), self.spec(), &self.result().values, ctx)?;
+        let premises = crate::digest_hex(IdentityDomain::Claim, &(reading.cell, self.identity()))?;
+        let data = crate::identity::digest_canonical(IdentityDomain::Claim, &bytes).to_hex();
         let mut scope = reading.scope;
         if let Some(map) = scope.as_object_mut() {
             map.insert("cell".into(), serde_json::Value::from(reading.cell));
         }
         authorize(
             "choice_interval",
-            bytes.to_vec(),
+            bytes,
             &premises,
             &data,
             scope,

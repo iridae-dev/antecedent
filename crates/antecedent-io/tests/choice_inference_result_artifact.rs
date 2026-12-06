@@ -579,3 +579,17 @@ fn a_measured_interval_is_reported_with_ordered_bounds_at_its_level() {
         assert!((scalar.level - 0.95).abs() < 1e-12, "{}", scalar.name);
     }
 }
+
+#[test]
+fn the_live_hierarchical_interval_matches_independent_replay_byte_for_byte() {
+    let contract = contract(repeated(false));
+    let spec = hierarchical(0);
+    let ctx = ctx();
+    let live = Artifact::measure_live_interval(&contract, &spec, "choice-measured", &ctx)
+        .expect("live hierarchical interval");
+    let bytes =
+        Artifact::to_bytes(&contract, &spec, "choice-measured", &ctx).expect("sealed result");
+    let replayed =
+        Artifact::measure_interval(&bytes, &ctx).expect("independent hierarchical replay");
+    assert_eq!(live.export(), replayed.export());
+}
