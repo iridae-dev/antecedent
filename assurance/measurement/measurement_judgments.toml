@@ -2890,11 +2890,20 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"
+measurement_digest = "3da0406f595f64e97b29def192378331cb786b3d33fa6b08abdeeae64378949d"
+measurement_receipt = "a7a093c4ebfaa1098fa6bf7e0163b0db452635292fa2b56fc94a3f0b0ae918ea"
+chain = [
+  { from_fingerprint = "5e1d7d451e926b51564dd7a0c4453171b23c4a5e9f2a44b640f04b08e3055101", to_fingerprint = "acd4c073c132ceb750fc434fdcd85d89f0d3227865e567eff34afb848bf3b408", reason = "The assay names the same producing unit and interval product as its original signed receipt. The seeded split, discovery, estimator, returned interval, truth, reporting floor and statistical decision are unchanged. The shared tally now receives the existing owner explicitly, and the panel-only tally change is outside this assay.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"
 measurement_digest = "271700a3a4e113eca64a740f7948d963ebb88150785af9090aa59c55ecf05166"
 measurement_receipt = "71c0338091d29d41a74a94d93307767dbb23a8c002f83958dac48c8bbed54cae"
 chain = [
   { from_fingerprint = "5e1d7d451e926b51564dd7a0c4453171b23c4a5e9f2a44b640f04b08e3055101", to_fingerprint = "ecbb8e3993070cad58234f755a0ff49b3ea95398d2e2af2f6e3a07ea1b2ba36c", reason = "This measured-source fixture retains the structural publisher, product, simulations, reporting floor and coverage scoring. The new panel-attempt field stays unset for this assay, so owner and refusal calculations are identical. The original signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "ecbb8e3993070cad58234f755a0ff49b3ea95398d2e2af2f6e3a07ea1b2ba36c", to_fingerprint = "03e42813769610e0856f47c2ac52a26b2436546cc5d8f240e66be709a98937b8", reason = "The assay names the same producing unit and interval product as its original signed receipt. The seeded split, discovery, estimator, returned interval, truth, reporting floor and statistical decision are unchanged. The shared tally now receives the existing owner explicitly, and the panel-only tally change is outside this assay.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
