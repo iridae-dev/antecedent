@@ -1198,6 +1198,67 @@ fn run_joint_horizon_study(
     (study, result)
 }
 
+/// Compare sampling error against posterior spread and the joint critical value
+/// from the same runs. This records diagnostics without changing any tally or draw.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
+fn diagnose_joint_horizon_calibration(
+    test: &str,
+    runs: &[(Study, StudyResult)],
+    labels: &[String],
+    truth: &[f64],
+) {
+    let mut count = 0;
+    let mut cells = vec![[0.0; 3]; truth.len()];
+    let mut max_errors = Vec::with_capacity(runs.len());
+    let mut mean_critical = 0.0;
+    for (_, result) in runs {
+        let response = result.response().expect("joint response");
+        let (Some(lower), Some(upper), Some([_, critical, _])) = (
+            diagnostic(response, SIM_LOWER),
+            diagnostic(response, SIM_UPPER),
+            diagnostic(response, "response.simultaneous_band.critical"),
+        ) else {
+            continue;
+        };
+        assert_eq!(lower.len(), truth.len());
+        assert_eq!(upper.len(), truth.len());
+        let mut max_error = 0.0_f64;
+        for (i, stats) in cells.iter_mut().enumerate() {
+            let error = lower[i].midpoint(upper[i]) - truth[i];
+            let scale = (upper[i] - lower[i]) / (2.0 * critical);
+            stats[0] += error;
+            stats[1] += error * error;
+            stats[2] += scale * scale;
+            if scale > 0.0 {
+                max_error = max_error.max(error.abs() / scale);
+            } else if error != 0.0 {
+                max_error = f64::INFINITY;
+            }
+        }
+        max_errors.push(max_error);
+        mean_critical += critical;
+        count += 1;
+    }
+    if count == 0 {
+        return;
+    }
+    let n = f64::from(count);
+    max_errors.sort_by(f64::total_cmp);
+    let empirical_critical = antecedent_kernels::quantile_type7_sorted(&max_errors, LEVEL);
+    eprintln!(
+        "{test}: {count} joint bands, mean published critical {:.5}, empirical studentized maximum p95 {empirical_critical:.5}",
+        mean_critical / n,
+    );
+    for (label, [error, error_sq, scale_sq]) in labels.iter().zip(cells) {
+        eprintln!(
+            "{test}[{label}]: mean center error {:.5}, center RMSE {:.5}, RMS posterior SD {:.5}",
+            error / n,
+            (error_sq / n).sqrt(),
+            (scale_sq / n).sqrt(),
+        );
+    }
+}
+
 #[allow(
     clippy::needless_pass_by_value,
     reason = "The fixture owns its inputs and forwards their values to the checked entry point."
@@ -1233,6 +1294,7 @@ where
         );
         (study, result)
     });
+    diagnose_joint_horizon_calibration(test, &runs, labels, truth);
     for (study, result) in &runs {
         tallies.record_bound(study, result, truth);
     }
@@ -1601,6 +1663,7 @@ fn joint_horizon_posterior_coverage(
         );
         (study, result)
     });
+    diagnose_joint_horizon_calibration(test, &runs, labels, truth);
     for (study, result) in &runs {
         tallies.record_bound(study, result, truth);
     }
