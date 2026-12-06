@@ -2989,31 +2989,31 @@
     },
     {
       "path": "crates/antecedent/tests/graphless_wider_range_measurement.rs",
-      "sha256": "ddfaaabca8b58d3bc8215b57d3ba0feafcace1c8e861259ea2268d7ac07d47b8",
+      "sha256": "83354521b9968d61b4d0eaf1c427b80d77af37f34c273c92545525d66f3b5668",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 130,
+          "line": 132,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: POSTERIOR_QUANTILE },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 336,
+          "line": 338,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: SC_DGP, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1029,
+          "line": 1032,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1553,
+          "line": 1556,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"response_type_mixture_population_law\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1766,
+          "line": 1769,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: design.interval },\n        REPORTED_LEVEL,"
         }
