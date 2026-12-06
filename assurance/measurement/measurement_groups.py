@@ -1268,19 +1268,24 @@ def tail_threads(tasks: list[tuple[Group, int | None]], jobs: int, threads: int)
     return out
 
 
-def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int) -> dict[str, int]:
+def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int,
+                 target_seconds: float | None = None) -> dict[str, int]:
     """Replicate shards for the tasks that would otherwise set the wall time.
 
     As for `tail_threads`, a task whose recorded single-threaded duration exceeds the share
     (total work over `jobs`) finishes after everything else; split into `ceil(duration /
     share)` shards (at most `jobs`) it runs on that many cores and the run approaches
     total work over cores (assurance/measurement/measurement_shards.py: the merged result is the one run's).
-    Tasks without a recorded duration, and `whole` groups, are not sharded."""
+    A target limits the estimated duration used for that calculation, so a long task
+    can checkpoint even in a large queue. Tasks without a duration and `whole` groups
+    are not sharded."""
     durations = last_durations()
     timed = [durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations]
     if not timed or jobs <= 1:
         return {}
     share = sum(timed) / jobs
+    if target_seconds is not None:
+        share = min(share, target_seconds)
     out: dict[str, int] = {}
     for group, point in tasks:
         label = task_label(group, point)
@@ -1457,7 +1462,7 @@ def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | No
 
 
 def run(selection: Selection, total: int, jobs: int, shard: bool = False,
-        specs: list | None = None) -> int:
+        specs: list | None = None, shard_seconds: float | None = None) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
     (group, grid point) task longest first, `jobs` at a time (assurance/measurement/measurement_runner.py)."""
     import measurement_decision as decision
@@ -1490,7 +1495,7 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
     if not ordered:
         print("every selected grid job already completed at this commit; nothing to run")
         return 0
-    sharded = shard_counts(ordered, jobs) if shard else {}
+    sharded = shard_counts(ordered, jobs, shard_seconds) if shard or shard_seconds is not None else {}
     widened = tail_threads([t for t in ordered if task_label(*t) not in sharded], jobs, threads)
     tasks = [Task(group.spec, point, widened.get(task_label(group, point), threads),
                   shards=sharded.get(task_label(group, point), 1))
@@ -1593,9 +1598,18 @@ def main() -> int:
             "parallel and merge into the one run's result (measurement_shards.py); needs durations "
             "from a recorded run, a pilot or --estimates",
         )
+        p.add_argument(
+            "--shard-seconds",
+            type=float,
+            metavar="SECONDS",
+            help="enable sharding and target this estimated maximum duration per replicate range, "
+            "subject to the worker limit; uses existing duration estimates",
+        )
     args = parser.parse_args()
     if args.jobs < 1:
         raise SystemExit("--jobs must be at least 1")
+    if args.shard_seconds is not None and not (0 < args.shard_seconds < math.inf):
+        raise SystemExit("--shard-seconds must be positive and finite")
     if args.replicates < 400:
         raise SystemExit("--replicates must be at least 400 for measured measurement")
     if args.only and not args.owed:
@@ -1617,7 +1631,7 @@ def main() -> int:
     if not require_closure(selection):
         return 1
     # The group table is read once (`gate_groups`); the runner reuses it.
-    return run(selection, len(groups), args.jobs, shard=args.shards,
+    return run(selection, len(groups), args.jobs, shard=args.shards, shard_seconds=args.shard_seconds,
                specs=[group.spec for group in groups if group.spec is not None])
 
 

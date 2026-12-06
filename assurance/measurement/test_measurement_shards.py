@@ -124,6 +124,16 @@ class ShardMergeTest(unittest.TestCase):
         self.assertEqual(result["record"]["units"], [b])
         self.assertEqual(result["scored"] + result["skipped"], 30)
 
+    def test_owner_refusals_survive_multiple_shards_and_a_prior(self):
+        prior = single_run(0, 10)
+        prior["record"].update(owned_attempts=9, refused_attempts=1)
+        first, second = shard_run(10, 20), shard_run(20, 30)
+        first[KEY]["record"].update(owned_attempts=10, refused_attempts=0)
+        second[KEY]["record"].update(owned_attempts=8, refused_attempts=2)
+        result = shards.merge({KEY: prior}, [(10, 20, first), (20, 30, second)])[KEY]["record"]
+        self.assertEqual(result["owned_attempts"], 27)
+        self.assertEqual(result["refused_attempts"], 3)
+
     def test_merged_shards_and_tail_equal_one_run(self):
         for n, count in ((400, 8), (400, 3), (97, 5), (2000, 10)):
             ranges, (tail, end) = shards.plan_ranges(0, n, count)
@@ -430,6 +440,12 @@ class EstimateOrderingTest(unittest.TestCase):
         with a, b, c:
             self.assertEqual(groups.shard_counts(self.tasks(), 1), {})
             self.assertEqual(groups.shard_counts([(task_group(9, "t: unknown"), None)], 4), {})
+
+    def test_shard_duration_target_also_splits_jobs_below_the_queue_share(self):
+        a, b, c = self.patched()
+        with a, b, c:
+            counts = groups.shard_counts(self.tasks(), 4, target_seconds=120)
+        self.assertEqual(counts, {"t: long": 4, "t: mid [grid point 1]": 2, "t: mid [grid point 2]": 3})
 
     def test_estimate_rows_follow_the_planner_labels(self):
         rows, unknown = estimates.estimate_rows(

@@ -120,8 +120,9 @@ def _merge_record(key: str, acc: dict | None, new: dict | None) -> dict | None:
     for field in ("units", "observed_units"):
         if units := set(acc.get(field, ())) | set(new.get(field, ())):
             merged[field] = sorted(units)
-    if owned_attempts := acc.get("owned_attempts", 0) + new.get("owned_attempts", 0):
-        merged["owned_attempts"] = owned_attempts
+    for field in ("owned_attempts", "refused_attempts"):
+        if attempts := acc.get(field, 0) + new.get(field, 0):
+            merged[field] = attempts
     return merged
 
 
