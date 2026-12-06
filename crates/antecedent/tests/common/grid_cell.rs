@@ -137,7 +137,34 @@ struct PointAccuracy<'a> {
 }
 
 fn reported(study: &Study, result: &StudyResult) -> Reported {
-    constructions(&study.inspect().expect("inspect"), result)
+    let mut readings = constructions(&study.inspect().expect("inspect"), result);
+    if let Some(inference) = result.interference_inference()
+        && inference.interval.is_some()
+        && matches!(
+            inference.method,
+            "cluster_total_neyman_welch" | "observational_known_exposure_cluster_t"
+        )
+        && let Some((mut construction, scope, validation)) = readings
+            .iter()
+            .find(|(construction, _, _)| construction.interval_method == "analytic_se")
+            .cloned()
+    {
+        // The graph-conditioned effect summary describes a normal interval. The
+        // graphless route returned a separate Student interval in the inference payload.
+        construction.interval_method = "student_analytic".into();
+        construction.se_kind = inference.method.into();
+        construction.dependence = "cluster".into();
+        construction.unit = result
+            .unit()
+            .filter(|unit| {
+                unit.kind() == "graphless"
+                    && inference.graphless_support_status
+                        == Some(antecedent::support::CellStatus::Supported)
+            })
+            .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
+        readings.push((construction, scope, validation));
+    }
+    readings
 }
 
 // Coordinates already recorded by the current test's label-numbering scope.
