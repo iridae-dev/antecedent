@@ -17,9 +17,10 @@ use antecedent_data::TabularData;
 use antecedent_estimate::error::EstimationError;
 use antecedent_stats::StatsError;
 use common::measurement::{
-    CoverageTally, REPORTED_LEVEL, RecordKey, gaussian, grid_n, map_replicates, n_sim, uniform,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, gaussian, grid_n, map_replicates,
+    n_sim, uniform,
 };
-use common::measurement_bind::bind_reported;
+use common::measurement_bind::{bind_reported, constructions, graphless_publisher};
 use std::sync::Arc;
 
 const PERIODS: usize = 4;
@@ -202,7 +203,9 @@ fn fitted_q_coverage(
     external_training_fold: Option<u32>,
     label: Option<&'static str>,
 ) {
-    let subjects = grid_n(800);
+    // The registered products both require at least 800 subjects. Keep the
+    // standalone study's grid, and keep every point of the formal grid in scope.
+    let subjects = grid_n(if label.is_some() { 1_600 } else { 800 });
     let datasets = map_replicates(n_sim(), |seed| {
         let seed = seed ^ 0x4913_0000;
         let mut assignment = uniform(seed, 121);
@@ -309,6 +312,24 @@ fn two_period_fitted_q_external_split_coverage() {
     fitted_q_coverage("two_period_fitted_q_external_split_coverage", Some(0), None);
 }
 
+/// These section intervals have a named 95% construction and a returned graphless unit.
+/// The generic claim basis leaves their interval fields empty.
+fn analytic_section_construction(
+    mut construction: Construction,
+    result: &StudyResult,
+    expected_uncertainty: &str,
+    se_kind: &str,
+) -> Option<Construction> {
+    assert_eq!(result.longitudinal_regime()?.uncertainty.as_ref(), expected_uncertainty);
+    construction.unit = Some(graphless_publisher(result)?);
+    construction.query = "LongitudinalRegime".into();
+    construction.structure = "design".into();
+    construction.interval_method = "analytic_se".into();
+    construction.se_kind = se_kind.into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(construction)
+}
+
 fn score_sequential(
     test: &'static str,
     label: &'static str,
@@ -323,9 +344,20 @@ fn score_sequential(
             query.calibration_design = Some(LongitudinalCalibrationDesign::FourPeriodSequentialDr);
         }
         let (prepared, result) = run(&data, query, seed).ok()?;
-        let bounds = result.longitudinal_regime()?.value_interval_95;
+        let bounds = result.longitudinal_regime()?.value_interval_95?;
         let contract = prepared.contract_for_result(&result).ok()?;
-        Some((bounds, common::measurement_bind::constructions(&contract, &result)))
+        let (construction, scope, _) = constructions(&contract, &result).into_iter().next()?;
+        let construction = if four_period_design {
+            construction
+        } else {
+            analytic_section_construction(
+                construction,
+                &result,
+                "pointwise_subject_score_conditional_excluded_fold_q_95",
+                "subject_score",
+            )?
+        };
+        Some((bounds, construction, scope))
     });
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "always_treat_additive_gaussian_regime", interval: "analytic_se" },
@@ -333,16 +365,8 @@ fn score_sequential(
     )
     .labelled(label);
     for run in runs {
-        if let Some((Some([lo, hi]), mut reported)) = run {
-            if let Some((construction, scope, _)) = reported.first_mut() {
-                if construction.interval_method == "none" {
-                    construction.interval_method = "analytic_se".into();
-                }
-                if construction.query == "Unknown" {
-                    construction.query = "LongitudinalRegime".into();
-                }
-                tally.bind_validation(construction, *scope, "not_applicable");
-            }
+        if let Some(([lo, hi], construction, scope)) = run {
+            tally.bind_validation(&construction, scope, "not_applicable");
             tally.record(Some((lo, hi)), truth);
         } else {
             tally.skip();
@@ -397,16 +421,14 @@ fn g_formula_five(test: &'static str) {
         let fit = result.longitudinal_regime()?;
         let bounds = fit.value_interval_95?;
         let contract = prepared.contract_for_result(&result).ok()?;
-        let mut reported = common::measurement_bind::constructions(&contract, &result);
-        if let Some((construction, _, _)) = reported.first_mut() {
-            if construction.interval_method == "none" {
-                construction.interval_method = "analytic_se".into();
-            }
-            if construction.query == "Unknown" {
-                construction.query = "LongitudinalRegime".into();
-            }
-        }
-        Some((bounds, reported))
+        let (construction, scope, _) = constructions(&contract, &result).into_iter().next()?;
+        let construction = analytic_section_construction(
+            construction,
+            &result,
+            "pointwise_subject_score_conditional_fixed_known_q_95",
+            "subject_score",
+        )?;
+        Some((bounds, construction, scope))
     });
     let mut tally = CoverageTally::for_record(
         RecordKey {
@@ -418,10 +440,8 @@ fn g_formula_five(test: &'static str) {
     )
     .labelled("g_formula");
     for run in runs {
-        if let Some((bounds, mut reported)) = run {
-            if let Some((construction, scope, _)) = reported.first_mut() {
-                tally.bind_validation(construction, *scope, "not_applicable");
-            }
+        if let Some((bounds, construction, scope)) = run {
+            tally.bind_validation(&construction, scope, "not_applicable");
             tally.record(Some((bounds[0], bounds[1])), 5.0);
         } else {
             tally.skip();
@@ -477,16 +497,14 @@ fn msm_coefficients(test: &'static str) {
         let intercept = fit.value_interval_95?;
         let periods = fit.period_intervals_95.as_ref()?;
         let contract = prepared.contract_for_result(&result).ok()?;
-        let mut reported = common::measurement_bind::constructions(&contract, &result);
-        if let Some((construction, _, _)) = reported.first_mut() {
-            if construction.interval_method == "none" {
-                construction.interval_method = "analytic_se".into();
-            }
-            if construction.query == "Unknown" {
-                construction.query = "LongitudinalRegime".into();
-            }
-        }
-        Some((intercept, [periods[0], periods[1]], reported))
+        let (construction, scope, _) = constructions(&contract, &result).into_iter().next()?;
+        let construction = analytic_section_construction(
+            construction,
+            &result,
+            "pointwise_subject_clustered_cr1_95",
+            "subject_clustered_cr1",
+        )?;
+        Some((intercept, [periods[0], periods[1]], construction, scope))
     });
     for (label, truth, pick) in
         [("intercept", 1.0, 0_u8), ("period_1", 2.0, 1_u8), ("period_2", 3.0, 2_u8)]
@@ -501,10 +519,8 @@ fn msm_coefficients(test: &'static str) {
         )
         .labelled(label);
         for run in &runs {
-            if let Some((intercept, periods, reported)) = run {
-                if let Some((construction, scope, _)) = reported.first() {
-                    tally.bind_validation(construction, *scope, "not_applicable");
-                }
+            if let Some((intercept, periods, construction, scope)) = run {
+                tally.bind_validation(construction, *scope, "not_applicable");
                 let bounds = match pick {
                     0 => *intercept,
                     1 => periods[0],

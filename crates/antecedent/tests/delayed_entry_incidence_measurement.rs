@@ -256,8 +256,8 @@ fn delayed_entry_fixed_known_incidence_percentile_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 1965 grid"]
-#[doc = "antecedent-measurement-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit"]
-#[doc = "antecedent-measurement-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known"]
+#[doc = "antecedent-measurement-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~incidence_difference%2Bentry%3Ddelayed%2Bcensoring%3Dunweighted%2Bcause%3D1%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit"]
+#[doc = "antecedent-measurement-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~incidence_difference%2Bentry%3Ddelayed%2Bcensoring%3Dfixed_known%2Bcause%3D1%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_incidence_contrasts() {
@@ -310,7 +310,32 @@ fn band_replicate(
         .zip(&*band.upper)
         .map(|((&time, &lower), &upper)| (lower, upper, exact(time)))
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-    let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    let (mut construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    // The primary unit may own the pointwise interval. Read the separate band
+    // publisher from the graphless route the executed result recorded.
+    let method = if fixed_known {
+        "arm_stratified_subject_bootstrap_ipcw_supremum_band"
+    } else {
+        "arm_stratified_subject_bootstrap_supremum_band"
+    };
+    let claim = if incidence {
+        "simultaneous_95_cumulative_incidence_difference_band"
+    } else {
+        "simultaneous_95_survival_difference_band"
+    };
+    let band_route =
+        format!("survival:delayed_entry_two_arm_individual_randomized:{method}:{claim}");
+    let published = result.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code.as_ref() == antecedent_io::graphless_support::GRAPHLESS_ROUTE_CODE
+            && diagnostic.fields.iter().any(|(name, value)| {
+                name.as_ref() == antecedent_io::graphless_support::ROUTE_FIELD
+                    && value.as_ref() == band_route
+            })
+    });
+    if !published {
+        return None;
+    }
+    construction.unit = Some(format!("graphless\t{band_route}"));
     assert_eq!(scope.replicates_ok, Some(BAND_BOOTSTRAP));
     let censoring = if fixed_known { "fixed_known" } else { "unweighted" };
     let endpoint = if incidence { "incidence:1" } else { "survival" };
@@ -475,7 +500,10 @@ fn conditional_survival_band(seed: u64) -> Option<((f64, f64), f64, Construction
             (lower, upper, fixture::truth(1, time) - fixture::truth(0, time))
         })
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-    let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    let (mut construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    // The standardized band is the returned graphless unit even when the
+    // matrix support status is absent.
+    construction.unit = Some(common::measurement_bind::graphless_publisher(&result)?);
     assert_eq!(scope.replicates_ok, Some(fixture::DRAWS));
     assert_eq!(construction.functional, STRATIFIED_REFIT_BAND);
     Some(((lower, upper), truth, construction, scope))

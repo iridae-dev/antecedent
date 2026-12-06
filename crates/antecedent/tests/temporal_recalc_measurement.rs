@@ -145,10 +145,9 @@ fn temporal_checked_effect_percentile_l95() {
         &TemporalFunctional::Effect { active: vec![1, 1], control: vec![0, 0] },
         IntervalMethod::Percentile,
         0.1,
-        256,
-        // A percentile endpoint of the paired effect sits at 0.940 against the 0.95 level
-        // at every size and bootstrap count measured; the basic and studentized methods
-        // meet the level.
+        // The returned calibration key covers 64 through 256 units, the standard grid
+        // around 128. Keep the historical 0.940 reference for the percentile interval.
+        128,
         [Some(0.940); 3],
     );
 }

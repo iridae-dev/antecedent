@@ -77,11 +77,11 @@ pub(super) fn joint_response_basis(
 }
 
 fn joint_response_reading<T>(
+    owner: crate::support::UnitId,
     bounds: T,
     basis: antecedent_core::CalibrationBasis,
 ) -> JointResponseReading<T> {
-    let calibration =
-        crate::analysis::joint_law_composed_basis::slot_for("joint_panel.joint_design", &basis);
+    let calibration = crate::analysis::joint_law_composed_basis::slot_for(owner.as_str(), &basis);
     JointResponseReading { bounds, basis, calibration }
 }
 
@@ -169,7 +169,11 @@ impl super::selection::RandomizedSelectionResult {
             None,
             None,
         );
-        Ok(joint_response_reading(bounds, basis))
+        Ok(joint_response_reading(
+            crate::support::units_generated::JOINT_PANEL_JOINT_PANEL_PROGRAM_SELECTION,
+            bounds,
+            basis,
+        ))
     }
 }
 
@@ -201,7 +205,11 @@ impl super::selection::instrumented::InstrumentedSelectionResult {
             None,
             None,
         );
-        Ok(joint_response_reading(bounds, basis))
+        Ok(joint_response_reading(
+            crate::support::units_generated::JOINT_PANEL_JOINT_PANEL_PROGRAM_SELECTION,
+            bounds,
+            basis,
+        ))
     }
 }
 
@@ -299,7 +307,11 @@ impl super::designs::JointDesignResult {
             None,
             bayesian.then_some(draws),
         );
-        Ok(joint_response_reading(bounds, basis))
+        Ok(joint_response_reading(
+            crate::support::units_generated::JOINT_PANEL_JOINT_DESIGN,
+            bounds,
+            basis,
+        ))
     }
 
     /// Equal-tailed interval at `level` for a contrast of the target worlds under an
@@ -382,6 +394,10 @@ impl super::designs::JointDesignResult {
             None,
             Some(values.len()),
         );
-        Ok(joint_response_reading(bounds, basis))
+        Ok(joint_response_reading(
+            crate::support::units_generated::JOINT_PANEL_JOINT_DESIGN,
+            bounds,
+            basis,
+        ))
     }
 }

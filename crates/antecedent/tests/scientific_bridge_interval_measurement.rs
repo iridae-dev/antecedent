@@ -526,7 +526,7 @@ fn affine_contract() -> BridgeContract {
     }
 }
 
-#[doc = "antecedent-measurement-group 1979 grid"]
+#[doc = "antecedent-measurement-group 1979 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

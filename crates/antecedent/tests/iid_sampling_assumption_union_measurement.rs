@@ -107,7 +107,7 @@ fn iid_sampling_assumption_union_joint_endpoints_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tpropagation_chain.sampling_assumption_union".into()),
+                unit: Some("capability\tpropagation_chain.iid_sampling_assumption_union".into()),
             };
             tally.bind_validation(
                 &construction,

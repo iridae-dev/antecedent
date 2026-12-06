@@ -726,18 +726,17 @@ mod choice {
         assert!((scalar.upper - upper).abs() < 1e-7, "upper {} vs {upper}", scalar.upper);
     }
 
-    /// Respondents of one prior-predictive choice study.
-    #[cfg(all(feature = "measurement-internal", feature = "development"))]
-    const DRAWN_RESPONDENTS: usize = 30;
-
     /// One prior-predictive draw of the choice study: the option shares are drawn from the
     /// study's own `Dirichlet(1, 1, 1)` prior (normalized unit exponentials), each of
-    /// [`DRAWN_RESPONDENTS`] respondents picks one option from those shares, and the first
+    /// the respondents picks one option from those shares, and the first
     /// option's published credible interval is returned beside its drawn share. Averaged over
     /// the prior, an exact posterior's equal-tailed 95% interval covers the drawn share with
     /// probability 0.95, so the truth is the generating draw, not the posterior mean.
     #[cfg(all(feature = "measurement-internal", feature = "development"))]
-    pub(super) fn drawn_choice_share_interval(seed: u64) -> Option<(f64, f64, f64)> {
+    pub(super) fn drawn_choice_share_interval(
+        seed: u64,
+        respondents: usize,
+    ) -> Option<(f64, f64, f64)> {
         let mut state = seed | 1;
         let mut uniform = move || {
             state = state
@@ -749,7 +748,7 @@ mod choice {
         let total: f64 = gamma.iter().sum();
         let shares = gamma.map(|g| g / total);
         let mut declaration = study();
-        declaration.respondents = (0..DRAWN_RESPONDENTS)
+        declaration.respondents = (0..respondents)
             .map(|i| {
                 let u = uniform();
                 let pick = if u < shares[0] {
@@ -764,7 +763,7 @@ mod choice {
                 ChoiceRespondent { id: format!("r{i}"), counts }
             })
             .collect();
-        declaration.looks = Some(vec![ChoiceLook { respondents: DRAWN_RESPONDENTS as _ }]);
+        declaration.looks = Some(vec![ChoiceLook { respondents: respondents as _ }]);
         let session = ChoiceInferenceSession::prepare(declaration).ok()?;
         let run =
             Study::compile_choice_interval(&session, ChoiceRequest::Posterior { look: 0 }, "c")
@@ -961,8 +960,9 @@ fn compiled_interval_table() {
     )
     .labelled("choice_share")
     .measures("capability", UNIT);
+    let respondents = measurement::SampleGrid::STANDARD.n(30);
     let runs = map_replicates(n_sim(), |replicate| {
-        choice::drawn_choice_share_interval(grid_seed(stream_seed(0x1968, replicate)))
+        choice::drawn_choice_share_interval(grid_seed(stream_seed(0x1968, replicate)), respondents)
     });
     for drawn in &runs {
         let Some((truth, lower, upper)) = *drawn else {
@@ -987,7 +987,7 @@ fn compiled_interval_table() {
                 unit: Some(format!("capability\t{UNIT}")),
             },
             measurement::ScopeFacts {
-                row_count: 30,
+                row_count: respondents as u64,
                 replicates_ok: None,
                 posterior_draws: None,
                 unidentified_mass: 0.0,

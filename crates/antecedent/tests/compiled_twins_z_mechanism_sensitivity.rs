@@ -520,7 +520,7 @@ fn score_assumption_range(row: &AssumptionRow) {
 }
 
 #[cfg(feature = "measurement-internal")]
-#[doc = "antecedent-measurement-group 1966 grid"]
+#[doc = "antecedent-measurement-group 1966 once"]
 #[doc = "antecedent-measurement-assay capability:structural.z_transport_mechanism_sensitivity ~ cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"]
 #[doc = "antecedent-measurement-assay capability:design_based.fixed_graph_outcome_kernel_sensitivity sensitivity.fixed_graph.outcome_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel"]
 #[doc = "antecedent-measurement-assay capability:design_based.fixed_graph_treatment_level_kernel_sensitivity sensitivity.fixed_graph.treatment_level_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel"]

@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "39c8a70b03e6d47f1a6980fd25089821caa446c8a56ce9e99b4696a605ac46e7",
+  "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "fce9ceeb584698a28bc2349a45339425169cad634c4bfb1c0fbec15b5a337419",
+  "label_audit_sha256": "ca50dbb5338b98d19cbc6802e1ccdee1beab69acfa271e821ca639cefdbf5317",
   "groups": [
     {
       "index": 1,
@@ -9045,8 +9045,8 @@
     },
     {
       "index": 1805,
-      "label": "graph_imputation_predictive_measurement: graph_imputation_bernoulli_predictive_active_l95",
-      "grid": true
+      "label": "reserved slot 1805",
+      "grid": false
     },
     {
       "index": 1806,
@@ -9055,8 +9055,8 @@
     },
     {
       "index": 1807,
-      "label": "graph_imputation_predictive_measurement: graph_imputation_gaussian_predictive_active_l95",
-      "grid": true
+      "label": "reserved slot 1807",
+      "grid": false
     },
     {
       "index": 1808,
@@ -9851,7 +9851,7 @@
     {
       "index": 1966,
       "label": "compiled_twins_z_mechanism_sensitivity: assumption_range_table",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1967,
@@ -9916,7 +9916,7 @@
     {
       "index": 1979,
       "label": "scientific_bridge_interval_measurement: affine_bridge_interval_contains_the_fixture_value",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1980,
@@ -10001,7 +10001,7 @@
     {
       "index": 1996,
       "label": "measured_exposure_measurement: measured_exposure_point_matches_the_fixture",
-      "grid": true
+      "grid": false
     },
     {
       "index": 1997,
@@ -13489,6 +13489,6 @@
       "grid": true
     }
   ],
-  "source_groups_sha256": "473f660caa3dfa48440dfc5731597fe33a7cfbcda88d237d033d177395aeac95",
+  "source_groups_sha256": "5d39e6db71da45654e4e006de0d243c391c21e74043ac44bf2e825c78dd52800",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
