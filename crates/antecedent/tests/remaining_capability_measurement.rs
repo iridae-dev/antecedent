@@ -329,8 +329,8 @@ fn synthetic_control_matches_the_convex_combination() {
         ("d", 3, 2.0),
     ];
     let outcome: Vec<f64> = rows.iter().map(|row| row.2).collect();
-    let units = rows.iter().map(|row| Arc::<str>::from(row.0)).collect();
-    let periods = rows.iter().map(|row| row.1).collect();
+    let units: Vec<_> = rows.iter().map(|row| Arc::<str>::from(row.0)).collect();
+    let periods: Vec<_> = rows.iter().map(|row| row.1).collect();
     let query = SyntheticControlQuery::new(
         VariableId::from_raw(0),
         units,
