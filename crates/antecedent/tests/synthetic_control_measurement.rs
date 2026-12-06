@@ -153,7 +153,11 @@ fn run(pre: usize, conformal: bool, seed: u64) -> Option<Replicate> {
     };
     let contract =
         prepared.contract_for_result(&result).expect("executed synthetic-control contract");
-    let reported = constructions(&contract, &result);
+    let publisher = graphless_publisher(&result)?;
+    let mut reported = constructions(&contract, &result);
+    for (construction, _, _) in &mut reported {
+        construction.unit = Some(publisher.clone());
+    }
 
     let posterior_fit = result.posterior.as_ref()?;
     let col = posterior_fit.effect_column().expect("the posterior has an effect column");
@@ -314,6 +318,14 @@ struct Published {
     scope: ScopeFacts,
 }
 
+/// The graphless publisher admitted for the actual returned interval and design.
+fn graphless_publisher(result: &antecedent::StudyResult) -> Option<String> {
+    result
+        .unit()
+        .filter(|unit| unit.kind() == "graphless")
+        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()))
+}
+
 /// The runtime's primary key for `result` with the interval a rollout payload carries named
 /// as `method` under `dependence`.
 fn published(
@@ -324,8 +336,10 @@ fn published(
     dependence: &str,
     replicates_ok: Option<u32>,
 ) -> Option<Published> {
+    let publisher = graphless_publisher(result)?;
     let (mut construction, mut scope, _) =
         constructions(&study.inspect().ok()?, result).into_iter().next()?;
+    construction.unit = Some(publisher);
     construction.query = QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = method.into();

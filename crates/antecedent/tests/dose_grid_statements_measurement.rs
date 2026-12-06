@@ -16,10 +16,10 @@
 //!
 //! The truths are the closed forms of the mean, its derivative and the contrast of two levels.
 //!
-//! The engine keys no bias-aware statement at run time, so the records name the construction
-//! here, on the axes of the family's measured records (query `DoseResponse`, structure `fixed`,
-//! validation `not_applicable`). A refused fit is a skip; a fit that publishes no band where one
-//! is scored is a miss.
+//! The tests read the intervals and band from the compiled bias-aware publisher. The records
+//! name the construction on the family's axes (query `DoseResponse`, structure `fixed`,
+//! validation `not_applicable`). A refused fit is a skip. A published fit without a band
+//! where one is scored is a miss.
 //!
 //! Ignored tests run via `assurance/measurement.sh`.
 //!
@@ -36,10 +36,11 @@
 
 mod common;
 
+use antecedent::Study;
+use antecedent::analysis::compiled_dose_grid_bias_aware::DoseGridBiasAwareRequest;
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::dose_grid_functional::{
     BiasAwareDoseGrid, ClaimSet, DoseDesign, DoseFunctional, DoseGridRequest,
-    estimate_dose_grid_bias_aware,
 };
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
@@ -165,13 +166,13 @@ impl Design {
             claims: ClaimSet { pointwise_level: !derivative, derivative, simultaneous_band: grid },
             design: DoseDesign::RandomizedDose,
         };
-        estimate_dose_grid_bias_aware(
+        let compiled = Study::compile_dose_grid_bias_aware(DoseGridBiasAwareRequest::new(
             &request,
             self.bound,
             BAND_REPLICATES,
-            &ExecutionContext::for_tests(seed),
-        )
-        .ok()
+        ))
+        .expect("valid randomized dose-grid declaration");
+        compiled.execute(&ExecutionContext::for_tests(seed)).ok().map(|run| run.fit)
     }
 }
 
