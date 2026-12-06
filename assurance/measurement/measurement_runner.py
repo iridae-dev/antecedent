@@ -891,8 +891,7 @@ CLAIMED_PEAK = [0]
 
 
 def _dispatch(specs: list[tuple[Task, dict]], budget):
-    """Submit each `(task, spec)` in order through the shared runner, holding `budget`
-    for its workers (`task_workers`) while it runs; yield `(task, result)` as each finishes."""
+    """Submit the first task that fits the free workers and yield results as they finish."""
     import queue
     import threading
 
@@ -900,15 +899,30 @@ def _dispatch(specs: list[tuple[Task, dict]], budget):
 
     finished: queue.Queue = queue.Queue()
 
+    def claim_next(pending):
+        if budget is None:
+            return pending.pop(0), 0
+        with budget.condition:
+            while True:
+                for index, (task, _) in enumerate(pending):
+                    claim = min(task_workers(task), budget.workers)
+                    if 0 < claim <= budget.available:
+                        budget.available -= claim
+                        CLAIMED_PEAK[0] = max(CLAIMED_PEAK[0], budget.workers - budget.available)
+                        return pending.pop(index), claim
+                budget.condition.wait()
+
     def submit_all() -> None:
         try:
-            for task, spec in specs:
-                claim = 0
-                if budget is not None:
-                    claim = min(task_workers(task), budget.workers)
-                    budget.acquire(claim)
-                    CLAIMED_PEAK[0] = max(CLAIMED_PEAK[0], budget.workers - budget.available)
-                future = evidence_capture.submit(_timed_measure, spec)
+            pending = list(specs)
+            while pending:
+                (task, spec), claim = claim_next(pending)
+                try:
+                    future = evidence_capture.submit(_timed_measure, spec)
+                except BaseException:
+                    if claim:
+                        budget.release(claim)
+                    raise
 
                 def done(future, task=task, claim=claim) -> None:
                     if claim:

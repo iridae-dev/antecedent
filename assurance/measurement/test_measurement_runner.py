@@ -795,6 +795,35 @@ class BuildKeyingTests(MeasureFixture):
 
 
 class BudgetTests(unittest.TestCase):
+    def test_a_short_task_can_use_workers_while_the_next_wide_task_waits(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        import evidence_capture
+        from measurement_groups import SimulationBudget
+
+        backfilled = threading.Event()
+        first = cr.Task(group(), 0, threads=3)
+        wide = cr.Task(group(), 1, threads=4)
+        short = cr.Task(group(), 2)
+
+        def measure(spec):
+            if spec["task"] == first:
+                return backfilled.wait(timeout=2)
+            if spec["task"] == short:
+                backfilled.set()
+            return True
+
+        specs = [(task, {"task": task}) for task in (first, wide, short)]
+        budget = SimulationBudget(4)
+        with (
+            ThreadPoolExecutor(max_workers=3) as pool,
+            patch.object(evidence_capture, "submit", side_effect=lambda f, spec: pool.submit(measure, spec)),
+        ):
+            done = {task.point: result for task, result in cr._dispatch(specs, budget)}
+        self.assertEqual(done, {0: True, 1: True, 2: True})
+        self.assertEqual(budget.available, 4)
+
     def test_a_task_is_submitted_only_when_its_workers_fit_the_budget(self):
         import threading
         from concurrent.futures import ThreadPoolExecutor
