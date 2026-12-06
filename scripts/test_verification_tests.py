@@ -184,6 +184,26 @@ class DerivationTest(unittest.TestCase):
         self.assertEqual(unresolved, [])
         self.assertEqual([(r["evidence_assertion"], r["basis"]) for r in rows], [("returns_alone", ["returns"])])
 
+    def test_bare_legacy_selector_uses_the_cargo_target_for_duplicate_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "crates/p/tests"
+            tests.mkdir(parents=True)
+            (tests.parent / "Cargo.toml").write_text(
+                '[package]\nname = "p"\nversion = "0.1.0"\n', encoding="utf-8"
+            )
+            for target in ("alpha", "beta"):
+                (tests / f"{target}.rs").write_text(
+                    "mod inline { #[test] fn reported_value() {} }\n", encoding="utf-8"
+                )
+            alpha = vt.resolve_selector(root, "p::alpha::reported_value")
+            beta = vt.resolve_selector(root, "p::beta::inline::reported_value")
+
+        self.assertIsNotNone(alpha)
+        self.assertIsNotNone(beta)
+        self.assertEqual(alpha[0][alpha[1]].path, "crates/p/tests/alpha.rs")
+        self.assertEqual(beta[0][beta[1]].path, "crates/p/tests/beta.rs")
+
     def test_the_generated_file_is_current(self):
         rows, unresolved = vt.derive(vt.ROOT)
         self.assertEqual(unresolved, [])
