@@ -5737,6 +5737,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"
+measurement_digest = "4c55b6d86b809771b6ef18d81ec642821724ad4a2fc7c7ba8bee2a09ec53ef77"
+measurement_receipt = "c9de257dc9e114fec7f2cdbb895144a2d3af13525469b33a248102d0c7ddc181"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "a90bfd5d35920e7dd618b66879d4c58453ad0aff7729d87bbcfe43b3d497d5db", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"
+measurement_digest = "e2322df68f26371736bdcbe6e590cf13b8e17d24f33b4c3b454541232d618fb1"
+measurement_receipt = "523778501284db08ead8d45f96eebe6e622178bc29b13b88c051408f54b4f94c"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "0228190164afcbd6a0353cf099e32dafce1880cb6f628d44098bdecab6d4a33e", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.checked_study_claim.not_applicable.frequentist.none.l95.checked_study_claim_combines_the_parent_points.v2_validation_not_applicable.hand_value"
 measurement_digest = "6d4d5be430eefa0cadfa61896bc08665198205ff5ad0bfeb9802624840c4db78"
 measurement_receipt = "b64fafd612d742af8dc8e3ebff4ff7c4a71f255e3295984a8aa210c4af14a800"
@@ -15499,6 +15515,198 @@ measurement_digest = "f4746092d5dc4b69393add8bba0c3d72572687df4d8df7272b7318e48f
 measurement_receipt = "fb1df527006ec0b8cdd0e92a2d963eacb22fe3109d50b81cb7efa19d811897fd"
 chain = [
   { from_fingerprint = "adda628f6c42fb60ca8f5a8dd8b9a91e70f8824972355f7b1b848e69a9545ea8", to_fingerprint = "0e5ed80d8df7ccb6aa8392ad4857d66901925ee932e3d10480f75e0057a74881", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "22f4d10074b1e360f13e88364b31bbb17d11e9ff6f832d685121350cc3b4da9f"
+measurement_receipt = "98ea0ef20d824e53b4d07af8ac01974fe3d7ebfba0d425dee9a1b260a2c48973"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "e9bf76eaad96509c1a81404dbd471787f1d818a635d7fbe66cf72f271a05254b", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "6371f307553f76c996cf76ce827f275ac91c053c0c3a6d7e0620ea1f509687a6"
+measurement_receipt = "ceb1ffdd0c227a9b6e0c0f1323f46f0219b5374ce151ac0addd1db4f5c8059b9"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "46d3a40d333f5e9fddf6fe5402ba34c17928b0d0c720e6982efbfef86d5fa1f4", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_full"
+measurement_digest = "ea3600642f5cb50c329b5dbe75274652ba4a8ce9d04e3c209fdbd8390bf13a72"
+measurement_receipt = "e843e8eb0a0c3d28f5c608d317970783250cdbc9887a2480adb0eb8a1b4877f5"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "8686765378a12535907df2b9a78efa86cb43eb370f0edbb1b86c1b346f2f59cf", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "810fdc022e14e284158d18e618184352c3c9d830bdbdc9b88252c007b0dedcde"
+measurement_receipt = "1efc518ce1c72c34a595206aaac7041953973a8cd2b5e2ab8c65b1be72353d40"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "6b7d1874117abe12c96e184068aab3d3964f86d28f360b36912c4b84c41ea2b4", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_none"
+measurement_digest = "0e57145ca3592f9f06cbc12f92f7c2f31d7eca6ec3dc0b646c678e78a79fd60c"
+measurement_receipt = "dfe7ceba08a97eaca3c307c6ab9b26278db3738481002743fe265c23a00e8bde"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "ec03894de434a0516948e4a40e1de36c4755738aa050c8775c29baa5f463264f", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "458bf66a8f752474263eb4b3bb3005de10eb9a52d53b8e8cd821bd1d0dd9ea09"
+measurement_receipt = "d34c8d60a00d9a0b387864d88c45f4cbc92a2959818b8989defcde8e0fdc896b"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "abe6b4b850d84b1c3f41e1428c9011ac5e33ff35a6978533b3cf98206896705d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "e83b1730e66cdbff7bcf290e8b76767b6d4780b500efa7962b4c2f08f635169d"
+measurement_receipt = "3b79ce7c2405302eef68dc9536593bd73d8f0e4debec9573cb8a5afa53dba9cb"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "2a5f4beb28f179f76a89752b8934507c0b6059768ee5338b9f51f153b23f6367", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "30e1b6276dbe0c1f366856461d414d4aa171d4c906eb4d16b9cc3faf41074e31"
+measurement_receipt = "668418c4b84eea58bfaa5d7c1aa902853787071d78b8c2ac58074e3b6be92fbf"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "0c91e743eb5ee79da3e6bfc0d4700026c0eee700cf7c578257d9cd6871419e9a", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_full"
+measurement_digest = "90731afaba143014b3e41230a77f7b9096d34d9c8fd9c0fc8bc34a914037fd9e"
+measurement_receipt = "0d4a58f9037fb8ace4109e17d9e6135bdfb54ea7d03a8b3016a264bb7de612c8"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "7916e622b6b88d5dfcc175ebbce99b15a18fe8e40f4d5bd35afb30e1ff197ae0", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "699374be85024f1e801fb6db8d7610a743d8912269940b013a89ad6d10e0e3ea"
+measurement_receipt = "ad5c0dab26f64e723f6575844b080a5c6364a0e1416189f5c392a682683fb000"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "0b61d03353e5466b497d8464e956cd3a72260d3c85be9bbff84ee84078ac3963", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_none"
+measurement_digest = "4d7ff43ba85a8c959d0b2fd3fb45e8dc2b4922e5e271b6335d18804eece13e62"
+measurement_receipt = "8fb75fdb0ac1d68b2a4b27548319c16f3a6247dfd4d8a9ad631248d9ba3020db"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "0a1ebbf914e032034c103fef3432ae5b6f901358043b9b30dd9b6414880e6cc5", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "4e8f597ba77025f2fd157c070a0f926f58470f12813e5915957fdbb750caa69b"
+measurement_receipt = "663cd1129334318320ad07b5e43422ce23b8ef3fcad0c5be43766771849c7a92"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "57ccf2698bc7d7d774b8b2ac73cdc08d8cbd65a4e33d7ea9eb8146e3bd237b64", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_cheap"
+measurement_digest = "14441b2a9263d09a849c262ae30e24347724828e9a8bbbefc97208a99e48d975"
+measurement_receipt = "a657bc14f8287ece986b7404a3cc2e2e076f6464fdd4f7c7b1385bc359d4d569"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "53f4c4603a9b348fa4c83746b7485c28b76cb397c540b22dbf9c19e66549aeee", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "6c012e4319d48b04599cbf84fb51c5ea0012a2ea43066bccfa37feab3a0f650b"
+measurement_receipt = "c40a836fb051e9abc050d37e9eb8cf0d7a9b7d3d61b2aa1541890b0e7f58e5c6"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "8233ff50e85ae5f2b0b98e7d185c1b8db46d355642defc2ef17bc8bcff368ff2", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_full"
+measurement_digest = "4eba970e3e02725eec4768593f7352614ff42e43adba8838d6fdbe1ec3efc586"
+measurement_receipt = "6efcd875e892930d50f06ea1de0776a73318c54911d8350920acb112307874d0"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "66ca00cbb8b0571e16a5e18866da7c1f925668e9d0d456213d6eeb291a911fb5", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "c4bb27adb1ecb396d62df6cc495df14c0508ea9e735b375aa3d433fae773edd5"
+measurement_receipt = "81ebd006a9367dd450e9417411cdadff1ab5335d4cef891f4951dbd02cc3455a"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "a96b593799ab689e63d550c9a69565e7cffda784049e1555e1abbdecfe42ae3d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_none"
+measurement_digest = "ea86b248c674102f1d96cca7aecfb176ba53a4d1fdb2ee8e776110d02a47acfa"
+measurement_receipt = "132c066ea24fb27e101939b1491dc875e62d1d8417ec42b72c606f19cee41b6c"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "1520a5bd494ff21730e80a72202b85b52598f5eae204508512ed1fbc90849951", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "c05fac440e914e66bad24e3f7da9ec417c5c903d1af756c5b80b23f47c6ae39c"
+measurement_receipt = "553a6a47b7bb7a8558358d3201a1a2aa4e679f559f75847b122a560596894fcd"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "d3c970b7a79edf8ea819559c874151e1b03d68ab11e23140ef97528dad1440be", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_cheap"
+measurement_digest = "a11fb18bbd529ecbd71a3065ae0463220cca675a1dbdc39eb0009984528bca44"
+measurement_receipt = "9fd3b7eb8d190ae48e824f7ea47fbf896bc772d8b49ce9d694c18ca3e0b14889"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "d87d04bd5c9f8373e62dda9477d6b7f6830c0f921a2ce6faed3d7a93beb12149", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "29ceff663641e51c4e6570bf3913b5c202e03d7e63118f42179c7dea195dcc1e"
+measurement_receipt = "7ed88d2352c2ebf17ea0c0e5d77b15c69e892c62dc5425fe88db7e6bddf1d0a1"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "ad02e3a283d741700723de02e4aa0c7b096f3cb7d685bf20c98b2dbede8f8079", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_full"
+measurement_digest = "8d64a2f0f3828cd09814770c9af76b8170c1bf8dd31ded072caae8f24ada940b"
+measurement_receipt = "34486c4824d4b25467908d1e2a9e6fc26fd574bccab70a278d0c03c5b71028cd"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "1a6d595baedde8b6f095e33b59b7fd7454702a53ae0860e84b6a2d258068461c", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "101d4b7b4134d950ad192715ceee12fffcc899f1e3871e6be9f1987dcb81fb0d"
+measurement_receipt = "748c52925f1da396039e7c2f839d3feb0cf71b58c43e878f5060fb6f138a2edd"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "ecf31180324abc8fa958a1a85835ae3055cc966afd27255236513fcbf52c1233", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_none"
+measurement_digest = "112fc4d053b54fb2acee9f9721872b51aacd8f4a5e78de3924c00f5e0fb53c6f"
+measurement_receipt = "1cd620b5b0ee39f3883fe2989b7c68c0be9392afcc6fdff0011b2bfd9ba10002"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "2a5a6608869369bd227f9dbe80604fd8a138abe124dcbecc17429c96a4be9d3d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "67b77d0035c10ba29ed60201666e8a3888acf32774dc3a5dc5c17a73dac0099f"
+measurement_receipt = "a0d3782630190ad1104eec380f2113a79d230b4deedfa9b2705cae74013588e6"
+chain = [
+  { from_fingerprint = "4aab6033a306de8a38151c8485d79970b59f2b2dc59df559d0c990b4218cd945", to_fingerprint = "add4d57f4dc21f7d27bb5af070ac7630cf32d76011e59a20696f12ec1e74ed6e", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -30356,6 +30564,246 @@ measurement_receipt = "5de9950f792cdd527cc2caa4a9c47639cb1b6b09cb6f1a6d7e8084ecb
 chain = [
   { from_fingerprint = "d3ded74c0e5b489941b344a4300314833603029a9dbd908c8da9911233163912", to_fingerprint = "71a28c59507300af30016000470ce20c8c173f682f41cd83ced4f0d4a1f5d14c", reason = "The changed result and support code only emit additional trace lines for already returned temporal statement units. The owned numerical result, source fixture, estimator and decision are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "71a28c59507300af30016000470ce20c8c173f682f41cd83ced4f0d4a1f5d14c", to_fingerprint = "74a97d3878b41f8e08732382c0ba43c3ec47ba97985c439198870e1bd13c4240", reason = "The added returned-statement traces leave the returned product, numeric values and scoring unchanged. The new panel-attempt field stays unset for this assay, so owner and refusal calculations are identical. The original signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"
+measurement_digest = "a6da33c609d920f2d61c9d2f363bef10b7ee86cf04abdd1a29f98a7713aa9cc5"
+measurement_receipt = "f090e3431301f33ee6df918faedb3c5e42d15537f22da98ef0c7b443ba74165e"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "eac1a079b5972375a96d5cbfa180b3a6764fef5f2e20c8fdfe086c91dcaf277e", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "c8a6de54e12282945369a33098580c8f2608808709955a9b2e7aa6a6ec67cac5"
+measurement_receipt = "ebe70b3546c28b5d606b97de3efb07d95448f987e4ecf58579fe096b20e07b10"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "948e0643b6b8aa67de9e181c444d1d1e93278e3df0381d9df46da60cc0f8707b", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"
+measurement_digest = "f4cc1f92999e194aa1d29ed6cebf4ee8e9f5a8c973cdd763603562c80da7ca93"
+measurement_receipt = "bde274c57416944b75bcf2d0105e8a9fddf2882015ac7c6f3b39bdb0a49d109a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "fc8d3f2515eb2b8db845f252209b1698c2b08b9ce68d7fddd1e0df995b3e523e", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.published"
+measurement_digest = "62140433c8183eb141f92d7eaa61b4be470b4c68c23c73f215135271665fd4cd"
+measurement_receipt = "f470d8739854b947a5f030699826df7f85c5e1098b648135d53f6d0969dfcb9f"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "4395a4171ee6766f498fa17492ffe1f90e2ce796e7b8257d873ede48fbe80043", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "5f0d5695116e0652965d9dbd6f89f82d43d08607983dd5aca760d71c3ec971b4"
+measurement_receipt = "d2ebe6dbc197f9dbb47efb71436e0174291e4f9679e8f6237b081ee632e80b8a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "e887ce1449abe0138847a86fa90e452dcbc401b05cebb2fd92d2ddee0674c265", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"
+measurement_digest = "e4a5d041884d0ced12eff6a86c07089de6104edb0532122e2dee6ff4203391fa"
+measurement_receipt = "9ebbd36ba36844a96d033d787bf269dcde7379f5d9fbd26ee4e1e513069159b5"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "c738d6ef92fd3b35c1ae56f20c925518063d3f9b9de18d1eaa3f488eab0ed078", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.published"
+measurement_digest = "23f39c84defd7863cf50f79fe1db2df491d6419bdbbfc8b0accaf3271e991208"
+measurement_receipt = "d10d56eccdd4a9eafaad28000afffa4667b0855630a2868989121847785921df"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "b0726d1162caf99a98fb7f8d3e77f2d3fcfbf1486013e95db9779263ddb13a47", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "d2c86c21ac51cc44663dc52f8c8e377c927322a7514dbf0b2d72f2bae44e65af"
+measurement_receipt = "d860afffee72d5616c670c1cdbd4af9b9b48019c4ca032b9e6a5ed798ce8e8da"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "e5aa20766a9d2bb6982d0778c5401dd5e812950284879ab8587970e5a6d3ee01", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"
+measurement_digest = "bb4a318e3a1a200f36ba7d914f5b95831ffa35ccabd094d858afd41ad28c1a80"
+measurement_receipt = "18744e98b39bb209233d0f50da24274ab6d8ac389778913cb2f18687a9c942f7"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "95b31a5c257dc78920f7f546c5b03f5a2801824806f2271d30d82f8286908d6c", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"
+measurement_digest = "e3e47796872b428dd3203e50dd6078e5454ee1bfbce33a180c7fff0b2c933c66"
+measurement_receipt = "da00a2e4f20f5fde4780d32372a8f35d77620cd205275efde92a45bfb7fcc9c9"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "188cdaa92741d2a2116f32a9fd771fee41ec96834ba081dc326d72cc20bc7766", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "80c4b80bd03b21202cb015c1204bd4ec2c813455e1ed309c7aa24f61b40c6385"
+measurement_receipt = "5660a912c8946ff589fed24336c27c08fd7714208bffdccbc773765000627a8f"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "306b693f75db6e18310305d8f13faeef9833d28ba5b5cf9dbe7283c14a65e773", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"
+measurement_digest = "9c8756c4092c4589100871706dbad933aea66e10a0f7c61c804d2ba6d9562a43"
+measurement_receipt = "f33a4029fb6e110800d4711a15fd22090518d0b2b0e86ce59b60f1ce170b19c5"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "396a0898b5d74888fa260b0d309eab987a02a49f6106c2697bf3b63e2d7628ba", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.published"
+measurement_digest = "650b42416d5695a693b27c314dbb5d6858ddf314ccad5f9f993f0753031bb367"
+measurement_receipt = "9829d49b9b6e1de9e185a869fb2a4a3e175f48e3e7bc6e9a502edd446ddcd77c"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "0ee68c6e46e98b6aeced2c3e8ad7298bcb8613c6053116cf6d7e4a9d400a0270", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "9771081ee16c34f4d597e57fa69c2d633cadd09770a019277c4ec52adccaac6a"
+measurement_receipt = "8db2d07ae076d1cbcf0078d526a35187cb9a775e3d8a89b50ab12884fa836445"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "90370801d5960b3ed3d5b84699a2da52d857070155301fe30954763b7f6a00a4", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"
+measurement_digest = "f09e18fd9d21d72b1639d7d04988c1e909193b8d43ba5df7a0d212803323f10d"
+measurement_receipt = "82432d38fd643f98bad318a73fd980497375727cf84d1c17503d20a6add2d08a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "cd565fc9f804e0e003a03c3d4980b33233fb6c5ce4ef8ea619e7203c99c5a556", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.published"
+measurement_digest = "b38391cf7b85024a4767ebbddc101b6a659fd8bd7ce94d827df87b7d42f9c8eb"
+measurement_receipt = "3cc7969a7ee4f889408da3ad952489c3cdbacfe37cb63334e5626a721dbc5f3f"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "b04ba2409d61f6c9113f8a9da0efabec14d4e9dc7a84aaa2fb36c5d966bd6fa7", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "2594693c3bd9b2d5753cef3606caa4688b118c99a3dccd2329e22b4c07793477"
+measurement_receipt = "3f8ceef3c734f2967c28943b48a0f5cd11145837b2dbf522b197bdac62b0326a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "9c4db2ffb9ce8d5c920b13f57c0d707d71d5ce3d05533cdb2fe4cca50558d860", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"
+measurement_digest = "a6893b81a114374477ede072904ffeaa7f71b4f6810660dd09414cb47ec005f9"
+measurement_receipt = "6822febb9049e7db52dc5e7e0536e694f7cc2c80a46e8c3519a29ccdc9cb89dd"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "e4aacb658462e4b91f3c33f32233ddff47981d5ef39bc4d7160fc0fe2e1f1c73", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.published"
+measurement_digest = "2c441f259373605d48b2ef69d50a2e433d0b34af5aa16b183f8654fcec97dc39"
+measurement_receipt = "7edb4dbf6ca52823f45e2d14e103eb94a66ed5a36bdcfc301a43b67bcb467fed"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "0e75a4e3f01da384a7a81a8213fc1881db1a8e2fd5812c498221b7007a96c5b8", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "c2880d4c31309eba011d53b524861a9505c45526a74f39adea502404a166994f"
+measurement_receipt = "c92b826164d3342ebfb12d052d741ec6a34d2dec9bd7427782972886aaafb03a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "a6aaee1684b40149cd48cb98a26ab1a5c60016f92447e9a4ff3604650aad0338", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.published"
+measurement_digest = "61133f7ba243b1dd0c141ab2481beccaee2662792d57a5596307273bbc5f33f7"
+measurement_receipt = "bc75bce0179e6d69221edc1caa9afcca55d052466f3d3cc6c1d5ff494bdfaf84"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "5025038b6ca4c2b590ad893bb6b386540beeb294feb05b12bc14a4469c8ebf84", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "9e3a48f685342f62db39bdce62ad9be834817d1e21d9b7acd4092a697f50ac0a"
+measurement_receipt = "6956eabc693580d8bac2555cd19305229edb9c3b68baf0b8f1720b8ae78b30a9"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "559a4748ebf4c1ba2e7c9bacb744e883dfdfa5bc7b41ad96dfff2229ea2506fb", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.published"
+measurement_digest = "262bb00df212afbd12aa30eee18cd29eeb706ab681b8945f460a8d19807fd6ed"
+measurement_receipt = "11b969936627ff8f5832f77182b655bba5ca5cca9a23ead8a279e7aaca45dbcb"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "9e432fcd9b2c94e90601bd0bac64f5c3b14720e8f9974b64de861413ef937ff5", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "fde16647bb145b56a9e3a9f11f8197375246e1db37966a6937ef15413ffc1b7e"
+measurement_receipt = "4fc9c4596a329eb76a211769840cbbe9c40115308a7bd773c0eea9a80910a73a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "3be32e99e189ffacaf6d438d88b1ec8cf5fd369d2f6f2505ac53d968edab2859", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.published"
+measurement_digest = "31e791e2497c08717db0a1644c1fb8d93709b57e0f77f37f324ec645738a0068"
+measurement_receipt = "163751a4247bf0156f6cfd427bbf93aba4f06b4f6af03814e6322551f38c390a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "29115a8dbf483b85912bd52cd4928ca3918d225249901e57a6344ae860a353af", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"
+measurement_digest = "b8926dda9be14e58068b81b5385f2a6b2d3db8bf53c25c1ccb5206b88ede2ac8"
+measurement_receipt = "94c5ea75fb4629da635732713e6c18f7d9b81760734d9d2dd522d0d8b1726dd0"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "600200587f2708e40166ba48c90637ff890134d96da3a77dcec3e0573af6a719", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.published"
+measurement_digest = "5e5127186efea73c0d97075cb9999abe0df63eb126de800e8cbfd0d24afe8ffa"
+measurement_receipt = "b263701cd618a2102fb83fe0cea4e306c4d822428e2edfe8ad44e860f2adfb94"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "82974acad9b8d0a0b5a52a3f7a27e92dd2465a08aed31d3a93d17c4e905792df", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"
+measurement_digest = "294363dc711675dd3276b202f3fa54097aa85fb5ce5497bdc23761f68b0bacfd"
+measurement_receipt = "efb06564f2986fe559103cae7af9bce9fb81807f6f54cf5565a4cd82a339b192"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "e437922c10a8cacafd5a6e2ed6dd86109bdf85545aecd13ada8eb11cddf0c1ea", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.published"
+measurement_digest = "0306c01ca37110c392a160a74630b763bea9e81e02a8acbebe87224e80bf5834"
+measurement_receipt = "4f478dc7161001f6661a424d0c085df2c06eb19f9d6d99e0b2bcbc3a8569a35c"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "0c90550b493868f92da90731a84d5b41b7480d45117d29c8ec8b4cd2e224addb", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"
+measurement_digest = "be578f98b3136cc007b21b38b02eab28ca4cda6abbe8d350555dd17e88555075"
+measurement_receipt = "d72f124ddb6ab9e299f822fa6567cdb57200446e55071ccc6c2413d4dd0ef23a"
+chain = [
+  { from_fingerprint = "a3bf4f1a911f22678e4ded9294f37beb300f9f34822d9358bbb2cd5f6aabcff0", to_fingerprint = "1dd63ce514bdf39dfd03c884996ccb6b1b02e2deef7c9bf0a3da3b1f7e2a3c6d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The result and support changes only add trace lines for already returned statement units; the returned product, numeric values and scoring stay the same. The new grid interval row is conditional on a returned interference payload; the assay is outside the changed interference fixtures and does not return that payload. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
