@@ -79,6 +79,18 @@ class StaleInputs(unittest.TestCase):
         }
         self.assertEqual(carry.executed_files(coverage), ["crates/a/src/x.rs"])
 
+    def test_assurance_projections_carry_even_in_executed_crates(self):
+        from derived_outputs import COVERAGE_SNAPSHOT, UNIT_ADMISSION, UNIT_STATUS_SNAPSHOT
+
+        files = [*FILES, "crates/antecedent-io-core/src/calibration.rs", UNIT_ADMISSION]
+        changed = frozenset({
+            COVERAGE_SNAPSHOT, UNIT_ADMISSION, UNIT_STATUS_SNAPSHOT,
+            "crates/antecedent-io-core/src/calibration.rs",
+        })
+        self.assertEqual(carry.stale_inputs(files, SHA, changed), [
+            "crates/antecedent-io-core/src/calibration.rs",
+        ])
+
 
 class GroupCarried(unittest.TestCase):
     def test_carried_only_when_every_point_passed_and_is_bound(self):

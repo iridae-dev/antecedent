@@ -15,6 +15,9 @@ changed since `measurement_sha`:
 * no non-Rust file inside an executed crate differs (manifests, data, build scripts);
 * the workspace manifest, lock file, toolchain pin and cargo configuration are identical.
 
+The shared assurance output registry excludes generated evidence projections from
+these comparisons. The code that reads the projections remains an input.
+
 File granularity is deliberately conservative: a changed file the group executed re-plans
 it, whatever the hunk. Inputs the test reads at run time that no line coverage can name
 (fixture files outside the crates) are not seen by this check; the report counts the
@@ -53,6 +56,7 @@ from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
+from derived_outputs import unbound
 
 GATES = ROOT / "assurance" / "measurement" / "measurement_gates.toml"
 SOURCE_PREFIX = "/antecedent-source/"
@@ -95,6 +99,8 @@ def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = No
     crates = executed_crates(files)
     stale = []
     for path in sorted(changed):
+        if unbound(path):
+            continue
         crate = "/".join(path.split("/")[:2])
         if (
             path in executed
