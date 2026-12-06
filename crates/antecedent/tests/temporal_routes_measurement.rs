@@ -48,7 +48,7 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, EstimatorId, InferenceMode, Study, StudyResult};
+use antecedent::{BayesianConfig, CausalContract, EstimatorId, InferenceMode, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ExecutionContext, FixedCandidateRegretInputs, HistoryMatchQuery,
     LongitudinalRegimeMethod, LongitudinalRegimeQuery, MultiActionPolicyInputs, PolicyValueQuery,
@@ -59,7 +59,7 @@ use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
     grid_n, grid_seed, map_replicates, n_sim, stream_seed, uniform,
 };
-use common::measurement_bind::constructions;
+use common::measurement_bind::{constructions, graphless_publisher};
 
 /// Interval method of the interval a route forms from its own standard error.
 const NORMAL_INTERVAL: &str = "analytic_se";
@@ -89,6 +89,15 @@ fn expit(x: f64) -> f64 {
 
 fn bayesian() -> InferenceMode {
     InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(DRAWS))
+}
+
+fn graphless_constructions(contract: &CausalContract, result: &StudyResult) -> Option<Reported> {
+    let publisher = graphless_publisher(result)?;
+    let mut reported = constructions(contract, result);
+    for (construction, _, _) in &mut reported {
+        construction.unit = Some(publisher.clone());
+    }
+    Some(reported)
 }
 
 /// The equal-tailed posterior interval of the effect column, as the posterior summarizes it.
@@ -302,7 +311,7 @@ fn run_sequential_contrast(seed: u64, bayesian_inference: bool) -> Option<Scored
     let prepared = builder.build().ok()?.prepare(&ctx).ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
     let contract = prepared.contract_for_result(&result).expect("execution contract");
-    let reported = constructions(&contract, &result);
+    let reported = graphless_constructions(&contract, &result)?;
     let (interval, reported) = if bayesian_inference {
         (posterior_interval(&result)?, reported)
     } else {
@@ -426,7 +435,7 @@ fn run_regime(seed: u64) -> Option<Scored> {
     let contract = prepared.contract_for_result(&result).expect("execution contract");
     Some(Scored {
         interval: posterior_interval(&result)?,
-        reported: constructions(&contract, &result),
+        reported: graphless_constructions(&contract, &result)?,
         truth: REGIME_TRUTH,
     })
 }
@@ -467,7 +476,7 @@ fn run_frequentist_regime(seed: u64) -> Option<Scored> {
     Some(Scored {
         interval: (bounds[0], bounds[1]),
         reported: normal_interval_construction(
-            constructions(&contract, &result),
+            graphless_constructions(&contract, &result)?,
             "pointwise_subject_score_conditional_excluded_fold_q_95",
             "iid",
         ),
@@ -554,7 +563,7 @@ fn run_policy(seed: u64) -> Option<Scored> {
     let contract = prepared.contract_for_result(&result).expect("execution contract");
     Some(Scored {
         interval: posterior_interval(&result)?,
-        reported: constructions(&contract, &result),
+        reported: graphless_constructions(&contract, &result)?,
         truth: POLICY_INCREMENTAL_TRUTH,
     })
 }
@@ -670,7 +679,7 @@ fn run_history_match(seed: u64, truth: f64) -> Option<Scored> {
     Some(Scored {
         interval,
         reported: normal_interval_construction(
-            constructions(&contract, &result),
+            graphless_constructions(&contract, &result)?,
             "newey_west_fixed_b",
             "period",
         ),
@@ -735,7 +744,7 @@ fn run_history_outcome_model(seed: u64) -> Option<Scored> {
     let contract = prepared.contract_for_result(&result).expect("execution contract");
     Some(Scored {
         interval: posterior_interval(&result)?,
-        reported: constructions(&contract, &result),
+        reported: graphless_constructions(&contract, &result)?,
         truth: effect_on_treated(&panel),
     })
 }
@@ -862,7 +871,7 @@ fn execute_policy(
     );
     let contract = prepared.contract_for_result(&result).expect("execution contract");
     let value = result.policy_value()?.clone();
-    Some((value, constructions(&contract, &result)))
+    Some((value, graphless_constructions(&contract, &result)?))
 }
 
 fn value_batch(
