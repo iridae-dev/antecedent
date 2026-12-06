@@ -84,6 +84,28 @@ class DecisionLogTests(unittest.TestCase):
     def audit(self, logs):
         return audit_logs(logs, self.sha, expected_config=self.config, roster=self.roster)
 
+    def test_exact_comparison_must_match_the_frozen_source_and_grid(self):
+        record = {
+            "id": "record", "role": "exact_fixture", "interval_method": "none",
+            "replicates": 1, "bound_replicates": 1, "observed": 1.0, "mcse": 0.0,
+            "boundary": False, "prefix_digests": {"1": "a" * 32},
+            "measured_at": self.sha, "grid_point": 0,
+        }
+        log = self.root / "suite__test.p0.log"
+        def write(row):
+            log.write_text(
+                f"measurement-measured-at {self.sha}\n"
+                f"measurement-decision-context {json.dumps(self.config)}\n"
+                f"measurement-record {json.dumps(row)}\n",
+                encoding="utf-8",
+            )
+        write(record)
+        self.assertEqual(self.audit([log]), {log.name: []})
+        for change in ({"grid_point": 1}, {"measured_at": "b" * 40}):
+            write({**record, **change})
+            with self.assertRaisesRegex(ValueError, "record source/grid differs"):
+                self.audit([log])
+
     def test_followup_receipt_cannot_collect_another_construction_or_recordless_cell(self):
         import measurement_family as family
 
