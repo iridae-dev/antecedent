@@ -323,6 +323,18 @@ coverage_decisions = []
 executed_files = ["crates/antecedent-core/src/assumption.rs", "crates/antecedent-core/src/execution/admission.rs", "crates/antecedent-core/src/execution/budget.rs", "crates/antecedent-core/src/execution/cancel.rs", "crates/antecedent-core/src/execution/context.rs", "crates/antecedent-core/src/execution/rng.rs", "crates/antecedent-core/src/execution_attempt.rs", "crates/antecedent-core/src/ids.rs", "crates/antecedent-core/src/intervention.rs", "crates/antecedent-core/src/query/average.rs", "crates/antecedent-core/src/query/functional.rs", "crates/antecedent-core/src/query/target.rs", "crates/antecedent-core/src/row_mask.rs", "crates/antecedent-core/src/schema.rs", "crates/antecedent-core/src/treatment_indicator.rs", "crates/antecedent-core/src/value.rs", "crates/antecedent-data/src/backend_boundary.rs", "crates/antecedent-data/src/buffer.rs", "crates/antecedent-data/src/column.rs", "crates/antecedent-data/src/dataset.rs", "crates/antecedent-data/src/design_layout.rs", "crates/antecedent-data/src/materialize.rs", "crates/antecedent-data/src/missing.rs", "crates/antecedent-data/src/sample_policy.rs", "crates/antecedent-data/src/storage.rs", "crates/antecedent-estimate/src/adjustment/solve.rs", "crates/antecedent-estimate/src/arm.rs", "crates/antecedent-estimate/src/calibration_coverage.rs", "crates/antecedent-estimate/src/effect_estimate.rs", "crates/antecedent-estimate/src/inference.rs", "crates/antecedent-estimate/src/iv.rs", "crates/antecedent-estimate/src/prepare.rs", "crates/antecedent-estimate/src/util/gather.rs", "crates/antecedent-estimate/src/util/refusal.rs", "crates/antecedent-expr/src/estimand.rs", "crates/antecedent-expr/src/lib.rs", "crates/antecedent-kernels/src/rng.rs", "crates/antecedent/tests/common/measurement.rs", "crates/antecedent/tests/common/measurement_decision.rs"]
 
 [[gate]]
+group = "antecedent-stats__conditional_gpdc_beyond_4k_8000_rows"
+passed = 1
+measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+decision_protocol = { cell_cap_per_group = 256, family_alpha = 0.05, family_cells = 2068224, family_digest = "1839bb652d683abea8303328d56c6b09661cac564e7a3ed799e60413d727fb35", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], validation_domain = "coverage_measurement" }
+coverage_decisions = []
+executed_files = ["crates/antecedent-core/src/execution/admission.rs", "crates/antecedent-core/src/execution/budget.rs", "crates/antecedent-core/src/execution/cancel.rs", "crates/antecedent-core/src/execution/context.rs", "crates/antecedent-core/src/execution/pipeline.rs", "crates/antecedent-core/src/execution/rng.rs", "crates/antecedent-core/src/execution_attempt.rs", "crates/antecedent-core/src/identity.rs", "crates/antecedent-core/src/numerical_admission.rs", "crates/antecedent-kernels/src/cholesky.rs", "crates/antecedent-kernels/src/rng.rs", "crates/antecedent-stats/src/ci/advanced/gpdc.rs", "crates/antecedent-stats/src/ci/advanced/nystrom.rs", "crates/antecedent-stats/src/ci/block_shuffle.rs", "crates/antecedent-stats/src/ci/calibration.rs", "crates/antecedent-stats/src/ci/residualize.rs", "crates/antecedent-stats/src/ci/types.rs", "crates/antecedent-stats/src/dcor.rs", "crates/antecedent-stats/src/gram.rs", "crates/antecedent-stats/src/matching.rs", "crates/antecedent-stats/src/special.rs"]
+
+[[gate]]
 group = "antecedent-stats__gpdc_nystrom_conditional_null_large_n_gate"
 passed = 1
 measurement_sha = "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
