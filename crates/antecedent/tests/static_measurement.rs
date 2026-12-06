@@ -1712,7 +1712,7 @@ const MEAN_ITE_MEASURED: [f64; GRID_POINTS] = [0.900, 0.884, 0.885];
 /// distribution of the plug-in contrast at n = 300. The same interval at the
 /// reported 95% level covers 0.930 on these replicates and is recorded.
 #[doc = "antecedent-measurement-group 442 grid"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_bayesian_mean_ite_boundary_within_band() {

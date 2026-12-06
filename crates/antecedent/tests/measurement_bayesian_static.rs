@@ -1075,7 +1075,7 @@ const COUNTERFACTUAL_MEASURED: [[f64; GRID_POINTS]; 2] =
     [[0.9475, 0.942, 0.9325], [0.890, 0.886, 0.875]];
 
 #[doc = "antecedent-measurement-group 588 grid"]
-#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_default_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:Counterfactual/Dag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_default_coverage.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn counterfactual_bayesian_mean_ite_default_coverage() {
