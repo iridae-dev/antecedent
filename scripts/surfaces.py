@@ -515,10 +515,16 @@ def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[
                     units.add(("capability", target))
         if row.get("disposition") == "forwarded":
             witnesses[path] = re.findall(r"(\w+)\s*\(", row.get("witness", ""))
+        names = {segments[-1]} | ({owner} if owner else set())
+        owner_path, _, _ = path.rpartition("::")
+        if "<" in owner_path:
+            owner_type, _, specialization = owner_path.partition("<")
+            names = {segments[-1], owner_type.rsplit("::", 1)[-1],
+                     *re.findall(r"\b[A-Z]\w*\b", specialization)}
         found.append(Surface(
             id=f"entry:{path}", kind="entry", crate=segments[0].replace("_", "-"),
             files=[row["source"]], lowers_to=targets, units=frozenset(units),
-            names=frozenset({segments[-1]} | ({owner} if owner else set())),
+            names=frozenset(names),
         ))
     # A forwarded row reaches what the audited row it forwards to reaches: the same function
     # name in its crate, preferring its own module.

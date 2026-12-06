@@ -491,3 +491,10 @@ path = "fuzz_targets/retained_entries.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "audited_facade_entries"
+path = "../adversarial/tests/surface_compiled_routes.rs"
+test = false
+doc = false
+bench = false

@@ -6245,3 +6245,63 @@ kind = "invalid"
 runner = "rust"
 test = "s8_classical_transport_identification_refuses_malformed_queries"
 
+
+[[cases]]
+id = "surface.compiled_participant_run_rejects_missing_arm_truth"
+kind = "invalid"
+runner = "rust"
+test = "compiled_participant_run_rejects_missing_arm_truth"
+
+[[cases]]
+id = "surface.compiled_regime_discovery_refuses_zero_sample_interval"
+kind = "invalid"
+runner = "rust"
+test = "compiled_regime_discovery_refuses_zero_sample_interval"
+
+[[cases]]
+id = "surface.compiled_sample_split_refuses_an_empty_analysis_partition"
+kind = "invalid"
+runner = "rust"
+test = "compiled_sample_split_refuses_an_empty_analysis_partition"
+
+[[cases]]
+id = "surface.compiled_joint_recalculation_refuses_zero_noise_variance"
+kind = "invalid"
+runner = "rust"
+test = "compiled_joint_recalculation_refuses_zero_noise_variance"
+
+[[cases]]
+id = "surface.compiled_cpdag_evaluation_stops_on_cancellation"
+kind = "invalid"
+runner = "rust"
+test = "compiled_cpdag_evaluation_stops_on_cancellation"
+
+[[cases]]
+id = "surface.compiled_bundle_replay_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "compiled_bundle_replay_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.compiled_mechanism_transport_refuses_an_unknown_target_refit"
+kind = "invalid"
+runner = "rust"
+test = "compiled_mechanism_transport_refuses_an_unknown_target_refit"
+
+[[cases]]
+id = "surface.compiled_measured_structure_refuses_an_unknown_coordinate"
+kind = "invalid"
+runner = "rust"
+test = "compiled_measured_structure_refuses_an_unknown_coordinate"
+
+[[cases]]
+id = "surface.compiled_statistical_estimate_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "compiled_statistical_estimate_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
+kind = "invalid"
+runner = "rust"
+test = "compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
