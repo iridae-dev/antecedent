@@ -5808,7 +5808,10 @@
     }
   ],
   "measurement": {
-    "capability:design_based.adaptive_result_interval": "calibrated"
+    "capability:categorical_posterior_candidate.categorical_posterior_candidate": "calibrated",
+    "capability:design_based.adaptive_result_interval": "calibrated",
+    "capability:propagation_chain.scientific_bridge_interval": "calibrated",
+    "capability:structural.cross_world_sampled_and_interval_readings": "calibrated"
   },
   "performance_evidence": {
     "capability:associational.artifact_staleness_report": "owed",
@@ -5831,7 +5834,7 @@
     "capability:associational.soft_exposure_correction": "owed",
     "capability:associational.staleness_baseline": "owed",
     "capability:associational.temporal_linear_prediction": "owed",
-    "capability:categorical_posterior_candidate.categorical_posterior_candidate": "owed",
+    "capability:categorical_posterior_candidate.categorical_posterior_candidate": "current",
     "capability:cyclic.cyclic_action_world_decision": "owed",
     "capability:cyclic.cyclic_family": "owed",
     "capability:cyclic.cyclic_posterior_action_decision": "owed",
@@ -6152,7 +6155,7 @@
     "capability:propagation_chain.sampling_assumption_union": "owed",
     "capability:propagation_chain.sampling_distribution_bridge": "owed",
     "capability:propagation_chain.scientific_bridge_claim": "owed",
-    "capability:propagation_chain.scientific_bridge_interval": "owed",
+    "capability:propagation_chain.scientific_bridge_interval": "flagged",
     "capability:propagation_chain.sensitivity_decision": "owed",
     "capability:propagation_chain.stratified_cluster_sampling_assumption_union": "owed",
     "capability:propagation_chain.stratified_moving_block_sampling_assumption_union": "owed",
@@ -6205,7 +6208,7 @@
     "capability:structural.cpdag_completion_estimate": "owed",
     "capability:structural.cross_world_edge_contrast": "owed",
     "capability:structural.cross_world_finite_execution": "owed",
-    "capability:structural.cross_world_sampled_and_interval_readings": "owed",
+    "capability:structural.cross_world_sampled_and_interval_readings": "current",
     "capability:structural.declared_observation": "owed",
     "capability:structural.declared_scenario_covariance": "owed",
     "capability:structural.dependent_measured_observation": "owed",
@@ -9769,27 +9772,27 @@
       "cov.temporal_linear.not_applicable.frequentist.none.l95.temporal_prediction_matches_the_lag_law.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:categorical_posterior_candidate.categorical_posterior_candidate": {
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r4": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r1": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r16": "owed",
-      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r4": "owed"
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k2_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k3_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k4_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k5_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k6_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k7_r4": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r1": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r16": "current",
+      "cov.categorical_treatment_contrast.not_applicable.bayesian.posterior_quantile.l95.categorical_conjugate_contrast_prior_predictive_interval.v2_validation_not_applicable.k8_r4": "current"
     },
     "capability:cyclic.cyclic_action_world_decision": {
       "cov.cyclic_action_world_values.not_applicable.frequentist.none.l95.cyclic_action_worlds_match_cramers_rule.v2_validation_not_applicable.hand_value": "owed"
@@ -11331,7 +11334,7 @@
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable": "owed",
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable": "owed",
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable": "owed",
-      "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable": "owed"
+      "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable": "current"
     },
     "capability:propagation_chain.sensitivity_decision": {
       "cov.sensitivity_switch.not_applicable.frequentist.none.l95.sensitivity_switch_matches_the_linear_crossing.v2_validation_not_applicable.hand_value": "owed"
@@ -11505,9 +11508,9 @@
       "cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:structural.cross_world_sampled_and_interval_readings": {
-      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable": "owed",
-      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_balanced_types_l95.v2_validation_not_applicable": "owed",
-      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_rare_types_l95.v2_validation_not_applicable": "owed"
+      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable": "current",
+      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_balanced_types_l95.v2_validation_not_applicable": "current",
+      "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_rare_types_l95.v2_validation_not_applicable": "current"
     },
     "capability:structural.declared_observation": {
       "cov.observation_conditioning.not_applicable.frequentist.none.l95.confounded_pair_matches_the_hand_enumeration.v2_validation_not_applicable.hand_enumeration": "owed"
