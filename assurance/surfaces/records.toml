@@ -339,6 +339,15 @@ recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
 surface = "entry:AdaptiveParticipantProcedure"
+evidence = "adversarial"
+fingerprint = "e84ae8394a1386aad7f752332619f485e89fde6875f6ae27d001144ea5c5e790"
+outcome = "082729f5ad46c0a7f51df891e7dedb903ebe24ed20f0424654d381e0c2b03111"
+ran = "{\"cases\": [\"surface.compiled_participant_run_rejects_missing_arm_truth\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
+
+[[record]]
+surface = "entry:AdaptiveParticipantProcedure"
 evidence = "fuzz"
 fingerprint = "2cf96614f4471c5386948dfeeaa06654c20becd0a54f445fae09330390f1e127"
 outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
@@ -453,6 +462,15 @@ outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AssessedBridgePosteriorNodeDecisionBundleRecomputation+12~5c826e9960"
+evidence = "adversarial"
+fingerprint = "aa004dcdf74e846f2f42f048a70fbb4ca03a531518b2b97f673e799a2cf396fe"
+outcome = "535a2afe77df5e33963b3e78094d64809500e76c37e543822df81ee315dbaf97"
+ran = "{\"cases\": [\"surface.compiled_bundle_replay_refuses_a_cancelled_context\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
 
 [[record]]
 surface = "entry:AssessedBridgePosteriorNodeDecisionBundleRecomputation+12~5c826e9960"
@@ -771,6 +789,15 @@ recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
 surface = "entry:ContractBoundDesignRanking+4~bdbc2fc588"
+evidence = "adversarial"
+fingerprint = "6b9921b554354f0974ad0db477c1a6e4ddafe28ea431db0d28532f1c896021f9"
+outcome = "039a61ce00cd4f44c19afca963460768bf5424abe6886db7c048322c8099e87e"
+ran = "{\"cases\": [\"surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
+
+[[record]]
+surface = "entry:ContractBoundDesignRanking+4~bdbc2fc588"
 evidence = "fuzz"
 fingerprint = "67668c37366c997bdba42657e3883c16c53150d5ae9517995eff595799c82df9"
 outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
@@ -849,6 +876,15 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CpdagCompletionEstimate+1~bd9cc68755"
+evidence = "adversarial"
+fingerprint = "483cae6d9e614e8a384e5edde1887078bbf91d4de9f9741f31c6ca1de5c5462b"
+outcome = "0b03c8e03568cafa0e877ee544eab2c7882fff950244832b55eac0e628a0ffed"
+ran = "{\"cases\": [\"surface.compiled_cpdag_evaluation_stops_on_cancellation\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
 
 [[record]]
 surface = "entry:CpdagCompletionEstimate+1~bd9cc68755"
@@ -1074,6 +1110,15 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DetectionDependentPrevalenceDraws+5~3209cc3bea"
+evidence = "adversarial"
+fingerprint = "1543401361b246fb8b1bd5df91ef0684ab9e2d26abb2925a61eb5cb72850ceee"
+outcome = "fbbe042f0f76d9433526c4649e4301a5a34e939e2047338d189e3b3060b5e620"
+ran = "{\"cases\": [\"surface.compiled_measured_structure_refuses_an_unknown_coordinate\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
 
 [[record]]
 surface = "entry:DetectionDependentPrevalenceDraws+5~3209cc3bea"
@@ -1482,6 +1527,15 @@ recorded_at = "2026-12-05T20:46:37+00:00"
 
 [[record]]
 surface = "entry:FittedMechanismQuery"
+evidence = "adversarial"
+fingerprint = "728825a537da69e10aa93763cfdfbad93151034c2516c677eeffcc25536c7ee7"
+outcome = "05d791099b99581ff311f86a65d2071bcb580f257a76f15645bf9c48a203477c"
+ran = "{\"cases\": [\"surface.compiled_mechanism_transport_refuses_an_unknown_target_refit\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
+
+[[record]]
+surface = "entry:FittedMechanismQuery"
 evidence = "fuzz"
 fingerprint = "ba4100f458b9e317c231d77358829c32b6333ac4f7ddc74d1ce5243de9e68e0a"
 outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
@@ -1815,6 +1869,15 @@ recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
 surface = "entry:JointBayesianRecalculation"
+evidence = "adversarial"
+fingerprint = "94a511601667224ed116138ef0ad6c1f09ef6370e9f020304609e391c1fb2939"
+outcome = "fc573964f5c5d3c388b9b27956aa3fe6276a5ade20b6639517d599db681294bd"
+ran = "{\"cases\": [\"surface.compiled_joint_recalculation_refuses_zero_noise_variance\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
+
+[[record]]
+surface = "entry:JointBayesianRecalculation"
 evidence = "fuzz"
 fingerprint = "4a01b127a63b7dcdc66770b59d33ac4adaf6cf638309b068b0ac47f709208761"
 outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
@@ -1983,6 +2046,15 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:LearnedRpcmciDiscovery"
+evidence = "adversarial"
+fingerprint = "865d91745a441f2b7ea7bbd99ad381fb530246e7d71707d738758030d7aac435"
+outcome = "e925856d6f305f9ae1e3a6075d8f578498f7ac23526c9a492ad5c0802c45129f"
+ran = "{\"cases\": [\"surface.compiled_regime_discovery_refuses_zero_sample_interval\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
 
 [[record]]
 surface = "entry:LearnedRpcmciDiscovery"
@@ -2697,6 +2769,15 @@ recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
 surface = "entry:SampleSplitDiscovery+4~ada203132f"
+evidence = "adversarial"
+fingerprint = "21d0ddc412aa58d9d1c450ff5e4906a76e5e69d196a131ba99bf4ee263076bed"
+outcome = "772d05c722397f951e7e064bde4e6c649df9bb845a0bde53aae4cfda62a9755f"
+ran = "{\"cases\": [\"surface.compiled_sample_split_refuses_an_empty_analysis_partition\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
+
+[[record]]
+surface = "entry:SampleSplitDiscovery+4~ada203132f"
 evidence = "fuzz"
 fingerprint = "5b3d12e0734f2ea44f7e5e14c38b01687126b7a8ab3ee73bd5cbf6d06ed6f3f4"
 outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
@@ -2955,6 +3036,15 @@ outcome = "309f7003ba50106c57c1130796091ea88d5979668eb644229131f1af0e3a8250"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_a\", \"raw_numeric_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StatisticalEmpiricalSupportPosterior+3~9f878ee8c4"
+evidence = "adversarial"
+fingerprint = "f88a00c9c6150fc6678b6816e40a14378e97e8e1b3e23d24e22f0446ddeae49b"
+outcome = "6d68d5fc6d3f77496cd4b3393a4cb4b4677da3123b03826fce62898984b5d2c3"
+ran = "{\"cases\": [\"surface.compiled_statistical_estimate_refuses_a_cancelled_context\"], \"detected_by\": {}}"
+commit = "66f2d6f8e3e9eedc91c29749ae5a4ec3c8d71926"
+recorded_at = "2026-12-06T02:08:16+00:00"
 
 [[record]]
 surface = "entry:StatisticalEmpiricalSupportPosterior+3~9f878ee8c4"
@@ -6385,4 +6475,188 @@ evidence = "adversarial"
 from_fingerprint = "7fc4178141135f8ae95ccb891a82a358f9800f477e20c89eecb50ee542872326"
 to_fingerprint = "2020f8b72a6585695a0ef6108ca011080bbd33596a4a96fc38a5066f4d1bccca"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "4dde96eee514e6458047e1251593cb6a0e39aeb00d0753a71b68966af368f475"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "adversarial"
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "acdc1456ec43b5cf9406f91059ff5d9afbd0b38c6252d13e87771bde214be88a"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-contract"
+evidence = "fuzz"
+from_fingerprint = "0e6bfec9f20c9fe012bb26a3cefc7ad5c3a49889c99ace38d34ea3f0c55f3113"
+to_fingerprint = "cbf9b9c93d46dbb0fda3afa0cd4d374da5eb843e96e0ed41992339872ec574b9"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-contract"
+evidence = "adversarial"
+from_fingerprint = "38f63ce4509b8e92d9c42274fab44515ccaf90288b4430b15a10b64ac708629c"
+to_fingerprint = "958d2fbeef51cf4a051126d1a9b72fbf769767c734716586e3bbd94bf61b5107"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-core"
+evidence = "fuzz"
+from_fingerprint = "014b4702082fae74f55e72422d0902ca47f98c99c548dc88e1e3608400c4b416"
+to_fingerprint = "7fd4b9b45b349623c0040daeb746236327be88e7288c78fd89bd786df33fd235"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-core"
+evidence = "adversarial"
+from_fingerprint = "5013fe0e6cf1e23d35b26e52986cc167c4be7ad97d2b4afafbe09c3b0581b746"
+to_fingerprint = "8431bd94e5c292d6de474d8bee0595f3d5fd296a1817c22f59803332954f5081"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-data"
+evidence = "fuzz"
+from_fingerprint = "0a3aba631049adbc4b50be48a6ceef2b3c59f83804879e6f2a9f0d3c7de7798a"
+to_fingerprint = "42aadfe5b16d46ce51eaeef9ce5406a6d358fc74456e01a4076c1c91d5a28efe"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-data"
+evidence = "adversarial"
+from_fingerprint = "d8d5393d0d47f3d8452636de194238850b5365b946295a8f549a322b3083f3a9"
+to_fingerprint = "940452c34dcfff4b3dc47d24312b5b73acc580c3f6146fac21cdb27f96a9bcd9"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "fuzz"
+from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
+to_fingerprint = "64a3ff1290f8a17104329566103c4d21d37b1c0b9d3583ce93a75336553990eb"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "adversarial"
+from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
+to_fingerprint = "17c9c6ddefb68f4f41b66bb79a63826fb89dcd5f43ff859c6553413d4e5cd206"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-estimate"
+evidence = "fuzz"
+from_fingerprint = "c7c3556a35432b113ac29076e6a02f364d22909c95bd1c5863d2e42a955ca691"
+to_fingerprint = "78953b111e1645ead898b086cd95d78c338f8a5990bd8e2926254513c979934d"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-estimate"
+evidence = "adversarial"
+from_fingerprint = "d03cf9f4e11915a632d781c0520b5254b5a5f50a8b77c8257a93d501d87f0118"
+to_fingerprint = "bb9b0743d03c3ce5c1eefe023add80dca8dc4f44b20097b9d4f1e997187cc273"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-expr"
+evidence = "fuzz"
+from_fingerprint = "fd681f4ac00e91d6861b56e6ded724db756c2e39f550169a9d05886708efb1d8"
+to_fingerprint = "853206b593dc1371d1f06ca2e6262fde82a04e3550a22a7eb11a7209660811d4"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-expr"
+evidence = "adversarial"
+from_fingerprint = "b53b843d9f4c6823e954a347062ae2efc15ac1092bdd93356e02cf5e2ccd3d4d"
+to_fingerprint = "844178f0357ed7fa901d784970a53b0088941278ed73fac3e9b87bf43cd35186"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoverStatic"
+evidence = "fuzz"
+from_fingerprint = "2b8a8dd7a1cf15a66f8a7e5a33ca2b0af8f0055da4ef7b3f0d8212e27f30549f"
+to_fingerprint = "21ecafa5a09654466daf8e41c15f407856b478499bc57b59783bae4b48a939b3"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:IdentificationRepair"
+evidence = "fuzz"
+from_fingerprint = "b960c3da23d3dab784a0261fb1c42df43bb29b7b5d9efb0add12d78c4dc0bd1e"
+to_fingerprint = "9a70923cd04fbf3719dded761f7c457a36dde22ee31911f17fb4d9902e2e8941"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:IdentificationRepair"
+evidence = "adversarial"
+from_fingerprint = "8e9b71a3406940fdc2dcf379d8a790e599dad828947c0ec5720f4a71ef9af39b"
+to_fingerprint = "6444623aad039f9b61ca2d38c185d536f78a13bbee6b188469afe1326f051dfd"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:InterferenceDag"
+evidence = "fuzz"
+from_fingerprint = "6c3d448efb615777ac939b6057fec51b7e0ac654733687999444b1e85f4782b7"
+to_fingerprint = "365e0eaf353b6df839665081b9149404295fb6e5f0fe00ac5243c5bfc8b89a7d"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:InterferenceDag"
+evidence = "adversarial"
+from_fingerprint = "074f120c33a05b28b7790fdfe841a90cd194d5ce2530d957c2e3fc0799244df3"
+to_fingerprint = "59a54eee59ffa5ad0afe8a7436fa4117aec11bffa03bcee9917461329bee01df"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:StructureIdentification"
+evidence = "fuzz"
+from_fingerprint = "9c9afbee2ffc62b10b8755c1f9aa2629f49d736303fb4c3495a05c4bdbccd183"
+to_fingerprint = "98471a46c4f53433dcfca317e5eb024672e0d7e3331cc6a611a9ac651d108909"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:StructureIdentification"
+evidence = "adversarial"
+from_fingerprint = "95c15e3761244baadc2ad91be58a3ffd47743d30c1be3dcfcacd996b4129f775"
+to_fingerprint = "3a5f11f7245f221799a6d41e8f776659f69386b4b9cf28a935121b1217150a56"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "fuzz"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "1e75a099e2d9a9cc604eefda9e2ac0b966a2e1fc8d9ef67a6c3dee7654776dbb"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries. The expanded study scope names the previously unchanged discovery validation source."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "adversarial"
+from_fingerprint = "44fce32494bb4e6f9c81642d263d9d57d585336552ece3a13f5370e3cdfecf7e"
+to_fingerprint = "19364d8488b181fc42a2e7e487a0cbcee4fa41f2affd1ef89660d8046e8027a8"
+reason = "Reproduced prior current standing before the expanded facade audit. The existing inputs, previously executed checks and production behavior remain the same. The added facade fuzz harness and deterministic cases passed for the newly identified entries. The expanded study scope names the previously unchanged discovery validation source. The existing boundary receipt detected the same discovery alpha grid mutation."
 author = "charles.hinshaw@iridae.com"
