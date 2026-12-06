@@ -185,8 +185,13 @@ impl ProductMeasurement {
     /// target of a one-sided rate, 1 for an exact comparison. `None` until a record exists.
     #[must_use]
     pub fn target(&self) -> Option<f64> {
-        self.record
-            .map(|(record, scoring)| scoring.one_sided.map_or(record.nominal, |(_, target)| target))
+        self.record.map(|(record, scoring)| {
+            if scoring.role == "exact_fixture" {
+                1.0
+            } else {
+                scoring.one_sided.map_or(record.nominal, |(_, target)| target)
+            }
+        })
     }
 
     /// What the record measured: achieved coverage, success rate or agreement (1 when the
