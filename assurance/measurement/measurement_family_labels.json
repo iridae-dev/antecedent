@@ -3067,7 +3067,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_posterior_measurement.rs",
-      "sha256": "efa728434175756bfde80670b1d577b5d9593e53dcf717ce5ade3318bd17c945",
+      "sha256": "f2730f93a6df0fcd7826d4180c16e8a2e00d27e9d1e00669924964f378505a21",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3080,17 +3080,17 @@
     },
     {
       "path": "crates/antecedent/tests/grid_mechanism_design_measurement.rs",
-      "sha256": "b32347b71a5d78cf9021fd456d4626dafe658c1ceb0f684c756222c6aac6d2f1",
+      "sha256": "86cd0372eccf5a5769208fac890638cb07b9b1d1485733014f2f2c1724258f53",
       "labelled_calls": [
         {
-          "line": 3036,
+          "line": 3037,
           "call": ".labelled(",
           "argument": "contrast.label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 3028,
+          "line": 3029,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                test: \"saturation_exposure_contrast_intervals\",\n                dgp: \"constant_coefficient_two_stage_saturation\",\n                interval: \"student_analytic\",\n            },\n            REPORTED_LEVEL,"
         }
@@ -3099,7 +3099,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_response_measurement.rs",
-      "sha256": "27c1396000c7e2bd1ad476a7977546ae486ce40a384ee25cfbfc87b835b7f5a5",
+      "sha256": "814d2ce41ec558d9f519a4639dffacc3478341b5c934cbe38ac65de60688bad5",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "The static response tests fix each graph, inference, validation and scored coordinate in Rust. The driver reads the returned points and 95% interval endpoints for every variant and compares them independently with the closed-form truths."
