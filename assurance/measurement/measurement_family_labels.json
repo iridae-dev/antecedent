@@ -5225,11 +5225,11 @@
     },
     {
       "path": "crates/antecedent/tests/predictive_score_interval_measurement.rs",
-      "sha256": "98bf510d41da887a98166a15bce7dba2d3fed16456fb0da758928c66e6962570",
+      "sha256": "32e4a6a44a4e1784d11dab73595e4515786b5c871a633626e281497aa4aef76c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 313,
+          "line": 318,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method(design) },\n        LEVEL,"
         }
