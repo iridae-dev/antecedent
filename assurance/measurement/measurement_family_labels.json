@@ -3567,21 +3567,21 @@
     },
     {
       "path": "crates/antecedent/tests/local_designs_measurement.rs",
-      "sha256": "39f4a8c8a6060fbbbecf0060017156ad22bc8668c338b4bba24b5103bf18b6bd",
+      "sha256": "2115caf9ba4b5d6e6eff0e8611f8e0b9fdee4a2658b81cdfb6a7ca28692580d9",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 304,
+          "line": 305,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 457,
+          "line": 458,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: POSTERIOR_QUANTILE },\n        level,"
         },
         {
-          "line": 616,
+          "line": 627,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },\n        REPORTED_LEVEL,"
         }
@@ -4934,16 +4934,16 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_measurement.rs",
-      "sha256": "121a717ca4989758392434c0072b2a4f88b8528ccfcb64b355a78839bb04e0b8",
+      "sha256": "0464797bcda4d5aa281351e5dadf3f3e723abb68193041a70e3dd86d26e4d940",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 146,
+          "line": 148,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 767,
+          "line": 770,
           "call": "CoverageTally::new(",
           "argument": "\"rollout_two_way_fixed_effects_bias_exceeds_two::l99_gate\", 0.99"
         }
@@ -6683,17 +6683,17 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_measurement.rs",
-      "sha256": "4a43a73d72bd6a0a3314c03355dc8c10a29bfee4b6290b2b0c27f1bf6ff9ef2e",
+      "sha256": "e916fbc13cd1289b285bf98cffe98ca84921c0b3c014e059764cf35fdaa29f12",
       "labelled_calls": [
         {
-          "line": 192,
+          "line": 201,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 190,
+          "line": 199,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
