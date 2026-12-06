@@ -41,10 +41,8 @@
 #                                                      # tasks longer than total work / jobs into parallel replicate shards
 #   bash assurance/measurement.sh --pilot        # smoke-time selected jobs; no coverage evidence
 #   bash assurance/measurement.sh --owed --preflight
-#                                                      # the same smoke run, checked end to end: emitted record ids,
-#                                                      # owners, products and grid points, publication traces and
-#                                                      # collector acceptance; a real run refuses any selected
-#                                                      # group that has not passed it at HEAD
+#                                                      # optional diagnostics for emitted record ids, owners,
+#                                                      # products, grid points and publication traces
 #   bash assurance/measurement.sh --owed --harvest
 #                                                      # collect the completed jobs of an interrupted run at HEAD
 #                                                      # without running anything; rerunning the same command

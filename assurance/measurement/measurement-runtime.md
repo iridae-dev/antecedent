@@ -15,6 +15,12 @@ tail policy can allocate additional workers to unusually long jobs within the
 global worker budget. Pilot and earlier smoke timings are scheduling estimates
 only; they never count as measurement evidence.
 
+Run formal earning directly for registered assays with a known producer. Preflight
+is an optional diagnostic for a changed fixture or unfamiliar output. It checks the
+release binary's returned products without collecting executed regions. Formal earning
+checks the actual measurement and publication and captures the instrumented coverage
+slice used to bind the receipt to its inputs.
+
 When a bounded probe batch and a full measurement batch share one clean commit, set
 `ANTECEDENT_MEASUREMENT_BUILD_GROUPS` to the same JSON array of registered group
 labels for both invocations. Include one label per binary needed across the two batches.
