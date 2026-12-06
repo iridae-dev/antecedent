@@ -39,8 +39,6 @@ in
     PY
     export HOME="$TMPDIR/home" CARGO_HOME="$TMPDIR/cargo" CARGO_TARGET_DIR="$TMPDIR/target"
     export RUSTC=${rust}/bin/rustc
-    # These custom phases invoke Cargo directly, so pass on stdenv's build core limit.
-    export CARGO_BUILD_JOBS="$NIX_BUILD_CORES"
     # The source-path remap is applied to workspace crates only, by the workspace
     # wrapper: a flag naming the per-build directory would make every
     # third-party unit's fingerprint differ between derivations.
