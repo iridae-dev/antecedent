@@ -1112,10 +1112,9 @@ fn temporal_replicate(
     let (lower, upper) = (*fit.lower.get(coordinate.index)?, *fit.upper.get(coordinate.index)?);
     let name = fit.coordinates.get(coordinate.index)?;
     let bayesian = method == TEMPORAL_CREDIBLE;
-    let unit = result
-        .unit()
-        .filter(|_| result.support_status() == Some(antecedent::support::CellStatus::Supported))
-        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
+    // The temporal section's admitted row is carried on the result even though
+    // the primary effect status is empty. A declined row is a skipped replicate.
+    let unit = result.unit()?;
     Some(Reading {
         interval: (lower, upper),
         construction: Construction {
@@ -1132,7 +1131,7 @@ fn temporal_replicate(
             functional: format!("{}|{name}", functional_label(fit.functional.as_ref())),
             identification: "point".into(),
             reported_level: REPORTED_LEVEL,
-            unit,
+            unit: Some(format!("{}\t{}", unit.kind(), unit.record_id())),
         },
         rows: fit.pairs,
     })
