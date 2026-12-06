@@ -20,13 +20,13 @@ mod measurement;
 
 use antecedent::analysis::categorical_posterior_candidate::{
     CategoricalPosteriorCandidateRequest, CategoricalSamplingPremise, prepare,
-    replay_calibration_candidate,
 };
 use antecedent_core::categorical_candidate_contract::{
     CREDIBLE_LEVEL, LEVEL_PRECISION, MIN_LEVEL_ROWS, MIN_LEVELS, NUISANCE_PRECISION,
     VARIANCE_SCALE, VARIANCE_SHAPE,
 };
 use antecedent_core::{CalibrationBasis, ExecutionContext, sampling_design::SamplingDesign};
+use antecedent_estimate::categorical_treatment_posterior::categorical_prior_predictive_calibration_basis;
 use antecedent_io::categorical_treatment_artifact::{
     CategoricalPosteriorDeclaration, CategoricalSpecWire, CategoricalTreatmentRequest,
     CovarianceKindWire, LevelScaleWire,
@@ -129,15 +129,13 @@ fn replicate(rep: u64, levels: usize, factor: usize) -> Replicate {
         },
     };
     let ctx = ExecutionContext::for_tests(seed);
-    let prepared = prepare(request.clone(), &ctx).ok()?;
-    let (intervals, basis, receipt) = prepared.calibration_candidate(&ctx).ok()?;
-    drop(prepared);
-    let (replayed, rebound) = replay_calibration_candidate(request, receipt, &ctx).ok()?;
-    assert_eq!(intervals, replayed);
-    assert_eq!(basis, rebound);
-    assert_eq!(basis.row_count, rows as u64);
-    let (_, interval) = intervals.iter().find(|(name, _)| *name == declared[target])?;
-    Some((declared[target].clone(), *interval, basis, effects[target]))
+    let prepared = prepare(request, &ctx).ok()?;
+    let published = prepared.measured_interval(&ctx).ok()?;
+    let name = format!("{}_minus_{}", declared[target], declared[0]);
+    let scalar = published.report().scalars.iter().find(|scalar| scalar.name == name)?;
+    let basis = categorical_prior_predictive_calibration_basis(rows, levels);
+    assert_eq!(scalar.calibration.basis, Some((&basis).into()));
+    Some((declared[target].clone(), [scalar.lower, scalar.upper], basis, effects[target]))
 }
 
 /// Every measured level count at every row multiplier.

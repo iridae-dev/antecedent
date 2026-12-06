@@ -1051,17 +1051,17 @@
     },
     {
       "path": "crates/antecedent/tests/categorical_posterior_measurement.rs",
-      "sha256": "de1077c8ecd40d5cb7f0f4d7d08cfb0ded5ccac17d5f9b8dc369ccefa0cbcfcf",
+      "sha256": "529c288ffb006ffde6993f25c44138facdae3cb02aeb6e478851b7a859281c40",
       "labelled_calls": [
         {
-          "line": 186,
+          "line": 184,
           "call": ".labelled(",
           "argument": "format!(\"k{levels}_r{factor}\")"
         }
       ],
       "constructor_calls": [
         {
-          "line": 178,
+          "line": 176,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                test: \"categorical_conjugate_contrast_prior_predictive_interval\",\n                dgp: \"declared_levels_normal_inverse_gamma_prior_predictive_imbalance_grid\",\n                interval: \"posterior_quantile\",\n            },\n            0.95,"
         }
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "crates/antecedent/tests/cross_world_interval_measurement.rs",
-      "sha256": "1ad263823ad085418215f81337cc1fe84e0c813f54622f62a5a813fd456b7568",
+      "sha256": "cb6013ac54f9e341752d0cfa298ec6a9cd7b8e35a0389bfef7b6aa970f26cb8c",
       "labelled_calls": [],
       "constructor_calls": [
         {

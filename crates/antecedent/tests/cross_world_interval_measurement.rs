@@ -42,7 +42,7 @@ use antecedent::analysis::cross_world_execution::{
     FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling, UnitSampling, WorldAtom,
 };
 use antecedent::analysis::cross_world_interval::{
-    CROSS_WORLD_CONSTRUCTION, CROSS_WORLD_LEVEL, whole_path_interval, whole_path_interval_basis,
+    CROSS_WORLD_CONSTRUCTION, CROSS_WORLD_LEVEL, whole_path_interval_basis,
 };
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
@@ -143,10 +143,10 @@ fn design(test: &'static str, dgp: &'static str, q: [f64; 4], sampling: UnitSamp
             .expect("compile")
             .seal(&ctx)
             .expect("seal");
-        let account = execution.whole_path_uncertainty(sampling, &ctx).expect("account");
-        let interval =
-            whole_path_interval(account.uncertainty(), CROSS_WORLD_LEVEL).map(|(_, ends, _)| ends);
+        let published = execution.measured_interval(sampling, &ctx).expect("published interval");
+        let interval = Some((published.lower, published.upper));
         let basis = whole_path_interval_basis(&req, sampling).expect("key");
+        assert_eq!(published.calibration.basis, Some((&basis).into()));
         let truth = match sampling {
             UnitSampling::IndependentSample => q[0] + q[1],
             _ => realized_mean,
