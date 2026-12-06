@@ -2263,27 +2263,27 @@
     },
     {
       "path": "crates/antecedent/tests/dose_grid_statements_measurement.rs",
-      "sha256": "8e4cb5181fd5f9e62e880afae27314af9aa1b28a28e86d4b9970c781289d9b0b",
+      "sha256": "a99a0845bcce500cd1991960e5cbcf42e56f2fc14e00e404fd5d27fe46149d65",
       "labelled_calls": [
         {
-          "line": 224,
+          "line": 225,
           "call": ".labelled(",
           "argument": "name.clone()"
         },
         {
-          "line": 249,
+          "line": 250,
           "call": ".labelled(",
           "argument": "\"band\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 223,
+          "line": 224,
           "call": "CoverageTally::for_record(",
           "argument": "pointwise_key, REPORTED_LEVEL"
         },
         {
-          "line": 248,
+          "line": 249,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
@@ -3805,7 +3805,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_anomaly_bayesian.rs",
-      "sha256": "c42f0ecd0e139337a9a40f47543600678d7c6c7f112e4b761d48632bba01d978",
+      "sha256": "c231faf19a4aba657ef7c7ac0e4a00259860b2de651082127388f1c700bc8817",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3818,7 +3818,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_attribution_bayesian.rs",
-      "sha256": "a0dad43fe6edc63805d2354650c02c5afdf43d0b7f80cbe8a2f33326335b2870",
+      "sha256": "d9cabf9bb94e44e464b15732873c723cd4148b31f165c94c564f6bb709f7b704",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -4108,7 +4108,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_design.rs",
-      "sha256": "49da7f132065d00232bdf7e3a8e1e25a0abf23d446e33919edc9f4dcd1f7442c",
+      "sha256": "2065594e8682e0d0e99991b4c1984131af5288d303e1840d174485435a4686c6",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -4121,7 +4121,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_design_bayesian.rs",
-      "sha256": "faa1fbd44fda1a1940b5e768024406967f25418efa608fdb695ce7e137593a12",
+      "sha256": "54ef9d588b152c1f7bf61d24f18a54178d63a985e8343b688c158a4a04390f3c",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -6357,16 +6357,16 @@
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_measurement.rs",
-      "sha256": "eaea3b3bd98739973ffea152dd4c8784c412fef81b1800a48ac182ce0c3f8574",
+      "sha256": "b008be410a016e11a7cd03b751ff1a0f11af31d0f1c1e9b35a508205026ed4db",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 223,
+          "line": 227,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: DGP, interval: INTERVAL }, REPORTED_LEVEL"
         },
         {
-          "line": 411,
+          "line": 425,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
