@@ -23,8 +23,9 @@ is not a smoke run, ran fewer than `recheck_nsim` replicates and printed
 `measurement-recheck`, the recheck extends it to `recheck_nsim`: the harness computes
 only the replicates the first pass did not and folds them onto its tallies
 (crates/antecedent/tests/common/measurement.rs), so the recheck's lines equal a fresh
-run's. A group that names no exact tests rechecks only the tests that asked, and names
-them in `measurement-rechecked-test` lines. A `whole` group pools across its replicates and
+run's. A group with multiple tests rechecks only the tests that asked, when their
+names are available, and writes them in `measurement-rechecked-test` lines.
+A `whole` group pools across its replicates and
 cannot be extended or sharded; its recheck is one whole run at `recheck_nsim` on the same
 seeds. The recheck keeps the worker count the scheduler reserved for the job
 (`recheck_threads`): the core budget still holds that reservation until the job
@@ -543,7 +544,10 @@ def measure(spec: dict) -> dict:
             temporary = checkpoint.with_suffix(".tmp")
             temporary.write_text(json.dumps(_first_pass_checkpoint(identity, log, tallies)), encoding="utf-8")
             temporary.replace(checkpoint)
-        tests = sorted(set(_RECHECK_TEST.findall(output))) if group.tests is None else []
+        requested = set(_RECHECK_TEST.findall(output))
+        tests = sorted(requested) if (
+            group.tests is None or len(group.tests) > 1 and requested.issubset(group.tests)
+        ) else []
         threads = int(base_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
         # A `whole` group pools across its replicates and cannot be extended: its recheck
         # is one whole run at the recheck count, on the same seeds.

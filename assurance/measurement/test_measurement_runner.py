@@ -137,6 +137,23 @@ class MeasureFixture(unittest.TestCase):
 
 
 class MeasureTests(MeasureFixture):
+    def test_explicit_multitest_group_rechecks_only_the_test_that_asked(self):
+        outputs = iter([
+            "measurement-recheck requested\nmeasurement-recheck-test coverage\n"
+            "test result: ok. 2 passed; 0 failed\n",
+            "test result: ok. 1 passed; 0 failed\n",
+        ])
+
+        def fake(binary, args, **kwargs):
+            return 0, next(outputs), {}, None
+
+        with patch("evidence_capture.instrumented_run", side_effect=fake) as run:
+            result = cr.measure(self.spec(group(tests=("coverage", "disclosure"))))
+        self.assertEqual((result["status"], result["rechecked"]), (0, True))
+        self.assertEqual(run.call_args.args[1][:2], ["coverage", "--exact"])
+        self.assertIn("measurement-rechecked-test coverage\n",
+                      (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8"))
+
     def test_a_recheck_extends_the_first_pass_and_both_logs_are_stamped(self):
         calls = []
         outputs = iter([
