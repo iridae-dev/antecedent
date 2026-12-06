@@ -33,6 +33,10 @@ mod mixed_fixture;
 use std::sync::Arc;
 
 use antecedent::analysis::compile_inverse_outcome;
+use antecedent::analysis::temporal_counterfactual::{
+    ActionHistoryWire, FactualUnitWire, FitWire, TemporalCounterfactualRequestWire,
+    execute_selective,
+};
 use antecedent::cross_world::{CrossWorldOptions, compile_cross_world_effect};
 use antecedent::{
     ActionSpec, ActionStatus, EnumeratedStatus, ForwardEvaluation, InferenceMode, InverseQuery,
@@ -46,16 +50,16 @@ use antecedent_core::{
     WorldBinding, WorldCollection,
 };
 use antecedent_counterfactual::selective::TemporalExecutor;
-use antecedent_counterfactual::temporal_cross_world::{
-    FactualUnitHistory, HistoryId, NamedActionHistory, NodeMechanism, SnapshotId,
-    TemporalCounterfactualSpec, TemporalGraph, TemporalMechanismFit, TemporalNode, UnitId,
-};
 use antecedent_data::TabularData;
 use antecedent_expr::ExactEvaluationLimits;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_identify::{
     MIXED_SOURCE_DEFAULT_LIMITS, MixedSourceDecision, bind_mixed_source_catalog,
     decide_mixed_source,
+};
+
+use antecedent_io::temporal_counterfactual_artifact::{
+    CounterfactualTemporalGraphWire, TemporalCounterfactualMechanismWire,
 };
 
 use calibration_support::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
@@ -221,58 +225,68 @@ const FACTUAL_ACTIONS: [[f64; 2]; 4] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0
 const ALWAYS: [f64; 2] = [1.0, 1.0];
 const NEVER: [f64; 2] = [0.0, 0.0];
 
-fn two_slice_spec() -> TemporalCounterfactualSpec {
-    use TemporalNode::{Action0, Action1, Covariate0, Covariate1, Outcome};
-    let mechanism = |node, intercept, parent_coefficients| NodeMechanism {
-        node,
+fn mechanism(
+    node: &str,
+    intercept: f64,
+    parents: &[(&str, f64)],
+) -> TemporalCounterfactualMechanismWire {
+    TemporalCounterfactualMechanismWire {
+        node: node.into(),
         intercept,
-        parent_coefficients,
+        parent_coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
         noise_halfwidth: None,
-    };
-    let unit = |i: usize| UnitId::new(format!("unit-{i}"));
-    let units: Vec<UnitId> = (0..4).map(unit).collect();
-    TemporalCounterfactualSpec {
-        graph: TemporalGraph {
-            horizon: 2,
-            edges: vec![
-                (Covariate0, Covariate1),
-                (Action0, Covariate1),
-                (Covariate0, Outcome),
-                (Action0, Outcome),
-                (Covariate1, Outcome),
-                (Action1, Outcome),
-            ],
-            latent_confounding: false,
-        },
-        fit: TemporalMechanismFit {
-            fit_id: "fit-known-coefficients".to_owned(),
+    }
+}
+
+fn two_slice_request() -> TemporalCounterfactualRequestWire {
+    let units: Vec<String> = (0..4).map(|i| format!("unit-{i}")).collect();
+    let edges = [
+        ("covariate_0", "covariate_1"),
+        ("action_0", "covariate_1"),
+        ("covariate_0", "outcome"),
+        ("action_0", "outcome"),
+        ("covariate_1", "outcome"),
+        ("action_1", "outcome"),
+    ]
+    .iter()
+    .map(|(p, c)| ((*p).to_owned(), (*c).to_owned()))
+    .collect();
+    TemporalCounterfactualRequestWire {
+        graph: CounterfactualTemporalGraphWire { horizon: 2, edges, latent_confounding: false },
+        fit: FitWire {
+            fit_id: "fit-known-coefficients".into(),
             mechanisms: vec![
-                mechanism(Covariate0, 1.0, vec![]),
-                mechanism(Covariate1, 0.5, vec![(Covariate0, 0.8), (Action0, 1.5)]),
+                mechanism("covariate_0", 1.0, &[]),
+                mechanism("covariate_1", 0.5, &[("covariate_0", 0.8), ("action_0", 1.5)]),
                 mechanism(
-                    Outcome,
+                    "outcome",
                     -1.0,
-                    vec![(Covariate0, 0.5), (Action0, 0.7), (Covariate1, 2.0), (Action1, 1.2)],
+                    &[
+                        ("covariate_0", 0.5),
+                        ("action_0", 0.7),
+                        ("covariate_1", 2.0),
+                        ("action_1", 1.2),
+                    ],
                 ),
             ],
         },
-        snapshot: SnapshotId::new("snapshot-1"),
+        snapshot: "snapshot-1".into(),
         factual: (0..4)
-            .map(|i| FactualUnitHistory {
-                unit: unit(i),
-                history: HistoryId::new(format!("hist-{i}")),
+            .map(|i| FactualUnitWire {
+                unit: units[i].clone(),
+                history: format!("hist-{i}"),
                 times: [0, 1],
                 values: two_slice(SLICE_NOISE[i], FACTUAL_ACTIONS[i]),
             })
             .collect(),
-        plus: NamedActionHistory {
-            name: "always_treat".to_owned(),
+        plus: ActionHistoryWire {
+            name: "always_treat".into(),
             times: [0, 1],
             actions: ALWAYS,
             units: units.clone(),
         },
-        minus: NamedActionHistory {
-            name: "never_treat".to_owned(),
+        minus: ActionHistoryWire {
+            name: "never_treat".into(),
             times: [0, 1],
             actions: NEVER,
             units,
@@ -290,16 +304,16 @@ fn staged_worlds_match_the_hand_abduction() {
     // 0.7 + 2 * 1.5 + 1.2 = 4.9 for every unit.
     let test = "staged_worlds_match_the_hand_abduction";
     let mut executor = TemporalExecutor::new();
-    let staged = executor
-        .execute(&two_slice_spec(), &ExecutionContext::for_tests(7))
-        .unwrap_or_else(|error| panic!("{test}: {error}"));
-    let result = &staged.result;
+    let staged =
+        execute_selective(&mut executor, &two_slice_request(), &ExecutionContext::for_tests(7))
+            .unwrap_or_else(|error| panic!("{test}: {error}"));
+    let result = &staged.report;
     let mut values = Vec::with_capacity(11);
     let mut passed = result.units.len() == 4;
     for (index, unit) in result.units.iter().enumerate() {
         let plus = two_slice(SLICE_NOISE[index], ALWAYS)[4];
         let minus = two_slice(SLICE_NOISE[index], NEVER)[4];
-        passed &= unit.unit == UnitId::new(format!("unit-{index}"));
+        passed &= unit.unit == format!("unit-{index}");
         passed &= (unit.plus_outcome - plus).abs() < 1e-12;
         passed &= (unit.minus_outcome - minus).abs() < 1e-12;
         values.push(unit.plus_outcome);
@@ -402,7 +416,7 @@ fn inverse_classification_matches_the_analytic_inverse() {
 // ---------------------------------------------------------------- mixed-source proof search
 
 #[doc = "antecedent-measurement-group 2310 once"]
-#[doc = "antecedent-measurement-assay capability:design_based.mixed_source_identification identify.mixed_source_proof_search.point cov.mixed_source.not_applicable.frequentist.none.l95.proved_formula_matches_the_enumerated_chain.v2_validation_not_applicable.complementary_studies"]
+#[doc = "antecedent-measurement-assay capability:structural.mixed_source_point transport.mixed_source_point.complementary_laws cov.mixed_source.not_applicable.frequentist.none.l95.proved_formula_matches_the_enumerated_chain.v2_validation_not_applicable.complementary_studies"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn proved_formula_matches_the_enumerated_chain() {
@@ -445,8 +459,8 @@ fn proved_formula_matches_the_enumerated_chain() {
         && (expected[1] - expected[0]).abs() > 1e-3;
     assert!(passed, "{test}: {values:?} vs {expected:?}");
     exact(
-        "design_based.mixed_source_identification",
-        "identify.mixed_source_proof_search.point",
+        "structural.mixed_source_point",
+        "transport.mixed_source_point.complementary_laws",
         test,
         "complementary_studies",
         "MixedSource",

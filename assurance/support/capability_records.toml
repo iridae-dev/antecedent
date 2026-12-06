@@ -747,7 +747,6 @@ fixtures = [
   { id = "identify.mixed_source_proof_search.z_before_rules.positive", role = "positive", intent = "A solving z route is returned before the rule search runs, although the rule search alone would identify the query." },
   { id = "identify.mixed_source_proof_search.facade_surrogate_trial.truth", role = "truth", intent = "The compiled mixed-source search and binding, evaluated through the prepared facade, give the enumerated interventional truth of the confounded front-door model from an observational study and a do(Z) trial, where the observational conditional is confounded." },
 ]
-inference_outputs = [{ id = "identify.mixed_source_proof_search.point", fields = ["PreparedMixedSource estimate distributions"], method = "Bounded do-calculus and probability-rule forward chaining over the study catalog, replayed by the proof checker, then exact evaluation of the proved formula on the cited regimes.", owner = "antecedent-identify", operation_or_object = "antecedent::StudyBuilder::mixed_source", public_producers = ["antecedent.StudyBuilder.mixed_source", "antecedent_estimate.evaluate_exact_mixed_source"], closed_producers = [], independent_consumers = [], method_source = "crates/antecedent-identify/src;crates/antecedent-estimate/src", truth_design = "Binary chain X -> Z -> Y whose two studies measure {X, Z} and {Z, Y}; the proved formula against the structural model's interventional risk enumerated with X set to 0 and 1.", truth_fixtures = ["crates/antecedent-estimate/tests/mixed_source_execution.rs::complementary_studies_formula_matches_the_target_interventional_truth"], nominal_level = "none; an exact point of supplied laws", acceptance_threshold = "Absolute error at most 1e-12 at both treatment levels.", boundary = "Sound and incomplete under the frozen rule set and search bound; exact laws only, no sampling interval.", allocated_coverage_records = [], inherited_coverage_records = [] }]
 
 
 [[record]]
@@ -31242,13 +31241,14 @@ compatibility = "Current science is required at the live Rust publication bounda
 search = false
 bounds = { cancellation = true }
 refusals = []
-routes = [{ name = "antecedent.PreparedMixedSource.estimate", stage = "evaluate", claim = "none", reason_code = "not_supported" }]
+routes = [{ name = "antecedent.PreparedMixedSource.estimate", stage = "evaluate", claim = "point_only" }]
 fixtures = [
   { id = "transport.mixed_source_point.positive", role = "positive", intent = "Exercise the public method successfully with the declared inputs." },
   { id = "transport.mixed_source_point.negative", role = "negative", intent = "Check a refusal for an inadmissible request or unavailable current evidence." },
   { id = "transport.mixed_source_point.artifact", role = "artifact", intent = "Check bindings to the retained method and its source inputs." },
 { id = "transport.mixed_source_point.truth.1", role = "truth", intent = "Exact evaluation of a checked mixed-source functional reads the regime named by each retained factor and reports one distribution per intervention.", shared_evidence = true },
 ]
+inference_outputs = [{ id = "transport.mixed_source_point.complementary_laws", fields = ["PreparedMixedSource estimate distributions"], method = "Bounded do-calculus and probability-rule forward chaining over the study catalog, replayed by the proof checker, then exact evaluation of the proved formula on the cited regimes.", owner = "antecedent", operation_or_object = "antecedent::PreparedMixedSource::estimate", public_producers = ["antecedent.PreparedMixedSource.estimate"], closed_producers = [], independent_consumers = [], method_source = "crates/antecedent-identify/src;crates/antecedent-estimate/src", truth_design = "Binary chain X -> Z -> Y whose two studies measure {X, Z} and {Z, Y}; the proved formula against the structural model's interventional risk enumerated with X set to 0 and 1.", truth_fixtures = ["crates/antecedent-estimate/tests/mixed_source_execution.rs::complementary_studies_formula_matches_the_target_interventional_truth"], nominal_level = "none; an exact point of supplied laws", acceptance_threshold = "Absolute error at most 1e-12 at both treatment levels.", boundary = "Sound and incomplete under the frozen rule set and search bound; exact laws only, no sampling interval.", allocated_coverage_records = [], inherited_coverage_records = [] }]
 
 [[record]]
 id = "design_based.discovered_static_transport_estimate"
