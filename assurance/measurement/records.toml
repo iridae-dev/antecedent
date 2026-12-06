@@ -2092,6 +2092,148 @@ fingerprint = "16556a84f049c5c212a53d5670171641fb5a47e470e1294f2d2d1ef475fb0011"
 dependency_manifest = "pass:measurement:cov.continuous_measurement_correction.not_applicable.frequentist.none.l95.simex_recovers_the_generating_slope.v2_validation_not_applicable.known_truth"
 
 [[record]]
+id = "cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"
+query = "Counterfactual"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "gcm.fit"
+interval_method = "posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "laplace.gaussian_identity.prior_scale=10"
+functional = "counterfactual.mean_ite"
+identification = "point"
+nominal = 0.95
+n_min = 1250
+n_max = 3750
+replicates_min = 0
+posterior_draws_min = 1000
+unidentified_mass_max = 0.0
+observed = 0.9525
+mcse = 0.010635289135702893
+replicates = 400
+boundary = true
+role = "named_boundary"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "Counterfactual/Dag/explicit/Bayesian/none"]
+probe = { p0 = { 10 = "cdc85520ed23cd0d74c6e2c4caf42f92", 32 = "b8e1ccfcc6fd2d29a0b414bb90502898", 100 = "9fbb26404d6d960f16d0e2d477b9b371", 320 = "fbc5b2c1cfb46c0defb9f4fc1f3e3917" }, p1 = { 10 = "fe17de447d1fa14f8feff61c9e0b1a4f", 32 = "a24af75ff28035804eb1a0c4422779b6", 100 = "85d2411b9d43490d97e053560cfc0fbe", 320 = "80565df2d441b4f41ca64912025f55d8" }, p2 = { 10 = "fba0204b4c243f8ba7d609616a66db64", 32 = "d068e9f2f0271edf2f8041c3b35b462c", 100 = "c239871769f31e0b5d1c919e6e9d5346", 320 = "ef12bad352eccffbeedc89ae27f322d7" } }
+grid = [
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 377, family_alpha = 0.05, family_cells = 2068224, family_digest = "cad6f639ba6a18f84f2f184538bc866f8a58be970b4b6bc0b01d00cf9eb4eee9", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.5507653296118379, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 0, n_min = 1250, n_max = 1250, observed = 0.9425, mcse = 0.01163977555625537, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 378, family_alpha = 0.05, family_cells = 2068224, family_digest = "cad6f639ba6a18f84f2f184538bc866f8a58be970b4b6bc0b01d00cf9eb4eee9", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.708171849973396, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2500, n_max = 2500, observed = 0.945, mcse = 0.011399013115178002, replicates = 400, boundary = false, role = "gated" },
+  { point = 2, n_min = 3750, n_max = 3750, observed = 0.9525, mcse = 0.010635289135702893, replicates = 400, boundary = true, role = "named_boundary" },
+]
+dgp = "crates/antecedent/tests/measurement_counterfactual.rs::exp_modifier_data"
+test = "crates/antecedent/tests/measurement_counterfactual.rs::counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage"
+measurement_sha = "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
+fingerprint = "98515e583b0ef925242ea8536cc80c2ef7d4474a49b7a5d1594304f17843e9b7"
+dependency_manifest = "pass:measurement:cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"
+
+[[record]]
+id = "cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"
+query = "Counterfactual"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "gcm.fit"
+interval_method = "unit_posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "laplace.gaussian_identity.prior_scale=10"
+functional = "counterfactual.mean_ite"
+identification = "point"
+nominal = 0.95
+n_min = 1250
+n_max = 3750
+replicates_min = 0
+posterior_draws_min = 1000
+unidentified_mass_max = 0.0
+observed = 0.9175
+mcse = 0.013756248580190752
+replicates = 400
+boundary = true
+role = "named_boundary"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "Counterfactual/Dag/explicit/Bayesian/none"]
+assay_product = "counterfactual.unit_effect_intervals"
+probe = { p0 = { 10 = "0ee51cc9d20b75597b6580bfe0bd2ac7", 32 = "0ec334766cec7d34010e81cb555b26ba", 100 = "6976763341332339779ab08cadd2732f", 320 = "0f9e1df41eea2642253ff98a6f293aca" }, p1 = { 10 = "9d4c97b3ba74fbbe08c747b744fb34c4", 32 = "794cb380f678575aebe8f077943005ec", 100 = "6f3f15e5a7b8578c4b2a757c6d995746", 320 = "42e78326f200e2ce139b257dd14aab78" }, p2 = { 10 = "f3b351769fb876f69f2e3fa6add3b188", 32 = "7bf4edabc261209e45e239c86bee16a1", 100 = "f4788443e8f7031c2ce1da2a00d597e1", 320 = "5e0afd8319d2778cf533e8f3c0f72106" } }
+grid = [
+  { point = 0, n_min = 1250, n_max = 1250, observed = 0.9175, mcse = 0.013756248580190752, replicates = 400, boundary = true, role = "named_boundary" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 375, family_alpha = 0.05, family_cells = 2068224, family_digest = "cad6f639ba6a18f84f2f184538bc866f8a58be970b4b6bc0b01d00cf9eb4eee9", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.3020438800748085, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2500, n_max = 2500, observed = 0.9375, mcse = 0.012103072956898178, replicates = 400, boundary = false, role = "gated" },
+  { point = 2, n_min = 3750, n_max = 3750, observed = 0.92, mcse = 0.013564659966250532, replicates = 400, boundary = true, role = "named_boundary" },
+]
+dgp = "crates/antecedent/tests/measurement_counterfactual.rs::exp_modifier_data"
+test = "crates/antecedent/tests/measurement_counterfactual.rs::counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage"
+measurement_sha = "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
+fingerprint = "98515e583b0ef925242ea8536cc80c2ef7d4474a49b7a5d1594304f17843e9b7"
+dependency_manifest = "pass:measurement:cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"
+
+[[record]]
+id = "cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"
+query = "Counterfactual"
+graph_class = "Dag"
+structure = "fixed"
+modality = "tabular"
+inference = "Bayesian"
+estimator = "gcm.fit"
+interval_method = "unit_posterior_quantile"
+se_kind = ""
+dependence = "iid"
+posterior = "laplace.gaussian_identity.prior_scale=10"
+functional = "counterfactual.mean_ite"
+identification = "point"
+nominal = 0.95
+n_min = 1250
+n_max = 3750
+replicates_min = 0
+posterior_draws_min = 1000
+unidentified_mass_max = 0.0
+observed = 0.8875
+mcse = 0.015799030824705677
+replicates = 400
+boundary = true
+role = "named_boundary"
+validation_schema = 2
+validation = "none"
+result_unit = ["matrix", "Counterfactual/Dag/explicit/Bayesian/none"]
+assay_product = "counterfactual.unit_effect_intervals"
+probe = { p0 = { 10 = "e1650638d5f49170a0a2c401d385c0f0", 32 = "bcdd12db5abfdcc35b9ccb3a15e5adea", 100 = "e1bad85187dd63b51fbf6a68fe8d3663", 320 = "22375cb23e5d3f1b64928d913afb8803" }, p1 = { 10 = "5fdf353f3d6361e0e6a966d6de4ff798", 32 = "58a755ee59c6bf1826ec5c7b95c2f1c9", 100 = "c336e998df631695b8be9cb374536ab1", 320 = "d97e9c0dd10df07dafb193acf171bcb1" }, p2 = { 10 = "ac6de7b8e08a611c72e1ce39e41cf39d", 32 = "1cc4f72a803dbaaf4c7e676c2c4167e7", 100 = "1312ff8552da438a1e243ce5036270be", 320 = "3564f74d6b82d235226a03f35c40c8e0" } }
+grid = [
+  { point = 0, n_min = 1250, n_max = 1250, observed = 0.8875, mcse = 0.015799030824705677, replicates = 400, boundary = true, role = "named_boundary" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 380, family_alpha = 0.05, family_cells = 2068224, family_digest = "cad6f639ba6a18f84f2f184538bc866f8a58be970b4b6bc0b01d00cf9eb4eee9", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 1.0, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 1, n_min = 2500, n_max = 2500, observed = 0.95, mcse = 0.010897247358851688, replicates = 400, boundary = false, role = "gated" },
+  { decision_protocol = { cell_cap_per_group = 256, compatible = true, covered = 373, family_alpha = 0.05, family_cells = 2068224, family_digest = "cad6f639ba6a18f84f2f184538bc866f8a58be970b4b6bc0b01d00cf9eb4eee9", family_grid_points = 3, family_groups = 2693, id = "suite_coverage_fwer.v1", look_weight = 0.5, looks = [
+  { planned_replicates = 400, weight = 0.5 },
+  { planned_replicates = 2000, weight = 0.25 },
+  { planned_replicates = 20000, weight = 0.25 },
+], lower_only = false, p_value = 0.1452978133652831, planned_replicates = 400, scored = 400, validation_domain = "coverage_measurement" }, point = 2, n_min = 3750, n_max = 3750, observed = 0.9325, mcse = 0.0125442965127583, replicates = 400, boundary = false, role = "gated" },
+]
+dgp = "crates/antecedent/tests/measurement_counterfactual.rs::exp_modifier_data"
+test = "crates/antecedent/tests/measurement_counterfactual.rs::counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage"
+measurement_sha = "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
+fingerprint = "98515e583b0ef925242ea8536cc80c2ef7d4474a49b7a5d1594304f17843e9b7"
+dependency_manifest = "pass:measurement:cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"
+
+[[record]]
 id = "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable"
 query = "Counterfactual"
 graph_class = "Dag"
