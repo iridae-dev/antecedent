@@ -1,0 +1,17 @@
+# Written carries of executed measurement evidence. Write with measurement_status.py justify.
+
+[[judgment]]
+record_id = "cov.new_period_refresh.not_applicable.frequentist.none.l95.new_period_refresh_reevaluates_the_replacement_panel.v2_validation_not_applicable.hand_value"
+measurement_digest = "9a3c52a3c09f4d0cb73b8b590f0c9d94c6ec49a991c40da013aa1a9f18222009"
+measurement_receipt = "d91fd78da09560f3d29ebcc7030d26e1a1fc24598bce9049712044a2dfc0f4a9"
+chain = [
+  { from_fingerprint = "f0e73d646ad5fee3aab671c81b3be3bf3df793c9934fc8a984b9ae30198086f3", to_fingerprint = "ed966fb1db5552c404fd5357154dec51c1d03228890d203e81e94370c45262f6", reason = "The sole flagged dependency is the test module scope in remaining_capability_measurement.rs. Compared each selected function, helper, constant, and module inner digest against the measured commit ccd0d8df2d. The temporal imports and calls still resolve to the same implementations. The changes affect separate assays and their imports. The two exact fixture calculations, tolerance, publication owner, and remaining measurement inputs are unchanged.", author = "charles.hinshaw@iridae.com" },
+]
+
+[[judgment]]
+record_id = "cov.uncertain_initial_state.not_applicable.frequentist.none.l95.uncertain_initial_state_matches_the_enumerated_sum.v2_validation_not_applicable.hand_value"
+measurement_digest = "cc91c0f820841186329dbaba43e0e7db0bcf9c734533cbfacc1f50b6545bd500"
+measurement_receipt = "0004adc267cbe5eddfb3a300aaf304a0f56c914ca0c992cd5d3f118bb2026c50"
+chain = [
+  { from_fingerprint = "f0e73d646ad5fee3aab671c81b3be3bf3df793c9934fc8a984b9ae30198086f3", to_fingerprint = "c59819dc4aeead71ce3ac8780bb49919a95a96042d5812ee87f8e8c894a06a54", reason = "The sole flagged dependency is the test module scope in remaining_capability_measurement.rs. Compared each selected function, helper, constant, and module inner digest against the measured commit ccd0d8df2d. The temporal imports and calls still resolve to the same implementations. The changes affect separate assays and their imports. The two exact fixture calculations, tolerance, publication owner, and remaining measurement inputs are unchanged.", author = "charles.hinshaw@iridae.com" },
+]
