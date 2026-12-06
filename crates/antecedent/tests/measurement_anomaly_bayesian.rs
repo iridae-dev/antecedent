@@ -119,7 +119,7 @@ fn keyed(test: &'static str, level: f64) -> CoverageTally {
 }
 
 #[doc = "antecedent-measurement-group 551 grid"]
-#[doc = "antecedent-measurement-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/none ~ cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_bayesian_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn anomaly_attribution_dag_bayesian_nominal_coverage() {

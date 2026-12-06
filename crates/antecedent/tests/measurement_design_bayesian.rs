@@ -361,7 +361,7 @@ fn transport_truth_frozen(target: &[Individual]) -> f64 {
 /// captures exactly the trial-sampling uncertainty it conditions on, so
 /// `posterior_quantile` coverage is nominal.
 #[doc = "antecedent-measurement-group 556 grid"]
-#[doc = "antecedent-measurement-assay matrix:TransportQuery/Admg/explicit/Bayesian/none ~ cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-assay matrix:TransportQuery/Admg/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn transport_query_admg_bayesian_bootstrap_nominal_coverage() {
