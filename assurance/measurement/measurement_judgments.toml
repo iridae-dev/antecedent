@@ -6310,6 +6310,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "3d2ea85bd5bfb4e55eeb4423c4679ef54ccca5204c32638fea65e83f85d38ab6"
+measurement_receipt = "b1f2cbf20df22a3d86a8311a1b9e4c7ab4e243aa4e95912d5dc8f9abb7100088"
+chain = [
+  { from_fingerprint = "eee0fe827b4024833c86a9798d8902ad101fa171aaecdeeb1afb4a11b0216995", to_fingerprint = "ca38ccbca9134d7bf7ab21331d80537c5bce014c8c1ebd940e164c33676e888e", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior"
 measurement_digest = "26cb0ffac3d3ae3c0c30514d700dc192395e395ee8b309a5d4734f29ba31ce73"
 measurement_receipt = "54a8650d72bf64f708bf77acb9d76ba76c2be252ec8dd93aeea0b595dc449047"
@@ -11419,6 +11427,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.empirical_support"
+measurement_digest = "859222f25fd3b9b6be4cd16933ea182e06971ded4bdc1dae190590c682d46797"
+measurement_receipt = "843d0cb40176c536195e0d32451970c599a614494bed42941845e0f3d34a68b9"
+chain = [
+  { from_fingerprint = "1a8c2e66a4c9ed65dbc25644947bd9f6020fdc6ab1eedf6f05f157c09d8e8162", to_fingerprint = "4d604e644a6f9dca178723ea46ea3657dac8e5b6fcfac7979bee5c60c215d028", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"
+measurement_digest = "db1fab4197c31477f33332f80921f6cd4b7e963edb853274d5c36b0691c8a307"
+measurement_receipt = "92b042a87f1474203c1f36043bddd9f448f3696d9c64db0521e000807983f15f"
+chain = [
+  { from_fingerprint = "1a8c2e66a4c9ed65dbc25644947bd9f6020fdc6ab1eedf6f05f157c09d8e8162", to_fingerprint = "613eeb12b51528aac847a9aa33e337326ae25644c1db6fd5c839ae0ba0912fc5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable"
 measurement_digest = "c74e5f9a4f603f5fec9fe059bc2e3493233cf3c668a6a5c2073f7770b3184d20"
 measurement_receipt = "3e61b7136cd66ba152755a893b401b89385e70241683f5e22050f7d418ce0368"
@@ -11981,6 +12005,54 @@ measurement_receipt = "17c00b2aa7463c2a321cf915e3de3a80fdbb3a2a4b956dc972b4ef83e
 chain = [
   { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "d5364faf73c824e5d518030add250019871f4fd07e338c08a92acd8006a1ede8", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "d5364faf73c824e5d518030add250019871f4fd07e338c08a92acd8006a1ede8", to_fingerprint = "9d74d57cef51abbeca957e282901d126ac0ff3e53194333b3b0363b12e20bf1a", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_gaussian"
+measurement_digest = "739d1fa0e8646c57e5d0e1cf44511e5f59611da702ed46e043928075bb74abb2"
+measurement_receipt = "0d1c7c52ed6b853ca9816d59515ba7652da460fc418fd495f437c06660b99f48"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "c820e0d83668a2ae24b457bb3fa4599111ecc44118eb6b6f6a515db5402aacc5", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_skewed"
+measurement_digest = "8c5bc7c88ffc70e4cee2dac4784f57b74d49bb299eecb399cacbd500aa67d132"
+measurement_receipt = "c4d01e7b357e588f62a1d298598a49303abc1ab2d446c169ae495e035f62dc63"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "e6e8f080200db2e84b128c7312a5315316e52b9de3a9d967841d1b0add2ac56a", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.independent_gaussian"
+measurement_digest = "ffe7150448a4686664c293beffaa41d81dc07f8ce888fd5dd3267c1bf995a7ad"
+measurement_receipt = "3908bff167cae8955c487be490f1e626de97ef783a6f0d336947e5abcde18b27"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "adb67bf59ffd9af537f3990d7ea7a0286a7593a6187b56cc98b1dd218e1a04ca", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_negative"
+measurement_digest = "460ea147d6174245b11dad32ecdb72bfb25761de1bfd3f605416ddf2030f7d3c"
+measurement_receipt = "4ead358ffe2009285baad10e545e28323f21e4807e708a71ed95118a78b2d5c4"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "fa762eddb62bfee37a3e89b4497cc2ca8f638a5ccf4d6cd348203fae1204e9ff", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_positive"
+measurement_digest = "a8c786eff9c3ba39d598f6ce9784cbf4746a41fcc1c42f99f221a366ed51e48a"
+measurement_receipt = "fff30203ee04d5f781d968fb66ab514b87d4887214c79ad820a8c5d51991bc60"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "0f9393139bab068996c676953f5e51eaa144713238cf16fa6e121fc2180b7520", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_skewed"
+measurement_digest = "93094b33a603db8d42e59618c940abdff401bc9a0a20565b6b3ea91b4c32b92b"
+measurement_receipt = "a0e29dae1f5bc23ef2379b0c753ed1617ba7cc20096ac5d59dcca5ba27f1fe11"
+chain = [
+  { from_fingerprint = "7d14114adda5907aeeb27eb18629dcf5febb462ef2d361a0a68c0792eb25037e", to_fingerprint = "99ea5dff92f425ecf5644ed1889229baed4c2f704cbedd9fa4d4528dbbe27bf4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -30356,6 +30428,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.tied"
+measurement_digest = "aab3f1e1484b17f15493d91542879c2437000393800370caa7a067aadc7bf967"
+measurement_receipt = "b88648f2e7ece3d0e97dcd353469389c03fa0a0095817d9eefeccf9d571c9d2d"
+chain = [
+  { from_fingerprint = "11833b847d5e72a5c680c9ba005ddf392dbe991433488b75e17b0887314cd491", to_fingerprint = "5507246462581a170e51675d36b6c3bbf7df95a15df6b9348f33df29d11baa64", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.unique"
+measurement_digest = "272d54b691af18865f758c7ab248b91093ea120ec288b2e73e6bff93aa754671"
+measurement_receipt = "bfc3367a9fd9f1cd6acc20e37ab34940c4fea2a6397e3ae7ae47d747657344c0"
+chain = [
+  { from_fingerprint = "11833b847d5e72a5c680c9ba005ddf392dbe991433488b75e17b0887314cd491", to_fingerprint = "3cdb257c2d71fb683845e266a20cc290d4934b72a916ddb275fae098e330b917", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.sequential_dr_regime_interval.v2_validation_not_applicable"
 measurement_digest = "2fbce06b57c373af47b306959f48443c5c5654f3673612521c41d771d63c979a"
 measurement_receipt = "d1d570e7244a4ad06c44a6b64f8ef21d1babace01769c1c7b17d090b0470afdb"
@@ -30366,6 +30454,14 @@ chain = [
   { from_fingerprint = "4c724bbfeffa667f313c8dc350371b8bad691e9721321f61b370f136220ddbaf", to_fingerprint = "ace845061c93e54f2c4c8720b0845770b3d4550a573923d102b7f8b22cb7ed20", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "ace845061c93e54f2c4c8720b0845770b3d4550a573923d102b7f8b22cb7ed20", to_fingerprint = "2dd1362e01dff1b6e3871b364108e8900e8de4e02e448812ad6c2c4254f3f35c", reason = "Equivalent dense bindings reuse their exact operand layout while every draw still supplies current cell values, result bits, errors and operation counts. Weighted mechanism refits keep their original QR and residual sum, without retaining unused residual vectors. The static change bootstrap selects families once on the same original populations and refits and allocates every seeded draw, matching all fresh change results bit for bit. Evidence retains the original scientific claim and result.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "2dd1362e01dff1b6e3871b364108e8900e8de4e02e448812ad6c2c4254f3f35c", to_fingerprint = "c983dd92d0e9d5bf675f53040e7bbd54f5c46d9666a271efa10ad06d2d88dac0", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.longitudinal_regime.randomized_trial.frequentist.simultaneous_band.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.fixed"
+measurement_digest = "1689a777501f5f166b06b8ad93cd0c9272793635a44fdbfef7850064de662302"
+measurement_receipt = "76c0fb3f0b235edb56cb5c70293a3d5cbedf723a2f9c8dbf37d05d19a80eeddf"
+chain = [
+  { from_fingerprint = "11833b847d5e72a5c680c9ba005ddf392dbe991433488b75e17b0887314cd491", to_fingerprint = "2925e36d89425639fd62756a88efb62a494966d783d6d60477b7e78f5e04b56b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -30550,6 +30646,38 @@ measurement_receipt = "40d1b9222295e1cf81234ebb607f87ca58e88d7b5408190ff05f25680
 chain = [
   { from_fingerprint = "f0ab5da2ecd65b7459ce858f0bdc489153058440d0c48e5b9241ffc4c15ff699", to_fingerprint = "47b26bd8e44a8e1846f9035d4cebc83398942a8e76c959f42ff4cdea05c8fb87", reason = "The new panel-attempt field stays unset for this assay, so owner and refusal calculations are identical. The original signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "47b26bd8e44a8e1846f9035d4cebc83398942a8e76c959f42ff4cdea05c8fb87", to_fingerprint = "bb2d62ac8b1a611e8dd7b111167195672a7912d4a837c35e32582416b0f0e071", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.detection_prevalence"
+measurement_digest = "a5b26544949559c128f86c57867a11e144615e64a42f570ed80ee66bcbb9eb8f"
+measurement_receipt = "f1402082a5cb201329a2e009ed171b2c24cb1612297b338a1851f1e37e0e5deb"
+chain = [
+  { from_fingerprint = "8e64eef15b9d339f7fc2dadecfcd76bc0ed17c03fdd771adb7cff10299564c8c", to_fingerprint = "cb3103b22d42560b3e17b58383553941e3580f7f747ed7d6301c97030d1b7d63", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.exposure_misclassification"
+measurement_digest = "a967c47d28b2b2761b32670d57af7529c1320d767eca7f83321f1bcea72c6de0"
+measurement_receipt = "d9e6a86e75ea0d6c98dd90caef4236b57e58e53eb60191828518082e502ee038"
+chain = [
+  { from_fingerprint = "8e64eef15b9d339f7fc2dadecfcd76bc0ed17c03fdd771adb7cff10299564c8c", to_fingerprint = "42249dedb084dfe1c8ce0210a3b677a0074648b2311032f6f1469a7d7e74b03e", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.repeat_codings"
+measurement_digest = "f45aba06b0e6c13f34e34db1780d900581a36fba6d1ec74f115b0f40c0c43586"
+measurement_receipt = "9f5184befd245b2b2cf9e50e8da54cff29713a1351c842fc76f2057fef19bfbd"
+chain = [
+  { from_fingerprint = "8e64eef15b9d339f7fc2dadecfcd76bc0ed17c03fdd771adb7cff10299564c8c", to_fingerprint = "ad49cebeac817698b6666f8af48dbceafd95827caec6c23087ba9e2ed49dbda8", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.soft_exposure"
+measurement_digest = "3ecd8c284b6020540da377cabbec09e0f131f5bfd251f7827c12448c9439b29b"
+measurement_receipt = "01d3069b0ba111a96d9724221ca1647c87728ba91a45760b96b67b082d9d70f4"
+chain = [
+  { from_fingerprint = "8e64eef15b9d339f7fc2dadecfcd76bc0ed17c03fdd771adb7cff10299564c8c", to_fingerprint = "fe293e8cb407075e29790ad71507a190093b3586a029b649601e0678a40f0a86", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -32515,6 +32643,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"
+measurement_digest = "ab38ae5c12cbfcaa4bd3b6c98605b09418dc6e4aaea27daf9b54db01f1f18cb2"
+measurement_receipt = "71ff5b0da6c59183747bd29c79b1ee6bdf3c7f52364b1498913fb04f3cc2b7fb"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "ae7494d3f6e580d86c8dbebf24dc31a988ad2619f9db9d6241c4fa58432f5bdf", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.msm_bounds.not_applicable.frequentist.none.l95.sharp_bounds_match_the_hand_derivation.v2_validation_not_applicable.hand_value"
 measurement_digest = "4e93f94e08b6ecb4bb2de5b7b20cf365361fc659965166bc1925f6ba412d1240"
 measurement_receipt = "a31deeffa0fa7221f9bbe947a5ef0e857f46e35791800939aa1e73e35edca3a3"
@@ -34203,6 +34339,14 @@ measurement_receipt = "ca3f6bd59de47f461b82648938ba3b482f094d91fe08459419b12d0d2
 chain = [
   { from_fingerprint = "7cde13bacdda7682ac2373fde943e3ac60b6811b2dda73887bde4cb84f0a5b32", to_fingerprint = "33eb756c3a14998803327bfab5d4be2a0b41dbd0e957f6c45ba5001fd4f4328d", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The survival worker-budget change is isolated to the standard-error sampling assay; this independent closed-form comparison is unchanged. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "33eb756c3a14998803327bfab5d4be2a0b41dbd0e957f6c45ba5001fd4f4328d", to_fingerprint = "32b81ca3d560ebdab9b8f25fc38e01dbeba85fdd4d2c9c58a4c3f7089cb21005", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set"
+measurement_digest = "6af1a0dd1138287981334d22c037c35652be8aa04174ee5756c7771488227d3a"
+measurement_receipt = "d163849c6ee22598116656c0e0ca07d4b60347dd2e71997dbba88bdca2ca01b1"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "c6315819a61690e57de10dd995983f7a4ffc9b1743b1233dcc846c60a24202f0", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -41986,6 +42130,38 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.complier_wald_influence_interval.v2_validation_not_applicable"
+measurement_digest = "c3afafd403b2a0b0c8105125a200f8752137301aca46f9b52667357753cafba4"
+measurement_receipt = "ffbb30671eb0c13bb94bb60c520ee86a3157ac26637d5ac5fac6b81f37a24568"
+chain = [
+  { from_fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2", to_fingerprint = "7613def912d5622442e2e1f8335e2771193ce0667c3b5738ab29821099ec310c", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.estimated_cuped_balanced_interval.v2_validation_not_applicable"
+measurement_digest = "5a6923a0311794e40e1a963b05e8acfc43850694d06dbb47819032a6b2f82015"
+measurement_receipt = "1bbe6348c917a8562004e1b4f58a96d3e86b1b97357ba762853ebf73fb69bdba"
+chain = [
+  { from_fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2", to_fingerprint = "13562ca4c6c0ac640e3533504ce742cfb9254d0c47127791446ec8787b353c5b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.fixed_cuped_balanced_interval.v2_validation_not_applicable"
+measurement_digest = "f468fd834f85c9e35c7edd679c7b567fc9336bae95241f3740751012a9ee12d8"
+measurement_receipt = "83f87a3cc069fc55bdc141725e0622b12010798883242b4ff075c7a502535228"
+chain = [
+  { from_fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2", to_fingerprint = "7e83a19d11f41e86e14dfd2684a811a15f73c6aa7b7f7b13f238be81961801d4", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.one_sided_tot_influence_interval.v2_validation_not_applicable"
+measurement_digest = "663fc973b824becbe4a48f53ef7b06d87f1af88c97b3eb46c39d72513b660d6b"
+measurement_receipt = "b6cef591e1ed950f48ee10e2fb03bdcf59cc695565b52abd6564eefd44b566c5"
+chain = [
+  { from_fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2", to_fingerprint = "8d1380f1fb5504c7e62a26e5042090950ce7905ead22d819a6cc212e420c7ff8", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_ancova_balanced_interval.v2_validation_not_applicable"
 measurement_digest = "19a006fb67dbd44045a13da0d4d2209a5da4a5ad2e5f62efaee4e2c78a635a7d"
 measurement_receipt = "1b48911c891f20045fc8c9f65d20cca3f2f9ad938b7ef4f9744d23f65ad6e6fb"
@@ -42047,6 +42223,14 @@ measurement_digest = "a50e316a265699e3029d9e791128be2f2f2b4762a03ec4378f6e43cd7c
 measurement_receipt = "e45f6473411c4946a3a1a346a8072831a1ea7d5a4403850b92c78b126710e7f2"
 chain = [
   { from_fingerprint = "831e5f3057a925af63bbe4d455278bdc306b8dd73412890a2d005ce8de150a36", to_fingerprint = "bad6a454e24be3c6d1a30ba0d6d2376becb18a2470e90c76fbf35ef86968a8a6", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.switchback_student_interval.v2_validation_not_applicable"
+measurement_digest = "fd9c6b80ff40b8052f814cd82c8c78464a5248226e9e5e07afe89ce8ec18ebe7"
+measurement_receipt = "558798c8384aeecb8c61623f0d6ef89d80ecd966f46989bcdc9c7ffbf478e5cc"
+chain = [
+  { from_fingerprint = "d6954e9a8e4d40fec50c07c8e3fb1e19f276d4336bb5a2b3f839d3083e335db2", to_fingerprint = "92dfe30439bea31254a6450b3356fab78db261586032eff441c10bf15ad1936b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Exact dense factor bindings, weighted QR coefficients and residual sum, and fixed-family static change refits preserve the prior seeded calculation and publication, with focused bitwise checks. Seeded distribution values and atoms match the independently evaluated keyed provider bit for bit; the choice quadrature and live artifact match independent reference and byte replay checks. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The added returned-statement traces preserve the product, numeric values and scoring. The equivalent static anomaly resampling shortcut and its assay are outside this independently scored query; the original compiled result and scientific data have not changed. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -42127,6 +42311,14 @@ measurement_receipt = "727a0555e35291b2ca2f3a91a1e43cf81038c53cfc8fa978513f6ce23
 chain = [
   { from_fingerprint = "213d791d5d87a072bcf2475436429d12ff73c01b63ae44c33e650832f3682433", to_fingerprint = "8546bbafdf4e2f3cf59db939d3605f830b59d28afc542edba0dca0c56303e9c2", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "8546bbafdf4e2f3cf59db939d3605f830b59d28afc542edba0dca0c56303e9c2", to_fingerprint = "69b4e420b77f570370fbfc7f898f4e8003232d9aa3585b409f586480e81b1728", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking"
+measurement_digest = "6b54d5f9e9a76578001d7ba9cbf095337b24e19248e2ecd8c865f79fa6134538"
+measurement_receipt = "823d3073075813153103cc7f37bb3ec662f3a47400880f317934031817d2f376"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "21f97e39accb718e2216cce035312131ee2821f522596db4cf510b95c378213b", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -52073,6 +52265,14 @@ measurement_receipt = "9f2289655d64c4386edcc1e8647e7b8708814ed5274a3cc1fdee72b7d
 chain = [
   { from_fingerprint = "da1e253b2958855f80b0e682d6b8a2a4365d89ef2599bc68488fec39cdd035f6", to_fingerprint = "7260fe067651fbc1f72a2af80ab0922b38c941de7cc810d0bb4b636a988c1e4f", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "7260fe067651fbc1f72a2af80ab0922b38c941de7cc810d0bb4b636a988c1e4f", to_fingerprint = "be82e4da7aa20efca6548f3b0155d5c7d74407d2ed40c37cde5030921a04a057", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected"
+measurement_digest = "fd622f4e3ec4137a5364cef6b774b84c094e29989719e5be747c5a6fa2059e1c"
+measurement_receipt = "7037cec633354d4431a1f2ba5beee5d389bcf59d2550d131d9562959774c5eea"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "ded660c01c1f44c7320ae3f271fc730f60fd16c520fe4e7130793ef3f588f777", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -64794,6 +64994,14 @@ measurement_receipt = "eb755c4e0bc749f84a30f4e329a1087018316c602fa294490bab4defa
 chain = [
   { from_fingerprint = "ef54e4b576aa525e1ca8df151682daf89d29e3d740b67da5cd6bf25086eb7b87", to_fingerprint = "5540888b32a60e079f899a1ab7f83520d8548325e03b958c600ec2ca188c9ed1", reason = "The panel-attempt field in CoverageTally starts at None and is set only by the synthetic-control scoped panel assertion, outside this assay. The original owner calculation and refusal count still run. The original exact execution receipt, seeded observations, and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "5540888b32a60e079f899a1ab7f83520d8548325e03b958c600ec2ca188c9ed1", to_fingerprint = "88397fec9badabc932ff1d6e0643c700d752582aeebf7ede8ad9c94184dc8350", reason = "Formal measurement retains every returned unit and exact scored tally owner while omitting repeated diagnostics from this subprocess. The verified compact and full traces agree on returned units and tally owners, including discarded batch members and diagnostic returns. Numerical calls, seeded observations, tallies and decisions are unchanged. Verification uses the full trace.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson"
+measurement_digest = "4a00b00170f5e6dcde860e30abd8179bc90c233c20868d769157e19cb66b7b00"
+measurement_receipt = "f31b716b3c8852a21c6e212013c502407c24bfc1026fe27bf8ef6396c69aad74"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "78b29e050384343a75e108459bdaa1f4c46e7e8f0beb30071ae7c54b4be25152", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. Compact scoring trace preserves the exact original returned units and tally owners, seeds, numeric values and scoring, as proved against the full trace and the scoring runner parser. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
