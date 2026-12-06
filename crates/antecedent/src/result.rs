@@ -1733,6 +1733,13 @@ impl StudyResult {
 
     /// Record the unit and answer once this execution is ready to return it.
     pub(crate) fn trace_publication(&self, route: &str) {
+        #[cfg(feature = "evidence-trace")]
+        if !self.composed_capability_evidence_owed() {
+            // A returned band or Holm statement has its own support row.
+            for statement in self.statement_units() {
+                crate::support::trace_unit_returned(statement);
+            }
+        }
         let returned = self.extras.unit.as_ref();
         #[cfg(feature = "evidence-trace")]
         if returned.is_none()
