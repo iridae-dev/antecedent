@@ -73,8 +73,8 @@ use antecedent_io::measured_inference::split_effect::{
     FUNCTIONAL, REUSE_DEPENDENCE, REUSE_STRUCTURE, effect_on_structure,
 };
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, map_replicates, n_sim,
-    stream_seed, uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, assert_measured, gaussian, grid_n,
+    map_replicates, n_sim, stream_seed, uniform,
 };
 
 const BASE_ROWS: usize = 1200;
@@ -360,7 +360,11 @@ fn contract(shape: Layout, seed: u64) -> StaticDiscoveryContract {
     contract
 }
 
-fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFacts) {
+fn bound(
+    basis: &CalibrationBasis,
+    functional: &str,
+    owner: Option<&str>,
+) -> (Construction, ScopeFacts) {
     (
         Construction {
             query: basis.query.to_string(),
@@ -376,7 +380,7 @@ fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFact
             functional: functional.to_owned(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tstructural.sample_split_effect".into()),
+            unit: owner.map(|unit| format!("capability\t{unit}")),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -440,7 +444,11 @@ fn split_replicate(
     Some(Scored {
         interval: estimate.interval(),
         truth: edges.xy,
-        construction: bound(&estimate.keyed_basis(), &functional),
+        construction: bound(
+            &estimate.keyed_basis(),
+            &functional,
+            Some("design_based.split_effect_estimate"),
+        ),
         recovered,
     })
 }
@@ -468,7 +476,11 @@ fn measured_source_replicate(rep: u64) -> Option<Scored> {
     Some(Scored {
         interval: (scalar.lower, scalar.upper),
         truth: edges.xy,
-        construction: bound(&estimate.keyed_basis(), FUNCTIONAL),
+        construction: bound(
+            &estimate.keyed_basis(),
+            FUNCTIONAL,
+            Some("structural.sample_split_effect"),
+        ),
         recovered,
     })
 }
@@ -497,34 +509,21 @@ fn reuse_replicate(rep: u64) -> Option<Scored> {
     Some(Scored {
         interval: (effect.lower, effect.upper),
         truth: edges.xy,
-        construction: bound(&basis, FUNCTIONAL),
+        construction: bound(&basis, FUNCTIONAL, None),
         recovered: outcome.structure.is_fully_directed()
             && directed_pairs(&outcome.structure) == true_edges(shape),
     })
 }
 
-/// The published product an assay of this test scores: the nominal coverage, or a named boundary.
-fn published_product(test: &str) -> Option<&'static str> {
-    match test {
-        "sample_split_discovered_effect_nominal_95_coverage"
-        | "sample_split_measured_source_nominal_95_coverage" => Some("sample_split_effect.1"),
-        "sample_split_weak_edges_boundary_95"
-        | "sample_split_misspecified_test_boundary_95"
-        | "sample_split_full_row_reuse_boundary_95" => Some("sample_split_effect.2"),
-        _ => None,
-    }
-}
-
-fn score(
-    key: RecordKey,
-    runs: &[Option<Scored>],
-    gated: bool,
-) -> (CoverageTally, CoverageTally, CoverageTally) {
-    let mut tally = CoverageTally::for_record(key, LEVEL)
-        .measures("capability", "structural.sample_split_effect");
-    if let Some(product) = published_product(key.test) {
-        tally = tally.for_product(product);
-    }
+fn score(key: RecordKey, runs: &[Option<Scored>], owner: Option<&str>) -> CoverageTally {
+    let mut tally = owner.map_or_else(
+        || CoverageTally::new(key.test, LEVEL),
+        |owner| {
+            CoverageTally::for_record(key, LEVEL)
+                .measures("capability", owner)
+                .for_product("sample_split_effect.1")
+        },
+    );
     let mut reported = CoverageTally::new(format!("{} reported", key.test), LEVEL);
     let mut recovery = CoverageTally::new(format!("{} recovered", key.test), LEVEL);
     for run in runs {
@@ -532,11 +531,13 @@ fn score(
             Some(scored) => {
                 reported.record(Some((0.0, 1.0)), 0.5);
                 recovery.record(scored.recovered.then_some((0.0, 1.0)), 0.5);
-                tally.bind_validation(
-                    &scored.construction.0,
-                    scored.construction.1,
-                    "not_applicable",
-                );
+                if owner.is_some() {
+                    tally.bind_validation(
+                        &scored.construction.0,
+                        scored.construction.1,
+                        "not_applicable",
+                    );
+                }
                 tally.record(Some(scored.interval), scored.truth);
             }
             None => {
@@ -555,47 +556,34 @@ fn score(
         reported.covered(),
         reported.attempts()
     );
-    if gated {
-        assert!(
-            share >= MIN_REPORTED_SHARE,
-            "{}: only {share:.3} of replicates reported an interval (floor {MIN_REPORTED_SHARE})",
-            key.test
-        );
+    if owner.is_some() {
+        assert_measured(share >= MIN_REPORTED_SHARE, || {
+            format!(
+                "{}: only {share:.3} of replicates reported an interval (floor {MIN_REPORTED_SHARE})",
+                key.test
+            )
+        });
     }
-    (tally, reported, recovery)
+    tally
 }
 
 fn named_boundary(test: &'static str, dgp: &'static str, runs: &[Option<Scored>]) {
-    let key = RecordKey { test, dgp, interval: INTERVAL };
-    let (tally, reported, _) = score(key, runs, false);
-    if test == "sample_split_cancelling_edge_boundary_95" {
-        // Cancelling edges resolve at some sizes and not at others, so the probe cannot span
-        // the grid with one record; its reported share and coverage are the printed result.
-        eprintln!(
-            "{test}: reported {}/{} replicates; no record is emitted",
-            reported.covered(),
-            reported.attempts()
-        );
-        return;
-    }
-    if reported.covered() == 0 {
-        // The probe's structure never resolves, so no replicate reports an interval and
-        // there is no execution to key a record by; the refusal is the measured outcome.
-        eprintln!("{test}: no replicate reported an interval; no record is emitted");
-        return;
-    }
-    tally.emit_named_boundary();
+    let tally = score(RecordKey { test, dgp, interval: INTERVAL }, runs, None);
+    // These probes measure conditional coverage and refusals outside the
+    // nominal family. Some grids return no intervals, and full-row reuse
+    // exercises the uncompiled comparator without a publication owner.
+    eprintln!("{test}: {} of {} returned intervals covered", tally.covered(), tally.attempts());
 }
 
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 605 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.split_effect_estimate sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_discovered_effect_nominal_95_coverage() {
     const TEST: &str = "sample_split_discovered_effect_nominal_95_coverage";
     let runs = map_replicates(n_sim(), |rep| split_replicate(supported_family_data, None, rep));
     let key = RecordKey { test: TEST, dgp: "supported_family_data", interval: INTERVAL };
-    let (tally, ..) = score(key, &runs, true);
+    let tally = score(key, &runs, Some("design_based.split_effect_estimate"));
     tally.assert();
 }
 
@@ -607,14 +595,13 @@ fn sample_split_measured_source_nominal_95_coverage() {
     const TEST: &str = "sample_split_measured_source_nominal_95_coverage";
     let runs = map_replicates(n_sim(), measured_source_replicate);
     let key = RecordKey { test: TEST, dgp: "supported_family_data", interval: INTERVAL };
-    let (tally, ..) = score(key, &runs, true);
+    let tally = score(key, &runs, Some("structural.sample_split_effect"));
     tally.assert();
 }
 
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 606 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
 fn sample_split_weak_edges_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(weak_edge_family_data, Some("weak_edges"), rep)
@@ -638,7 +625,6 @@ fn sample_split_cancelling_edge_boundary_95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 608 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
 fn sample_split_misspecified_test_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(misspecified_test_family_data, Some("misspecified_test"), rep)
@@ -653,7 +639,6 @@ fn sample_split_misspecified_test_boundary_95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 609 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable"]
 fn sample_split_full_row_reuse_boundary_95() {
     let runs = map_replicates(n_sim(), reuse_replicate);
     named_boundary("sample_split_full_row_reuse_boundary_95", "supported_family_data", &runs);
