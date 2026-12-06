@@ -356,7 +356,7 @@ const NO_SET: [f64; 2] = [f64::NAN; 2];
 /// Which conformal set a design scores.
 #[derive(Clone, Copy)]
 enum ConformalSet {
-    /// The set of the `k`-th post period, on the rising-effect panel.
+    /// The set of the `k`-th post period under the common post-treatment effect.
     Period(usize),
     /// The constant-effect set, on the constant-effect panel.
     Constant,
@@ -372,20 +372,15 @@ impl ConformalSet {
             Self::Constant => 20 * SampleGrid::SHORT_SERIES.n(4) - POST_PERIODS,
         }
     }
-
-    fn truth(self) -> f64 {
-        match self {
-            Self::Period(k) => effect_at(k),
-            Self::Constant => average_effect(),
-        }
-    }
 }
 
 /// Run the conformal synthetic control on one panel and read the scored set; `None` when the
 /// route refuses. A run that publishes no set for the scored quantity is scored as a miss.
 fn conformal_replicate(set: ConformalSet, seed: u64) -> Option<Published> {
     let pre = set.pre_periods();
-    let (data, units, periods) = simulate(pre, seed, matches!(set, ConformalSet::Constant));
+    // The full published result also inverts a constant-effect null over the post periods.
+    // These panels satisfy that common-effect declaration for each of the sets we score.
+    let (data, units, periods) = simulate(pre, seed, true);
     let intervention = i64::try_from(pre).expect("the index fits in i64") + 1;
     let query = SyntheticControlQuery::new(
         VariableId::from_raw(0),
@@ -436,9 +431,13 @@ fn measure_published(
 }
 
 fn measure_conformal(test: &'static str, set: ConformalSet, seed_base: u64) {
-    measure_published(test, DGP, CONFORMAL, set.truth(), |rep| {
-        conformal_replicate(set, grid_seed(seed_base + rep))
-    });
+    measure_published(
+        test,
+        "convex_donor_panel_iid_noise_constant_effect",
+        CONFORMAL,
+        average_effect(),
+        |rep| conformal_replicate(set, grid_seed(seed_base + rep)),
+    );
 }
 
 #[doc = "antecedent-measurement-group 1434 grid"]

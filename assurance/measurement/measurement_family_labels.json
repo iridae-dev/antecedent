@@ -6357,7 +6357,7 @@
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_measurement.rs",
-      "sha256": "b008be410a016e11a7cd03b751ff1a0f11af31d0f1c1e9b35a508205026ed4db",
+      "sha256": "5db0e76ca24f7944a85b93e376b964f050bac570921d1b1532ea7f194a722e7a",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -6366,7 +6366,7 @@
           "argument": "RecordKey { test, dgp: DGP, interval: INTERVAL }, REPORTED_LEVEL"
         },
         {
-          "line": 425,
+          "line": 420,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
