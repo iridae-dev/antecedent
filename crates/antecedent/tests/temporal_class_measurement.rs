@@ -293,6 +293,8 @@ fn boundary(tally: &FreqTally) {
         tally.tally.rate(),
     );
     tally.warned.persist();
+    // Keep the diagnostic-only tally so a requested coverage recheck can extend it.
+    tally.tally.persist();
     // The published 95% interval is the record; the rebuilt 90% gate is reported only.
     tally.reported.emit();
     // The warning is a property of the base sample size the design names; at
