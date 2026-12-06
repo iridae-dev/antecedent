@@ -360,13 +360,12 @@ class PreparedSnapshotTests(Fixture):
                             'binary_sha256': sha256(b'original').hexdigest()}
         preparation = Preparation(self.root, {})
         with patch('nix_evidence_build.release_binary', wraps=release_binary) as verified:
-            with self.assertRaisesRegex(ValueError, 'release binary changed'):
-                with preparation.targets([built]):
-                    self.assertEqual(verified.call_count, 1)
-                    preparation.policy(built)
-                    preparation.policy(built)
-                    self.assertEqual(verified.call_count, 1)
-                    self.write('.cache/test', 'changed')
+            with self.assertRaisesRegex(ValueError, 'release binary changed'), preparation.targets([built]):
+                self.assertEqual(verified.call_count, 1)
+                preparation.policy(built)
+                preparation.policy(built)
+                self.assertEqual(verified.call_count, 1)
+                self.write('.cache/test', 'changed')
             self.assertEqual(verified.call_count, 2)
 
     def test_a_change_before_during_or_after_a_target_is_refused(self):
