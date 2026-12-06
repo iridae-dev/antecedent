@@ -1303,7 +1303,7 @@
     },
     {
       "path": "crates/antecedent/tests/cluster_sampling_assumption_union_measurement.rs",
-      "sha256": "857213de707787b8826986f129ac7eb960f70acf8e1df7a8583687449559af9f",
+      "sha256": "87a17157ab94918013386fee92ce7d43b8760b33dbe24ffe03a1b00ca7b10d93",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2877,7 +2877,7 @@
     },
     {
       "path": "crates/antecedent/tests/graph_imputation_predictive_measurement.rs",
-      "sha256": "5a95723e5bc902342a4091cfbbe2ff7036da62833cd0fc3219a8e0d380312b5d",
+      "sha256": "3f0adba578796cd7fdda88786ed1fb1f1c9befb1fc1503e282a27ea906d9739b",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3159,7 +3159,7 @@
     },
     {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_measurement.rs",
-      "sha256": "af86d14ee768510e3ccae84ac1d98cf1cfc6324669c7da903eafcf2d0c67ac36",
+      "sha256": "5b3449a2330ba5507444d5e3cec64ff3201a433115b7e05543a74c0bbf1c4741",
       "labelled_calls": [],
       "constructor_calls": [
         {
