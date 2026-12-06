@@ -374,6 +374,28 @@ pub(super) fn dense_provider_from_columns(
     signatures: &[FactorSignature],
     weights: Option<&[f64]>,
 ) -> Result<Option<DenseTableProvider>, EstimationError> {
+    dense_provider(columns, n, factors, signatures, weights, true)
+}
+
+/// Dense factor lookups with the keyed fit's exact row-by-row accumulation order.
+pub(super) fn dense_provider_in_row_order(
+    columns: &EncodedColumns,
+    n: usize,
+    factors: &[FactorKey],
+    signatures: &[FactorSignature],
+    weights: &[f64],
+) -> Result<Option<DenseTableProvider>, EstimationError> {
+    dense_provider(columns, n, factors, signatures, Some(weights), false)
+}
+
+fn dense_provider(
+    columns: &EncodedColumns,
+    n: usize,
+    factors: &[FactorKey],
+    signatures: &[FactorSignature],
+    weights: Option<&[f64]>,
+    use_joint_margins: bool,
+) -> Result<Option<DenseTableProvider>, EstimationError> {
     if ACTIVE_FACTOR_CACHE.with(|active| active.borrow().is_some()) {
         return Ok(None);
     }
@@ -406,7 +428,8 @@ pub(super) fn dense_provider_from_columns(
     };
     provider.insert_table(&empty_spec, vec![1.0]).map_err(eval_err)?;
     // One pass over the rows for the draw; every factor reads its margins.
-    let joint = WeightedJoint::draw(columns, n, factors, weights)?;
+    let joint =
+        if use_joint_margins { WeightedJoint::draw(columns, n, factors, weights)? } else { None };
     for (vars, cond) in factors {
         if vars.is_empty() && cond.is_empty() {
             continue;
@@ -463,6 +486,7 @@ pub(super) fn bayesian_bootstrap_row_weights(
 //
 // With a block length the rows are one dependent series: one `Exp(1)` weight per
 // contiguous block of rows, shared by every row of the block.
+#[cfg(test)]
 pub(super) fn provider_from_bayesian_bootstrap(
     columns: &EncodedColumns,
     n: usize,

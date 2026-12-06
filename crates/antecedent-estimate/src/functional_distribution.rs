@@ -39,10 +39,13 @@ mod probability_interval;
 pub use empirical_provider::EmpiricalFactorCache;
 use empirical_provider::{
     EncodedColumns, bayesian_bootstrap_row_weights, dense_provider_from_columns,
-    provider_from_bayesian_bootstrap, provider_from_columns, resample_rows,
+    dense_provider_in_row_order, provider_from_columns, resample_rows,
 };
 #[cfg(test)]
-use empirical_provider::{MAX_RETAINED_FITS, cpt_entries, cpt_entries_uncached, factor_identity};
+use empirical_provider::{
+    MAX_RETAINED_FITS, cpt_entries, cpt_entries_uncached, factor_identity,
+    provider_from_bayesian_bootstrap,
+};
 pub use probability_interval::{
     AtomUncertainty, ProbabilityInterval, ProbabilityIntervalUnavailable,
     logit_probability_interval,
@@ -465,7 +468,7 @@ impl Default for FunctionalDistribution {
 /// caller's exact binding when given, otherwise every support point of the conditioning set.
 fn conditioning_points(
     prepared: &PreparedFunctionalDistribution,
-    provider: &EmpiricalTableProvider,
+    provider: &dyn DistributionProvider,
     conditioning_values: &[(VariableId, Value)],
 ) -> Result<Vec<Vec<(VariableId, Value)>>, EstimationError> {
     let needed_z: Vec<VariableId> = prepared.conditioning.iter().map(|a| a.variable).collect();
@@ -771,7 +774,7 @@ impl FunctionalDistribution {
     fn estimate_point_with(
         &self,
         prepared: &PreparedFunctionalDistribution,
-        provider: &EmpiricalTableProvider,
+        provider: &dyn DistributionProvider,
         conditioning_values: &[(VariableId, Value)],
         workspace: &mut FunctionalDistributionWorkspace,
     ) -> Result<InterventionalDistributionEstimate, EstimationError> {
@@ -918,15 +921,30 @@ impl FunctionalDistribution {
                     StreamDomain::Estimate,
                     antecedent_core::derive_stream(0xF01E_u64, draw as u64),
                 );
-                let provider = provider_from_bayesian_bootstrap(
+                let weights = bayesian_bootstrap_row_weights(n, block_length, &mut rng);
+                let dense = dense_provider_in_row_order(
                     &prepared.bootstrap_columns,
                     n,
                     &prepared.bootstrap_factors,
                     &prepared.bootstrap_signatures,
-                    (block_length, &mut rng),
+                    &weights,
                 )?;
+                let keyed;
+                let provider: &dyn DistributionProvider = match dense.as_ref() {
+                    Some(provider) => provider,
+                    None => {
+                        keyed = provider_from_columns(
+                            &prepared.bootstrap_columns,
+                            n,
+                            &prepared.bootstrap_factors,
+                            &prepared.bootstrap_signatures,
+                            Some(&weights),
+                        )?;
+                        &keyed
+                    }
+                };
                 let est =
-                    self.estimate_point_with(prepared, &provider, conditioning_values, draw_ws)?;
+                    self.estimate_point_with(prepared, provider, conditioning_values, draw_ws)?;
                 if has_mean && !est.mean.is_finite() {
                     return Err(EstimationError::stats_msg(
                         "functional Bayesian mean was non-finite",
@@ -1417,6 +1435,11 @@ mod tests {
             )
             .unwrap()
             .unwrap();
+            let row_order = weights.as_ref().map(|weights| {
+                dense_provider_in_row_order(&columns, 12, &factors, &signatures, weights)
+                    .unwrap()
+                    .unwrap()
+            });
             let ctx = EvalContext::default();
             let mut specs: Vec<FactorSpecInputs<'_>> = factors
                 .iter()
@@ -1448,6 +1471,16 @@ mod tests {
                         keyed.probability(&spec, &assignment, &ctx),
                         dense.probability(&spec, &assignment, &ctx),
                     );
+                    if let Some(row_order) = row_order.as_ref() {
+                        assert_eq!(
+                            k.as_ref().map(|p| p.to_bits()),
+                            row_order
+                                .probability(&spec, &assignment, &ctx)
+                                .as_ref()
+                                .map(|p| p.to_bits()),
+                            "row-order weighted {variables:?} | {conditioned_on:?} at {row:?}"
+                        );
+                    }
                     if weights.is_none() {
                         assert_eq!(
                             k.map(f64::to_bits),
@@ -1620,6 +1653,41 @@ mod tests {
         let mass: f64 = out.atoms.iter().map(|a| a.probability).sum();
         let expected_mass = fixture["case"]["atom_probability_sum"].as_f64().unwrap();
         assert!((mass - expected_mass).abs() <= tolerance, "mass={mass}");
+
+        // The faster table path retains the published posterior draws bit for bit.
+        let ctx = ExecutionContext::for_tests(0);
+        let draw_count = 8;
+        let (_, posterior) =
+            est.estimate_bayesian(&prepared, &[], draw_count, id_res.status, &ctx).unwrap();
+        let expected = ctx
+            .map_indexed_with_scratch_if_free(
+                draw_count,
+                FunctionalDistributionWorkspace::default,
+                |draw, inner, scratch| {
+                    let mut rng = inner.rng.stream_for(
+                        StreamDomain::Estimate,
+                        antecedent_core::derive_stream(0xF01E_u64, draw as u64),
+                    );
+                    let provider = provider_from_bayesian_bootstrap(
+                        &prepared.bootstrap_columns,
+                        prepared.bootstrap_columns.n(),
+                        &prepared.bootstrap_factors,
+                        &prepared.bootstrap_signatures,
+                        (None, &mut rng),
+                    )?;
+                    est.estimate_point_with(&prepared, &provider, &[], scratch)
+                },
+            )
+            .unwrap();
+        for (draw, expected) in expected.iter().enumerate() {
+            assert_eq!(posterior.draws.column(0).unwrap()[draw].to_bits(), expected.mean.to_bits());
+            for (atom, expected) in expected.atoms.iter().enumerate() {
+                assert_eq!(
+                    posterior.draws.column(atom + 1).unwrap()[draw].to_bits(),
+                    expected.probability.to_bits(),
+                );
+            }
+        }
 
         // Compatibility fields are no longer execution authority. A caller
         // replacing the old public arena cannot pair it with the retained
