@@ -27738,6 +27738,39 @@ measurement_digest = "8751708a8a736c01388914eb0b69d098849bb2073316fe84c64082449f
 measurement_receipt = "2a52e8aae3afbc500bbd6f256856f3383f6f02632e9d4ab6861d4ad0f651ebc2"
 chain = [
   { from_fingerprint = "82665cd618e31f0b91d35fc6ee3533dfc5070c674d2e701289df16a873be5eec", to_fingerprint = "537499a6928ebe72c6d08c0f7ac98f452d885a8aced1d5f93ec3c2fbbade20a8", reason = "The common binding file adds an independent publisher helper that the measured test does not call. The scored data, bounds and original helper calls are unchanged. The changed result and support code only emit additional trace lines for already returned temporal statement units. The owned numerical result, source fixture, estimator and decision are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "537499a6928ebe72c6d08c0f7ac98f452d885a8aced1d5f93ec3c2fbbade20a8", to_fingerprint = "e5eac22e5931ea4aa8f6aca88fade4ceac053d2cb6a00bf194ef283d68944a91", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_forty_donors.v2_validation_not_applicable"
+measurement_digest = "dcd7cc4f9222882f829e5d888c35f8080c3990a680109cf75976775a27291126"
+measurement_receipt = "2bc8ad2c6367b3753d71e238db463c807f8e418f8431c5ce951fe7a359dd6464"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "a05ea469cad5bd0d74d7d6a386f80477219c03b112d687243a7c5a30d332a658", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_one_post_period.v2_validation_not_applicable"
+measurement_digest = "8f8baee16315e8e43f56c4b0f5fae4a9ab2a6e6f113ff8e8b475afc74379195b"
+measurement_receipt = "baab8abbb38c6f1bf170b329c4c5bf96aa91dae7ff2f843bc44327ed7f6257a1"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "e9770d41dd98afc54fe8ee362dd556b0b2b561109fbc093ed665529d69385113", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_three_post_periods.v2_validation_not_applicable"
+measurement_digest = "2dc4a5380168464fcc2c012913a224f5ed93cc00a3a07f8bcb5586de4ee031a1"
+measurement_receipt = "3864f6910c633cb2c83375c189ccef6868f8de4e80c7b9518af2dbf00075b6d2"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "d602be2a89b29dbecda9e53cc661de734b078c70b7bf1399975625c7052217a9", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable"
+measurement_digest = "99a8cfba14fa35009650e7d963964d3007aec00628bdedc43875afc64180355b"
+measurement_receipt = "fdfee879468bbffd0897922cb473bc3a81def56306ff4e751987ee093e6752e6"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "1cfde23aba6c6d7684c4b31eb513bcf95b38b79ee96a0494b64bb52c3041fde7", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -27746,6 +27779,39 @@ measurement_digest = "1b01761afde1c9eea940bb3fa6de09a297a753622c8b96617f1daf2b93
 measurement_receipt = "22891523a93820b5a42bbb20242f42814e9186e95f49bb704cbc78ccc0d099f4"
 chain = [
   { from_fingerprint = "82665cd618e31f0b91d35fc6ee3533dfc5070c674d2e701289df16a873be5eec", to_fingerprint = "c4934f25d6dfa0e0e896a5c93c78635ad7b1a35cb317b55250d732a08783885a", reason = "The common binding file adds an independent publisher helper that the measured test does not call. The scored data, bounds and original helper calls are unchanged. The changed result and support code only emit additional trace lines for already returned temporal statement units. The owned numerical result, source fixture, estimator and decision are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "c4934f25d6dfa0e0e896a5c93c78635ad7b1a35cb317b55250d732a08783885a", to_fingerprint = "585886146b60c694eef3616b42b682925b8f054acf432b9ff978adba9c03e863", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_forty_donors.v2_validation_not_applicable"
+measurement_digest = "c2ab709d0c46eaec63505bf7b1d81f446a854ff9c3dbc4857f492c4c5a47c5ef"
+measurement_receipt = "4c3f4f015c26f8ff3fce3d059550522a1340d58be9093c3af1228d15d90c67e6"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "a89d61f5e772de06c603bba55513a32523b03fa632ab5ce09fd233b3c7d1eae8", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable"
+measurement_digest = "07fc309fed923f68a780c32484372f80f805f112abf31cac52a04709ad3d6340"
+measurement_receipt = "cec3a4499fa6b6e811b848fce4a5765d07caac340e45adaa7d326f90e1937e16"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "1e856abc1f9180576efd613787b8b45a0757d44e38164ccd5521391041acff5c", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors.v2_validation_not_applicable"
+measurement_digest = "b876019fe468b194e4971a00f5db6477545f75e23443d355d2520e751dc862ac"
+measurement_receipt = "120c88457b8d58750932c185286266629ac67eed085a8ca582bb29bfeb05b4a1"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "9d4f0adb5a2f3329e66efda984f8c78762e5d30e7cfb568ff16eba80e4020a3f", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods.v2_validation_not_applicable"
+measurement_digest = "0f1b43cd17fc8ab425aa0206591bd0cc537296de128924a5583267f684623c57"
+measurement_receipt = "3ea6bf9e8c533a35ab47b17062c10817105908f49b6b3f5470faeaad6c6e8bdc"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "2b510695732702f61a7d75112feb1db03e710c9f6367d3c4005dfe48cb733fde", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -27754,6 +27820,23 @@ measurement_digest = "920c463c98ba9a5461504f8fd6cb38b5636d0dcbb1d4799bce956a5554
 measurement_receipt = "3a2c374c9179c75bd1c0395529317432e4b524e56886291c3759a236647c1c2b"
 chain = [
   { from_fingerprint = "82665cd618e31f0b91d35fc6ee3533dfc5070c674d2e701289df16a873be5eec", to_fingerprint = "0486eb4a76c64d0567f0416ce8dc111adb99704da9f578b5b6d6ea55af30317d", reason = "The common binding file adds an independent publisher helper that the measured test does not call. The scored data, bounds and original helper calls are unchanged. The changed result and support code only emit additional trace lines for already returned temporal statement units. The owned numerical result, source fixture, estimator and decision are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "0486eb4a76c64d0567f0416ce8dc111adb99704da9f578b5b6d6ea55af30317d", to_fingerprint = "7b7a6ce3534b4f4477ed3950d407eccd20e7d422c0358cd8b34b724864cf07f7", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors.v2_validation_not_applicable"
+measurement_digest = "98d6ef5cf7ca1af819dfb86b0e4a662636f049d8330ccd4a8983233e04e95f4c"
+measurement_receipt = "93d38868a7d5d95a807ee2bc5fdcaee988adf6ad6adbf82a28c80816be38e007"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "c9351487e95490488dcc91b98eb157d31fd99e96ef85ae40b7e27b884e2c4cdd", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods.v2_validation_not_applicable"
+measurement_digest = "19d8183297b33f507b8be575733d6cfe7044595fba709945b9a80111b97d5e12"
+measurement_receipt = "8d3f69814c518d78c2144ab956e80976f9a1054596f6b1d3c00ba59358b7bc29"
+chain = [
+  { from_fingerprint = "59d9943f0c85fca93fc08563c8e0cfeedf8759e2492b1915dadda9c8ac57cac2", to_fingerprint = "1c05d1096762fe93f3a60f9537604d535817bbf8529654a8a281c6c4bfb2c741", reason = "Every signed grid returned all of its attempted intervals. The tally edit only preserves the full attempt count and reports refusals when present; both calculations are identical on these grids. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -27834,6 +27917,7 @@ measurement_digest = "ba65419349628c1a964c51f297c686898ea18acc5083a8821de3054378
 measurement_receipt = "758bec6fd034fb6ba09ae9234418284927774f48f3c1ce66022fd9ec3413b3b5"
 chain = [
   { from_fingerprint = "82665cd618e31f0b91d35fc6ee3533dfc5070c674d2e701289df16a873be5eec", to_fingerprint = "732f291ef695469ca46c310cafe7a267c31f1bfd06c6f777fa1e57a92f262c21", reason = "The common binding file adds an independent publisher helper that the measured test does not call. The scored data, bounds and original helper calls are unchanged. The changed result and support code only emit additional trace lines for already returned temporal statement units. The owned numerical result, source fixture, estimator and decision are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "732f291ef695469ca46c310cafe7a267c31f1bfd06c6f777fa1e57a92f262c21", to_fingerprint = "98f1a8348d73adbfed05e30201af053cc86147e744bf7299e34849c35f2ae145", reason = "The staggered placebo functional takes the same non-panel tally path, leaving its score and owner identical. The exact fixture, publisher, and signed statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
