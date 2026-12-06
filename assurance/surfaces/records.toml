@@ -338,6 +338,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "entry:AdaptiveParticipantProcedure"
+evidence = "fuzz"
+fingerprint = "2cf96614f4471c5386948dfeeaa06654c20becd0a54f445fae09330390f1e127"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
+
+[[record]]
 surface = "entry:AdaptivePolicySearch"
 evidence = "adversarial"
 fingerprint = "7301b0d4c33b05733994d4501485ae609845bb26d6258aaa9c011cb7af2e447b"
@@ -444,6 +453,15 @@ outcome = "6122be7094a81ae16ddb1c849a7d696f06c2678b25d6ef46847f017eef605004"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"model_gcm_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:AssessedBridgePosteriorNodeDecisionBundleRecomputation+12~5c826e9960"
+evidence = "fuzz"
+fingerprint = "7a15527cbffd84a39ad02a133d7fbe22cc3a9165ba6b47bfa5e947c6cb274730"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
 
 [[record]]
 surface = "entry:BatchRetargetCovariance"
@@ -752,6 +770,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "entry:ContractBoundDesignRanking+4~bdbc2fc588"
+evidence = "fuzz"
+fingerprint = "67668c37366c997bdba42657e3883c16c53150d5ae9517995eff595799c82df9"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
+
+[[record]]
 surface = "entry:ContractLawDecision"
 evidence = "adversarial"
 fingerprint = "512baecbc5d689a24b2548bb7cd4973f632a9677e42a7c8dc4215b88b40b776f"
@@ -822,6 +849,15 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:CpdagCompletionEstimate+1~bd9cc68755"
+evidence = "fuzz"
+fingerprint = "55c0cda344aac3b8eedc482b3cc0067f5689f2dc036b7ae72312e77a7b1011b7"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
 
 [[record]]
 surface = "entry:CrossWorldEdgeContrast"
@@ -1038,6 +1074,15 @@ outcome = "e4e24922c5f81189c21a28891cbf8d2328034fb17c363807498c217123cf1ab0"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"transport_identify_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:DetectionDependentPrevalenceDraws+5~3209cc3bea"
+evidence = "fuzz"
+fingerprint = "2e53cd76734a5c041f0809c6c282972d8bda89a6add90e11d57af9054764ad99"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
 
 [[record]]
 surface = "entry:DirectPagIdentification"
@@ -1436,6 +1481,15 @@ commit = "033bcd69eed4fd5ab29c96a0b8ae6796a0e120fd"
 recorded_at = "2026-12-05T20:46:37+00:00"
 
 [[record]]
+surface = "entry:FittedMechanismQuery"
+evidence = "fuzz"
+fingerprint = "ba4100f458b9e317c231d77358829c32b6333ac4f7ddc74d1ce5243de9e68e0a"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
+
+[[record]]
 surface = "entry:FittedMechanismTransport"
 evidence = "adversarial"
 fingerprint = "9668845faa58320b5f0af76ace3e429bf33106fde529146e7185621e48fd7b06"
@@ -1760,6 +1814,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "entry:JointBayesianRecalculation"
+evidence = "fuzz"
+fingerprint = "4a01b127a63b7dcdc66770b59d33ac4adaf6cf638309b068b0ac47f709208761"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
+
+[[record]]
 surface = "entry:JointBayesianTransport"
 evidence = "adversarial"
 fingerprint = "5aa5eafe861229215f80bf8668f6bc2b294f8e03afb857f12dae81b255f0a9c0"
@@ -1920,6 +1983,15 @@ outcome = "1431089db4b50f39d197e9f242eb38b17ac3a0ab633a1611c786785564801604"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"entry_handles\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:LearnedRpcmciDiscovery"
+evidence = "fuzz"
+fingerprint = "95aa6ef5412908122d63c994272cd8cada9632ffc9d183d8880f4cd3b5367b73"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
 
 [[record]]
 surface = "entry:LocalCyclicCallback"
@@ -2624,6 +2696,15 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[record]]
+surface = "entry:SampleSplitDiscovery+4~ada203132f"
+evidence = "fuzz"
+fingerprint = "5b3d12e0734f2ea44f7e5e14c38b01687126b7a8ab3ee73bd5cbf6d06ed6f3f4"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
+
+[[record]]
 surface = "entry:SampleSplitEffect"
 evidence = "adversarial"
 fingerprint = "59d97c5f1029685ad622298bb24aff38935ee93851da220e1660901892ce960d"
@@ -2874,6 +2955,15 @@ outcome = "309f7003ba50106c57c1130796091ea88d5979668eb644229131f1af0e3a8250"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"handle_inputs_a\", \"raw_numeric_entries\"]}"
 commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
+
+[[record]]
+surface = "entry:StatisticalEmpiricalSupportPosterior+3~9f878ee8c4"
+evidence = "fuzz"
+fingerprint = "3ed63c4d87f0de09c37a23c08e9f78e708708828bdd074704d91a8419b17eecf"
+outcome = "6adb492d1193ef5f62704004087f4861f97e0bcf42d3671264341f79527669fa"
+ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"audited_facade_entries\"]}"
+commit = "fbb517f97a57f95994cc017afdfc8ee4b11bce99"
+recorded_at = "2026-12-06T02:00:48+00:00"
 
 [[record]]
 surface = "entry:StructureIdentification"
@@ -4874,35 +4964,35 @@ commit = "84d6dfcb638896c8924e4ee6fafc61576f982e44"
 recorded_at = "2026-12-05T06:32:41+00:00"
 
 [[carry]]
-surface = "boundary:antecedent-io-core"
+surface = "boundary:antecedent"
 evidence = "adversarial"
-from_fingerprint = "198c93416d8da61677ca58a4a29739a8b9061baf56072481f6e2955dd3194860"
-to_fingerprint = "bbeecf8a6fe4bd331fced007b02f0b39d4a62cb472b04a0702b9101531b9dba6"
-reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "ff41ad746626c83b5cd269e11050bf84f36e400df302c0844305802aa740ea04"
+reason = "The prior boundary source, case and mutation hashes reproduce. The only added boundary case exercises cancellation at PreparedMarkedDraw::execute using the shared fixture. Its new direct adversarial record binds the passing case and detected mutations, so the existing boundary coverage carries."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "boundary:antecedent-io-core"
-evidence = "fuzz"
-from_fingerprint = "b0b1db933b1884c26d816674c813254f5734a7713fee7b0edd8d3feb7a7342ca"
-to_fingerprint = "d148e997255dcae248a5038ad43c78d3d677d6995174c9b26fd199a0d3635306"
-reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TrialBridgePercentileInterval"
+surface = "boundary:antecedent"
 evidence = "adversarial"
-from_fingerprint = "3bf8617edbdb236d3914c3153078ef53fa30aba7d954bf66d0d67f65df0ebe64"
-to_fingerprint = "832868430df0470f544d72b23219ee2bb4c1265f1f39e1a9bba84bdbb0971754"
-reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "451dbe453c8c3a21582726cdd4db7c1e88728d6135169daaaf6352c8211e0f3c"
+reason = "Reproduced the previous standing at 8c6509b49f. The builder adds temporal graph admission for transport and fixed-network interference coordinates that were previously refused. The existing surface cases keep their graph binding and admission behavior."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TrialBridgePercentileInterval"
-evidence = "fuzz"
-from_fingerprint = "db1a59d2c9a82618b514ae1132fa5b4b7ffdd73fda386400080e7e48b6b21030"
-to_fingerprint = "0a0f11c21e9dd0bd2225eda2a33f602d98a92cc5ee0d036a8a3a41c1c4966e9d"
-reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+surface = "boundary:antecedent"
+evidence = "adversarial"
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "98a95582667577a1b9f29c1374ddcede24b2f192b5f52cd4a8e070ca614285b9"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "adversarial"
+from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
+to_fingerprint = "afc975304c476fa30dc5653bea937d783c70bb593d79367528f63f275f53e405"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Passing the Copy coordinate by value preserves the lookup against the same construction scope. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -4915,14 +5005,6 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "boundary:antecedent"
-evidence = "adversarial"
-from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
-to_fingerprint = "ff41ad746626c83b5cd269e11050bf84f36e400df302c0844305802aa740ea04"
-reason = "The prior boundary source, case and mutation hashes reproduce. The only added boundary case exercises cancellation at PreparedMarkedDraw::execute using the shared fixture. Its new direct adversarial record binds the passing case and detected mutations, so the existing boundary coverage carries."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent"
 evidence = "fuzz"
 from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
 to_fingerprint = "b2355cc2b3077dd6669c46e87ecfc9ab898a31e184da4e7d78944fdcdb662620"
@@ -4931,10 +5013,26 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "690fca24da6494ef76e7e1fe27e67f18541d1f9d04bb2f102991311ec599c2d0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent"
+evidence = "fuzz"
+from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
+to_fingerprint = "d2ae3e4323bde7a4e55d60c44d566e739991d35fa5ef0dc03d11283bf987be50"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Passing the Copy coordinate by value preserves the lookup against the same construction scope. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-contract"
 evidence = "adversarial"
-from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
-to_fingerprint = "451dbe453c8c3a21582726cdd4db7c1e88728d6135169daaaf6352c8211e0f3c"
-reason = "Reproduced the previous standing at 8c6509b49f. The builder adds temporal graph admission for transport and fixed-network interference coordinates that were previously refused. The existing surface cases keep their graph binding and admission behavior."
+from_fingerprint = "38f63ce4509b8e92d9c42274fab44515ccaf90288b4430b15a10b64ac708629c"
+to_fingerprint = "a7fdc1657ef74af67fb9101cdecd25c40f48c17277ef1fc08f475f6ec58de77d"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Borrowing the optional measure still clones the same owned value for the retained law decision."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -4947,10 +5045,42 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "boundary:antecedent-design"
+evidence = "adversarial"
+from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
+to_fingerprint = "1aa135568087cd36dd2cfbed67f6d0c4ac3b9393d82e79ccb4db369717407f59"
+reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "adversarial"
+from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
+to_fingerprint = "a61d80b599618a586aefe1c1e0e2c125925446359746a3b890a317cc4de9b778"
+reason = "Reproduced prior current standing at d99054d524. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
 evidence = "fuzz"
 from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
 to_fingerprint = "02d68f6e4272d4c7ff9b5647367e7f4059b806685f274b1fdc65835cf6f62f86"
 reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-design"
+evidence = "fuzz"
+from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
+to_fingerprint = "740661e57852d0d908baf02669c9b961cd8ae801d00761af5722ac1c483dc089"
+reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-estimate"
+evidence = "adversarial"
+from_fingerprint = "d03cf9f4e11915a632d781c0520b5254b5a5f50a8b77c8257a93d501d87f0118"
+to_fingerprint = "b2debd86fcd563af484bfe1bdf0ea55892d8fd1e4e47296103db19c9060e1f17"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -4970,411 +5100,11 @@ reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "boundary:antecedent-validate"
-evidence = "fuzz"
-from_fingerprint = "31a74d75cd2481333c1048a58a99cfebd2e1241a5166f40532d0b66aea4e5247"
-to_fingerprint = "c2372c4c8123d78baf666a2d34ddf46f456cd5dfbbc0b63810558c0a4737dc09"
-reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-validate"
+surface = "boundary:antecedent-io"
 evidence = "adversarial"
-from_fingerprint = "69839ee78d6e2b0726b56bf0c64f92bd54212af277163cf572a9158a598ff6c9"
-to_fingerprint = "2f7d98dd87dc730651a91b543c213ac92994a3257b699f280eb91ecd933ed27b"
-reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
-evidence = "fuzz"
-from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
-to_fingerprint = "89fd6296d9be2271072816026bca8ea1aef0c0eaa05b9c44850b9b3a909e97b6"
-reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
-evidence = "adversarial"
-from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
-to_fingerprint = "69c750fc3c4456dcee82d50046ac0f450eb248159612720da765a06d3de55e28"
-reason = "Reproduced the previous standing at 8c6509b49f. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:DiscoveredClassTransport"
-evidence = "fuzz"
-from_fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
-to_fingerprint = "f6f7e35f41feaa69bbc4a6ec95277b7891c9556d9dcbab00c433d10abed07e83"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:DiscoveredClassTransport"
-evidence = "adversarial"
-from_fingerprint = "9d4405198b7029dfd96c2d7d128c04d52ee06a3fe8256685fa5edb0b7940edf6"
-to_fingerprint = "9bc5a2156a4367b36c1baf7ba2d1202bdab0645864b9aeafddec308f04a62e0e"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:ExperimentPlanning"
-evidence = "fuzz"
-from_fingerprint = "4966eb8f10f1e42539740db303ba1bd7dfb272fe6ecba7f76e6eefc5266ea46d"
-to_fingerprint = "bd3e6e333e9e5c6ca926e47895696e86a07f85b85ed31b10b5a5da8b820b410f"
-reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:LongitudinalRegime"
-evidence = "fuzz"
-from_fingerprint = "042c5d684f8d20aaca9df5e0257a6b4987c8a12d484369bfd202e34873f4804a"
-to_fingerprint = "9e5fe4303bda9ee31708f08373d6a195d7467aef942416171e8df2e343a4d022"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:LongitudinalRegime"
-evidence = "adversarial"
-from_fingerprint = "ff3cfcd064f50baec121d4e88437cd2ef22fddc97d89afb3c3a35fb18a3d1824"
-to_fingerprint = "58f64655443c80491f689b963fe61c202d0f8dc9db642f8ce48560ff707d4857"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:PanelDid"
-evidence = "fuzz"
-from_fingerprint = "214b2c83188b51f099171dbeceb3dbdf8fa986859bd709f9603fce47afdcbd58"
-to_fingerprint = "ec4949ee46eb577ceb3504e64741c3886bbc1cbb3903258d8ae11869d5744e47"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:PanelDid"
-evidence = "adversarial"
-from_fingerprint = "0fc2174b70e5d5b65028805b22f57a3c2ff1857038699107aee0952bc3cd1d59"
-to_fingerprint = "5033e7e8f8ee931f05690913ee17c2d828778caeee07eb930674c547e4ea4dac"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:RandomizedEffect"
-evidence = "fuzz"
-from_fingerprint = "3628260606049f287430ef87b854789bd8a88cac61427e79c8b8190ef06ce47a"
-to_fingerprint = "fdc9525d7aa6210499dcf76b05a8829fb67f95def1a1b119be2fb4cf6ab9585d"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:RandomizedEffect"
-evidence = "adversarial"
-from_fingerprint = "8a2f53e65ffb5023552fa6699192b5f24299fd178bc8542c48126c3a8347e4e9"
-to_fingerprint = "f4eecf429b2a19df01e602104b64dfbcab1599197998083a709dda93c149534c"
-reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
-to_fingerprint = "eddb4499c8a4d018724c0061cbf6cac4b47341253a1bf503e137b05d5dea8f9d"
-reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
-to_fingerprint = "4039b88e02bb9ef1ce34ac7e95c434887bf2fdef7afe2f5fa487fe8d6e83b7cf"
-reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
-to_fingerprint = "35ce8f28119804e0f2f38f5734a4bbed9a28ca691fba4648ae068fb9614111a3"
-reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
-to_fingerprint = "909df7e5b24fd86db0c5a81d6bdc19f438ab866913a100f5fcacdddc038235aa"
-reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:study"
-evidence = "fuzz"
-from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
-to_fingerprint = "56a12bbc2570f738a9ae2a9fa3b42951daca1861cd5bb6d9f0e2a026f9f12bd9"
-reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent"
-evidence = "fuzz"
-from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
-to_fingerprint = "690fca24da6494ef76e7e1fe27e67f18541d1f9d04bb2f102991311ec599c2d0"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent"
-evidence = "adversarial"
-from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
-to_fingerprint = "98a95582667577a1b9f29c1374ddcede24b2f192b5f52cd4a8e070ca614285b9"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-design"
-evidence = "fuzz"
-from_fingerprint = "ab1498878e973d9781f3c4c4388cea6631fc78e5f6f35eb4066f7cdaf84e9499"
-to_fingerprint = "740661e57852d0d908baf02669c9b961cd8ae801d00761af5722ac1c483dc089"
-reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-design"
-evidence = "adversarial"
-from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
-to_fingerprint = "1aa135568087cd36dd2cfbed67f6d0c4ac3b9393d82e79ccb4db369717407f59"
-reason = "Reproduced prior current standing at da89e4764c. The robust artifact reads the same method records through the current accessor. The retained format and validation are unchanged. The compatibility calibration accessor reads the same constant capability, so the recorded label and wire checks are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
-evidence = "fuzz"
-from_fingerprint = "31af4a205d5e1796e4105684785240e7c0a734429d3e3472225e415eac198741"
-to_fingerprint = "8564ef07d3771e4fe392992383bc365f9ccd517c49edc36c8fd031c417349421"
-reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
-evidence = "adversarial"
-from_fingerprint = "35e5a142ce30af9ecf317d91784a4afc1f1e3b8596d5fcd983c494188073a202"
-to_fingerprint = "650ee4ae41b0b66e4f7c515cbe4b848cf8087c749d04493ee711432cfeace482"
-reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
-evidence = "fuzz"
-from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
-to_fingerprint = "1ea2a4752b658d9f92a70d0e08efa112e1e98437529ee2dba8b87ce97db6227e"
-reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
-evidence = "adversarial"
-from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
-to_fingerprint = "d1ed434c01e775dcc4639e0def473c6231f48a294e0ed27008bf3c5edd9545b2"
-reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:DiscoverStatic"
-evidence = "fuzz"
-from_fingerprint = "2b8a8dd7a1cf15a66f8a7e5a33ca2b0af8f0055da4ef7b3f0d8212e27f30549f"
-to_fingerprint = "e878a4a5e1e68aa28f1f31e9e6f1eb973bea5e7f0dbfc61a6c5ca5b6d3547581"
-reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:DiscoverStatic"
-evidence = "adversarial"
-from_fingerprint = "01037b0815238808069b032813e2e871e9ebb4eff087fd314c558a1f3d168ad2"
-to_fingerprint = "03ff154cc0191dc110e2245e566bf1e3fea773e49943453fdab24d6eb2311c69"
-reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:FiniteActionInverse"
-evidence = "fuzz"
-from_fingerprint = "26cc1736b32afd94e2d69bcaff53e4f952dc09e4ce27807e9bfc9258c0cb1796"
-to_fingerprint = "1ad4cbb979c38aa5992d1ddbdd6348b080ac46d6b0ca6c53a1bd355defb30010"
-reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:FiniteActionInverse"
-evidence = "adversarial"
-from_fingerprint = "ced2cf9c9c2ac82f3f06392eeba3f9a1dcd04488494212645b7ce45c5d91a700"
-to_fingerprint = "bf0b8f20293a47d5ff62fca36932914ceecce04e47ca921452f97f88f08e88e9"
-reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:MarkedEventProcess"
-evidence = "fuzz"
-from_fingerprint = "6c8b0e46f0a629a07835032a0e335e01d4f96f1bf7bd22b7a4ed9763a5fae824"
-to_fingerprint = "e5d33716f0e40642d7d76fa5329d33c43c7d12a604e6bef4114e46e9a03dbf05"
-reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:MarkedEventProcess"
-evidence = "adversarial"
-from_fingerprint = "e44596cffa49aeacff527e43d43928cbacf01a62abe22da524ae505dcd373808"
-to_fingerprint = "accb735c9881d3f793fe0c7f80ddee973f7f69aa3c26882f955faeab4f0ffea6"
-reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
-to_fingerprint = "9cb0c0b03b9cf573631e6fe6e5b583ae76c6bca7e245a854542874406c024ae9"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
-to_fingerprint = "7117dedfcdda94fbf9a2e48cd37dc5f5d86f41a91e2262af14ec6b7ecdd14ae0"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
-to_fingerprint = "622ca7caba96b9bc354ee8cea6e5c4288e847ebfb1a112ee1c88ecdc83ea03e0"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
-to_fingerprint = "4b425abca27e0103956a3b44471448558c2bb2e52d3b0268f55a559da0e7e883"
-reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:study"
-evidence = "fuzz"
-from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
-to_fingerprint = "c30c448cc939f0548934034f9c58a841891fd4e0ca7e93911d1d02b379573938"
-reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:study"
-evidence = "adversarial"
-from_fingerprint = "44fce32494bb4e6f9c81642d263d9d57d585336552ece3a13f5370e3cdfecf7e"
-to_fingerprint = "5f8cd18db3ba398f0ed6e996e298cc7ad8ba73893e6a629dd61a5d720db5de1a"
-reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:causal_posterior"
-evidence = "fuzz"
-from_fingerprint = "027108338182448c4bcbd90477e261a1f8c89fa734e74896691ff4fbe0050c5d"
-to_fingerprint = "c304288ae4731c6370e936cdc6a3b7cd02efb0baef4c6b67392e8d5850012bf9"
-reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:causal_posterior"
-evidence = "adversarial"
-from_fingerprint = "dce2aa5c2fae5f1e9a91b39d39866f1247403f47a80ec61ac3016c10cb8e5189"
-to_fingerprint = "21aa2994ec5fc3a682839a62385fa84d3aa69e1717e6a00cf8b3c2eed9a53d97"
-reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:decision_contract_v1"
-evidence = "fuzz"
-from_fingerprint = "a1503a5d4d8c4b72029743218f093d7c95c13c1d146ebe92fd25822e977e9fd4"
-to_fingerprint = "e250e8b0bf3a18fec035683c730985641aa081947d4ecb2785b979888338140a"
-reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:decision_contract_v1"
-evidence = "adversarial"
-from_fingerprint = "f8e7c63066169f466b18eea272b092616c92ee6445a1266f6c8333681abbc87e"
-to_fingerprint = "c37537cfcd9c22b9fe9be9f2d58b77bc8de9504d41d735a4b85de2574715b754"
-reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:decision_result_v1"
-evidence = "fuzz"
-from_fingerprint = "3c72518b40cad98473453971fd06506cdea0a1371e680f660e3d8a5ea45e76f8"
-to_fingerprint = "3b84bb5be39a74a531fdef4d4001c702d135094355a49bd9ef131e2fb1931880"
-reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:decision_result_v1"
-evidence = "adversarial"
-from_fingerprint = "52fda2c2554d302fd94c8568c182c6cd69f9ac1746db5608d0bbf24cd811e68f"
-to_fingerprint = "be85e8c3ee615b85ae2ecf5e5cc08e01086ffdf2b2a3e62815cf8c1c5ea653d4"
-reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:effect_constancy_v1"
-evidence = "fuzz"
-from_fingerprint = "6e59d22f8297a2f4c43deac01ec361bda009e40afac87fdb3216320c6ccfe1c8"
-to_fingerprint = "658d09a6cbe40a5d90946cc49f119b246b4c676f2a2424b6b235cb34545bdb37"
-reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:effect_constancy_v1"
-evidence = "adversarial"
-from_fingerprint = "2741822a775479912b447dfe9342463775d3d76699a52a33ff16369e3b192c07"
-to_fingerprint = "de3a11385d2b19195b59c7ffbaf4cafd647f95c0c76a46ff69d25b326a5181f6"
-reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent"
-evidence = "fuzz"
-from_fingerprint = "0b33c3710d511bf5a2cb99c2418bb262bfc6176c5d1fa7e8cace4564e4b65e33"
-to_fingerprint = "d2ae3e4323bde7a4e55d60c44d566e739991d35fa5ef0dc03d11283bf987be50"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Passing the Copy coordinate by value preserves the lookup against the same construction scope. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent"
-evidence = "adversarial"
-from_fingerprint = "d81d7e252844d7f1662ecde35cd1051e0112ba4b360fe081de38394fe0919614"
-to_fingerprint = "afc975304c476fa30dc5653bea937d783c70bb593d79367528f63f275f53e405"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Passing the Copy coordinate by value preserves the lookup against the same construction scope. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-contract"
-evidence = "adversarial"
-from_fingerprint = "38f63ce4509b8e92d9c42274fab44515ccaf90288b4430b15a10b64ac708629c"
-to_fingerprint = "a7fdc1657ef74af67fb9101cdecd25c40f48c17277ef1fc08f475f6ec58de77d"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Borrowing the optional measure still clones the same owned value for the retained law decision."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-design"
-evidence = "adversarial"
-from_fingerprint = "1d6c75a8ec929de61f7cefbe62c0fb04a88573d934a92ec84ede630811fdb864"
-to_fingerprint = "a61d80b599618a586aefe1c1e0e2c125925446359746a3b890a317cc4de9b778"
-reason = "Reproduced prior current standing at d99054d524. The deprecated wrapper and internal caller use the same calibration constant. Borrowing the optional measure still clones the same owned value for the retained law decision. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "boundary:antecedent-estimate"
-evidence = "adversarial"
-from_fingerprint = "d03cf9f4e11915a632d781c0520b5254b5a5f50a8b77c8257a93d501d87f0118"
-to_fingerprint = "b2debd86fcd563af484bfe1bdf0ea55892d8fd1e4e47296103db19c9060e1f17"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+from_fingerprint = "c2071fe34739dbfa5af0c1cb0190c4e6f85d20286e9656ddee04e29a6dfb3567"
+to_fingerprint = "d60dfe813519a37ca6e2a5f6aaaf2dc967e0d247638dda695c45db926241a0bb"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. The explicit bit comparison equals the old float comparison against positive one for every possible input."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5386,11 +5116,11 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "boundary:antecedent-io"
+surface = "boundary:antecedent-io-core"
 evidence = "adversarial"
-from_fingerprint = "c2071fe34739dbfa5af0c1cb0190c4e6f85d20286e9656ddee04e29a6dfb3567"
-to_fingerprint = "d60dfe813519a37ca6e2a5f6aaaf2dc967e0d247638dda695c45db926241a0bb"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. The explicit bit comparison equals the old float comparison against positive one for every possible input."
+from_fingerprint = "198c93416d8da61677ca58a4a29739a8b9061baf56072481f6e2955dd3194860"
+to_fingerprint = "bbeecf8a6fe4bd331fced007b02f0b39d4a62cb472b04a0702b9101531b9dba6"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5402,11 +5132,11 @@ reason = "Reproduced prior current standing at d99054d524. Borrowing the optiona
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "boundary:antecedent-stats"
+surface = "boundary:antecedent-io-core"
 evidence = "fuzz"
-from_fingerprint = "43798fcc8358dc45346986b937485a61866e3ecb48140e0e829fef95d2bc4f55"
-to_fingerprint = "164b99067e08bfbc3a189c2feea2524331310544f3bf5f0941f686cd94c2f737"
-reason = "Reproduced prior current standing at d99054d524. The fixture compares identical positive time coordinates and uses a checked conversion of a value below four."
+from_fingerprint = "b0b1db933b1884c26d816674c813254f5734a7713fee7b0edd8d3feb7a7342ca"
+to_fingerprint = "d148e997255dcae248a5038ad43c78d3d677d6995174c9b26fd199a0d3635306"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5418,11 +5148,27 @@ reason = "Reproduced prior current standing at d99054d524. The fixture compares 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:AdaptiveLiveBayesianPosterior+5~4894201719"
+surface = "boundary:antecedent-stats"
 evidence = "fuzz"
-from_fingerprint = "d4565e0ca51ee62159f96895113137488302f7151fd6995baf7b0671741c032c"
-to_fingerprint = "3285929619a449547a01e28a234302cc23faa02d03aded74e6f753a1592d59d7"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+from_fingerprint = "43798fcc8358dc45346986b937485a61866e3ecb48140e0e829fef95d2bc4f55"
+to_fingerprint = "164b99067e08bfbc3a189c2feea2524331310544f3bf5f0941f686cd94c2f737"
+reason = "Reproduced prior current standing at d99054d524. The fixture compares identical positive time coordinates and uses a checked conversion of a value below four."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-validate"
+evidence = "adversarial"
+from_fingerprint = "69839ee78d6e2b0726b56bf0c64f92bd54212af277163cf572a9158a598ff6c9"
+to_fingerprint = "2f7d98dd87dc730651a91b543c213ac92994a3257b699f280eb91ecd933ed27b"
+reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "boundary:antecedent-validate"
+evidence = "fuzz"
+from_fingerprint = "31a74d75cd2481333c1048a58a99cfebd2e1241a5166f40532d0b66aea4e5247"
+to_fingerprint = "c2372c4c8123d78baf666a2d34ddf46f456cd5dfbbc0b63810558c0a4737dc09"
+reason = "Reproduced the previous standing at 8c6509b49f. The target validator adds refuter selections for newly compiled counterfactual and tiered coordinates. The existing refuter decisions and their exercised target plans are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5434,10 +5180,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:AdaptiveLiveBayesianPosterior+6~29d6127d2a"
+surface = "entry:AdaptiveLiveBayesianPosterior+5~4894201719"
 evidence = "fuzz"
-from_fingerprint = "4af91c5a0d813faa08ac005de785cbac427aa5927c153af68ea5868868f22342"
-to_fingerprint = "f9eb06ba325ec4be367297ae5459f1be3014e627109f9d45f7366a527d04ba46"
+from_fingerprint = "d4565e0ca51ee62159f96895113137488302f7151fd6995baf7b0671741c032c"
+to_fingerprint = "3285929619a449547a01e28a234302cc23faa02d03aded74e6f753a1592d59d7"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5450,10 +5196,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:AdaptivePolicySearch+13~210339edd8"
+surface = "entry:AdaptiveLiveBayesianPosterior+6~29d6127d2a"
 evidence = "fuzz"
-from_fingerprint = "a0a0cd922ced441fced87069fdf7d35029a1c7881ac8e9986925e793c64482ce"
-to_fingerprint = "d7d0adfcc950610e082ecbe9a8ce60c1dcc2a87c1ce3f48a8fce62e1d062d5d1"
+from_fingerprint = "4af91c5a0d813faa08ac005de785cbac427aa5927c153af68ea5868868f22342"
+to_fingerprint = "f9eb06ba325ec4be367297ae5459f1be3014e627109f9d45f7366a527d04ba46"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5466,10 +5212,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:AdaptiveResultInterval"
+surface = "entry:AdaptivePolicySearch+13~210339edd8"
 evidence = "fuzz"
-from_fingerprint = "487e61fc66c88fa03e0507b7077e3dc7a6c17a4fddb62d16d02bfc8a409e14c2"
-to_fingerprint = "c096f28f7f79e4b46a62485c82f9bc83277399eb0ec205a7ac71139160006ad0"
+from_fingerprint = "a0a0cd922ced441fced87069fdf7d35029a1c7881ac8e9986925e793c64482ce"
+to_fingerprint = "d7d0adfcc950610e082ecbe9a8ce60c1dcc2a87c1ce3f48a8fce62e1d062d5d1"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5482,10 +5228,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:AlignedDrawMoments+17~1697b73e89"
+surface = "entry:AdaptiveResultInterval"
 evidence = "fuzz"
-from_fingerprint = "2f6be38ce21fb2314ffe88c701710b02e98cea28e79cb47900d0c28cfe182202"
-to_fingerprint = "c854290877eecd270b6fa4f17efcc53cb23a02d9f8cfed839b0c65b717ca1986"
+from_fingerprint = "487e61fc66c88fa03e0507b7077e3dc7a6c17a4fddb62d16d02bfc8a409e14c2"
+to_fingerprint = "c096f28f7f79e4b46a62485c82f9bc83277399eb0ec205a7ac71139160006ad0"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5498,10 +5244,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:BatchRetargetCovariance"
+surface = "entry:AlignedDrawMoments+17~1697b73e89"
 evidence = "fuzz"
-from_fingerprint = "3203eb6ac493f5656df2aac5d0e63e2efad9bb6725c6572b7710bbccab87d2b8"
-to_fingerprint = "d456b470c9d1b73d00e54cb556f1276d5c70c314a10b98c1b49f0d38fac175a9"
+from_fingerprint = "2f6be38ce21fb2314ffe88c701710b02e98cea28e79cb47900d0c28cfe182202"
+to_fingerprint = "c854290877eecd270b6fa4f17efcc53cb23a02d9f8cfed839b0c65b717ca1986"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5514,11 +5260,27 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
+surface = "entry:BatchRetargetCovariance"
 evidence = "fuzz"
-from_fingerprint = "41db96ccd51c5ea23d7260aa6c6f14c44faa1116adea6807486c53fa6bd80419"
-to_fingerprint = "befec0580c697403644b075a382b947be3c9c26de8bd216ae64bb3efacbb169a"
+from_fingerprint = "3203eb6ac493f5656df2aac5d0e63e2efad9bb6725c6572b7710bbccab87d2b8"
+to_fingerprint = "d456b470c9d1b73d00e54cb556f1276d5c70c314a10b98c1b49f0d38fac175a9"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "adversarial"
+from_fingerprint = "35e5a142ce30af9ecf317d91784a4afc1f1e3b8596d5fcd983c494188073a202"
+to_fingerprint = "650ee4ae41b0b66e4f7c515cbe4b848cf8087c749d04493ee711432cfeace482"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:BinaryNestedMarkovPilot+6~44662a086c"
+evidence = "fuzz"
+from_fingerprint = "31af4a205d5e1796e4105684785240e7c0a734429d3e3472225e415eac198741"
+to_fingerprint = "8564ef07d3771e4fe392992383bc365f9ccd517c49edc36c8fd031c417349421"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5530,10 +5292,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
+surface = "entry:ChoiceHierarchicalPosterior+6~e6af1d5952"
 evidence = "fuzz"
-from_fingerprint = "db006c3f2916aadea0518de40910a199ca0b0b3b12a23d0e01f9ea57e02124e7"
-to_fingerprint = "8bb7b2af8b1dfe8e6064350a237bed171d507b85bd171dfa5e2e5a93326adb3e"
+from_fingerprint = "41db96ccd51c5ea23d7260aa6c6f14c44faa1116adea6807486c53fa6bd80419"
+to_fingerprint = "befec0580c697403644b075a382b947be3c9c26de8bd216ae64bb3efacbb169a"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5546,10 +5308,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:ChoiceResultInterval"
+surface = "entry:ChoiceHierarchicalPosterior+7~cf46c17782"
 evidence = "fuzz"
-from_fingerprint = "479be3b1d1689523c663393e3f49946a47d7e59df2faf2fbf2bd96950e21181a"
-to_fingerprint = "014c6f455fd0170d24ee9444b40108113cba0f33fbf9b37083ba2e1cba0a38ca"
+from_fingerprint = "db006c3f2916aadea0518de40910a199ca0b0b3b12a23d0e01f9ea57e02124e7"
+to_fingerprint = "8bb7b2af8b1dfe8e6064350a237bed171d507b85bd171dfa5e2e5a93326adb3e"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5562,11 +5324,43 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:CohortMeanInterval"
+surface = "entry:ChoiceResultInterval"
 evidence = "fuzz"
-from_fingerprint = "b7529c3200e52e2afeaafddd9ffd5f9d9fbb0f2fec5db51fbcbf6aa37a52b88d"
-to_fingerprint = "deaee936bb1c41b5e86251f3f0a9eb2209018393feae2fd10bd0a275ddcf4641"
+from_fingerprint = "479be3b1d1689523c663393e3f49946a47d7e59df2faf2fbf2bd96950e21181a"
+to_fingerprint = "014c6f455fd0170d24ee9444b40108113cba0f33fbf9b37083ba2e1cba0a38ca"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "adversarial"
+from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
+to_fingerprint = "69c750fc3c4456dcee82d50046ac0f450eb248159612720da765a06d3de55e28"
+reason = "Reproduced the previous standing at 8c6509b49f. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "adversarial"
+from_fingerprint = "9dc00897fa934dbcc9e8701925e1555ff3c11dada980bb7d440b4e6ae438c2b5"
+to_fingerprint = "d1ed434c01e775dcc4639e0def473c6231f48a294e0ed27008bf3c5edd9545b2"
+reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "fuzz"
+from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
+to_fingerprint = "89fd6296d9be2271072816026bca8ea1aef0c0eaa05b9c44850b9b3a909e97b6"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks. A sole estimator can be selected before the first route observation. Every previously supported cell that can select a sole estimator already has a recorded route estimator, so its decision is unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ClusteredDmlAipw+5~6d55724e5f"
+evidence = "fuzz"
+from_fingerprint = "7c827d0220bf72e4d9797516cf73962c8055ac57b3ea587e6ca71e228007c602"
+to_fingerprint = "1ea2a4752b658d9f92a70d0e08efa112e1e98437529ee2dba8b87ce97db6227e"
+reason = "Reproduced prior current standing at da89e4764c. The two final match arms return the same standing for the same coordinates after being combined."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5578,10 +5372,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:ContractLawDecision"
+surface = "entry:CohortMeanInterval"
 evidence = "fuzz"
-from_fingerprint = "584a4b55e260fdaf8f38ac56d2f4d5a6739246f1d9e47645cf6e35e1518dc56a"
-to_fingerprint = "2902e19bf3533f273d9c49a9d1242b2a521183939dc23b34d097c57e047a0338"
+from_fingerprint = "b7529c3200e52e2afeaafddd9ffd5f9d9fbb0f2fec5db51fbcbf6aa37a52b88d"
+to_fingerprint = "deaee936bb1c41b5e86251f3f0a9eb2209018393feae2fd10bd0a275ddcf4641"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5594,10 +5388,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DecisionDrawsRanking"
+surface = "entry:ContractLawDecision"
 evidence = "fuzz"
-from_fingerprint = "f16d2828b020f50b9d38ca995244471b9c7b4d31fead47f1e9d9ccfcdf96fbee"
-to_fingerprint = "3752bfeb5f708dde105458ba58ceea095439537f699a9ee795ab9eb75f197ebf"
+from_fingerprint = "584a4b55e260fdaf8f38ac56d2f4d5a6739246f1d9e47645cf6e35e1518dc56a"
+to_fingerprint = "2902e19bf3533f273d9c49a9d1242b2a521183939dc23b34d097c57e047a0338"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5610,10 +5404,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DecisionReliabilityAssessment"
+surface = "entry:DecisionDrawsRanking"
 evidence = "fuzz"
-from_fingerprint = "2c4073d11132f2ca2677ed10114d4f7ccf49d16560941d54b25c108a8e6c5411"
-to_fingerprint = "80be5752268945044142bb0d20f528845274d6f7f23c5f01602da225f47eccda"
+from_fingerprint = "f16d2828b020f50b9d38ca995244471b9c7b4d31fead47f1e9d9ccfcdf96fbee"
+to_fingerprint = "3752bfeb5f708dde105458ba58ceea095439537f699a9ee795ab9eb75f197ebf"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5626,10 +5420,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DecisionReliabilityDerivation"
+surface = "entry:DecisionReliabilityAssessment"
 evidence = "fuzz"
-from_fingerprint = "09c4080905583d70d6d4fbc417df955c82cd9f729d107fab40fd59ec57825cd1"
-to_fingerprint = "2f5da2bb8c4b2457e273959aa90e4c30c5bb8afc77a0868a2a3df021f2e9abfe"
+from_fingerprint = "2c4073d11132f2ca2677ed10114d4f7ccf49d16560941d54b25c108a8e6c5411"
+to_fingerprint = "80be5752268945044142bb0d20f528845274d6f7f23c5f01602da225f47eccda"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5642,11 +5436,27 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DiscoverTemporal"
+surface = "entry:DecisionReliabilityDerivation"
 evidence = "fuzz"
-from_fingerprint = "753f6a17a3852e7ca4382f4ec7a6d4909d21888caa414e1eda7928b5a771c6ef"
-to_fingerprint = "a2c5673d9771f2325f4300431277e4ff18c640ffc792fbdf2d7a719cc96e268c"
+from_fingerprint = "09c4080905583d70d6d4fbc417df955c82cd9f729d107fab40fd59ec57825cd1"
+to_fingerprint = "2f5da2bb8c4b2457e273959aa90e4c30c5bb8afc77a0868a2a3df021f2e9abfe"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoverStatic"
+evidence = "adversarial"
+from_fingerprint = "01037b0815238808069b032813e2e871e9ebb4eff087fd314c558a1f3d168ad2"
+to_fingerprint = "03ff154cc0191dc110e2245e566bf1e3fea773e49943453fdab24d6eb2311c69"
+reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoverStatic"
+evidence = "fuzz"
+from_fingerprint = "2b8a8dd7a1cf15a66f8a7e5a33ca2b0af8f0055da4ef7b3f0d8212e27f30549f"
+to_fingerprint = "e878a4a5e1e68aa28f1f31e9e6f1eb973bea5e7f0dbfc61a6c5ca5b6d3547581"
+reason = "Reproduced prior current standing at da89e4764c. The debug check passes the same mask value without cloning its reference."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5658,11 +5468,19 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DiscoveredClassTransport"
+surface = "entry:DiscoverTemporal"
 evidence = "fuzz"
-from_fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
-to_fingerprint = "026daa3dfaeb53c8d8aa097b5e119c7bed014bbbf6f26b9e75674343d85fe842"
+from_fingerprint = "753f6a17a3852e7ca4382f4ec7a6d4909d21888caa414e1eda7928b5a771c6ef"
+to_fingerprint = "a2c5673d9771f2325f4300431277e4ff18c640ffc792fbdf2d7a719cc96e268c"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoveredClassTransport"
+evidence = "adversarial"
+from_fingerprint = "9d4405198b7029dfd96c2d7d128c04d52ee06a3fe8256685fa5edb0b7940edf6"
+to_fingerprint = "9bc5a2156a4367b36c1baf7ba2d1202bdab0645864b9aeafddec308f04a62e0e"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5674,10 +5492,18 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:DiscoveredTemporalClassEnvelope"
+surface = "entry:DiscoveredClassTransport"
 evidence = "fuzz"
-from_fingerprint = "0979da924fc4ea2fc3726c99533165b8ead583254b7e5129fd9e873e67c9d7ed"
-to_fingerprint = "68ee87e9d23597a40a4f6c40e824dafd5f502bfdd52c2a37e65d0d8790713dc4"
+from_fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
+to_fingerprint = "f6f7e35f41feaa69bbc4a6ec95277b7891c9556d9dcbab00c433d10abed07e83"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/transport/discovered.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:DiscoveredClassTransport"
+evidence = "fuzz"
+from_fingerprint = "21511a021749e2e3626a483865c3e1f715db0c271c3ee9a1a2474b47e385000c"
+to_fingerprint = "026daa3dfaeb53c8d8aa097b5e119c7bed014bbbf6f26b9e75674343d85fe842"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5690,11 +5516,19 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:FiniteActionDecision"
+surface = "entry:DiscoveredTemporalClassEnvelope"
 evidence = "fuzz"
-from_fingerprint = "93ef304d14e3c55fcab5f4eb05fe83447ae83dcd7b4d9ec9e8f7399471ae9278"
-to_fingerprint = "aef540684915f22713c8199631dcb5448e24f8ccbf19531f7a26655f7a475c76"
+from_fingerprint = "0979da924fc4ea2fc3726c99533165b8ead583254b7e5129fd9e873e67c9d7ed"
+to_fingerprint = "68ee87e9d23597a40a4f6c40e824dafd5f502bfdd52c2a37e65d0d8790713dc4"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:ExperimentPlanning"
+evidence = "fuzz"
+from_fingerprint = "4966eb8f10f1e42539740db303ba1bd7dfb272fe6ecba7f76e6eefc5266ea46d"
+to_fingerprint = "bd3e6e333e9e5c6ca926e47895696e86a07f85b85ed31b10b5a5da8b820b410f"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5706,11 +5540,19 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:FiniteActionInverse"
+surface = "entry:FiniteActionDecision"
 evidence = "fuzz"
-from_fingerprint = "26cc1736b32afd94e2d69bcaff53e4f952dc09e4ce27807e9bfc9258c0cb1796"
-to_fingerprint = "1856c45053dad5ecdcf7699319dcf321a379ca626ff5220c55fdbedf2de6dd00"
+from_fingerprint = "93ef304d14e3c55fcab5f4eb05fe83447ae83dcd7b4d9ec9e8f7399471ae9278"
+to_fingerprint = "aef540684915f22713c8199631dcb5448e24f8ccbf19531f7a26655f7a475c76"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:FiniteActionInverse"
+evidence = "adversarial"
+from_fingerprint = "ced2cf9c9c2ac82f3f06392eeba3f9a1dcd04488494212645b7ce45c5d91a700"
+to_fingerprint = "bf0b8f20293a47d5ff62fca36932914ceecce04e47ca921452f97f88f08e88e9"
+reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5722,10 +5564,18 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:FittedDependentMeasuredObservation"
+surface = "entry:FiniteActionInverse"
 evidence = "fuzz"
-from_fingerprint = "028fc30bff6e299b99dcd774d1a6f51020b9e281259bd0e268f55182178766ed"
-to_fingerprint = "1e36e5705e4aa044a6d77d85ab93bc9549440fc509e351e721fa81ec449256af"
+from_fingerprint = "26cc1736b32afd94e2d69bcaff53e4f952dc09e4ce27807e9bfc9258c0cb1796"
+to_fingerprint = "1ad4cbb979c38aa5992d1ddbdd6348b080ac46d6b0ca6c53a1bd355defb30010"
+reason = "Reproduced prior current standing at da89e4764c. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:FiniteActionInverse"
+evidence = "fuzz"
+from_fingerprint = "26cc1736b32afd94e2d69bcaff53e4f952dc09e4ce27807e9bfc9258c0cb1796"
+to_fingerprint = "1856c45053dad5ecdcf7699319dcf321a379ca626ff5220c55fdbedf2de6dd00"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5738,10 +5588,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:IdentificationRepair"
+surface = "entry:FittedDependentMeasuredObservation"
 evidence = "fuzz"
-from_fingerprint = "b960c3da23d3dab784a0261fb1c42df43bb29b7b5d9efb0add12d78c4dc0bd1e"
-to_fingerprint = "c7ffe2d6b57ace0b2a91f7c37a525029b86ba87d8e15480389ef73334adbdb7a"
+from_fingerprint = "028fc30bff6e299b99dcd774d1a6f51020b9e281259bd0e268f55182178766ed"
+to_fingerprint = "1e36e5705e4aa044a6d77d85ab93bc9549440fc509e351e721fa81ec449256af"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5754,10 +5604,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:IdentifiedSetDecision"
+surface = "entry:IdentificationRepair"
 evidence = "fuzz"
-from_fingerprint = "11dc7eae0c74d8adc560d1e7b2f8e1292d49e64e211850dcf49d61d705d1d289"
-to_fingerprint = "fd8033ba71633c286b9bcb89b45b8db907dd9e15d0060e7e5a2f38bfe064ae21"
+from_fingerprint = "b960c3da23d3dab784a0261fb1c42df43bb29b7b5d9efb0add12d78c4dc0bd1e"
+to_fingerprint = "c7ffe2d6b57ace0b2a91f7c37a525029b86ba87d8e15480389ef73334adbdb7a"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5766,6 +5616,14 @@ surface = "entry:IdentifiedSetDecision"
 evidence = "adversarial"
 from_fingerprint = "af8cd60ace162afe987bd8f192edfcc146fa4b82de5437657f6ce018a3151d7a"
 to_fingerprint = "39ab108276d6878c21bd4b32a6f997a596556ca3ec01dd929d1ba1e00b415991"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:IdentifiedSetDecision"
+evidence = "fuzz"
+from_fingerprint = "11dc7eae0c74d8adc560d1e7b2f8e1292d49e64e211850dcf49d61d705d1d289"
+to_fingerprint = "fd8033ba71633c286b9bcb89b45b8db907dd9e15d0060e7e5a2f38bfe064ae21"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5779,6 +5637,14 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "entry:JointDesign"
+evidence = "adversarial"
+from_fingerprint = "5e2f85b9483c3678eade22ecabd80d5249a471afcc9177ee8af6e54a6b1fa8a9"
+to_fingerprint = "339c4aa48a2ff3b58addb2172e46450ee3184ffaebcd696e8899219cfdf7e7d3"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:JointDesign"
 evidence = "fuzz"
 from_fingerprint = "ec1bb299dd101ccca553ac39485a435bfcea9343f3ffad6e5253b6107f4ae36d"
 to_fingerprint = "656581863e0e4934cafc47fe525704c17e6ebcd64b417c49c88c198ce122d9bd"
@@ -5786,10 +5652,42 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:JointDesign"
+surface = "entry:LongitudinalRegime"
 evidence = "adversarial"
-from_fingerprint = "5e2f85b9483c3678eade22ecabd80d5249a471afcc9177ee8af6e54a6b1fa8a9"
-to_fingerprint = "339c4aa48a2ff3b58addb2172e46450ee3184ffaebcd696e8899219cfdf7e7d3"
+from_fingerprint = "ff3cfcd064f50baec121d4e88437cd2ef22fddc97d89afb3c3a35fb18a3d1824"
+to_fingerprint = "58f64655443c80491f689b963fe61c202d0f8dc9db642f8ce48560ff707d4857"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:LongitudinalRegime"
+evidence = "fuzz"
+from_fingerprint = "042c5d684f8d20aaca9df5e0257a6b4987c8a12d484369bfd202e34873f4804a"
+to_fingerprint = "9e5fe4303bda9ee31708f08373d6a195d7467aef942416171e8df2e343a4d022"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/regimes.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:MarkedEventProcess"
+evidence = "adversarial"
+from_fingerprint = "e44596cffa49aeacff527e43d43928cbacf01a62abe22da524ae505dcd373808"
+to_fingerprint = "accb735c9881d3f793fe0c7f80ddee973f7f69aa3c26882f955faeab4f0ffea6"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:MarkedEventProcess"
+evidence = "fuzz"
+from_fingerprint = "6c8b0e46f0a629a07835032a0e335e01d4f96f1bf7bd22b7a4ed9763a5fae824"
+to_fingerprint = "e5d33716f0e40642d7d76fa5329d33c43c7d12a604e6bef4114e46e9a03dbf05"
+reason = "Reproduced prior current standing at da89e4764c. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:NativeCohortFit"
+evidence = "adversarial"
+from_fingerprint = "254c5dfceda5bc25d235a8baa873db39b6700fbe3eb0fea9148ec0409f9cb468"
+to_fingerprint = "522f3d92fa6cb99bb1c85bdb49041b1fd79aa43b145baf59418861833fa0c430"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5802,10 +5700,26 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:NativeCohortFit"
+surface = "entry:PanelDid"
 evidence = "adversarial"
-from_fingerprint = "254c5dfceda5bc25d235a8baa873db39b6700fbe3eb0fea9148ec0409f9cb468"
-to_fingerprint = "522f3d92fa6cb99bb1c85bdb49041b1fd79aa43b145baf59418861833fa0c430"
+from_fingerprint = "0fc2174b70e5d5b65028805b22f57a3c2ff1857038699107aee0952bc3cd1d59"
+to_fingerprint = "5033e7e8f8ee931f05690913ee17c2d828778caeee07eb930674c547e4ea4dac"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:PanelDid"
+evidence = "fuzz"
+from_fingerprint = "214b2c83188b51f099171dbeceb3dbdf8fa986859bd709f9603fce47afdcbd58"
+to_fingerprint = "ec4949ee46eb577ceb3504e64741c3886bbc1cbb3903258d8ae11869d5744e47"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/quasi.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:PriorSignalAdaptation"
+evidence = "adversarial"
+from_fingerprint = "f3ab68eac4fdd8186ee94ed77ba1dc8c0130696a91d2a30eb105f51cd9e62b4e"
+to_fingerprint = "22c0ed8e4fcb4ffcb2fca776e4788df78cf0ea1042c9dc8b6111c33f20c1c82d"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5818,10 +5732,26 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:PriorSignalAdaptation"
+surface = "entry:RandomizedEffect"
 evidence = "adversarial"
-from_fingerprint = "f3ab68eac4fdd8186ee94ed77ba1dc8c0130696a91d2a30eb105f51cd9e62b4e"
-to_fingerprint = "22c0ed8e4fcb4ffcb2fca776e4788df78cf0ea1042c9dc8b6111c33f20c1c82d"
+from_fingerprint = "8a2f53e65ffb5023552fa6699192b5f24299fd178bc8542c48126c3a8347e4e9"
+to_fingerprint = "f4eecf429b2a19df01e602104b64dfbcab1599197998083a709dda93c149534c"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:RandomizedEffect"
+evidence = "fuzz"
+from_fingerprint = "3628260606049f287430ef87b854789bd8a88cac61427e79c8b8190ef06ce47a"
+to_fingerprint = "fdc9525d7aa6210499dcf76b05a8829fb67f95def1a1b119be2fb4cf6ab9585d"
+reason = "Reproduced the previous standing at 8c6509b49f. Formatting in python/antecedent/experiment.py leaves the Python syntax tree unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:StructureIdentification"
+evidence = "adversarial"
+from_fingerprint = "95c15e3761244baadc2ad91be58a3ffd47743d30c1be3dcfcacd996b4129f775"
+to_fingerprint = "f9d792068fafb577a7f0a2a81e96968dc88c31d3f7d607ab2168478b3b85e364"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5834,10 +5764,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:StructureIdentification"
+surface = "entry:StudyAdditionPlanning"
 evidence = "adversarial"
-from_fingerprint = "95c15e3761244baadc2ad91be58a3ffd47743d30c1be3dcfcacd996b4129f775"
-to_fingerprint = "f9d792068fafb577a7f0a2a81e96968dc88c31d3f7d607ab2168478b3b85e364"
+from_fingerprint = "0e4aa38bad7c52b9322748ee8e12f23afd1151512798a51feb0a779ee6c8ae20"
+to_fingerprint = "5f8dd07fef80dccde2c04fd693bd11d55db0d2aa52c12be2b9b2593b7e9f4e89"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5850,10 +5780,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:StudyAdditionPlanning"
+surface = "entry:SuppliedClaimDecision"
 evidence = "adversarial"
-from_fingerprint = "0e4aa38bad7c52b9322748ee8e12f23afd1151512798a51feb0a779ee6c8ae20"
-to_fingerprint = "5f8dd07fef80dccde2c04fd693bd11d55db0d2aa52c12be2b9b2593b7e9f4e89"
+from_fingerprint = "0ad9ea777da7e418211a4a68efa8510af4a48cffccf473696b96b3ed4a960041"
+to_fingerprint = "96eeb977e882334f249d6e5471b5d7af7da35a11f79d51b1cf6176010e25f72f"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5866,10 +5796,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:SuppliedClaimDecision"
+surface = "entry:SupportedInputDecision"
 evidence = "adversarial"
-from_fingerprint = "0ad9ea777da7e418211a4a68efa8510af4a48cffccf473696b96b3ed4a960041"
-to_fingerprint = "96eeb977e882334f249d6e5471b5d7af7da35a11f79d51b1cf6176010e25f72f"
+from_fingerprint = "751a9c62dcc0d922bcf1ca34798ebed2468c44fc60e863ca37434dde143a0ed4"
+to_fingerprint = "dc1d5154945e4e97c9a16e042d60d0d884c877d47db0450212dda14de03e2e1c"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5882,11 +5812,11 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:SupportedInputDecision"
+surface = "entry:TradeoffCertifiedLawDecision"
 evidence = "adversarial"
-from_fingerprint = "751a9c62dcc0d922bcf1ca34798ebed2468c44fc60e863ca37434dde143a0ed4"
-to_fingerprint = "dc1d5154945e4e97c9a16e042d60d0d884c877d47db0450212dda14de03e2e1c"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+from_fingerprint = "0600813bdb38f0e4a1342fe68d8954c40e8bdf1b645c2e054c13245e229dd16b"
+to_fingerprint = "a1fed1e05391875c9817437f192759c3f91d2d92df3f8ae9fca0ec8bc6ec24e1"
+reason = "Reproduced prior current standing at d99054d524. Borrowing the optional measure still clones the same owned value for the retained law decision."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5898,11 +5828,51 @@ reason = "Reproduced prior current standing at d99054d524. Borrowing the optiona
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TradeoffCertifiedLawDecision"
+surface = "entry:TradeoffCertifiedStructuralDecision"
 evidence = "adversarial"
-from_fingerprint = "0600813bdb38f0e4a1342fe68d8954c40e8bdf1b645c2e054c13245e229dd16b"
-to_fingerprint = "a1fed1e05391875c9817437f192759c3f91d2d92df3f8ae9fca0ec8bc6ec24e1"
-reason = "Reproduced prior current standing at d99054d524. Borrowing the optional measure still clones the same owned value for the retained law decision."
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "4039b88e02bb9ef1ce34ac7e95c434887bf2fdef7afe2f5fa487fe8d6e83b7cf"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "7117dedfcdda94fbf9a2e48cd37dc5f5d86f41a91e2262af14ec6b7ecdd14ae0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "304e7975331448eb5e6fa37ba4fac63e2f0d1f11c1c7caf3b48059c389db1ed3"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Returning a bundle records its existing unit and compiled route; the retained receipt identity and payload are unchanged. The trace records when the existing scope decision declines a graphless row; the numerical return and runtime admission are unchanged. Point synthetic-control results now return with the existing admitted capability; estimator output, the scope decision and retained checks are unchanged. Borrowing the optional measure still clones the same owned value for the retained law decision."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
+to_fingerprint = "3e528efb665906417d2001cf4b369e580279be752a3b0462823514f3ca59d805"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "eddb4499c8a4d018724c0061cbf6cac4b47341253a1bf503e137b05d5dea8f9d"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "9cb0c0b03b9cf573631e6fe6e5b583ae76c6bca7e245a854542874406c024ae9"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5915,10 +5885,18 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "entry:TradeoffCertifiedStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
+to_fingerprint = "f26b9f758e608b5271a73b5fd06612a8262f8c71bf7836f4379031e8ab239a53"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffLawDecision"
 evidence = "adversarial"
-from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
-to_fingerprint = "304e7975331448eb5e6fa37ba4fac63e2f0d1f11c1c7caf3b48059c389db1ed3"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Returning a bundle records its existing unit and compiled route; the retained receipt identity and payload are unchanged. The trace records when the existing scope decision declines a graphless row; the numerical return and runtime admission are unchanged. Point synthetic-control results now return with the existing admitted capability; estimator output, the scope decision and retained checks are unchanged. Borrowing the optional measure still clones the same owned value for the retained law decision."
+from_fingerprint = "4d2c61800dbe3756149bca3b1e3177fd6ddf5e43ceeb7f63b187eb7692399d86"
+to_fingerprint = "70f304fe58aba764da5fcf2df19563485b57c31a0892a4f53fcf38be8aa055a0"
+reason = "Reproduced prior current standing at d99054d524. Borrowing the optional measure still clones the same owned value for the retained law decision."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5930,11 +5908,51 @@ reason = "Reproduced prior current standing at d99054d524. Borrowing the optiona
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TradeoffLawDecision"
+surface = "entry:TradeoffStructuralDecision"
 evidence = "adversarial"
-from_fingerprint = "4d2c61800dbe3756149bca3b1e3177fd6ddf5e43ceeb7f63b187eb7692399d86"
-to_fingerprint = "70f304fe58aba764da5fcf2df19563485b57c31a0892a4f53fcf38be8aa055a0"
-reason = "Reproduced prior current standing at d99054d524. Borrowing the optional measure still clones the same owned value for the retained law decision."
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "909df7e5b24fd86db0c5a81d6bdc19f438ab866913a100f5fcacdddc038235aa"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "4b425abca27e0103956a3b44471448558c2bb2e52d3b0268f55a559da0e7e883"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "45feade5657cff128ce68ac57bbc503c54279f424a181961167291a8584ad126"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Returning a bundle records its existing unit and compiled route; the retained receipt identity and payload are unchanged. The trace records when the existing scope decision declines a graphless row; the numerical return and runtime admission are unchanged. Point synthetic-control results now return with the existing admitted capability; estimator output, the scope decision and retained checks are unchanged. Borrowing the optional measure still clones the same owned value for the retained law decision."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "adversarial"
+from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
+to_fingerprint = "410aa8962171fb6c12b007893cf8aac285df94428676729e7c17b9f34536740c"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "35ce8f28119804e0f2f38f5734a4bbed9a28ca691fba4648ae068fb9614111a3"
+reason = "Reproduced the previous standing at 8c6509b49f. The fixed-network executor validates named variables on newly admitted temporal contexts. Existing graph cases and the neighboring tradeoff operations retain their checked behavior."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TradeoffStructuralDecision"
+evidence = "fuzz"
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "622ca7caba96b9bc354ee8cea6e5c4288e847ebfb1a112ee1c88ecdc83ea03e0"
+reason = "Reproduced prior current standing at da89e4764c. The provenance accessor delegates to the same method records and leaves the sealed claims unchanged. The marked event change removes an unused test import. The execution, fuzz target, adversarial cases and mutations are unchanged. The specialized attribution family labels its successful structural trace with its existing capability. Its returned values and admission behavior are unchanged. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The test copies a Copy query with the same fields before running the inverse."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5947,18 +5965,10 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "entry:TradeoffStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
-to_fingerprint = "45feade5657cff128ce68ac57bbc503c54279f424a181961167291a8584ad126"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved. Returning a bundle records its existing unit and compiled route; the retained receipt identity and payload are unchanged. The trace records when the existing scope decision declines a graphless row; the numerical return and runtime admission are unchanged. Point synthetic-control results now return with the existing admitted capability; estimator output, the scope decision and retained checks are unchanged. Borrowing the optional measure still clones the same owned value for the retained law decision."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TransportedCohortEffect"
 evidence = "fuzz"
-from_fingerprint = "2c7fc29993eec1c8e4df9a1669d7fe1fb8cbca3b988a338a487e26a837b9bcb7"
-to_fingerprint = "f8d87e424bfd4d10839888634b77a4862831203d7f6aac53991fc85524048521"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
+to_fingerprint = "31781905b2bc1618ab1d7cafed26abc407295be1abb0bf97b93baea7538de73a"
+reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -5970,10 +5980,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TransportedSourceDecision"
+surface = "entry:TransportedCohortEffect"
 evidence = "fuzz"
-from_fingerprint = "81014f227c5425c5e464aeb3b46bcdb7ee0395e4615577d03048f383eb57ab0f"
-to_fingerprint = "8b50298275dd2823878f8f86b5abc4fbf6a23cefc2641a37441496f25b5492fd"
+from_fingerprint = "2c7fc29993eec1c8e4df9a1669d7fe1fb8cbca3b988a338a487e26a837b9bcb7"
+to_fingerprint = "f8d87e424bfd4d10839888634b77a4862831203d7f6aac53991fc85524048521"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -5986,11 +5996,27 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TrialIpwTransportDecision"
+surface = "entry:TransportedSourceDecision"
 evidence = "fuzz"
-from_fingerprint = "ab573312d0b278be6f0bfde8675d1c69aafc1ac4e3adfd3537b349154adb5dba"
-to_fingerprint = "6fb9bf7c24ae0cd899a4749721789125687a9000eab80891201f0c819a30c1df"
+from_fingerprint = "81014f227c5425c5e464aeb3b46bcdb7ee0395e4615577d03048f383eb57ab0f"
+to_fingerprint = "8b50298275dd2823878f8f86b5abc4fbf6a23cefc2641a37441496f25b5492fd"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TrialBridgePercentileInterval"
+evidence = "adversarial"
+from_fingerprint = "3bf8617edbdb236d3914c3153078ef53fa30aba7d954bf66d0d67f65df0ebe64"
+to_fingerprint = "832868430df0470f544d72b23219ee2bb4c1265f1f39e1a9bba84bdbb0971754"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:TrialBridgePercentileInterval"
+evidence = "fuzz"
+from_fingerprint = "db1a59d2c9a82618b514ae1132fa5b4b7ffdd73fda386400080e7e48b6b21030"
+to_fingerprint = "0a0f11c21e9dd0bd2225eda2a33f602d98a92cc5ee0d036a8a3a41c1c4966e9d"
+reason = "The prior run's checked inputs reproduce at its recorded commit. The only changed input is formatting of the capability_interval_slot call in bridge_trial_interval.rs. Surface behavior, fuzz targets, cases and mutations are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6002,10 +6028,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedMechanismFit"
+surface = "entry:TrialIpwTransportDecision"
 evidence = "fuzz"
-from_fingerprint = "0065d70b229ee918ce3a60a06acf7be946ed88023b6902a29eb81f39ff5aa84d"
-to_fingerprint = "a550c983272eef93fa991d482cf268e956eef9c322fc07c4c988fb00f31d0305"
+from_fingerprint = "ab573312d0b278be6f0bfde8675d1c69aafc1ac4e3adfd3537b349154adb5dba"
+to_fingerprint = "6fb9bf7c24ae0cd899a4749721789125687a9000eab80891201f0c819a30c1df"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6018,10 +6044,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedMechanismRefit"
+surface = "entry:TypedMechanismFit"
 evidence = "fuzz"
-from_fingerprint = "832422d633610867f6e3f8a3d67f9a947d9b8f5458b7f122f35ae6ab152e3da9"
-to_fingerprint = "77394ace9e029849d784720a7bfc4f712c7f81d21b7f2dd68515c73eb333b005"
+from_fingerprint = "0065d70b229ee918ce3a60a06acf7be946ed88023b6902a29eb81f39ff5aa84d"
+to_fingerprint = "a550c983272eef93fa991d482cf268e956eef9c322fc07c4c988fb00f31d0305"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6034,10 +6060,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedMechanismTransport"
+surface = "entry:TypedMechanismRefit"
 evidence = "fuzz"
-from_fingerprint = "0a2abf498c05d724ae96506257f1229eb2a23e0af809123618970d2080a1638c"
-to_fingerprint = "c21cd58cbf118393e799b62bff4449c828ea745be431fa58cb8225f273993c74"
+from_fingerprint = "832422d633610867f6e3f8a3d67f9a947d9b8f5458b7f122f35ae6ab152e3da9"
+to_fingerprint = "77394ace9e029849d784720a7bfc4f712c7f81d21b7f2dd68515c73eb333b005"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6050,10 +6076,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedTransportContrast"
+surface = "entry:TypedMechanismTransport"
 evidence = "fuzz"
-from_fingerprint = "c39d77113c0f6c225c35c4b10db2dda68d80c48830e6c46e02fd5ac82a2b3780"
-to_fingerprint = "11dea546514eb9c02fb21e79ca8d7a257995c54f5a147e030d1c562668f754a8"
+from_fingerprint = "0a2abf498c05d724ae96506257f1229eb2a23e0af809123618970d2080a1638c"
+to_fingerprint = "c21cd58cbf118393e799b62bff4449c828ea745be431fa58cb8225f273993c74"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6066,10 +6092,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedTransportInterval"
+surface = "entry:TypedTransportContrast"
 evidence = "fuzz"
-from_fingerprint = "31289b6fc74c92250c1a738b696d12f14f7fd0ecbfc66bd9bed72f4538220751"
-to_fingerprint = "79f06589ff325b708cb161921a6b65973a61e2bd500c30046eb19f78d14eb4ab"
+from_fingerprint = "c39d77113c0f6c225c35c4b10db2dda68d80c48830e6c46e02fd5ac82a2b3780"
+to_fingerprint = "11dea546514eb9c02fb21e79ca8d7a257995c54f5a147e030d1c562668f754a8"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6082,10 +6108,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:TypedTransportUncertainty"
+surface = "entry:TypedTransportInterval"
 evidence = "fuzz"
-from_fingerprint = "38d561ef1ce865dd72fba95c03b72472c22a2b3c4d69eb5c1d92dd53c89122cd"
-to_fingerprint = "23dd45e402324e3eb51efced5a95f4eac51b3e234b4fd0afa72917c82d2a7e4e"
+from_fingerprint = "31289b6fc74c92250c1a738b696d12f14f7fd0ecbfc66bd9bed72f4538220751"
+to_fingerprint = "79f06589ff325b708cb161921a6b65973a61e2bd500c30046eb19f78d14eb4ab"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6098,10 +6124,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:ZTransportEvidencePlanning"
+surface = "entry:TypedTransportUncertainty"
 evidence = "fuzz"
-from_fingerprint = "66116fc2204334e859666ca0ed1571ea57db960b58304492cbe9e2c019eebe11"
-to_fingerprint = "541ce851d1ae89e0a88e2b4c296f4ba03b2a1a53da04f9e8b4de723d48e6a553"
+from_fingerprint = "38d561ef1ce865dd72fba95c03b72472c22a2b3c4d69eb5c1d92dd53c89122cd"
+to_fingerprint = "23dd45e402324e3eb51efced5a95f4eac51b3e234b4fd0afa72917c82d2a7e4e"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6114,10 +6140,10 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:propagation_chain.evidence_ledger_pooled_interval"
+surface = "entry:ZTransportEvidencePlanning"
 evidence = "fuzz"
-from_fingerprint = "d4beb87e9df76381fbf1c903a70b7ca1a7bd654edd9a44c940d6ee360f9c4d90"
-to_fingerprint = "45de05605fbc7974169773ab88a1444749e90c82bb5326d3016f203551aabc91"
+from_fingerprint = "66116fc2204334e859666ca0ed1571ea57db960b58304492cbe9e2c019eebe11"
+to_fingerprint = "541ce851d1ae89e0a88e2b4c296f4ba03b2a1a53da04f9e8b4de723d48e6a553"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6130,11 +6156,19 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "entry:study"
+surface = "entry:propagation_chain.evidence_ledger_pooled_interval"
 evidence = "fuzz"
-from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
-to_fingerprint = "9a62c6fb27d3ccc1a9a194ec2aee781d76f28a20f249ddb782309adff879e6c9"
+from_fingerprint = "d4beb87e9df76381fbf1c903a70b7ca1a7bd654edd9a44c940d6ee360f9c4d90"
+to_fingerprint = "45de05605fbc7974169773ab88a1444749e90c82bb5326d3016f203551aabc91"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "adversarial"
+from_fingerprint = "44fce32494bb4e6f9c81642d263d9d57d585336552ece3a13f5370e3cdfecf7e"
+to_fingerprint = "5f8cd18db3ba398f0ed6e996e298cc7ad8ba73893e6a629dd61a5d720db5de1a"
+reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6146,10 +6180,26 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "format:adaptive_inference_result_v1"
+surface = "entry:study"
 evidence = "fuzz"
-from_fingerprint = "02418305feb7196b9cab2f82b2c3b55134124f81b1f0867dee0c2f5cdcb68281"
-to_fingerprint = "b3d3c4c692c6d09dac35e383a18a000972736cf7bc433590b20f9b4df25a4b73"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "56a12bbc2570f738a9ae2a9fa3b42951daca1861cd5bb6d9f0e2a026f9f12bd9"
+reason = "Reproduced the previous standing at 8c6509b49f. The recipe table still enumerates the same typed coordinates. Every previously compiled recipe is unchanged; outcomes differ only for the newly verified coordinates. The harness still exercises the same typed admission and axis-swap checks."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "fuzz"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "c30c448cc939f0548934034f9c58a841891fd4e0ca7e93911d1d02b379573938"
+reason = "Reproduced prior current standing at da89e4764c. The executor spelling and specialized trace labels leave the route behavior of this surface intact. The tiered suite fixture now expects the supported validation route. The retained execution and surface cases are unchanged."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "entry:study"
+evidence = "fuzz"
+from_fingerprint = "02de1e18ae94182c83a17dfc3b8f3b6c3a9c26a6727b5d7de44fdfedc93c1dbb"
+to_fingerprint = "9a62c6fb27d3ccc1a9a194ec2aee781d76f28a20f249ddb782309adff879e6c9"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6162,11 +6212,27 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "format:choice_inference_result_v1"
+surface = "format:adaptive_inference_result_v1"
 evidence = "fuzz"
-from_fingerprint = "83d9864530f11c55cbe2f994348d00516e736422c4227f70891dcd7683c2e2b4"
-to_fingerprint = "02abbf454ee3bc519b826eba3fe6dbc4fc3d037a9675b51a2e13728f44f6be86"
+from_fingerprint = "02418305feb7196b9cab2f82b2c3b55134124f81b1f0867dee0c2f5cdcb68281"
+to_fingerprint = "b3d3c4c692c6d09dac35e383a18a000972736cf7bc433590b20f9b4df25a4b73"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:causal_posterior"
+evidence = "adversarial"
+from_fingerprint = "dce2aa5c2fae5f1e9a91b39d39866f1247403f47a80ec61ac3016c10cb8e5189"
+to_fingerprint = "21aa2994ec5fc3a682839a62385fa84d3aa69e1717e6a00cf8b3c2eed9a53d97"
+reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:causal_posterior"
+evidence = "fuzz"
+from_fingerprint = "027108338182448c4bcbd90477e261a1f8c89fa734e74896691ff4fbe0050c5d"
+to_fingerprint = "c304288ae4731c6370e936cdc6a3b7cd02efb0baef4c6b67392e8d5850012bf9"
+reason = "Reproduced prior current standing at da89e4764c. The let-chain applies the same two admission checks in the same order and reports the same refusal."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6174,6 +6240,14 @@ surface = "format:choice_inference_result_v1"
 evidence = "adversarial"
 from_fingerprint = "f0e3167ecb9c22903aa4d169ca5d82c1ab33635d05d354d544e52d639692b3e0"
 to_fingerprint = "d7e4dd6f9f3b404bc45831a01bfc5d9f44e43a05a427b5c385e62ba1fdaa2a59"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:choice_inference_result_v1"
+evidence = "fuzz"
+from_fingerprint = "83d9864530f11c55cbe2f994348d00516e736422c4227f70891dcd7683c2e2b4"
+to_fingerprint = "02abbf454ee3bc519b826eba3fe6dbc4fc3d037a9675b51a2e13728f44f6be86"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
@@ -6189,8 +6263,32 @@ author = "charles.hinshaw@iridae.com"
 surface = "format:decision_contract_v1"
 evidence = "adversarial"
 from_fingerprint = "f8e7c63066169f466b18eea272b092616c92ee6445a1266f6c8333681abbc87e"
+to_fingerprint = "c37537cfcd9c22b9fe9be9f2d58b77bc8de9504d41d735a4b85de2574715b754"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_contract_v1"
+evidence = "adversarial"
+from_fingerprint = "f8e7c63066169f466b18eea272b092616c92ee6445a1266f6c8333681abbc87e"
 to_fingerprint = "84bfa5ab5e6ecc74a70749a185d9bd318ea501e744100fddc68be17d70b9c47a"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_contract_v1"
+evidence = "fuzz"
+from_fingerprint = "a1503a5d4d8c4b72029743218f093d7c95c13c1d146ebe92fd25822e977e9fd4"
+to_fingerprint = "e250e8b0bf3a18fec035683c730985641aa081947d4ecb2785b979888338140a"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_result_v1"
+evidence = "adversarial"
+from_fingerprint = "52fda2c2554d302fd94c8568c182c6cd69f9ac1746db5608d0bbf24cd811e68f"
+to_fingerprint = "be85e8c3ee615b85ae2ecf5e5cc08e01086ffdf2b2a3e62815cf8c1c5ea653d4"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6199,6 +6297,30 @@ evidence = "adversarial"
 from_fingerprint = "52fda2c2554d302fd94c8568c182c6cd69f9ac1746db5608d0bbf24cd811e68f"
 to_fingerprint = "39654431afbbb3b8cac1612014edd4d488fa8fb465e0fd4177f1ed2dcb9ddc57"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:decision_result_v1"
+evidence = "fuzz"
+from_fingerprint = "3c72518b40cad98473453971fd06506cdea0a1371e680f660e3d8a5ea45e76f8"
+to_fingerprint = "3b84bb5be39a74a531fdef4d4001c702d135094355a49bd9ef131e2fb1931880"
+reason = "Reproduced prior current standing at da89e4764c. The current provenance accessor yields the same method records, preserving artifact bytes and their verification."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:effect_constancy_v1"
+evidence = "adversarial"
+from_fingerprint = "2741822a775479912b447dfe9342463775d3d76699a52a33ff16369e3b192c07"
+to_fingerprint = "de3a11385d2b19195b59c7ffbaf4cafd647f95c0c76a46ff69d25b326a5181f6"
+reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:effect_constancy_v1"
+evidence = "fuzz"
+from_fingerprint = "6e59d22f8297a2f4c43deac01ec361bda009e40afac87fdb3216320c6ccfe1c8"
+to_fingerprint = "658d09a6cbe40a5d90946cc49f119b246b4c676f2a2424b6b235cb34545bdb37"
+reason = "Reproduced prior current standing at da89e4764c. The compatibility field reads calibration from the same capability. No wire identity or tamper check changes."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6211,14 +6333,6 @@ author = "charles.hinshaw@iridae.com"
 
 [[carry]]
 surface = "format:longitudinal_joint_sensitivity"
-evidence = "fuzz"
-from_fingerprint = "665bf012548065422447abb56e2b31dcd89392dbaef56117544650aa9fe27b03"
-to_fingerprint = "abb098b4b0108fb7331fa6c5d2760a63d95e57ba2c0075bc9f9b8e2d0a919f08"
-reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "format:longitudinal_joint_sensitivity"
 evidence = "adversarial"
 from_fingerprint = "930903722ae02aa542980809688f0977370ff3a57acd098024424066274f16a7"
 to_fingerprint = "ae3df7a7727352ce6e3b5a100720aa099edad0204c0126dc305ff67716e09b11"
@@ -6226,11 +6340,11 @@ reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint 
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
-surface = "format:marginal_sensitivity_model"
+surface = "format:longitudinal_joint_sensitivity"
 evidence = "fuzz"
-from_fingerprint = "d787b837e05391364c214d5ef854d3d2ead75fbd90cf34f615b84ffe62093a28"
-to_fingerprint = "1e89288659eaba6d787be577efd5703f7c53ec1501646058448486cb31f42a56"
-reason = "Reproduced prior current standing at d99054d524. The explicit bit comparison equals the old float comparison against positive one for every possible input."
+from_fingerprint = "665bf012548065422447abb56e2b31dcd89392dbaef56117544650aa9fe27b03"
+to_fingerprint = "abb098b4b0108fb7331fa6c5d2760a63d95e57ba2c0075bc9f9b8e2d0a919f08"
+reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
 author = "charles.hinshaw@iridae.com"
 
 [[carry]]
@@ -6238,6 +6352,14 @@ surface = "format:marginal_sensitivity_model"
 evidence = "adversarial"
 from_fingerprint = "10a251392b105393f86e6a3046b38ebf59099cfd84122fe351cb3db0a55be08e"
 to_fingerprint = "70fed729e1e51b90a4994255ef3d836fbca918e4ab6ac042362f58a1c8d1e246"
+reason = "Reproduced prior current standing at d99054d524. The explicit bit comparison equals the old float comparison against positive one for every possible input."
+author = "charles.hinshaw@iridae.com"
+
+[[carry]]
+surface = "format:marginal_sensitivity_model"
+evidence = "fuzz"
+from_fingerprint = "d787b837e05391364c214d5ef854d3d2ead75fbd90cf34f615b84ffe62093a28"
+to_fingerprint = "1e89288659eaba6d787be577efd5703f7c53ec1501646058448486cb31f42a56"
 reason = "Reproduced prior current standing at d99054d524. The explicit bit comparison equals the old float comparison against positive one for every possible input."
 author = "charles.hinshaw@iridae.com"
 
@@ -6263,36 +6385,4 @@ evidence = "adversarial"
 from_fingerprint = "7fc4178141135f8ae95ccb891a82a358f9800f477e20c89eecb50ee542872326"
 to_fingerprint = "2020f8b72a6585695a0ef6108ca011080bbd33596a4a96fc38a5066f4d1bccca"
 reason = "Reproduced prior current standing at d99054d524. Reviewed scoped lint edits, reference and formatting changes, and equivalent fixture expressions. The exercised cases, production validation, and error contracts are preserved."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "fc2cb49507a3a31cd881b77815970f670a84afa69f0122ba74a6e1e74ec13056"
-to_fingerprint = "f26b9f758e608b5271a73b5fd06612a8262f8c71bf7836f4379031e8ab239a53"
-reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffCertifiedStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "18d52dbfaf5aa9361a38cc6eb349b1d5e13296fec75882f4d73a4b0d6ecd6513"
-to_fingerprint = "3e528efb665906417d2001cf4b369e580279be752a3b0462823514f3ca59d805"
-reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "fuzz"
-from_fingerprint = "c41b1be0c79f00b812dfda2b15e4c2723a5feb71bb15b5ddaf74ebfb026b7f4e"
-to_fingerprint = "31781905b2bc1618ab1d7cafed26abc407295be1abb0bf97b93baea7538de73a"
-reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
-author = "charles.hinshaw@iridae.com"
-
-[[carry]]
-surface = "entry:TradeoffStructuralDecision"
-evidence = "adversarial"
-from_fingerprint = "027b830fdc5f2ca234541c32f0006b16469c032a0bf05d055a8fe60f53c99b21"
-to_fingerprint = "410aa8962171fb6c12b007893cf8aac285df94428676729e7c17b9f34536740c"
-reason = "Reproduced prior current standing for this surface. When tracing is enabled, a successfully consumed bundle with numerical values from verified nodes reports its existing capability. The artifact parser, identity checks, accepted bytes, returned payload and the fuzz or adversarial inputs are unchanged."
 author = "charles.hinshaw@iridae.com"
