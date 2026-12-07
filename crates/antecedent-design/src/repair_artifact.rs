@@ -39,8 +39,8 @@ pub use wire::{
     AssumptionWire, BackdoorPremisesWire, DerivationWire, DurableStudyCandidateWire,
     ExpectedEvidenceWire, IdentificationPremisesWire, ObligationWire, RepairDataWire,
     RepairLimitsWire, RepairOutcomeWire, RepairPremisesWire, RepairReceiptWire, RepairReportWire,
-    RepairStopWire, SensitivityFindingWire, SensitivityMethodWire, TransportPremisesWire,
-    ZTransportPremisesWire,
+    RepairStopWire, RepairVariableSchemaWire, SensitivityFindingWire, SensitivityMethodWire,
+    TransportPremisesWire, ZTransportPremisesWire,
 };
 
 use antecedent_contract::{
@@ -836,6 +836,7 @@ impl RepairReportArtifact {
                 backdoor,
                 z_transport,
                 identification,
+                variable_schema: None,
                 candidates: declared.iter().map(|c| candidate_wire(c)).collect(),
                 limits: RepairLimitsWire {
                     operations: limits.search.operations,
@@ -867,6 +868,17 @@ impl RepairReportArtifact {
             report_digest: String::new(),
         }
         .sealed()
+    }
+
+    /// Bind an ordered schema supplied by the named original producer. This changes
+    /// the premises and report digests; it does not upgrade a previously retained identity.
+    ///
+    /// # Errors
+    /// Names do not match the stored graph or cannot be encoded.
+    pub fn with_variable_names(mut self, names: Vec<String>) -> Result<Self, RepairArtifactError> {
+        self.premises.variable_schema = Some(RepairVariableSchemaWire { version: 1, names });
+        self.check_shape(RepairReadLimits::default())?;
+        self.sealed()
     }
 
     /// Recompute the premises, data and report digests of this artifact (after an
@@ -1024,6 +1036,32 @@ impl RepairReportArtifact {
             return Err(RepairArtifactError::unsupported_version(
                 "unsupported repair artifact version",
             ));
+        }
+        if let Some(schema) = &self.premises.variable_schema {
+            let count = match (
+                &self.premises.transport,
+                &self.premises.backdoor,
+                &self.premises.z_transport,
+                &self.premises.identification,
+            ) {
+                (Some(t), None, None, None) => Some(t.graph.node_count),
+                (None, Some(b), None, None) => Some(b.graph.node_count),
+                (None, None, Some(z), None) => Some(z.snapshot.graph.node_count),
+                (None, None, None, Some(i)) => match (&i.graph, &i.admg) {
+                    (Some(g), None) => Some(g.node_count + u32::from(i.finding.is_some())),
+                    (None, Some(g)) => Some(g.node_count),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let unique: std::collections::BTreeSet<_> = schema.names.iter().collect();
+            if schema.version != 1
+                || count.map(|n| n as usize) != Some(schema.names.len())
+                || unique.len() != schema.names.len()
+                || schema.names.iter().any(|name| name.trim().is_empty() || name.len() > 4096)
+            {
+                return Err(RepairArtifactError::invalid("invalid ordered variable schema"));
+            }
         }
         let receipt = &self.report.receipt;
         if self.report.outcomes.len()
@@ -1431,6 +1469,9 @@ impl RepairReportArtifact {
         }
         let mut again = Self::build(rebuilt.reference(), &candidates, &replayed)?;
         again.premises.limits = stored;
+        // The numeric replay cannot derive names; their ordered declaration is sealed
+        // in the premises and compared against the independently retained identity.
+        again.premises.variable_schema = self.premises.variable_schema.clone();
         first_difference("contract", &again.premises.family, &self.premises.family)?;
         first_difference("objective", &again.premises.objective, &self.premises.objective)?;
         first_difference("candidates", &again.premises.candidates, &self.premises.candidates)?;

@@ -187,6 +187,9 @@ fn estimate_proposal_arrival(
         repair,
         "repair",
     )?;
+    let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_body)
+        .map_err(|e| value_err(format!("proposal_arrival.original_consumer_refused: {e}")))?;
+    crate::repair_api::check_schema_names(&stored, &names)?;
     if names != graph.names {
         return Err(with_reason_code(
             value_err(
@@ -228,6 +231,34 @@ fn estimate_proposal_arrival(
         Ok((report(&artifact)?, artifact.to_bytes().map_err(failure)?))
     })
 }
+/// Require the original repair receipt to bind its ordered variable schema.
+#[pyfunction]
+fn require_arrival_variable_schema(repair: &[u8], graph_names: Vec<String>) -> PyResult<()> {
+    if repair.len() > 8 * 1024 * 1024 {
+        return Err(value_err("proposal_arrival.bounds_exceeded"));
+    }
+    let (names, inner) = crate::transport_common::unframe_named_artifact(
+        crate::repair_api::REPAIR_PREFIX,
+        repair,
+        "repair",
+    )?;
+    let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&inner)
+        .map_err(|e| value_err(format!("proposal_arrival.original_consumer_refused: {e}")))?;
+    crate::repair_api::check_schema_names(&stored, &names)?;
+    if stored.premises.variable_schema.is_none() {
+        return Err(with_reason_code(
+            value_err("proposal_arrival: original repair has no bound variable schema"),
+            reason_code!("route_not_supported"),
+        ));
+    }
+    if names != graph_names {
+        return Err(value_err(
+            "proposal_arrival: supplied graph differs from bound variable schema",
+        ));
+    }
+    Ok(())
+}
+
 #[pyfunction]
 fn consume_proposal_arrival(
     py: Python<'_>,
@@ -252,5 +283,6 @@ fn consume_proposal_arrival(
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(estimate_proposal_arrival, m)?)?;
     m.add_function(wrap_pyfunction!(consume_proposal_arrival, m)?)?;
+    m.add_function(wrap_pyfunction!(require_arrival_variable_schema, m)?)?;
     Ok(())
 }

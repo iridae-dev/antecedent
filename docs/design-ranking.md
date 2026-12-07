@@ -600,7 +600,12 @@ Declare the outcome units in the delivered catalog's `VariableCoordinate`.
 They must match the decision state and describe the count table's original scale.
 The decision is point-only and carries no posterior update, risk estimate or
 calibrated interval. When reopening a saved bundle, pass the original repair
-and ranking artifacts and the original hedge contract as `failure=`.
+and ranking artifacts and the original hedge contract as `failure=`. New named repair
+artifacts bind the ordered variable schema into the repair premises and proposal identity;
+changing an outer name or its position is refused. Older repair artifacts remain readable, but
+without that schema they cannot authorize this named decision recomputation. A matching schema
+is one premise only: the delivered evidence, original decision quantity, and producer result
+must also be checked.
 
 ## Where it fits
 

@@ -648,3 +648,23 @@ def test_hedge_trial_structural_arrival_rechecks_delivered_evidence():
     assert isinstance(bundle.on_arrival(trial, arrived()), px.Verified)
     assert isinstance(bundle.on_arrival(trial, arrived(population="elsewhere")), px.Invalidated)
     assert isinstance(bundle.on_arrival(trial, arrived(measured=("w",))), px.StillInsufficient)
+
+
+def test_bound_repair_variable_schema_refuses_relabelled_outer_frame(fx):
+    from antecedent.artifacts import artifact_identity
+    from antecedent.errors import CausalSerializationError
+
+    prefix = b"ANTECEDENT-REPAIR\x01\x82\x87\x61t\x61y"
+    assert fx.repair_bytes.startswith(prefix)
+    replacements = (
+        b"ANTECEDENT-REPAIR\x01\x82\x87\x61x\x61y",
+        b"ANTECEDENT-REPAIR\x01\x82\x87\x61y\x61t",
+    )
+    for frame in replacements:
+        changed = frame + fx.repair_bytes[len(prefix) :]
+        # Even an identity retained for these edited bytes cannot make their outer
+        # names match the independent schema inside the original repair receipt.
+        with pytest.raises(CausalSerializationError, match="bound variable schema"):
+            repair.consume(changed, retained_identity=artifact_identity(changed))
+        with pytest.raises(CausalSerializationError, match="bound variable schema"):
+            px.ProposalBundle.build(changed, fx.ranking_bytes, contract=fx.contract)

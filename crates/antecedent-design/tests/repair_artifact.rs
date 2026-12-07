@@ -509,3 +509,30 @@ fn a_report_for_another_contract_cannot_be_exported_under_this_family() {
             .unwrap_err();
     assert_eq!(error.detail, antecedent_core::reason_details::repair_artifact::INVALID_ARTIFACT);
 }
+
+#[test]
+fn ordered_variable_schema_is_digest_bound_and_legacy_remains_readable() {
+    let (legacy, _, _) = backdoor_artifact();
+    let legacy_bytes = legacy.to_bytes("legacy").unwrap();
+    let decoded = RepairReportArtifact::from_bytes(&legacy_bytes).unwrap();
+    assert!(decoded.premises.variable_schema.is_none());
+    consume(&decoded).unwrap();
+
+    let names =
+        ["t", "y", "z1", "z2", "w1", "w2", "w3"].into_iter().map(str::to_owned).collect::<Vec<_>>();
+    let named = legacy.with_variable_names(names.clone()).unwrap();
+    assert_ne!(named.report_digest, decoded.report_digest);
+    consume(&named).unwrap();
+    let mut renamed = named.clone();
+    renamed.premises.variable_schema.as_mut().unwrap().names[1] = "other".into();
+    assert!(consume(&renamed).is_err());
+    let renamed = renamed.sealed().unwrap();
+    assert_ne!(renamed.report_digest, named.report_digest);
+    let mut permuted = named.clone();
+    permuted.premises.variable_schema.as_mut().unwrap().names.swap(0, 1);
+    assert!(consume(&permuted).is_err());
+    let permuted = permuted.sealed().unwrap();
+    assert_ne!(permuted.report_digest, named.report_digest);
+    assert!(named.clone().with_variable_names(vec!["a".into(); 7]).is_err());
+    assert!(named.with_variable_names(vec!["t".into()]).is_err());
+}

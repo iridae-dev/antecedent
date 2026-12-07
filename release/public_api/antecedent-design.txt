@@ -918,6 +918,7 @@ impl core::clone::Clone for antecedent_design::repair_artifact::RepairPremisesWi
 impl core::clone::Clone for antecedent_design::repair_artifact::RepairReceiptWire
 impl core::clone::Clone for antecedent_design::repair_artifact::RepairReportWire
 impl core::clone::Clone for antecedent_design::repair_artifact::RepairStopWire
+impl core::clone::Clone for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl core::clone::Clone for antecedent_design::repair_artifact::SensitivityFindingWire
 impl core::clone::Clone for antecedent_design::repair_artifact::SensitivityMethodWire
 impl core::clone::Clone for antecedent_design::repair_artifact::TransportPremisesWire
@@ -1330,6 +1331,7 @@ impl core::cmp::Eq for antecedent_design::repair_artifact::ObligationWire
 impl core::cmp::Eq for antecedent_design::repair_artifact::RepairLimitsWire
 impl core::cmp::Eq for antecedent_design::repair_artifact::RepairReceiptWire
 impl core::cmp::Eq for antecedent_design::repair_artifact::RepairStopWire
+impl core::cmp::Eq for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl core::cmp::Eq for antecedent_design::repair_artifact::SensitivityMethodWire
 impl core::cmp::Eq for antecedent_design::repair_artifact::TransportPremisesWire
 impl core::cmp::Eq for antecedent_design::rollout_artifact::StateInterpretation
@@ -2083,6 +2085,7 @@ impl core::cmp::PartialEq for antecedent_design::repair_artifact::RepairPremises
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::RepairReceiptWire
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::RepairReportWire
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::RepairStopWire
+impl core::cmp::PartialEq for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::SensitivityFindingWire
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::SensitivityMethodWire
 impl core::cmp::PartialEq for antecedent_design::repair_artifact::TransportPremisesWire
@@ -3143,6 +3146,7 @@ impl core::fmt::Debug for antecedent_design::repair_artifact::RepairPremisesWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::RepairReceiptWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::RepairReportWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::RepairStopWire
+impl core::fmt::Debug for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::SensitivityFindingWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::SensitivityMethodWire
 impl core::fmt::Debug for antecedent_design::repair_artifact::TransportPremisesWire
@@ -4401,6 +4405,7 @@ impl core::marker::Freeze for antecedent_design::repair_artifact::RepairPremises
 impl core::marker::Freeze for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::marker::Freeze for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::marker::Freeze for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::marker::Freeze for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::marker::Freeze for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::marker::Freeze for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::marker::Freeze for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -5317,6 +5322,7 @@ impl core::marker::Send for antecedent_design::repair_artifact::RepairPremisesWi
 impl core::marker::Send for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::marker::Send for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::marker::Send for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::marker::Send for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::marker::Send for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::marker::Send for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::marker::Send for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -6127,6 +6133,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::R
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::RepairReceiptWire
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::RepairReportWire
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::RepairStopWire
+impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::SensitivityFindingWire
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::SensitivityMethodWire
 impl core::marker::StructuralPartialEq for antecedent_design::repair_artifact::TransportPremisesWire
@@ -7025,6 +7032,7 @@ impl core::marker::Sync for antecedent_design::repair_artifact::RepairPremisesWi
 impl core::marker::Sync for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::marker::Sync for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::marker::Sync for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::marker::Sync for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::marker::Sync for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::marker::Sync for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::marker::Sync for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -7942,6 +7950,7 @@ impl core::marker::Unpin for antecedent_design::repair_artifact::RepairPremisesW
 impl core::marker::Unpin for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::marker::Unpin for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::marker::Unpin for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::marker::Unpin for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::marker::Unpin for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::marker::Unpin for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::marker::Unpin for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -8849,6 +8858,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artif
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -9753,6 +9763,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::RepairReceiptWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::RepairReportWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::RepairStopWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::RepairVariableSchemaWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::SensitivityFindingWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::SensitivityMethodWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::repair_artifact::TransportPremisesWire [auto]
@@ -10068,6 +10079,7 @@ impl serde_core::ser::Serialize for antecedent_design::repair_artifact::RepairPr
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::RepairReceiptWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::RepairReportWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::RepairStopWire
+impl serde_core::ser::Serialize for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::SensitivityFindingWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::SensitivityMethodWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::TransportPremisesWire
@@ -10419,6 +10431,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifac
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::RepairReceiptWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::RepairReportWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::RepairStopWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::RepairVariableSchemaWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::SensitivityFindingWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::SensitivityMethodWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::TransportPremisesWire
@@ -13359,6 +13372,7 @@ pub field antecedent_design::repair_artifact::RepairPremisesWire::identification
 pub field antecedent_design::repair_artifact::RepairPremisesWire::limits: antecedent_design::repair_artifact::RepairLimitsWire
 pub field antecedent_design::repair_artifact::RepairPremisesWire::objective: alloc::string::String
 pub field antecedent_design::repair_artifact::RepairPremisesWire::transport: core::option::Option<antecedent_design::repair_artifact::TransportPremisesWire>
+pub field antecedent_design::repair_artifact::RepairPremisesWire::variable_schema: core::option::Option<antecedent_design::repair_artifact::RepairVariableSchemaWire>
 pub field antecedent_design::repair_artifact::RepairPremisesWire::z_transport: core::option::Option<antecedent_design::repair_artifact::ZTransportPremisesWire>
 pub field antecedent_design::repair_artifact::RepairReceiptWire::beyond_declared_depth: bool
 pub field antecedent_design::repair_artifact::RepairReceiptWire::depth_reached: usize
@@ -13383,6 +13397,8 @@ pub field antecedent_design::repair_artifact::RepairStopWire::operations_consume
 pub field antecedent_design::repair_artifact::RepairStopWire::operations_limit: usize
 pub field antecedent_design::repair_artifact::RepairStopWire::stop: alloc::string::String
 pub field antecedent_design::repair_artifact::RepairStopWire::unevaluated: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_design::repair_artifact::RepairVariableSchemaWire::names: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_design::repair_artifact::RepairVariableSchemaWire::version: u32
 pub field antecedent_design::repair_artifact::SensitivityFindingWire::method: antecedent_design::repair_artifact::SensitivityMethodWire
 pub field antecedent_design::repair_artifact::SensitivityFindingWire::robust: bool
 pub field antecedent_design::repair_artifact::SensitivityFindingWire::strength: f64
@@ -13969,6 +13985,7 @@ pub fn <antecedent_design::RepairReportArtifact>::fn from_bytes_with_limits_expe
 pub fn <antecedent_design::RepairReportArtifact>::fn obligations(&self) -> core::result::Result<alloc::vec::Vec<antecedent_contract::evidence_obligation::EvidenceObligation>, antecedent_design::RepairArtifactError>
 pub fn <antecedent_design::RepairReportArtifact>::fn sealed(self) -> core::result::Result<Self, antecedent_design::RepairArtifactError>
 pub fn <antecedent_design::RepairReportArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_design::RepairArtifactError>
+pub fn <antecedent_design::RepairReportArtifact>::fn with_variable_names(self, names: alloc::vec::Vec<alloc::string::String>) -> core::result::Result<Self, antecedent_design::RepairArtifactError>
 pub fn <antecedent_design::ScoreEvaluation>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::SensitivityMethod>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::SensitivityMethod>::fn from_name(name: &str) -> core::option::Option<Self>
@@ -15766,6 +15783,7 @@ pub struct antecedent_design::repair_artifact::RepairPremisesWire
 pub struct antecedent_design::repair_artifact::RepairReceiptWire
 pub struct antecedent_design::repair_artifact::RepairReportWire
 pub struct antecedent_design::repair_artifact::RepairStopWire
+pub struct antecedent_design::repair_artifact::RepairVariableSchemaWire
 pub struct antecedent_design::repair_artifact::SensitivityFindingWire
 pub struct antecedent_design::repair_artifact::TransportPremisesWire
 pub struct antecedent_design::repair_artifact::ZTransportPremisesWire

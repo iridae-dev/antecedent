@@ -216,9 +216,10 @@ fn decode_artifacts(
     repair: &[u8],
     ranking: &[u8],
 ) -> PyResult<(RepairReportArtifact, DesignRankingArtifactWire)> {
-    let (_names, inner) = unframe_named_artifact(REPAIR_PREFIX, repair, "repair")?;
+    let (names, inner) = unframe_named_artifact(REPAIR_PREFIX, repair, "repair")?;
     let repair = RepairReportArtifact::from_bytes(&inner)
         .map_err(|e| crate::refusal(e.code, format!("{}: {}", e.detail, e.message)))?;
+    crate::repair_api::check_schema_names(&repair, &names)?;
     let ranking = DesignRankingArtifactWire::from_bytes(ranking)
         .map_err(|e| serialization(format!("design ranking artifact: {e:?}")))?;
     Ok((repair, ranking))

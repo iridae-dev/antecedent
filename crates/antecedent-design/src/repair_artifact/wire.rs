@@ -242,6 +242,16 @@ pub struct RepairLimitsWire {
     pub memory_limit_bytes: u64,
 }
 
+/// Versioned, ordered variable-name schema retained alongside numeric graph ids.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepairVariableSchemaWire {
+    /// Schema encoding version.
+    pub version: u32,
+    /// Name at each numeric variable index.
+    pub names: Vec<String>,
+}
+
 /// Frozen z-transport proof, evidence state and theorem-verification limits.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -275,6 +285,9 @@ pub struct RepairPremisesWire {
     /// Front-door, instrument, hedge or sensitivity structure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identification: Option<IdentificationPremisesWire>,
+    /// Optional ordered name schema. Legacy artifacts do not bind variable names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variable_schema: Option<RepairVariableSchemaWire>,
     /// Every declared candidate, in semantic-id order.
     pub candidates: Vec<DurableStudyCandidateWire>,
     /// Search limits.

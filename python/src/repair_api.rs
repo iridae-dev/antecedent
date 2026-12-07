@@ -399,11 +399,13 @@ impl RepairContractStage {
         };
         let contract = self.contract.clone();
         let declared = declared_labels(&candidates);
+        let schema_names = self.names.clone();
         let (report, artifact) = crate::detach_catch(py, move || {
             let ctx = execution_context(0, memory_bytes, cancel);
             let report = repair_contract(contract.family(), &candidates, objective, limits, &ctx)
                 .map_err(|e| repair_error(&e))?;
-            let artifact = RepairReportArtifact::build(contract.reference(), &candidates, &report);
+            let artifact = RepairReportArtifact::build(contract.reference(), &candidates, &report)
+                .and_then(|artifact| artifact.with_variable_names(schema_names));
             Ok((report, artifact))
         })?;
         Ok(RepairStage { report, names: self.names.clone(), declared, artifact })
@@ -684,6 +686,19 @@ fn check_names(names: &[String], node_count: u32) -> PyResult<()> {
     Ok(())
 }
 
+/// Compare the outer presentation names with the digest-bound producer schema.
+/// Legacy artifacts are readable, but carry no name authority.
+pub(crate) fn check_schema_names(stored: &RepairReportArtifact, names: &[String]) -> PyResult<()> {
+    if let Some(schema) = &stored.premises.variable_schema
+        && schema.names != names
+    {
+        return Err(serialization_error(
+            "repair artifact names differ from the bound variable schema",
+        ));
+    }
+    Ok(())
+}
+
 /// Replay an exported repair report under its stored limits and return it.
 #[pyfunction]
 #[pyo3(signature = (artifact, *, max_operations, max_depth, memory_bytes=None, cancel=None))]
@@ -703,6 +718,7 @@ fn consume_repair_artifact(
     };
     crate::detach_catch(py, move || {
         let stored = RepairReportArtifact::from_bytes(&bytes).map_err(|e| artifact_error(&e))?;
+        check_schema_names(&stored, &names)?;
         let node_count = match (
             &stored.premises.transport,
             &stored.premises.backdoor,

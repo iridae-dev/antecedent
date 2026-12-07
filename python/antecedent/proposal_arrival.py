@@ -150,6 +150,7 @@ def _recompute_decision(
         or failure.graph.nodes() != study.graph.nodes()
     ):
         raise CausalValueError("the hedge contract differs from the proposed trial")
+    _native.require_arrival_variable_schema(repair_artifact, failure.graph.nodes())
     if contract.identity != receipt.decision.contract_identity:
         raise CausalValueError("the decision contract differs from the proposal's valuation")
 
