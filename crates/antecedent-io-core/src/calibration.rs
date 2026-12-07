@@ -382,10 +382,14 @@ pub fn calibration_slot_for(
     id: &str,
     basis: &CalibrationBasisWire,
 ) -> CalibrationSlotWire {
+    #[cfg(any(test, feature = "test-util"))]
+    if let Some(slot) = crate::calibration_test_support::fixture_slot(basis) {
+        return slot;
+    }
     let Some(records) = crate::coverage_records_data::publication_records(kind, id) else {
         return calibration_slot(basis);
     };
-    calibration_slot_for_records(
+    calibration_slot_from_owned_records(
         basis,
         &shipped_candidates(&basis.key),
         records,
@@ -399,16 +403,24 @@ pub fn capability_interval_slot(id: &str, basis: &CalibrationBasisWire) -> Calib
     calibration_slot_for("capability", id, basis)
 }
 
-fn calibration_slot_for_records(
+/// The slot of an interval given the records its publication unit owns.
+///
+/// This is the pure core of [`calibration_slot_for`]: the slot is a function of
+/// the supplied `candidates` table, the `owned` record ids and the attestation
+/// predicate alone. Engineering tests pass synthetic tables here so they never
+/// read the shipped measurement records.
+#[doc(hidden)]
+#[must_use]
+pub fn calibration_slot_from_owned_records(
     basis: &CalibrationBasisWire,
     candidates: &[CoverageRecord],
-    records: &[String],
+    owned: &[String],
     attests: impl Fn(&CoverageRecord) -> bool,
 ) -> CalibrationSlotWire {
     let current: Vec<_> = candidates
         .iter()
         .copied()
-        .filter(|record| records.iter().any(|id| id == record.id) && attests(record))
+        .filter(|record| owned.iter().any(|id| id == record.id) && attests(record))
         .collect();
     calibration_slot_with(basis, &current, |_| true)
 }

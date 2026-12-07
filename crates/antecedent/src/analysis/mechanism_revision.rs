@@ -1,0 +1,1875 @@
+//! The lifecycle of a mechanism composition: versions, alternatives, stacking, partial
+//! pooling and the claims that rest on them.
+//!
+//! A [`PreparedMechanismComposition`] is a set of fitted conditional mechanisms. A
+//! [`MechanismRevisionSession`] holds the *lineage* of those mechanisms
+//! ([`MechanismLineage`]): every version, what produced it and where it stands. The rules
+//! (classification, identification reuse, evidence memberships, claim revalidation) are the
+//! ones of [`antecedent_contract::mechanism_revision`]; this module routes the numerical
+//! operations through them and adds none of its own.
+//!
+//! # Operations
+//!
+//! * [`MechanismRevisionSession::introduce`] makes the first version of every mechanism of a
+//!   composition.
+//! * [`MechanismRevisionSession::refit`] is the refit path that
+//!   [`PreparedMechanismComposition::refresh_mechanisms`] forwards to: the same numbers, the
+//!   same kept plan, the same refusals, and in addition a version in the lineage, the
+//!   classification of the revision and the decision whether an earlier identification
+//!   derivation may still be used.
+//! * [`MechanismRevisionSession::specialize`], [`MechanismRevisionSession::add_alternative`],
+//!   [`MechanismRevisionSession::merge`], [`MechanismRevisionSession::supersede`] and
+//!   [`MechanismRevisionSession::retire`] are the other lineage operations.
+//!
+//! Every operation returns a [`MechanismRevisionReport`]: one [`RevisionOutcome`] per revised version.
+//! Open identification, unresolved evidence overlaps and the rest stay in the outcome as
+//! data. A derivation that [`RevisionOutcome::reuse`] says requires re-identification is never
+//! reused silently; a caller that asks for reuse
+//! ([`RevisionOptions::require_derivation_reuse`]) gets a typed refusal that names each
+//! obligation, and the session is left as it was.
+//!
+//! # Structure uncertainty
+//!
+//! [`MechanismRevisionSession::stack`] weights alternative compositions by predictive
+//! stacking (Yao, Vehtari, Simpson and Gelman 2018) on validation evidence retained apart from
+//! the fit, the selection and the proposal evidence. The ledger decides the independence;
+//! an overlap, or one the ledger cannot compute, is refused before any weight is formed. The
+//! stack is a predictive mixture, not a posterior model probability. Its weights are exposed as
+//! the probabilities of [`StructuralAtom`]s, and
+//! [`StackedMechanismComposition::decide`] evaluates a decision contract over the structures with
+//! `evaluate_structural` under `BayesOverStructures`.
+//!
+//! # Value of information
+//!
+//! [`StackedMechanismComposition::decision_prior`] expresses the stacked structures as the
+//! weighted belief the existing expected-value-of-information engine takes (structure labels
+//! retained), and [`StackedMechanismComposition::value_of_information`] runs that engine
+//! unchanged on it. The value is conditional on the stack, not a posterior over structures, and
+//! carries no coverage claim; see [`StackedDecisionPrior`].
+//!
+//! # Heterogeneity
+//!
+//! [`MechanismRevisionSession::pool`] partially pools a parent mechanism and its contextual
+//! specializations under a declared exchangeability, admitted only when the ledger shows the
+//! evidence pairwise independent. The pooled mechanisms are returned as
+//! [`MechanismInput`]s that compose again.
+//!
+//! # Dependent claims
+//!
+//! [`RevisionVerification::verify`] compares two [`MechanismRevisionScene`]s and classifies each
+//! claim as still valid, to be recomputed or withdrawn, with the reasons in revision terms. A
+//! withdrawn source of the evidence ledger reaches the claims through the versions fitted on it.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use std::collections::BTreeMap;
+
+use antecedent_contract::ExternalRefusal;
+use antecedent_contract::evidence_ledger::SourceId;
+pub use antecedent_contract::mechanism_revision::{
+    EvidenceMembership, EvidenceRole, MechanismVersionId, RevisionContext,
+};
+use antecedent_contract::mechanism_revision::{
+    Exchangeability as DeclaredExchangeability, IdentificationBasis, IdentificationObligation,
+    IdentificationReuse, MechanismLineage, MechanismPremises, MechanismRevision,
+    MechanismRevisionRefusal, MechanismRevisionRevalidation, MechanismRevisionScene,
+    MembershipReport, PoolingAdmission, PoolingMember, RevisionClaim, RevisionClaimKind,
+    RevisionClaimRevalidation, RevisionClassification, RevisionOutcome, RevisionRoute,
+    UnresolvedRevisionIssue, assess_revision, check_memberships, check_pooling_admission,
+    check_stacking_memberships, classify_retirement, classify_revision,
+    revalidate_mechanism_revision, revision_graph_refusal,
+};
+use antecedent_core::{CanonicalWriter, ExecutionContext, ScientificTarget, SemanticDigest};
+use antecedent_design::decision_structural::{
+    AtomEvidence, StructuralAtom, StructuralDecisionResult, StructuralError, evaluate_structural,
+};
+pub use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, RankingBasis};
+use antecedent_design::{DecisionContract, StructuralPolicy};
+use antecedent_identify::CompiledIdentificationProduct;
+use antecedent_io_core::mechanism_revision_artifact::{
+    MECHANISM_REVISION_ARTIFACT_FEATURE, MechanismRevisionArtifactError,
+    MechanismRevisionArtifactWire, PoolingPremisesWire, PoolingUnitWire, RevisionPayloadWire,
+    StackedCandidateInput, StackedPremisesWire,
+};
+pub use antecedent_model::compose::SampleTable;
+pub use antecedent_model::compose::pooling::{
+    ContinuityHandling, Exchangeability as ModelExchangeability, PoolingTarget, TauTreatment,
+};
+use antecedent_model::compose::pooling::{
+    FiniteUnit, LinearGaussianUnit, PooledMechanism, PooledMechanisms, PoolingError,
+    PoolingOptions, PoolingUnit, pool_mechanism_parameters,
+};
+use antecedent_model::compose::stacked::{
+    Candidate, NormalMixture, StackedDistribution, StackedError, StackedFinite, StackedFitOptions,
+    StackedFunctionalUncertainty, StackedLinearGaussian, StackedProbability, StackedWeights,
+    finite_log_probability_matrix, linear_gaussian_log_density_matrix,
+};
+pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
+use antecedent_model::compose::{
+    ComposedFinite, ComposedLinearGaussian, MeanContrast, MechanismForm,
+};
+use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
+
+mod voi;
+pub use voi::{
+    StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedValueOfInformation,
+    StackedWeightBasis, StateUncertainty,
+};
+
+pub use antecedent_io_core::mechanism_revision_artifact::{
+    ConsumedMechanismRevision, ConsumedRevisionPayload, PoolingResultWire, StackedQueryWire,
+    StackedResultWire,
+};
+
+use super::StudyBuilder;
+use super::evidence_ledger::EvidenceLedgerSession;
+use super::mechanism_composition::{
+    DependenceInput, MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput,
+    MechanismRefit, MechanismSource, PreparedMechanismComposition, declaration_of, model_refusal,
+    publish_mechanism_in,
+};
+
+type Refusal = MechanismCompositionRefusal;
+
+const STACKED_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::MechanismRevisionStackedComposition;
+const POOLING_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::MechanismPartialPooling;
+
+// ---------------------------------------------------------------------------- refusals
+
+fn from_contract(refusals: &[MechanismRevisionRefusal]) -> Refusal {
+    Refusal { refusals: refusals.iter().map(MechanismRevisionRefusal::to_external).collect() }
+}
+
+fn from_one(refusal: &MechanismRevisionRefusal) -> Refusal {
+    Refusal::one(refusal.to_external())
+}
+
+fn refusal_of(
+    code: &'static str,
+    stage: &'static str,
+    detail: &'static str,
+    subject: impl Into<String>,
+) -> Refusal {
+    Refusal::of(code, stage, detail, subject)
+}
+
+fn unbound(subject: impl Into<String>) -> Refusal {
+    refusal_of(
+        antecedent_core::reason_code!("invalid_argument"),
+        "revise",
+        antecedent_core::reason_details::mechanism_revision::VERSION_UNBOUND,
+        subject,
+    )
+}
+
+fn unsupported(subject: impl Into<String>) -> Refusal {
+    refusal_of(
+        antecedent_core::reason_code!("route_not_supported"),
+        "revise",
+        antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED,
+        subject,
+    )
+}
+
+fn artifact_refusal(error: &MechanismRevisionArtifactError) -> Refusal {
+    let refusals = error.refusals();
+    if refusals.is_empty() {
+        return refusal_of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "consume",
+            antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE,
+            error.to_string(),
+        );
+    }
+    Refusal { refusals }
+}
+
+fn stacked_refusal(error: StackedError) -> Refusal {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let invalid = antecedent_core::reason_code!("invalid_argument");
+    match error {
+        StackedError::Composition(inner) => model_refusal(inner),
+        StackedError::Stacking(StackingError::Cancelled) => cancelled(),
+        StackedError::Stacking(StackingError::Search { stop, summary, .. }) => {
+            search_refusal(stop, "stack", summary)
+        }
+        StackedError::TooFewCandidates { .. }
+        | StackedError::DuplicateLabel(_)
+        | StackedError::IncompatibleCandidate { .. } => {
+            refusal_of(invalid, "stack", detail::STACKING_CANDIDATES_INVALID, error.to_string())
+        }
+        StackedError::MissingVariable(_)
+        | StackedError::MalformedRows(_)
+        | StackedError::NonFiniteObservation { .. }
+        | StackedError::SingularCandidate { .. }
+        | StackedError::NonFiniteDensity { .. }
+        | StackedError::ZeroProbabilityCell { .. }
+        | StackedError::UnknownLevel { .. } => {
+            refusal_of(invalid, "stack", detail::STACKING_VALIDATION_INVALID, error.to_string())
+        }
+        StackedError::InvalidWeights(_) | StackedError::Unsupported(_) => {
+            unsupported(error.to_string())
+        }
+        other => refusal_of(invalid, "stack", detail::NUMERICAL_FAILURE, other.to_string()),
+    }
+}
+
+/// The refusal of an execution cancelled before a revision result was formed.
+pub(super) fn cancelled() -> Refusal {
+    refusal_of(
+        antecedent_core::reason_code!("cancelled_no_claim"),
+        "revise",
+        antecedent_core::reason_details::mechanism_revision::CANCELLED,
+        "cancelled before a revision result was formed; this is not a verdict on the mechanisms",
+    )
+}
+
+pub(super) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), Refusal> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    Ok(())
+}
+
+/// A quote the execution cannot admit, under the stop code of its receipt.
+fn search_refusal(stop: &'static str, stage: &'static str, summary: String) -> Refusal {
+    if stop == antecedent_core::SearchStop::Cancelled.code() {
+        return refusal_of(
+            antecedent_core::reason_code!("cancelled_no_claim"),
+            stage,
+            antecedent_core::reason_details::mechanism_revision::CANCELLED,
+            summary,
+        );
+    }
+    refusal_of(antecedent_core::reason_code!("execution_resource_limit"), stage, stop, summary)
+}
+
+fn pooling_refusal(error: &PoolingError) -> Refusal {
+    refusal_of(
+        antecedent_core::reason_code!("invalid_argument"),
+        "pool",
+        antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID,
+        error.to_string(),
+    )
+}
+
+fn structural_refusal(error: &StructuralError) -> Refusal {
+    refusal_of(
+        error.reason_code(),
+        "decide",
+        antecedent_core::reason_details::mechanism_revision::DECISION_UNSATISFIED,
+        format!("{error:?}"),
+    )
+}
+
+/// Publish through the program family of a mechanism revision operation.
+fn publish_revision<T>(
+    ctx: Option<&ExecutionContext>,
+    cell: crate::planner::lowered::ProgramCell,
+    entry: &'static str,
+    compute: impl FnOnce() -> Result<T, Refusal>,
+) -> Result<T, Refusal> {
+    publish_mechanism_in(ctx, cell, entry, compute).map_err(|mut refusal| {
+        // A publication refusal names the revision family's own detail.
+        for item in &mut refusal.refusals {
+            if item.detail
+                == antecedent_core::reason_details::mechanism_composition::PUBLICATION_NOT_SUPPORTED
+            {
+                antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED
+                    .clone_into(&mut item.detail);
+            }
+        }
+        refusal
+    })
+}
+
+/// Mix a lineage binding into an identity.
+///
+/// Without a binding the identity is returned unchanged, so a result identified from the graph
+/// alone keeps the identity it had before lineages existed.
+pub(super) fn bind_identity(identity_hex: String, binding: Option<SemanticDigest>) -> String {
+    let Some(binding) = binding else { return identity_hex };
+    let mut writer = CanonicalWriter::new("antecedent.mechanism_revision.bound_identity");
+    writer.text(&identity_hex).bytes(binding.as_bytes());
+    writer.finish_hex()
+}
+
+// ---------------------------------------------------------------------------- options
+
+/// A retained identification derivation and the target it answers.
+#[derive(Clone, Copy, Debug)]
+pub struct RetainedDerivation<'a> {
+    /// The compiled identification product of the earlier derivation.
+    pub product: &'a CompiledIdentificationProduct,
+    /// The scientific target the derivation is wanted for.
+    pub target: &'a ScientificTarget,
+}
+
+/// What a revision is checked against.
+#[derive(Clone, Debug, Default)]
+pub struct RevisionOptions<'a> {
+    /// The evidence roles of the revision. Needs [`Self::ledger`] when not empty.
+    pub memberships: Vec<EvidenceMembership>,
+    /// The evidence ledger that decides overlap and standing.
+    pub ledger: Option<&'a EvidenceLedgerSession>,
+    /// The identification derivation made for the earlier mechanisms, when one is retained.
+    /// It is validated against its target before it can be reused.
+    pub derivation: Option<RetainedDerivation<'a>>,
+    /// Refuse the revision when the retained derivation may not be reused, naming each
+    /// obligation, instead of reporting the open identification in the outcome.
+    pub require_derivation_reuse: bool,
+}
+
+impl RevisionOptions<'_> {
+    fn target_identity(&self) -> [u8; 32] {
+        self.derivation.map_or([0; 32], |d| *d.target.identity().as_bytes())
+    }
+
+    fn check_derivation(&self) -> Result<(), Refusal> {
+        if let Some(derivation) = &self.derivation {
+            derivation.product.validate_target(derivation.target).map_err(|error| {
+                refusal_of(
+                    antecedent_core::reason_code!("claim_revalidation_required"),
+                    "revise",
+                    antecedent_core::reason_details::mechanism_revision::DERIVATION_TARGET_INVALID,
+                    error.to_string(),
+                )
+            })?;
+        }
+        Ok(())
+    }
+
+    fn membership_report(&self) -> Result<Option<MembershipReport>, Refusal> {
+        if self.memberships.is_empty() {
+            return Ok(None);
+        }
+        let ledger = self.ledger.ok_or_else(|| {
+            refusal_of(
+                antecedent_core::reason_code!("invalid_argument"),
+                "revise",
+                antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_SOURCE_UNKNOWN,
+                "ledger",
+            )
+        })?;
+        check_memberships(ledger.ledger(), &self.memberships)
+            .map(Some)
+            .map_err(|r| from_contract(&r))
+    }
+}
+
+/// The result of one lineage operation.
+#[derive(Clone, Debug)]
+pub struct MechanismRevisionReport {
+    outcomes: Vec<RevisionOutcome>,
+}
+
+impl MechanismRevisionReport {
+    /// One outcome per revised version, in the order of the revision.
+    #[must_use]
+    pub fn outcomes(&self) -> &[RevisionOutcome] {
+        &self.outcomes
+    }
+
+    /// The versions the revision created.
+    #[must_use]
+    pub fn versions(&self) -> Vec<MechanismVersionId> {
+        self.outcomes.iter().filter_map(|o| o.version).collect()
+    }
+
+    /// Whether every earlier identification derivation may still be used.
+    #[must_use]
+    pub fn derivation_reusable(&self) -> bool {
+        self.outcomes.iter().all(|o| o.reuse.is_reusable())
+    }
+
+    /// Whether nothing is left open.
+    #[must_use]
+    pub fn is_settled(&self) -> bool {
+        self.outcomes.iter().all(RevisionOutcome::is_settled)
+    }
+
+    /// One typed refusal per open issue, for a caller that cannot proceed past them.
+    #[must_use]
+    pub fn refusals(&self) -> Vec<ExternalRefusal> {
+        self.outcomes.iter().flat_map(RevisionOutcome::refusals).map(|r| r.to_external()).collect()
+    }
+}
+
+fn obligations_of(
+    classification: &RevisionClassification,
+    variable: &str,
+) -> Vec<IdentificationObligation> {
+    use antecedent_contract::mechanism_revision::RevisionClass as C;
+    let mut out = Vec::new();
+    let variable_id = variable.to_owned();
+    for class in classification.classes() {
+        match class {
+            C::Intervention | C::Context | C::Population | C::Horizon => {
+                out.push(IdentificationObligation::MechanismContextChanged {
+                    variable_id: variable_id.clone(),
+                });
+            }
+            C::Structure => out.push(IdentificationObligation::MechanismParentsChanged {
+                variable_id: variable_id.clone(),
+            }),
+            _ => {}
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The reuse decision of a revision that does not recompile the composition: read from the
+/// classification alone.
+fn reuse_from_classification(
+    classification: &RevisionClassification,
+    variable: &str,
+) -> IdentificationReuse {
+    let obligations = obligations_of(classification, variable);
+    if obligations.is_empty() {
+        IdentificationReuse::Reusable
+    } else {
+        IdentificationReuse::RequiresReidentification { obligations }
+    }
+}
+
+fn require_reuse(
+    options: &RevisionOptions<'_>,
+    outcomes: &[RevisionOutcome],
+) -> Result<(), Refusal> {
+    if !options.require_derivation_reuse {
+        return Ok(());
+    }
+    let mut refusals = Vec::new();
+    for outcome in outcomes {
+        refusals.extend(outcome.reuse.refusals());
+    }
+    if refusals.is_empty() { Ok(()) } else { Err(from_contract(&refusals)) }
+}
+
+// ---------------------------------------------------------------------------- session
+
+/// A composition's mechanisms as versions of a lineage.
+#[derive(Clone, Debug)]
+pub struct MechanismRevisionSession {
+    lineage: MechanismLineage,
+    inputs: BTreeMap<MechanismVersionId, MechanismInput>,
+    current: BTreeMap<String, MechanismVersionId>,
+    base: MechanismCompositionRequest,
+    composition: Option<PreparedMechanismComposition>,
+}
+
+fn rebuild(
+    base: &MechanismCompositionRequest,
+    current: &BTreeMap<String, MechanismVersionId>,
+    inputs: &BTreeMap<MechanismVersionId, MechanismInput>,
+    ctx: &ExecutionContext,
+) -> Result<Option<PreparedMechanismComposition>, Refusal> {
+    let mut request = base.clone();
+    let mut mechanisms = Vec::with_capacity(base.mechanisms.len());
+    for mechanism in &base.mechanisms {
+        let variable = &mechanism.declaration.output.variable_id;
+        let Some(input) = current.get(variable).and_then(|id| inputs.get(id)) else {
+            return Ok(None);
+        };
+        mechanisms.push(input.clone());
+    }
+    request.mechanisms = mechanisms;
+    StudyBuilder::mechanism_composition(request, ctx).map(Some)
+}
+
+impl MechanismRevisionSession {
+    /// Introduce the mechanisms of `composition` as the first versions of a lineage.
+    ///
+    /// # Errors
+    /// A declaration the lineage refuses (a blank fit or evidence identity, a malformed
+    /// output coordinate).
+    pub fn introduce(composition: PreparedMechanismComposition) -> Result<Self, Refusal> {
+        let base = composition.request().clone();
+        let mut lineage = MechanismLineage::new();
+        let mut inputs = BTreeMap::new();
+        let mut current = BTreeMap::new();
+        for input in &base.mechanisms {
+            let id = lineage
+                .apply(MechanismRevision::introduce(declaration_of(input)))
+                .map_err(|r| from_one(&r))?;
+            current.insert(input.declaration.output.variable_id.clone(), id);
+            inputs.insert(id, input.clone());
+        }
+        let composition = composition.with_lineage(&lineage);
+        Ok(Self { lineage, inputs, current, base, composition: Some(composition) })
+    }
+
+    /// The lineage.
+    #[must_use]
+    pub const fn lineage(&self) -> &MechanismLineage {
+        &self.lineage
+    }
+
+    /// The composition of the live mechanisms of the target context, carrying the lineage.
+    ///
+    /// # Errors
+    /// A mechanism of the composition was retired and not replaced.
+    pub fn composition(&self) -> Result<&PreparedMechanismComposition, Refusal> {
+        self.composition.as_ref().ok_or_else(|| unbound("composition"))
+    }
+
+    /// The version that stands for `variable` in the target composition.
+    #[must_use]
+    pub fn version_of(&self, variable: &str) -> Option<MechanismVersionId> {
+        self.current.get(variable).copied()
+    }
+
+    /// The numbers of a version.
+    #[must_use]
+    pub fn input_of(&self, version: MechanismVersionId) -> Option<&MechanismInput> {
+        self.inputs.get(&version)
+    }
+
+    /// The composition of the target context with the mechanism of each listed version in
+    /// place of the current one of its variable. This is how alternatives become candidates.
+    ///
+    /// # Errors
+    /// A version the session does not hold, or any prepare refusal of the swapped numbers.
+    pub fn composition_with(
+        &self,
+        versions: &[MechanismVersionId],
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedMechanismComposition, Refusal> {
+        check_cancelled(ctx)?;
+        let mut current = self.current.clone();
+        for id in versions {
+            let version = self.lineage.version(*id).ok_or_else(|| unbound(id.to_hex()))?;
+            current.insert(version.declaration.output.variable_id.clone(), *id);
+        }
+        rebuild(&self.base, &current, &self.inputs, ctx)?
+            .map(|c| c.with_lineage(&self.lineage))
+            .ok_or_else(|| unbound("composition"))
+    }
+
+    fn rebind(&mut self) {
+        if let Some(composition) = self.composition.take() {
+            self.composition = Some(composition.with_lineage(&self.lineage));
+        }
+    }
+
+    fn current_input(
+        &self,
+        variable: &str,
+    ) -> Result<(MechanismVersionId, &MechanismInput), Refusal> {
+        let id = self.current.get(variable).copied().ok_or_else(|| unbound(variable))?;
+        let input = self.inputs.get(&id).ok_or_else(|| unbound(variable))?;
+        Ok((id, input))
+    }
+
+    /// Refit mechanisms on new evidence: a new version of each, superseding the one refitted.
+    ///
+    /// The composition is refitted by [`PreparedMechanismComposition::refresh_mechanisms`]
+    /// (its numbers, kept plan and refusals are unchanged). The outcome says whether an
+    /// identification derivation made for the earlier mechanisms is still valid: it is when
+    /// the target and the mechanism premises (admissions, contexts, parents, shared causes)
+    /// are unchanged, which a refit under the same coordinates leaves them.
+    ///
+    /// # Errors
+    /// A refusal of the refresh, of the lineage, of the memberships, a retained derivation that
+    /// does not validate against its target, or (when asked) a derivation that may not be
+    /// reused. The session is unchanged on a refusal.
+    #[allow(clippy::needless_pass_by_value)] // owned inputs are the session's consuming-style API
+    pub fn refit(
+        &mut self,
+        refits: Vec<MechanismRefit>,
+        dependence: Option<DependenceInput>,
+        options: &RevisionOptions<'_>,
+        ctx: &ExecutionContext,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        check_cancelled(ctx)?;
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let before = self.composition()?.clone();
+        let (next, _) = before.refit_mechanisms(refits.clone(), dependence, ctx)?;
+        let target = options.target_identity();
+        let reuse = IdentificationBasis::new(target, MechanismPremises::from_plan(before.plan()))
+            .reuse_against(&IdentificationBasis::new(
+                target,
+                MechanismPremises::from_plan(next.plan()),
+            ));
+        let mut lineage = self.lineage.clone();
+        let mut inputs = self.inputs.clone();
+        let mut current = self.current.clone();
+        let mut outcomes = Vec::with_capacity(refits.len());
+        for refit in &refits {
+            let (previous_id, previous_input) = self.current_input(&refit.variable_id)?;
+            let new_input = next
+                .request()
+                .mechanisms
+                .iter()
+                .find(|m| m.declaration.output.variable_id == refit.variable_id)
+                .ok_or_else(|| unbound(refit.variable_id.clone()))?;
+            let previous = declaration_of(previous_input);
+            let revised = declaration_of(new_input);
+            let id = lineage
+                .apply(MechanismRevision::refit(previous_id, revised.clone()))
+                .map_err(|r| from_one(&r))?;
+            outcomes.push(assess_revision(
+                Some(id),
+                &previous,
+                &revised,
+                reuse.clone(),
+                membership.clone(),
+            ));
+            inputs.insert(id, new_input.clone());
+            current.insert(refit.variable_id.clone(), id);
+        }
+        require_reuse(options, &outcomes)?;
+        self.base = next.request().clone();
+        self.lineage = lineage;
+        self.inputs = inputs;
+        self.current = current;
+        self.composition = Some(next);
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes })
+    }
+
+    /// A version of the mechanism of `variable` for another population or regime, derived from
+    /// the live one; the parent stays live. The numbers are those of `input`, fitted in
+    /// `context` on evidence of their own.
+    ///
+    /// A specialization is a different population or regime, so it classifies as needing
+    /// re-identification: an identification derivation of the parent's composition is not
+    /// carried over to it.
+    ///
+    /// # Errors
+    /// A declaration whose output is not in `context`, a refusal of the lineage or of the
+    /// memberships, or (when asked) a derivation that may not be reused.
+    pub fn specialize(
+        &mut self,
+        variable: &str,
+        context: RevisionContext,
+        input: MechanismInput,
+        options: &RevisionOptions<'_>,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let (base_id, base_input) = self.current_input(variable)?;
+        let previous = declaration_of(base_input);
+        let revised = declaration_of(&input);
+        let mut lineage = self.lineage.clone();
+        let id = lineage
+            .apply(MechanismRevision::specialize(base_id, context, revised.clone()))
+            .map_err(|r| from_one(&r))?;
+        let reuse = reuse_from_classification(&classify_revision(&previous, &revised), variable);
+        let outcome = assess_revision(Some(id), &previous, &revised, reuse, membership);
+        require_reuse(options, std::slice::from_ref(&outcome))?;
+        self.lineage = lineage;
+        self.inputs.insert(id, input);
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes: vec![outcome] })
+    }
+
+    /// A second live version of the mechanism of `variable` in the same context, declared as an
+    /// alternative to the current one. The current version still stands for the composition;
+    /// use [`Self::composition_with`] to compose with the alternative and [`Self::stack`] to
+    /// weight them.
+    ///
+    /// # Errors
+    /// As [`Self::specialize`].
+    pub fn add_alternative(
+        &mut self,
+        variable: &str,
+        input: MechanismInput,
+        options: &RevisionOptions<'_>,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let (base_id, base_input) = self.current_input(variable)?;
+        let previous = declaration_of(base_input);
+        let revised = declaration_of(&input);
+        let mut lineage = self.lineage.clone();
+        let id = lineage
+            .apply(MechanismRevision::add_alternative(base_id, revised.clone()))
+            .map_err(|r| from_one(&r))?;
+        let reuse = reuse_from_classification(&classify_revision(&previous, &revised), variable);
+        let outcome = assess_revision(Some(id), &previous, &revised, reuse, membership);
+        require_reuse(options, std::slice::from_ref(&outcome))?;
+        self.lineage = lineage;
+        self.inputs.insert(id, input);
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes: vec![outcome] })
+    }
+
+    /// Replace the live versions `parents` of one output coordinate by one merged version.
+    /// The merged version stands for the variable in the composition, which is recompiled.
+    ///
+    /// # Errors
+    /// A refusal of the lineage (parents that are not live or do not share a coordinate), of
+    /// the memberships, of the recompilation, or (when asked) a derivation that may not be
+    /// reused.
+    #[allow(clippy::needless_pass_by_value)] // owned inputs are the session's consuming-style API
+    pub fn merge(
+        &mut self,
+        parents: Vec<MechanismVersionId>,
+        input: MechanismInput,
+        options: &RevisionOptions<'_>,
+        ctx: &ExecutionContext,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        check_cancelled(ctx)?;
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let revised = declaration_of(&input);
+        let variable = revised.output.variable_id.clone();
+        let mut previous = Vec::with_capacity(parents.len());
+        for parent in &parents {
+            let input = self.inputs.get(parent).ok_or_else(|| unbound(parent.to_hex()))?;
+            previous.push(declaration_of(input));
+        }
+        let mut lineage = self.lineage.clone();
+        let id = lineage
+            .apply(MechanismRevision::merge(parents.clone(), revised.clone()))
+            .map_err(|r| from_one(&r))?;
+        let mut inputs = self.inputs.clone();
+        inputs.insert(id, input);
+        let mut current = self.current.clone();
+        if current.get(&variable).is_some_and(|c| parents.contains(c)) {
+            current.insert(variable.clone(), id);
+        }
+        let composition = rebuild(&self.base, &current, &inputs, ctx)?;
+        let reuse =
+            self.premises_reuse(composition.as_ref(), options, &variable, &previous, &revised);
+        let outcomes: Vec<RevisionOutcome> = previous
+            .iter()
+            .map(|p| assess_revision(Some(id), p, &revised, reuse.clone(), membership.clone()))
+            .collect();
+        require_reuse(options, &outcomes)?;
+        self.lineage = lineage;
+        self.inputs = inputs;
+        self.current = current;
+        self.composition = composition;
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes })
+    }
+
+    /// Replace the live version `target` by the live version `by` of the same variable. No
+    /// version is created. When `target` stood for its variable in the composition, `by` takes
+    /// its place and the composition is recompiled.
+    ///
+    /// # Errors
+    /// As [`Self::merge`].
+    pub fn supersede(
+        &mut self,
+        target: MechanismVersionId,
+        by: MechanismVersionId,
+        options: &RevisionOptions<'_>,
+        ctx: &ExecutionContext,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        check_cancelled(ctx)?;
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let old_input = self.inputs.get(&target).ok_or_else(|| unbound(target.to_hex()))?;
+        let new_input = self.inputs.get(&by).ok_or_else(|| unbound(by.to_hex()))?;
+        let previous = declaration_of(old_input);
+        let revised = declaration_of(new_input);
+        let variable = previous.output.variable_id.clone();
+        let mut lineage = self.lineage.clone();
+        lineage.apply(MechanismRevision::supersede(target, by)).map_err(|r| from_one(&r))?;
+        let mut current = self.current.clone();
+        let replaces_current = current.get(&variable) == Some(&target);
+        if replaces_current {
+            current.insert(variable.clone(), by);
+        }
+        let composition = if replaces_current {
+            rebuild(&self.base, &current, &self.inputs, ctx)?
+        } else {
+            self.composition.clone()
+        };
+        let reuse = if replaces_current {
+            self.premises_reuse(
+                composition.as_ref(),
+                options,
+                &variable,
+                std::slice::from_ref(&previous),
+                &revised,
+            )
+        } else {
+            reuse_from_classification(&classify_revision(&previous, &revised), &variable)
+        };
+        let outcome = assess_revision(Some(by), &previous, &revised, reuse, membership);
+        require_reuse(options, std::slice::from_ref(&outcome))?;
+        self.lineage = lineage;
+        self.current = current;
+        self.composition = composition;
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes: vec![outcome] })
+    }
+
+    /// Retire the live version `target`. What rests on it is withdrawn; a retired version that
+    /// stood for its variable in the composition leaves the composition without a mechanism for
+    /// it, so [`Self::composition`] refuses until another version is introduced for it.
+    ///
+    /// # Errors
+    /// A refusal of the lineage, or (when asked) a derivation that may not be reused, which a
+    /// retirement never is.
+    pub fn retire(
+        &mut self,
+        target: MechanismVersionId,
+        options: &RevisionOptions<'_>,
+    ) -> Result<MechanismRevisionReport, Refusal> {
+        options.check_derivation()?;
+        let membership = options.membership_report()?;
+        let input = self.inputs.get(&target).ok_or_else(|| unbound(target.to_hex()))?;
+        let variable = input.declaration.output.variable_id.clone();
+        let mut lineage = self.lineage.clone();
+        lineage.apply(MechanismRevision::retire(target)).map_err(|r| from_one(&r))?;
+        let obligations =
+            vec![IdentificationObligation::MechanismSetChanged { variable_id: variable.clone() }];
+        let outcome = RevisionOutcome {
+            version: None,
+            classification: classify_retirement(),
+            reuse: IdentificationReuse::RequiresReidentification {
+                obligations: obligations.clone(),
+            },
+            unresolved: {
+                let mut issues = vec![UnresolvedRevisionIssue::OpenIdentification { obligations }];
+                if let Some(report) = &membership {
+                    issues.extend(report.unresolved().iter().cloned());
+                }
+                issues.sort();
+                issues.dedup();
+                issues
+            },
+            memberships: membership,
+        };
+        require_reuse(options, std::slice::from_ref(&outcome))?;
+        if self.current.get(&variable) == Some(&target) {
+            self.current.remove(&variable);
+            self.composition = None;
+        }
+        self.lineage = lineage;
+        self.rebind();
+        Ok(MechanismRevisionReport { outcomes: vec![outcome] })
+    }
+
+    /// The reuse decision when the composition was recompiled: the premises of the earlier and
+    /// the new plan compared; the classification alone when it could not be recompiled.
+    fn premises_reuse(
+        &self,
+        next: Option<&PreparedMechanismComposition>,
+        options: &RevisionOptions<'_>,
+        variable: &str,
+        previous: &[antecedent_contract::MechanismDeclaration],
+        revised: &antecedent_contract::MechanismDeclaration,
+    ) -> IdentificationReuse {
+        if let (Some(before), Some(after)) = (self.composition.as_ref(), next) {
+            let target = options.target_identity();
+            return IdentificationBasis::new(target, MechanismPremises::from_plan(before.plan()))
+                .reuse_against(&IdentificationBasis::new(
+                    target,
+                    MechanismPremises::from_plan(after.plan()),
+                ));
+        }
+        let mut obligations = Vec::new();
+        for declaration in previous {
+            obligations.extend(obligations_of(&classify_revision(declaration, revised), variable));
+        }
+        obligations.push(IdentificationObligation::MechanismSetChanged {
+            variable_id: variable.to_owned(),
+        });
+        obligations.sort();
+        obligations.dedup();
+        IdentificationReuse::RequiresReidentification { obligations }
+    }
+
+    // ------------------------------------------------------------------ claims
+
+    /// A claim that rests on the listed versions: identified conditional on them, so a
+    /// revision of any of them reaches it.
+    #[must_use]
+    pub fn model_conditional_claim(
+        &self,
+        key: &str,
+        identity: SemanticDigest,
+        quantity: SemanticDigest,
+        versions: Vec<MechanismVersionId>,
+    ) -> RevisionClaim {
+        let mut claim = RevisionClaim::new(
+            key,
+            RevisionClaimKind::Result,
+            identity,
+            quantity,
+            RevisionRoute::ModelConditional,
+        );
+        claim.versions = versions;
+        claim
+    }
+
+    /// A claim identified from the graph alone: it rests on no mechanism, so a revision never
+    /// reaches it.
+    #[must_use]
+    pub fn graph_identified_claim(
+        &self,
+        key: &str,
+        identity: SemanticDigest,
+        quantity: SemanticDigest,
+    ) -> RevisionClaim {
+        RevisionClaim::new(
+            key,
+            RevisionClaimKind::Result,
+            identity,
+            quantity,
+            RevisionRoute::GraphIdentified,
+        )
+    }
+
+    /// The lineage and `claims` as one scene, to compare with a later one.
+    #[must_use]
+    pub fn scene(&self, claims: Vec<RevisionClaim>) -> MechanismRevisionScene {
+        MechanismRevisionScene { lineage: self.lineage.clone(), claims }
+    }
+
+    /// Classify `claims` of this session against the scene `previous` was.
+    ///
+    /// # Errors
+    /// A scene whose claim graph does not build.
+    pub fn revalidate(
+        &self,
+        previous: &MechanismRevisionScene,
+        claims: Vec<RevisionClaim>,
+        ledger: &EvidenceLedgerSession,
+    ) -> Result<RevisionVerification, Refusal> {
+        RevisionVerification::verify(previous, &self.scene(claims), ledger)
+    }
+
+    // ------------------------------------------------------------------ stacking
+
+    /// Stack alternative compositions on retained validation evidence.
+    ///
+    /// The ledger must show the validation evidence to share no observation with the fit,
+    /// selection or proposal evidence declared in `memberships`; an overlap, an overlap that
+    /// cannot be computed and a missing validation role are refused before any weight is
+    /// formed.
+    ///
+    /// # Errors
+    /// The refusals of the membership check, fewer than two or incompatible candidates, rows
+    /// that do not score, and cancellation.
+    #[allow(clippy::needless_pass_by_value)] // owned inputs are the session's consuming-style API
+    pub fn stack(
+        &self,
+        candidates: Vec<StackCandidate>,
+        validation: StackValidation,
+        memberships: Vec<EvidenceMembership>,
+        ledger: &EvidenceLedgerSession,
+        config: StackingConfig,
+        ctx: &ExecutionContext,
+    ) -> Result<StackedMechanismComposition, Refusal> {
+        check_cancelled(ctx)?;
+        let report = check_stacking_memberships(ledger.ledger(), &memberships)
+            .map_err(|r| from_contract(&r))?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.MechanismRevisionSession.stack",
+            || {
+                let options = StackedFitOptions::new(config.replicates, config.seed)
+                    .with_stacking(config.stacking);
+                let (stack, density) = match &validation {
+                    StackValidation::Gaussian(table) => {
+                        let models: Vec<Candidate<ComposedLinearGaussian>> = candidates
+                            .iter()
+                            .map(|c| {
+                                Ok(Candidate::new(
+                                    c.label.clone(),
+                                    c.composition.gaussian()?.clone(),
+                                ))
+                            })
+                            .collect::<Result<_, Refusal>>()?;
+                        let density = linear_gaussian_log_density_matrix(&models, table, ctx)
+                            .map_err(stacked_refusal)?;
+                        let stack = StackedLinearGaussian::fit_from_log_densities(
+                            models, &density, &options, ctx,
+                        )
+                        .map_err(stacked_refusal)?;
+                        (Stack::Gaussian(stack), density)
+                    }
+                    StackValidation::Finite(rows) => {
+                        let models: Vec<Candidate<ComposedFinite>> = candidates
+                            .iter()
+                            .map(|c| {
+                                Ok(Candidate::new(c.label.clone(), c.composition.finite()?.clone()))
+                            })
+                            .collect::<Result<_, Refusal>>()?;
+                        let density = finite_log_probability_matrix(&models, rows, ctx)
+                            .map_err(stacked_refusal)?;
+                        let stack =
+                            StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
+                                .map_err(stacked_refusal)?;
+                        (Stack::Finite(stack), density)
+                    }
+                };
+                Ok(StackedMechanismComposition {
+                    stack,
+                    density,
+                    config,
+                    candidates,
+                    memberships,
+                    report,
+                    lineage: self.lineage.clone(),
+                })
+            },
+        )
+    }
+
+    // ------------------------------------------------------------------ pooling
+
+    fn pooling_member<'a>(
+        &'a self,
+        spec: &PoolingMemberSpec,
+    ) -> Result<(PoolingMember, &'a MechanismInput), Refusal> {
+        let version =
+            self.lineage.version(spec.version).ok_or_else(|| unbound(spec.version.to_hex()))?;
+        let input = self.inputs.get(&spec.version).ok_or_else(|| unbound(spec.version.to_hex()))?;
+        Ok((
+            PoolingMember {
+                version: spec.version,
+                output: version.declaration.output.clone(),
+                evidence: spec.evidence.clone(),
+            },
+            input,
+        ))
+    }
+
+    /// Partially pool a parent mechanism and its contextual specializations.
+    ///
+    /// Admitted only when the exchangeability is declared under a named assumption, every
+    /// specialization is the parent's quantity in another population or regime, and the
+    /// ledger shows the evidence of all of them pairwise independent. The ledger is asked on a
+    /// copy and never changes.
+    ///
+    /// # Errors
+    /// The refusals of the admission gate, numbers that cannot be pooled (another family or
+    /// structure, a parameter without a reported variance), and cancellation.
+    pub fn pool(
+        &self,
+        request: &MechanismPoolingRequest,
+        ledger: &EvidenceLedgerSession,
+        ctx: &ExecutionContext,
+    ) -> Result<PooledMechanismSet, Refusal> {
+        check_cancelled(ctx)?;
+        let (parent, parent_input) = self.pooling_member(&request.parent)?;
+        let mut children = Vec::with_capacity(request.children.len());
+        let mut child_inputs = Vec::with_capacity(request.children.len());
+        for spec in &request.children {
+            let (child, input) = self.pooling_member(spec)?;
+            children.push(child);
+            child_inputs.push(input);
+        }
+        let declared = match &request.assumption_id {
+            Some(assumption_id) => {
+                DeclaredExchangeability::Declared { assumption_id: assumption_id.clone() }
+            }
+            None => DeclaredExchangeability::Undeclared,
+        };
+        let admission = check_pooling_admission(ledger.ledger(), &parent, &children, &declared)
+            .map_err(|r| from_contract(&r))?;
+        publish_revision(
+            Some(ctx),
+            POOLING_CELL,
+            "antecedent.mechanism_revision.MechanismRevisionSession.pool",
+            || {
+                let (parent_unit, parent_wire) = pooling_unit(parent_input, &request.parent)?;
+                let mut units = Vec::with_capacity(children.len());
+                let mut wires = Vec::with_capacity(children.len());
+                for (input, spec) in child_inputs.iter().zip(&request.children) {
+                    let (unit, wire) = pooling_unit(input, spec)?;
+                    units.push(unit);
+                    wires.push(wire);
+                }
+                let options = PoolingOptions::new(request.tau.clone(), request.continuity);
+                let pooled = pool_mechanism_parameters(
+                    &parent_unit,
+                    &units,
+                    request.exchangeability,
+                    &options,
+                )
+                .map_err(|e| pooling_refusal(&e))?;
+                let child_versions: Vec<MechanismVersionId> =
+                    request.children.iter().map(|c| c.version).collect();
+                let child_evidence: Vec<Vec<SourceId>> =
+                    request.children.iter().map(|c| c.evidence.clone()).collect();
+                let premises = PoolingPremisesWire::new(
+                    &admission,
+                    &child_versions,
+                    &request.parent.evidence,
+                    &child_evidence,
+                    parent_wire,
+                    wires,
+                    request.exchangeability,
+                    &request.tau,
+                    request.continuity,
+                )
+                .map_err(|e| artifact_refusal(&e))?;
+                Ok(PooledMechanismSet {
+                    admission,
+                    pooled,
+                    parent: parent_input.clone(),
+                    children: child_inputs.iter().map(|i| (*i).clone()).collect(),
+                    premises,
+                    lineage: self.lineage.clone(),
+                    parent_version: request.parent.version,
+                    child_versions,
+                })
+            },
+        )
+    }
+}
+
+fn pooling_unit(
+    input: &MechanismInput,
+    spec: &PoolingMemberSpec,
+) -> Result<(PoolingUnit, PoolingUnitWire), Refusal> {
+    let form = input.source.form();
+    let invalid = |message: &str| {
+        refusal_of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "pool",
+            antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID,
+            message.to_owned(),
+        )
+    };
+    match &form {
+        MechanismForm::LinearGaussian { .. } => {
+            let uncertainty = input.uncertainty.as_ref().ok_or_else(|| {
+                invalid("a pooled linear-Gaussian mechanism needs its reported parameter variances")
+            })?;
+            let unit = LinearGaussianUnit::new(&form, uncertainty, spec.log_sigma_standard_error)
+                .map_err(|e| pooling_refusal(&e))?;
+            let wire =
+                PoolingUnitWire::linear_gaussian(&form, uncertainty, spec.log_sigma_standard_error)
+                    .map_err(|e| artifact_refusal(&e))?;
+            Ok((PoolingUnit::LinearGaussian(unit), wire))
+        }
+        MechanismForm::Tabular { .. } => {
+            let unit = FiniteUnit::new(&form, &spec.row_counts).map_err(|e| pooling_refusal(&e))?;
+            let wire = PoolingUnitWire::finite(&form, &spec.row_counts)
+                .map_err(|e| artifact_refusal(&e))?;
+            Ok((PoolingUnit::Finite(unit), wire))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------- stacking
+
+/// One alternative composition of a stack.
+#[derive(Clone, Debug)]
+pub struct StackCandidate {
+    /// Unique label of the candidate.
+    pub label: String,
+    /// The composition, compiled with this alternative's mechanisms (see
+    /// [`MechanismRevisionSession::composition_with`]).
+    pub composition: PreparedMechanismComposition,
+    /// The lineage version of the alternative, when one stands for the candidate.
+    pub version: Option<MechanismVersionId>,
+}
+
+/// The retained validation evidence.
+#[derive(Clone, Debug)]
+pub enum StackValidation {
+    /// Rows of a linear-Gaussian family, keyed by variable.
+    Gaussian(SampleTable),
+    /// Rows of level names of a finite family.
+    Finite(FiniteValidationRows),
+}
+
+/// Controls of the stacking fit.
+#[derive(Clone, Copy, Debug)]
+pub struct StackingConfig {
+    /// Bayesian-bootstrap replicates of the weights (zero for none).
+    pub replicates: usize,
+    /// Seed of the bootstrap.
+    pub seed: u64,
+    /// Convergence controls of the optimizer.
+    pub stacking: StackingOptions,
+}
+
+impl StackingConfig {
+    /// `replicates` bootstrap replicates from `seed` with default optimizer controls.
+    #[must_use]
+    pub fn new(replicates: usize, seed: u64) -> Self {
+        Self { replicates, seed, stacking: StackingOptions::default() }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum Stack {
+    Gaussian(StackedLinearGaussian),
+    Finite(StackedFinite),
+}
+
+/// A stacked predictive mixture of alternative compositions.
+///
+/// It is a predictive mixture on validation evidence, not a posterior model probability: its
+/// weights make no claim about which structure is true.
+#[derive(Clone, Debug)]
+pub struct StackedMechanismComposition {
+    stack: Stack,
+    density: StackingInput,
+    config: StackingConfig,
+    candidates: Vec<StackCandidate>,
+    memberships: Vec<EvidenceMembership>,
+    report: MembershipReport,
+    lineage: MechanismLineage,
+}
+
+/// An exported revision artifact.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MechanismRevisionExport {
+    /// The artifact bytes.
+    pub bytes: Vec<u8>,
+    /// Digest of the lineage, memberships, premises and query; a consumer that retains it
+    /// independently refuses a consistently resealed edit.
+    pub premises_digest: String,
+}
+
+impl StackedMechanismComposition {
+    fn gaussian(&self) -> Result<&StackedLinearGaussian, Refusal> {
+        match &self.stack {
+            Stack::Gaussian(stack) => Ok(stack),
+            Stack::Finite(_) => Err(unsupported("a Gaussian query was asked of a finite stack")),
+        }
+    }
+
+    fn finite(&self) -> Result<&StackedFinite, Refusal> {
+        match &self.stack {
+            Stack::Finite(stack) => Ok(stack),
+            Stack::Gaussian(_) => Err(unsupported("a finite query was asked of a Gaussian stack")),
+        }
+    }
+
+    fn weights_of(&self) -> &StackedWeights {
+        match &self.stack {
+            Stack::Gaussian(stack) => stack.weights(),
+            Stack::Finite(stack) => stack.weights(),
+        }
+    }
+
+    /// The candidate labels, in weight order.
+    #[must_use]
+    pub fn labels(&self) -> Vec<&str> {
+        self.candidates.iter().map(|c| c.label.as_str()).collect()
+    }
+
+    /// The stacking weights: point weights, the fit and the bootstrap replicates.
+    #[must_use]
+    pub fn weights(&self) -> &StackedWeights {
+        self.weights_of()
+    }
+
+    /// What the membership check found: declared reuse and retired sources.
+    #[must_use]
+    pub const fn membership_report(&self) -> &MembershipReport {
+        &self.report
+    }
+
+    /// The stacked contrast `sum_k w_k c_k` of interventional means.
+    ///
+    /// # Errors
+    /// A finite stack, or the refusals of the candidates' contrasts.
+    pub fn mixture_mean_contrast(&self, contrast: &MeanContrast) -> Result<f64, Refusal> {
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.mixture_mean_contrast",
+            || self.gaussian()?.mixture_mean_contrast(contrast).map_err(stacked_refusal),
+        )
+    }
+
+    /// The uncertainty of the stacked contrast: the candidates' first-order parameter variance
+    /// and the variance over the weight replicates, combined by the law of total variance.
+    ///
+    /// # Errors
+    /// A finite stack, a candidate without a declared parameter law, or the refusals of the
+    /// candidates' contrasts.
+    pub fn mean_contrast_uncertainty(
+        &self,
+        contrast: &MeanContrast,
+        dependence: CandidateDependence,
+    ) -> Result<StackedFunctionalUncertainty, Refusal> {
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty",
+            || {
+                self.gaussian()?
+                    .mean_contrast_uncertainty(contrast, dependence)
+                    .map_err(stacked_refusal)
+            },
+        )
+    }
+
+    /// The equal-tailed interval of the stacked outcome law at `level`.
+    ///
+    /// # Errors
+    /// A finite stack, an unknown variable, or a level outside `(0, 1)`.
+    pub fn outcome_interval(
+        &self,
+        interventions: &[(&str, f64)],
+        outcome: &str,
+        level: f64,
+    ) -> Result<(f64, f64), Refusal> {
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval",
+            || {
+                self.gaussian()?
+                    .outcome_interval(interventions, outcome, level)
+                    .map_err(stacked_refusal)
+            },
+        )
+    }
+
+    /// The stacked law of `outcome` under `do(interventions)` as a mixture of normals.
+    ///
+    /// # Errors
+    /// As [`Self::outcome_interval`].
+    pub fn outcome_mixture(
+        &self,
+        interventions: &[(&str, f64)],
+        outcome: &str,
+    ) -> Result<NormalMixture, Refusal> {
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.outcome_mixture",
+            || self.gaussian()?.outcome_mixture(interventions, outcome).map_err(stacked_refusal),
+        )
+    }
+
+    /// The equal-tailed interval of the model-averaged contrast at `level`: the mixture of
+    /// normals at each candidate's contrast and first-order variance, weighted by the stacking
+    /// weights. It is claimed at the nominal level for candidates fitted on disjoint evidence
+    /// when one candidate is the generating structure; no coverage is claimed otherwise.
+    ///
+    /// # Errors
+    /// As [`Self::mean_contrast_uncertainty`].
+    pub fn contrast_interval(
+        &self,
+        contrast: &MeanContrast,
+        level: f64,
+    ) -> Result<(f64, f64), Refusal> {
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval",
+            || self.gaussian()?.contrast_interval(contrast, level).map_err(stacked_refusal),
+        )
+    }
+
+    /// Draw `n_rows` units from the stacked law under `do(interventions)`; a function of the
+    /// context seed alone. Draws of this kind are what an expected-value-of-information
+    /// analysis over the alternatives is built from.
+    ///
+    /// # Errors
+    /// A finite stack, the refusals of the candidates' sampling, or cancellation.
+    pub fn sample(
+        &self,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<SampleTable, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.sample",
+            || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(stacked_refusal),
+        )
+    }
+
+    /// The exact stacked distribution of a finite outcome under `do(interventions)`.
+    ///
+    /// # Errors
+    /// A Gaussian stack, an unknown variable or level, or cancellation.
+    pub fn outcome_distribution(
+        &self,
+        interventions: &[(&str, &str)],
+        outcome: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<StackedDistribution, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution",
+            || {
+                self.finite()?
+                    .outcome_distribution(interventions, outcome, ctx)
+                    .map_err(stacked_refusal)
+            },
+        )
+    }
+
+    /// The exact stacked probability of a finite event under `do(interventions)`.
+    ///
+    /// # Errors
+    /// As [`Self::outcome_distribution`].
+    pub fn event_probability(
+        &self,
+        interventions: &[(&str, &str)],
+        event: &[(&str, &str)],
+        ctx: &ExecutionContext,
+    ) -> Result<StackedProbability, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.event_probability",
+            || self.finite()?.event_probability(interventions, event, ctx).map_err(stacked_refusal),
+        )
+    }
+
+    /// The structures of the stack as atoms of a structural decision: each candidate is one
+    /// structure and its stacking weight is its probability. `evidence` is the evidence under
+    /// each structure, one entry per candidate in candidate order.
+    ///
+    /// The probabilities are stacking weights, a predictive mixture on validation evidence,
+    /// not posterior model probabilities.
+    ///
+    /// # Errors
+    /// An evidence list of another length than the candidates.
+    pub fn structural_atoms(
+        &self,
+        evidence: Vec<AtomEvidence>,
+    ) -> Result<Vec<StructuralAtom>, Refusal> {
+        let weights = self.weights_of().weights();
+        if evidence.len() != self.candidates.len() || weights.len() != self.candidates.len() {
+            return Err(unsupported("one evidence entry per candidate is required"));
+        }
+        Ok(self
+            .candidates
+            .iter()
+            .zip(weights)
+            .zip(evidence)
+            .map(|((candidate, weight), evidence)| StructuralAtom {
+                id: candidate.label.clone(),
+                probability: Some(*weight),
+                evidence,
+            })
+            .collect())
+    }
+
+    /// Evaluate `contract` over the structures of the stack with `evaluate_structural` under
+    /// [`StructuralPolicy::BayesOverStructures`], weighting each structure by its stacking
+    /// weight.
+    ///
+    /// # Errors
+    /// The refusals of [`Self::structural_atoms`] and of the structural evaluation (an invalid
+    /// contract, malformed structures).
+    pub fn decide(
+        &self,
+        contract: &DecisionContract,
+        evidence: Vec<AtomEvidence>,
+    ) -> Result<StructuralDecisionResult, Refusal> {
+        let atoms = self.structural_atoms(evidence)?;
+        let mut contract = contract.clone();
+        contract.structural_policy = StructuralPolicy::BayesOverStructures;
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.decide",
+            || evaluate_structural(&contract, &atoms).map_err(|e| structural_refusal(&e)),
+        )
+    }
+
+    /// A claim resting on this stack: a result identified conditional on the candidates'
+    /// versions that carry a lineage version.
+    #[must_use]
+    pub fn claim(&self, key: &str, quantity: SemanticDigest) -> RevisionClaim {
+        let mut writer = CanonicalWriter::new("antecedent.mechanism_revision.stacked_claim");
+        writer.word(self.candidates.len() as u64);
+        for (candidate, weight) in self.candidates.iter().zip(self.weights_of().weights()) {
+            writer.text(&candidate.label).real(*weight);
+            match candidate.version {
+                Some(version) => {
+                    writer.word(1).bytes(version.as_bytes());
+                }
+                None => {
+                    writer.word(0);
+                }
+            }
+        }
+        let mut claim = RevisionClaim::new(
+            key,
+            RevisionClaimKind::Result,
+            SemanticDigest::from_bytes(writer.finish()),
+            quantity,
+            RevisionRoute::ModelConditional,
+        );
+        claim.versions = self.candidates.iter().filter_map(|c| c.version).collect();
+        claim
+    }
+
+    /// Seal the stack's premises and one query into a `mechanism_revision_v1` artifact: the
+    /// weights are fitted again and the query executed before anything is sealed.
+    ///
+    /// # Errors
+    /// A candidate version the lineage does not hold, a failed replay or query, or cancellation.
+    pub fn export(
+        &self,
+        query: StackedQueryWire,
+        ctx: &ExecutionContext,
+    ) -> Result<MechanismRevisionExport, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.export",
+            || {
+                let family = match &self.stack {
+                    Stack::Gaussian(_) => "linear_gaussian",
+                    Stack::Finite(_) => "finite",
+                };
+                let inputs: Vec<StackedCandidateInput<'_>> = self
+                    .candidates
+                    .iter()
+                    .map(|c| StackedCandidateInput {
+                        label: c.label.clone(),
+                        version: c.version,
+                        spec: c.composition.spec(),
+                    })
+                    .collect();
+                let premises = StackedPremisesWire::fit(
+                    family,
+                    &inputs,
+                    &self.density,
+                    self.config.stacking,
+                    self.config.replicates,
+                    self.config.seed,
+                    ctx,
+                )
+                .map_err(|e| artifact_refusal(&e))?;
+                let wire = MechanismRevisionArtifactWire::seal_stacked(
+                    &self.lineage,
+                    &self.memberships,
+                    premises,
+                    query,
+                    ctx,
+                )
+                .map_err(|e| artifact_refusal(&e))?;
+                let bytes = wire.export().map_err(|e| artifact_refusal(&e))?;
+                Ok(MechanismRevisionExport { bytes, premises_digest: wire.premises_digest })
+            },
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------- pooling
+
+/// One member of a partial pooling: the version, the ledger sources its fit rests on and the
+/// numbers pooling needs beyond the mechanism itself.
+#[derive(Clone, Debug)]
+pub struct PoolingMemberSpec {
+    /// The version in the session's lineage.
+    pub version: MechanismVersionId,
+    /// The ledger sources its fit rests on.
+    pub evidence: Vec<SourceId>,
+    /// Observations behind each row of a finite table, in row order; empty for a
+    /// linear-Gaussian mechanism.
+    pub row_counts: Vec<f64>,
+    /// Standard error of `ln sigma` of a linear-Gaussian mechanism, when reported. Supply it for
+    /// every unit or none.
+    pub log_sigma_standard_error: Option<f64>,
+}
+
+/// A request to partially pool a parent and its specializations.
+#[derive(Clone, Debug)]
+pub struct MechanismPoolingRequest {
+    /// The parent mechanism.
+    pub parent: PoolingMemberSpec,
+    /// The contextual specializations.
+    pub children: Vec<PoolingMemberSpec>,
+    /// Which units are exchangeable draws of the common distribution.
+    pub exchangeability: ModelExchangeability,
+    /// The named assumption under which the specializations are declared exchangeable around
+    /// the parent. `None` declares nothing, and the pooling is refused.
+    pub assumption_id: Option<String>,
+    /// How the between-context variance is obtained.
+    pub tau: TauTreatment,
+    /// What to do with a conditional probability of exactly zero or one.
+    pub continuity: ContinuityHandling,
+}
+
+/// A partial pooling the gate admitted, with its pooled mechanisms.
+#[derive(Clone, Debug)]
+pub struct PooledMechanismSet {
+    admission: PoolingAdmission,
+    pooled: PooledMechanisms,
+    parent: MechanismInput,
+    children: Vec<MechanismInput>,
+    premises: PoolingPremisesWire,
+    lineage: MechanismLineage,
+    parent_version: MechanismVersionId,
+    child_versions: Vec<MechanismVersionId>,
+}
+
+fn pooled_input(
+    template: &MechanismInput,
+    pooled: &PooledMechanism,
+    admission: &PoolingAdmission,
+) -> MechanismInput {
+    let mut input = template.clone();
+    input.source = match pooled.form() {
+        MechanismForm::LinearGaussian { intercept, sigma, coefficients } => {
+            MechanismSource::FittedLinear {
+                intercept: *intercept,
+                sigma: *sigma,
+                coefficients: coefficients.clone(),
+            }
+        }
+        MechanismForm::Tabular { levels, rows } => {
+            MechanismSource::DeclaredTable { levels: levels.clone(), rows: rows.clone() }
+        }
+    };
+    input.uncertainty = pooled.uncertainty().cloned();
+    input.declaration.artifact_id =
+        format!("mechanism_partial_pooling:{}", admission.identity().to_hex());
+    input
+}
+
+impl PooledMechanismSet {
+    /// What the admission gate granted.
+    #[must_use]
+    pub const fn admission(&self) -> &PoolingAdmission {
+        &self.admission
+    }
+
+    /// The pooled mechanisms and the per-term summaries (between-context variance, common
+    /// mean, each context's own weight).
+    #[must_use]
+    pub const fn pooled(&self) -> &PooledMechanisms {
+        &self.pooled
+    }
+
+    /// The pooled parent as the numbers of a mechanism of a composition. A pooled
+    /// linear-Gaussian mechanism is labelled fitted; a pooled finite table is labelled declared.
+    #[must_use]
+    pub fn parent_input(&self) -> MechanismInput {
+        pooled_input(&self.parent, self.pooled.parent(), &self.admission)
+    }
+
+    /// The pooled specialization `index` (in the order of the request) as the numbers of a
+    /// mechanism of a composition.
+    #[must_use]
+    pub fn child_input(&self, index: usize) -> Option<MechanismInput> {
+        let pooled = self.pooled.children().get(index)?;
+        let template = self.children.get(index)?;
+        Some(pooled_input(template, pooled, &self.admission))
+    }
+
+    /// A claim resting on the pooled versions.
+    #[must_use]
+    pub fn claim(&self, key: &str, quantity: SemanticDigest) -> RevisionClaim {
+        let mut claim = RevisionClaim::new(
+            key,
+            RevisionClaimKind::Result,
+            self.admission.identity(),
+            quantity,
+            RevisionRoute::ModelConditional,
+        );
+        claim.versions = std::iter::once(self.parent_version)
+            .chain(self.child_versions.iter().copied())
+            .collect();
+        claim
+    }
+
+    /// Seal the pooling's premises and its pooled mechanisms into a `mechanism_revision_v1`
+    /// artifact.
+    ///
+    /// # Errors
+    /// A version the lineage does not hold, or a failed replay.
+    pub fn export(&self, ctx: &ExecutionContext) -> Result<MechanismRevisionExport, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            POOLING_CELL,
+            "antecedent.mechanism_revision.PooledMechanismSet.export",
+            || {
+                let wire = MechanismRevisionArtifactWire::seal_pooling(
+                    &self.lineage,
+                    &[],
+                    self.premises.clone(),
+                )
+                .map_err(|e| artifact_refusal(&e))?;
+                let bytes = wire.export().map_err(|e| artifact_refusal(&e))?;
+                Ok(MechanismRevisionExport { bytes, premises_digest: wire.premises_digest })
+            },
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------- consume
+
+/// Independently consume a `mechanism_revision_v1` artifact: recompute the premises digest,
+/// rebuild the lineage with every version identity recomputed and replay the stacking weights
+/// or the pooling and the stored query to identical bits.
+///
+/// The artifact does not carry the ledger. When `ledger` is supplied the independence rules
+/// are checked against it again: the validation evidence of a stack against the fit,
+/// selection and proposal evidence, and the pooled evidence of a pooling as pairwise
+/// independent.
+///
+/// `expected_premises_digest` is the digest the consumer holds independently of the bytes.
+///
+/// # Errors
+/// Corrupt bytes, a foreign artifact kind, a premises digest that is not the stored or the
+/// retained one, a lineage that breaks a rule, weights or pooled mechanisms or a result that
+/// does not replay, and a ledger that no longer admits the memberships.
+pub fn consume_mechanism_revision_artifact(
+    bytes: &[u8],
+    expected_premises_digest: Option<&str>,
+    ledger: Option<&EvidenceLedgerSession>,
+    ctx: &ExecutionContext,
+) -> Result<ConsumedMechanismRevision, Refusal> {
+    check_cancelled(ctx)?;
+    let expected = MECHANISM_REVISION_ARTIFACT_FEATURE;
+    if let Some(kind) = antecedent_design::inverse_query_artifact::recognised_artifact_kind(bytes)
+        .filter(|kind| kind != expected)
+    {
+        return Err(Refusal::one(
+            ExternalRefusal::new(
+                antecedent_core::reason_code!("invalid_argument"),
+                "consume",
+                antecedent_core::reason_details::mechanism_revision::ARTIFACT_KIND_MISMATCH,
+            )
+            .with_offending(kind.clone())
+            .with_expected(expected)
+            .with_supplied(kind.clone())
+            .with_remedy(antecedent_design::inverse_query_artifact::artifact_kind_remedy(&kind)),
+        ));
+    }
+    let wire = MechanismRevisionArtifactWire::decode(bytes).map_err(|e| artifact_refusal(&e))?;
+    let consumed = wire.consume(expected_premises_digest, ctx).map_err(|e| artifact_refusal(&e))?;
+    if let Some(ledger) = ledger {
+        match &wire.payload {
+            RevisionPayloadWire::Stacked { .. } => {
+                check_stacking_memberships(ledger.ledger(), &consumed.memberships)
+                    .map_err(|r| from_contract(&r))?;
+            }
+            RevisionPayloadWire::Pooling { premises, .. } => {
+                let version = |hex: &str| {
+                    MechanismVersionId::from_hex(hex)
+                        .and_then(|id| consumed.lineage.version(id).map(|v| (id, v)))
+                        .ok_or_else(|| unbound(hex))
+                };
+                // The artifact keeps who owns which source, so the ledger is asked about the
+                // members as the pooling was admitted, not about their union.
+                let (parent_evidence, child_evidence) =
+                    premises.member_evidence().map_err(|e| artifact_refusal(&e))?;
+                let (parent_id, parent) = version(&premises.parent_version)?;
+                let mut children = Vec::new();
+                for (hex, evidence) in premises.child_versions.iter().zip(child_evidence) {
+                    let (id, child) = version(hex)?;
+                    children.push(PoolingMember {
+                        version: id,
+                        output: child.declaration.output.clone(),
+                        evidence,
+                    });
+                }
+                let parent = PoolingMember {
+                    version: parent_id,
+                    output: parent.declaration.output.clone(),
+                    evidence: parent_evidence,
+                };
+                check_pooling_admission(
+                    ledger.ledger(),
+                    &parent,
+                    &children,
+                    &DeclaredExchangeability::Declared {
+                        assumption_id: premises.assumption_id.clone(),
+                    },
+                )
+                .map_err(|r| from_contract(&r))?;
+            }
+        }
+    }
+    Ok(consumed)
+}
+
+// ---------------------------------------------------------------------------- verification
+
+/// Classification of the claims of a scene against an earlier scene.
+///
+/// This is [`super::CompositionVerification`] for mechanism lineages: a claim is still valid,
+/// to be recomputed or withdrawn, with its reasons in revision terms. A source of the evidence
+/// ledger that was withdrawn withdraws the claims resting on the versions fitted on it, a
+/// superseded, replaced or updated source asks for recomputation, and a claim identified from
+/// the graph alone is never reached.
+#[derive(Clone, Debug)]
+pub struct RevisionVerification {
+    revalidation: MechanismRevisionRevalidation,
+}
+
+impl RevisionVerification {
+    /// Classify every claim of `current` against `previous`, reading the standing of the
+    /// evidence sources from `ledger`.
+    ///
+    /// # Errors
+    /// A scene whose claim graph does not build.
+    pub fn verify(
+        previous: &MechanismRevisionScene,
+        current: &MechanismRevisionScene,
+        ledger: &EvidenceLedgerSession,
+    ) -> Result<Self, Refusal> {
+        let revalidation =
+            revalidate_mechanism_revision(previous, current, ledger.ledger(), &BTreeMap::new())
+                .map_err(|e| from_one(&revision_graph_refusal(&e)))?;
+        Ok(Self { revalidation })
+    }
+
+    /// The classification of every claim.
+    #[must_use]
+    pub const fn revalidation(&self) -> &MechanismRevisionRevalidation {
+        &self.revalidation
+    }
+
+    /// The classification of the claim `key`.
+    #[must_use]
+    pub fn classify(&self, key: &str) -> Option<&RevisionClaimRevalidation> {
+        self.revalidation.claim(key)
+    }
+
+    /// Identity of the classification.
+    #[must_use]
+    pub fn identity(&self) -> String {
+        self.revalidation.identity().to_hex()
+    }
+
+    /// The claim `key` is still valid.
+    ///
+    /// # Errors
+    /// A claim that is unknown, must be recomputed or is withdrawn, each with the reasons.
+    pub fn require_valid(&self, key: &str) -> Result<(), Refusal> {
+        let Some(claim) = self.revalidation.claim(key) else {
+            return Err(unbound(key));
+        };
+        if claim.class == antecedent_contract::evidence_ledger::Revalidation::StillValid {
+            return Ok(());
+        }
+        let reasons: Vec<&str> = claim
+            .reasons
+            .iter()
+            .map(antecedent_contract::mechanism_revision::RevisionReason::as_str)
+            .collect();
+        Err(Refusal::one(
+            ExternalRefusal::new(
+                antecedent_core::reason_code!("claim_revalidation_required"),
+                "revalidate",
+                antecedent_core::reason_details::mechanism_revision::CLAIM_NOT_VALID,
+            )
+            .with_offending(key.to_owned())
+            .with_supplied(format!("{}: {}", claim.class.as_str(), reasons.join(",")))
+            .with_remedy("recompute the claim on the current mechanisms, or withdraw it"),
+        ))
+    }
+}

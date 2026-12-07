@@ -1088,6 +1088,10 @@ macro_rules! program_families {
             DesignConstrainedContinuousSignal => Planning;
             /// Posterior rows supplied by a design engine, valued under the decision's utilities and constraints.
             DesignExternalPosteriorRows => Planning;
+            /// Predictive stacking over alternative versions of a mechanism composition, with weight uncertainty.
+            MechanismRevisionStackedComposition => Structural;
+            /// Partial pooling of a parent mechanism and its contextual specializations under a declared exchangeability.
+            MechanismPartialPooling => Structural;
         }
     };
 }

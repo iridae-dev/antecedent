@@ -101,12 +101,12 @@ pub struct MechanismCompositionRefusal {
 }
 
 impl MechanismCompositionRefusal {
-    fn one(refusal: ExternalRefusal) -> Self {
+    pub(super) fn one(refusal: ExternalRefusal) -> Self {
         Self { refusals: vec![refusal] }
     }
 
     /// A refusal whose subject is described by `subject`.
-    fn of(
+    pub(super) fn of(
         code: &'static str,
         stage: &'static str,
         detail: &str,
@@ -160,12 +160,26 @@ impl From<MechanismCompositionRefusal> for IoError {
     }
 }
 
-fn publish_mechanism<T>(
+pub(super) fn publish_mechanism<T>(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
     compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
-    let cell = crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel;
+    publish_mechanism_in(
+        ctx,
+        crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel,
+        entry,
+        compute,
+    )
+}
+
+/// Publish `compute` through the program family `cell` names.
+pub(super) fn publish_mechanism_in<T>(
+    ctx: Option<&ExecutionContext>,
+    cell: crate::planner::lowered::ProgramCell,
+    entry: &'static str,
+    compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
+) -> Result<T, MechanismCompositionRefusal> {
     let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
     let publication = match ctx {
         Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
@@ -189,7 +203,7 @@ impl From<MechanismCompositionRefusal> for crate::CausalError {
     }
 }
 
-fn model_refusal(error: CompositionError) -> MechanismCompositionRefusal {
+pub(super) fn model_refusal(error: CompositionError) -> MechanismCompositionRefusal {
     match error {
         CompositionError::Incoherent { findings } => {
             MechanismCompositionRefusal { refusals: refusals_for_findings(&findings) }
@@ -216,7 +230,7 @@ fn model_refusal(error: CompositionError) -> MechanismCompositionRefusal {
     }
 }
 
-fn cancelled() -> MechanismCompositionRefusal {
+pub(super) fn cancelled() -> MechanismCompositionRefusal {
     MechanismCompositionRefusal::of(
         antecedent_core::reason_code!("cancelled_no_claim"),
         "compose",
@@ -338,7 +352,7 @@ impl MechanismSource {
         }
     }
 
-    fn origin(&self) -> MechanismOriginKind {
+    pub(super) fn origin(&self) -> MechanismOriginKind {
         match self {
             Self::FittedLinear { .. } => MechanismOriginKind::Fitted,
             Self::DeclaredLinear { .. } | Self::DeclaredTable { .. } => {
@@ -347,7 +361,7 @@ impl MechanismSource {
         }
     }
 
-    fn family(&self) -> MechanismFamily {
+    pub(super) fn family(&self) -> MechanismFamily {
         match self {
             Self::FittedLinear { .. } | Self::DeclaredLinear { .. } => {
                 MechanismFamily::LinearGaussian
@@ -356,7 +370,7 @@ impl MechanismSource {
         }
     }
 
-    fn form(&self) -> MechanismForm {
+    pub(super) fn form(&self) -> MechanismForm {
         match self {
             Self::FittedLinear { intercept, sigma, coefficients }
             | Self::DeclaredLinear { intercept, sigma, coefficients } => {
@@ -505,6 +519,9 @@ pub struct PreparedMechanismComposition {
     plan: MechanismCompositionPlan,
     spec: ComposedModelSpec,
     executable: Executable,
+    /// The lineage identity a model-conditional result mixes into its own identity, when a
+    /// lineage is attached.
+    lineage_binding: Option<antecedent_core::SemanticDigest>,
 }
 
 impl std::fmt::Debug for PreparedMechanismComposition {
@@ -517,11 +534,18 @@ impl std::fmt::Debug for PreparedMechanismComposition {
     }
 }
 
-fn check_cancelled(ctx: &ExecutionContext) -> Result<(), MechanismCompositionRefusal> {
+pub(super) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), MechanismCompositionRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
     Ok(())
+}
+
+/// The declaration of a mechanism with its origin set from the source of its numbers.
+pub(super) fn declaration_of(input: &MechanismInput) -> MechanismDeclaration {
+    let mut declaration = input.declaration.clone();
+    declaration.origin = input.source.origin();
+    declaration
 }
 
 fn build(
@@ -600,7 +624,7 @@ impl StudyBuilder {
     ) -> Result<PreparedMechanismComposition, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
         let (plan, spec, executable) = build(&request)?;
-        Ok(PreparedMechanismComposition { request, plan, spec, executable })
+        Ok(PreparedMechanismComposition { request, plan, spec, executable, lineage_binding: None })
     }
 }
 
@@ -667,6 +691,40 @@ impl PreparedMechanismComposition {
     #[must_use]
     pub const fn spec(&self) -> &ComposedModelSpec {
         &self.spec
+    }
+
+    /// The request the composition compiled from.
+    pub(super) const fn request(&self) -> &MechanismCompositionRequest {
+        &self.request
+    }
+
+    /// Attach the lineage of the mechanisms this composition rests on.
+    ///
+    /// The lineage identity is mixed into [`Self::bound_identity_hex`] and into the identity of
+    /// a composition transported from this one. A composition without a lineage keeps exactly
+    /// the identity it had.
+    #[must_use]
+    pub fn with_lineage(
+        mut self,
+        lineage: &antecedent_contract::mechanism_revision::MechanismLineage,
+    ) -> Self {
+        self.lineage_binding = lineage.lineage_binding(
+            antecedent_contract::mechanism_revision::RevisionRoute::ModelConditional,
+        );
+        self
+    }
+
+    /// The lineage binding attached with [`Self::with_lineage`].
+    pub(super) const fn lineage_binding(&self) -> Option<antecedent_core::SemanticDigest> {
+        self.lineage_binding
+    }
+
+    /// Identity of the composition including the lineage it rests on: the plan identity itself
+    /// when no lineage is attached, so a composition identified from the plan alone is
+    /// unchanged; otherwise a digest of the plan identity and the lineage binding.
+    #[must_use]
+    pub fn bound_identity_hex(&self) -> String {
+        super::mechanism_revision::bind_identity(self.plan.identity_hex(), self.lineage_binding)
     }
 
     /// Canonical identity of the plan (never a formatted rendering).
@@ -753,7 +811,7 @@ impl PreparedMechanismComposition {
         }
     }
 
-    fn finite(&self) -> Result<&ComposedFinite, MechanismCompositionRefusal> {
+    pub(super) fn finite(&self) -> Result<&ComposedFinite, MechanismCompositionRefusal> {
         match &self.executable {
             Executable::Finite(model) => Ok(model),
             Executable::Gaussian(_) => Err(MechanismCompositionRefusal::of(
@@ -902,8 +960,33 @@ impl PreparedMechanismComposition {
         dependence: Option<DependenceInput>,
         ctx: &ExecutionContext,
     ) -> Result<Self, MechanismCompositionRefusal> {
+        self.refit_mechanisms(refits, dependence, ctx).map(|(composition, _)| composition)
+    }
+
+    /// The refit path of [`Self::refresh_mechanisms`]: the refitted composition and, for each
+    /// refit in order, how the revision of that mechanism classifies against the one it
+    /// replaces (a statistical realization keeps an identification derivation; any other class
+    /// asks for re-identification). The numbers, refusals and kept plan are exactly those of
+    /// [`Self::refresh_mechanisms`].
+    ///
+    /// # Errors
+    /// As [`Self::refresh_mechanisms`].
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "refits are consumed as one replacement set: the caller hands over the new fits and keeps no alias"
+    )]
+    pub(super) fn refit_mechanisms(
+        &self,
+        refits: Vec<MechanismRefit>,
+        dependence: Option<DependenceInput>,
+        ctx: &ExecutionContext,
+    ) -> Result<
+        (Self, Vec<antecedent_contract::mechanism_revision::RevisionClassification>),
+        MechanismCompositionRefusal,
+    > {
         check_cancelled(ctx)?;
         let mut request = self.request.clone();
+        let mut classifications = Vec::with_capacity(refits.len());
         for refit in &refits {
             let Some(slot) = request
                 .mechanisms
@@ -925,10 +1008,15 @@ impl PreparedMechanismComposition {
                     format!("the refit of `{}` changes its mechanism family", refit.variable_id),
                 ));
             }
+            let before = declaration_of(slot);
             slot.source.clone_from(&refit.source);
             slot.declaration.artifact_id.clone_from(&refit.artifact_id);
             slot.declaration.evidence_id.clone_from(&refit.evidence_id);
             slot.uncertainty.clone_from(&refit.uncertainty);
+            classifications.push(antecedent_contract::mechanism_revision::classify_revision(
+                &before,
+                &declaration_of(slot),
+            ));
         }
         if let Some(new) = dependence {
             request.dependence = new;
@@ -958,7 +1046,10 @@ impl PreparedMechanismComposition {
             }
         }
         let (plan, spec, executable) = build(&request)?;
-        Ok(Self { request, plan, spec, executable })
+        Ok((
+            Self { request, plan, spec, executable, lineage_binding: self.lineage_binding },
+            classifications,
+        ))
     }
 
     /// Seal the premises and one query into a `mechanism_composition_v1`

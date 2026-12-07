@@ -535,7 +535,7 @@ fn structural_verdict_json(verdict: &StructuralVerdict) -> serde_json::Value {
     }
 }
 
-fn structural_json(result: &StructuralDecisionResult) -> serde_json::Value {
+pub(crate) fn structural_json(result: &StructuralDecisionResult) -> serde_json::Value {
     use serde_json::json;
     let atoms: Vec<serde_json::Value> = result
         .atoms

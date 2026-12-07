@@ -166,6 +166,7 @@ mod measurement_api;
 mod measurement_exposure_api;
 mod measurement_model_api;
 mod mechanism_composition_api;
+mod mechanism_revision_api;
 mod mechanism_discrepancy_api;
 mod method_provenance_api;
 mod missing_report;

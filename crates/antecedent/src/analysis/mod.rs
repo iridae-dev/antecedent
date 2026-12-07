@@ -115,6 +115,8 @@ pub mod bayesian_posterior_row;
 pub mod binary_policy_constraints;
 mod builder;
 pub(crate) use builder::construction_keys;
+#[cfg(test)]
+mod calibration_fixture;
 mod candidate_screen_units;
 /// Scientifically closed categorical posterior compiler candidate.
 pub mod categorical_posterior_candidate;
@@ -286,6 +288,7 @@ pub mod mechanism_composition;
 pub mod mechanism_discrepancy;
 pub(crate) mod mechanism_exports;
 pub mod mechanism_reuse;
+pub mod mechanism_revision;
 mod mediator_read;
 mod missing_data;
 mod missing_imputation;
@@ -523,6 +526,12 @@ pub use mechanism_composition::{
     ConsumedComposition, DependenceInput, FirstOrderInterval, MechanismCompositionExport,
     MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput, MechanismRefit,
     MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
+};
+pub use mechanism_revision::{
+    MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
+    MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
+    RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
+    StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,
 };
 pub use missing_support::{
     MissingInference, MissingModality, MissingRouteCell, MissingRouteSupport,

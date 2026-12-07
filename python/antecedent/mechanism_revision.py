@@ -1,0 +1,2013 @@
+"""The lifecycle of a composition's mechanisms: versions, reuse, stacking and pooling.
+
+A composed model is not final. A mechanism is refit on new data, specialized to another population
+or regime, set beside an alternative structure, merged, superseded or retired. A
+:class:`MechanismRevisionSession` keeps every such step as a *version* in a lineage, decides what
+each step changes, and says what survives it::
+
+    from antecedent import mechanism_composition as mc
+    from antecedent import mechanism_revision as mr
+
+    composition = mc.compose_mechanisms(mechanisms, target_population_id="pop", ...)
+    session = mr.introduce(composition)
+    report = session.refit([mc.MechanismRefit.declared_linear("Y", ...)], ledger=ledger)
+    report.derivation_reusable        # True: same coordinates, only the numbers changed
+    session.composition().mean_contrast(contrast)
+
+What this is, and is not:
+
+* **A revision is classified, not trusted.** Every version records its operation and what it
+  changed (``statistical_realization``, ``intervention``, ``context``, ``population``,
+  ``horizon`` or ``structure``). A derivation of an identification is reused only when its premises
+  are unchanged: a refit keeps it, a new population, regime, parent set or latent cause does not,
+  and ``require_derivation_reuse=True`` refuses the revision with the changed premise named
+  (``mechanism_revision.reuse_*``). A refused revision leaves the session as it was.
+* **Evidence has roles.** A revision, a stack and a pooling take :class:`EvidenceMembership`
+  declarations (``proposal``, ``fit``, ``selection``, ``validation``) checked against an
+  :class:`~antecedent.evidence_ledger.EvidenceLedger`. Validation evidence that overlaps another
+  role, or whose overlap the ledger cannot compute, is refused, never read as independent.
+* **Stacking** (:meth:`MechanismRevisionSession.stack`) weights alternative compositions by
+  held-out predictive density (Yao, Vehtari, Simpson and Gelman 2018) with Bayesian-bootstrap
+  weight uncertainty, and answers intervention queries from the weighted mixture. The weights
+  describe predictive fit on the retained rows; they are not posterior probabilities of the
+  structures. :meth:`StackedMechanismComposition.decide` reads them as the probabilities of a Bayes
+  decision over the structures.
+* **Partial pooling** (:meth:`MechanismRevisionSession.pool`) shrinks a parent mechanism and its
+  specializations toward a common mean only under a declared exchangeability and evidence the
+  ledger shows to be disjoint; otherwise it refuses.
+* **Claims survive or not.** :meth:`MechanismRevisionSession.scene` and
+  :meth:`~MechanismRevisionSession.revalidate` classify every claim of an earlier lineage as
+  ``still_valid``, ``recompute`` or ``withdrawn`` given what changed and what the ledger now says
+  of the evidence under it.
+
+Every refusal is a :class:`MechanismRevisionRefusal` listing every defect found (``refusals``),
+each with a registered ``reason_code``, a ``mechanism_revision.*`` or ``mechanism_composition.*``
+``detail``, the offending subject and a remedy. Every classification, weight, pooled number,
+identity and the artifact is computed in Rust; this module builds the declaration and presents the
+result.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+
+from . import _native, _retained
+from ._artifact_protocol import (
+    ExportedArtifact,
+    artifact_consumer,
+    artifact_export,
+    artifact_from_receipt,
+    container_bytes,
+)
+from ._freeze import thaw
+from ._refusal import raise_refusal
+from ._scientific import ScientificResult
+from ._validate import count as _count
+from ._validate import finite_number as _number
+from ._validate import name as _name
+from .errors import CausalTypeError, CausalValueError
+from .execution import Execution, resolve_execution
+from .mechanism_composition import (
+    Dependence,
+    MeanContrast,
+    Mechanism,
+    MechanismCompositionRefusal,
+    MechanismDeclaration,
+    MechanismRefit,
+    MechanismUncertainty,
+    ParameterTerm,
+    PreparedMechanismComposition,
+    Quantity,
+    _prepared,
+)
+from .outcomes import outcome_operation
+
+__all__ = [
+    "Claim",
+    "ClaimStanding",
+    "ConsumedRevision",
+    "DecisionState",
+    "EvidenceMembership",
+    "FiniteStackedDistribution",
+    "Lineage",
+    "MechanismRevisionRefusal",
+    "MechanismRevisionSession",
+    "MechanismVersion",
+    "MembershipFindings",
+    "PoolingMember",
+    "PoolingRequest",
+    "PooledMechanisms",
+    "PooledTerm",
+    "RevisionContext",
+    "RevisionExport",
+    "RevisionOutcome",
+    "RevisionReport",
+    "RevisionScene",
+    "RevisionVerification",
+    "StackCandidate",
+    "StackedContrastUncertainty",
+    "StackedDecisionPrior",
+    "StackedEventProbability",
+    "StackedMechanismComposition",
+    "StackedMixture",
+    "StackedQuery",
+    "StackedStudyValue",
+    "StackedValueOfInformation",
+    "StackValidation",
+    "StackWeights",
+    "StructuralDecision",
+    "TauTreatment",
+    "consume_mechanism_revision_artifact",
+    "introduce",
+]
+
+_ROLES = ("proposal", "fit", "selection", "validation")
+_ROUTES = ("graph_identified", "model_conditional")
+_EXCHANGEABILITY = ("parent_and_children", "children_around_parent")
+_CONTINUITY = ("refuse", "half_count")
+_DEPENDENCE = {
+    "assumption_free_bound": "assumption_free_upper_bound",
+    "declared_independent": "declared_independent_candidates",
+}
+
+
+class MechanismRevisionRefusal(MechanismCompositionRefusal):
+    """A typed refusal of the mechanism-revision route.
+
+    A :class:`~antecedent.errors.CausalUnsupportedError` carrying the first defect's registered
+    ``reason_code``, namespaced ``detail``, ``offending`` subject and ``remedy``. ``refusals``
+    holds **every** defect found, in checker order; :attr:`details` lists their details
+    (``mechanism_revision.*`` for the lifecycle, ``mechanism_composition.*`` for the composition
+    a revision no longer compiles to).
+    """
+
+
+# --------------------------------------------------------------------------- helpers
+
+
+def _dumps(value: object) -> str:
+    return json.dumps(thaw(value), allow_nan=False, separators=(",", ":"))
+
+
+def _unwrap(pair: tuple[Any, str | None]) -> Any:
+    value, refusal = pair
+    raise_refusal(refusal, MechanismRevisionRefusal)
+    return value
+
+
+def _ledger_handle(ledger: Any, *, required: bool = False) -> Any:
+    if ledger is None:
+        if required:
+            raise CausalTypeError("an EvidenceLedger is required")
+        return None
+    handle = getattr(ledger, "_handle", None)
+    if handle is None:
+        raise CausalTypeError("ledger must be an EvidenceLedger")
+    return handle
+
+
+def _hex(value: object, what: str) -> str:
+    text = _name(value, what)
+    return text
+
+
+def _memberships(memberships: Sequence[EvidenceMembership]) -> list[dict[str, Any]]:
+    listed = list(memberships)
+    if not all(isinstance(m, EvidenceMembership) for m in listed):
+        raise CausalTypeError("memberships must be EvidenceMembership objects")
+    return [m.to_wire() for m in listed]
+
+
+def _options(memberships: Sequence[EvidenceMembership], require_derivation_reuse: bool) -> str:
+    return _dumps(
+        {
+            "memberships": _memberships(memberships),
+            "require_derivation_reuse": bool(require_derivation_reuse),
+        }
+    )
+
+
+def _interventions(interventions: Mapping[str, float] | None) -> str:
+    return _dumps(
+        {
+            "interventions": [
+                [_name(v, "variable"), _number(x, "intervention value")]
+                for v, x in (interventions or {}).items()
+            ]
+        }
+    )
+
+
+def _finite_interventions(
+    interventions: Mapping[str, str] | None, key: str = "interventions"
+) -> str:
+    return _dumps({key: [[_name(v, "variable"), str(x)] for v, x in (interventions or {}).items()]})
+
+
+# --------------------------------------------------------------------------- declarations
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceMembership:
+    """The ledger sources one role of a revision rests on.
+
+    ``role`` is ``"proposal"`` (what suggested the revision), ``"fit"`` (what the numbers were
+    estimated on), ``"selection"`` (what chose among alternatives) or ``"validation"`` (what
+    judged them). ``sources`` are ledger source identities (64 hex characters).
+    ``declared_reuse=True`` says that sharing evidence with another role is deliberate; undeclared
+    sharing is refused. Validation evidence is never allowed to overlap another role, declared or
+    not.
+    """
+
+    role: str
+    sources: tuple[str, ...]
+    declared_reuse: bool = False
+
+    def __post_init__(self) -> None:
+        if self.role not in _ROLES:
+            raise CausalValueError(f"role must be one of {', '.join(_ROLES)}; got {self.role!r}")
+        object.__setattr__(self, "sources", tuple(_hex(s, "source") for s in self.sources))
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "role": self.role,
+            "sources": list(self.sources),
+            "declared_reuse": bool(self.declared_reuse),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionContext:
+    """The population and regime a specialization is for."""
+
+    population_id: str
+    regime_id: str = "observational"
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "population_id": _name(self.population_id, "population_id"),
+            "regime_id": _name(self.regime_id, "regime_id"),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Claim:
+    """A claim that rests on a lineage, kept to be re-examined after a revision.
+
+    ``route`` is ``"graph_identified"`` (an identification derived from the graph, valid while
+    its premises are unchanged) or ``"model_conditional"`` (a number that holds under particular
+    versions of mechanisms, ``versions``). ``identity`` and ``quantity`` are 64-hex digests.
+    Build one with :meth:`graph_identified` or :meth:`model_conditional`, or take it from
+    :meth:`StackedMechanismComposition.claim` or :meth:`PooledMechanisms.claim`.
+    """
+
+    key: str
+    route: str
+    identity: str
+    quantity: str
+    versions: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.route not in _ROUTES:
+            raise CausalValueError(f"route must be one of {', '.join(_ROUTES)}")
+
+    @classmethod
+    def graph_identified(cls, key: str, *, identity: str, quantity: str) -> Claim:
+        """A claim resting on a graph-derived identification."""
+        return cls(key, "graph_identified", identity, quantity)
+
+    @classmethod
+    def model_conditional(
+        cls, key: str, *, identity: str, quantity: str, versions: Sequence[str]
+    ) -> Claim:
+        """A claim holding under the listed mechanism versions."""
+        return cls(key, "model_conditional", identity, quantity, tuple(versions))
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "key": _name(self.key, "key"),
+            "route": self.route,
+            "identity": _hex(self.identity, "identity"),
+            "quantity": _hex(self.quantity, "quantity"),
+            "versions": list(self.versions),
+        }
+
+
+def _claim_of(text: str) -> Claim:
+    wire = json.loads(text)
+    return Claim(
+        key=wire["key"],
+        route=wire["route"],
+        identity=wire["identity"],
+        quantity=wire["quantity"],
+        versions=tuple(wire["versions"]),
+    )
+
+
+# --------------------------------------------------------------------------- results: lineage
+
+
+@dataclass(frozen=True, slots=True)
+class MechanismVersion:
+    """One version of one mechanism.
+
+    ``operation`` is how it came to be (``introduce``, ``refit``, ``specialize``,
+    ``add_alternative``, ``merge``, ``supersede`` or ``retire``) and ``status`` whether it is
+    ``live`` or no longer; ``parents`` are the versions it derives from.
+    """
+
+    id: str
+    variable: str
+    population_id: str
+    regime_id: str
+    operation: str
+    status: str
+    parents: tuple[str, ...]
+    artifact_id: str
+    evidence_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class Lineage:
+    """The versions of a session, in the order they were made, and their identity."""
+
+    identity: str
+    versions: tuple[MechanismVersion, ...]
+
+    def __len__(self) -> int:
+        return len(self.versions)
+
+    def version(self, version_id: str) -> MechanismVersion:
+        """The version named ``version_id``."""
+        for version in self.versions:
+            if version.id == version_id:
+                return version
+        raise CausalValueError(f"no version {version_id!r} in the lineage")
+
+    def live(self, variable: str | None = None) -> tuple[MechanismVersion, ...]:
+        """The live versions, of ``variable`` when given."""
+        return tuple(
+            v
+            for v in self.versions
+            if v.status == "live" and (variable is None or v.variable == variable)
+        )
+
+
+def _lineage(wire: Mapping[str, Any]) -> Lineage:
+    return Lineage(
+        identity=wire["identity"],
+        versions=tuple(
+            MechanismVersion(
+                id=v["id"],
+                variable=v["variable"],
+                population_id=v["population_id"],
+                regime_id=v["regime_id"],
+                operation=v["operation"],
+                status=v["status"],
+                parents=tuple(v["parents"]),
+                artifact_id=v["artifact_id"],
+                evidence_id=v["evidence_id"],
+            )
+            for v in wire["versions"]
+        ),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class MembershipFindings:
+    """What the membership check found, as data.
+
+    ``declared_reuse`` lists the evidence two roles deliberately share, ``retired_sources`` the
+    sources the ledger has since retired, and ``unresolved`` the overlaps still open, each with
+    the refusal that names it (``kind`` and ``refusal``).
+    """
+
+    declared_reuse: tuple[Mapping[str, Any], ...]
+    retired_sources: tuple[Mapping[str, Any], ...]
+    unresolved: tuple[Mapping[str, Any], ...]
+
+
+def _findings(wire: Mapping[str, Any]) -> MembershipFindings:
+    return MembershipFindings(
+        declared_reuse=tuple(wire["declared_reuse"]),
+        retired_sources=tuple(wire["retired_sources"]),
+        unresolved=tuple(wire["unresolved"]),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionOutcome:
+    """What one revision step did.
+
+    ``classes`` is what it changed; ``statistical_realization_only`` is true when only numbers
+    changed; ``requires_reidentification`` says an identification must be derived again.
+    ``reusable`` is whether the earlier derivation still holds and ``obligations`` what must be
+    shown when it does not (each ``kind`` has a ``mechanism_revision.reuse_*`` detail).
+    ``unresolved`` lists open issues, each with its refusal, and ``settled`` is true when none is
+    left. ``memberships`` holds the evidence findings when memberships were declared.
+    """
+
+    version: str | None
+    classes: tuple[str, ...]
+    statistical_realization_only: bool
+    requires_reidentification: bool
+    reusable: bool
+    obligations: tuple[Mapping[str, Any], ...]
+    unresolved: tuple[Mapping[str, Any], ...]
+    memberships: MembershipFindings | None
+    settled: bool
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class RevisionReport(ScientificResult):
+    """The outcome of one revision: a step for each version made, and what is left open.
+
+    ``versions`` are the new version identities. ``derivation_reusable`` is true when every step
+    kept the premises of the identification derivation; ``settled`` when nothing is unresolved.
+    ``refusals`` lists the open obligations as refusals (empty when settled) without refusing the
+    revision; ask for ``require_derivation_reuse=True`` to refuse instead.
+    """
+
+    outcomes: tuple[RevisionOutcome, ...]
+    versions: tuple[str, ...]
+    derivation_reusable: bool
+    settled: bool
+    refusals: tuple[Mapping[str, Any], ...]
+
+
+def _report(text: str) -> RevisionReport:
+    wire = json.loads(text)
+    return RevisionReport(
+        outcomes=tuple(
+            RevisionOutcome(
+                version=o["version"],
+                classes=tuple(o["classes"]),
+                statistical_realization_only=bool(o["statistical_realization_only"]),
+                requires_reidentification=bool(o["requires_reidentification"]),
+                reusable=bool(o["reusable"]),
+                obligations=tuple(o["obligations"]),
+                unresolved=tuple(o["unresolved"]),
+                memberships=None if o["memberships"] is None else _findings(o["memberships"]),
+                settled=bool(o["settled"]),
+            )
+            for o in wire["outcomes"]
+        ),
+        versions=tuple(wire["versions"]),
+        derivation_reusable=bool(wire["derivation_reusable"]),
+        settled=bool(wire["settled"]),
+        refusals=tuple(wire["refusals"]),
+    )
+
+
+# --------------------------------------------------------------------------- results: claims
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionScene:
+    """A lineage and the claims resting on it, kept to be compared with a later one."""
+
+    keys: tuple[str, ...]
+    _handle: Any = field(repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimStanding:
+    """One claim's class after a revision.
+
+    ``standing`` is ``still_valid``, ``recompute`` (the claim may be re-derived under the new
+    premises) or ``withdrawn`` (evidence under it was retired). ``reasons`` lists why, each with
+    its ``reason`` and whether it is a ``withdrawal``.
+    """
+
+    key: str
+    standing: str
+    reasons: tuple[Mapping[str, Any], ...]
+
+    @property
+    def valid(self) -> bool:
+        """Whether the claim is still valid."""
+        return self.standing == "still_valid"
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class RevisionVerification(ScientificResult):
+    """The class of every claim of a scene against an earlier one.
+
+    ``removed`` lists claims of the earlier scene the later one no longer holds.
+    """
+
+    identity: str
+    claims: tuple[ClaimStanding, ...]
+    removed: tuple[str, ...]
+    _handle: Any = field(repr=False, compare=False)
+
+    def standing(self, key: str) -> ClaimStanding:
+        """The class of claim ``key``."""
+        for claim in self.claims:
+            if claim.key == key:
+                return claim
+        raise CausalValueError(f"no claim {key!r} in this verification")
+
+    def require_valid(self, key: str) -> None:
+        """Raise unless claim ``key`` is still valid.
+
+        Raises:
+            MechanismRevisionRefusal: ``mechanism_revision.claim_not_valid``, naming the reasons.
+        """
+        raise_refusal(self._handle.require_valid(_name(key, "key")), MechanismRevisionRefusal)
+
+
+# --------------------------------------------------------------------------- stacking
+
+
+@dataclass(frozen=True, slots=True)
+class StackCandidate:
+    """One alternative composition of a stack.
+
+    ``version`` is the mechanism version that distinguishes it, as the lineage records it; it
+    lets the stack's claims name the versions they depend on.
+    """
+
+    label: str
+    composition: PreparedMechanismComposition
+    version: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class StackValidation:
+    """The held-out rows a stack is scored on, whose ledger sources are the validation role.
+
+    Build one with :meth:`gaussian` (columns of reals, for linear-Gaussian compositions) or
+    :meth:`finite` (columns of level names, for finite compositions).
+    """
+
+    family: str
+    variables: tuple[str, ...]
+    columns: tuple[tuple[Any, ...], ...]
+
+    @classmethod
+    def gaussian(cls, table: Mapping[str, Sequence[float]]) -> StackValidation:
+        """Real-valued rows, one equal-length column per variable."""
+        return cls(
+            "linear_gaussian",
+            tuple(_name(v, "variable") for v in table),
+            tuple(
+                tuple(_number(x, "validation value") for x in np.asarray(column).tolist())
+                for column in table.values()
+            ),
+        )
+
+    @classmethod
+    def finite(cls, table: Mapping[str, Sequence[str]]) -> StackValidation:
+        """Level-valued rows, one equal-length column per variable."""
+        return cls(
+            "finite",
+            tuple(_name(v, "variable") for v in table),
+            tuple(tuple(str(x) for x in column) for column in table.values()),
+        )
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        if self.family == "linear_gaussian":
+            return {
+                "family": self.family,
+                "variables": list(self.variables),
+                "columns": [list(c) for c in self.columns],
+            }
+        n = len(self.columns[0]) if self.columns else 0
+        if any(len(c) != n for c in self.columns):
+            raise CausalValueError("validation columns must have equal length")
+        return {
+            "family": self.family,
+            "variables": list(self.variables),
+            "rows": [[c[i] for c in self.columns] for i in range(n)],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class StackWeights:
+    """Stacking weights and their uncertainty.
+
+    ``weights`` are in candidate order and sum to one. ``objective``, ``iterations`` and
+    ``converged`` describe the stacking fit and ``candidate_scores`` each candidate's held-out
+    log score. ``bootstrap`` holds the Bayesian-bootstrap replicates (``replicates`` x
+    ``candidates`` ``weights``, their ``mean``, ``std_dev`` and ``quantiles``) when replicates
+    were requested, else ``None``.
+    """
+
+    labels: tuple[str, ...]
+    weights: tuple[float, ...]
+    objective: float | None
+    iterations: int | None
+    converged: bool | None
+    candidate_scores: tuple[float, ...]
+    bootstrap: Mapping[str, Any] | None
+
+    def of(self, label: str) -> float:
+        """The weight of candidate ``label``."""
+        return self.weights[self.labels.index(label)]
+
+
+@dataclass(frozen=True, slots=True)
+class StackedContrastUncertainty:
+    """A stacked contrast with its variance over parameter and weight uncertainty.
+
+    ``within_variance`` is the candidates' own parameter variance combined under ``dependence``;
+    ``weight_variance`` is the variance from the weights. ``variance`` is their sum. It is a
+    variance, not an interval, and carries no coverage claim.
+    """
+
+    point: float
+    within_variance: float
+    weight_variance: float
+    variance: float
+    standard_error: float
+    replicates: int
+    dependence: str
+    candidate_points: tuple[float, ...]
+    candidate_variances: tuple[float, ...]
+    method: str
+
+
+@dataclass(frozen=True, slots=True)
+class StackedMixture:
+    """The stacked law of an outcome: a mixture of normals, one component per candidate."""
+
+    components: tuple[Mapping[str, float], ...]
+    mean: float
+    variance: float
+
+
+@dataclass(frozen=True, slots=True)
+class FiniteStackedDistribution:
+    """The exact stacked distribution of a finite outcome and each candidate's own."""
+
+    levels: tuple[str, ...]
+    probabilities: tuple[float, ...]
+    weight_variance: tuple[float, ...]
+    candidate_probabilities: tuple[tuple[float, ...], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class StackedEventProbability:
+    """The exact stacked probability of a finite event with the variance the weights add."""
+
+    point: float
+    weight_variance: float
+    weight_standard_error: float
+    candidates: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class StackedQuery:
+    """What is asked of a stack when it is sealed into an artifact.
+
+    Build one with the class methods; each mirrors the query method of the same name on
+    :class:`StackedMechanismComposition`.
+    """
+
+    wire: Mapping[str, Any]
+
+    @staticmethod
+    def _arms(contrast: MeanContrast) -> list[list[Any]]:
+        return [[w, [[v, x] for v, x in interventions]] for w, interventions in contrast.arms]
+
+    @classmethod
+    def mixture_mean_contrast(cls, contrast: MeanContrast) -> StackedQuery:
+        """The stacked contrast of interventional means."""
+        return cls(
+            {"mixture_mean_contrast": {"outcome": contrast.outcome, "arms": cls._arms(contrast)}}
+        )
+
+    @classmethod
+    def mean_contrast_uncertainty(
+        cls, contrast: MeanContrast, dependence: str = "assumption_free_bound"
+    ) -> StackedQuery:
+        """The stacked contrast with its total variance."""
+        return cls(
+            {
+                "mean_contrast_uncertainty": {
+                    "outcome": contrast.outcome,
+                    "arms": cls._arms(contrast),
+                    "dependence": _DEPENDENCE[_dependence(dependence)],
+                }
+            }
+        )
+
+    @classmethod
+    def contrast_interval(cls, contrast: MeanContrast, level: float = 0.95) -> StackedQuery:
+        """The equal-tailed interval of the model-averaged contrast."""
+        return cls(
+            {
+                "contrast_interval": {
+                    "outcome": contrast.outcome,
+                    "arms": cls._arms(contrast),
+                    "level": _number(level, "level"),
+                }
+            }
+        )
+
+    @classmethod
+    def outcome_interval(
+        cls, interventions: Mapping[str, float], outcome: str, level: float = 0.95
+    ) -> StackedQuery:
+        """The equal-tailed interval of the stacked outcome law."""
+        return cls(
+            {
+                "outcome_interval": {
+                    "interventions": [[v, _number(x, "value")] for v, x in interventions.items()],
+                    "outcome": _name(outcome, "outcome"),
+                    "level": _number(level, "level"),
+                }
+            }
+        )
+
+    @classmethod
+    def finite_outcome_distribution(
+        cls, interventions: Mapping[str, str], outcome: str
+    ) -> StackedQuery:
+        """The exact stacked distribution of a finite outcome."""
+        return cls(
+            {
+                "finite_outcome_distribution": {
+                    "interventions": [[v, str(x)] for v, x in interventions.items()],
+                    "outcome": _name(outcome, "outcome"),
+                }
+            }
+        )
+
+    @classmethod
+    def event_probability(
+        cls, interventions: Mapping[str, str], event: Mapping[str, str]
+    ) -> StackedQuery:
+        """The exact stacked probability of a finite event."""
+        return cls(
+            {
+                "event_probability": {
+                    "interventions": [[v, str(x)] for v, x in interventions.items()],
+                    "event": [[v, str(x)] for v, x in event.items()],
+                }
+            }
+        )
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return dict(self.wire)
+
+
+def _dependence(dependence: str) -> str:
+    if dependence not in _DEPENDENCE:
+        raise CausalValueError(f"dependence must be one of {', '.join(_DEPENDENCE)}")
+    return dependence
+
+
+@dataclass(frozen=True, slots=True)
+class StructuralDecision:
+    """A Bayes decision over the structures of a stack, each weighted by its stacking weight.
+
+    ``atoms`` has one entry per candidate (``id``, ``probability`` = its weight, ``status`` and,
+    when evaluated, the value of each action). ``actions`` has the weighted value of every action
+    (``weighted_value``, ``per_atom``, ``range``, ``mass_where_best``). ``verdict`` is the
+    structural verdict (``kind`` such as ``invariant_best``, ``bayes_choice`` or
+    ``report_only``, with ``action`` and ``leaders``).
+    """
+
+    contract_identity: str
+    policy: str
+    atoms: tuple[Mapping[str, Any], ...]
+    actions: tuple[Mapping[str, Any], ...]
+    unidentified_mass: float | None
+    unevaluated_mass: float | None
+    evaluated_mass: float | None
+    verdict: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionExport:
+    """A sealed lineage-premised result: the artifact and the premises digest.
+
+    A consumer that retains ``premises_digest`` independently refuses a consistently resealed
+    edit.
+    """
+
+    artifact: bytes
+    premises_digest: str
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionState:
+    """The one scalar a decision reads from each structure of a stack.
+
+    Build one with :meth:`mean_contrast` (a contrast of interventional means of a linear-Gaussian
+    stack) or :meth:`event_probability` (the probability of a conjunction of levels of a finite
+    stack under hard interventions, a value in ``[0, 1]``).
+    """
+
+    wire: Mapping[str, Any]
+
+    @classmethod
+    def mean_contrast(
+        cls, contrast: MeanContrast, *, uncertainty: str = "point_only"
+    ) -> DecisionState:
+        """A mean contrast.
+
+        ``uncertainty`` is ``"point_only"`` (the contrast at the fitted parameters, one value per
+        structure) or ``"declared_parameter_law"`` (normal draws around it with the first-order
+        variance of each candidate's declared parameter law; a candidate with none is refused).
+        """
+        if uncertainty not in ("point_only", "declared_parameter_law"):
+            raise CausalValueError("uncertainty must be point_only or declared_parameter_law")
+        return cls(
+            {
+                "kind": "mean_contrast",
+                "contrast": contrast.to_wire(),
+                "uncertainty": uncertainty,
+            }
+        )
+
+    @classmethod
+    def event_probability(
+        cls, event: Mapping[str, str], interventions: Mapping[str, str] | None = None
+    ) -> DecisionState:
+        """The probability of ``event`` under ``do(interventions)``."""
+        return cls(
+            {
+                "kind": "event_probability",
+                "interventions": [
+                    [_name(v, "variable"), str(x)] for v, x in (interventions or {}).items()
+                ],
+                "event": [[_name(v, "variable"), str(x)] for v, x in event.items()],
+            }
+        )
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return dict(self.wire)
+
+
+def _prior_config(weights: str | int, draws_per_structure: int) -> str:
+    if isinstance(weights, bool) or not (
+        weights in ("point", "replicate_mean") or isinstance(weights, int)
+    ):
+        raise CausalValueError("weights is 'point', 'replicate_mean' or a replicate index")
+    return _dumps(
+        {
+            "weights": weights,
+            "draws_per_structure": _count(
+                draws_per_structure,
+                "draws_per_structure",
+                minimum=1,
+                maximum=2**32,
+                reason_code="invalid_argument",
+            ),
+        }
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class StackedDecisionPrior:
+    """The structures of a stack as a belief over a decision state.
+
+    ``states[k]`` holds the draws of the state under structure ``labels[k]`` and each row carries
+    mass ``weights[k] / draws_per_structure``. The weights are a predictive mixture fitted on
+    validation evidence, not posterior probabilities of the structures.
+    """
+
+    labels: tuple[str, ...]
+    weights: tuple[float, ...]
+    draws_per_structure: int
+    states: tuple[tuple[float, ...], ...]
+    identity: str
+
+
+def _decision_prior(wire: Mapping[str, Any]) -> StackedDecisionPrior:
+    return StackedDecisionPrior(
+        labels=tuple(wire["labels"]),
+        weights=tuple(float(w) for w in wire["weights"]),
+        draws_per_structure=int(wire["draws_per_structure"]),
+        states=tuple(tuple(float(x) for x in row) for row in wire["states"]),
+        identity=wire["identity"],
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class StackedStudyValue:
+    """The value of information of one candidate study over the structures.
+
+    ``evsi`` is the expected reduction in decision regret from the study and ``evpi`` the bound
+    from learning the state exactly; ``integration`` says how the integral was evaluated
+    (``method``, ``replicates``, ``stderr``, ``converged``).
+    """
+
+    id: str
+    evsi: float
+    evpi: float
+    rank: int
+    rank_uncertain: bool
+    sample_size: int
+    study_cost_utility: float | None
+    net_value: float | None
+    integration: Mapping[str, Any]
+    provider_trust: str
+    assumptions: tuple[str, ...]
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class StackedValueOfInformation(ScientificResult):
+    """The value of candidate studies over the structures of a stack.
+
+    The value is conditional on the stack, which is a predictive mixture and not a posterior over
+    structures, and on the signal law each study declares; it carries no coverage claim. It is
+    zero when every structure prefers the same action in every draw, and positive only when the
+    structures imply different laws of the state and learning which holds can change the action.
+    ``prior`` is the belief evaluated (labels, structure weights and the draws).
+    """
+
+    prior: StackedDecisionPrior
+    decision_contract_identity: str
+    utility_unit: str
+    action_ids: tuple[str, ...]
+    bayes_action: str
+    prior_expected_utility: float
+    evpi: float
+    basis: str
+    ties: tuple[tuple[str, str], ...]
+    studies: tuple[StackedStudyValue, ...]
+
+    @property
+    def labels(self) -> tuple[str, ...]:
+        """The structure labels, in candidate order."""
+        return self.prior.labels
+
+    @property
+    def structure_weights(self) -> tuple[float, ...]:
+        """The structure probabilities the belief used."""
+        return self.prior.weights
+
+    def evsi(self, study: str) -> float:
+        """The value of the study named ``study``."""
+        for value in self.studies:
+            if value.id == study:
+                return value.evsi
+        raise CausalValueError(f"no study {study!r} in this evaluation")
+
+
+def _value_of_information(wire: Mapping[str, Any]) -> StackedValueOfInformation:
+    actions = tuple(wire["action_ids"])
+    return StackedValueOfInformation(
+        prior=_decision_prior(wire["prior"]),
+        decision_contract_identity=wire["decision_contract_identity"],
+        utility_unit=wire["utility_unit"],
+        action_ids=actions,
+        bayes_action=actions[int(wire["bayes_action"])],
+        prior_expected_utility=float(wire["prior_expected_utility"]),
+        evpi=float(wire["evpi"]),
+        basis=wire["basis"],
+        ties=tuple((a, b) for a, b in wire["ties"]),
+        studies=tuple(
+            StackedStudyValue(
+                id=c["semantic_id"],
+                evsi=float(c["evsi"]),
+                evpi=float(c["evpi"]),
+                rank=int(c["rank"]),
+                rank_uncertain=bool(c["rank_uncertain"]),
+                sample_size=int(c["sample_size"]),
+                study_cost_utility=c["study_cost_utility"],
+                net_value=c["net_value"],
+                integration=dict(c["integration"]),
+                provider_trust=c["provider_trust"],
+                assumptions=tuple(c["assumptions"]),
+            )
+            for c in wire["candidates"]
+        ),
+    )
+
+
+@dataclass(repr=False, frozen=True, slots=True, eq=False)
+class StackedMechanismComposition(ScientificResult):
+    """A predictive mixture of alternative compositions, weighted on retained validation rows.
+
+    Every query is the weighted combination of the candidates' own answers, computed in Rust; the
+    weights are those of :attr:`weights`. Queries return an
+    :class:`~antecedent.outcomes.Outcome` that refuses with the reason the answer is unavailable.
+
+    :meth:`decision_prior` reads the structures as a belief over one scalar decision state and
+    :meth:`value_of_information` values candidate studies over that belief with the design
+    engine's expected value of sample information.
+    """
+
+    labels: tuple[str, ...]
+    weights: StackWeights
+    memberships: MembershipFindings
+    _handle: Any = field(repr=False, compare=False)
+
+    @outcome_operation
+    def mixture_mean_contrast(self, contrast: MeanContrast) -> float:
+        """``sum_k w_k c_k`` over the candidates' contrasts of interventional means."""
+        return float(_unwrap(self._handle.mixture_mean_contrast(_dumps(contrast.to_wire()))))
+
+    @outcome_operation
+    def mean_contrast_uncertainty(
+        self, contrast: MeanContrast, dependence: str = "assumption_free_bound"
+    ) -> StackedContrastUncertainty:
+        """The stacked contrast with its variance over parameter and weight uncertainty.
+
+        ``dependence`` is how the candidates' parameter variances combine:
+        ``"assumption_free_bound"`` (an upper bound that assumes nothing about their dependence)
+        or ``"declared_independent"`` (independent candidates, which the analyst owns).
+        """
+        wire = json.loads(
+            _unwrap(
+                self._handle.mean_contrast_uncertainty(
+                    _dumps(contrast.to_wire()), _dependence(dependence)
+                )
+            )
+        )
+        return StackedContrastUncertainty(
+            point=float(wire["point"]),
+            within_variance=float(wire["within_variance"]),
+            weight_variance=float(wire["weight_variance"]),
+            variance=float(wire["variance"]),
+            standard_error=float(wire["standard_error"]),
+            replicates=int(wire["replicates"]),
+            dependence=str(wire["dependence"]),
+            candidate_points=tuple(float(v) for v in wire["candidate_points"]),
+            candidate_variances=tuple(float(v) for v in wire["candidate_variances"]),
+            method=str(wire["method"]),
+        )
+
+    @outcome_operation
+    def contrast_interval(self, contrast: MeanContrast, level: float = 0.95) -> tuple[float, float]:
+        """The equal-tailed interval of the model-averaged contrast at ``level``."""
+        lower, upper = _unwrap(
+            self._handle.contrast_interval(_dumps(contrast.to_wire()), _number(level, "level"))
+        )
+        return float(lower), float(upper)
+
+    @outcome_operation
+    def outcome_interval(
+        self, outcome: str, interventions: Mapping[str, float] | None = None, level: float = 0.95
+    ) -> tuple[float, float]:
+        """The equal-tailed interval of the stacked law of ``outcome`` under ``do(interventions)``."""
+        lower, upper = _unwrap(
+            self._handle.outcome_interval(
+                _interventions(interventions), _name(outcome, "outcome"), _number(level, "level")
+            )
+        )
+        return float(lower), float(upper)
+
+    @outcome_operation
+    def outcome_mixture(
+        self, outcome: str, interventions: Mapping[str, float] | None = None
+    ) -> StackedMixture:
+        """The stacked law of ``outcome`` under ``do(interventions)`` as a mixture of normals."""
+        wire = json.loads(
+            _unwrap(
+                self._handle.outcome_mixture(
+                    _interventions(interventions), _name(outcome, "outcome")
+                )
+            )
+        )
+        return StackedMixture(
+            components=tuple(
+                {k: float(v) for k, v in component.items()} for component in wire["components"]
+            ),
+            mean=float(wire["mean"]),
+            variance=float(wire["variance"]),
+        )
+
+    @outcome_operation
+    def sample(
+        self,
+        interventions: Mapping[str, float] | None = None,
+        *,
+        n_rows: int,
+        execution: Execution | None = None,
+    ) -> dict[str, np.ndarray]:
+        """Draw ``n_rows`` units from the stacked law under ``do(interventions)``.
+
+        Each unit is drawn from one candidate chosen with the stacking weights. The seed of
+        ``execution`` fixes the table.
+        """
+        execution = resolve_execution(execution)
+        variables, columns = _unwrap(
+            self._handle.sample(
+                _interventions(interventions),
+                _count(
+                    n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
+                execution.seed,
+                cancel=execution.cancel,
+            )
+        )
+        return {
+            name: np.asarray(column, dtype=np.float64)
+            for name, column in zip(variables, columns, strict=True)
+        }
+
+    @outcome_operation
+    def outcome_distribution(
+        self,
+        outcome: str,
+        interventions: Mapping[str, str] | None = None,
+        *,
+        execution: Execution | None = None,
+    ) -> FiniteStackedDistribution:
+        """The exact stacked distribution of a finite ``outcome`` under ``do(interventions)``."""
+        execution = resolve_execution(execution)
+        wire = json.loads(
+            _unwrap(
+                self._handle.outcome_distribution(
+                    _finite_interventions(interventions),
+                    _name(outcome, "outcome"),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return FiniteStackedDistribution(
+            levels=tuple(wire["levels"]),
+            probabilities=tuple(float(p) for p in wire["probabilities"]),
+            weight_variance=tuple(float(v) for v in wire["weight_variance"]),
+            candidate_probabilities=tuple(
+                tuple(float(p) for p in row) for row in wire["candidate_probabilities"]
+            ),
+        )
+
+    @outcome_operation
+    def event_probability(
+        self,
+        event: Mapping[str, str],
+        interventions: Mapping[str, str] | None = None,
+        *,
+        execution: Execution | None = None,
+    ) -> StackedEventProbability:
+        """The exact stacked probability of a conjunction of levels under ``do(interventions)``."""
+        execution = resolve_execution(execution)
+        wire = json.loads(
+            _unwrap(
+                self._handle.event_probability(
+                    _finite_interventions(interventions),
+                    _finite_interventions(event),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return StackedEventProbability(
+            point=float(wire["point"]),
+            weight_variance=float(wire["weight_variance"]),
+            weight_standard_error=float(wire["weight_standard_error"]),
+            candidates=tuple(float(p) for p in wire["candidates"]),
+        )
+
+    @outcome_operation
+    def decide(
+        self,
+        contract: Any,
+        evidence: Sequence[Any],
+    ) -> StructuralDecision:
+        """Evaluate a decision contract over the structures, each weighted by its stacking weight.
+
+        ``contract`` is a :class:`~antecedent.decision.Contract`. ``evidence`` has one entry per
+        candidate, in candidate order: a :class:`~antecedent.joint_distribution.JointDistributionArtifact`
+        (the structure's joint law of the quantities the contract reads), ``None`` for a structure
+        in which the contract's quantities are not identified, or a string naming why the
+        structure was not evaluated.
+        """
+        from .scenario_decision import _contract
+
+        atoms = list(evidence)
+        if len(atoms) != len(self.labels):
+            raise CausalValueError("evidence must have one entry per candidate")
+        wire: list[tuple[str, Any, str | None]] = []
+        for item in atoms:
+            if item is None:
+                wire.append(("unidentified", None, None))
+            elif isinstance(item, str):
+                wire.append(("unevaluated", None, item))
+            else:
+                native = getattr(item, "_native", None)
+                if native is None:
+                    raise CausalTypeError(
+                        "structure evidence is a JointDistributionArtifact, None or a reason"
+                    )
+                wire.append(("evaluated", native, None))
+        body = json.loads(_unwrap(self._handle.decide(_contract(contract)._declaration(), wire)))
+        return StructuralDecision(
+            contract_identity=body["contract_identity"],
+            policy=body["policy"],
+            atoms=tuple(body["atoms"]),
+            actions=tuple(body["actions"]),
+            unidentified_mass=body["unidentified_mass"],
+            unevaluated_mass=body["unevaluated_mass"],
+            evaluated_mass=body["evaluated_mass"],
+            verdict=body["verdict"],
+        )
+
+    @outcome_operation
+    def decision_prior(
+        self,
+        state: DecisionState,
+        *,
+        draws_per_structure: int = 1,
+        weights: str | int = "point",
+        execution: Execution | None = None,
+    ) -> StackedDecisionPrior:
+        """The structures as a belief over the scalar decision ``state``.
+
+        ``weights`` selects the structure probabilities: ``"point"`` (the stacking weights),
+        ``"replicate_mean"`` (the mean of the Bayesian-bootstrap replicates) or a replicate index
+        (the weights of one replicate, to see how the value depends on the weights). Draws of a
+        Gaussian state are keyed by the structure label and the seed of ``execution``, so they do
+        not depend on the weights or the order of the candidates.
+        """
+        execution = resolve_execution(execution)
+        if not isinstance(state, DecisionState):
+            raise CausalTypeError("state must be a DecisionState")
+        wire = json.loads(
+            _unwrap(
+                self._handle.decision_prior(
+                    _dumps(state.to_wire()),
+                    _prior_config(weights, draws_per_structure),
+                    execution.seed,
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return _decision_prior(wire)
+
+    @outcome_operation
+    def value_of_information(
+        self,
+        state: DecisionState,
+        *,
+        contract: Any,
+        actions: Sequence[Any],
+        candidates: Sequence[Any],
+        utility_units: str | None = None,
+        decision_state: Any = None,
+        signal: Any = None,
+        cost_map: Any = None,
+        require_net_value: bool = False,
+        prior_observations: Sequence[str] = (),
+        source_digests: Sequence[str] = (),
+        mc_error_tolerance: float = 1e-3,
+        tie_tolerance: float = 1e-12,
+        max_candidates: int = 1024,
+        monte_carlo: Any = None,
+        draws_per_structure: int = 1,
+        weights: str | int = "point",
+        execution: Execution | None = None,
+    ) -> StackedValueOfInformation:
+        """The expected value of sample information of candidate studies over the structures.
+
+        The stack is the belief about the scalar decision ``state``
+        (:meth:`decision_prior`); the decision and the studies are declared as for
+        :func:`antecedent.design.evsi`: ``contract`` (a :class:`~antecedent.decision.Contract` or
+        its identity string, with ``utility_units`` for the latter), ``actions`` as
+        :class:`~antecedent.design.ActionUtility` (utility ``intercept + slope * state``) and
+        ``candidates`` as :class:`~antecedent.design.Candidate` whose signal law is the
+        ``provider`` each declares. ``decision_state`` is the scientific quantity the studies'
+        signals measure. The engine is the existing one, unchanged; the stack only supplies the
+        belief.
+
+        The value is zero when every structure prefers the same action in every draw. It is
+        conditional on the stack (a predictive mixture, not a posterior over structures) and on
+        the declared signal laws, and carries no coverage claim.
+
+        Raises:
+            MechanismRevisionRefusal: a state of the other family than the stack, a candidate
+                without the parameter law the state asks for, a replicate the stack does not
+                hold, or a refusal of the design engine (signal provider, source overlap, cost
+                units).
+        """
+        from .design._declarations import (
+            DesignDecision,
+            StatePrior,
+            _request_wire,
+        )
+
+        execution = resolve_execution(execution)
+        if not isinstance(state, DecisionState):
+            raise CausalTypeError("state must be a DecisionState")
+        decision = DesignDecision(
+            contract=contract,
+            actions=tuple(actions),
+            prior=StatePrior.draws((0.0,)),
+            utility_units=utility_units,
+            state=decision_state,
+        )
+        request = _request_wire(
+            decision,
+            list(candidates),
+            signal=signal,
+            cost_map=cost_map,
+            require_net_value=require_net_value,
+            prior_observations=prior_observations,
+            source_digests=source_digests,
+            rng_seed=execution.seed,
+            mc_error_tolerance=mc_error_tolerance,
+            tie_tolerance=tie_tolerance,
+            max_candidates=max_candidates,
+            monte_carlo=monte_carlo,
+        )
+        wire = json.loads(
+            _unwrap(
+                self._handle.value_of_information(
+                    _dumps(state.to_wire()),
+                    _prior_config(weights, draws_per_structure),
+                    _dumps(request),
+                    execution.seed,
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return _value_of_information(wire)
+
+    def claim(self, key: str, *, quantity: str) -> Claim:
+        """A claim resting on this stack's versions (``quantity`` is a 64-hex digest)."""
+        return _claim_of(self._handle.claim_json(_name(key, "key"), _hex(quantity, "quantity")))
+
+    @artifact_export
+    def export(
+        self, query: StackedQuery, *, execution: Execution | None = None
+    ) -> ExportedArtifact[ConsumedRevision]:
+        """Seal the stack's premises, weights and one query into a ``mechanism_revision_v1``
+        artifact that replays to the same bits."""
+        execution = resolve_execution(execution)
+        if not isinstance(query, StackedQuery):
+            raise CausalTypeError("query must be a StackedQuery")
+        artifact, digest = _unwrap(
+            self._handle.export(_dumps(query.to_wire()), cancel=execution.cancel)
+        )
+        return artifact_from_receipt(
+            self, RevisionExport(artifact=bytes(artifact), premises_digest=digest)
+        )
+
+
+def _stacked(handle: Any) -> StackedMechanismComposition:
+    wire = json.loads(handle.weights_json())
+    labels = tuple(handle.labels())
+    fit = wire["fit"]
+    weights = StackWeights(
+        labels=labels,
+        weights=tuple(float(w) for w in wire["weights"]),
+        objective=None if fit is None else float(fit["objective"]),
+        iterations=None if fit is None else int(fit["iterations"]),
+        converged=None if fit is None else bool(fit["converged"]),
+        candidate_scores=() if fit is None else tuple(float(s) for s in fit["candidate_scores"]),
+        bootstrap=wire["bootstrap"],
+    )
+    return StackedMechanismComposition(
+        labels=labels,
+        weights=weights,
+        memberships=_findings(json.loads(handle.membership_report_json())),
+        _handle=handle,
+    )
+
+
+# --------------------------------------------------------------------------- pooling
+
+
+@dataclass(frozen=True, slots=True)
+class PoolingMember:
+    """One context of a pooling: a mechanism version and the ledger evidence behind it.
+
+    ``row_counts`` and ``log_sigma_standard_error`` are read only for a finite mechanism's cells
+    and a residual scale; a linear-Gaussian coefficient or intercept uses the variance the
+    version's own fit reported.
+    """
+
+    version: str
+    evidence: tuple[str, ...]
+    row_counts: tuple[float, ...] = ()
+    log_sigma_standard_error: float | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        wire: dict[str, Any] = {
+            "version": _hex(self.version, "version"),
+            "evidence": [_hex(s, "source") for s in self.evidence],
+        }
+        if self.row_counts:
+            wire["row_counts"] = [_number(c, "row count") for c in self.row_counts]
+        if self.log_sigma_standard_error is not None:
+            wire["log_sigma_standard_error"] = _number(
+                self.log_sigma_standard_error, "log_sigma_standard_error"
+            )
+        return wire
+
+
+@dataclass(frozen=True, slots=True)
+class TauTreatment:
+    """How the between-context variance of a pooling is treated."""
+
+    kind: str
+    value: float | None = None
+
+    @classmethod
+    def reml(cls) -> TauTreatment:
+        """Restricted maximum likelihood."""
+        return cls("reml")
+
+    @classmethod
+    def dersimonian_laird(cls) -> TauTreatment:
+        """The DerSimonian-Laird moment estimate."""
+        return cls("dersimonian_laird")
+
+    @classmethod
+    def fixed(cls, tau_squared: float) -> TauTreatment:
+        """A between-context variance the analyst states."""
+        return cls("fixed", _number(tau_squared, "tau_squared"))
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return (
+            {"kind": "fixed", "value": self.value} if self.kind == "fixed" else {"kind": self.kind}
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PoolingRequest:
+    """A parent mechanism, its contextual specializations and the pooling assumed over them.
+
+    ``exchangeability`` is ``"parent_and_children"`` (the parent and the children are draws from
+    one distribution) or ``"children_around_parent"``. ``assumption_id`` names the declared
+    exchangeability assumption the analyst owns; without it the pooling is refused
+    (``mechanism_revision.pooling_exchangeability_undeclared``). ``continuity`` is ``"refuse"`` or
+    ``"half_count"`` for a finite cell with a zero count.
+    """
+
+    parent: PoolingMember
+    children: tuple[PoolingMember, ...]
+    exchangeability: str
+    tau: TauTreatment
+    assumption_id: str | None = None
+    continuity: str = "refuse"
+
+    def __post_init__(self) -> None:
+        if self.exchangeability not in _EXCHANGEABILITY:
+            raise CausalValueError(f"exchangeability must be one of {', '.join(_EXCHANGEABILITY)}")
+        if self.continuity not in _CONTINUITY:
+            raise CausalValueError(f"continuity must be one of {', '.join(_CONTINUITY)}")
+        object.__setattr__(self, "children", tuple(self.children))
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "parent": self.parent.to_wire(),
+            "children": [c.to_wire() for c in self.children],
+            "exchangeability": self.exchangeability,
+            "assumption_id": self.assumption_id,
+            "tau": self.tau.to_wire(),
+            "continuity": self.continuity,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class PooledTerm:
+    """The pooled summary of one scalar of the mechanism.
+
+    ``target`` says which (``intercept``, ``coefficient`` with its ``parent``, ``log_sigma`` or
+    ``log_ratio``). ``own_weights`` is the weight each context (parent first) keeps on its own
+    estimate and ``posterior_standard_errors`` its pooled standard error.
+    """
+
+    target: Mapping[str, Any]
+    tau_squared: float
+    common_mean: float
+    common_mean_standard_error: float
+    own_weights: tuple[float, ...]
+    posterior_standard_errors: tuple[float, ...]
+
+
+def _mechanism_of(wire: Mapping[str, Any]) -> Mechanism:
+    """A mechanism from the numbers of one version."""
+
+    def quantity(q: Mapping[str, Any]) -> Quantity:
+        return Quantity(
+            variable_id=q["variable_id"],
+            units=q["units"],
+            population_id=q["population_id"],
+            regime_id=q["regime_id"],
+            role=q["role"],
+            variable_name=q["variable_name"],
+            horizon=int(q["horizon"]),
+            functional_id=q["functional_id"],
+            conditioning=tuple((c["variable_id"], c["value_id"]) for c in q["conditioning"]),
+            transform_id=q["transform_id"],
+        )
+
+    def domain(d: Mapping[str, Any]) -> Any:
+        if d["kind"] == "real":
+            return None
+        if d["kind"] == "interval":
+            return (d["lo"], d["hi"])
+        return list(d["levels"])
+
+    from .mechanism_composition import LatentCause
+
+    declaration = wire["declaration"]
+    uncertainty = wire["uncertainty"]
+    return Mechanism(
+        declaration=MechanismDeclaration(
+            output=quantity(declaration["output"]),
+            parents=tuple(quantity(p) for p in declaration["parents"]),
+            artifact_id=declaration["artifact_id"],
+            evidence_id=declaration["evidence_id"],
+            latent_causes=tuple(
+                LatentCause(c["latent_id"], tuple(c["shared_with_variable_ids"]))
+                for c in declaration["latent_causes"]
+            ),
+            conditioning_variable_ids=tuple(declaration["conditioning_variable_ids"]),
+        ),
+        source=dict(wire["source"]),
+        output_support=domain(wire["output_support"]),
+        parent_domains={name: domain(d) for name, d in wire["parent_domains"]},
+        uncertainty=None
+        if uncertainty is None
+        else MechanismUncertainty(
+            parameters=tuple(
+                ParameterTerm(kind=t["kind"], parent=t.get("parent"))
+                for t in uncertainty["parameters"]
+            ),
+            covariance=tuple(float(v) for v in uncertainty["covariance"]),
+            meaning=uncertainty["meaning"],
+        ),
+        latent_loadings={latent: float(load) for latent, load in wire["latent_loadings"]},
+    )
+
+
+@dataclass(repr=False, frozen=True, slots=True, eq=False)
+class PooledMechanisms(ScientificResult):
+    """A partial pooling the admission gate granted.
+
+    ``admission`` records what was granted (the parent and children versions, the evidence and
+    the exchangeability assumption) and ``terms`` the pooled summary of every scalar.
+    :meth:`parent_mechanism` and :meth:`child_mechanism` give the pooled numbers as mechanisms to
+    compose again.
+    """
+
+    admission: Mapping[str, Any]
+    exchangeability: str
+    terms: tuple[PooledTerm, ...]
+    _handle: Any = field(repr=False, compare=False)
+
+    def parent_mechanism(self) -> Mechanism:
+        """The pooled parent mechanism."""
+        return _mechanism_of(json.loads(self._handle.parent_json()))
+
+    def child_mechanism(self, index: int) -> Mechanism:
+        """The pooled specialization ``index`` (in the order of the request)."""
+        text = self._handle.child_json(
+            _count(index, "index", minimum=0, maximum=2**32, reason_code="invalid_argument")
+        )
+        if text is None:
+            raise CausalValueError(f"no pooled specialization {index}")
+        return _mechanism_of(json.loads(text))
+
+    def claim(self, key: str, *, quantity: str) -> Claim:
+        """A claim resting on the pooled versions (``quantity`` is a 64-hex digest)."""
+        return _claim_of(self._handle.claim_json(_name(key, "key"), _hex(quantity, "quantity")))
+
+    @artifact_export
+    def export(self, *, execution: Execution | None = None) -> ExportedArtifact[ConsumedRevision]:
+        """Seal the pooling's premises and pooled mechanisms into a ``mechanism_revision_v1``
+        artifact that replays to the same bits."""
+        execution = resolve_execution(execution)
+        artifact, digest = _unwrap(self._handle.export(cancel=execution.cancel))
+        return artifact_from_receipt(
+            self, RevisionExport(artifact=bytes(artifact), premises_digest=digest)
+        )
+
+
+def _pooled(handle: Any) -> PooledMechanisms:
+    terms = json.loads(handle.terms_json())
+    return PooledMechanisms(
+        admission=json.loads(handle.admission_json()),
+        exchangeability=terms["exchangeability"],
+        terms=tuple(
+            PooledTerm(
+                target=t["target"],
+                tau_squared=float(t["tau_squared"]),
+                common_mean=float(t["common_mean"]),
+                common_mean_standard_error=float(t["common_mean_standard_error"]),
+                own_weights=tuple(float(w) for w in t["own_weights"]),
+                posterior_standard_errors=tuple(float(s) for s in t["posterior_standard_errors"]),
+            )
+            for t in terms["terms"]
+        ),
+        _handle=handle,
+    )
+
+
+# --------------------------------------------------------------------------- the session
+
+
+class MechanismRevisionSession:
+    """The versions of a composition's mechanisms and what produced each.
+
+    Create one with :func:`introduce`. A revision method changes the session only when it
+    succeeds; a refused revision raises :class:`MechanismRevisionRefusal` and leaves the lineage,
+    the live versions and the composition as they were.
+
+    Every revision method takes ``memberships`` (the :class:`EvidenceMembership` declarations
+    the revision rests on), ``ledger`` (the :class:`~antecedent.evidence_ledger.EvidenceLedger`
+    they are checked against; without one, only undeclared sharing between the declared sources
+    themselves is caught) and ``require_derivation_reuse`` (refuse the revision instead of
+    reporting that the identification derivation must be repeated).
+    """
+
+    __slots__ = ("_handle",)
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+
+    def __repr__(self) -> str:
+        return f"MechanismRevisionSession(versions={len(self.lineage)})"
+
+    @property
+    def lineage(self) -> Lineage:
+        """Every version made so far, with its operation, status and context."""
+        return _lineage(json.loads(self._handle.lineage_json()))
+
+    def version_of(self, variable: str) -> str | None:
+        """The version that stands for ``variable`` in the target composition."""
+        return self._handle.version_of(_name(variable, "variable"))
+
+    def mechanism(self, version: str) -> Mechanism:
+        """The numbers of ``version`` as a mechanism."""
+        text = self._handle.mechanism_json(_hex(version, "version"))
+        if text is None:
+            raise CausalValueError(f"no version {version!r} in the lineage")
+        return _mechanism_of(json.loads(text))
+
+    def composition(self) -> PreparedMechanismComposition:
+        """The composition of the live mechanisms of the target context, carrying the lineage."""
+        return _prepared(_unwrap(self._handle.composition()))
+
+    def composition_with(
+        self, versions: Sequence[str], *, execution: Execution | None = None
+    ) -> PreparedMechanismComposition:
+        """The composition with ``versions`` in place of the current mechanism of each of their
+        variables (the way to build the candidates of a stack)."""
+        execution = resolve_execution(execution)
+        return _prepared(
+            _unwrap(
+                self._handle.composition_with(
+                    [_hex(v, "version") for v in versions], cancel=execution.cancel
+                )
+            )
+        )
+
+    def refit(
+        self,
+        refits: Sequence[MechanismRefit],
+        dependence: Dependence | None = None,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+        execution: Execution | None = None,
+    ) -> RevisionReport:
+        """Refit mechanisms on new evidence: a new version of each, in the same slot.
+
+        A refit changes numbers only, so the derivation of an identification is kept. A refit of
+        another family or parents is refused. ``dependence`` redeclares the dependence law of the
+        refitted estimates, as :meth:`~antecedent.mechanism_composition.PreparedMechanismComposition.refresh_mechanisms`
+        does.
+        """
+        execution = resolve_execution(execution)
+        return _report(
+            _unwrap(
+                self._handle.refit(
+                    _dumps([r.to_wire() for r in refits]),
+                    None if dependence is None else _dumps(dependence.to_wire()),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+
+    def specialize(
+        self,
+        variable: str,
+        context: RevisionContext,
+        mechanism: Mechanism,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+    ) -> RevisionReport:
+        """A version of the mechanism of ``variable`` for another population or regime.
+
+        The derivation of an identification is not carried across a context, so the report names
+        the identification still open (and ``require_derivation_reuse=True`` refuses with
+        ``mechanism_revision.reuse_mechanism_context_changed``).
+        """
+        return _report(
+            _unwrap(
+                self._handle.specialize(
+                    _name(variable, "variable"),
+                    _dumps(context.to_wire()),
+                    _dumps(mechanism.to_wire()),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                )
+            )
+        )
+
+    def add_alternative(
+        self,
+        variable: str,
+        mechanism: Mechanism,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+    ) -> RevisionReport:
+        """A second live version of the mechanism of ``variable``, kept beside the current one.
+
+        It does not enter the target composition until it supersedes the current version; build
+        a composition with it by :meth:`composition_with` to compare the two.
+        """
+        return _report(
+            _unwrap(
+                self._handle.add_alternative(
+                    _name(variable, "variable"),
+                    _dumps(mechanism.to_wire()),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                )
+            )
+        )
+
+    def merge(
+        self,
+        parents: Sequence[str],
+        mechanism: Mechanism,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+        execution: Execution | None = None,
+    ) -> RevisionReport:
+        """Replace live versions of one output coordinate by one merged version."""
+        execution = resolve_execution(execution)
+        return _report(
+            _unwrap(
+                self._handle.merge(
+                    [_hex(p, "version") for p in parents],
+                    _dumps(mechanism.to_wire()),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+
+    def supersede(
+        self,
+        target: str,
+        by: str,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+        execution: Execution | None = None,
+    ) -> RevisionReport:
+        """Replace the live version ``target`` by the live version ``by`` of the same variable."""
+        execution = resolve_execution(execution)
+        return _report(
+            _unwrap(
+                self._handle.supersede(
+                    _hex(target, "target"),
+                    _hex(by, "by"),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+
+    def retire(
+        self,
+        target: str,
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any = None,
+    ) -> RevisionReport:
+        """Retire the live version ``target``."""
+        return _report(
+            _unwrap(
+                self._handle.retire(
+                    _hex(target, "target"),
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger),
+                )
+            )
+        )
+
+    def scene(self, claims: Sequence[Claim]) -> RevisionScene:
+        """The lineage as it stands and ``claims`` resting on it, to compare with a later one."""
+        listed = list(claims)
+        if not all(isinstance(c, Claim) for c in listed):
+            raise CausalTypeError("claims must be Claim objects")
+        handle = self._handle.scene(_dumps([c.to_wire() for c in listed]))
+        return RevisionScene(keys=tuple(c.key for c in listed), _handle=handle)
+
+    def revalidate(
+        self, previous: RevisionScene, claims: Sequence[Claim], *, ledger: Any
+    ) -> RevisionVerification:
+        """Classify ``claims`` of this session against the earlier ``previous`` scene.
+
+        A claim is ``still_valid``, ``recompute`` or ``withdrawn`` by what changed in the lineage
+        and by what ``ledger`` now says of the evidence under it.
+        """
+        if not isinstance(previous, RevisionScene):
+            raise CausalTypeError("previous must be a RevisionScene")
+        listed = list(claims)
+        if not all(isinstance(c, Claim) for c in listed):
+            raise CausalTypeError("claims must be Claim objects")
+        handle = _unwrap(
+            self._handle.revalidate(
+                previous._handle,
+                _dumps([c.to_wire() for c in listed]),
+                _ledger_handle(ledger, required=True),
+            )
+        )
+        wire = json.loads(handle.claims_json())
+        return RevisionVerification(
+            identity=wire["identity"],
+            claims=tuple(
+                ClaimStanding(key=c["key"], standing=c["class"], reasons=tuple(c["reasons"]))
+                for c in wire["claims"]
+            ),
+            removed=tuple(wire["removed"]),
+            _handle=handle,
+        )
+
+    def stack(
+        self,
+        candidates: Sequence[StackCandidate],
+        validation: StackValidation,
+        *,
+        memberships: Sequence[EvidenceMembership],
+        ledger: Any,
+        replicates: int = 200,
+        execution: Execution | None = None,
+    ) -> StackedMechanismComposition:
+        """Stack alternative compositions on retained validation evidence.
+
+        ``memberships`` must name the ``validation`` sources of ``validation`` and the ``fit``
+        sources the candidates were estimated on; validation evidence that overlaps any other
+        role, or whose overlap the ledger cannot compute, is refused before any weight is formed
+        (``mechanism_revision.membership_validation_*``). ``replicates`` is the number of
+        Bayesian-bootstrap replicates of the weights (``0`` for none) and the seed is that of
+        ``execution``.
+
+        Raises:
+            MechanismRevisionRefusal: every defect found.
+        """
+        execution = resolve_execution(execution)
+        listed = list(candidates)
+        if not all(isinstance(c, StackCandidate) for c in listed):
+            raise CausalTypeError("candidates must be StackCandidate objects")
+        if not isinstance(validation, StackValidation):
+            raise CausalTypeError("validation must be a StackValidation")
+        handle = _unwrap(
+            self._handle.stack(
+                [(_name(c.label, "label"), c.composition._handle, c.version) for c in listed],
+                _dumps(validation.to_wire()),
+                _dumps(_memberships(memberships)),
+                _ledger_handle(ledger, required=True),
+                _count(
+                    replicates,
+                    "replicates",
+                    minimum=0,
+                    maximum=2**32,
+                    reason_code="invalid_argument",
+                ),
+                execution.seed,
+                cancel=execution.cancel,
+            )
+        )
+        return _stacked(handle)
+
+    def pool(
+        self, request: PoolingRequest, *, ledger: Any, execution: Execution | None = None
+    ) -> PooledMechanisms:
+        """Partially pool a parent mechanism and its contextual specializations.
+
+        Refused unless exchangeability is declared (``assumption_id``) and the ledger shows the
+        evidence of the contexts disjoint
+        (``mechanism_revision.pooling_evidence_double_counted``,
+        ``pooling_evidence_overlap_unknown``).
+        """
+        execution = resolve_execution(execution)
+        if not isinstance(request, PoolingRequest):
+            raise CausalTypeError("request must be a PoolingRequest")
+        return _pooled(
+            _unwrap(
+                self._handle.pool(
+                    _dumps(request.to_wire()),
+                    _ledger_handle(ledger, required=True),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+
+
+def introduce(composition: PreparedMechanismComposition) -> MechanismRevisionSession:
+    """Start a lineage: the mechanisms of ``composition`` become the first version of each.
+
+    Raises:
+        MechanismRevisionRefusal: a composition whose mechanisms cannot be versioned, with the
+            defects found.
+    """
+    handle = getattr(composition, "_handle", None)
+    if not isinstance(composition, PreparedMechanismComposition) or handle is None:
+        raise CausalTypeError("composition must be a PreparedMechanismComposition")
+    return MechanismRevisionSession(_unwrap(_native.mechanism_revision_introduce(handle)))
+
+
+# --------------------------------------------------------------------------- consumption
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class ConsumedRevision(ScientificResult):
+    """A consumed artifact: the verified identity, the lineage and the replayed result.
+
+    ``payload`` has ``kind`` (``stacked`` or ``pooling``) and the replayed ``result``, with the
+    weights and the model ``family`` for a stack.
+    """
+
+    premises_digest: str
+    lineage: Lineage
+    memberships: tuple[Mapping[str, Any], ...]
+    payload: Mapping[str, Any]
+
+
+@outcome_operation
+@artifact_consumer(
+    proof="mechanism_revision.consume_mechanism_revision_artifact: independent semantic consumer recomputes the premises digest, rebuilds the lineage, re-checks the evidence memberships and replays the stacking weights or the pooling and the stored query to identical bits",
+    replayable=True,
+)
+def consume_mechanism_revision_artifact(
+    artifact: bytes,
+    expected_premises_digest: str | None = None,
+    *,
+    ledger: Any = None,
+    execution: Execution | None = None,
+    retained_identity: str | None = None,
+) -> ConsumedRevision:
+    """Independently consume a mechanism-revision artifact.
+
+    Recomputes the premises digest, rebuilds the lineage, re-checks the evidence memberships
+    against ``ledger`` when one is given, and replays the weights (or the pooling) and the stored
+    query to identical result bits. ``expected_premises_digest`` is the digest the consumer holds
+    independently of the bytes; with it a consistently resealed edit is refused.
+
+    Raises:
+        MechanismRevisionRefusal: ``mechanism_revision.artifact_premises_mismatch`` for a digest
+            that is not the stored or the retained one, ``artifact_weights_mismatch``,
+            ``artifact_pooling_mismatch`` or ``artifact_result_mismatch`` for a stored value that
+            does not replay, ``artifact_unreplayable`` for premises that cannot be rebuilt, and
+            ``artifact_kind_mismatch`` for another kind of artifact.
+    """
+    _retained.admit(
+        artifact,
+        retained_identity,
+        "antecedent.mechanism_revision.consume_mechanism_revision_artifact",
+        "antecedent.mechanism_revision.consume_mechanism_revision_artifact(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
+        bound=expected_premises_digest is not None,
+    )
+    execution = resolve_execution(execution)
+    artifact = container_bytes(artifact)
+    if not isinstance(artifact, (bytes, bytearray, memoryview)):
+        raise CausalTypeError("artifact must be bytes")
+    wire = json.loads(
+        _unwrap(
+            _native.mechanism_revision_consume(
+                bytes(artifact),
+                expected_premises_digest,
+                _ledger_handle(ledger),
+                cancel=execution.cancel,
+            )
+        )
+    )
+    return ConsumedRevision(
+        premises_digest=wire["premises_digest"],
+        lineage=_lineage(wire["lineage"]),
+        memberships=tuple(wire["memberships"]),
+        payload=wire["payload"],
+    )

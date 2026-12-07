@@ -1214,12 +1214,34 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
             result.endpoints.map(f64::to_bits)
         );
         assert_eq!(published.interval.identity, result.identity);
-        assert!(!published.is_calibrated(), "{:?}", published.calibration);
-        assert_ne!(
-            published.calibration.status,
-            crate::contract_section::CalibrationStatus::Calibrated
+        // The refusal to calibrate is a code-level guard, not a reading of the shipped records:
+        // this construction resamples 101 replicates, not the 399 a trial-pairs record
+        // measures, so even a supplied record of this exact construction and row count never
+        // calibrates it. With no records it is likewise not calibrated.
+        let basis = published.calibration.basis.clone().expect("the interval reports its basis");
+        let rows = basis.scope.row_count;
+        let record =
+            crate::calibration_test_support::synthetic_record(&basis, "trial_bridge", (rows, rows));
+        for records in [Vec::new(), vec![record]] {
+            let governed =
+                crate::calibration_test_support::with_calibration_records(records, || {
+                    experiment.interval(&ctx).unwrap()
+                });
+            assert!(!governed.is_calibrated(), "{:?}", governed.calibration);
+            assert_ne!(
+                governed.calibration.status,
+                crate::contract_section::CalibrationStatus::Calibrated
+            );
+            assert!(governed.calibration.calibration_sha.is_none(), "{:?}", governed.calibration);
+        }
+        let guarded =
+            crate::calibration_test_support::with_calibration_records(vec![record], || {
+                experiment.interval(&ctx).unwrap()
+            });
+        assert_eq!(
+            guarded.calibration.reason.as_deref(),
+            Some(crate::calibration::REPLICATES_BELOW_MEASURED)
         );
-        assert!(published.calibration.calibration_sha.is_none(), "{:?}", published.calibration);
     }
 }
 

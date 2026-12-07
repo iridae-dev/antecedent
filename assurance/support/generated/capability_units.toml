@@ -491,6 +491,8 @@ units = [
   "structural.measurement_model_transport_estimate",
   "structural.mechanism_change_detection",
   "structural.mechanism_composition_acyclic_joint_model",
+  "structural.mechanism_partial_pooling",
+  "structural.mechanism_revision_stacked_composition",
   "structural.mixed_source_point",
   "structural.multi_source_limited_experiment_bayesian",
   "structural.native_cohort_fit",
@@ -867,6 +869,8 @@ MechanismChangeDetection = "structural.mechanism_change_detection"
 MechanismCompositionAcyclicJointModel = "structural.mechanism_composition_acyclic_joint_model"
 MechanismDiscrepancyBayesian = "design_based.mechanism_discrepancy_bayesian"
 MechanismDiscrepancyDiagnostic = "propagation_chain.mechanism_discrepancy_diagnostic"
+MechanismPartialPooling = "structural.mechanism_partial_pooling"
+MechanismRevisionStackedComposition = "structural.mechanism_revision_stacked_composition"
 MissingOutcomeDepartureSensitivity = "design_based.missing_outcome_departure_sensitivity"
 MixedSourceIdentification = "design_based.mixed_source_identification"
 MixedSourcePoint = "structural.mixed_source_point"

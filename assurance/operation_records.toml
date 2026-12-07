@@ -3157,3 +3157,959 @@ limitations = [
     "The Lean theorem proves an abstract natural-number model, not the Rust implementation or any producer, hash, CBOR, or numerical result.",
 ]
 empty = { obligations = "A count check alone creates no scientific claim or currentness authority." }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::lineage::MechanismLineage::apply"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "impl:MechanismLineage#0/fn:apply#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::refit_supersedes_and_keeps_one_live_version",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_refit_cannot_change_the_variable_or_the_context",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_specialization_keeps_its_parent_live_in_another_context",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::two_live_versions_of_a_slot_need_an_explicit_alternative",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::merge_supersedes_parents_that_share_one_output_coordinate",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::supersede_and_retire_need_live_targets_and_a_retired_version_is_never_a_parent",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_operation_without_what_it_needs_is_refused",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A lineage of mechanism versions with their standing.",
+    "One revision: an operation (introduce, refit, specialize, add an alternative, merge, supersede, retire), the version it acts on, and the declaration it produces.",
+]
+output = "The version the revision created, or the version it acted on for a supersession or a retirement, with the lineage updated; the lineage is unchanged when the revision is refused."
+premises = [
+    { premise = "a revision acts on a version the lineage holds", refused_with = "LINEAGE_UNKNOWN_VERSION", item = "impl:MechanismLineage#0/fn:live_version#0" },
+    { premise = "a revision never takes a retired version as its parent", refused_with = "LINEAGE_RETIRED_PARENT", item = "impl:MechanismLineage#0/fn:live_version#0" },
+    { premise = "a revision acts on a live version", refused_with = "LINEAGE_NOT_LIVE", item = "impl:MechanismLineage#0/fn:live_version#0" },
+    { premise = "an operation carries the declaration or the version it needs", refused_with = "LINEAGE_OPERATION_SHAPE", item = "impl:MechanismLineage#0/fn:shape_error#0" },
+    { premise = "a version is created once", refused_with = "LINEAGE_DUPLICATE_VERSION", item = "impl:MechanismLineage#0/fn:create#0" },
+    { premise = "a refit keeps the output variable and its context", refused_with = "LINEAGE_REFIT_SLOT_CHANGED", item = "impl:MechanismLineage#0/fn:apply_unchecked#0" },
+]
+transformation = "Apply the revision to a copy of the lineage, check the result for cycles, identity mismatches and live-slot conflicts, and adopt the copy only when it validates."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::refit_supersedes_and_keeps_one_live_version" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_refit_cannot_change_the_variable_or_the_context" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_specialization_keeps_its_parent_live_in_another_context" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::two_live_versions_of_a_slot_need_an_explicit_alternative" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::merge_supersedes_parents_that_share_one_output_coordinate" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::supersede_and_retire_need_live_targets_and_a_retired_version_is_never_a_parent" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_operation_without_what_it_needs_is_refused" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The lineage records which version replaced which; it does not decide that a refit is scientifically adequate.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::classify::classify_revision"
+file = "crates/antecedent-contract/src/mechanism_revision/classify.rs"
+item = "fn:classify_revision#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_new_fit_under_the_same_coordinate_is_a_statistical_realization",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::each_coordinate_axis_is_its_own_class",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::several_classes_apply_at_once_and_a_moved_parent_counts",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_retirement_invalidates",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The declaration of the earlier mechanism.",
+    "The declaration of the revised mechanism.",
+]
+output = "The set of classes the revision belongs to (statistical realization, intervention, population, horizon, context, structure)."
+premises = [
+    { premise = "the two declarations describe one mechanism being revised", unchecked = "a pure comparison of two declarations: it reports how they differ and never refuses; whether the pair is one mechanism is decided by the lineage" },
+]
+transformation = "Compare the quantity coordinates of the output and of each parent, the conditioning set and the shared latent causes, and report every class that applies."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_new_fit_under_the_same_coordinate_is_a_statistical_realization" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::each_coordinate_axis_is_its_own_class" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::several_classes_apply_at_once_and_a_moved_parent_counts" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_retirement_invalidates" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::membership::check_memberships"
+file = "crates/antecedent-contract/src/mechanism_revision/membership.rs"
+item = "fn:check_memberships#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::disjoint_roles_pass_and_report_nothing",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::validation_that_overlaps_fit_selection_or_proposal_is_refused_even_when_declared",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::validation_whose_overlap_cannot_be_computed_is_refused",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_missing_validation_role_is_refused_for_stacking",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::proposal_and_fit_reuse_is_refused_unless_declared_and_then_surfaced",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::undecidable_overlap_outside_validation_stays_an_unresolved_issue",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::retired_and_unknown_sources_are_surfaced_or_refused",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The evidence ledger.",
+    "The memberships: ledger sources by role (proposal, fit, selection, validation), with a declared reuse where the revision states one.",
+]
+output = "A membership report of declared reuse, unresolved overlaps and sources that changed standing; or every refusal found."
+premises = [
+    { premise = "validation evidence shares no observation with fit evidence", refused_with = "MEMBERSHIP_VALIDATION_OVERLAPS_FIT", item = "fn:validation_refusal#0" },
+    { premise = "validation evidence shares no observation with selection evidence", refused_with = "MEMBERSHIP_VALIDATION_OVERLAPS_SELECTION", item = "fn:validation_refusal#0" },
+    { premise = "validation evidence shares no observation with proposal evidence", refused_with = "MEMBERSHIP_VALIDATION_OVERLAPS_PROPOSAL", item = "fn:validation_refusal#0" },
+    { premise = "the overlap of validation evidence with another role is decidable", refused_with = "MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN" },
+    { premise = "proposal, fit and selection evidence share observations only when the reuse is declared", refused_with = "MEMBERSHIP_UNDECLARED_REUSE" },
+]
+transformation = "For every pair of roles and sources, ask the ledger whether the observations are disjoint, shared or unknown; refuse a validation overlap or an undecidable one, refuse an undeclared reuse, and record a declared one."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::disjoint_roles_pass_and_report_nothing" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::validation_that_overlaps_fit_selection_or_proposal_is_refused_even_when_declared" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::validation_whose_overlap_cannot_be_computed_is_refused" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_missing_validation_role_is_refused_for_stacking" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::proposal_and_fit_reuse_is_refused_unless_declared_and_then_surfaced" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::undecidable_overlap_outside_validation_stays_an_unresolved_issue" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::retired_and_unknown_sources_are_surfaced_or_refused" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "an overlap between proposal, fit or selection evidence that the ledger cannot decide stays an unresolved evidence-overlap issue of the report", carried_in = "unresolved" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The ledger decides overlap of declared observations; it cannot show that rows generated by one process are independent.",
+]
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::assess_revision"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "fn:assess_revision#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_outcome_keeps_unresolved_issues_as_typed_data",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_undecided_overlap_is_carried_into_the_outcome",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The earlier and the revised declaration.",
+    "Whether an earlier identification derivation may be reused, with the obligations when it may not.",
+    "The membership report of the revision, when there is one.",
+]
+output = "The outcome of the revision: its classification, the reuse decision, the memberships and every unresolved issue as typed data."
+premises = [
+    { premise = "an earlier derivation is reused only when the target and the mechanism premises are unchanged", unchecked = "the reuse decision is computed by the caller from the checked composition plan and passed in; this operation records it and the obligations it carries and never decides reuse itself" },
+]
+transformation = "Classify the revision, carry the obligations of a derivation that cannot be reused (a revision that needs re-identification owes at least that the premises changed), and carry the overlaps the evidence check could not decide."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_outcome_keeps_unresolved_issues_as_typed_data" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_undecided_overlap_is_carried_into_the_outcome" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "the identification obligations of a derivation that cannot be reused stay open as one OpenIdentification issue naming each IdentificationObligation", carried_in = "obligations" },
+    { obligation = "the evidence overlaps the membership report could not decide stay in the outcome as unresolved issues", carried_in = "unresolved" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "An open identification or an undecided overlap is reported, never resolved, defaulted or dropped.",
+]
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::pooling::check_pooling_admission"
+file = "crates/antecedent-contract/src/mechanism_revision/pooling.rs"
+item = "fn:check_pooling_admission#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_is_admitted_for_declared_exchangeability_over_disjoint_evidence",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_refuses_undeclared_exchangeability_and_malformed_members",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_refuses_what_the_ledger_refuses",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The evidence ledger.",
+    "The parent member and the specialization members, each with its version, output coordinate and evidence sources.",
+    "The declared exchangeability and its named assumption.",
+]
+output = "A pooling admission naming the parent, the specializations, the pooled evidence sources and the assumption; or every refusal found."
+premises = [
+    { premise = "the exchangeability of the specializations around the parent is declared under a named assumption", refused_with = "POOLING_EXCHANGEABILITY_UNDECLARED" },
+    { premise = "at least one specialization is pooled", refused_with = "POOLING_NO_CHILDREN" },
+    { premise = "each version is listed once", refused_with = "POOLING_MEMBER_REPEATED" },
+    { premise = "each specialization is the parent quantity in another population or regime", refused_with = "POOLING_COORDINATE_MISMATCH" },
+    { premise = "the evidence of the parent and the specializations is disjoint", refused_with = "POOLING_EVIDENCE_DOUBLE_COUNTED" },
+    { premise = "the overlap of every pooled source is decidable", refused_with = "POOLING_EVIDENCE_OVERLAP_UNKNOWN" },
+    { premise = "every pooled source is active", refused_with = "POOLING_SOURCE_RETIRED" },
+]
+transformation = "Check the declaration and the members, then ask a copy of the ledger to combine all pooled sources as pairwise independent and map each ledger refusal to a pooling refusal."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_is_admitted_for_declared_exchangeability_over_disjoint_evidence" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_refuses_undeclared_exchangeability_and_malformed_members" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::pooling_refuses_what_the_ledger_refuses" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The route records the declared exchangeability; it does not test it.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::revalidation::revalidate_mechanism_revision"
+file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
+item = "fn:revalidate_mechanism_revision#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::nothing_changed_leaves_every_claim_valid",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_refit_recomputes_and_never_touches_a_graph_identified_claim",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_claim_left_on_a_superseded_version_is_recomputed",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_revision_that_needs_reidentification_withdraws_a_claim_that_kept_its_derivation",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_specialization_leaves_the_claims_on_its_parent_valid",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_claim_that_moves_to_a_specialization_is_withdrawn_for_reidentification",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::retiring_a_version_withdraws_what_rests_on_it",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_withdrawn_ledger_source_withdraws_the_claims_on_its_versions",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_updated_source_asks_for_recomputation_and_unsupported_claims_are_withdrawn",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_scene_that_names_an_unknown_version_does_not_build",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_withdrawn_source_withdraws_dependent_claims_and_a_supersession_asks_for_recomputation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The previous and the current scene: a lineage and the claims resting on it.",
+    "The evidence ledger.",
+    "The observed effects on other nodes.",
+]
+output = "The class of every claim of the current scene (still valid, recompute or withdrawn) with its reasons in revision terms, and the claims that were removed."
+premises = [
+    { premise = "both scenes build a valid dependency graph", refused_with = "GraphError" },
+]
+transformation = "Map the lineage and the ledger standing of each version evidence to node effects, merge them with the observed effects, and classify every claim by the existing claim-graph rules."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::nothing_changed_leaves_every_claim_valid" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_refit_recomputes_and_never_touches_a_graph_identified_claim" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_claim_left_on_a_superseded_version_is_recomputed" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_revision_that_needs_reidentification_withdraws_a_claim_that_kept_its_derivation" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_specialization_leaves_the_claims_on_its_parent_valid" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_claim_that_moves_to_a_specialization_is_withdrawn_for_reidentification" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::retiring_a_version_withdraws_what_rests_on_it" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_withdrawn_ledger_source_withdraws_the_claims_on_its_versions" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_updated_source_asks_for_recomputation_and_unsupported_claims_are_withdrawn" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_scene_that_names_an_unknown_version_does_not_build" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_withdrawn_source_withdraws_dependent_claims_and_a_supersession_asks_for_recomputation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "A withdrawn claim keeps its earlier numbers untouched; the classification states what must be recomputed, not the recomputed value.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_stats::stacking::stacking_weights"
+file = "crates/antecedent-stats/src/stacking.rs"
+item = "fn:stacking_weights#0"
+tests = [
+    "unit:crates/antecedent-stats/src/stacking.rs::dominated_candidate_gets_negligible_weight",
+    "unit:crates/antecedent-stats/src/stacking.rs::identical_candidates_split_evenly",
+    "unit:crates/antecedent-stats/src/stacking.rs::symmetric_two_unit_case_is_one_half",
+    "unit:crates/antecedent-stats/src/stacking.rs::asymmetric_two_unit_case_matches_the_stationarity_condition",
+    "unit:crates/antecedent-stats/src/stacking.rs::row_permutation_does_not_change_the_weights",
+    "unit:crates/antecedent-stats/src/stacking.rs::far_apart_log_densities_stay_finite",
+    "unit:crates/antecedent-stats/src/stacking.rs::refusals_are_typed",
+    "unit:crates/antecedent/tests/mechanism_revision_verification.rs::symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast",
+    "unit:crates/antecedent/tests/mechanism_revision_verification.rs::asymmetric_validation_rows_stack_to_the_closed_form_weight",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A matrix of held-out log predictive densities, one row per validation unit and one column per candidate.",
+    "Optimizer controls: a tolerance and an iteration bound.",
+]
+output = "Non-negative weights summing to one that maximize the held-out log score of the weighted mixture, with the objective, the iteration count and whether the iteration converged."
+premises = [
+    { premise = "the log densities are finite", unchecked = "the density matrix is validated when it is built (StackingInput::new refuses a non-finite cell and a bad shape); this function receives a validated input" },
+]
+transformation = "Monotone expectation-maximization fixed point of the concave log score over the simplex, from the uniform start."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::dominated_candidate_gets_negligible_weight" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::identical_candidates_split_evenly" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::symmetric_two_unit_case_is_one_half" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::asymmetric_two_unit_case_matches_the_stationarity_condition" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::row_permutation_does_not_change_the_weights" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::far_apart_log_densities_stay_finite" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::refusals_are_typed" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_verification.rs::symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_verification.rs::asymmetric_validation_rows_stack_to_the_closed_form_weight" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "When the maximizer is not unique the weights are the limit from the uniform start.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_model::compose::pooling::pool_mechanism_parameters"
+file = "crates/antecedent-model/src/compose/pooling.rs"
+item = "fn:pool_mechanism_parameters#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/pooling.rs::zero_between_variance_pools_completely_to_the_precision_weighted_mean",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::large_between_context_spread_leaves_the_estimates_almost_alone",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::method_of_moments_tau_squared_matches_the_hand_computation",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::children_around_the_parent_use_the_parent_as_a_prior_mean",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::coefficients_and_log_sigma_are_pooled_per_parameter",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::linear_gaussian_refusals",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::finite_rows_pool_on_the_logit_scale_with_delta_method_errors",
+    "unit:crates/antecedent-model/src/compose/pooling.rs::finite_structure_and_count_refusals",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_dersimonian_laird_between_variance_is_the_closed_form",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample_variance_less_v",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The parent unit and the specialization units: parameters and their reported variances, or finite row counts.",
+    "The exchangeability (parent and specializations, or specializations around the parent) and the treatment of the between-context variance.",
+]
+output = "The pooled mechanism of the parent and of each specialization, with the between-context variance, the common mean and each context weight per pooled parameter."
+premises = [
+    { premise = "at least two exchangeable units are pooled", refused_with = "PoolingError::TooFewUnits" },
+    { premise = "every unit has the family of the parent", refused_with = "PoolingError::FamilyMismatch" },
+]
+transformation = "Per scalar parameter, a hierarchical normal model: shrink each context toward the common mean in proportion to its reported variance and the between-context variance, estimated by the method of moments or restricted maximum likelihood, or declared."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::zero_between_variance_pools_completely_to_the_precision_weighted_mean" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::large_between_context_spread_leaves_the_estimates_almost_alone" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::method_of_moments_tau_squared_matches_the_hand_computation" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::children_around_the_parent_use_the_parent_as_a_prior_mean" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::coefficients_and_log_sigma_are_pooled_per_parameter" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::linear_gaussian_refusals" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::finite_rows_pool_on_the_logit_scale_with_delta_method_errors" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/pooling.rs::finite_structure_and_count_refusals" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_dersimonian_laird_between_variance_is_the_closed_form" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample_variance_less_v" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "Each parameter is pooled on its own; covariance between the parameters of one mechanism is ignored.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_io_core::mechanism_revision_artifact::MechanismRevisionArtifactWire::consume"
+file = "crates/antecedent-io-core/src/mechanism_revision_artifact.rs"
+item = "impl:MechanismRevisionArtifactWire#0/fn:consume#0"
+tests = [
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_artifact_round_trips_and_replays",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_edits_that_are_not_resealed_are_a_premises_mismatch",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_resealed_weight_edit_does_not_replay",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_resealed_replicate_edit_does_not_replay",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stored_result_edit_is_a_result_mismatch",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::lineage_identity_edit_is_refused",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::lineage_declaration_edit_is_refused_even_when_resealed",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::membership_edit_changes_the_identity",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::expected_identity_must_match",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::version_and_feature_are_refused_before_the_payload",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::pooling_artifact_round_trips_and_replays",
+    "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::pooling_tampering_is_caught",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again",
+    "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The bytes of a mechanism_revision_v1 artifact.",
+    "The premises digest the consumer retained independently, when it has one.",
+]
+output = "The consumed revision: the premises digest, the rebuilt lineage and memberships, and the replayed stacked or pooled payload."
+premises = [
+    { premise = "the stored premises digest is the one recomputed and the one the consumer retained", refused_with = "PremisesMismatch" },
+    { premise = "the stored result is the replay of the stored premises and query", refused_with = "ResultMismatch" },
+    { premise = "the stored pooled parameters are the replay of the stored estimates", refused_with = "PoolingMismatch" },
+    { premise = "the stored sizes are within the consumer bounds", refused_with = "check_bounds", item = "impl:MechanismRevisionArtifactWire#0/fn:check_bounds#0" },
+]
+transformation = "Check the version and features, the bounds and the identity, rebuild the lineage and memberships, then replay the payload and compare it with the stored result."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_artifact_round_trips_and_replays" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_edits_that_are_not_resealed_are_a_premises_mismatch" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_resealed_weight_edit_does_not_replay" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stacked_resealed_replicate_edit_does_not_replay" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::stored_result_edit_is_a_result_mismatch" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::lineage_identity_edit_is_refused" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::lineage_declaration_edit_is_refused_even_when_resealed" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::membership_edit_changes_the_identity" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::expected_identity_must_match" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::version_and_feature_are_refused_before_the_payload" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::pooling_artifact_round_trips_and_replays" },
+    { kind = "test", test = "unit:crates/antecedent-io-core/src/mechanism_revision_artifact.rs::pooling_tampering_is_caught" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "A consumer that retains no premises digest cannot detect a consistently resealed edit of premises and result together.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::membership::check_stacking_memberships"
+file = "crates/antecedent-contract/src/mechanism_revision/membership.rs"
+item = "fn:check_stacking_memberships#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_missing_validation_role_is_refused_for_stacking",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::disjoint_roles_pass_and_report_nothing",
+    "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The evidence ledger.",
+    "The memberships of a revision that selects or weights by validation.",
+]
+output = "The membership report of check_memberships, or the refusal that validation evidence is missing, or every refusal of check_memberships."
+premises = [
+    { premise = "validation evidence is declared and holds at least one source", refused_with = "MEMBERSHIP_VALIDATION_MISSING" },
+    { premise = "the roles satisfy the rules of check_memberships", refused_with = "check_memberships" },
+]
+transformation = "Refuse when no validation membership has a source; otherwise return the result of check_memberships over the same memberships."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_missing_validation_role_is_refused_for_stacking" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::disjoint_roles_pass_and_report_nothing" },
+    { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The report's unresolved overlaps are those of check_memberships; this operation adds none of its own.",
+]
+empty = { obligations = "the report is returned as check_memberships built it; its open overlaps are the obligations of that operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::check_identification_reuse"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "fn:check_identification_reuse#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The target identity and the premises digest of the earlier derivation.",
+    "The target identity and the premises digest of the revised composition.",
+]
+output = "Whether the earlier identification derivation may be reused, or the typed obligations (target changed, premises changed) that must be re-identified."
+premises = [
+    { premise = "the target identities and premises digests compared are those of the earlier derivation and of the revised composition", unchecked = "the caller supplies them; the function compares the bytes and the digests it is given and cannot tell where they came from" },
+]
+transformation = "Compare the two target identities and the two premises digests; each difference becomes one IdentificationObligation, and no difference means the derivation is reusable."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "a changed target identity or premises digest stays an identification obligation of the result until a new derivation is recorded", carried_in = "obligations" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "A changed premises digest is reported as PremisesChanged without saying what differs; use IdentificationBasis::reuse_against when both premises are held.",
+]
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::IdentificationBasis::reuse_against"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "impl:IdentificationBasis#0/fn:reuse_against#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The target identity and the premises of the earlier derivation.",
+    "The target identity and the premises of the revised composition.",
+]
+output = "Whether the earlier derivation may be reused, or the typed obligations that name what differs: the target, the target context, an admission, a mechanism's context, parents, latent causes or the set of mechanisms."
+premises = [
+    { premise = "the premises compared are the checked premises of the earlier and of the revised composition plan", unchecked = "the premises are built by MechanismPremises::from_plan from a checked plan; this function compares what it is given" },
+]
+transformation = "A changed target is one obligation; the differences of the two premises are the others; a changed digest with no named difference is a premises-changed obligation."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "every named difference between the two premises stays an identification obligation of the result", carried_in = "obligations" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::MechanismPremises::from_plan"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "impl:MechanismPremises#0/fn:from_plan#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold",
+]
+generated = ["implementation", "justification"]
+inputs = ["A checked mechanism composition plan."]
+output = "The premises an identification derivation rests on: the target context, the admissions and, per mechanism, its context, output and parent coordinates and shared latent causes."
+premises = [
+    { premise = "the plan is a checked composition plan", unchecked = "the plan type is built only by the composition checks; this function reads it" },
+]
+transformation = "Read the target population and regime, group the admissions by variable and coordinate, and record each mechanism's population, regime, output identity, parent identities and latent causes."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "Fitted numbers, artifact identifiers and evidence identifiers are not premises: a refit under the same coordinates leaves the premises unchanged.",
+]
+empty = { obligations = "the premises carry no requirement; what differs is reported by differences" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::MechanismPremises::digest"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "impl:MechanismPremises#0/fn:digest#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold",
+]
+generated = ["implementation", "justification"]
+inputs = ["The premises of a composition plan."]
+output = "A canonical digest of the premises under a versioned tag."
+premises = [
+    { premise = "the premises are held in canonical order", unchecked = "the premises are ordered maps and sets, so the digest does not depend on construction order" },
+]
+transformation = "Write the target context, then the admissions and every mechanism's premise in key order under the revision version tag, and hash the encoding."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "Equal digests mean equal premises as this operation defines them, not equal fitted numbers.",
+]
+empty = { obligations = "the digest is an identity and carries no requirement" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::obligations::MechanismPremises::differences"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "impl:MechanismPremises#0/fn:differences#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation",
+]
+generated = ["implementation", "justification"]
+inputs = ["The earlier premises and the premises of the revised composition."]
+output = "The typed identification obligations naming what differs, sorted and distinct."
+premises = [
+    { premise = "both premises are built from checked plans", unchecked = "the function compares two premises values and cannot check how they were built" },
+]
+transformation = "Compare the target context, then each variable's admissions, mechanism context, parent coordinates and latent causes, and the sets of mechanisms; each difference is one IdentificationObligation."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "each named difference stays an identification obligation until a new derivation is recorded", carried_in = "out" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::lineage::mechanism_version_id"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "fn:mechanism_version_id#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_version_identity_ignores_labels_and_set_order",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The declaration of the mechanism, the versions it derives from and the operation that produced it.",
+]
+output = "The content identity of a mechanism version, bound to its declaration, its parent versions and the operation."
+premises = [
+    { premise = "the declaration is well formed", unchecked = "the lineage checks the declaration when it applies a revision; this function only hashes what it is given" },
+]
+transformation = "Canonical digest of the output coordinate, the parent coordinates and conditioning variables as sets, the origin, artifact and evidence identifiers, the latent causes, the parent versions as a set and the operation."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_version_identity_ignores_labels_and_set_order" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "Display labels are not part of the identity; two versions that differ only in a label are one version.",
+]
+empty = { obligations = "the identity is a digest and carries no requirement" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::lineage::MechanismLineage::identity"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "impl:MechanismLineage#0/fn:identity#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused",
+]
+generated = ["implementation", "justification"]
+inputs = ["A lineage: its versions with their standing."]
+output = "The identity of the lineage: every version identity with its standing, in identity order."
+premises = [
+    { premise = "the lineage is valid", unchecked = "a lineage is built only through apply or from_versions, which check it" },
+]
+transformation = "Write the version count, then each version identity with its standing (and its successor when superseded) in identity order and hash the encoding."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The identity changes when a version's standing changes, so a result bound to it stops matching after a revision.",
+]
+empty = { obligations = "the identity is a digest and carries no requirement" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::lineage::MechanismLineage::lineage_binding"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "impl:MechanismLineage#0/fn:lineage_binding#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A lineage.",
+    "The route of the result: model-conditional or graph-identified.",
+]
+output = "The digest a result mixes into its own identity: the lineage identity for a model-conditional route, nothing for a graph-identified one."
+premises = [
+    { premise = "a result identified from the graph alone does not depend on the mechanisms", unchecked = "the caller declares the route; a graph-identified route is never bound so a revision cannot move its digest" },
+]
+transformation = "Return the lineage identity for RevisionRoute::ModelConditional and None for RevisionRoute::GraphIdentified."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The route is declared by the caller, not detected.",
+]
+empty = { obligations = "the binding is a digest and carries no requirement" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_revision::classify::revision_intent"
+file = "crates/antecedent-contract/src/mechanism_revision/classify.rs"
+item = "fn:revision_intent#0"
+tests = [
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification",
+    "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_new_intents_have_consistent_layer_effects",
+]
+generated = ["implementation", "justification"]
+inputs = ["The revision operation.", "The classification of the revision."]
+output = "The transformation intent the revision reports under."
+premises = [
+    { premise = "the classification is that of the same revision", unchecked = "the function maps an operation and a classification to an intent; it cannot tell that they describe one revision" },
+]
+transformation = "A refit that changes only the realization is a refit; a refit or specialization that leaves the structure alone is a specialization; a supersession and a retirement have their own intents; every other change revises the structure."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification" },
+    { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_new_intents_have_consistent_layer_effects" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the intent is a label and carries no requirement" }
+
+[[operations]]
+id = "antecedent_stats::stacking::bootstrap_stacking_weights"
+file = "crates/antecedent-stats/src/stacking.rs"
+item = "fn:bootstrap_stacking_weights#0"
+tests = [
+    "unit:crates/antecedent-stats/src/stacking.rs::bootstrap_is_deterministic_in_the_seed",
+    "unit:crates/antecedent-stats/src/stacking.rs::problem_and_replicate_sizes_are_bounded_by_the_execution_memory_budget_not_a_constant",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The held-out log densities of the candidates.",
+    "A replicate count and a seed.",
+    "Optimizer controls and the execution context.",
+]
+output = "The stacking weights of each Bayesian-bootstrap replicate of the validation units, with the count of replicates that did not converge."
+premises = [
+    { premise = "the replicate count is positive", refused_with = "ReplicateCount" },
+    { premise = "the execution admits the replicates and their scratch", refused_with = "admit_stacking" },
+    { premise = "the execution is not cancelled", refused_with = "Cancelled" },
+]
+transformation = "For each replicate draw Dirichlet unit weights from a stream keyed by the seed and the replicate index and refit the stacking weights under them."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::bootstrap_is_deterministic_in_the_seed" },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::problem_and_replicate_sizes_are_bounded_by_the_execution_memory_budget_not_a_constant" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "replicates whose fit did not converge are counted in the result", carried_in = "non_converged" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The replicate weights describe the sampling variability of the selection of weights over validation units, not parameter uncertainty.",
+]
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::mixture_mean_contrast"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:mixture_mean_contrast#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::fitting_puts_the_weight_on_the_candidate_that_explains_validation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked linear-Gaussian composition and its point weights.",
+    "A mean contrast.",
+]
+output = "The stacked contrast: the weighted sum of the candidates' own contrasts."
+premises = [
+    { premise = "every candidate can evaluate the contrast", refused_with = "candidate_mean_contrasts" },
+]
+transformation = "sum over candidates of w_k c_k at the point weights."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::fitting_puts_the_weight_on_the_candidate_that_explains_validation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the value is a point and carries no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::mean_contrast_uncertainty"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:mean_contrast_uncertainty#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::without_replicates_the_weight_term_is_zero_and_point_weights_are_used",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::uncertainty_refuses_when_a_candidate_has_no_parameter_law",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked composition, its weight replicates and each candidate's declared parameter law.",
+    "A mean contrast and the declared dependence between candidates.",
+]
+output = "The stacked contrast with its variance: the mean over weight replicates of the within-candidate variance plus the variance over replicates of the weighted contrast."
+premises = [
+    { premise = "every candidate has a declared parameter law", refused_with = "mean_contrast_uncertainty" },
+]
+transformation = "Law of total variance over the Bayesian-bootstrap weight replicates, with the within-candidate variances combined under the declared candidate dependence."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::without_replicates_the_weight_term_is_zero_and_point_weights_are_used" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::uncertainty_refuses_when_a_candidate_has_no_parameter_law" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = [
+    { obligation = "the declared candidate dependence under which the within-candidate variances were combined is reported with the variance", carried_in = "dependence" },
+]
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The weight uncertainty is that of the selection of weights over validation units; candidates fitted on disjoint evidence are combined under the declared dependence, not an estimated one.",
+]
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::outcome_mixture"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:outcome_mixture#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked composition and its point weights.",
+    "The interventions and the outcome.",
+]
+output = "The mixture of the candidates' normal interventional laws of the outcome at the point weights."
+premises = [
+    { premise = "the outcome is a variable of the composition", refused_with = "Unsupported" },
+]
+transformation = "Component k is Normal(mean_k, variance_k) of the outcome under the interventions, with weight w_k."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the mixture is a law and carries no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::outcome_interval"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:outcome_interval#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases",
+]
+generated = ["implementation", "justification"]
+inputs = ["The stacked composition.", "The interventions, the outcome and a level."]
+output = "The equal-tailed interval of the stacked outcome law at the level."
+premises = [
+    { premise = "the level is inside the open unit interval", refused_with = "central_interval" },
+]
+transformation = "Invert the cumulative distribution of the outcome mixture at the two tail probabilities."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The interval is that of the model-averaged law at the point weights.",
+]
+empty = { obligations = "the interval is a reading of a law and carries no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::contrast_interval"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:contrast_interval#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases",
+    "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked composition, each candidate's declared parameter law and its point weights.",
+    "A mean contrast and a level.",
+]
+output = "The equal-tailed interval of the mixture whose component k is Normal(c_k, V_k), with weight w_k."
+premises = [
+    { premise = "every candidate has a declared parameter law", refused_with = "contrast_mixture" },
+]
+transformation = "Invert the cumulative distribution of the contrast mixture, each component being a candidate's contrast with its delta-method variance."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+    "The interval is claimed at the nominal level for candidates fitted on disjoint evidence when one of them is the generating structure; it does not include the uncertainty of the weights.",
+]
+empty = { obligations = "the interval is a reading of a law and carries no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedLinearGaussian::sample"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedLinearGaussian#0/fn:sample#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::sampling_is_deterministic_and_degenerate_weights_select_one_candidate",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked composition and its point weights.",
+    "The interventions, a row count and the execution context.",
+]
+output = "Rows drawn from the stacked law: each row is the row of the candidate drawn for it with probability w_k."
+premises = [
+    { premise = "the draw is a function of the execution seed", unchecked = "candidate draws use name-keyed noise streams and the assignment its own keyed stream; nothing refuses a different seed" },
+]
+transformation = "Draw each candidate's rows, assign every row to a candidate by the weights and take that candidate's row."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::sampling_is_deterministic_and_degenerate_weights_select_one_candidate" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the rows are a draw and carry no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedFinite::outcome_distribution"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedFinite#0/fn:outcome_distribution#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked finite composition and its point weights.",
+    "The interventions and the outcome.",
+]
+output = "The stacked probabilities of the outcome levels with the weight-uncertainty variances of each."
+premises = [
+    { premise = "the outcome is a variable of the composition", unchecked = "an unknown outcome is refused by the candidate's own law; this function forwards it" },
+]
+transformation = "The weighted sum of the candidates' level probabilities."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the distribution is a law and carries no requirement" }
+
+[[operations]]
+id = "antecedent_model::compose::stacked::StackedFinite::event_probability"
+file = "crates/antecedent-model/src/compose/stacked.rs"
+item = "impl:StackedFinite#0/fn:event_probability#0"
+tests = [
+    "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The stacked finite composition and its point weights.",
+    "The interventions and an event.",
+]
+output = "The stacked probability of the event with the standard error of its weight uncertainty."
+premises = [
+    { premise = "the event names variables and levels of the composition", unchecked = "an unknown variable or level is refused by the candidate's own law; this function forwards it" },
+]
+transformation = "The weighted sum of the candidates' event probabilities."
+justification = [
+    { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "the probability is a point and carries no requirement" }

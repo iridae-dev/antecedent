@@ -62,7 +62,7 @@ pub(crate) fn interval_json(interval: &FirstOrderInterval) -> String {
     .to_string()
 }
 
-fn one_refusal(refusal: &ExternalRefusal) -> Json {
+pub(crate) fn one_refusal(refusal: &ExternalRefusal) -> Json {
     let mut message = String::new();
     if let Some(expected) = &refusal.expected {
         let _ = write!(message, "expected `{expected}`");
@@ -85,7 +85,7 @@ fn one_refusal(refusal: &ExternalRefusal) -> Json {
     })
 }
 
-fn refusal_json(refusal: &MechanismCompositionRefusal) -> String {
+pub(crate) fn refusal_json(refusal: &MechanismCompositionRefusal) -> String {
     let all: Vec<Json> = refusal.refusals.iter().map(one_refusal).collect();
     let mut first = all.first().cloned().unwrap_or_else(|| {
         json!({
@@ -286,7 +286,7 @@ pub(crate) fn parse_declaration(value: &Json) -> PyResult<MechanismDeclaration> 
     })
 }
 
-fn parse_mechanism(value: &Json) -> PyResult<MechanismInput> {
+pub(crate) fn parse_mechanism(value: &Json) -> PyResult<MechanismInput> {
     let map = object(value, "mechanism")?;
     let mut parent_domains = Vec::new();
     for entry in list(map, "parent_domains")? {
@@ -339,7 +339,7 @@ fn parse_parameter_id(value: &Json) -> PyResult<ParameterId> {
     Ok(ParameterId { mechanism: text(map, "mechanism")?, term: parse_term(member(map, "term")?)? })
 }
 
-fn parse_dependence(value: &Json) -> PyResult<DependenceInput> {
+pub(crate) fn parse_dependence(value: &Json) -> PyResult<DependenceInput> {
     let map = object(value, "dependence")?;
     match text(map, "kind")?.as_str() {
         "unknown" => Ok(DependenceInput::Unknown),
@@ -399,7 +399,7 @@ fn parse_request(value: &Json) -> PyResult<MechanismCompositionRequest> {
     })
 }
 
-fn parse_refit(value: &Json) -> PyResult<MechanismRefit> {
+pub(crate) fn parse_refit(value: &Json) -> PyResult<MechanismRefit> {
     let map = object(value, "refit")?;
     Ok(MechanismRefit {
         variable_id: text(map, "variable_id")?,
@@ -410,17 +410,17 @@ fn parse_refit(value: &Json) -> PyResult<MechanismRefit> {
     })
 }
 
-fn parse_interventions(value: &Json) -> PyResult<Vec<(String, f64)>> {
+pub(crate) fn parse_interventions(value: &Json) -> PyResult<Vec<(String, f64)>> {
     let map = object(value, "interventions")?;
     pair_numbers(map, "interventions")
 }
 
-fn parse_finite_interventions(value: &Json) -> PyResult<Vec<(String, String)>> {
+pub(crate) fn parse_finite_interventions(value: &Json) -> PyResult<Vec<(String, String)>> {
     let map = object(value, "interventions")?;
     pair_texts(map, "interventions")
 }
 
-fn parse_contrast(value: &Json) -> PyResult<MeanContrast> {
+pub(crate) fn parse_contrast(value: &Json) -> PyResult<MeanContrast> {
     let map = object(value, "contrast")?;
     let mut arms = Vec::new();
     for entry in list(map, "arms")? {
@@ -433,7 +433,7 @@ fn parse_contrast(value: &Json) -> PyResult<MeanContrast> {
     Ok(MeanContrast { outcome: text(map, "outcome")?, arms })
 }
 
-fn borrowed<T: AsRef<str>>(pairs: &[(T, f64)]) -> Vec<(&str, f64)> {
+pub(crate) fn borrowed<T: AsRef<str>>(pairs: &[(T, f64)]) -> Vec<(&str, f64)> {
     pairs.iter().map(|(name, value)| (name.as_ref(), *value)).collect()
 }
 
@@ -448,7 +448,7 @@ const fn family_name(family: MechanismFamily) -> &'static str {
     }
 }
 
-fn term_json(term: &ParameterTerm) -> Json {
+pub(crate) fn term_json(term: &ParameterTerm) -> Json {
     match term {
         ParameterTerm::Intercept => json!({"kind": "intercept"}),
         ParameterTerm::Coefficient(parent) => json!({"kind": "coefficient", "parent": parent}),
@@ -1073,7 +1073,7 @@ fn mechanism_composition_fitted_source(
     })
 }
 
-fn source_json(source: &MechanismSource) -> Json {
+pub(crate) fn source_json(source: &MechanismSource) -> Json {
     match source {
         MechanismSource::FittedLinear { intercept, sigma, coefficients }
         | MechanismSource::DeclaredLinear { intercept, sigma, coefficients } => json!({

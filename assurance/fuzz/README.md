@@ -83,6 +83,9 @@ which target covers what.
 
 - `formats_io`, `formats_io_core`, `formats_design`, `formats_facade` — the byte decoders of the
   artifact formats in each crate (checked and unchecked, with a retained identity where one exists)
+- `mechanism_revision` — the `mechanism_revision_v1` decoders and consumer, and the partial pooling
+  of a parent mechanism and one specialization from fuzzed estimates, variances and between-context
+  variance
 - `table_ingest` — tabular, time-series, panel, multi-environment and network data from fuzzed
   columns
 - `graph_inputs` — DAG, ADMG, temporal DAG and selection diagram construction from fuzzed edges

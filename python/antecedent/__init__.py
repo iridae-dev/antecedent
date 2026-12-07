@@ -111,7 +111,10 @@ a latent construct measured with error under a declared model (point and uncalib
 error, never an interval); ``measurement_exposure`` corrects a misclassified exposure (including
 error that differs by outcome), per-unit soft exposures, detection that depends on a covariate and
 repeat codings of a binary or ordinal facet; ``mechanism_composition`` composes independently
-fitted mechanisms into one executable joint model with declared dependence; ``typed_mechanism_transport`` carries fitted nonlinear
+fitted mechanisms into one executable joint model with declared dependence; ``mechanism_revision`` versions
+those mechanisms (refit, specialize, merge, supersede, retire), reuses a derivation only when its premises are
+unchanged, stacks alternative structures on retained validation evidence and partially pools contexts;
+``typed_mechanism_transport`` carries fitted nonlinear
 and non-Gaussian mechanisms to a target population under a selection diagram, refitting the shifted ones on
 target data; ``evidence_ledger`` accounts the overlap of
 evidence sources before any pooling, borrowing or reuse and reclassifies stale results.
@@ -485,6 +488,7 @@ _LAZY_MODULES: tuple[str, ...] = (
     "measurement_models",
     "mechanism_composition",
     "mechanism_discrepancy",
+    "mechanism_revision",
     "missing",
     "mnar_sensitivity",
     "msm_sensitivity",
@@ -592,6 +596,7 @@ if _TYPE_CHECKING:
     from . import measurement_models as measurement_models
     from . import mechanism_composition as mechanism_composition
     from . import mechanism_discrepancy as mechanism_discrepancy
+    from . import mechanism_revision as mechanism_revision
     from . import missing as missing
     from . import mnar_sensitivity as mnar_sensitivity
     from . import msm_sensitivity as msm_sensitivity

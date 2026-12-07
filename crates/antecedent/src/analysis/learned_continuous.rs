@@ -479,7 +479,7 @@ fn bootstrap_interval_slot(
 #[cfg(test)]
 mod standing_tests {
     use super::*;
-    use antecedent_io_core::calibration::{NO_INTERVAL_REPORTED, rederive_calibration};
+    use antecedent_io_core::calibration::{NO_INTERVAL_REPORTED};
     use antecedent_io_core::contract_section::CalibrationStatus;
 
     #[test]
@@ -492,12 +492,8 @@ mod standing_tests {
         assert_eq!((basis.scope.row_count, basis.scope.replicates_ok), (800, Some(499)));
         let slot = bootstrap_interval_slot(true, 0.95, 800, 499);
         assert_eq!(slot.basis.as_ref(), Some(&basis));
-        let again = rederive_calibration(&slot);
-        assert_eq!(again.status, slot.status);
-        assert_eq!(again.record_id, slot.record_id);
-        if slot.status == CalibrationStatus::Calibrated {
-            assert!(slot.record_id.is_some());
-        }
+        // The status is set only by supplied records, never by the live measurement.
+        crate::analysis::calibration_fixture::assert_slot_is_set_only_by_records(&basis);
         // No interval: never calibrated, whatever record matches the construction.
         let none = bootstrap_interval_slot(false, 0.95, 800, 499);
         assert_eq!(none.status, CalibrationStatus::NotMeasured);

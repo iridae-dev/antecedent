@@ -117,6 +117,7 @@ pub const KIND_INVENTORY: &[KindRow] = &[
     row("joint_mechanism_sensitivity", "io-core", None, None),
     row("measurement_model_v1", "io-core", None, Some(MEASUREMENT)),
     row("mechanism_composition_v1", "io-core", None, Some(COMPOSED_MODEL)),
+    row("mechanism_revision_v1", "io-core", None, None),
     row("provider_result_v1", "io-core", Some(PROVIDER_PAYLOAD), None),
     row("provider_verification_receipt_v1", "io-core", None, None),
     row("recalc_receipt_v1", "io-core", None, None),

@@ -14,7 +14,7 @@ Nodes are claims and objects. Each carries
 
 | Field | Meaning |
 |---|---|
-| key, kind | unique name; cohort source, data, measurement model, mechanism composition, bridge, ledger result, transported result, decision, external provider, selection diagram, target population or claim |
+| key, kind | unique name; cohort source, data, measurement model, mechanism composition, mechanism revision, bridge, ledger result, transported result, decision, external provider, selection diagram, target population or claim |
 | identity | content identity; changes whenever the data, fit, numbers or declarations it came from change |
 | structure | identity of the structural derivation alone (graph, identification, bridge form); unchanged by a data replacement |
 | representation | model or representation version |
@@ -101,6 +101,20 @@ reported as an unknown dependence, never as independent), model and
 representation versions, unsupported coordinates, the assumptions each boundary
 introduced, and each object's calibration state (inherited, lost, newly
 required).
+
+## Mechanism revisions
+
+A mechanism version of a [revision lineage](guides/mechanism-revision.md) is a node of kind mechanism revision, depending on the ledger source of its evidence. A claim identified conditional on fitted mechanisms depends on each version it rests on through a model-version dependency, and through a structural-derivation dependency when it carries an identification derivation. A claim identified from the graph alone depends on no version, so no revision reaches it. The classification rules above are unchanged; only the mapping and the reasons are in revision terms.
+
+| Change | Claim standing |
+|---|---|
+| a version the claim rests on was superseded, or it moved to a refitted version under a derivation the revision does not invalidate | `recompute` |
+| a source of the evidence was superseded, replaced or updated | `recompute` |
+| a version the claim rests on was retired, or a source of its evidence was withdrawn | `withdrawn` |
+| the claim moved to a version whose classification needs re-identification (another population, regime, horizon, context or structure) while it kept the derivation it had | `withdrawn` |
+| a specialization or an added alternative leaves the parent live | claims on the parent stay `still_valid` |
+
+Revalidation compares two scenes and edits neither: a withdrawn claim keeps its earlier numbers untouched. Refusals use `mechanism_revision.claim_not_valid` (code `claim_revalidation_required`).
 
 ## What each change keeps, recomputes or refuses
 

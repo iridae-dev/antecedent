@@ -112,16 +112,18 @@ fn a_composed_interval_carries_its_calibration_annotation() {
     let claim = contrast_claim();
     let support = claim.check_composed_interval("normal_approximation", 200).expect("interval");
     assert_eq!(support.label(), "measured_interval");
-    // Calibration annotates: a record under the composed coordinate resolves, else the
-    // interval is reported with the status that names why not.
-    if let Some(id) = support.record_id() {
-        assert!(id.starts_with("cov.composed_quantity."));
-    }
-    // Below the measured size the interval is still reported, annotated as not calibrated
-    // there.
-    let small = claim.check_composed_interval("normal_approximation", 100).expect("small");
-    assert_ne!(
-        small.calibration().status,
-        antecedent_io::contract_section::CalibrationStatus::Calibrated
+    // Calibration annotates and never gates: the interval is reported at every size. A supplied
+    // record that measured 200 evidence rows calibrates that size and not 100; the status is
+    // never read from the shipped records.
+    let slot = |rows: u64| {
+        claim
+            .check_composed_interval("normal_approximation", rows)
+            .expect("the interval is reported")
+            .calibration()
+            .clone()
+    };
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || slot(200),
+        || slot(100),
     );
 }

@@ -2084,6 +2084,90 @@ class mechanism_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "mechanism_posterior.non_positive_scale"
 
 
+class mechanism_revision:  # noqa: N801
+    ARTIFACT_KIND_MISMATCH: Final = "mechanism_revision.artifact_kind_mismatch"
+    ARTIFACT_POOLING_MISMATCH: Final = "mechanism_revision.artifact_pooling_mismatch"
+    ARTIFACT_PREMISES_MISMATCH: Final = "mechanism_revision.artifact_premises_mismatch"
+    ARTIFACT_RESULT_MISMATCH: Final = "mechanism_revision.artifact_result_mismatch"
+    ARTIFACT_UNREPLAYABLE: Final = "mechanism_revision.artifact_unreplayable"
+    ARTIFACT_WEIGHTS_MISMATCH: Final = "mechanism_revision.artifact_weights_mismatch"
+    CANCELLED: Final = "mechanism_revision.cancelled"
+    CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
+    DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
+    DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
+    LINEAGE_CYCLE: Final = "mechanism_revision.lineage_cycle"
+    LINEAGE_DECLARATION_INVALID: Final = "mechanism_revision.lineage_declaration_invalid"
+    LINEAGE_DUPLICATE_VERSION: Final = "mechanism_revision.lineage_duplicate_version"
+    LINEAGE_LIVE_SLOT_CONFLICT: Final = "mechanism_revision.lineage_live_slot_conflict"
+    LINEAGE_MERGE_ARITY: Final = "mechanism_revision.lineage_merge_arity"
+    LINEAGE_MERGE_COORDINATE_MISMATCH: Final = (
+        "mechanism_revision.lineage_merge_coordinate_mismatch"
+    )
+    LINEAGE_NOT_LIVE: Final = "mechanism_revision.lineage_not_live"
+    LINEAGE_OPERATION_SHAPE: Final = "mechanism_revision.lineage_operation_shape"
+    LINEAGE_REFIT_SLOT_CHANGED: Final = "mechanism_revision.lineage_refit_slot_changed"
+    LINEAGE_RETIRED_PARENT: Final = "mechanism_revision.lineage_retired_parent"
+    LINEAGE_SPECIALIZE_CONTEXT_MISMATCH: Final = (
+        "mechanism_revision.lineage_specialize_context_mismatch"
+    )
+    LINEAGE_SUPERSEDE_TARGET_MISMATCH: Final = (
+        "mechanism_revision.lineage_supersede_target_mismatch"
+    )
+    LINEAGE_UNKNOWN_VERSION: Final = "mechanism_revision.lineage_unknown_version"
+    LINEAGE_VERSION_ID_MISMATCH: Final = "mechanism_revision.lineage_version_id_mismatch"
+    MEMBERSHIP_ROLE_REPEATED: Final = "mechanism_revision.membership_role_repeated"
+    MEMBERSHIP_SOURCE_UNKNOWN: Final = "mechanism_revision.membership_source_unknown"
+    MEMBERSHIP_SOURCES_EMPTY: Final = "mechanism_revision.membership_sources_empty"
+    MEMBERSHIP_UNDECLARED_REUSE: Final = "mechanism_revision.membership_undeclared_reuse"
+    MEMBERSHIP_VALIDATION_MISSING: Final = "mechanism_revision.membership_validation_missing"
+    MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN: Final = (
+        "mechanism_revision.membership_validation_overlap_unknown"
+    )
+    MEMBERSHIP_VALIDATION_OVERLAPS_FIT: Final = (
+        "mechanism_revision.membership_validation_overlaps_fit"
+    )
+    MEMBERSHIP_VALIDATION_OVERLAPS_PROPOSAL: Final = (
+        "mechanism_revision.membership_validation_overlaps_proposal"
+    )
+    MEMBERSHIP_VALIDATION_OVERLAPS_SELECTION: Final = (
+        "mechanism_revision.membership_validation_overlaps_selection"
+    )
+    NUMERICAL_FAILURE: Final = "mechanism_revision.numerical_failure"
+    POOLING_COORDINATE_MISMATCH: Final = "mechanism_revision.pooling_coordinate_mismatch"
+    POOLING_EVIDENCE_DOUBLE_COUNTED: Final = "mechanism_revision.pooling_evidence_double_counted"
+    POOLING_EVIDENCE_OVERLAP_UNKNOWN: Final = "mechanism_revision.pooling_evidence_overlap_unknown"
+    POOLING_EXCHANGEABILITY_UNDECLARED: Final = (
+        "mechanism_revision.pooling_exchangeability_undeclared"
+    )
+    POOLING_INPUTS_INVALID: Final = "mechanism_revision.pooling_inputs_invalid"
+    POOLING_LEDGER_REFUSED: Final = "mechanism_revision.pooling_ledger_refused"
+    POOLING_MEMBER_REPEATED: Final = "mechanism_revision.pooling_member_repeated"
+    POOLING_NO_CHILDREN: Final = "mechanism_revision.pooling_no_children"
+    POOLING_SOURCE_RETIRED: Final = "mechanism_revision.pooling_source_retired"
+    PUBLICATION_NOT_SUPPORTED: Final = "mechanism_revision.publication_not_supported"
+    REQUEST_UNSUPPORTED: Final = "mechanism_revision.request_unsupported"
+    REUSE_INVARIANCE_CHANGED: Final = "mechanism_revision.reuse_invariance_changed"
+    REUSE_LATENT_CAUSES_CHANGED: Final = "mechanism_revision.reuse_latent_causes_changed"
+    REUSE_MECHANISM_CONTEXT_CHANGED: Final = "mechanism_revision.reuse_mechanism_context_changed"
+    REUSE_MECHANISM_PARENTS_CHANGED: Final = "mechanism_revision.reuse_mechanism_parents_changed"
+    REUSE_MECHANISM_SET_CHANGED: Final = "mechanism_revision.reuse_mechanism_set_changed"
+    REUSE_PREMISES_CHANGED: Final = "mechanism_revision.reuse_premises_changed"
+    REUSE_TARGET_CHANGED: Final = "mechanism_revision.reuse_target_changed"
+    REVALIDATION_GRAPH_INVALID: Final = "mechanism_revision.revalidation_graph_invalid"
+    STACKING_CANDIDATES_INVALID: Final = "mechanism_revision.stacking_candidates_invalid"
+    STACKING_VALIDATION_INVALID: Final = "mechanism_revision.stacking_validation_invalid"
+    UNRESOLVED_CONFOUNDING: Final = "mechanism_revision.unresolved_confounding"
+    UNRESOLVED_EVIDENCE_OVERLAP: Final = "mechanism_revision.unresolved_evidence_overlap"
+    UNRESOLVED_INCOMPATIBLE_JOINT_LAW: Final = (
+        "mechanism_revision.unresolved_incompatible_joint_law"
+    )
+    UNRESOLVED_OPEN_IDENTIFICATION: Final = "mechanism_revision.unresolved_open_identification"
+    UNRESOLVED_UNSUPPORTED_SPECIALIZATION: Final = (
+        "mechanism_revision.unresolved_unsupported_specialization"
+    )
+    VERSION_UNBOUND: Final = "mechanism_revision.version_unbound"
+
+
 class mechanism_selection:  # noqa: N801
     CONSTRAINT_CONTRADICTORY: Final = "mechanism_selection.constraint_contradictory"
     FAMILY_OUTCOME_MISMATCH: Final = "mechanism_selection.family_outcome_mismatch"
@@ -5777,6 +5861,67 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_posterior.external_power_prior",
     "mechanism_posterior.mapped_prior",
     "mechanism_posterior.non_positive_scale",
+    "mechanism_revision.artifact_kind_mismatch",
+    "mechanism_revision.artifact_pooling_mismatch",
+    "mechanism_revision.artifact_premises_mismatch",
+    "mechanism_revision.artifact_result_mismatch",
+    "mechanism_revision.artifact_unreplayable",
+    "mechanism_revision.artifact_weights_mismatch",
+    "mechanism_revision.cancelled",
+    "mechanism_revision.claim_not_valid",
+    "mechanism_revision.decision_unsatisfied",
+    "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.lineage_cycle",
+    "mechanism_revision.lineage_declaration_invalid",
+    "mechanism_revision.lineage_duplicate_version",
+    "mechanism_revision.lineage_live_slot_conflict",
+    "mechanism_revision.lineage_merge_arity",
+    "mechanism_revision.lineage_merge_coordinate_mismatch",
+    "mechanism_revision.lineage_not_live",
+    "mechanism_revision.lineage_operation_shape",
+    "mechanism_revision.lineage_refit_slot_changed",
+    "mechanism_revision.lineage_retired_parent",
+    "mechanism_revision.lineage_specialize_context_mismatch",
+    "mechanism_revision.lineage_supersede_target_mismatch",
+    "mechanism_revision.lineage_unknown_version",
+    "mechanism_revision.lineage_version_id_mismatch",
+    "mechanism_revision.membership_role_repeated",
+    "mechanism_revision.membership_source_unknown",
+    "mechanism_revision.membership_sources_empty",
+    "mechanism_revision.membership_undeclared_reuse",
+    "mechanism_revision.membership_validation_missing",
+    "mechanism_revision.membership_validation_overlap_unknown",
+    "mechanism_revision.membership_validation_overlaps_fit",
+    "mechanism_revision.membership_validation_overlaps_proposal",
+    "mechanism_revision.membership_validation_overlaps_selection",
+    "mechanism_revision.numerical_failure",
+    "mechanism_revision.pooling_coordinate_mismatch",
+    "mechanism_revision.pooling_evidence_double_counted",
+    "mechanism_revision.pooling_evidence_overlap_unknown",
+    "mechanism_revision.pooling_exchangeability_undeclared",
+    "mechanism_revision.pooling_inputs_invalid",
+    "mechanism_revision.pooling_ledger_refused",
+    "mechanism_revision.pooling_member_repeated",
+    "mechanism_revision.pooling_no_children",
+    "mechanism_revision.pooling_source_retired",
+    "mechanism_revision.publication_not_supported",
+    "mechanism_revision.request_unsupported",
+    "mechanism_revision.reuse_invariance_changed",
+    "mechanism_revision.reuse_latent_causes_changed",
+    "mechanism_revision.reuse_mechanism_context_changed",
+    "mechanism_revision.reuse_mechanism_parents_changed",
+    "mechanism_revision.reuse_mechanism_set_changed",
+    "mechanism_revision.reuse_premises_changed",
+    "mechanism_revision.reuse_target_changed",
+    "mechanism_revision.revalidation_graph_invalid",
+    "mechanism_revision.stacking_candidates_invalid",
+    "mechanism_revision.stacking_validation_invalid",
+    "mechanism_revision.unresolved_confounding",
+    "mechanism_revision.unresolved_evidence_overlap",
+    "mechanism_revision.unresolved_incompatible_joint_law",
+    "mechanism_revision.unresolved_open_identification",
+    "mechanism_revision.unresolved_unsupported_specialization",
+    "mechanism_revision.version_unbound",
     "mechanism_selection.constraint_contradictory",
     "mechanism_selection.family_outcome_mismatch",
     "mechanism_transport.diagram_source_mismatch",
@@ -9088,6 +9233,70 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_posterior.external_power_prior": ("route_not_supported",),
     "mechanism_posterior.mapped_prior": ("route_not_supported",),
     "mechanism_posterior.non_positive_scale": ("invalid_argument",),
+    "mechanism_revision.artifact_kind_mismatch": ("invalid_argument",),
+    "mechanism_revision.artifact_pooling_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.artifact_premises_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.artifact_result_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.artifact_unreplayable": ("invalid_argument",),
+    "mechanism_revision.artifact_weights_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.cancelled": ("cancelled_no_claim",),
+    "mechanism_revision.claim_not_valid": ("claim_revalidation_required",),
+    "mechanism_revision.decision_unsatisfied": (
+        "decision_contract_unsatisfied",
+        "invalid_argument",
+    ),
+    "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
+    "mechanism_revision.lineage_cycle": ("graph_invalid",),
+    "mechanism_revision.lineage_declaration_invalid": ("quantity_semantics_mismatch",),
+    "mechanism_revision.lineage_duplicate_version": ("invalid_argument",),
+    "mechanism_revision.lineage_live_slot_conflict": ("invalid_argument",),
+    "mechanism_revision.lineage_merge_arity": ("invalid_argument",),
+    "mechanism_revision.lineage_merge_coordinate_mismatch": ("quantity_semantics_mismatch",),
+    "mechanism_revision.lineage_not_live": ("claim_support_withdrawn",),
+    "mechanism_revision.lineage_operation_shape": ("invalid_argument",),
+    "mechanism_revision.lineage_refit_slot_changed": ("quantity_semantics_mismatch",),
+    "mechanism_revision.lineage_retired_parent": ("claim_support_withdrawn",),
+    "mechanism_revision.lineage_specialize_context_mismatch": ("quantity_semantics_mismatch",),
+    "mechanism_revision.lineage_supersede_target_mismatch": ("quantity_semantics_mismatch",),
+    "mechanism_revision.lineage_unknown_version": ("invalid_argument",),
+    "mechanism_revision.lineage_version_id_mismatch": ("invalid_argument",),
+    "mechanism_revision.membership_role_repeated": ("invalid_argument",),
+    "mechanism_revision.membership_source_unknown": ("invalid_argument",),
+    "mechanism_revision.membership_sources_empty": ("invalid_argument",),
+    "mechanism_revision.membership_undeclared_reuse": ("evidence_double_counted",),
+    "mechanism_revision.membership_validation_missing": ("invalid_argument",),
+    "mechanism_revision.membership_validation_overlap_unknown": ("evidence_overlap_unknown",),
+    "mechanism_revision.membership_validation_overlaps_fit": ("evidence_double_counted",),
+    "mechanism_revision.membership_validation_overlaps_proposal": ("evidence_double_counted",),
+    "mechanism_revision.membership_validation_overlaps_selection": ("evidence_double_counted",),
+    "mechanism_revision.numerical_failure": ("invalid_argument",),
+    "mechanism_revision.pooling_coordinate_mismatch": ("quantity_semantics_mismatch",),
+    "mechanism_revision.pooling_evidence_double_counted": ("evidence_double_counted",),
+    "mechanism_revision.pooling_evidence_overlap_unknown": ("evidence_overlap_unknown",),
+    "mechanism_revision.pooling_exchangeability_undeclared": ("mechanism_composition_incoherent",),
+    "mechanism_revision.pooling_inputs_invalid": ("invalid_argument",),
+    "mechanism_revision.pooling_ledger_refused": ("invalid_argument",),
+    "mechanism_revision.pooling_member_repeated": ("invalid_argument",),
+    "mechanism_revision.pooling_no_children": ("invalid_argument",),
+    "mechanism_revision.pooling_source_retired": ("evidence_source_withdrawn",),
+    "mechanism_revision.publication_not_supported": ("not_supported",),
+    "mechanism_revision.request_unsupported": ("route_not_supported",),
+    "mechanism_revision.reuse_invariance_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_latent_causes_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_mechanism_context_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_mechanism_parents_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_mechanism_set_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_premises_changed": ("claim_revalidation_required",),
+    "mechanism_revision.reuse_target_changed": ("claim_revalidation_required",),
+    "mechanism_revision.revalidation_graph_invalid": ("graph_invalid",),
+    "mechanism_revision.stacking_candidates_invalid": ("invalid_argument",),
+    "mechanism_revision.stacking_validation_invalid": ("invalid_argument",),
+    "mechanism_revision.unresolved_confounding": ("mechanism_composition_incoherent",),
+    "mechanism_revision.unresolved_evidence_overlap": ("evidence_double_counted",),
+    "mechanism_revision.unresolved_incompatible_joint_law": ("joint_law_required",),
+    "mechanism_revision.unresolved_open_identification": ("claim_revalidation_required",),
+    "mechanism_revision.unresolved_unsupported_specialization": ("claim_support_withdrawn",),
+    "mechanism_revision.version_unbound": ("invalid_argument",),
     "mechanism_selection.constraint_contradictory": ("invalid_argument",),
     "mechanism_selection.family_outcome_mismatch": ("invalid_argument",),
     "mechanism_transport.diagram_source_mismatch": ("quantity_semantics_mismatch",),

@@ -211,14 +211,18 @@ def _mechanism(root, fn, definition, body: str) -> tuple[str, str] | None:
         mask, items = rust_items(root / definition.source)
         helpers = [mask.code[slice(*item.body)] for item in items
                    if item.kind == "fn" and item.name == "publish_mechanism"]
-        if (f'"{prefix}{fn.name}"' in method_text and len(helpers) == 1
-                and "letcell=crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel;"
-                in _compact(helpers[0])
+        inner = [mask.code[slice(*item.body)] for item in items
+                 if item.kind == "fn" and item.name == "publish_mechanism_in"]
+        if (f'"{prefix}{fn.name}"' in method_text and len(helpers) == 1 and len(inner) == 1
+                and _compact(helpers[0]) == (
+                    "{publish_mechanism_in(ctx,crate::planner::lowered::ProgramCell::"
+                    "MechanismCompositionAcyclicJointModel,entry,compute,)}"
+                )
                 and "Some(ctx)=>crate::analysis::supplied_terminal::enter_family(ctx,cell,entry,question)"
-                in _compact(helpers[0])
+                in _compact(inner[0])
                 and "None=>crate::analysis::supplied_terminal::enter_family_unscoped(cell,entry,question)"
-                in _compact(helpers[0])
-                and _tail(_compact(helpers[0])[1:-1], "publication.finish")
+                in _compact(inner[0])
+                and _tail(_compact(inner[0])[1:-1], "publication.finish")
                 == "publication.finish(compute())"):
             return "computed", "The mechanism owner publishes the complete computed query result"
     if (fn.name == "consume_mechanism_composition_artifact"
@@ -226,11 +230,26 @@ def _mechanism(root, fn, definition, body: str) -> tuple[str, str] | None:
             and _tail(body, "Ok").startswith("Ok(ConsumedComposition{")):
         return "consumer", "Checks the premise digest and replay before returning the archived result"
     if (fn.name == "mechanism_composition" and "let(plan,spec,executable)=build(&request)?;" in body
-            and _tail(body, "Ok") == "Ok(PreparedMechanismComposition{request,plan,spec,executable})"):
+            and _tail(body, "Ok")
+            == "Ok(PreparedMechanismComposition{request,plan,spec,executable,lineage_binding:None})"):
         return "prepared", "Builds a checked mechanism model for subsequent queries"
-    if (fn.name == "refresh_mechanisms" and "let(plan,spec,executable)=build(&request)?;" in body
-            and _tail(body, "Ok") == "Ok(Self{request,plan,spec,executable})"):
+    if (fn.name == "refresh_mechanisms"
+            and body == "self.refit_mechanisms(refits,dependence,ctx).map(|(composition,_)|composition)"):
         return "prepared", "Rebuilds the checked mechanism model from the caller's refits"
+    return None
+
+
+def _revision(definition, fn, body: str) -> tuple[str, str] | None:
+    """A revision entry is owned by its family publication or by the artifact replay."""
+    owner = (definition.impl_owner or "").rsplit("::", 1)[-1]
+    tail = _tail(body, "publish_revision")
+    if (owner and tail and body.endswith(tail)
+            and f'"antecedent.mechanism_revision.{owner}.{fn.name}"' in tail.replace(" ", "")):
+        return "computed", "The revision owner publishes the complete computed result"
+    if (fn.name == "consume_mechanism_revision_artifact"
+            and "wire.consume(expected_premises_digest,ctx)" in body
+            and "MechanismRevisionArtifactWire::decode(bytes)" in body):
+        return "consumer", "Checks the premise digest and replays the stack or pooling before returning it"
     return None
 
 
@@ -252,6 +271,8 @@ def classify_composition(root, fn, definition, original: str) -> dict | None:
         reading = _joint_law(root, fn, definition, body)
     elif source == "mechanism_composition.rs":
         reading = _mechanism(root, fn, definition, body)
+    elif source in ("mechanism_revision.rs", "mechanism_revision/voi.rs"):
+        reading = _revision(definition, fn, body)
     elif source == "recalc_composite.rs" and owner == "CompositeSession":
         if (fn.name == "execute" and body.startswith(
                 "letpublication=super::recalc_receipt::begin_recalc_publication("

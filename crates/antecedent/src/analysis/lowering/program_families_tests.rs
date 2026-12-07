@@ -2381,6 +2381,17 @@ const PINNED: &[(C, R, &str, F)] = &[
         "DesignExternalPosteriorRows",
         F::Planning,
     ),
+        C::MechanismRevisionStackedComposition,
+        R::MechanismRevisionStackedComposition,
+        "MechanismRevisionStackedComposition",
+        F::Structural,
+    ),
+    (
+        C::MechanismPartialPooling,
+        R::MechanismPartialPooling,
+        "MechanismPartialPooling",
+        F::Structural,
+    ),
 ];
 
 #[test]

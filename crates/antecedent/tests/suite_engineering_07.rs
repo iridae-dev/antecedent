@@ -87,6 +87,8 @@ mod mechanism_composition_facade;
 mod mechanism_composition_interval_measurement_engineering;
 #[path = "mechanism_refit_bootstrap_construction_engineering.rs"]
 mod mechanism_refit_bootstrap_construction_engineering;
+#[path = "mechanism_revision_engineering.rs"]
+mod mechanism_revision_engineering;
 #[path = "mediation_decomposition_validation_engineering.rs"]
 mod mediation_decomposition_validation_engineering;
 #[path = "mediation_mixed_graph.rs"]

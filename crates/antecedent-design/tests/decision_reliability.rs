@@ -796,17 +796,23 @@ fn the_three_components_are_separate_fields_and_a_combined_number_is_refused() {
 
 #[test]
 fn every_published_ranking_or_interval_route_is_reported_uncalibrated_outside_its_range() {
-    // 100 draws per candidate is below the measured range (500 to 2000): no current
-    // coverage record covers it, so every route is reported and not calibrated.
+    // A construction is calibrated only by a supplied record that measured it. Fixture records
+    // measure 1000 draws per candidate; 100 draws is outside them, so every route is reported
+    // and not calibrated, while the measured design is calibrated by the same records.
+    let request = ReliabilityRequest::expected_utility();
+    let on_draws = gaussian_pair(0.5, 1000, false);
+    let on = assess(&on_draws, None, &request, &ctx()).unwrap();
     let draws = gaussian_pair(0.5, 100, false);
-    let report = assess(&draws, None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
+    let report = assess(&draws, None, &request, &ctx()).unwrap();
     let coordinate: &CalibrationCoordinate = &report.coordinate;
     assert_eq!(coordinate.candidate_set_size, 2);
     assert_eq!(coordinate.mc_budget, 100);
     assert_eq!(coordinate.selection_rule, "maximize_expected_utility");
     for route in PublishedRoute::ALL {
-        let slot = support_route(route, coordinate).unwrap();
-        assert_ne!(slot.status, antecedent_io_core::CalibrationStatus::Calibrated);
+        antecedent_io_core::calibration_test_support::assert_status_follows_records(
+            || support_route(route, &on.coordinate).unwrap(),
+            || support_route(route, coordinate).unwrap(),
+        );
     }
 }
 

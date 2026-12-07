@@ -20,8 +20,8 @@
     }
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
-  "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "26b48a21c63159e9b25ae421b51705d53624d8d970d7a4fec2c486978a011ffa",
+  "acceptance_sha256": "29c658ef6ce640d3bd1c947243ec5cb7046fa3f62bda492f40b4daef6c9466ba",
+  "label_audit_sha256": "040b8cf3a6d6ae7200db2616dd9818b2003a1f8edadd08c566a764ba468d5b1d",
   "groups": [
     {
       "index": 1,
@@ -13542,8 +13542,33 @@
       "index": 2704,
       "label": "temporal_history_binding_measurement: retention_weighted_ipw_coverage",
       "grid": true
+    },
+    {
+      "index": 2705,
+      "label": "mechanism_revision_measurement: stacked_contrast_interval_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2706,
+      "label": "mechanism_revision_measurement: stacked_contrast_assumption_free_band_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2707,
+      "label": "mechanism_revision_measurement: stacked_contrast_declared_independent_band_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2708,
+      "label": "mechanism_revision_measurement: stacked_outcome_interval_covers_a_new_unit",
+      "grid": true
+    },
+    {
+      "index": 2709,
+      "label": "mechanism_revision_measurement: pooled_interval_covers_the_context_coefficient_at_fixed_tau",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "6c966426174fd5a0e3751342926e597941d12f0cc524fbad74a2e44ac7df4a7d",
+  "source_groups_sha256": "e10c03789baf3f566287d1d0fc955f6f6cb9e13a9c1760f28b488a51f9308515",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -567,6 +567,7 @@ _CONSUMERS: dict[str, tuple[str, str]] = {
     "joint_law_propagation_v1": ("joint_law_propagation", "consume_joint_law_propagation_artifact"),
     "measurement_model_v1": ("measurement_models", "consume_measurement_model_artifact"),
     "mechanism_composition_v1": ("mechanism_composition", "consume_mechanism_composition_artifact"),
+    "mechanism_revision_v1": ("mechanism_revision", "consume_mechanism_revision_artifact"),
     "observation_query_v1": ("observation_query", "consume_observation_query_artifact"),
     "predictive_assessment_v1": ("predictive_assessment", "consume_predictive_assessment_artifact"),
     "scientific_bridge_exact_image_v1": ("scientific_bridge", "consume_bridge_image"),

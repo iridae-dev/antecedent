@@ -1856,6 +1856,12 @@
   "structural.mechanism_composition_acyclic_joint_model": [
    "structural.mechanism_composition_acyclic_joint_model"
   ],
+  "structural.mechanism_partial_pooling": [
+   "structural.mechanism_partial_pooling"
+  ],
+  "structural.mechanism_revision_stacked_composition": [
+   "structural.mechanism_revision_stacked_composition"
+  ],
   "structural.mixed_source_point": [
    "structural.mixed_source_point"
   ],
@@ -18891,6 +18897,98 @@
      ],
      "title": "External Validity: From Do-Calculus to Transportability Across Populations",
      "year": 2014
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Each scalar parameter of a mechanism (the intercept, each coefficient, the log residual scale, or each log-ratio of a finite table) is pooled on its own with a univariate hierarchical normal model. The covariance between the parameters of one mechanism is ignored and the posterior covariance of a pooled mechanism is diagonal.",
+    "The between-context variance is a declared fixed value, the DerSimonian-Laird moment estimate or the restricted maximum likelihood estimate; the estimate is plugged in, so the pooled standard errors understate the uncertainty about the between-context variance.",
+    "A finite mechanism is pooled on the additive log-ratio scale with each log-ratio pooled independently; a cell with a zero count takes the declared continuity handling (a half count) before the log-ratio is formed.",
+    "The pooling treats the reported parameter variances as known, as the random-effects model does; it does not propagate the sampling variability of the variances.",
+    "The between-context variance is estimated by restricted maximum likelihood (the default, TauTreatment::Reml) as the sign change of the restricted score on a doubling bracket, the form Viechtbauer (2005) states; a boundary estimate of zero is returned as complete pooling and is not tested against its sampling distribution.",
+    "A finite mechanism is pooled on the additive log-ratio scale: the log-ratio of each cell to the reference cell is a finite quantity only after the declared continuity handling, ContinuityHandling::HalfCount, which replaces each probability of an affected row (one with a probability of exactly zero or one) by (n p + 1/2) / (n + L/2) for L levels, that is adds half a count to every cell of that row of that unit. The delta-method variance of each log-ratio uses the adjusted probabilities and count, so it carries the bias of the added half count; with the other handling (Refuse) such a row refuses.",
+    "With the children-around-parent exchangeability (Exchangeability::ChildrenAroundParent) the parent's own estimate and variance are the normal prior of the common mean and the parent is returned unpooled; the specializations are shrunk toward that mean. This is a different hierarchical model from the parent-and-children exchangeability (the parent is one of the exchangeable contexts) and its coverage is that of the model it states, not of the other.",
+    "The interval of a pooled parameter is the pooled value plus or minus a normal quantile times its posterior standard error, a Wald-form posterior interval at the declared between-context variance. The standard error includes the uncertainty of the common mean and treats the between-context variance and the reported variances as known. With an estimated between-context variance (REML or DerSimonian-Laird) the standard error understates the uncertainty about that variance, so the interval is a plug-in interval: no coverage is claimed for it, and the claim is made at a declared fixed value or a declared prior only."
+   ],
+   "digest": "151241509f321991ca29fa0ea3ecbd9600d559e64b2678938883bfb69f769fca",
+   "id": "structural.mechanism_partial_pooling",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Rebecca DerSimonian",
+      "Nan Laird"
+     ],
+     "doi": "10.1016/0197-2456(86)90046-2",
+     "doi_verified": true,
+     "sections": [
+      "The random-effects model: each estimate is a draw around a common mean with a between-study variance",
+      "The method-of-moments estimator of the between-study variance and the random-effects weights"
+     ],
+     "title": "Meta-analysis in clinical trials",
+     "year": 1986
+    },
+    {
+     "authors": [
+      "Wolfgang Viechtbauer"
+     ],
+     "doi": "10.3102/10769986030003261",
+     "doi_verified": true,
+     "sections": [
+      "Restricted maximum likelihood estimation of the between-study variance and its score equation"
+     ],
+     "title": "Bias and Efficiency of Meta-Analytic Variance Estimators in the Random-Effects Model",
+     "year": 2005
+    },
+    {
+     "sections": [
+      "Chapter 12: multilevel linear models with varying intercepts and slopes, partial pooling as precision-weighted shrinkage toward the group mean"
+     ],
+     "title": "Data Analysis Using Regression and Multilevel/Hierarchical Models"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Stacking maximizes the held-out log score only: there is no leave-one-out cross-validation, no Pareto-smoothed importance sampling and no other scoring rule. The predictive densities are evaluated on validation rows that the evidence ledger shows to be disjoint from the fit, selection and proposal evidence, so the held-out score replaces the leave-one-out score of the paper.",
+    "The stacked weights maximize the score by an expectation-maximization iteration started from the uniform weights; when the optimum is not unique the iteration returns the weights it reaches from that start, and the fit reports whether it converged.",
+    "Weight uncertainty is a Bayesian bootstrap over the validation units (Dirichlet(1..1) unit weights renormalized to mean one, the stacking optimum recomputed for each draw); the paper stacks a single point weight vector and does not carry weight uncertainty this way. A replicate that does not converge is counted and reported, not dropped.",
+    "The variance of a stacked contrast is the variance of the weighted candidate points over the bootstrap weights plus the weighted first-order parameter variance of the candidates. The two are combined without an assumption on the dependence between candidates and the result is an assumption-free upper bound on the variance across candidates, not an interval and not a sampling variance.",
+    "A stack is a predictive mixture on the validation rows. It is not a posterior model probability and claims nothing about which structure is true.",
+    "The unit claims its published intervals at the nominal level: the equal-tailed interval of the stacked contrast (the mixture of normals at each candidate's contrast and its delta-method variance, weighted by the stacking weights) and the equal-tailed interval of the stacked outcome law. The claim is made when the candidates were fitted on disjoint evidence and one candidate's structure is the generating one; with no correctly specified candidate no coverage is claimed.",
+    "The contrast uncertainty is the law of total variance: the first-order (delta-method) parameter variance of each candidate, which omits second-order terms, plus the variance of the stacked contrast over the Bayesian-bootstrap weights. The within-candidate part is combined under the assumption-free bound (the square of the weighted standard deviations, attained at perfectly correlated candidate errors) or, when the caller declares the candidates' errors independent, as the sum of squared weights times variances (DeclaredIndependent). The first is conservative; the second is not valid for candidates fitted to overlapping data.",
+    "The Bayesian bootstrap carries the selection uncertainty of the weights only through resampling of the validation units: it does not include the uncertainty of the candidates' fits in the weights and does not carry the uncertainty about which structures were proposed.",
+    "The outcome interval is the equal-tailed interval of the stacked mixture of the candidates' interventional normal laws taken as exact given their declared mechanisms: it is the interval for a new unit's outcome and omits the candidates' parameter uncertainty, so it is narrower than an interval for the outcome's mean would be."
+   ],
+   "digest": "84b8a6416c53ef9627dfaac23e4b2cde3c9deee98f555af2b6631b0d373ab5ed",
+   "id": "structural.mechanism_revision_stacked_composition",
+   "review": "none",
+   "scope_limits": [
+    "not covered by the method review: reviewed: the evidence ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a stack"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "Section 2: the stacking weights maximize the leave-one-out (here held-out) log score of the weighted predictive mixture over the simplex",
+      "Section 3: stacking of predictive distributions is a predictive mixture, not a posterior model probability"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)"
+    },
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "Dirichlet(1..1) weights on the observations as draws from the posterior of the empirical distribution"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
     }
    ]
   },

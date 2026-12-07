@@ -524,11 +524,12 @@ fn exact_publication_excludes_a_fresh_boundary_from_its_sibling() {
     assert_eq!(calibration_slot_in(&b, &candidates).status, "measured_below_nominal");
 
     let allocated = [owner.id.to_owned()];
-    let fresh = calibration_slot_for_records(&b, &candidates, &allocated, |_| true);
+    let fresh = calibration_slot_from_owned_records(&b, &candidates, &allocated, |_| true);
     assert_eq!(fresh.status, "calibrated");
     assert_eq!(fresh.record_id.as_deref(), Some(owner.id));
 
-    let stale = calibration_slot_for_records(&b, &candidates, &allocated, |r| r.id == sibling.id);
+    let stale =
+        calibration_slot_from_owned_records(&b, &candidates, &allocated, |r| r.id == sibling.id);
     assert_eq!(stale.status, "not_measured");
     assert!(stale.record_id.is_none());
     assert!(calibration_slot(&b).record_id.is_none());

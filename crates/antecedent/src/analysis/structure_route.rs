@@ -801,6 +801,43 @@ impl Default for MechanismProgram {
     }
 }
 
+/// Canonical encoding of the selection options that shape a mechanism program's label.
+trait EncodeSelectionOptions {
+    fn encode_canonical(&self, writer: &mut CanonicalWriter);
+}
+
+impl EncodeSelectionOptions for antecedent_model::SelectionOptions {
+    fn encode_canonical(&self, writer: &mut CanonicalWriter) {
+        use antecedent_core::CanonicalEncode;
+        let mut constraints: Vec<_> = self.constraints.iter().collect();
+        constraints.sort_by_key(|(variable, _)| *variable);
+        writer.word(constraints.len() as u64);
+        for (variable, constraint) in constraints {
+            variable.encode(writer);
+            match &constraint.allowed {
+                Some(allowed) => {
+                    let mut ids: Vec<&str> = allowed.iter().map(|f| f.id()).collect();
+                    ids.sort_unstable();
+                    ids.dedup();
+                    writer.word(1).texts(&ids);
+                }
+                None => {
+                    writer.word(0);
+                }
+            }
+            let mut excluded: Vec<&str> = constraint.excluded.iter().map(|f| f.id()).collect();
+            excluded.sort_unstable();
+            excluded.dedup();
+            writer.texts(&excluded);
+            writer.opt_text(constraint.required.map(antecedent_model::MechanismFamily::id));
+        }
+        writer.text(self.splits.id());
+        if let antecedent_model::ValidationSplits::TimeOrdered { purge } = self.splits {
+            writer.word(purge as u64);
+        }
+    }
+}
+
 impl MechanismProgram {
     /// The standard candidate registry, selected by best held-out score on shuffled folds.
     #[must_use]
@@ -894,7 +931,7 @@ impl MechanismProgram {
                 writer.word(0);
             }
         }
-        writer.text(&format!("{:?}", self.options));
+        self.options.encode_canonical(&mut writer);
         if let Some(wrapped) = &self.wrapped {
             writer.texts(&wrapped[..]);
             return format!("gcm.registry.wrapped.{}", &writer.finish_hex()[..16]);

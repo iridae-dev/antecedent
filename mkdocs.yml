@@ -107,6 +107,7 @@ nav:
   - Structural models and feedback:
     - Fit and query a structural causal model: guides/gcm-estimands.md
     - Choose mechanisms: guides/mechanism-selection.md
+    - Revise mechanisms: guides/mechanism-revision.md
     - Program interventions: guides/intervention-programs.md
     - Attribute variance to noise terms: guides/intrinsic-influence.md
     - Cross-world quantities: cross-world-execution.md

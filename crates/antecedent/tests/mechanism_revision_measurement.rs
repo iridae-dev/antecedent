@@ -1,0 +1,678 @@
+//! Repeated-sampling measurement of the mechanism revision units against simulated truth.
+//!
+//! Each assay runs the facade end to end on rows simulated inside the replicate and scores
+//! the interval the unit publishes against a truth the test holds independently of the
+//! library: the generating model of the simulation, never a value read back from the product.
+//!
+//! * Stacked composition. Two alternative structures of `Y` given `X`, one true. The data are
+//!   `X ~ N(0, 1)` and `Y = X + N(0, 1)`. The `slope` candidate is fitted by least squares on
+//!   its own fit sample of `n` rows, the `null` candidate (no effect of `X`; its intercept is
+//!   the fitted mean) on a second, separate sample of `n` rows, the root `X` on a third, and
+//!   the stack is validated on a fourth independent sample of `n` rows: the four samples are
+//!   disjoint, which is the independent-by-design dependence the composition declares and the
+//!   disjoint evidence the ledger is told. The truth of the contrast
+//!   `E[Y | do(X = 1)] - E[Y | do(X = 0)]` is 1; the truth of the outcome interval is a new
+//!   unit's outcome drawn under `do(X = 1)` from the generating model.
+//!   - the equal-tailed interval of the stacked contrast at 0.95 against the true contrast;
+//!   - the Wald band the published contrast uncertainty gives (the point plus or minus the
+//!     normal quantile times the square root of the total variance) against the true contrast,
+//!     under the assumption-free candidate bound and under declared-independent candidates;
+//!   - the equal-tailed interval of the stacked outcome law at 0.95 against a new outcome.
+//! * Partial pooling. Three contexts whose coefficients are drawn around a common mean with a
+//!   known between-context variance (`theta_j ~ N(0.5, tau^2)`). Each context simulates `n`
+//!   rows `Y = theta_j X + N(0, 1)` with `X ~ N(0, 1)` and the estimate and its variance are
+//!   fitted from those rows, so `n` sets the shrinkage and the interval width. The parent and
+//!   two specializations are pooled at the declared between-context variance, which is the
+//!   true one, and the interval is the pooled coefficient of the first specialization plus or
+//!   minus the normal quantile times its reported posterior standard error. The truth is that
+//!   context's realized coefficient. With a flat prior on the common mean and the variances
+//!   taken as known the posterior interval is exact under this hierarchy; the fitted variances
+//!   are estimates, which is the plug-in approximation the unit documents. An estimated
+//!   between-context variance is not scored: its interval is plug-in and no coverage is
+//!   claimed for it.
+//!
+//! Sample sizes are on the three-point grid around the base rows. Ignored tests run via
+//! `assurance/measurement.sh` (release build).
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#![allow(
+    clippy::doc_markdown,
+    clippy::too_many_arguments,
+    reason = "The assurance runner parses the machine-readable assay identifiers verbatim; the \
+              mechanism constructor mirrors the fitted-slot shape."
+)]
+
+mod common;
+
+use antecedent::{
+    DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+    MechanismPoolingRequest, MechanismRevisionSession, MechanismSource, PoolingMemberSpec,
+    RevisionOptions, StackCandidate, StackValidation, StackedMechanismComposition, StackingConfig,
+    StudyBuilder,
+};
+use antecedent_contract::evidence_ledger::{
+    ObservationId, SourceDeclaration, SourceId, SourceKind,
+};
+use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole, RevisionContext};
+use antecedent_contract::{
+    MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+};
+use antecedent_core::ExecutionContext;
+use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
+use antecedent_model::compose::stacked::CandidateDependence;
+use antecedent_model::compose::{
+    ContrastArm, Domain, MeanContrast, MechanismForm, MechanismUncertainty, ParameterTerm,
+    SampleTable, UncertaintyMeaning,
+};
+use common::measurement::{
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
+    grid_seed, map_replicates, n_sim,
+};
+
+const BASE_ROWS: usize = 200;
+const SEED_STACKED: u64 = 0x4D52_0001;
+const SEED_POOLED: u64 = 0x4D52_0002;
+/// The generating slope of `Y` on `X`: the true contrast of `do(X = 1)` against `do(X = 0)`.
+const TRUE_SLOPE: f64 = 1.0;
+/// The 0.975 normal quantile.
+const Z975: f64 = 1.959_963_984_540_054;
+const STACK_REPLICATES: usize = 100;
+/// The between-context variance of the pooled design, known to the pooling.
+const TAU_SQUARED: f64 = 0.04;
+const COMMON_MEAN: f64 = 0.5;
+
+fn ctx() -> ExecutionContext {
+    ExecutionContext::for_tests(5)
+}
+
+fn quantity(variable: &str, population: &str) -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: variable.into(),
+        variable_name: variable.into(),
+        role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+        units: "u".into(),
+        population_id: population.into(),
+        regime_id: "observational".into(),
+        horizon: 0,
+        functional_id: "realization".into(),
+        conditioning: Vec::new(),
+        transform_id: "identity".into(),
+    }
+}
+
+fn uncertainty(parameters: Vec<ParameterTerm>, covariance: Vec<f64>) -> MechanismUncertainty {
+    MechanismUncertainty {
+        meaning: UncertaintyMeaning::SamplingDistribution,
+        parameters,
+        covariance,
+    }
+}
+
+/// A fitted linear-Gaussian mechanism with its reported parameter law.
+fn linear(
+    variable: &str,
+    population: &str,
+    intercept: f64,
+    sigma: f64,
+    parents: &[(&str, f64)],
+    artifact: &str,
+    evidence: SourceId,
+    law: Option<MechanismUncertainty>,
+) -> MechanismInput {
+    MechanismInput {
+        declaration: MechanismDeclaration {
+            output: quantity(variable, population),
+            parents: parents.iter().map(|(p, _)| quantity(p, population)).collect(),
+            conditioning_variable_ids: parents.iter().map(|(p, _)| (*p).to_owned()).collect(),
+            origin: MechanismOriginKind::Fitted,
+            artifact_id: artifact.into(),
+            evidence_id: evidence.to_hex(),
+            latent_causes: Vec::new(),
+        },
+        source: MechanismSource::FittedLinear {
+            intercept,
+            sigma,
+            coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+        },
+        output_support: Domain::Real,
+        parent_domains: parents.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+        uncertainty: law,
+        latent_loadings: Vec::new(),
+    }
+}
+
+fn request(mechanisms: Vec<MechanismInput>, population: &str) -> MechanismCompositionRequest {
+    let mut edges = Vec::new();
+    for mechanism in &mechanisms {
+        for parent in &mechanism.declaration.parents {
+            edges.push((
+                parent.variable_id.clone(),
+                mechanism.declaration.output.variable_id.clone(),
+            ));
+        }
+    }
+    MechanismCompositionRequest {
+        target_population_id: population.into(),
+        target_regime_id: "observational".into(),
+        mechanisms,
+        edges,
+        admissions: Vec::new(),
+        dependence: DependenceInput::IndependentByDesign {
+            justification: "estimated from disjoint evidence".into(),
+        },
+        admit_declared_mechanisms: false,
+    }
+}
+
+fn add(ledger: &mut EvidenceLedgerSession, label: &str, rows: std::ops::Range<u64>) -> SourceId {
+    ledger
+        .add_source(
+            SourceDeclaration::new(label, SourceKind::ObservationSet)
+                .with_observations(rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes()))),
+        )
+        .unwrap()
+}
+
+fn construction(
+    query: &str,
+    inference: &str,
+    interval_method: &str,
+    estimator: &str,
+    se_kind: &str,
+    dependence: &str,
+    posterior: &str,
+    functional: &str,
+) -> Construction {
+    Construction {
+        query: query.into(),
+        graph_class: "Dag".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: inference.into(),
+        estimator: estimator.into(),
+        interval_method: interval_method.into(),
+        se_kind: se_kind.into(),
+        dependence: dependence.into(),
+        posterior: posterior.into(),
+        functional: functional.into(),
+        identification: "point".into(),
+        reported_level: REPORTED_LEVEL,
+        unit: None,
+    }
+}
+
+/// One replicate's scored interval: the low and high end and the truth it is scored against.
+type Band = (f64, f64, f64);
+
+fn measure(
+    test: &'static str,
+    dgp: &'static str,
+    interval: &'static str,
+    capability: &str,
+    product: &'static str,
+    construction: &Construction,
+    seed_base: u64,
+    band: fn(usize, u64) -> Option<Band>,
+) {
+    let n = grid_n(BASE_ROWS);
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
+        .measures("capability", capability)
+        .for_product(product);
+    let construction =
+        Construction { unit: Some(format!("capability\t{capability}")), ..construction.clone() };
+    let runs = map_replicates(n_sim(), |rep| band(n, grid_seed(seed_base + rep)));
+    for run in runs {
+        let Some((low, high, realized)) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(
+            &construction,
+            ScopeFacts {
+                row_count: n as u64,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some((low, high)), realized);
+    }
+    tally.assert();
+}
+
+/// Least squares of `y` on an intercept and `x`: the intercept, the slope, the residual
+/// standard deviation and the row-major 2 by 2 covariance `s^2 (Z'Z)^{-1}`.
+fn simple_ols(x: &[f64], y: &[f64]) -> Option<(f64, f64, f64, [f64; 4])> {
+    let n = x.len() as f64;
+    let (sx, sy) = (x.iter().sum::<f64>(), y.iter().sum::<f64>());
+    let sxx: f64 = x.iter().map(|v| v * v).sum();
+    let sxy: f64 = x.iter().zip(y).map(|(a, b)| a * b).sum();
+    let det = n * sxx - sx * sx;
+    if det.abs() < 1e-12 || x.len() < 3 {
+        return None;
+    }
+    let slope = (n * sxy - sx * sy) / det;
+    let intercept = (sy - slope * sx) / n;
+    let rss: f64 = x.iter().zip(y).map(|(a, b)| (b - intercept - slope * a).powi(2)).sum();
+    let variance = rss / (n - 2.0);
+    let inverse = [sxx / det, -sx / det, -sx / det, n / det];
+    Some((
+        intercept,
+        slope,
+        variance.sqrt(),
+        [
+            inverse[0] * variance,
+            inverse[1] * variance,
+            inverse[2] * variance,
+            inverse[3] * variance,
+        ],
+    ))
+}
+
+/// `n` rows of the generating model `X ~ N(0, 1)`, `Y = slope X + N(0, 1)`.
+fn draw(n: usize, rng: &mut impl FnMut() -> f64, slope: f64) -> (Vec<f64>, Vec<f64>) {
+    let x: Vec<f64> = (0..n).map(|_| rng()).collect();
+    let y: Vec<f64> = x.iter().map(|v| slope * v + rng()).collect();
+    (x, y)
+}
+
+fn slope_contrast() -> MeanContrast {
+    MeanContrast {
+        outcome: "Y".into(),
+        arms: vec![
+            ContrastArm { weight: 1.0, interventions: vec![("X".into(), 1.0)] },
+            ContrastArm { weight: -1.0, interventions: vec![("X".into(), 0.0)] },
+        ],
+    }
+}
+
+fn root(source: SourceId, intercept: f64, sigma: f64, n: usize) -> MechanismInput {
+    linear(
+        "X",
+        "pop",
+        intercept,
+        sigma,
+        &[],
+        "fit:X",
+        source,
+        Some(uncertainty(vec![ParameterTerm::Intercept], vec![sigma * sigma / n as f64])),
+    )
+}
+
+fn mean_and_spread(values: &[f64]) -> (f64, f64) {
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let spread = (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+    (mean, spread)
+}
+
+// -------------------------------------------------------------------------- stacking
+
+/// One replicate's stack, fitted and validated on four disjoint simulated samples of `n` rows,
+/// and the generator the truth of the replicate is drawn from.
+fn stacked_replicate(
+    n: usize,
+    seed: u64,
+) -> Option<(StackedMechanismComposition, impl FnMut() -> f64)> {
+    let mut rng = gaussian(seed);
+    // One sample per role: the slope candidate's fit, the null candidate's fit, the root's fit
+    // and the validation rows. Nothing is shared between them.
+    let (slope_x, slope_y_rows) = draw(n, &mut rng, TRUE_SLOPE);
+    let (_, null_y_rows) = draw(n, &mut rng, TRUE_SLOPE);
+    let (cause_x, _) = draw(n, &mut rng, TRUE_SLOPE);
+    let (valid_x, valid_y) = draw(n, &mut rng, TRUE_SLOPE);
+    let (intercept, slope, sigma, covariance) = simple_ols(&slope_x, &slope_y_rows)?;
+    let (null_mean, null_spread) = mean_and_spread(&null_y_rows);
+    let (cause_mean, cause_spread) = mean_and_spread(&cause_x);
+
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let rows = n as u64;
+    let fit_slope = add(&mut ledger, "fit rows of the slope structure", 0..rows);
+    let fit_null = add(&mut ledger, "fit rows of the null structure", rows..2 * rows);
+    let fit_x_source = add(&mut ledger, "rows of the cause", 2 * rows..3 * rows);
+    let valid = add(&mut ledger, "held-out rows", 3 * rows..4 * rows);
+
+    let slope_y = linear(
+        "Y",
+        "pop",
+        intercept,
+        sigma,
+        &[("X", slope)],
+        "fit:Y:slope",
+        fit_slope,
+        Some(uncertainty(
+            vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+            covariance.to_vec(),
+        )),
+    );
+    let null_y = linear(
+        "Y",
+        "pop",
+        null_mean,
+        null_spread,
+        &[("X", 0.0)],
+        "fit:Y:null",
+        fit_null,
+        Some(uncertainty(
+            vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+            vec![null_spread * null_spread / n as f64, 0.0, 0.0, 0.0],
+        )),
+    );
+    let composition = StudyBuilder::mechanism_composition(
+        request(vec![root(fit_x_source, cause_mean, cause_spread, n), slope_y], "pop"),
+        &ctx(),
+    )
+    .ok()?;
+    let mut session = MechanismRevisionSession::introduce(composition).ok()?;
+    let current = session.version_of("Y")?;
+    let alternative =
+        session.add_alternative("Y", null_y, &RevisionOptions::default()).ok()?.versions()[0];
+    let first = session.composition().ok()?.clone();
+    let second = session.composition_with(&[alternative], &ctx()).ok()?;
+    let stacked = session
+        .stack(
+            vec![
+                StackCandidate {
+                    label: "slope".into(),
+                    composition: first,
+                    version: Some(current),
+                },
+                StackCandidate {
+                    label: "null".into(),
+                    composition: second,
+                    version: Some(alternative),
+                },
+            ],
+            StackValidation::Gaussian(SampleTable {
+                variables: vec!["X".into(), "Y".into()],
+                columns: vec![valid_x, valid_y],
+            }),
+            vec![
+                EvidenceMembership::new(EvidenceRole::Fit, [fit_slope, fit_null, fit_x_source]),
+                EvidenceMembership::new(EvidenceRole::Validation, [valid]),
+            ],
+            &ledger,
+            StackingConfig::new(STACK_REPLICATES, seed),
+            &ctx(),
+        )
+        .ok()?;
+    Some((stacked, rng))
+}
+
+/// The interval of the stacked contrast and the true contrast `TRUE_SLOPE`.
+fn stacked_contrast_interval(n: usize, seed: u64) -> Option<Band> {
+    let (stacked, _) = stacked_replicate(n, seed)?;
+    let (low, high) = stacked.contrast_interval(&slope_contrast(), REPORTED_LEVEL).ok()?;
+    Some((low, high, TRUE_SLOPE))
+}
+
+/// The Wald band of the published contrast uncertainty and the true contrast.
+fn stacked_wald_band(n: usize, seed: u64, dependence: CandidateDependence) -> Option<Band> {
+    let (stacked, _) = stacked_replicate(n, seed)?;
+    let reported = stacked.mean_contrast_uncertainty(&slope_contrast(), dependence).ok()?;
+    let half = Z975 * reported.variance().sqrt();
+    Some((reported.point() - half, reported.point() + half, TRUE_SLOPE))
+}
+
+fn stacked_bound_band(n: usize, seed: u64) -> Option<Band> {
+    stacked_wald_band(n, seed, CandidateDependence::AssumptionFreeBound)
+}
+
+fn stacked_independent_band(n: usize, seed: u64) -> Option<Band> {
+    stacked_wald_band(n, seed, CandidateDependence::DeclaredIndependent)
+}
+
+/// The interval of the stacked outcome law under `do(X = 1)` and a new unit's outcome drawn
+/// from the generating model under the same intervention.
+fn stacked_outcome_band(n: usize, seed: u64) -> Option<Band> {
+    let (stacked, mut rng) = stacked_replicate(n, seed)?;
+    let (low, high) = stacked.outcome_interval(&[("X", 1.0)], "Y", REPORTED_LEVEL).ok()?;
+    let new_outcome = TRUE_SLOPE * 1.0 + rng();
+    Some((low, high, new_outcome))
+}
+
+fn stacked_construction(
+    query: &str,
+    interval_method: &str,
+    estimator: &str,
+    se_kind: &str,
+    dependence: &str,
+    functional: &str,
+) -> Construction {
+    construction(
+        query,
+        "Frequentist",
+        interval_method,
+        estimator,
+        se_kind,
+        dependence,
+        "",
+        functional,
+    )
+}
+
+#[doc = "antecedent-measurement-group 2705 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_interval.1 cov.mechanism_stacked_contrast.dag.frequentist.stacked_mixture_central_interval.l95.stacked_contrast_interval_covers_the_true_contrast.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_contrast_interval_covers_the_true_contrast() {
+    measure(
+        "stacked_contrast_interval_covers_the_true_contrast",
+        "two_structures_one_true_gaussian_slope_disjoint_fit_and_validation_samples",
+        "stacked_mixture_central_interval",
+        "structural.mechanism_revision_stacked_composition",
+        "mechanism_revision.stacked_composition.contrast_interval.1",
+        &stacked_construction(
+            "MechanismStackedContrast",
+            "stacked_mixture_central_interval",
+            "mechanism_revision.stacked_contrast_interval",
+            "candidate_delta_method_variance",
+            "independent_by_design_disjoint_evidence",
+            "mean_contrast_do_x_1_minus_0",
+        ),
+        SEED_STACKED,
+        stacked_contrast_interval,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2706 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_uncertainty.1 cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_assumption_free_band_covers_the_true_contrast.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_contrast_assumption_free_band_covers_the_true_contrast() {
+    measure(
+        "stacked_contrast_assumption_free_band_covers_the_true_contrast",
+        "two_structures_one_true_gaussian_slope_disjoint_fit_and_validation_samples",
+        "delta_method_wald",
+        "structural.mechanism_revision_stacked_composition",
+        "mechanism_revision.stacked_composition.contrast_uncertainty.1",
+        &stacked_construction(
+            "MechanismStackedContrast",
+            "delta_method_wald",
+            "mechanism_revision.stacked_contrast",
+            "assumption_free_candidate_variance_bound",
+            "assumption_free_upper_bound",
+            "mean_contrast_do_x_1_minus_0",
+        ),
+        SEED_STACKED + 0x1_0000,
+        stacked_bound_band,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2707 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_uncertainty.1 cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_declared_independent_band_covers_the_true_contrast.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_contrast_declared_independent_band_covers_the_true_contrast() {
+    measure(
+        "stacked_contrast_declared_independent_band_covers_the_true_contrast",
+        "two_structures_one_true_gaussian_slope_disjoint_fit_and_validation_samples",
+        "delta_method_wald",
+        "structural.mechanism_revision_stacked_composition",
+        "mechanism_revision.stacked_composition.contrast_uncertainty.1",
+        &stacked_construction(
+            "MechanismStackedContrast",
+            "delta_method_wald",
+            "mechanism_revision.stacked_contrast",
+            "declared_independent_candidate_variance",
+            "declared_independent_candidates",
+            "mean_contrast_do_x_1_minus_0",
+        ),
+        SEED_STACKED + 0x2_0000,
+        stacked_independent_band,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2708 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.outcome_interval.1 cov.mechanism_stacked_outcome.dag.frequentist.stacked_predictive_central_interval.l95.stacked_outcome_interval_covers_a_new_unit.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_outcome_interval_covers_a_new_unit() {
+    measure(
+        "stacked_outcome_interval_covers_a_new_unit",
+        "two_structures_one_true_gaussian_slope_disjoint_fit_and_validation_samples",
+        "stacked_predictive_central_interval",
+        "structural.mechanism_revision_stacked_composition",
+        "mechanism_revision.stacked_composition.outcome_interval.1",
+        &stacked_construction(
+            "MechanismStackedOutcome",
+            "stacked_predictive_central_interval",
+            "mechanism_revision.stacked_outcome_interval",
+            "candidate_mechanisms_taken_as_exact",
+            "independent_by_design_disjoint_evidence",
+            "outcome_of_a_new_unit_under_do_x_1",
+        ),
+        SEED_STACKED + 0x3_0000,
+        stacked_outcome_band,
+    );
+}
+
+// -------------------------------------------------------------------------- pooling
+
+/// One replicate: the interval of the first specialization's pooled coefficient and its
+/// realized true coefficient. Every context simulates `n` rows and the estimate and its
+/// variance are fitted from them, so `n` sets both the shrinkage and the interval's width.
+fn pooled_band(n: usize, seed: u64) -> Option<Band> {
+    let mut rng = gaussian(seed);
+    let tau = TAU_SQUARED.sqrt();
+    let truth: Vec<f64> = (0..3).map(|_| COMMON_MEAN + tau * rng()).collect();
+    let mut fits = Vec::with_capacity(3);
+    for theta in &truth {
+        let (x, y) = draw(n, &mut rng, *theta);
+        fits.push(simple_ols(&x, &y)?);
+    }
+    let law = |covariance: &[f64; 4]| {
+        uncertainty(
+            vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+            vec![covariance[0], 0.0, 0.0, covariance[3]],
+        )
+    };
+
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let rows = n as u64;
+    let sources: Vec<SourceId> = (0..3)
+        .map(|j| add(&mut ledger, &format!("context {j}"), j * rows..(j + 1) * rows))
+        .collect();
+    let cause = add(&mut ledger, "rows of the cause", 3 * rows..4 * rows);
+    let populations = ["pop", "pop_b", "pop_c"];
+    let (intercept, slope, sigma, covariance) = &fits[0];
+    let parent = linear(
+        "Y",
+        populations[0],
+        *intercept,
+        *sigma,
+        &[("X", *slope)],
+        "fit:Y",
+        sources[0],
+        Some(law(covariance)),
+    );
+    let composition = StudyBuilder::mechanism_composition(
+        request(vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", cause, None), parent], "pop"),
+        &ctx(),
+    )
+    .ok()?;
+    let mut session = MechanismRevisionSession::introduce(composition).ok()?;
+    let parent_version = session.version_of("Y")?;
+    let mut children = Vec::new();
+    for j in 1..3 {
+        let context = RevisionContext {
+            population_id: populations[j].into(),
+            regime_id: "observational".into(),
+        };
+        let (intercept, slope, sigma, covariance) = &fits[j];
+        let input = linear(
+            "Y",
+            populations[j],
+            *intercept,
+            *sigma,
+            &[("X", *slope)],
+            &format!("fit:Y:{}", populations[j]),
+            sources[j],
+            Some(law(covariance)),
+        );
+        let version =
+            session.specialize("Y", context, input, &RevisionOptions::default()).ok()?.versions()
+                [0];
+        children.push((version, sources[j]));
+    }
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let pooled = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member(parent_version, sources[0]),
+                children: children.iter().map(|(v, s)| member(*v, *s)).collect(),
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("contexts_are_exchangeable_draws_around_a_common_mean".into()),
+                tau: TauTreatment::Fixed(TAU_SQUARED),
+                continuity: ContinuityHandling::Refuse,
+            },
+            &ledger,
+            &ctx(),
+        )
+        .ok()?;
+    let first = pooled.pooled().children().first()?;
+    let MechanismForm::LinearGaussian { coefficients, .. } = first.form() else {
+        return None;
+    };
+    let value = coefficients.iter().find(|(name, _)| name == "X")?.1;
+    let law = first.uncertainty()?;
+    let k = law.parameters.len();
+    let position =
+        law.parameters.iter().position(|t| *t == ParameterTerm::Coefficient("X".into()))?;
+    let half = Z975 * law.covariance[position * k + position].sqrt();
+    Some((value - half, value + half, truth[1]))
+}
+
+#[doc = "antecedent-measurement-group 2709 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_partial_pooling mechanism_revision.partial_pooling.interval.1 cov.mechanism_pooled_coefficient.dag.bayesian.posterior_normal_wald.l95.pooled_interval_covers_the_context_coefficient_at_fixed_tau.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn pooled_interval_covers_the_context_coefficient_at_fixed_tau() {
+    let design = construction(
+        "MechanismPooledCoefficient",
+        "Bayesian",
+        "posterior_normal_wald",
+        "mechanism_revision.partial_pooling",
+        "posterior_standard_error_at_fixed_between_context_variance",
+        "diagonal_parameter_covariance",
+        "hierarchical_normal_flat_common_mean_fixed_tau",
+        "pooled_coefficient_of_the_first_specialization",
+    );
+    measure(
+        "pooled_interval_covers_the_context_coefficient_at_fixed_tau",
+        "hierarchical_normal_coefficients_fitted_from_rows_known_between_context_variance",
+        "posterior_normal_wald",
+        "structural.mechanism_partial_pooling",
+        "mechanism_revision.partial_pooling.interval.1",
+        &design,
+        SEED_POOLED,
+        pooled_band,
+    );
+}

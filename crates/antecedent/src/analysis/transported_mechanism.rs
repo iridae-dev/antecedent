@@ -171,6 +171,8 @@ pub struct TransportedMechanismReceipt {
 pub struct TransportedMechanismComposition {
     inner: TransportedLinearGaussian,
     receipt: TransportedMechanismReceipt,
+    /// Lineage identity of the source composition, when it had one.
+    lineage_binding: Option<antecedent_core::SemanticDigest>,
 }
 
 fn model_error(error: CompositionError) -> MechanismCompositionRefusal {
@@ -396,7 +398,8 @@ impl PreparedMechanismComposition {
         inner: TransportedLinearGaussian,
     ) -> TransportedMechanismComposition {
         let diagram = &request.diagram;
-        let identity = inner.identity_hex();
+        let identity =
+            super::mechanism_revision::bind_identity(inner.identity_hex(), self.lineage_binding());
         let receipt = TransportedMechanismReceipt {
             route: MECHANISM_TRANSPORT_ROUTE,
             identity,
@@ -422,7 +425,7 @@ impl PreparedMechanismComposition {
             inference: MECHANISM_TRANSPORT_INFERENCE,
             assumptions: assumptions_of(diagram, &inner),
         };
-        TransportedMechanismComposition { inner, receipt }
+        TransportedMechanismComposition { inner, receipt, lineage_binding: self.lineage_binding() }
     }
 }
 
@@ -469,7 +472,7 @@ impl TransportedMechanismComposition {
     /// Identity of the transported composition as lowercase hex.
     #[must_use]
     pub fn identity_hex(&self) -> String {
-        self.inner.identity_hex()
+        super::mechanism_revision::bind_identity(self.inner.identity_hex(), self.lineage_binding)
     }
 
     /// The standing this composition states as a claim in a composition graph:

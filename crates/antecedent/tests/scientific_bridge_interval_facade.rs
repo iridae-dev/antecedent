@@ -36,12 +36,9 @@ use antecedent_core::measurement_model::{
 };
 use antecedent_core::{ContractIdentities, SemanticDigest};
 use antecedent_io::bridge_interval::construct_bridged_claim_interval;
-use antecedent_io_core::calibration::{
-    CalibrationBasisWire, RECORD_NOT_ATTESTING, calibration_slot, calibration_slot_in,
-    record_attests_current_code,
-};
-use antecedent_io_core::contract_section::{CalibrationSlotWire, CalibrationStatus};
-use antecedent_io_core::coverage_records_data::{CoverageRecord, RECORDS};
+use antecedent_io_core::calibration::{CalibrationBasisWire, calibration_slot_in};
+use antecedent_io_core::contract_section::CalibrationStatus;
+use antecedent_io_core::coverage_records_data::CoverageRecord;
 
 fn digest(byte: u8) -> SemanticDigest {
     SemanticDigest::from_bytes([byte; 32])
@@ -296,77 +293,39 @@ fn fixture_record(basis: &CalibrationBasisWire, measured: (u64, u64)) -> Coverag
     }
 }
 
-// Exercise matching against a fixture record measured over `measured`; the production
-// resolver and facade must then agree with the actual governing record, when the shipped
-// records hold one, and otherwise report the construction not measured.
-fn checked_bridge_slot(
-    basis: &CalibrationBasisWire,
-    expected_method: &str,
-    measured: (u64, u64),
-) -> CalibrationSlotWire {
+// Exercise matching against a fixture record measured over `measured`: the construction's
+// basis binds a record of its own construction. The shipped measurement records are never
+// read, so refreshing measurement cannot change what this pins.
+fn checked_bridge_slot(basis: &CalibrationBasisWire, expected_method: &str, measured: (u64, u64)) {
     assert_eq!(basis.key.interval_method, expected_method);
     let fixture = fixture_record(basis, measured);
     let fixture_slot = calibration_slot_in(basis, &[fixture]);
     assert_eq!(fixture_slot.status, CalibrationStatus::Calibrated, "{fixture_slot:?}");
     assert_eq!(fixture_slot.record_id.as_deref(), Some(fixture.id));
     assert_eq!(fixture_slot.calibration_sha.as_deref(), Some("fixture"));
-    let live = calibration_slot(basis);
-    let Some(id) = live.record_id.as_deref() else {
-        assert_eq!(live.status, CalibrationStatus::NotMeasured, "{live:?}");
-        assert!(
-            !RECORDS.iter().any(|record| record.interval_method == expected_method
-                && record.estimator == basis.key.estimator),
-            "a shipped record of the construction must govern it"
+}
+
+/// The interval is reported whatever its calibration, and a calibrated annotation is
+/// supported by the record that governs it. The status itself is a measurement fact this
+/// engineering check does not assert.
+fn assert_published(
+    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
+) -> antecedent_io::bridge_interval::BridgedClaimInterval {
+    let interval = reported.expect("the interval is reported whatever its calibration");
+    assert!(interval.lower < interval.upper);
+    if interval.calibration.status == CalibrationStatus::Calibrated {
+        assert_eq!(
+            Some(interval.coverage_record.as_str()),
+            interval.calibration.record_id.as_deref()
         );
-        return live;
-    };
-    assert!(id.contains(expected_method), "{id}");
-    let record = RECORDS.iter().find(|record| record.id == id).expect("record in snapshot");
-    if record_attests_current_code(record) {
-        assert_eq!(live.status, CalibrationStatus::Calibrated);
-        assert!(live.calibration_sha.as_deref().is_some_and(|sha| !sha.is_empty()));
-    } else {
-        assert_eq!(live.status, CalibrationStatus::OutsideMeasuredScope);
-        assert_eq!(live.reason.as_deref(), Some(RECORD_NOT_ATTESTING));
+        assert_eq!(
+            Some(interval.calibration_sha.as_str()),
+            interval.calibration.calibration_sha.as_deref()
+        );
+        assert_eq!(interval.supported_by, "coverage_record");
+        assert!(!interval.calibration_sha.is_empty());
     }
-    live
-}
-
-/// A construction no shipped record measures is reported, annotated `not_measured`;
-/// calibration never refuses it.
-fn assert_not_measured(
-    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
-) {
-    let interval = reported.expect("the interval is reported whatever its calibration");
-    assert!(interval.lower < interval.upper);
-    assert_eq!(interval.calibration.status, CalibrationStatus::NotMeasured);
-}
-
-/// A construction whose record does not attest the current code is reported, annotated
-/// `outside_measured_scope` with `coverage_record_not_attesting`; calibration never refuses it.
-fn assert_not_attesting(
-    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
-) {
-    let interval = reported.expect("the interval is reported whatever its calibration");
-    assert!(interval.lower < interval.upper);
-    assert_ne!(interval.calibration.status, CalibrationStatus::Calibrated);
-    assert_eq!(
-        interval.calibration.reason.as_deref(),
-        Some(antecedent_io_core::calibration::RECORD_NOT_ATTESTING)
-    );
-}
-
-/// The publication a live slot that is not calibrated allows: reported, unmeasured or not
-/// attesting.
-fn assert_uncalibrated(
-    slot: &CalibrationSlotWire,
-    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
-) {
-    if slot.status == CalibrationStatus::NotMeasured {
-        assert_not_measured(reported);
-    } else {
-        assert_not_attesting(reported);
-    }
+    interval
 }
 
 #[test]
@@ -377,25 +336,11 @@ fn a_correction_inside_a_measured_record_is_published_bound_to_it() {
     let result = derive(&contract, 0.31, "probability", Some(0.02));
     let built =
         construct_bridged_claim_interval(result.bridged(), Some(0.02), 0.95).expect("built");
-    let slot = checked_bridge_slot(&built.basis, "normal_delta_method_clipped", (100, 400));
-    let publication = result.bridged_interval(0.95);
-    if slot.status != CalibrationStatus::Calibrated {
-        assert_uncalibrated(&slot, publication);
-        return;
-    }
-    let interval = publication.expect("attesting record publishes");
-    assert_eq!(Some(interval.coverage_record.as_str()), slot.record_id.as_deref());
-    assert_eq!(Some(interval.calibration_sha.as_str()), slot.calibration_sha.as_deref());
+    checked_bridge_slot(&built.basis, "normal_delta_method_clipped", (100, 400));
+    let interval = assert_published(result.bridged_interval(0.95));
     let p = 11.0_f64 / 70.0;
     assert!(close(interval.value, p, 1e-12));
     assert!(interval.lower < p && p < interval.upper);
-    assert_eq!(interval.supported_by, "coverage_record");
-    assert!(
-        interval.coverage_record.starts_with("cov.bridged_claim_interval."),
-        "{}",
-        interval.coverage_record
-    );
-    assert!(!interval.calibration_sha.is_empty());
     assert!(interval.assumptions.contains("unresolved obligations"));
 }
 
@@ -419,18 +364,9 @@ fn a_trial_level_prediction_interval_inside_a_measured_record_is_published_bound
     }
     let result = derive(&contract, 1.2, "mmol_per_l", Some(0.1));
     let built = construct_bridged_claim_interval(result.bridged(), Some(0.1), 0.95).expect("built");
-    let slot = checked_bridge_slot(&built.basis, "student_t_prediction_interval", (15, 40));
-    let publication = result.bridged_interval(0.95);
-    if slot.status != CalibrationStatus::Calibrated {
-        assert_uncalibrated(&slot, publication);
-        return;
-    }
-    let interval = publication.expect("attesting record publishes");
-    assert_eq!(Some(interval.coverage_record.as_str()), slot.record_id.as_deref());
-    assert_eq!(Some(interval.calibration_sha.as_str()), slot.calibration_sha.as_deref());
+    checked_bridge_slot(&built.basis, "student_t_prediction_interval", (15, 40));
+    let interval = assert_published(result.bridged_interval(0.95));
     assert!(interval.lower < interval.value && interval.value < interval.upper);
     assert_eq!(interval.mapping.as_str(), "trial_level_linear");
-    assert_eq!(interval.supported_by, "coverage_record");
     assert_eq!(interval.degrees_of_freedom, Some(18.0));
-    assert!(interval.coverage_record.contains("student_t_prediction_interval"));
 }

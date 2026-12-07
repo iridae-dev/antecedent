@@ -35,7 +35,9 @@ In Python, call `antecedent.model.fit_gcm`. Pass `candidates=`, `constraints=`, 
 
 In Rust, call `antecedent::gcm::fit_gcm_with`. Call `registry_from_candidates`.
 
-On an attribution or simulation study, `StudyBuilder::mechanisms(MechanismProgram)` declares the same choice. The program's label is part of the program you run. Every result publishes the selection record (see [compiled structure routes](compiled-structure-routes.md)).
+On an attribution or simulation study, `StudyBuilder::mechanisms(MechanismProgram)` declares the same choice. The program's label is part of the program you run and is its canonical identity. Every result publishes the selection record (see [compiled structure routes](compiled-structure-routes.md)).
+
+Registry selection chooses a family for one node on one fitted structure and keeps the best. It does not carry uncertainty about the graph or about which structure holds. When there are several plausible structures for a mechanism (a shared mechanism and a contextual specialization, say), [mechanism revision](mechanism-revision.md) keeps them as live alternatives and combines them by predictive stacking on independently retained validation evidence. The stacked weights are a predictive mixture and not the registry's selection rule: the registry picks one family by held-out score and discards the rest, while stacking keeps every alternative with a weight. Validation evidence for stacking must be disjoint from the evidence the candidates were fitted and selected on.
 
 ## Families
 
@@ -204,3 +206,4 @@ Where they differ.
 
 - [Fit and query a structural causal model](gcm-estimands.md)
 - [Discover, attribute and simulate as compiled queries](compiled-structure-routes.md)
+- [Revise mechanisms and carry structure uncertainty](mechanism-revision.md)

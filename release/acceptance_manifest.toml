@@ -4209,3 +4209,33 @@ expected = { kind = "receipt", outputs = ["each capability has a bound conforman
 targets = { runtime_seconds = 7200, memory_bytes = 17179869184, rationale = "Closure runs the installed package against the release candidate; budgets are those of the slowest bound case." }
 dataset = { generator = "release_candidate", seed = 2056149, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
 evidence = { status = "bound", test = "python/tests/test_gcm_conformance_registry.py::test_the_conformance_gate_covers_every_capability_and_is_registered" }
+
+[[case]]
+id = "mechanism_revision_pooling_shrinks_a_specialization_and_composes_again"
+area = "mechanism_revision"
+workflow = "antecedent.structural / mechanism_revision"
+configuration = { contexts = 2, coefficient_estimates = [0.5, 0.9], between_context_variance = 0.04 }
+expected = { kind = "value", outputs = ["own weights, common mean and pooled parent and child coefficients equal the closed-form shrinkage"] }
+targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Closed-form shrinkage over two contexts and one coefficient is exact and fast." }
+dataset = { generator = "two_context_linear_gaussian_mechanisms", seed = 6120937, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
+evidence = { status = "bound", test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers" }
+
+[[case]]
+id = "mechanism_revision_pooled_parent_composes_again"
+area = "mechanism_revision"
+workflow = "antecedent.structural / mechanism_revision"
+configuration = { contexts = 2, coefficient_estimates = [0.5, 0.9], between_context_variance = 0.04 }
+expected = { kind = "value", outputs = ["the pooled parent enters a new composition and its mean contrast equals the pooled coefficient"] }
+targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Re-composing one pooled mechanism over two variables is exact and fast." }
+dataset = { generator = "two_context_linear_gaussian_mechanisms", seed = 6120938, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
+evidence = { status = "bound", test = "crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" }
+
+[[case]]
+id = "mechanism_revision_stack_weights_alternatives_on_held_out_rows"
+area = "mechanism_revision"
+workflow = "antecedent.structural / mechanism_revision"
+configuration = { candidates = 2, validation = "held_out_rows" }
+expected = { kind = "value", outputs = ["stacking weights over the alternatives on held-out rows", "a decision over the structures"] }
+targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Stacking two candidates on a small held-out set is a bounded convex optimisation." }
+dataset = { generator = "two_candidate_linear_gaussian_validation", seed = 3318452, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
+evidence = { status = "bound", test = "crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures" }

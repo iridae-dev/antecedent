@@ -471,28 +471,30 @@ fn domain_from_wire(d: &DomainWire) -> Domain {
     }
 }
 
-fn term_to_wire(t: &ParameterTerm) -> TermWire {
+pub(crate) fn term_to_wire(t: &ParameterTerm) -> TermWire {
     match t {
         ParameterTerm::Intercept => TermWire::Intercept,
         ParameterTerm::Coefficient(p) => TermWire::Coefficient { parent: p.clone() },
     }
 }
 
-fn term_from_wire(t: &TermWire) -> ParameterTerm {
+pub(crate) fn term_from_wire(t: &TermWire) -> ParameterTerm {
     match t {
         TermWire::Intercept => ParameterTerm::Intercept,
         TermWire::Coefficient { parent } => ParameterTerm::Coefficient(parent.clone()),
     }
 }
 
-fn meaning_tag(m: UncertaintyMeaning) -> &'static str {
+pub(crate) fn meaning_tag(m: UncertaintyMeaning) -> &'static str {
     match m {
         UncertaintyMeaning::Posterior => "posterior",
         UncertaintyMeaning::SamplingDistribution => "sampling_distribution",
     }
 }
 
-fn meaning_from(tag: &str) -> Result<UncertaintyMeaning, MechanismCompositionArtifactError> {
+pub(crate) fn meaning_from(
+    tag: &str,
+) -> Result<UncertaintyMeaning, MechanismCompositionArtifactError> {
     match tag {
         "posterior" => Ok(UncertaintyMeaning::Posterior),
         "sampling_distribution" => Ok(UncertaintyMeaning::SamplingDistribution),

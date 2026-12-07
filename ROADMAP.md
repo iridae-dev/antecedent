@@ -233,49 +233,38 @@ The host retains authority over source access, scheduling and intervention deliv
 
 ### Evidence-driven mechanism specialization and revision
 
-Start with a bounded Python conformance case using existing compiled operations. Begin
-with a shared mechanism and compare a prespecified contextual specialization on
-independently retained evidence. Bind both candidates to their interventions,
-contexts, populations, outcomes, and assumptions. Record the observation
-memberships for proposal, fit, selection, and validation, with explicit handling
-of reused evidence.
-
-Distinguish a statistical change under the same intervention from a change of
-intervention, context, population, or horizon. Exercise reuse of an applicable
-identification derivation and refusal when a changed target needs a new one.
-Carry aligned outcome uncertainty into the original decision where the
-producers supply it. Check an independently derived decision result and replay
-its artifacts in a fresh process. Revise the supporting evidence and show which
-claims require recomputation or lose current standing. Keep unresolved
-identification, confounding, unsupported specialization, evidence overlap,
-and incompatible joint laws visible in the outcome.
+Mechanisms are versioned objects with a lineage. Each revision is classified as a
+statistical realization or a change of intervention, context, population, horizon
+or structure. An identification derivation is reused only while the target and the
+mechanism premises hold. Evidence roles (proposal, fit, selection, validation) are
+checked against the ledger, with validation required to be independent. Alternative
+structures are combined by predictive stacking on retained validation evidence and
+feed a decision over structures, related mechanisms can be partially pooled under a
+declared exchangeability, and dependent claims are revalidated after a revision.
+The lineage and the revision outcome replay from one artifact.
+[Revise mechanisms](docs/guides/mechanism-revision.md) ·
 [Mechanism selection](docs/guides/mechanism-selection.md) ·
 [Composition verification](docs/composition-verification.md)
 
-Extend the scientific state and transformation contracts to represent alternative
-mechanism structures and to specialize, merge, supersede, and retire them. Use
-scientific quantities and layered compiler identities to track the effects of
-changing a mechanism, a statistical realization, or the intervention itself.
-Retain the parent, alternatives, declared context, selection procedure, and fit
-and validation evidence in replayable artifacts. Admit external conditional laws
-and structural proposals through the existing provider and proposal contracts,
-carrying through their declared provenance and trust.
+What remains:
 
-Carry uncertainty over plausible structures and shared evidence through
-mechanism composition. Use prior transfer and evidence synthesis for explicit
-partial pooling between related mechanisms. Verify dependent outcomes, shared
-evidence, and uncertainty from selecting a structure on observed evidence. Use
-the existing decision and ranking contracts to value evidence that could
-distinguish structures or change the preferred action.
+- Value of information over stacked structures: rank the evidence that could
+  distinguish the structures or change the preferred action, using the existing
+  decision and ranking contracts, and verify it by enumerating a small case. A
+  decision over the structures already weights them by their stacking weights.
+- Uncertainty from choosing a structure on observed evidence. The stacked variance
+  and intervals describe the spread of the candidates' answers and carry no
+  coverage claim; a measurement of their coverage, including the effect of
+  selecting among structures on the evidence, is not made.
+- Admit external conditional laws and structural proposals as revision inputs
+  through the provider and proposal contracts of [External models](#external-models),
+  carrying their declared provenance and trust. Stacking and pooling cover
+  linear-Gaussian and finite-table mechanisms today, and a stack of mixed families
+  is refused.
+- Pooling that carries the covariance between coefficients and between pooled
+  quantities, which the per-parameter model does not.
 
-Verify the identification obligations created by each revision. Preserve a
-derivation only when the target and its premises still hold. Bind independently
-checkable links from the original mechanism and its alternatives through
-identification, retained evidence, joint uncertainty, and downstream decisions.
-Verify recomputation, supersession, and withdrawal against dependent claims
-before permitting current reuse. Give each new method and composed route its own
-scoped assurance and provenance, and expose the workflow in Python. Observation
-acquisition, candidate proposals, and deployment remain with the host.
+Observation acquisition, candidate proposals and deployment remain with the host.
 
 ### Run a scientific workflow across worker boundaries
 

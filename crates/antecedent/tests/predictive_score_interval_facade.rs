@@ -196,7 +196,27 @@ fn the_serial_log_score_and_difference_are_measured_but_the_serial_crps_mean_is_
         .expected_score_interval(&mean_query(ScoreKind::Crps))
         .expect("a named boundary is reported, annotated");
     assert!(boundary.lower < boundary.upper);
-    assert_ne!(boundary.calibration.status, CalibrationStatus::Calibrated);
+    // A boundary is a property of the supplied record: a record of this construction that
+    // under-covers is measured below nominal, and one that does not is calibrated. The
+    // shipped records are never read.
+    let basis = boundary.calibration.basis.clone().expect("the interval reports its construction");
+    let rows = basis.scope.row_count;
+    let record = antecedent_io_core::calibration_test_support::synthetic_record(
+        &basis,
+        "serial_crps",
+        (rows, rows),
+    );
+    let mut below = record;
+    below.boundary = true;
+    below.observed = 0.5;
+    let slot_under = |records| {
+        antecedent_io_core::calibration_test_support::with_calibration_records(records, || {
+            prepared.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap().calibration
+        })
+    };
+    assert_eq!(slot_under(vec![record]).status, CalibrationStatus::Calibrated);
+    assert_eq!(slot_under(vec![below]).status, CalibrationStatus::MeasuredBelowNominal);
+    assert_eq!(slot_under(Vec::new()).status, CalibrationStatus::NotMeasured);
 }
 
 /// The frozen 60-digit evaluation of the Student-t score-interval definition

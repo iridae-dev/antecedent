@@ -18774,6 +18774,300 @@ codes = ["route_not_supported"]
 meaning = "The outcome has no parents in the compiled model, so there is no input to allocate a unit's change to."
 
 [[detail]]
+id = "mechanism_revision.lineage_cycle"
+family = "mechanism_revision"
+codes = ["graph_invalid"]
+meaning = "The parent relation of the versions has a directed cycle; a version descends only from earlier versions."
+
+[[detail]]
+id = "mechanism_revision.lineage_declaration_invalid"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A version's declaration has a blank coordinate, a non-realization output or parent, a conditioned event, or a blank artifact or evidence identity."
+
+[[detail]]
+id = "mechanism_revision.lineage_duplicate_version"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A revision produces a version whose identity the lineage already holds; a version is created once."
+
+[[detail]]
+id = "mechanism_revision.lineage_live_slot_conflict"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Two live versions fill one variable and context and are not declared alternatives; supersede or retire one, or add the second as an alternative."
+
+[[detail]]
+id = "mechanism_revision.lineage_merge_arity"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A merge names fewer than two distinct parents."
+
+[[detail]]
+id = "mechanism_revision.lineage_merge_coordinate_mismatch"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "Merge parents do not share one output coordinate (variable, role, units, context, horizon, functional, transform, conditioning); only versions of one quantity are merged."
+
+[[detail]]
+id = "mechanism_revision.lineage_not_live"
+family = "mechanism_revision"
+codes = ["claim_support_withdrawn"]
+meaning = "A revision is applied to a version that is superseded or retired; revise a live version."
+
+[[detail]]
+id = "mechanism_revision.lineage_operation_shape"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A revision lacks the declaration or the version its operation needs, or carries one it does not use."
+
+[[detail]]
+id = "mechanism_revision.lineage_refit_slot_changed"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A refit changes the output variable or the context of the version it refits; a different context is a specialization and a different variable is a different mechanism."
+
+[[detail]]
+id = "mechanism_revision.lineage_retired_parent"
+family = "mechanism_revision"
+codes = ["claim_support_withdrawn"]
+meaning = "A new version names a retired version as a parent; a retired mechanism is never a parent of a new revision."
+
+[[detail]]
+id = "mechanism_revision.lineage_specialize_context_mismatch"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A specialization's declared context is not the context of its output, or equals the context of the version it specializes."
+
+[[detail]]
+id = "mechanism_revision.lineage_supersede_target_mismatch"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A version is superseded by itself, by a non-live version or by a version of another variable."
+
+[[detail]]
+id = "mechanism_revision.lineage_unknown_version"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A revision names a mechanism version the lineage does not hold; name a version the lineage lists."
+
+[[detail]]
+id = "mechanism_revision.lineage_version_id_mismatch"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A stored version's identity is not the one its declaration, parents and operation give; the record was altered or built by another encoding."
+
+[[detail]]
+id = "mechanism_revision.membership_role_repeated"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "An evidence role is listed more than once; list each role once with all its sources."
+
+[[detail]]
+id = "mechanism_revision.membership_source_unknown"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A membership names an evidence source the ledger does not hold."
+
+[[detail]]
+id = "mechanism_revision.membership_sources_empty"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A membership names no evidence source."
+
+[[detail]]
+id = "mechanism_revision.membership_undeclared_reuse"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Proposal, fit or selection evidence shares observations without a declared reuse; declare the reuse or supply disjoint evidence."
+
+[[detail]]
+id = "mechanism_revision.membership_validation_missing"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A route that selects or weights by validation needs retained validation evidence and none is declared."
+
+[[detail]]
+id = "mechanism_revision.membership_validation_overlap_unknown"
+family = "mechanism_revision"
+codes = ["evidence_overlap_unknown"]
+meaning = "The overlap of validation evidence with fit, selection or proposal evidence is not computable; independence is never assumed."
+
+[[detail]]
+id = "mechanism_revision.membership_validation_overlaps_fit"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Validation evidence shares observations with fit evidence, so a validation score is not out of sample; retain validation evidence disjoint from the fit."
+
+[[detail]]
+id = "mechanism_revision.membership_validation_overlaps_proposal"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Validation evidence shares observations with the evidence a structure was proposed from; retain validation evidence the proposal never saw."
+
+[[detail]]
+id = "mechanism_revision.membership_validation_overlaps_selection"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Validation evidence shares observations with the evidence a selection used, so the validated choice is optimistic; retain validation evidence disjoint from selection."
+
+[[detail]]
+id = "mechanism_revision.pooling_coordinate_mismatch"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A pooled specialization differs from the parent in a coordinate other than population or regime; only contexts of one quantity are pooled."
+
+[[detail]]
+id = "mechanism_revision.pooling_evidence_double_counted"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "The evidence of the parent and its specializations shares observations, so pooling would count them twice; supply disjoint evidence or a declared covariance."
+
+[[detail]]
+id = "mechanism_revision.pooling_evidence_overlap_unknown"
+family = "mechanism_revision"
+codes = ["evidence_overlap_unknown"]
+meaning = "The overlap of the pooled evidence is not computable; independence is never assumed."
+
+[[detail]]
+id = "mechanism_revision.pooling_exchangeability_undeclared"
+family = "mechanism_revision"
+codes = ["mechanism_composition_incoherent"]
+meaning = "Partial pooling between a parent and its specializations needs a declared exchangeability assumption and none is declared."
+
+[[detail]]
+id = "mechanism_revision.pooling_ledger_refused"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The evidence ledger refused the combination of the pooled evidence for a reason other than overlap or retirement."
+
+[[detail]]
+id = "mechanism_revision.pooling_member_repeated"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A mechanism version is listed more than once among the parent and its specializations."
+
+[[detail]]
+id = "mechanism_revision.pooling_no_children"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Partial pooling names no specialization to pool with the parent."
+
+[[detail]]
+id = "mechanism_revision.pooling_source_retired"
+family = "mechanism_revision"
+codes = ["evidence_source_withdrawn"]
+meaning = "Pooled evidence rests on a source that was withdrawn, superseded, replaced or updated."
+
+[[detail]]
+id = "mechanism_revision.reuse_invariance_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "An invariance or selection admission a derivation rested on was added, removed or changed."
+
+[[detail]]
+id = "mechanism_revision.reuse_latent_causes_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "The declared shared latent causes of a mechanism a derivation rested on changed."
+
+[[detail]]
+id = "mechanism_revision.reuse_mechanism_context_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A mechanism a derivation rested on is now fitted in another population or regime."
+
+[[detail]]
+id = "mechanism_revision.reuse_mechanism_parents_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A mechanism a derivation rested on now has another parent set."
+
+[[detail]]
+id = "mechanism_revision.reuse_mechanism_set_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A mechanism a derivation rested on was added or removed."
+
+[[detail]]
+id = "mechanism_revision.reuse_premises_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "The mechanism premises (invariance admissions, selection diagrams, mechanism contexts) a derivation rested on changed, so it is not reused; identify under the new premises."
+
+[[detail]]
+id = "mechanism_revision.reuse_target_changed"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "The target a derivation answered changed, so its identification derivation is not reused; identify the new target."
+
+[[detail]]
+id = "mechanism_revision.revalidation_graph_invalid"
+family = "mechanism_revision"
+codes = ["graph_invalid"]
+meaning = "The lineage or a dependent claim does not build a valid dependency graph."
+
+[[detail]]
+id = "mechanism_revision.unresolved_confounding"
+family = "mechanism_revision"
+codes = ["mechanism_composition_incoherent"]
+meaning = "A revision left confounding of the revised mechanism unresolved."
+
+[[detail]]
+id = "mechanism_revision.unresolved_evidence_overlap"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "A revision left an evidence overlap unresolved."
+
+[[detail]]
+id = "mechanism_revision.unresolved_incompatible_joint_law"
+family = "mechanism_revision"
+codes = ["joint_law_required"]
+meaning = "The revised mechanisms have no compatible joint parameter law."
+
+[[detail]]
+id = "mechanism_revision.unresolved_open_identification"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A revision left the identification of a claim open: the earlier derivation is not reused and no new derivation is recorded."
+
+[[detail]]
+id = "mechanism_revision.unresolved_unsupported_specialization"
+family = "mechanism_revision"
+codes = ["claim_support_withdrawn"]
+meaning = "A specialization lies outside the support or admission its context needs."
+
+[[detail]]
+id = "mechanism_revision.artifact_pooling_mismatch"
+family = "mechanism_revision"
+codes = ["external_binding_mismatch"]
+meaning = "Pooling the stored parent and specializations again does not give the stored pooled mechanisms and term summaries bit for bit, or the stored admission identity does not match the stored versions, evidence and exchangeability assumption."
+
+[[detail]]
+id = "mechanism_revision.artifact_premises_mismatch"
+family = "mechanism_revision"
+codes = ["external_binding_mismatch"]
+meaning = "The digest of the stored lineage, memberships, premises and query is not the stored one, or not the identity the caller holds."
+
+[[detail]]
+id = "mechanism_revision.artifact_result_mismatch"
+family = "mechanism_revision"
+codes = ["external_binding_mismatch"]
+meaning = "Evaluating the stored query on the replayed stack gives a result that differs from the stored one in some bit."
+
+[[detail]]
+id = "mechanism_revision.artifact_unreplayable"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A stored field is not a well formed declaration, exceeds a consumer bound, or the replay itself failed, so nothing can be replayed."
+
+[[detail]]
+id = "mechanism_revision.artifact_weights_mismatch"
+family = "mechanism_revision"
+codes = ["external_binding_mismatch"]
+meaning = "Fitting the stacking weights and their bootstrap replicates again from the stored validation log densities, options and seed does not give the stored weights bit for bit."
+
+[[detail]]
 id = "mechanism_selection.constraint_contradictory"
 family = "mechanism_selection"
 codes = ["invalid_argument"]
@@ -19575,3 +19869,76 @@ id = "temporal_panel.sequential_columns_mismatch"
 family = "temporal_panel"
 codes = ["invalid_argument"]
 meaning = "A sequential contrast on a prepared temporal panel table names other assignment or outcome columns than the panel's two-decision projection, or a covariate in a role the preparation did not observe it in (baseline before the first decision, intermediate between the decisions)."
+
+[[detail]]
+id = "mechanism_revision.cancelled"
+family = "mechanism_revision"
+codes = ["cancelled_no_claim"]
+meaning = "Cancelled before a mechanism revision result was formed; this is not a verdict on the mechanisms."
+
+[[detail]]
+id = "mechanism_revision.derivation_target_invalid"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A retained identification derivation does not validate against the target of the revised mechanism set, so it is not reused."
+
+[[detail]]
+id = "mechanism_revision.numerical_failure"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A numerical failure after the revision declarations were accepted."
+
+[[detail]]
+id = "mechanism_revision.pooling_inputs_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The numbers of the parent or a specialization cannot be pooled: another family, a structure that differs from the parent, a missing or malformed parameter variance, or an unsupported number of exchangeable units."
+
+[[detail]]
+id = "mechanism_revision.publication_not_supported"
+family = "mechanism_revision"
+codes = ["not_supported"]
+meaning = "The owning unit lacks the evidence required to return this mechanism revision product."
+
+[[detail]]
+id = "mechanism_revision.request_unsupported"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "The request is outside the bounded family: a query of the other family, an unknown or repeated intervention variable, or a revision the session cannot express."
+
+[[detail]]
+id = "mechanism_revision.stacking_candidates_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The candidates of a stacked composition are fewer than two, repeat a label, or do not share the variables, units, transforms or levels of the first candidate."
+
+[[detail]]
+id = "mechanism_revision.stacking_validation_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The retained validation rows of a stacked composition are empty, malformed, lack a variable of the candidates, name an unknown level, or give a candidate a zero or non-finite held-out density."
+
+[[detail]]
+id = "mechanism_revision.version_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The revision names a variable or version the session's lineage does not hold as a live version."
+
+[[detail]]
+id = "mechanism_revision.artifact_kind_mismatch"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The bytes are a recognised artifact of another kind than a mechanism revision artifact."
+
+[[detail]]
+id = "mechanism_revision.decision_unsatisfied"
+family = "mechanism_revision"
+codes = ["decision_contract_unsatisfied", "invalid_argument"]
+meaning = "A decision contract could not be evaluated over the stacked structures: the contract is invalid, the structures are malformed, or Bayes weighting has no genuine structure probabilities."
+
+[[detail]]
+id = "mechanism_revision.claim_not_valid"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A claim that rests on a mechanism lineage is not still valid after a revision: it must be recomputed or it is withdrawn."
+

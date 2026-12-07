@@ -78,6 +78,7 @@ AREAS = frozenset(
         "scalable_ci_sensitivity",
         "graph_ceilings",
         "shared_exogenous",
+        "mechanism_revision",
         "transported_utility",
         "graph_posteriors",
         "survival_policy",

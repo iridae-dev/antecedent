@@ -667,7 +667,7 @@ fn smoothed_dose_interval_slot<T>(
 #[cfg(test)]
 mod standing_tests {
     use super::*;
-    use antecedent_io_core::calibration::{NO_INTERVAL_REPORTED, rederive_calibration};
+    use antecedent_io_core::calibration::{NO_INTERVAL_REPORTED};
     use antecedent_io_core::contract_section::CalibrationStatus;
 
     #[test]
@@ -680,12 +680,8 @@ mod standing_tests {
         let slot =
             smoothed_dose_interval_slot(DOSE_RESPONSE_UNIT, &[Some(()), Some(())], 0.95, 1200, 499);
         assert_eq!(slot.basis.as_ref(), Some(&basis));
-        let again = rederive_calibration(&slot);
-        assert_eq!(again.status, slot.status);
-        assert_eq!(again.record_id, slot.record_id);
-        if slot.status == CalibrationStatus::Calibrated {
-            assert!(slot.record_id.is_some());
-        }
+        // The status is set only by supplied records, never by the live measurement.
+        crate::analysis::calibration_fixture::assert_slot_is_set_only_by_records(&basis);
         // One grid point without an interval, or no grid: the band is not calibrated.
         for intervals in [vec![Some(()), None], Vec::new()] {
             let none = smoothed_dose_interval_slot(DOSE_RESPONSE_UNIT, &intervals, 0.95, 1200, 499);

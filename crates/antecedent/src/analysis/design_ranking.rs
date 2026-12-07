@@ -525,6 +525,22 @@ fn invalid(message: impl Into<String>) -> DesignRankingError {
     DesignRankingError::InvalidRequest(message.into())
 }
 
+/// Every candidate's signal must measure the decision's own state quantity.
+pub(crate) fn require_signal_states_match(
+    state: &ScientificQuantity,
+    candidates: &[EvsiCandidate],
+) -> Result<(), DesignRankingError> {
+    for candidate in candidates {
+        if state.require_same_coordinate(&candidate.signal_request.state_quantity).is_err() {
+            return Err(invalid(format!(
+                "candidate {:?} signal state does not match the decision state quantity",
+                candidate.semantic_id
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn quantity(wire: ScientificQuantityWire) -> Result<ScientificQuantity, DesignRankingError> {
     ScientificQuantity::try_from(wire).map_err(invalid)
 }
@@ -882,14 +898,8 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
         if let Some(state) = &state_quantity {
+            require_signal_states_match(state, &candidates)?;
             for candidate in &candidates {
-                if state.require_same_coordinate(&candidate.signal_request.state_quantity).is_err()
-                {
-                    return Err(invalid(format!(
-                        "candidate {:?} signal state does not match the decision state quantity",
-                        candidate.semantic_id
-                    )));
-                }
                 if aligned_prior.as_ref().is_some_and(|prior| {
                     prior.retained_identity != candidate.signal_request.prior_id
                 }) {

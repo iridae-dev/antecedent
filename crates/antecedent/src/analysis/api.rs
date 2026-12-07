@@ -139,6 +139,12 @@ pub use super::{
     consume_learned_continuous_artifact,
 };
 pub use super::{
+    MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
+    MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
+    RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
+    StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,
+};
+pub use super::{
     MissingInference, MissingModality, MissingRouteCell, MissingRouteSupport,
     missing_support_table, route_missing_support,
 };

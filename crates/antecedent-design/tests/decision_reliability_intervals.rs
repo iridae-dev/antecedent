@@ -478,17 +478,20 @@ fn levels_outside_the_derived_range_and_undeclared_dependence_are_refused() {
 #[test]
 fn a_derivation_is_not_measured_but_every_route_is_published_and_the_combined_number_is_not_supported()
  {
-    let derived = derive_uncertainty(
-        &three(100),
-        None,
-        &expected_utility_request(),
-        &IntervalRequest::marginal(0.95),
-        &ctx(),
-    )
-    .unwrap();
+    let request = || (expected_utility_request(), IntervalRequest::marginal(0.95));
+    let derive_at = |n: usize| {
+        let (utility, interval) = request();
+        derive_uncertainty(&three(n), None, &utility, &interval, &ctx()).unwrap()
+    };
+    let on = derive_at(1000);
+    let derived = derive_at(100);
+    // Every route is published at 100 draws; only a supplied record that measured the
+    // 1000-draw design calibrates anything, and it does not reach 100 draws.
     for route in PublishedRoute::ALL {
-        let slot = derived.publish(route).unwrap();
-        assert_ne!(slot.status, CalibrationStatus::Calibrated, "{}", route.as_str());
+        antecedent_io_core::calibration_test_support::assert_status_follows_records(
+            || on.publish(route).unwrap(),
+            || derived.publish(route).unwrap(),
+        );
     }
     assert_eq!(
         derived.combined_uncertainty().unwrap_err().reason_code(),
@@ -515,27 +518,33 @@ fn a_derivation_is_annotated_by_the_record_that_covers_its_coordinate() {
     };
     let draws = simulate_selection_draws(&design(1000), &stream).unwrap();
     let small = simulate_selection_draws(&design(100), &stream).unwrap();
-    // Every request is published; the status never exceeds what a record measured, and a
-    // simultaneous marginal-only route, another level or a not_measured budget is not calibrated.
+    // Every request is published; the status never exceeds what a supplied record measured,
+    // and a simultaneous marginal-only route, another level or another budget is not
+    // calibrated by a record of the measured design.
     let simultaneous =
         IntervalRequest { level: 0.95, multiplicity: IntervalMultiplicity::Simultaneous };
-    for (derived, route, may_calibrate) in [
-        (derive(&draws, IntervalRequest::marginal(0.95)), PublishedRoute::UtilityInterval, true),
-        (derive(&draws, IntervalRequest::marginal(0.9)), PublishedRoute::UtilityInterval, false),
-        (derive(&draws, simultaneous), PublishedRoute::RankingProbability, false),
-        (derive(&small, IntervalRequest::marginal(0.95)), PublishedRoute::UtilityInterval, false),
+    let on = derive(&draws, IntervalRequest::marginal(0.95));
+    for (derived, route) in [
+        (derive(&draws, IntervalRequest::marginal(0.9)), PublishedRoute::UtilityInterval),
+        (derive(&draws, simultaneous), PublishedRoute::RankingProbability),
+        (derive(&small, IntervalRequest::marginal(0.95)), PublishedRoute::UtilityInterval),
     ] {
         assert_eq!(derived.standing, DerivedStanding::DerivedNotMeasured);
-        let slot = derived.publish(route).unwrap();
-        if !may_calibrate {
-            assert_ne!(slot.status, CalibrationStatus::Calibrated, "{}", route.as_str());
-        }
+        antecedent_io_core::calibration_test_support::assert_status_follows_records(
+            || on.publish(PublishedRoute::UtilityInterval).unwrap(),
+            || derived.publish(route).unwrap(),
+        );
     }
     // The simultaneous marginal-only construction is reported as not measured.
-    assert_eq!(
-        derive(&draws, simultaneous).publish(PublishedRoute::RankingProbability).unwrap().status,
-        CalibrationStatus::NotMeasured
-    );
+    antecedent_io_core::calibration_test_support::with_calibration_records(Vec::new(), || {
+        assert_eq!(
+            derive(&draws, simultaneous)
+                .publish(PublishedRoute::RankingProbability)
+                .unwrap()
+                .status,
+            CalibrationStatus::NotMeasured
+        );
+    });
 }
 
 // ---- fresh consumer -----------------------------------------------------------------

@@ -344,8 +344,6 @@ mod standing_tests {
     };
     use super::*;
     use antecedent_contract::RequestedReading;
-    use antecedent_io::calibration::rederive_calibration;
-    use antecedent_io::contract_section::CalibrationStatus;
 
     fn variable(
         name: &str,
@@ -415,12 +413,8 @@ mod standing_tests {
             assert_eq!(wire.scope.row_count, 2);
             let slot = whole_path_interval_slot(&basis);
             assert_eq!(slot.basis.as_ref(), Some(&wire));
-            let again = rederive_calibration(&slot);
-            assert_eq!(again.status, slot.status);
-            assert_eq!(again.record_id, slot.record_id);
-            if slot.status == CalibrationStatus::Calibrated {
-                assert!(slot.record_id.is_some());
-            }
+            // The status is set only by supplied records, never by the live measurement.
+            crate::analysis::calibration_fixture::assert_slot_is_set_only_by_records(&wire);
         }
     }
 
@@ -436,7 +430,18 @@ mod standing_tests {
         .expect("a basis outside the measured class");
         let wire = CalibrationBasisWire::from(&basis);
         assert_eq!(wire.key.functional, "counterfactual_probability.not_measured_model_class");
-        assert_ne!(whole_path_interval_slot(&basis).status, CalibrationStatus::Calibrated);
+        // Records of the measured class set nothing for a basis that names another class.
+        let measured_basis = whole_path_interval_basis(
+            &request(measured(), ExogenousInference::ExactEnumeration),
+            UnitSampling::IndependentSample,
+        )
+        .expect("a whole-path basis");
+        let measured_wire = CalibrationBasisWire::from(&measured_basis);
+        assert_ne!(measured_wire.key, wire.key);
+        crate::analysis::calibration_fixture::assert_records_do_not_cross_bases(
+            &measured_wire,
+            &wire,
+        );
         // A sampled abduction has no whole-path interval at all.
         assert!(
             whole_path_interval_basis(

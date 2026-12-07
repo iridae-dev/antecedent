@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "evidence_roles": [
+    "software"
+  ],
+  "evidence_kind": "internal_cross_check",
+  "evidence_source": "crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_conformance_fixture_is_the_closed_form_shrinkage_of_the_pooled_coefficients",
+  "evidence_proposition": "For parent estimate 0.5 (variance 0.01), child estimate 0.9 (variance 0.04) and fixed tau squared 0.04, partial pooling returns own weights B = tau^2 / (tau^2 + v) of 0.8 and 0.5, the precision-weighted common mean and the pooled coefficients B y + (1 - B) mu stated here; the executing test loads this file and compares the live pooled values with it within 1e-12.",
+  "limitations": "Repository-authored arithmetic on two contexts and one coefficient at a fixed between-context variance. Estimation of tau, the other families and interval coverage are checked by other assertions of the unit or not at all; no coverage is measured here.",
+  "oracle": {
+    "kind": "closed_form",
+    "project": "repository software contract",
+    "method": "Normal-normal shrinkage at a fixed between-context variance: B = tau^2 / (tau^2 + v), w = 1 / (v + tau^2), mu = sum(w y) / sum(w), pooled = B y + (1 - B) mu.",
+    "independence_basis": "The values are worked by hand from the formulas above and the fixture inputs (mu = (20 * 0.5 + 12.5 * 0.9) / 32.5); they are not read from a run of the library. The asserting test compares the live result with them within 1e-12. The formulas are those the library implements, so the check is of the arithmetic and its wiring through the compiled route, not of the hierarchical-model theory.",
+    "historical_exposure": "Authored in this repository beside the implementation; historical author exposure is unrecorded and remains unknown.",
+    "note": "A closed-form check of one coefficient at a fixed tau. It asserts nothing about estimating tau, about interval coverage or about any other mechanism family."
+  },
+  "parent_estimate": 0.5,
+  "parent_variance": 0.01,
+  "child_estimate": 0.9,
+  "child_variance": 0.04,
+  "tau_squared": 0.04,
+  "parent_weight": 0.8,
+  "child_weight": 0.5,
+  "common_mean": 0.6538461538461539,
+  "pooled_parent": 0.5307692307692308,
+  "pooled_child": 0.7769230769230769,
+  "calibration": "not_measured"
+}

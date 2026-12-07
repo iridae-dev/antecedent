@@ -31,6 +31,8 @@ use crate::analysis::execute::{StudyDeclarations, StudyInference};
 const QUERY_DIGEST_TAG: &str = "antecedent.lowered_query";
 const RETENTION_KEY_TAG: &str = "antecedent.retained_identification_key";
 const POSTERIOR_MARKS_TAG: &str = "antecedent.posterior_circle_marks.v1";
+/// Tag of the mechanism lineage a model-conditional study rests on.
+const MECHANISM_LINEAGE_TAG: &str = "antecedent.mechanism_lineage.v1";
 
 /// Canonical digest of `query`.
 pub(crate) fn query_digest(query: &CausalQuery) -> [u8; 32] {
@@ -136,6 +138,17 @@ pub(crate) fn retention_key(study: &Study) -> Option<[u8; 32]> {
         None => {
             writer.word(0);
         }
+    }
+    // The lineage binds a result identified conditional on fitted mechanisms and no other: a
+    // study without a mechanism program is identified from the graph alone, so nothing is
+    // written for it and its key is the key it had before lineages existed.
+    if study.config.mechanisms.is_some()
+        && let Some(lineage) = study.config.mechanism_lineage.as_ref()
+        && let Some(binding) = lineage.lineage_binding(
+            antecedent_contract::mechanism_revision::RevisionRoute::ModelConditional,
+        )
+    {
+        writer.text(MECHANISM_LINEAGE_TAG).bytes(binding.as_bytes());
     }
     writer
         .opt_text(study.declared.identifier.as_ref().map(crate::IdentifierId::as_str))
@@ -243,6 +256,8 @@ fn audit_identification_inputs(study: &Study) {
         // changes the estimand it selects.
         discovery: _,
         mechanisms: _,
+        // Written by `retention_key` for a study that also carries a mechanism program.
+        mechanism_lineage: _,
         posterior_provenance: _,
     } = &*study.config;
     let Study {
@@ -383,6 +398,26 @@ mod tests {
             .bootstrap_replicates(0)
             .build()
             .unwrap()
+    }
+
+    #[test]
+    fn a_lineage_binds_only_a_study_that_carries_a_mechanism_program() {
+        use antecedent_contract::mechanism_revision::MechanismLineage;
+        let base = study(None);
+        let key = retention_key(&base).unwrap();
+        // A graph-identified study has no mechanism program: a declared lineage is ignored.
+        let mut graph_identified = study(None);
+        Arc::make_mut(&mut graph_identified.config).mechanism_lineage =
+            Some(Arc::new(MechanismLineage::new()));
+        assert_eq!(retention_key(&graph_identified).unwrap(), key);
+        // A model-conditional study is keyed by the lineage identity.
+        let mut conditional = study(None);
+        {
+            let config = Arc::make_mut(&mut conditional.config);
+            config.mechanisms = Some(Arc::new(crate::MechanismProgram::standard()));
+            config.mechanism_lineage = Some(Arc::new(MechanismLineage::new()));
+        }
+        assert_ne!(retention_key(&conditional).unwrap(), key);
     }
 
     #[test]

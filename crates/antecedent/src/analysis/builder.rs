@@ -413,6 +413,8 @@ pub struct StudyBuilder {
     discovery: Option<Arc<super::structure_route::DiscoverySpec>>,
     /// Mechanism fit of an attribution or simulation query.
     mechanisms: Option<Arc<super::structure_route::MechanismProgram>>,
+    /// Lineage of the fitted mechanisms of a model-conditional study.
+    mechanism_lineage: Option<Arc<antecedent_contract::mechanism_revision::MechanismLineage>>,
     /// Provenance of a graph posterior accepted from a compiled structure search.
     posterior_provenance: Option<Arc<crate::accepted::StructureProvenance>>,
     /// Bayesian declarations, kept so that either order with [`Self::inference`] applies them.
@@ -695,6 +697,7 @@ impl StudyBuilder {
             execution: ExecutionSettings::default(),
             discovery: None,
             mechanisms: None,
+            mechanism_lineage: None,
             posterior_provenance: None,
             bayesian_declarations: BayesianDeclarations::default(),
             refute_declared: false,
@@ -739,6 +742,21 @@ impl StudyBuilder {
     #[must_use]
     pub fn mechanisms(mut self, program: super::structure_route::MechanismProgram) -> Self {
         self.mechanisms = Some(Arc::new(program));
+        self
+    }
+
+    /// Declare the lineage of the fitted mechanisms this study rests on.
+    ///
+    /// The lineage identity enters the study's retention identity only when the study is
+    /// identified conditional on fitted mechanisms, that is, when a mechanism program is also
+    /// supplied with [`Self::mechanisms`]. A study identified from the graph alone has no
+    /// mechanism program, so it keeps the identity it had and a revision never moves it.
+    #[must_use]
+    pub fn mechanism_lineage(
+        mut self,
+        lineage: antecedent_contract::mechanism_revision::MechanismLineage,
+    ) -> Self {
+        self.mechanism_lineage = Some(Arc::new(lineage));
         self
     }
 
@@ -1750,6 +1768,7 @@ impl StudyBuilder {
         }
         let discovery = self.discovery.take();
         let mechanisms = self.mechanisms.take();
+        let mechanism_lineage = self.mechanism_lineage.take();
         let posterior_provenance = self.posterior_provenance.take();
         let evidence_rows = super::execute::EvidenceRows::declare(
             self.unit_key.take(),
@@ -1777,6 +1796,14 @@ impl StudyBuilder {
             mechanisms,
             inspect_only,
         )?;
+        if let Some(lineage) = mechanism_lineage
+            && study.config.mechanisms.is_some()
+        {
+            // Only a study identified conditional on fitted mechanisms rests on the lineage;
+            // one identified from the graph alone has no mechanism program and keeps its
+            // identity whatever lineage was declared.
+            Arc::make_mut(&mut study.config).mechanism_lineage = Some(lineage);
+        }
         if let Some(provenance) = posterior_provenance
             && study.graph_posterior.is_some()
         {

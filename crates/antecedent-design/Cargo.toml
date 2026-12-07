@@ -39,6 +39,8 @@ serde_json = { workspace = true }
 ciborium = { workspace = true }
 
 [dev-dependencies]
+# Hidden calibration fixture seam for engineering tests; never a normal dependency feature.
+antecedent-io-core = { workspace = true, features = ["test-util"] }
 antecedent-core = { workspace = true, features = ["test-support"] }
 blake3 = { workspace = true }
 antecedent-test-support = { workspace = true }

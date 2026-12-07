@@ -239,6 +239,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `measurement_models` | Measurement models: corrected functionals of a latent construct measured with error | [observation-queries.md](observation-queries.md) |
 | `mechanism_composition` | Composing independently fitted mechanisms into one executable joint model | [cross-world-execution.md](cross-world-execution.md) |
 | `mechanism_discrepancy` | Source-target mechanism discrepancy diagnostic | [sensitivity-and-robustness.md](sensitivity-and-robustness.md) |
+| `mechanism_revision` | Versioned mechanisms: lineage, revision classification, identification reuse, stacking of alternative structures, partial pooling and claim revalidation | [guides/mechanism-revision.md](guides/mechanism-revision.md) |
 | `missing` | Declared handling of missing values | [guides/missing-data.md](guides/missing-data.md) |
 | `mixed_decision` | One decision from a cluster trial, a temporal period effect, a cost model and an uncertain bridge | [guides/mixed-decisions.md](guides/mixed-decisions.md) |
 | `model` | Interventional sampling helpers, plus one associational convenience predictor | [observation-queries.md](observation-queries.md) |

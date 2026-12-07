@@ -127,17 +127,20 @@ fn derived_components_match_the_enumerated_law_and_stay_separate() {
 
 #[test]
 fn derived_uncertainty_is_published_with_its_calibration_and_never_combined() {
-    let prepared = PreparedDecisionReliability::assess(law(10), None, request(), &ctx()).unwrap();
-    let derived = prepared.derive_uncertainty(&IntervalRequest::marginal(0.9), &ctx()).unwrap();
+    let derive_at = |times: usize| {
+        PreparedDecisionReliability::assess(law(times), None, request(), &ctx())
+            .unwrap()
+            .derive_uncertainty(&IntervalRequest::marginal(0.9), &ctx())
+            .unwrap()
+    };
+    let on = derive_at(250);
+    let derived = derive_at(10);
     for route in PublishedRoute::ALL {
-        // Ten draws at a 90% level lie outside every measured record: the route is
-        // published and the slot says it is not calibrated here.
-        let slot = publish_derived_route(&derived, route).unwrap();
-        assert_ne!(
-            slot.status,
-            antecedent_io_core::contract_section::CalibrationStatus::Calibrated,
-            "{}",
-            route.as_str()
+        // Forty draws lie outside a record that measured 1000: the route is published and
+        // the slot says it is not calibrated here, while that record calibrates 1000.
+        antecedent_io_core::calibration_test_support::assert_status_follows_records(
+            || publish_derived_route(&on, route).unwrap(),
+            || publish_derived_route(&derived, route).unwrap(),
         );
     }
     assert_eq!(
