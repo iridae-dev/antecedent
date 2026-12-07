@@ -329,7 +329,7 @@ fn band_replicate(
         diagnostic.code.as_ref() == antecedent_io::graphless_support::GRAPHLESS_ROUTE_CODE
             && diagnostic.fields.iter().any(|(name, value)| {
                 name.as_ref() == antecedent_io::graphless_support::ROUTE_FIELD
-                    && value.as_ref() == band_route
+                    && value.as_ref() == format!("Survival/{band_route}")
             })
     });
     if !published {
@@ -638,7 +638,31 @@ fn scalar_bounds(
     let curve = result.survival()?;
     let bounds =
         if rmst { curve.rmst_difference_interval } else { curve.difference_at_tau_interval }?;
-    let (construction, scope) = interval_construction(&prepared, &result, "percentile_bootstrap")?;
+    let (mut construction, mut scope) =
+        interval_construction(&prepared, &result, "percentile_bootstrap")?;
+    let design = if delayed {
+        "delayed_entry_two_arm_individual_randomized"
+    } else {
+        "two_arm_individual_randomized"
+    };
+    let method = if weighted {
+        "arm_stratified_subject_bootstrap_ipcw_product_limit"
+    } else {
+        "arm_stratified_subject_bootstrap_product_limit"
+    };
+    let route = format!(
+        "survival:{design}:{method}:rmst_and_horizon_survival_pointwise_95_percentile_intervals"
+    );
+    let publisher = common::measurement_bind::graphless_publisher(&result)?;
+    if publisher != format!("graphless\t{route}")
+        || curve.uncertainty.as_ref() != "subject_stratified_percentile_bootstrap_pointwise_95"
+    {
+        return None;
+    }
+    construction.structure = "design".into();
+    construction.reported_level = REPORTED_LEVEL;
+    construction.unit = Some(publisher);
+    scope.replicates_ok = curve.bootstrap_replicates_ok;
     Some(((bounds[0], bounds[1]), construction, scope))
 }
 
@@ -656,7 +680,30 @@ fn band_bounds(incidence: bool, seed: u64) -> Option<((f64, f64), f64, Construct
         .zip(&*band.upper)
         .map(|((&time, &lower), &upper)| (lower, upper, known_band_truth(incidence, time)))
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-    let (construction, scope) = interval_construction(&prepared, &result, "simultaneous_band")?;
+    let (mut construction, mut scope) =
+        interval_construction(&prepared, &result, "simultaneous_band")?;
+    let claim = if incidence {
+        "simultaneous_95_cumulative_incidence_difference_band"
+    } else {
+        "simultaneous_95_survival_difference_band"
+    };
+    let route = format!(
+        "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:{claim}"
+    );
+    let published = result.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code.as_ref() == antecedent_io::graphless_support::GRAPHLESS_ROUTE_CODE
+            && diagnostic.fields.iter().any(|(name, value)| {
+                name.as_ref() == antecedent_io::graphless_support::ROUTE_FIELD
+                    && value.as_ref() == format!("Survival/{route}")
+            })
+    });
+    if !published || band.support_status != Some(antecedent::support::CellStatus::Supported) {
+        return None;
+    }
+    construction.structure = "design".into();
+    construction.reported_level = REPORTED_LEVEL;
+    construction.unit = Some(format!("graphless\t{route}"));
+    scope.replicates_ok = Some(band.replicates_ok);
     Some(((lower, upper), truth, construction, scope))
 }
 
