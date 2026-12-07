@@ -29,7 +29,7 @@ DATA: NHEFS smoking-cessation subset (checksum verified).
 
 The kilogram figures quoted below are from the verified real file. A stand-in run follows the same steps and prints different figures; what it adds is a check the real data cannot offer, described [at the end](#compare-with-the-published-analysis-carefully).
 
-The example then prints the unadjusted difference in mean weight change, quitters minus others, among people with a recorded outcome. On the real file it is 2.54 kg. This is a description of the two groups, not an effect: quitters differ from non-quitters in age, smoking history and weight before anyone quits.
+Among people with a recorded outcome, the unadjusted difference in mean weight change—quitters minus non-quitters—is 2.54 kg in the real data. That describes the groups as observed. It does not isolate the effect of quitting: the groups also differ in age, smoking history and starting weight.
 
 ## Declare the graph
 
@@ -65,7 +65,7 @@ study = ant.prepare(
 print(study.inspect())
 ```
 
-Use `ant.prepare` to inspect the adjustment set and see how many observations the missing-data policy will retain. Under the declared graph, adjusting for the listed covariates identifies the average effect. After estimation, check that the status is `NonparametricallyIdentified` and that the reported adjustment set contains those covariates.
+Before fitting, inspect the adjustment set and the number of observations the missing-data policy will retain. Under the declared graph, adjustment for the listed covariates identifies the average effect. After estimation, check the `NonparametricallyIdentified` status and the reported adjustment set; both are conditional on that graph.
 
 ## Missing outcomes are a declared policy
 
@@ -80,11 +80,11 @@ missing = result.missing_data
 Missing data (complete_case): 1566 of 1629 rows kept, 63 dropped.
 ```
 
-`missing.accounting` holds `rows_total`, `rows_kept` and `rows_dropped`; `missing.assumption` states what the policy assumes, and the example prints it on the next line. Complete-case analysis is adequate when the rows that remain represent the population the question is about. If who drops out depends on things that also drive weight change, it may not be. The book's analysis handles this with a loss-to-follow-up model; this one declares the simpler policy and checks it later.
+`missing.accounting` reports `rows_total`, `rows_kept` and `rows_dropped`; `missing.assumption` states the policy's premise. Complete-case analysis relies on the retained rows adequately representing the population for the question. That can fail if follow-up depends on factors related to weight change. The book uses a loss-to-follow-up model; here we declare the simpler policy and compare it with imputation later.
 
 ## Estimate and read the diagnostics
 
-Propensity weighting reweights the sample so the covariates of quitters and non-quitters match. The example reads the point estimate from `result.answer.value`, the bootstrap standard error from `result.estimate.se_bootstrap`, and forms a 99% Wald interval, the estimate plus or minus 2.576 standard errors:
+Propensity weighting gives more weight to observations that help make quitters and non-quitters comparable on the measured covariates. It does not guarantee balance or account for an unmeasured cause. The example reads the estimate from `result.answer.value` and the bootstrap standard error from `result.estimate.se_bootstrap`, then forms a 99% Wald interval: the estimate plus or minus 2.576 standard errors:
 
 ```python
 est = result.estimate
@@ -95,7 +95,7 @@ lo, hi = effect - 2.576 * se, effect + 2.576 * se
 
 On the survey data, the estimated average effect is a gain of 3.44 kg, with a bootstrap standard error of about 0.52 kg. Before adjustment the groups differed by 2.54 kg. The interval describes sampling uncertainty under the stated assumptions about confounding and missing outcomes; it does not measure uncertainty about whether those assumptions are true.
 
-Read the overlap diagnostics before the number. The smallest estimated propensity (`est.overlap_propensity_min`) is about 0.05 and the effective sample size (`est.overlap_ess`) is about 1,013 of 1,566 rows, so weights are moderate and no row stands in for a large share of the sample. The example asserts that the smallest propensity is above 0.01. That is the contrast with [the NSW comparison](when-overlap-fails.md), where propensities reach the boundary and Antecedent refuses without a declared overlap policy. Here the data cover both groups.
+Read the overlap diagnostics alongside the estimate. The smallest estimated propensity (`est.overlap_propensity_min`) is about 0.05, and the effective sample size (`est.overlap_ess`) is about 1,013 from 1,566 retained rows. These summaries suggest less extreme weighting than in [the NSW comparison](when-overlap-fails.md), where propensities reach the boundary and Antecedent refuses without an overlap policy. They do not prove that the covariates are balanced or that confounding is absent.
 
 Also read `result.inspect().calibration.status`, which the example prints. It says whether a measured coverage record supports this interval construction; the interval is reported whatever the status says. [Reading a result](../start/reading-a-result.md#calibration-status) lists the statuses, and `result.measurement` gives what the records of the unit say about each product ([measurement](../start/reading-a-result.md#measurement)).
 
@@ -128,7 +128,7 @@ imputed = ant.outcomes.require_success(
 )
 ```
 
-On the real file AIPW (propensity weighting combined with an outcome model) gives 3.25 kg, and outcome regression gives a similar value. The third request changes the missing-data policy instead of the estimator: multiple imputation fills in the 63 missing outcomes and gives 3.43 kg. Close agreement between estimators that make different modelling bets supports the numerical answer; it does not test the no-unmeasured-confounding assumption, which all of them share.
+On the real file, AIPW combines propensity weighting with an outcome model and gives 3.25 kg; outcome regression gives a similar value. The third request changes the missing-data policy rather than the estimator: multiple imputation fills the 63 missing outcomes and gives 3.43 kg. Similar results are reassuring about these particular modeling choices, but all still rely on the no-unmeasured-confounding assumption.
 
 ## Sensitivity: how strong would an unmeasured confounder need to be?
 

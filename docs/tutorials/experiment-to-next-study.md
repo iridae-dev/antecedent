@@ -37,7 +37,7 @@ draws = result.report()["law"]["Moments"]["Bayesian"]["draws"]
 
 Before combining results, state how the quantity measured by the new experiment relates to the one you fitted. Here you assume that the new experiment independently estimates the same programme-minus-reference difference in the same units and setting. A `BridgeContract` records that mapping.
 
-In this example the bridge declares an identity mapping (`AffineMapping(0.0, 1.0)`), the premise that an independent Gaussian sample mean estimates this exact contrast, a fixed mapping with no extra mapping uncertainty, and the exposure setting the two share. You supply `intercepts` and `slopes`, one per retained draw, so a mapping that varies across draws would update the law differently from a fixed one.
+The bridge uses an identity mapping, `AffineMapping(0.0, 1.0)`: one unit of the experiment's contrast represents one unit of the retained contrast. It declares an independent Gaussian sample mean, a shared exposure setting and no additional uncertainty in the mapping. You supply an intercept and slope for each retained draw; a mapping that varies across draws would update the law differently.
 
 A bridge whose target is a different functional than the response being updated is refused. The Rust chain test checks, for instance, that a bridge supported for a one-window experiment cannot update a response defined over two windows.
 
@@ -71,7 +71,7 @@ Two candidate studies share one sampling model (4 observations of variance 1.0) 
 ranking = updated.rank_next_samples(actions=actions, candidates=candidates, ledger=ledger, replicates=64)["candidates"]
 ```
 
-The candidates are `cheap` (cost 0.01 in utility units) and `costly` (cost 0.1). Each is valued through the update it would cause, on the decision above. Its `gross_evsi` is the expected improvement in expected utility from deciding after the study rather than now, and `net_value` is that minus its cost. The two studies have equal gross value, so the cheaper ranks first, and the example checks `net_value = gross_evsi − cost`.
+The candidates are `cheap` (cost 0.01 utility units) and `costly` (cost 0.1). For each, `gross_evsi` estimates how much better the decision would be, on average, if made after seeing the study; `net_value` subtracts its cost. Their sampling models are identical, so their gross values match and the cheaper study ranks first. The example checks `net_value = gross_evsi − cost`.
 
 The script checks gross value a second way: numerical integration calculates the expected advantage of choosing after the predicted observation. The Monte Carlo estimate must agree within the integration error bound plus six Monte Carlo standard errors. This check supports the calculation in this example; it does not establish that the study's assumptions hold in another setting.
 

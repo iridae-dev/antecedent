@@ -26,7 +26,9 @@ routes = workflow.routes
 decision = workflow.decision()
 ```
 
-`md` is `antecedent.mixed_decision`. `decision.mean` and `decision.variance` are those of the linear combination. `decision.evaluation` compares expected utility for `act` and `decline` at that mean, and `workflow.routes` summarises what each route estimated. The dependence is never defaulted: `Dependence.independent()` sets every cross term to zero, and `Dependence.covariance`, `Dependence.correlated` and `Dependence.shared_parameter` are the other ways to say how the routes relate.
+Here `md` is `antecedent.mixed_decision`. The result reports the mean and variance of the combined quantity; `decision.evaluation` compares expected utility for `act` and `decline`, and `workflow.routes` summarizes the contributing estimates.
+
+Dependence is an explicit choice. `Dependence.independent()` sets cross terms to zero; `Dependence.covariance`, `Dependence.correlated` and `Dependence.shared_parameter` express other relationships. The uncertainty of the combination depends on that declaration.
 
 The example prints the verdict, the chosen action, the combined mean and its variance, and asserts how they fit together:
 
@@ -54,7 +56,7 @@ replayed = md.replay_decision(exported.artifact, exported.identity, execution=Ex
 verification = workflow.withdraw_cluster()
 ```
 
-Save `exported.identity` separately from the artifact bytes. A consumer can then verify it received the expected artifact. `workflow.load` also checks the current standing of the sources in the evidence ledger. `replay_decision` needs only the bytes to reproduce the historical mean and variance.
+Keep `exported.identity` separately from the artifact bytes so a consumer can check that it received the expected artifact. `workflow.load` also checks source standing in the evidence ledger. `replay_decision` answers a narrower historical question: it can reproduce the sealed mean and variance from the bytes, without establishing current authority to use them.
 
 `withdraw_cluster` then records that the trial is no longer a valid source. The returned `CompositionVerification` classifies every claim:
 

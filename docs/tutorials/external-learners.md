@@ -12,7 +12,7 @@ Run `python examples/python/external_learner.py`. See the [complete example](#co
 
 ## Build a new model for every fit
 
-Pass a function that returns a new, unfitted model. `learners.regressor` wraps the outcome model, which implements `fit` and `predict`. `learners.classifier` wraps the propensity model, which implements `fit` and `predict_proba`. The probability of class 1 is the chance of treatment. `Learners` holds the pair, and `analyze` takes that pair with `estimator="aipw"` or `estimator="dml"`.
+Provide a factory—a function that returns a fresh, unfitted model. Wrap the outcome model, which needs `fit` and `predict`, with `learners.regressor`. Wrap the propensity model, which needs `fit` and `predict_proba`, with `learners.classifier`; its class-1 probability is the estimated treatment probability. Put both in `Learners` and pass them to `analyze` with `estimator="aipw"` or `estimator="dml"`.
 
 ```python
 from antecedent import learners
@@ -48,7 +48,7 @@ outcome = ant.analyze(
 
 ## An in-context model is the same shape
 
-Some models answer from the rows in front of them rather than from a coefficient vector. For one fold, those rows are the ones `fit` receives. Store them there. `predict` then answers from what that call stored.
+A model does not have to store a coefficient vector. It can retain the training information supplied to `fit` and use it in `predict`. The example below keeps only the mean from that fold's training rows.
 
 ```python
 class InContextMean:
@@ -60,7 +60,7 @@ class InContextMean:
         return np.full(len(x), self._mean)
 ```
 
-This class keeps the mean of its own fit. A row from another fold is not there to be read. A function that closed over the whole outcome column would carry held-out labels into every fold.
+Each instance retains its own training mean, so it cannot read the held-out fold through that state. A factory that closed over the entire outcome column would defeat the separation by exposing held-out labels to every fold.
 
 ## What the 2 is
 
@@ -68,7 +68,7 @@ The example prints `2.000000` for the least-squares and logistic pair, and again
 
 The result records your factory, configuration and each fit request. What the model does internally during `fit` remains your responsibility. Agreement with 2 checks the calculation against the equation that generated the outcome. `z` does not influence treatment in this table, so the adjustment has nothing to remove, and the match does not test the graph.
 
-Prediction uses the fitted object. A route that has to predict from saved bytes alone, with no live model, refuses the pair. Smoothed dose, trial AIPW, and joint-cell scores are that kind of route. This average-effect fit trains and predicts in one process, so it runs.
+This average-effect route trains and predicts with the live fitted objects in one process. Routes that must predict later from saved bytes alone—including smoothed dose, trial AIPW and joint-cell scores—refuse this pair. Their persistence requirement is a separate constraint from the models' Python interface.
 
 ## What this established
 

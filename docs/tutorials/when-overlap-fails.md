@@ -30,7 +30,7 @@ DATA: synthetic stand-in (fixture effect on the treated $...).
 DATA: NSW treated group with the PSID comparison group (checksums verified).
 ```
 
-Every step below runs the same way on either table: the same refusal code, the same `limited` support and `partial` status, an excluded fraction strictly between 0 and 1. The dollar figures quoted below are from the verified real files; a stand-in run prints different ones.
+Both datasets exercise the same workflow: the initial refusal, `limited` support and `partial` status, and a trimmed fraction strictly between 0 and 1. Dollar amounts below refer to the verified real files; the synthetic stand-in prints different values.
 
 ## Declare the graph and the query
 
@@ -70,7 +70,7 @@ rows = refusal.fields["refusal_fields"]["boundary_count"]
 
 > the propensity model gives 139 rows a probability of treatment within 1e-8 of 0 or 1, so those rows have essentially no chance of the other treatment and an inverse-probability weight is unsupported there.
 
-The propensity model estimates a person’s chance of entering training given their recorded characteristics. For these 139 rows it puts that chance essentially at a boundary. The usual weighting calculation relies on comparisons in parts of the data where both groups are represented. To proceed when scores reach a boundary, you must choose how to handle those rows.
+The propensity model estimates the chance of entering training from recorded characteristics. For these 139 rows, that chance is essentially at zero or one. Weighting relies on comparisons where both treatment groups are represented; near a boundary, the needed comparison carries an extreme or undefined weight. You must decide how to handle those rows before proceeding.
 
 `refusal.remedy` lists what would support an answer:
 
@@ -94,7 +94,7 @@ assert claim["support_domain"] == "limited"
 assert host.claim_status(claim) == "partial"
 ```
 
-Clipping moves scores below 0.01 up to 0.01 and scores above 0.99 down to 0.99 before computing weights. On the survey data the estimated effect is about −$183. Check `clipped.estimate.overlap_ess`. After weighting, the effective sample size is only about 153 out of 2,675 rows. Report that the estimate depends on clipping. Its support is `limited` and `host.claim_status(claim)` returns `partial`.
+Clipping replaces scores below 0.01 with 0.01 and scores above 0.99 with 0.99 before calculating weights. On the survey data the estimate is about −$183. The effective sample size, `clipped.estimate.overlap_ess`, is only about 153 from 2,675 rows: the calculation is dominated by relatively little weighted information. Report the clipping with the estimate; its support is `limited`, and `host.claim_status(claim)` is `partial`.
 
 ## Follow the remedy: declare a trim
 
@@ -119,7 +119,7 @@ The clipped weighting and trimmed AIPW estimates differ by about $2,465. That ga
 
 The refusal's final option, data or a design that produces both treatments for people like the participants, is exactly what NSW supplied: a randomised experiment. On the real files the example prints the experimental difference in mean 1978 earnings between the same participants and the randomised controls, about 1,794 dollars with a standard error of about 671. On the stand-in there is no experiment; the example prints the fixture effect over all 185 treated rows instead and notes that the trimmed estimate targets a different population, the treated rows with common support.
 
-Read that comparison carefully. That the trimmed weighting estimate lands near it does not make weighting the right method here, and the clipped estimate's miss does not say which assumption failed. Dehejia and Wahba (1999) and later work found that estimates on these data depend strongly on the comparison group and the method. The experiment answers the question because its design creates the overlap the observational data lack.
+Treat the experimental result as a benchmark, not a way to certify the observational analysis. The trimmed estimate being close does not establish that its assumptions hold, and the clipped estimate being farther away does not identify which assumption failed. Dehejia and Wahba (1999) and later work found that estimates on these data depend strongly on the comparison group and method. The randomized design supplies the treatment comparison that the observational data struggle to provide.
 
 ## What this established
 
