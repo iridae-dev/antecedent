@@ -4215,9 +4215,19 @@ id = "mechanism_revision_pooling_shrinks_a_specialization_and_composes_again"
 area = "mechanism_revision"
 workflow = "antecedent.structural / mechanism_revision"
 configuration = { contexts = 2, coefficient_estimates = [0.5, 0.9], between_context_variance = 0.04 }
-expected = { kind = "value", outputs = ["pooled parent and child coefficients equal the closed-form shrinkage", "the pooled parent composes again"] }
+expected = { kind = "value", outputs = ["own weights, common mean and pooled parent and child coefficients equal the closed-form shrinkage"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Closed-form shrinkage over two contexts and one coefficient is exact and fast." }
 dataset = { generator = "two_context_linear_gaussian_mechanisms", seed = 6120937, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
+evidence = { status = "bound", test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers" }
+
+[[case]]
+id = "mechanism_revision_pooled_parent_composes_again"
+area = "mechanism_revision"
+workflow = "antecedent.structural / mechanism_revision"
+configuration = { contexts = 2, coefficient_estimates = [0.5, 0.9], between_context_variance = 0.04 }
+expected = { kind = "value", outputs = ["the pooled parent enters a new composition and its mean contrast equals the pooled coefficient"] }
+targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Re-composing one pooled mechanism over two variables is exact and fast." }
+dataset = { generator = "two_context_linear_gaussian_mechanisms", seed = 6120938, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
 evidence = { status = "bound", test = "crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" }
 
 [[case]]

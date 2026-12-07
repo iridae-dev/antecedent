@@ -40,7 +40,7 @@ record_sha256 = "e0d79e61b01f67f16e5deadee9915dbb0d789fc904387b4e71c59a9ddfb6b3c
 role = "implementation"
 path = "crates/antecedent-contract/src/composition_verification/graph.rs"
 items = ["const COMPOSITION_GRAPH_VERSION", "enum CalibrationDeclaration", "enum DependencyKind", "enum GraphError", "enum NodeKind", "enum SupportStanding", "enum TrustStanding", "fn add_edge", "fn add_node", "fn ancestors_of", "fn digest", "fn edges", "fn edges_of", "fn encode_calibration", "fn encode_node", "fn identity", "fn is_empty", "fn len", "fn native_point", "fn new", "fn node", "fn nodes", "fn of_provider", "fn provider", "fn standing", "fn text", "fn topological_order", "fn undeclared", "fn with_assumptions", "fn with_calibration", "fn with_coordinate", "fn with_evidence", "fn with_representation", "fn with_standing", "fn with_structure", "fn with_transformation", "fn with_trust", "fn with_unsupported", "struct ClaimStanding", "struct CompositionEdge", "struct CompositionGraph", "struct CompositionNode"]
-sha256 = "99eb0f446dddb86dd2b1215151d800b6b88524ac53c69b5d1c590077d79f3fc7"
+sha256 = "e51f1b9dc8b74cc06c68c2e8cc0e039e9e08f27d48980baa169f6bdb43eb603e"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

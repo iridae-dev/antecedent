@@ -4803,6 +4803,78 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "a_sealed_finite_pooling_replays_its_probabilities_bit_for_bit"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "numbers_that_cannot_be_pooled_are_refused_with_the_input_reason"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "the_conformance_fixture_is_the_closed_form_shrinkage_of_the_pooled_coefficients"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/composition/mechanism_revision"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "the_dersimonian_laird_between_variance_is_the_closed_form"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+evidence_assertion = "the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample_variance_less_v"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/mechanism_refit_bootstrap_construction.rs"
 evidence_assertion = "the_anomaly_refit_bootstrap_interval_is_published_on_every_structure_and_validation"
 basis = ["declares", "returns"]

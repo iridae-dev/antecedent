@@ -239,6 +239,20 @@ def _mechanism(root, fn, definition, body: str) -> tuple[str, str] | None:
     return None
 
 
+def _revision(definition, fn, body: str) -> tuple[str, str] | None:
+    """A revision entry is owned by its family publication or by the artifact replay."""
+    owner = (definition.impl_owner or "").rsplit("::", 1)[-1]
+    tail = _tail(body, "publish_revision")
+    if (owner and tail and body.endswith(tail)
+            and f'"antecedent.mechanism_revision.{owner}.{fn.name}"' in tail.replace(" ", "")):
+        return "computed", "The revision owner publishes the complete computed result"
+    if (fn.name == "consume_mechanism_revision_artifact"
+            and "wire.consume(expected_premises_digest,ctx)" in body
+            and "MechanismRevisionArtifactWire::decode(bytes)" in body):
+        return "consumer", "Checks the premise digest and replays the stack or pooling before returning it"
+    return None
+
+
 def classify_composition(root, fn, definition, original: str) -> dict | None:
     """Classify only a unique compiler definition with the reviewed return shape."""
     source = definition.source.removeprefix(_ANALYSIS)
@@ -257,6 +271,8 @@ def classify_composition(root, fn, definition, original: str) -> dict | None:
         reading = _joint_law(root, fn, definition, body)
     elif source == "mechanism_composition.rs":
         reading = _mechanism(root, fn, definition, body)
+    elif source == "mechanism_revision.rs":
+        reading = _revision(definition, fn, body)
     elif source == "recalc_composite.rs" and owner == "CompositeSession":
         if (fn.name == "execute" and body.startswith(
                 "letpublication=super::recalc_receipt::begin_recalc_publication("

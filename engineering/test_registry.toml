@@ -33638,6 +33638,13 @@ path = "crates/antecedent/tests/mechanism_revision_verification.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "antecedent-mechanism-partial-pooling-verification"
+crate = "antecedent"
+cargo_target = "mechanism_partial_pooling_verification"
+path = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "audit-inventory-crates-antecedent-src-analysis-mechanism-revision-voi-rs"
 crate = "antecedent"
 cargo_target = "lib"

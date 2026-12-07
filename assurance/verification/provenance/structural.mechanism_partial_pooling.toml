@@ -25,7 +25,7 @@ implementation_deviations = [
 upstream_implementations_observed = []
 
 test_sources = [
- "crates/antecedent/tests/mechanism_revision_verification.rs (the hand-computed normal-normal posterior at a fixed between-context variance)",
+ "crates/antecedent/tests/mechanism_partial_pooling_verification.rs (the hand-computed normal-normal posterior, the between-context variance closed forms, children around the parent, log-sigma, finite log-ratio pooling, replay and the admission refusals)",
  "crates/antecedent/tests/mechanism_revision_engineering.rs",
  "crates/antecedent-model/src/compose/pooling.rs (inline tests)",
  "crates/antecedent-contract/src/mechanism_revision/tests.rs",
@@ -39,9 +39,9 @@ assumptions = ["The specializations are exchangeable around the parent: the rout
 historical_exposure = "Historical author exposure cannot be independently established from retained artifacts. This review read the product source named in its scope and compared results with the normal-normal posterior derived by hand; no upstream implementation or test source was consulted or copied. The cited publication was not retrieved in this review."
 redistribution = "No external reference script or fixture is bound: the comparison is the closed form written in the repository-authored verification test (MIT OR Apache-2.0)."
 limitations = "The comparison is one parent and one specialization at a fixed between-context variance. The DerSimonian-Laird and restricted maximum likelihood estimates of the between-context variance, more than one specialization, the finite log-ratio pooling and the continuity handling are checked only by inline unit tests and the facade engineering test, not by an independent executing reference. Coverage of a pooled coefficient at a declared between-context variance is claimed by the unit and scored by its measurement assay, not by this review."
-sources = ["crates/antecedent/tests/mechanism_revision_verification.rs", "crates/antecedent-model/src/compose/pooling.rs"]
+sources = ["crates/antecedent/tests/mechanism_partial_pooling_verification.rs", "crates/antecedent-model/src/compose/pooling.rs"]
 findings_resolved = ["The pooled coefficients of the fixed-variance fixture equal the hand-computed posterior to the tolerance the test states."]
-record_sha256 = "a3c5f263c3f0af9693c634dee996b9c67e263eb7e3a6cb21303e7d7f7dd84756"
+record_sha256 = "151241509f321991ca29fa0ea3ecbd9600d559e64b2678938883bfb69f769fca"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -57,6 +57,6 @@ sha256 = "74e58b07a976812f361f3fea867bcd0de650826324378aefaf04f87d067deff6"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/mechanism_revision_verification.rs"
-items = ["fn a_fixed_tau_pools_the_coefficients_to_the_hand_computed_posterior", "fn diagonal"]
-sha256 = "d804c8029784e63e2ac8d6d249e6247dee5c0a3f2b2f633f88d36b9203f2273a"
+path = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
+items = ["fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior", "fn diagonal"]
+sha256 = "1586c7f5237c804c3b6a45bf08f409a7f6d4f58707da0a916ae05ac006b88977"
