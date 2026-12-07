@@ -325,7 +325,7 @@ const TEMPORAL: Design = Design { temporal: true, dependence: "serial_hac", ..ST
 
 /// The leverage-adjusted sandwich normal-reference interval of rows with heteroskedastic errors.
 #[doc = "antecedent-measurement-group 2444 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:sandwich_leverage_student:slope_standard_error_95_normal_reference_interval ~ cov.association.randomized_trial.frequentist.analytic_se.l95.cross_section_sandwich_leverage_student_interval_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:sandwich_leverage_student:slope_standard_error_95_normal_reference_interval ~linear_regression_slope cov.association.randomized_trial.frequentist.analytic_se.l95.cross_section_sandwich_leverage_student_interval_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cross_section_sandwich_leverage_student_interval_covers_the_slope() {
@@ -341,7 +341,7 @@ fn cross_section_sandwich_leverage_student_interval_covers_the_slope() {
 
 /// The studentized row-bootstrap spread of rows with heteroskedastic errors.
 #[doc = "antecedent-measurement-group 2445 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:bootstrap_row:slope_95_studentized_spread ~ cov.association.randomized_trial.frequentist.studentized_spread.l95.cross_section_row_bootstrap_studentized_spread_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:bootstrap_row:slope_95_studentized_spread ~linear_regression_slope cov.association.randomized_trial.frequentist.studentized_spread.l95.cross_section_row_bootstrap_studentized_spread_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cross_section_row_bootstrap_studentized_spread_covers_the_slope() {
@@ -362,7 +362,7 @@ fn cross_section_row_bootstrap_studentized_spread_covers_the_slope() {
 
 /// The conjugate Normal-Inverse-Gamma posterior interval of homoskedastic Gaussian rows.
 #[doc = "antecedent-measurement-group 2446 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:conjugate_normal_inverse_gamma:slope_95_posterior_equal_tailed_interval ~ cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.cross_section_conjugate_posterior_interval_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:cross_section_linear_slope:conjugate_normal_inverse_gamma:slope_95_posterior_equal_tailed_interval ~linear_regression_slope cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.cross_section_conjugate_posterior_interval_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cross_section_conjugate_posterior_interval_covers_the_slope() {
@@ -384,7 +384,7 @@ fn cross_section_conjugate_posterior_interval_covers_the_slope() {
 
 /// The Newey-West normal-reference interval of a series with autoregressive predictor and errors.
 #[doc = "antecedent-measurement-group 2447 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:sandwich_newey_west:slope_standard_error_95_normal_reference_interval ~ cov.association.randomized_trial.frequentist.analytic_se.l95.series_newey_west_interval_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:sandwich_newey_west:slope_standard_error_95_normal_reference_interval ~linear_regression_slope cov.association.randomized_trial.frequentist.analytic_se.l95.series_newey_west_interval_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn series_newey_west_interval_covers_the_slope() {
@@ -400,7 +400,7 @@ fn series_newey_west_interval_covers_the_slope() {
 
 /// The fixed-b circular-block bootstrap spread of the same series.
 #[doc = "antecedent-measurement-group 2448 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:bootstrap_circular_block:slope_95_fixed_b_percentile_spread ~ cov.association.randomized_trial.frequentist.fixed_b_percentile_spread.l95.series_circular_block_fixed_b_spread_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:bootstrap_circular_block:slope_95_fixed_b_percentile_spread ~linear_regression_slope cov.association.randomized_trial.frequentist.fixed_b_percentile_spread.l95.series_circular_block_fixed_b_spread_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn series_circular_block_fixed_b_spread_covers_the_slope() {
@@ -422,7 +422,7 @@ fn series_circular_block_fixed_b_spread_covers_the_slope() {
 
 /// The block Bayesian bootstrap posterior interval of the same series.
 #[doc = "antecedent-measurement-group 2449 grid"]
-#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:bayesian_bootstrap:slope_95_posterior_equal_tailed_interval ~ cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.series_block_bayesian_bootstrap_interval_covers_the_slope.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:association:series_linear_slope:bayesian_bootstrap:slope_95_posterior_equal_tailed_interval ~linear_regression_slope cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.series_block_bayesian_bootstrap_interval_covers_the_slope.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn series_block_bayesian_bootstrap_interval_covers_the_slope() {
@@ -608,7 +608,7 @@ fn measure_iv(test: &'static str, bayesian: bool, side: CoverageSide, seed_base:
 
 /// The Imbens-Manski row-bootstrap interval against the true sharp lower bound.
 #[doc = "antecedent-measurement-group 2450 grid"]
-#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval ~ cov.iv_bounds.randomized_trial.frequentist.imbens_manski_row_bootstrap.l95.binary_instrument_imbens_manski_interval_covers_the_sharp_lower_bound.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval ~ate_identified_set cov.iv_bounds.randomized_trial.frequentist.imbens_manski_row_bootstrap.l95.binary_instrument_imbens_manski_interval_covers_the_sharp_lower_bound.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_instrument_imbens_manski_interval_covers_the_sharp_lower_bound() {
@@ -622,7 +622,7 @@ fn binary_instrument_imbens_manski_interval_covers_the_sharp_lower_bound() {
 
 /// The Bayesian bootstrap endpoint posterior quantiles against the true sharp lower bound.
 #[doc = "antecedent-measurement-group 2451 grid"]
-#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles ~ cov.iv_bounds.randomized_trial.bayesian.posterior_endpoint_quantiles.l95.binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_lower_bound.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles ~ate_identified_set cov.iv_bounds.randomized_trial.bayesian.posterior_endpoint_quantiles.l95.binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_lower_bound.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_lower_bound() {
@@ -636,7 +636,7 @@ fn binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_lower_bound() 
 
 /// The Imbens-Manski row-bootstrap interval against the true sharp upper bound.
 #[doc = "antecedent-measurement-group 2456 grid"]
-#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval ~ cov.iv_bounds.randomized_trial.frequentist.imbens_manski_row_bootstrap.l95.binary_instrument_imbens_manski_interval_covers_the_sharp_upper_bound.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval ~ate_identified_set cov.iv_bounds.randomized_trial.frequentist.imbens_manski_row_bootstrap.l95.binary_instrument_imbens_manski_interval_covers_the_sharp_upper_bound.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_instrument_imbens_manski_interval_covers_the_sharp_upper_bound() {
@@ -650,7 +650,7 @@ fn binary_instrument_imbens_manski_interval_covers_the_sharp_upper_bound() {
 
 /// The Bayesian bootstrap endpoint posterior quantiles against the true sharp upper bound.
 #[doc = "antecedent-measurement-group 2457 grid"]
-#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles ~ cov.iv_bounds.randomized_trial.bayesian.posterior_endpoint_quantiles.l95.binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_upper_bound.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay graphless:iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles ~ate_identified_set cov.iv_bounds.randomized_trial.bayesian.posterior_endpoint_quantiles.l95.binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_upper_bound.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_instrument_posterior_endpoint_quantiles_cover_the_sharp_upper_bound() {
