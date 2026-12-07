@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "msm_sensitivity_decision.rs"]
-mod msm_sensitivity_decision;
 #[path = "multilevel_interval_measurement_engineering.rs"]
 mod multilevel_interval_measurement_engineering;
 #[path = "mz_transport_lifecycle.rs"]
@@ -114,3 +112,5 @@ mod preference_decision_compiled_chain_binding_engineering;
 mod preference_decision_compiled_class_marks;
 #[path = "preference_decision_compiled_design_engineering.rs"]
 mod preference_decision_compiled_design_engineering;
+#[path = "preference_decision_compiled_evidence_basis.rs"]
+mod preference_decision_compiled_evidence_basis;

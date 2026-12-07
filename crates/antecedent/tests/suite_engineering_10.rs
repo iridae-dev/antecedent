@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "response_facade_engineering.rs"]
-mod response_facade_engineering;
 #[path = "retained_score_precision_engineering.rs"]
 mod retained_score_precision_engineering;
 #[path = "rollout_artifact_engineering.rs"]
@@ -112,3 +110,5 @@ mod static_adjustment_known_truth;
 mod static_class_bounds;
 #[path = "static_measurement_engineering.rs"]
 mod static_measurement_engineering;
+#[path = "static_mixture_measurement_engineering.rs"]
+mod static_mixture_measurement_engineering;

@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "checked_static_estimators_route_evidence.rs"]
-mod checked_static_estimators_route_evidence;
 #[path = "checked_static_mediation_route_evidence.rs"]
 mod checked_static_mediation_route_evidence;
 #[path = "checked_temporal_class_effect_route_evidence_engineering.rs"]
@@ -112,3 +110,5 @@ mod compiled_twins_interval_families_engineering;
 mod compiled_twins_iv_bounds;
 #[path = "compiled_twins_joint_panel.rs"]
 mod compiled_twins_joint_panel;
+#[path = "compiled_twins_learner_factories.rs"]
+mod compiled_twins_learner_factories;

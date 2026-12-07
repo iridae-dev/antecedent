@@ -2212,54 +2212,6 @@ name = "temporal_discovery_facade_truth"
 path = "tests/temporal_discovery_facade_truth.rs"
 
 [[test]]
-name = "suite_engineering_01"
-path = "tests/suite_engineering_01.rs"
-
-[[test]]
-name = "suite_engineering_02"
-path = "tests/suite_engineering_02.rs"
-
-[[test]]
-name = "suite_engineering_03"
-path = "tests/suite_engineering_03.rs"
-
-[[test]]
-name = "suite_engineering_04"
-path = "tests/suite_engineering_04.rs"
-
-[[test]]
-name = "suite_engineering_05"
-path = "tests/suite_engineering_05.rs"
-
-[[test]]
-name = "suite_engineering_06"
-path = "tests/suite_engineering_06.rs"
-
-[[test]]
-name = "suite_engineering_07"
-path = "tests/suite_engineering_07.rs"
-
-[[test]]
-name = "suite_engineering_08"
-path = "tests/suite_engineering_08.rs"
-
-[[test]]
-name = "suite_engineering_09"
-path = "tests/suite_engineering_09.rs"
-
-[[test]]
-name = "suite_engineering_10"
-path = "tests/suite_engineering_10.rs"
-
-[[test]]
-name = "suite_engineering_11"
-path = "tests/suite_engineering_11.rs"
-
-[[test]]
-name = "suite_engineering_12"
-path = "tests/suite_engineering_12.rs"
-
-[[test]]
 name = "dependent_policy_exact"
 path = "tests/dependent_policy_exact.rs"
 
@@ -2306,3 +2258,51 @@ path = "tests/aligned_arrival_posterior_exact.rs"
 [[test]]
 name = "aligned_arrival_posterior_measurement"
 path = "tests/aligned_arrival_posterior_measurement.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"
+
+[[test]]
+name = "suite_engineering_02"
+path = "tests/suite_engineering_02.rs"
+
+[[test]]
+name = "suite_engineering_03"
+path = "tests/suite_engineering_03.rs"
+
+[[test]]
+name = "suite_engineering_04"
+path = "tests/suite_engineering_04.rs"
+
+[[test]]
+name = "suite_engineering_05"
+path = "tests/suite_engineering_05.rs"
+
+[[test]]
+name = "suite_engineering_06"
+path = "tests/suite_engineering_06.rs"
+
+[[test]]
+name = "suite_engineering_07"
+path = "tests/suite_engineering_07.rs"
+
+[[test]]
+name = "suite_engineering_08"
+path = "tests/suite_engineering_08.rs"
+
+[[test]]
+name = "suite_engineering_09"
+path = "tests/suite_engineering_09.rs"
+
+[[test]]
+name = "suite_engineering_10"
+path = "tests/suite_engineering_10.rs"
+
+[[test]]
+name = "suite_engineering_11"
+path = "tests/suite_engineering_11.rs"
+
+[[test]]
+name = "suite_engineering_12"
+path = "tests/suite_engineering_12.rs"

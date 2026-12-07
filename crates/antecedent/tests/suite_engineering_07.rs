@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "interventional_distribution_class_route_evidence_engineering.rs"]
-mod interventional_distribution_class_route_evidence_engineering;
 #[path = "inverse_composition_refusals_facade.rs"]
 mod inverse_composition_refusals_facade;
 #[path = "inverse_forward_sources_facade_engineering.rs"]
@@ -113,3 +111,5 @@ mod missing_policy_unmodelled_routes;
 mod mixture_interval_measurement_engineering;
 #[path = "mnar_sensitivity_facade.rs"]
 mod mnar_sensitivity_facade;
+#[path = "msm_sensitivity_decision.rs"]
+mod msm_sensitivity_decision;
