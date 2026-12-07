@@ -695,6 +695,31 @@ def _spec(index: int, label: str):
                      (label.partition(": ")[2],), True, False)
 
 
+class AutomaticShardingTest(unittest.TestCase):
+    def test_slow_family_is_sharded_even_when_pilot_underestimates_it(self):
+        label = ("grid_mechanism_design_measurement: "
+                 "anomaly_attribution_temporal_dag_given_frequentist_coverage")
+        long = groups.Group(1267, label, False, True, _spec(1267, label))
+        short = groups.Group(1, "suite: quick", False, True, _spec(1, "suite: quick"))
+        with (patch.object(groups, "CORES", 4),
+              patch.object(groups, "last_durations", return_value={groups.task_label(long, 0): 18.0})):
+            self.assertEqual(groups.automatic_shard_counts([(long, 0), (short, 0)], 4),
+                             {groups.task_label(long, 0): 3})
+            self.assertEqual(groups.automatic_shard_counts([(long, 0)], 4),
+                             {groups.task_label(long, 0): 4})
+
+    def test_recorded_long_jobs_are_split_but_whole_and_short_jobs_are_not(self):
+        slow = groups.Group(1, "suite: slow", False, False, _spec(1, "suite: slow"))
+        short = groups.Group(2, "suite: quick", False, False, _spec(2, "suite: quick"))
+        whole = groups.Group(3, "suite: whole", False, False,
+                             SimpleNamespace(whole=True))
+        durations = {slow.label: 2000.0, short.label: 10.0, whole.label: 2000.0}
+        with patch.object(groups, "CORES", 8), patch.object(groups, "last_durations", return_value=durations):
+            self.assertEqual(groups.automatic_shard_counts([(slow, None), (short, None), (whole, None)], 8),
+                             {slow.label: 4})
+            self.assertEqual(groups.automatic_shard_counts([(slow, None)], 1), {})
+
+
 class EvidenceArchiveTest(unittest.TestCase):
     def test_two_runs_keep_evidence_and_console_in_unique_sha_archives(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

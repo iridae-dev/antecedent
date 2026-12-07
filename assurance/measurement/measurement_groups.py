@@ -1297,6 +1297,36 @@ def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int,
     return out
 
 
+# These measured families can be far slower than their abbreviated pilots:
+# temporal anomaly refits, joint panel posterior grids, and MAR cluster replay
+# have all taken hours on a single core. Pilots alone must not suppress sharding.
+AUTO_SHARD_PATTERNS = (
+    "grid_mechanism_design_measurement: anomaly_attribution_temporal_*_frequentist_coverage",
+    "temporal_modality_measurement: panel_response_curve_*_bayesian*",
+    "graph_imputation_mar_cluster_measurement: graph_imputation_mar_*_cluster_l95",
+)
+AUTO_SHARD_SECONDS = 1800.0
+AUTO_SHARD_LIMIT = 4
+
+
+def automatic_shard_counts(tasks: list[tuple[Group, int | None]], jobs: int) -> dict[str, int]:
+    """Split empirically long jobs, leaving capacity for other pending work."""
+    workers = min(CORES, jobs)
+    cap = min(AUTO_SHARD_LIMIT, workers if len(tasks) == 1 else workers - 1)
+    if cap < 2:
+        return {}
+    durations = last_durations()
+    result = {}
+    for group, point in tasks:
+        if group.spec is None or group.spec.whole:
+            continue
+        label = task_label(group, point)
+        known_long = any(fnmatch.fnmatchcase(group.label, pattern) for pattern in AUTO_SHARD_PATTERNS)
+        if known_long or durations.get(label, 0.0) >= AUTO_SHARD_SECONDS:
+            result[label] = cap
+    return result
+
+
 def archive_logs() -> None:
     """Keep prior evidence and consoles permanently, partitioned by measured SHA.
 
@@ -1497,6 +1527,8 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
         print("every selected grid job already completed at this commit; nothing to run")
         return 0
     sharded = shard_counts(ordered, jobs, shard_seconds) if shard or shard_seconds is not None else {}
+    for label, count in automatic_shard_counts(ordered, jobs).items():
+        sharded[label] = max(sharded.get(label, 1), count)
     widened = tail_threads([t for t in ordered if task_label(*t) not in sharded], jobs, threads)
     tasks = [Task(group.spec, point, widened.get(task_label(group, point), threads),
                   shards=sharded.get(task_label(group, point), 1))
