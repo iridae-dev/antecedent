@@ -832,6 +832,17 @@ runtime = "up to 1 min"
 claim = "The product's mean 0.4 and variance 6.4/9 match the enumerated ten-row law and are labelled an uncalibrated spread; an interval request is refused, because a spread is not interval coverage."
 
 [[example]]
+id = "mechanism_revision"
+title = "Revise a mechanism and stack the alternatives"
+summary = "Refit a mechanism, set an alternative beside it, check which claims survive, and weight the alternatives on held-out rows."
+python = "examples/python/mechanism_revision.py"
+topic = "Evidence and composition"
+level = "advanced"
+dependencies = []
+runtime = "up to 1 min"
+claim = "A refit reuses the identification derivation and moves the contrast to the new slope 1.5; the claim on the earlier fit must be recomputed; the stacking weight of the positive slope equals the hand-computed optimum (2u - v) / (3 (u - v)) of the held-out log score; held-out rows overlapping the fit rows are refused before any weight is formed; and the sealed stack replays to the same weights. The weights describe predictive fit on the retained rows, not posterior probabilities of the structures."
+
+[[example]]
 id = "composition_bundle"
 title = "Hand a composed decision to another consumer"
 summary = "Export a composed decision and consume it under a retained identity."

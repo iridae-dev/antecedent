@@ -467,6 +467,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "exposure_measurement",
         "mechanism_composition",
         "mechanism_discrepancy",
+        "mechanism_revision",
         "mnar_sensitivity",
         "msm_sensitivity",
         "nonlinear_mediation",

@@ -10507,6 +10507,177 @@ def mechanism_composition_fitted_source(
     model: FittedGcm, variable: str
 ) -> tuple[str | None, str | None]: ...
 
+class RevisionSceneHandle:
+    def keys(self) -> list[str]: ...
+
+class RevisionVerificationHandle:
+    def identity(self) -> str: ...
+    def claims_json(self) -> str: ...
+    def require_valid(self, key: str) -> str | None: ...
+
+class MechanismRevisionSessionHandle:
+    def lineage_json(self) -> str: ...
+    def lineage_identity(self) -> str: ...
+    def version_of(self, variable: str) -> str | None: ...
+    def mechanism_json(self, version: str) -> str | None: ...
+    def composition(self) -> tuple[PreparedCompositionHandle | None, str | None]: ...
+    def composition_with(
+        self, versions: list[str], *, cancel: CancellationToken | None = None
+    ) -> tuple[PreparedCompositionHandle | None, str | None]: ...
+    def refit(
+        self,
+        refits_json: str,
+        dependence_json: str | None,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def specialize(
+        self,
+        variable: str,
+        context_json: str,
+        mechanism_json: str,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def add_alternative(
+        self,
+        variable: str,
+        mechanism_json: str,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def merge(
+        self,
+        parents: list[str],
+        mechanism_json: str,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def supersede(
+        self,
+        target: str,
+        by: str,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def retire(
+        self,
+        target: str,
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def scene(self, claims_json: str) -> RevisionSceneHandle: ...
+    def revalidate(
+        self, previous: RevisionSceneHandle, claims_json: str, ledger: EvidenceLedgerHandle
+    ) -> tuple[RevisionVerificationHandle | None, str | None]: ...
+    def stack(
+        self,
+        candidates: list[tuple[str, PreparedCompositionHandle, str | None]],
+        validation_json: str,
+        memberships_json: str,
+        ledger: EvidenceLedgerHandle,
+        replicates: int,
+        seed: int,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[StackedMechanismHandle | None, str | None]: ...
+    def pool(
+        self,
+        request_json: str,
+        ledger: EvidenceLedgerHandle,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[PooledMechanismHandle | None, str | None]: ...
+
+class StackedMechanismHandle:
+    def labels(self) -> list[str]: ...
+    def weights_json(self) -> str: ...
+    def membership_report_json(self) -> str: ...
+    def mixture_mean_contrast(self, contrast_json: str) -> tuple[float | None, str | None]: ...
+    def mean_contrast_uncertainty(
+        self, contrast_json: str, dependence: str
+    ) -> tuple[str | None, str | None]: ...
+    def contrast_interval(
+        self, contrast_json: str, level: float
+    ) -> tuple[tuple[float, float] | None, str | None]: ...
+    def outcome_interval(
+        self, interventions_json: str, outcome: str, level: float
+    ) -> tuple[tuple[float, float] | None, str | None]: ...
+    def outcome_mixture(
+        self, interventions_json: str, outcome: str
+    ) -> tuple[str | None, str | None]: ...
+    def sample(
+        self,
+        interventions_json: str,
+        n_rows: int,
+        seed: int,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[tuple[list[str], list[list[float]]] | None, str | None]: ...
+    def outcome_distribution(
+        self, interventions_json: str, outcome: str, *, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, str | None]: ...
+    def event_probability(
+        self,
+        interventions_json: str,
+        event_json: str,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def decide(
+        self,
+        contract_json: str,
+        evidence: list[tuple[str, JointDistributionArtifact | None, str | None]],
+    ) -> tuple[str | None, str | None]: ...
+    def decision_prior(
+        self,
+        state_json: str,
+        config_json: str,
+        seed: int,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def value_of_information(
+        self,
+        state_json: str,
+        config_json: str,
+        request_json: str,
+        seed: int,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def claim_json(self, key: str, quantity: str) -> str: ...
+    def export(
+        self, query_json: str, *, cancel: CancellationToken | None = None
+    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+
+class PooledMechanismHandle:
+    def admission_json(self) -> str: ...
+    def terms_json(self) -> str: ...
+    def parent_json(self) -> str: ...
+    def child_json(self, index: int) -> str | None: ...
+    def claim_json(self, key: str, quantity: str) -> str: ...
+    def export(
+        self, *, cancel: CancellationToken | None = None
+    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+
+def mechanism_revision_introduce(
+    composition: PreparedCompositionHandle,
+) -> tuple[MechanismRevisionSessionHandle | None, str | None]: ...
+def mechanism_revision_consume(
+    artifact: bytes,
+    expected_premises_digest: str | None = None,
+    ledger: EvidenceLedgerHandle | None = None,
+    *,
+    cancel: CancellationToken | None = None,
+) -> tuple[str | None, str | None]: ...
+
 class TypedMechanismFitHandle:
     def variable(self) -> str: ...
     def summary_json(self) -> str: ...

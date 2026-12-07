@@ -580,6 +580,11 @@ impl EvidenceLedgerHandle {
         self.inner.ledger()
     }
 
+    /// The session itself, for bridges that ask the ledger a question without changing it.
+    pub(crate) fn session(&self) -> &EvidenceLedgerSession {
+        &self.inner
+    }
+
     /// The session itself, for bridges that register further sources in it.
     pub(crate) fn session_mut(&mut self) -> &mut EvidenceLedgerSession {
         &mut self.inner
