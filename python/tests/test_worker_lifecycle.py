@@ -9,7 +9,7 @@ import threading
 
 import numpy as np
 import pytest
-from antecedent import Execution, ResourceLimits, aio
+from antecedent import CancellationToken, Execution, ResourceLimits, aio
 from antecedent import selective_discovery as sd
 
 
@@ -141,3 +141,113 @@ print(json.dumps({"pid": os.getpid(), "result": result.outcome.result_identity,
     assert actual["structure"] == retried.outcome.structure_identity
     assert actual["attempted"] == retried.report.work.ci_tests_attempted
     assert actual["program"] == retried.program
+
+
+def test_cancelled_rollout_releases_live_lease_and_restarts_from_checkpoint(tmp_path):
+    from dataclasses import asdict
+    from pathlib import Path
+
+    from antecedent import sequential_evaluation as se
+
+    from test_sequential_evaluation import POLICIES, det, model
+
+    problem = model()
+    policy = det("checkpoint test", POLICIES["inspect_then_act"][0])
+    request = {"seed": 31, "rollouts": 19}
+    checkpoint = se.rollout_step(problem, policy, work=6, **request)
+    assert isinstance(checkpoint, se.RolloutCheckpoint)
+    path = tmp_path / "rollout.bin"
+    path.write_bytes(checkpoint.data)
+    entered = threading.Event()
+    release = threading.Event()
+    observed = []
+
+    def progress(_fraction, stage):
+        if stage == "rollout":
+            observed.append(execution._handle.available_memory_bytes)
+            entered.set()
+            assert release.wait(10)
+
+    execution = Execution(
+        threads=1, limits=ResourceLimits(memory_bytes=10_000_000), on_progress=progress
+    )
+    available = execution._handle.available_memory_bytes
+
+    async def cancel_live_worker():
+        task = asyncio.create_task(
+            aio.run(
+                se.rollout_step,
+                problem,
+                policy,
+                **request,
+                work=13,
+                checkpoint=checkpoint.data,
+                retained_identity=checkpoint.identity,
+                execution=execution,
+            )
+        )
+        try:
+            assert await asyncio.to_thread(entered.wait, 10)
+            assert observed and observed[0] < available
+            task.cancel()
+            # Let aio propagate cancellation to its child token before unblocking native work.
+            await asyncio.sleep(0)
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert execution._handle.available_memory_bytes == available
+
+    asyncio.run(cancel_live_worker())
+
+    # The same native boundary must report cancellation rather than a checkpoint or claim.
+    token = CancellationToken()
+    cancelled_execution = Execution(
+        cancel=token,
+        limits=ResourceLimits(memory_bytes=10_000_000),
+        on_progress=lambda _fraction, stage: token.cancel() if stage == "rollout" else None,
+    )
+    before = cancelled_execution._handle.available_memory_bytes
+    with pytest.raises(se.SequentialEvaluationRefusal) as cancelled:
+        se.rollout_step(
+            problem,
+            policy,
+            work=13,
+            **request,
+            checkpoint=checkpoint.data,
+            retained_identity=checkpoint.identity,
+            execution=cancelled_execution,
+        )
+    assert cancelled.value.reason_code == "cancelled_no_claim"
+    assert cancelled_execution._handle.available_memory_bytes == before
+
+    expected = se.rollout_step(
+        problem,
+        policy,
+        work=13,
+        **request,
+        checkpoint=checkpoint.data,
+        retained_identity=checkpoint.identity,
+    )
+    assert isinstance(expected, se.RolloutEstimate)
+    script = r"""
+import json, sys
+from dataclasses import asdict
+from pathlib import Path
+sys.path.insert(0, sys.argv[3])
+from test_sequential_evaluation import POLICIES, det, model
+from antecedent import sequential_evaluation as se
+result = se.rollout_step(model(), det("checkpoint test", POLICIES["inspect_then_act"][0]),
+                         seed=31, rollouts=19, work=13, checkpoint=Path(sys.argv[1]).read_bytes(),
+                         retained_identity=sys.argv[2])
+print(json.dumps(asdict(result)))
+"""
+    worker = subprocess.run(
+        [sys.executable, "-c", script, str(path), checkpoint.identity, str(Path(__file__).parent)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert worker.returncode == 0, worker.stderr
+    assert json.loads(worker.stdout) == asdict(expected)

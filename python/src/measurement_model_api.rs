@@ -479,7 +479,7 @@ pub(crate) fn model_json(model: &MeasurementModel) -> Json {
     })
 }
 
-fn parse_analysis_binding(value: &Json) -> PyResult<MeasurementAnalysisBinding> {
+pub(crate) fn parse_analysis_binding(value: &Json) -> PyResult<MeasurementAnalysisBinding> {
     let map = object(value, "analysis binding")?;
     let representation_mapping = match present(map, "representation_mapping") {
         None => None,
@@ -1280,14 +1280,16 @@ fn parse_error_structure(value: &Json) -> PyResult<PopulationErrorStructure> {
     }
 }
 
-fn parse_models(text_json: &str) -> PyResult<Vec<MeasurementModel>> {
+pub(crate) fn parse_models(text_json: &str) -> PyResult<Vec<MeasurementModel>> {
     match parse(text_json, "measurement models")? {
         Json::Array(items) => items.iter().map(parse_model).collect(),
         _ => Err(crate::value_err("measurement models must be a list")),
     }
 }
 
-fn parse_optional_structure(text_json: Option<&str>) -> PyResult<Option<PopulationErrorStructure>> {
+pub(crate) fn parse_optional_structure(
+    text_json: Option<&str>,
+) -> PyResult<Option<PopulationErrorStructure>> {
     match text_json {
         None => Ok(None),
         Some(text_json) => {

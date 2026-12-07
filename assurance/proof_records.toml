@@ -1380,3 +1380,27 @@ rust_items = [
 [records.result]
 inputs_digest = "45d8ada1e6418755fa2c3c78ccac2e7b792eafbab1f59051f8adf4d3616a8c5e"
 checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"
+
+[[records]]
+id = "proposal.arrival_binding_model"
+proposition = "In the abstract admission model, acceptance preserves the protocol, the exact ordered coordinate list and representation; exact enrollment equals a positive cap, and capped enrollment is positive and no greater than the cap."
+scope = "Opaque protocol and coordinate values, exact list equality, three representations and natural-number enrollment. This is a specification model, not a proof of the Rust producer or general joint-law admission."
+trusted = ["the Lean 4 kernel", "the stated model corresponds to the intended proposal and producer checks"]
+limitations = ["No CBOR, digest collision resistance, floating-point, producer provenance, stopping-rule, scientific validity, or Rust implementation correctness is proved.", "The model states an intended ordered-coordinate and representation check; individual producer routes must implement and test the corresponding checks independently."]
+operations = ["antecedent_design::proposal_receipt::evidence::ArrivalRequirement::check_sample_count"]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/ProposalBinding.lean"]
+theorems = [
+    "Antecedent.ProposalBinding.admitted_preserves_binding",
+    "Antecedent.ProposalBinding.changed_coordinates_refused",
+    "Antecedent.ProposalBinding.changed_representation_refused",
+    "Antecedent.ProposalBinding.exact_count_iff",
+    "Antecedent.ProposalBinding.capped_count_iff",
+    "Antecedent.ProposalBinding.count_within_cap",
+]
+model_items = [
+    { file = "crates/antecedent-design/src/proposal_receipt/evidence.rs", items = ["impl:ArrivalRequirement#0/fn:check_sample_count#0"] },
+]

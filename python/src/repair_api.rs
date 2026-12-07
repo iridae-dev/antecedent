@@ -226,6 +226,8 @@ struct CandidateDecl {
     notes: Vec<String>,
     evidence: Vec<EvidenceDecl>,
     provider: Option<String>,
+    #[serde(default)]
+    arrival_requirement: Option<antecedent::design::proposal_receipt::ArrivalRequirement>,
 }
 
 fn coordinates(names: &[String], variables: &[String]) -> PyResult<Arc<[VariableId]>> {
@@ -256,7 +258,7 @@ fn candidate_from_decl(names: &[String], decl: CandidateDecl) -> PyResult<Durabl
             measured,
         });
     }
-    Ok(DurableStudyCandidate {
+    let candidate = DurableStudyCandidate {
         label: decl.label.into(),
         kind,
         population: decl.population.into(),
@@ -280,7 +282,13 @@ fn candidate_from_decl(names: &[String], decl: CandidateDecl) -> PyResult<Durabl
         feasibility_notes: decl.notes.into_iter().map(Arc::<str>::from).collect(),
         expected_evidence: evidence.into(),
         external_provider: decl.provider.map(Arc::from),
-    })
+    };
+    match decl.arrival_requirement {
+        Some(requirement) => candidate
+            .with_arrival_requirement(&requirement)
+            .map_err(|error| crate::refusal(error.code, error.to_string())),
+        None => Ok(candidate),
+    }
 }
 
 pub(crate) fn parse_candidates(

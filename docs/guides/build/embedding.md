@@ -326,9 +326,12 @@ Retain the proposal identity when you accept a proposed study. After
 recomputation, store the bytes from `ArrivalDecision.export()` and retain their
 `artifact_identity` separately. A receiving worker can use
 `proposal_arrival.consume_arrival_decision` with both expected identities to
-replay the fixed trial and the original decision.
+replay the trial and the original decision. For an adaptive delivery, retain
+the original repair and ranking artifacts and the monitoring artifact's byte,
+contract, and participant-source identities. Bind the plan to the candidate
+before ranking. See [adaptive randomized trial arrival](../../conformance/proposals__arrival.md#adaptive-randomized-trials).
 
-For current publication, use the binding from
+For current publication of fixed-trial results, use the binding from
 `arrival_ledger.register_arrival_decision` and retain its identity separately.
 Pass the trusted current ledger head to `current_arrival_decision`. Check the
 head and publish within the same host transaction or serialized operation.
@@ -346,6 +349,10 @@ terminating a producer that published a checkpoint. It also checks that
 `aio.run` drains a cancelled worker and that its `Execution` can run the
 verified resume again. That cancellation case interrupts the worker before
 it enters native resume. See [selective discovery](../../selective-discovery.md).
+
+Sequential rollout also exercises cancellation during native resume while the
+worker holds admission. A cancelled call releases its lease and a replacement
+worker can retry the same retained prefix. See [sequential evaluation](../../sequential-evaluation.md).
 
 ### Versioning
 

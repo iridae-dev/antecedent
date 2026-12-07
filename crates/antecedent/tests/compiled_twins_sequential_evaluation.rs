@@ -305,6 +305,42 @@ fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
     };
     let second = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
     let checkpoint = Some((bytes.as_slice(), identity.as_str()));
+
+    // The compiled operation holds its admission until cancellation is observed.
+    // The previously published prefix remains usable after the failed advance.
+    {
+        use antecedent_core::execution::{AdmissionPool, CancellationToken, ProgressSink};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        struct CancelWithLease {
+            pool: AdmissionPool,
+            token: CancellationToken,
+            observed: Arc<AtomicU64>,
+        }
+        impl ProgressSink for CancelWithLease {
+            fn report(&self, _fraction: f64, stage: &str) {
+                if stage == "rollout" {
+                    self.observed.store(self.pool.available().bytes(), Ordering::SeqCst);
+                    self.token.cancel();
+                }
+            }
+        }
+        let mut cancelling = ctx().with_shared_memory_limit(Some(1_000_000));
+        let pool = cancelling.admission();
+        let available = pool.available().bytes();
+        let observed = Arc::new(AtomicU64::new(available));
+        cancelling.progress = Some(Arc::new(CancelWithLease {
+            pool: pool.clone(),
+            token: cancelling.cancellation.clone(),
+            observed: Arc::clone(&observed),
+        }));
+        let error = second.advance(2, &implementation, checkpoint, &cancelling).unwrap_err();
+        assert_eq!(error.code, "cancelled_no_claim");
+        assert!(observed.load(Ordering::SeqCst) < available);
+        assert_eq!(pool.available().bytes(), available);
+    }
+
     assert!(second.advance(2, &[8; 32], checkpoint, &execution).is_err());
     let mut tampered = bytes.clone();
     *tampered.last_mut().unwrap() ^= 1;

@@ -882,6 +882,9 @@ impl core::clone::Clone for antecedent_design::program_search::selection::proced
 impl core::clone::Clone for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue
 impl core::clone::Clone for antecedent_design::program_search::selection::procedure::SelectionStage
 impl core::clone::Clone for antecedent_design::proposal_receipt::Arrival
+impl core::clone::Clone for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::clone::Clone for antecedent_design::proposal_receipt::ArrivalRequirement
+impl core::clone::Clone for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::clone::Clone for antecedent_design::proposal_receipt::ArrivalVerdict
 impl core::clone::Clone for antecedent_design::proposal_receipt::ArrivedEvidence
 impl core::clone::Clone for antecedent_design::proposal_receipt::BaseFailureBinding
@@ -1306,6 +1309,9 @@ impl core::cmp::Eq for antecedent_design::program_search::continuous::Continuous
 impl core::cmp::Eq for antecedent_design::program_search::selection::ObservationalSpan
 impl core::cmp::Eq for antecedent_design::program_search::selection::ProgramHoldoutPartition
 impl core::cmp::Eq for antecedent_design::program_search::selection::procedure::SelectionStage
+impl core::cmp::Eq for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::cmp::Eq for antecedent_design::proposal_receipt::ArrivalRequirement
+impl core::cmp::Eq for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::cmp::Eq for antecedent_design::proposal_receipt::ArrivalVerdict
 impl core::cmp::Eq for antecedent_design::proposal_receipt::BaseFailureBinding
 impl core::cmp::Eq for antecedent_design::proposal_receipt::ChangedPremise
@@ -2050,6 +2056,9 @@ impl core::cmp::PartialEq for antecedent_design::program_search::selection::Prog
 impl core::cmp::PartialEq for antecedent_design::program_search::selection::procedure::HeldoutProgramValue
 impl core::cmp::PartialEq for antecedent_design::program_search::selection::procedure::SelectionStage
 impl core::cmp::PartialEq for antecedent_design::proposal_receipt::Arrival
+impl core::cmp::PartialEq for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::cmp::PartialEq for antecedent_design::proposal_receipt::ArrivalRequirement
+impl core::cmp::PartialEq for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::cmp::PartialEq for antecedent_design::proposal_receipt::ArrivalVerdict
 impl core::cmp::PartialEq for antecedent_design::proposal_receipt::ArrivedEvidence
 impl core::cmp::PartialEq for antecedent_design::proposal_receipt::BaseFailureBinding
@@ -2318,6 +2327,7 @@ impl core::default::Default for antecedent_design::preference_choice_model::Choi
 impl core::default::Default for antecedent_design::preference_decision::PreferenceDecisionOptions
 impl core::default::Default for antecedent_design::preference_evaluation::PreferenceEvaluationOptions
 impl core::default::Default for antecedent_design::preference_set_learning::SetLearningOptions
+impl core::default::Default for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::default::Default for antecedent_design::sensitivity_decision::SensitivityDecisionSpec
 impl core::default::Default for antecedent_design::sequential_evaluation::EvaluationLimits
 impl core::default::Default for antecedent_design::sequential_evaluation::HistoryKey
@@ -3112,6 +3122,9 @@ impl core::fmt::Debug for antecedent_design::program_search::selection::procedur
 impl core::fmt::Debug for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue
 impl core::fmt::Debug for antecedent_design::program_search::selection::procedure::SelectionStage
 impl core::fmt::Debug for antecedent_design::proposal_receipt::Arrival
+impl core::fmt::Debug for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::fmt::Debug for antecedent_design::proposal_receipt::ArrivalRequirement
+impl core::fmt::Debug for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::fmt::Debug for antecedent_design::proposal_receipt::ArrivalVerdict
 impl core::fmt::Debug for antecedent_design::proposal_receipt::ArrivedEvidence
 impl core::fmt::Debug for antecedent_design::proposal_receipt::BaseFailureBinding
@@ -3589,6 +3602,8 @@ impl core::marker::Copy for antecedent_design::program_search::certified::Certif
 impl core::marker::Copy for antecedent_design::program_search::certified::ObjectiveInterval
 impl core::marker::Copy for antecedent_design::program_search::continuous::ContinuousSearchStop
 impl core::marker::Copy for antecedent_design::program_search::selection::procedure::SelectionStage
+impl core::marker::Copy for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::marker::Copy for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::marker::Copy for antecedent_design::proposal_receipt::EvidenceState
 impl core::marker::Copy for antecedent_design::ranking::DesignRankingBasis
 impl core::marker::Copy for antecedent_design::repair::RepairCancelled
@@ -4372,6 +4387,9 @@ impl core::marker::Freeze for antecedent_design::program_search::selection::proc
 impl core::marker::Freeze for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::marker::Freeze for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::marker::Freeze for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::marker::Freeze for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::marker::Freeze for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::marker::Freeze for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::marker::Freeze for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::marker::Freeze for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::marker::Freeze for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -5290,6 +5308,9 @@ impl core::marker::Send for antecedent_design::program_search::selection::proced
 impl core::marker::Send for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::marker::Send for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::marker::Send for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::marker::Send for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::marker::Send for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::marker::Send for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::marker::Send for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::marker::Send for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::marker::Send for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -6102,6 +6123,9 @@ impl core::marker::StructuralPartialEq for antecedent_design::program_search::se
 impl core::marker::StructuralPartialEq for antecedent_design::program_search::selection::procedure::HeldoutProgramValue
 impl core::marker::StructuralPartialEq for antecedent_design::program_search::selection::procedure::SelectionStage
 impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::Arrival
+impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::ArrivalRequirement
+impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::ArrivalVerdict
 impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::ArrivedEvidence
 impl core::marker::StructuralPartialEq for antecedent_design::proposal_receipt::BaseFailureBinding
@@ -7002,6 +7026,9 @@ impl core::marker::Sync for antecedent_design::program_search::selection::proced
 impl core::marker::Sync for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::marker::Sync for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::marker::Sync for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::marker::Sync for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::marker::Sync for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::marker::Sync for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::marker::Sync for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::marker::Sync for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::marker::Sync for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -7921,6 +7948,9 @@ impl core::marker::Unpin for antecedent_design::program_search::selection::proce
 impl core::marker::Unpin for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::marker::Unpin for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::marker::Unpin for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::marker::Unpin for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::marker::Unpin for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::marker::Unpin for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::marker::Unpin for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::marker::Unpin for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::marker::Unpin for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -8830,6 +8860,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::program_sear
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -9736,6 +9769,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::program_search:
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::program_search::selection::procedure::SelectionStage [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::Arrival [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::ArrivalRepresentation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::ArrivalRequirement [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::ArrivalSampleCount [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::ArrivalVerdict [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::ArrivedEvidence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::proposal_receipt::BaseFailureBinding [auto]
@@ -10075,6 +10111,9 @@ impl serde_core::ser::Serialize for antecedent_design::program_search::selection
 impl serde_core::ser::Serialize for antecedent_design::program_search::selection::procedure::SelectionRepetition
 impl serde_core::ser::Serialize for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue
 impl serde_core::ser::Serialize for antecedent_design::program_search::selection::procedure::SelectionStage
+impl serde_core::ser::Serialize for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl serde_core::ser::Serialize for antecedent_design::proposal_receipt::ArrivalRequirement
+impl serde_core::ser::Serialize for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::AssumptionWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::BackdoorPremisesWire
 impl serde_core::ser::Serialize for antecedent_design::repair_artifact::DerivationWire
@@ -10428,6 +10467,9 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::program_search
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::program_search::selection::procedure::SelectionRepetition
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::program_search::selection::procedure::SelectionRepetitionValue
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::program_search::selection::procedure::SelectionStage
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::proposal_receipt::ArrivalRepresentation
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::proposal_receipt::ArrivalRequirement
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::proposal_receipt::ArrivalSampleCount
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::AssumptionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::BackdoorPremisesWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::repair_artifact::DerivationWire
@@ -10986,6 +11028,8 @@ pub enum antecedent_design::program_search::certified::CertificateStop
 pub enum antecedent_design::program_search::continuous::ContinuousSearchReliability
 pub enum antecedent_design::program_search::continuous::ContinuousSearchStop
 pub enum antecedent_design::program_search::selection::procedure::SelectionStage
+pub enum antecedent_design::proposal_receipt::ArrivalRepresentation
+pub enum antecedent_design::proposal_receipt::ArrivalSampleCount
 pub enum antecedent_design::proposal_receipt::ArrivalVerdict
 pub enum antecedent_design::proposal_receipt::ArrivedEvidence
 pub enum antecedent_design::proposal_receipt::ChangedPremise
@@ -13216,6 +13260,10 @@ pub field antecedent_design::program_search::selection::procedure::WholeProcedur
 pub field antecedent_design::proposal_receipt::Arrival::evidence: antecedent_design::proposal_receipt::ArrivedEvidence
 pub field antecedent_design::proposal_receipt::Arrival::sample_size: u64
 pub field antecedent_design::proposal_receipt::Arrival::snapshot_id: alloc::string::String
+pub field antecedent_design::proposal_receipt::ArrivalRequirement::protocol_identity: alloc::string::String
+pub field antecedent_design::proposal_receipt::ArrivalRequirement::quantities: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>
+pub field antecedent_design::proposal_receipt::ArrivalRequirement::representation: antecedent_design::proposal_receipt::ArrivalRepresentation
+pub field antecedent_design::proposal_receipt::ArrivalRequirement::sample_count: antecedent_design::proposal_receipt::ArrivalSampleCount
 pub field antecedent_design::proposal_receipt::BaseFailureBinding::contract: alloc::string::String
 pub field antecedent_design::proposal_receipt::BaseFailureBinding::data_digest: alloc::string::String
 pub field antecedent_design::proposal_receipt::BaseFailureBinding::family: alloc::string::String
@@ -13246,6 +13294,7 @@ pub field antecedent_design::proposal_receipt::ProposalBundle::identity: alloc::
 pub field antecedent_design::proposal_receipt::ProposalBundle::proposals: alloc::vec::Vec<antecedent_design::proposal_receipt::ProposalReceipt>
 pub field antecedent_design::proposal_receipt::ProposalBundle::ranking_digest: alloc::string::String
 pub field antecedent_design::proposal_receipt::ProposalBundle::repair_report_digest: alloc::string::String
+pub field antecedent_design::proposal_receipt::ProposalReceipt::arrival_requirement: core::option::Option<antecedent_design::proposal_receipt::ArrivalRequirement>
 pub field antecedent_design::proposal_receipt::ProposalReceipt::base_failure: antecedent_design::proposal_receipt::BaseFailureBinding
 pub field antecedent_design::proposal_receipt::ProposalReceipt::candidate_id: alloc::string::String
 pub field antecedent_design::proposal_receipt::ProposalReceipt::cost: antecedent_design::proposal_receipt::CostBinding
@@ -13937,6 +13986,7 @@ pub fn <antecedent_design::DurableStudyCandidate>::fn proposed_regimes(&self, fi
 pub fn <antecedent_design::DurableStudyCandidate>::fn semantic_id(&self) -> alloc::sync::Arc<str>
 pub fn <antecedent_design::DurableStudyCandidate>::fn semantic_id_v1(&self) -> alloc::sync::Arc<str>
 pub fn <antecedent_design::DurableStudyCandidate>::fn validate(&self) -> core::result::Result<(), antecedent_design::StudyCandidateError>
+pub fn <antecedent_design::DurableStudyCandidate>::fn with_arrival_requirement(self, requirement: &antecedent_design::proposal_receipt::ArrivalRequirement) -> core::result::Result<Self, antecedent_design::StudyCandidateError>
 pub fn <antecedent_design::EvidencePlan>::const fn ranking_guarantee(&self) -> &'static str
 pub fn <antecedent_design::EvidencePlan>::fn accepts_identity(&self, stored: &str) -> bool
 pub fn <antecedent_design::EvidencePlan>::fn build(inputs: antecedent_design::PlanInputs<'_>, unverified: alloc::vec::Vec<antecedent_design::UnverifiedRoute>) -> core::result::Result<Self, antecedent_design::EvidencePlanError>
@@ -14661,6 +14711,9 @@ pub fn <antecedent_design::program_search::continuous::PreparedContinuousProgram
 pub fn <antecedent_design::program_search::selection::ProgramHoldoutPartition>::fn validate(&self) -> core::result::Result<(), antecedent_design::program_search::ProgramSearchError>
 pub fn <antecedent_design::program_search::selection::SimultaneousProgramIntervals>::fn admitted_bytes(&self) -> u64
 pub fn <antecedent_design::program_search::selection::procedure::WholeProcedureSelection<A>>::fn admitted_bytes(&self) -> u64
+pub fn <antecedent_design::proposal_receipt::ArrivalRepresentation>::const fn source(self) -> antecedent_design::SourceRepresentation
+pub fn <antecedent_design::proposal_receipt::ArrivalRequirement>::fn check_sample_count(&self, planned: u64, realized: u64) -> core::result::Result<(), &'static str>
+pub fn <antecedent_design::proposal_receipt::ArrivalRequirement>::fn coordinates(&self) -> core::result::Result<alloc::vec::Vec<antecedent_contract::quantity::ScientificQuantity>, &'static str>
 pub fn <antecedent_design::proposal_receipt::ProposalBundle>::fn build(repair: &antecedent_design::RepairReportArtifact, ranking: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire) -> core::result::Result<Self, antecedent_design::proposal_receipt::ProposalReceiptError>
 pub fn <antecedent_design::proposal_receipt::ProposalBundle>::fn compute_identity(&self) -> alloc::string::String
 pub fn <antecedent_design::proposal_receipt::ProposalBundle>::fn from_receipts(receipts: alloc::vec::Vec<antecedent_design::proposal_receipt::ProposalReceipt>) -> core::result::Result<Self, antecedent_design::proposal_receipt::ProposalReceiptError>
@@ -15772,6 +15825,7 @@ pub struct antecedent_design::program_search::selection::procedure::SelectionRep
 pub struct antecedent_design::program_search::selection::procedure::WholeProcedureSelection has private fields
 pub struct antecedent_design::program_search::selection::procedure::WholeProcedureSelection<A>
 pub struct antecedent_design::proposal_receipt::Arrival
+pub struct antecedent_design::proposal_receipt::ArrivalRequirement
 pub struct antecedent_design::proposal_receipt::BaseFailureBinding
 pub struct antecedent_design::proposal_receipt::CostBinding
 pub struct antecedent_design::proposal_receipt::DecisionReceipt
@@ -17582,6 +17636,11 @@ pub variant antecedent_design::program_search::selection::procedure::SelectionSt
 pub variant antecedent_design::program_search::selection::procedure::SelectionStage::Generation
 pub variant antecedent_design::program_search::selection::procedure::SelectionStage::Search
 pub variant antecedent_design::program_search::selection::procedure::SelectionStage::Selection
+pub variant antecedent_design::proposal_receipt::ArrivalRepresentation::JointDraws
+pub variant antecedent_design::proposal_receipt::ArrivalRepresentation::MarginalDraws
+pub variant antecedent_design::proposal_receipt::ArrivalRepresentation::Mean
+pub variant antecedent_design::proposal_receipt::ArrivalSampleCount::Exact
+pub variant antecedent_design::proposal_receipt::ArrivalSampleCount::UpToPlanned
 pub variant antecedent_design::proposal_receipt::ArrivalVerdict::Invalidated { changed: antecedent_design::proposal_receipt::ChangedPremise }
 pub variant antecedent_design::proposal_receipt::ArrivalVerdict::StillInsufficient { reasons: alloc::vec::Vec<alloc::string::String> }
 pub variant antecedent_design::proposal_receipt::ArrivalVerdict::Verified { checker: alloc::string::String, steps: alloc::vec::Vec<alloc::string::String>, exact: bool, snapshot_id: alloc::string::String }

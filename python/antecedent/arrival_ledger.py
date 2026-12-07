@@ -130,6 +130,8 @@ def register_arrival_decision(
         ranking_artifact=ranking_artifact,
         execution=execution,
     )
+    if arrived.active is None or arrived.control is None or arrived.contrast_program is None:
+        raise CausalValueError("this ledger binding requires two fixed trial arm artifacts")
     active, control = arrived.active.to_dict(), arrived.control.to_dict()
     if active["snapshot"] != control["snapshot"] or active["sample_size"] != control["sample_size"]:
         raise CausalValueError("arrived arms do not share a trial snapshot and sample size")
@@ -208,6 +210,8 @@ def current_arrival_decision(
         raise CausalValueError("unsupported arrival ledger binding version")
     if binding.identity != retained_binding:
         raise CausalValueError("arrival binding differs from its retained identity")
+    if arrived.active is None or arrived.control is None or arrived.contrast_program is None:
+        raise CausalValueError("this ledger binding requires two fixed trial arm artifacts")
     native_binding = EvidenceGenerationBinding(
         binding.generation, binding.source, binding.result, "experiment"
     )

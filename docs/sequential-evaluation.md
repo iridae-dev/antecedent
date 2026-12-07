@@ -183,6 +183,18 @@ no result. A host can retain the previously completed checkpoint and resume on a
 new worker. Execution guards the bounded native compute; storage and atomic
 checkpoint replacement are host responsibilities.
 
+For asynchronous workers, `await aio.run(se.rollout_step, ..., execution=execution)`
+uses a child cancellation token and the same admission pool as `execution`. The
+`rollout` progress observation occurs after native admission; it reports the
+retained prefix fraction and does not publish a checkpoint or estimate. When a
+started worker is cancelled, `aio.run` waits for it to leave native execution
+before returning cancellation. The native step refuses with `cancelled_no_claim`
+and releases its admission lease; no partial step is published. A different
+worker can retry from the last successfully retained bytes and independently
+retained identity. The host must persist those before starting subsequent work
+and arrange atomic replacement; this does not recover an interrupted write or a
+checkpoint that was never published.
+
 ## Comparisons and the value of collecting evidence
 
 `compare` (Rust `compare_policies`) evaluates named policies and checks each implements its

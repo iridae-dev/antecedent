@@ -635,6 +635,56 @@ fn source_json(claim: &ClaimEnvelope) -> Json {
 // Handles.
 // ---------------------------------------------------------------------------
 
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MeasurementBridgeWire {
+    version: u8,
+    contract: String,
+    measurement: Vec<u8>,
+    retained: String,
+    model_identity: String,
+    models: String,
+    structure: Option<String>,
+    binding: String,
+    transport_identity: String,
+    claim_identity: String,
+}
+
+fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificBridgeResult> {
+    if wire.version != 1 || wire.measurement.len() > 8 * 1024 * 1024 {
+        return Err(crate::value_err("measurement bridge receipt version or size invalid"));
+    }
+    let contract = parse_contract(&parse(&wire.contract, "bridge contract")?)?;
+    let bridge =
+        PreparedScientificBridge::prepare(contract).map_err(|e| crate::value_err(e.to_string()))?;
+    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(&wire.retained)
+        .map_err(|e| crate::value_err(e.to_string()))?;
+    let models = crate::measurement_model_api::parse_models(&wire.models)?;
+    let structure =
+        crate::measurement_model_api::parse_optional_structure(wire.structure.as_deref())?;
+    let binding = crate::measurement_model_api::parse_analysis_binding(
+        &crate::measurement_model_api::parse(&wire.binding, "analysis binding")?,
+    )?;
+    let result =
+        antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting(
+            &bridge,
+            &wire.measurement,
+            &retained,
+            &wire.model_identity,
+            &models,
+            structure.as_ref(),
+            &binding,
+            &wire.transport_identity,
+        )
+        .map_err(crate::value_err)?;
+    if !wire.claim_identity.is_empty()
+        && result.bridged().claim.claim_id.to_hex() != wire.claim_identity
+    {
+        return Err(crate::value_err("measurement bridge claim replay differs"));
+    }
+    Ok(result)
+}
+
 /// A checked bridge contract with its support verdict. Every method that
 /// changes it returns a new handle and leaves this one untouched.
 #[pyclass(name = "PreparedBridgeHandle", skip_from_py_object)]
@@ -696,6 +746,79 @@ impl PreparedBridgeHandle {
                 Err(refusal) => (None, Some(refusal_json(&refusal))),
             })
         })
+    }
+
+    /// Recompute measurement and retain every premise needed for fresh replay.
+    #[allow(clippy::too_many_arguments)]
+    fn derive_measurement(
+        &self,
+        artifact: &[u8],
+        retained_identity: &str,
+        model_identity: &str,
+        models_json: &str,
+        structure_json: Option<&str>,
+        binding_json: &str,
+        transport_identity: &str,
+    ) -> PyResult<(BridgedClaimHandle, Vec<u8>)> {
+        let declarations_len = models_json
+            .len()
+            .saturating_add(binding_json.len())
+            .saturating_add(structure_json.map_or(0, str::len));
+        if artifact.len() > 8 * 1024 * 1024
+            || declarations_len > 1024 * 1024
+            || retained_identity.len() != 64
+            || model_identity.len() != 64
+            || transport_identity.len() != 64
+        {
+            return Err(crate::value_err(
+                "measurement bridge input exceeds bounds or identity is invalid",
+            ));
+        }
+        let mut wire = MeasurementBridgeWire {
+            version: 1,
+            contract: contract_json(self.inner.contract()).to_string(),
+            measurement: artifact.to_vec(),
+            retained: retained_identity.to_owned(),
+            model_identity: model_identity.to_owned(),
+            models: models_json.to_owned(),
+            structure: structure_json.map(str::to_owned),
+            binding: binding_json.to_owned(),
+            transport_identity: transport_identity.to_owned(),
+            claim_identity: String::new(),
+        };
+        let inner = replay_measurement_wire(&wire)?;
+        wire.claim_identity = inner.bridged().claim.claim_id.to_hex();
+        let receipt =
+            antecedent::io::to_cbor(&wire).map_err(|e| crate::serialization_err(e.to_string()))?;
+        if receipt.len() > 16 * 1024 * 1024 {
+            return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
+        }
+        Ok((BridgedClaimHandle { inner }, receipt))
+    }
+
+    /// Replay the same retained evidence and transport from an independently bound receipt.
+    fn consume_measurement(
+        &self,
+        receipt: &[u8],
+        retained_identity: &str,
+    ) -> PyResult<BridgedClaimHandle> {
+        if receipt.len() > 16 * 1024 * 1024 {
+            return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
+        }
+        let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_identity)
+            .map_err(|e| crate::value_err(e.to_string()))?;
+        antecedent::io::bind_retained_artifact(receipt, &retained)
+            .map_err(|e| crate::value_err(e.to_string()))?;
+        let wire: MeasurementBridgeWire = antecedent::io::convert::from_cbor(receipt)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        if wire.claim_identity.is_empty() {
+            return Err(crate::value_err("measurement bridge receipt has no claim identity"));
+        }
+        let inner = replay_measurement_wire(&wire)?;
+        if inner.bridged().contract_identity != self.inner.contract_identity() {
+            return Err(crate::value_err("measurement bridge contract differs"));
+        }
+        Ok(BridgedClaimHandle { inner })
     }
 
     /// A prepared bridge for a replacement contract, re-checked in full.

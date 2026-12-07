@@ -358,6 +358,24 @@ impl ExpectedEvidence {
 }
 
 impl DurableStudyCandidate {
+    /// Attach the native producer requirement before this candidate is ranked or repaired.
+    ///
+    /// # Errors
+    /// A duplicate or invalid arrival requirement.
+    pub fn with_arrival_requirement(
+        mut self,
+        requirement: &crate::proposal_receipt::ArrivalRequirement,
+    ) -> Result<Self, StudyCandidateError> {
+        let mut notes = self.feasibility_notes.to_vec();
+        notes.push(requirement.note().map_err(StudyCandidateError::wrong_contract)?.into());
+        self.feasibility_notes = notes.into();
+        crate::proposal_receipt::ArrivalRequirement::read(
+            self.feasibility_notes.iter().map(AsRef::as_ref),
+        )
+        .map_err(StudyCandidateError::wrong_contract)?;
+        Ok(self)
+    }
+
     /// Check the declaration: semantics (unit, timing, cost units, recruitment),
     /// kind consistency and that every expected law is one this study can
     /// produce.
@@ -412,6 +430,10 @@ impl DurableStudyCandidate {
         if self.feasibility_notes.iter().any(|note| is_blank(note)) {
             return Err(wrong("a feasibility note is empty"));
         }
+        crate::proposal_receipt::ArrivalRequirement::read(
+            self.feasibility_notes.iter().map(AsRef::as_ref),
+        )
+        .map_err(wrong)?;
         if self.interventions.len() + self.measured.len() > MAX_OBLIGATION_COORDINATES
             || !distinct(&self.measured)
             || !distinct(&self.interventions)
@@ -513,6 +535,7 @@ impl DurableStudyCandidate {
         self.feasibility_notes.iter().any(|note| {
             note.starts_with("antecedent.host_design_id.v1:")
                 || note.starts_with("antecedent.experiment_assignment.v1:")
+                || note.starts_with(crate::proposal_receipt::evidence::PREFIX)
         })
     }
 

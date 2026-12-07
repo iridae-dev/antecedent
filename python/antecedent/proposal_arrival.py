@@ -11,7 +11,7 @@ import json
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from antecedent import _reason_details
 
@@ -36,9 +36,11 @@ from .transport._impl import EvidenceCatalog, ExactDiscreteLaw
 
 if TYPE_CHECKING:
     from .decision import Contract, Decision
+    from .joint_distribution import ScientificQuantity
     from .propagation_chain import PropagationChain
     from .proposals import ProposalBundle
-    from .repair import HedgeContract
+    from .repair import ArrivalRequirement, HedgeContract
+    from .results.sources import MeanSource
 
 
 _MAX_CHECKED_ARRIVAL_BYTES = 72 * 1024 * 1024
@@ -64,6 +66,56 @@ class ArrivedStudy:
     depth: int = 128
     support_rows: int = 65_536
     independent_fixed_assignment: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdaptiveArrivalPlan:
+    """Prospective participant protocol and binary outcome contrast to deliver."""
+
+    procedure_identity: str
+    participant_namespace: str
+    participant_cap: int
+    control_arm: int
+    active_arm: int
+    quantity: ScientificQuantity
+
+    def _wire(self) -> dict[str, Any]:
+        return {
+            "procedure_identity": self.procedure_identity,
+            "participant_namespace": self.participant_namespace,
+            "participant_cap": self.participant_cap,
+            "control_arm": self.control_arm,
+            "active_arm": self.active_arm,
+            "quantity": self.quantity._wire(),
+        }
+
+    @property
+    def identity(self) -> str:
+        return _native.adaptive_arrival_plan_identity(json.dumps(self._wire(), allow_nan=False))
+
+    def requirement(
+        self, *, sample_count: Literal["exact", "up_to_planned"] = "exact"
+    ) -> ArrivalRequirement:
+        """Bind this exact protocol and its quantity into a prospective candidate."""
+        from .repair import ArrivalRequirement
+
+        return ArrivalRequirement(
+            protocol_identity=self.identity,
+            quantities=(self.quantity,),
+            representation="mean",
+            sample_count=sample_count,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdaptiveArrivedStudy:
+    """Delivered participant artifact with independently retained identities."""
+
+    plan: AdaptiveArrivalPlan
+    artifact: bytes
+    monitoring_identity: str
+    source_identity: str
+    retained_artifact: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,12 +145,12 @@ class ArrivalResult:
 
 @dataclass(frozen=True, slots=True)
 class ArrivalDecision:
-    """Point decision recomputed from the checked arms of one arrived trial."""
+    """Decision recomputed from evidence checked against its original proposal."""
 
-    active: ArrivalResult
-    control: ArrivalResult
+    active: ArrivalResult | None
+    control: ArrivalResult | None
     contrast: float
-    contrast_program: PropagationChain
+    contrast_program: PropagationChain | None
     decision: Decision
     _receipt: bytes | None = None
 
@@ -109,7 +161,7 @@ class ArrivalDecision:
 
     @artifact_export
     def export(self) -> ExportedArtifact:
-        """Export the checked join, including both actual arm artifacts."""
+        """Export the checked join, including the original producer artifacts."""
         if self._receipt is None:
             raise CausalValueError("recompute the arrived study to produce a checked receipt")
         return artifact_from_receipt(self, self._receipt)
@@ -118,6 +170,62 @@ class ArrivalDecision:
 def _check_cancelled(execution: Execution) -> None:
     if execution.cancel is not None and execution.cancel.is_cancelled():
         raise CausalCancelledError("proposal arrival cancelled")
+
+
+def _replayed_mean(metadata: dict[str, Any]) -> MeanSource:
+    from .joint_distribution import ScientificQuantity
+    from .results.sources import MeanSource
+
+    return MeanSource(
+        coordinates=tuple(ScientificQuantity._from_wire(q) for q in metadata["coordinates"]),
+        means=tuple(metadata["means"]),
+        provider_id=metadata["provider_id"],
+        snapshot_id=metadata["snapshot_id"],
+        causal_contract_id=metadata["causal_contract_id"],
+        rng_id=metadata["rng_id"],
+        evidence=tuple(metadata["evidence"]),
+    )
+
+
+def _recompute_adaptive_decision(
+    candidate_id: str,
+    study: AdaptiveArrivedStudy,
+    contract: Contract,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
+    execution: Execution | None,
+) -> ArrivalDecision:
+    from .decision import Contract, Decision
+
+    if not isinstance(study.plan, AdaptiveArrivalPlan) or not isinstance(contract, Contract):
+        raise CausalTypeError("adaptive arrival needs an AdaptiveArrivalPlan and decision.Contract")
+    policy = resolve_execution(execution)
+    _check_cancelled(policy)
+    ordinary = contract._ordinary()
+    delivery = {
+        "candidate_id": candidate_id,
+        "plan": study.plan._wire(),
+        "retained_artifact_identity": study.retained_artifact,
+        "monitoring_identity": study.monitoring_identity,
+        "source_identity": study.source_identity,
+    }
+    report, artifact, metadata = policy._call(
+        _native.checked_adaptive_proposal_arrival_decision,
+        repair_artifact,
+        ranking_artifact,
+        container_bytes(study.artifact),
+        json.dumps(delivery, allow_nan=False),
+        expected_proposal,
+        json.dumps(ordinary._wire(), allow_nan=False),
+        policy.seed,
+    )
+    _check_cancelled(policy)
+    source = _replayed_mean(json.loads(metadata))
+    result = Decision(
+        ordinary, source, json.loads(report), declared=None if ordinary is contract else contract
+    )
+    return ArrivalDecision(None, None, source.means[0], None, result, bytes(artifact))
 
 
 def _recompute_decision(
@@ -403,21 +511,18 @@ def consume_arrival_decision(
         policy.seed,
     )
     from .decision import Contract, Decision
-    from .joint_distribution import ScientificQuantity
-    from .results.sources import MeanSource
 
     metadata = json.loads(metadata_json)
     contract = Contract._from_wire(json.loads(contract_json))
-    source = MeanSource(
-        coordinates=tuple(ScientificQuantity._from_wire(q) for q in metadata["coordinates"]),
-        means=tuple(metadata["means"]),
-        provider_id=metadata["provider_id"],
-        snapshot_id=metadata["snapshot_id"],
-        causal_contract_id=metadata["causal_contract_id"],
-        rng_id=metadata["rng_id"],
-        evidence=tuple(metadata["evidence"]),
-    )
-    return Decision(contract, source, json.loads(report))
+    return Decision(contract, _replayed_mean(metadata), json.loads(report))
 
 
-__all__ = ["ArrivalDecision", "ArrivedStudy", "ArrivalResult", "consume_arrival", "consume_arrival_decision"]
+__all__ = [
+    "AdaptiveArrivalPlan",
+    "AdaptiveArrivedStudy",
+    "ArrivalDecision",
+    "ArrivedStudy",
+    "ArrivalResult",
+    "consume_arrival",
+    "consume_arrival_decision",
+]

@@ -3131,3 +3131,29 @@ limitations = [
     "The arithmetic model covers stream indexing. Production tests separately check identity, cancellation, and floating-point reduction.",
 ]
 empty = { obligations = "This execution operation changes no evidence standing and issues no claim until it completes." }
+
+[[operations]]
+id = "antecedent_design::proposal_receipt::evidence::ArrivalRequirement::check_sample_count"
+file = "crates/antecedent-design/src/proposal_receipt/evidence.rs"
+item = "impl:ArrivalRequirement#0/fn:check_sample_count#0"
+generated = ["implementation", "justification"]
+inputs = [
+    "the retained enrollment rule",
+    "the planned cap",
+    "the producer's independently checked realized enrollment",
+]
+output = "acceptance or refusal of the realized count"
+premises = [
+    { premise = "the realized count is independently obtained from the correct producer", unchecked = "The count checker receives a number; producer replay and proposal binding must establish its provenance." },
+    { premise = "an early stop obeys its declared stopping rule", unchecked = "Producer-specific replay checks stopping independently of this count predicate." },
+]
+transformation = "Accept a positive count at most the cap; the exact rule additionally requires equality with the cap."
+justification = [
+    { record = "proposal.arrival_binding_model", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ProposalBinding.admitted_preserves_binding", "Antecedent.ProposalBinding.changed_coordinates_refused", "Antecedent.ProposalBinding.changed_representation_refused", "Antecedent.ProposalBinding.exact_count_iff", "Antecedent.ProposalBinding.capped_count_iff", "Antecedent.ProposalBinding.count_within_cap"], model_assumptions = ["the Lean 4 kernel", "the stated model corresponds to the intended proposal and producer checks"] },
+]
+implementation = { public_path = "antecedent_design::proposal_receipt::ArrivalRequirement::check_sample_count", bound_by = ["proposal.arrival_binding_model"] }
+obligations = []
+limitations = [
+    "The Lean theorem proves an abstract natural-number model, not the Rust implementation or any producer, hash, CBOR, or numerical result.",
+]
+empty = { obligations = "A count check alone creates no scientific claim or currentness authority." }

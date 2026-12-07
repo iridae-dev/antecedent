@@ -1195,6 +1195,8 @@ impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidat
 impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise
 impl core::clone::Clone for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
@@ -4050,6 +4052,8 @@ impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate:
 impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise
 impl core::fmt::Debug for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
@@ -5932,6 +5936,8 @@ impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candid
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -7453,6 +7459,8 @@ impl core::marker::Send for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Send for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -9748,6 +9756,8 @@ impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -11319,6 +11329,8 @@ impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candida
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -12883,6 +12895,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categoric
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -14362,6 +14376,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
@@ -15449,6 +15465,8 @@ impl serde_core::ser::Serialize for antecedent::Transformation
 impl serde_core::ser::Serialize for antecedent::ZTransportSensitivityArtifactWire
 impl serde_core::ser::Serialize for antecedent::analysis::DecisionAuthorityBinding
 impl serde_core::ser::Serialize for antecedent::analysis::bridge_transport_decision::BridgeTargetPosteriorPremises
+impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::ChainBundleRecomputationReceipt
@@ -15813,6 +15831,8 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::Transformation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::ZTransportSensitivityArtifactWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::DecisionAuthorityBinding
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::bridge_transport_decision::BridgeTargetPosteriorPremises
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::ChainBundleRecomputationReceipt
@@ -18010,6 +18030,20 @@ pub field antecedent::analysis::categorical_posterior_candidate::CategoricalPost
 pub field antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCandidateRequest::sampling: antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise
 pub field antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise::design: antecedent_core::sampling_design::SamplingDesign
 pub field antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise::subject_ids: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::active_arm: usize
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::control_arm: usize
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::participant_cap: u32
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::participant_namespace: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::procedure_identity: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::quantity: antecedent_io_core::quantity_wire::ScientificQuantityWire
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::candidate_id: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::monitoring_identity: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::plan: antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::ranking_artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::repair_artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::retained_artifact_identity: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::source_identity: alloc::string::String
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::adapted: antecedent_design::decision_adapters::AdaptedClaims
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::decision: antecedent_design::decision_adapters::AdaptedDecision
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::method_provenance: antecedent_io_core::method_provenance::MethodProvenanceWire
@@ -22470,7 +22504,9 @@ pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn r
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data_declared(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest, rows: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalRowsRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn with_posterior(self, declaration: &antecedent_io::categorical_treatment_artifact::posterior::CategoricalPosteriorDeclaration) -> core::result::Result<Self, antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
+pub fn <antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire>::fn identity(&self) -> core::result::Result<alloc::string::String, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_adaptive_expecting(request: antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_fixed_trial_expecting(active: &[u8], control: &[u8], expected_active: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_control: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn replayed_inputs(&self) -> core::result::Result<(antecedent_design::decision_contract::DecisionContract, [alloc::string::String; 2]), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
@@ -25520,6 +25556,7 @@ pub fn antecedent::analysis::sampling_assumption_union::consume_panel_block_samp
 pub fn antecedent::analysis::sampling_assumption_union::consume_sampling_assumption_union(bytes: &[u8], expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionResult, antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionError>
 pub fn antecedent::analysis::sampling_assumption_union::consume_stratified_cluster_sampling_assumption_union(bytes: &[u8], expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionResult, antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionError>
 pub fn antecedent::analysis::sampling_assumption_union::consume_stratified_moving_block_sampling_assumption_union(bytes: &[u8], expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionResult, antecedent::analysis::sampling_assumption_union::SamplingAssumptionUnionError>
+pub fn antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting(bridge: &antecedent::PreparedScientificBridge, measurement_bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_model: &str, models: &[antecedent_core::measurement_model::MeasurementModel], structure: core::option::Option<&antecedent_estimate::measurement_transport::PopulationErrorStructure>, binding: &antecedent::MeasurementAnalysisBinding, expected_transport: &str) -> core::result::Result<antecedent::ScientificBridgeResult, alloc::string::String>
 pub fn antecedent::analysis::scope_refusals::joint_bayesian_transport_scope_refusal(request: &antecedent::analysis::scope_refusals::JointBayesianRequest<'_>) -> core::option::Option<antecedent::analysis::scope_refusals::ScopeRefusal>
 pub fn antecedent::analysis::scope_refusals::nested_markov_scope_refusal(request: &antecedent::analysis::scope_refusals::NestedMarkovRequest) -> core::option::Option<antecedent::analysis::scope_refusals::ScopeRefusal>
 pub fn antecedent::analysis::scope_refusals::sampled_recovery_scope_refusal(request: &antecedent::analysis::scope_refusals::SampledRecoveryRequest<'_>) -> core::option::Option<antecedent::analysis::scope_refusals::ScopeRefusal>
@@ -25969,6 +26006,7 @@ pub mod antecedent::analysis::sample_split_effect
 pub mod antecedent::analysis::sample_split_parent_set_effect
 pub mod antecedent::analysis::sampling_assumption_union
 pub mod antecedent::analysis::scientific_bridge
+pub mod antecedent::analysis::scientific_bridge_measurement
 pub mod antecedent::analysis::scope_refusals
 pub mod antecedent::analysis::selective_discovery
 pub mod antecedent::analysis::sensitivity_decision
@@ -26761,6 +26799,8 @@ pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCatego
 pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate has private fields
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment has private fields
+pub struct antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
+pub struct antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt has private fields
 pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
@@ -31211,6 +31251,9 @@ pub use antecedent::design::program_search::continuous::ContinuousSearchOptions 
 pub use antecedent::design::program_search::continuous::ContinuousSearchReliability = antecedent_design::program_search::continuous::ContinuousSearchReliability
 pub use antecedent::design::program_search::continuous::SelectedProgramReliability = antecedent_design::program_search::continuous::SelectedProgramReliability
 pub use antecedent::design::proposal_receipt::Arrival = antecedent_design::proposal_receipt::Arrival
+pub use antecedent::design::proposal_receipt::ArrivalRepresentation = antecedent_design::proposal_receipt::ArrivalRepresentation
+pub use antecedent::design::proposal_receipt::ArrivalRequirement = antecedent_design::proposal_receipt::ArrivalRequirement
+pub use antecedent::design::proposal_receipt::ArrivalSampleCount = antecedent_design::proposal_receipt::ArrivalSampleCount
 pub use antecedent::design::proposal_receipt::ArrivalVerdict = antecedent_design::proposal_receipt::ArrivalVerdict
 pub use antecedent::design::proposal_receipt::ArrivedEvidence = antecedent_design::proposal_receipt::ArrivedEvidence
 pub use antecedent::design::proposal_receipt::BaseFailureBinding = antecedent_design::proposal_receipt::BaseFailureBinding

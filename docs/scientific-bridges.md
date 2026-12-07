@@ -462,8 +462,13 @@ checks the fit identities for overlap and its artifact replays the score.
 The measurement model estimates sensitivity and specificity from its separate
 paired validation rows, then transports those rates under an explicit invariance
 declaration to correct the target survey. Its artifact replays the correction. The
-example passes the resulting point and measurement identities into a *declared*
-source claim, rather than claiming an automatic artifact-to-claim identity link.
+example retains the measurement artifact and its independent byte identity. The
+measurement bridge replays its correction and the original transport declaration,
+checks the transport and target model identities, and binds the resulting point and
+standard error to the bridge source. A separate retained receipt preserves those
+producer inputs for replay; the ordinary bridge export alone does not. The measurement
+artifact binds the prevalence counts, not participant identities, so it cannot independently
+verify row-level disjointness or currentness.
 The scientific bridge maps the corrected preference mean to a behavior mean
 under a separate, unresolved cross-population behavioral premise. It carries the
 measurement estimate's delta-method standard error and fitted conditional-rate
@@ -477,7 +482,7 @@ beats a zero-utility hold by 0.05.
 A held-out score is a check on the supplied cases, not proof of invariance or
 causality. The propagated spread is uncalibrated and is not a posterior or an interval. The
 decision remains point-based and does not use this variance; the measurement-to-bridge
-source is a declaration rather than an artifact-bound law. This example does not validate
+source is a replayed point and standard error, not a law. This example does not validate
 the assumptions. An overlapping fit, incompatible target scope, absent measurement
 invariance, missing dependence declaration or mismatched transport premise receives its
 existing typed refusal.

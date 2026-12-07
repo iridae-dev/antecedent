@@ -352,6 +352,102 @@ fn checked_proposal_arrival_decision(
 }
 
 #[pyfunction]
+fn adaptive_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
+    use antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire;
+    if plan_json.len() > 64 * 1024 {
+        return Err(crate::CausalResourceError::new_err("arrival plan exceeds bounds"));
+    }
+    let plan: AdaptiveArrivalPlanWire = serde_json::from_str(plan_json).map_err(invalid)?;
+    plan.identity().map_err(checked_failure)
+}
+
+fn replay_metadata(
+    source: &antecedent::analysis::claim_decision_programs::ContractSource,
+    evidence: [String; 2],
+) -> PyResult<String> {
+    let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = source else {
+        return Err(value_err("checked arrival did not produce means"));
+    };
+    let coordinates: Vec<_> = means
+        .coordinates
+        .iter()
+        .map(antecedent::io::quantity_wire::ScientificQuantityWire::from)
+        .collect();
+    Ok(serde_json::json!({"coordinates": coordinates, "means": means.means,
+        "provider_id": means.provider_id, "snapshot_id": means.snapshot_id,
+        "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id,
+        "evidence": evidence})
+    .to_string())
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn checked_adaptive_proposal_arrival_decision(
+    py: Python<'_>,
+    repair: &[u8],
+    ranking: &[u8],
+    artifact: &[u8],
+    delivery_json: &str,
+    proposal: &str,
+    contract_json: &str,
+    seed: u64,
+) -> PyResult<(String, Vec<u8>, String)> {
+    use antecedent::analysis::checked_arrival_decision::{
+        AdaptiveArrivalPlanWire, AdaptiveArrivalRequest, CheckedArrivalDecisionReceipt,
+    };
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Delivery {
+        candidate_id: String,
+        plan: AdaptiveArrivalPlanWire,
+        retained_artifact_identity: String,
+        monitoring_identity: String,
+        source_identity: String,
+    }
+    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
+        || artifact.len() > MAX_ARRIVAL_BYTES
+        || delivery_json.len() > 128 * 1024
+    {
+        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
+    }
+    let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
+        crate::repair_api::REPAIR_PREFIX,
+        repair,
+        "repair",
+    )?;
+    let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_artifact)
+        .map_err(|error| value_err(error.to_string()))?;
+    crate::repair_api::check_schema_names(&stored, &names)?;
+    let delivery: Delivery = serde_json::from_str(delivery_json).map_err(invalid)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
+        .map_err(failure)?;
+    let request = AdaptiveArrivalRequest {
+        repair_artifact,
+        ranking_artifact: ranking.to_vec(),
+        candidate_id: delivery.candidate_id,
+        plan: delivery.plan,
+        artifact: artifact.to_vec(),
+        retained_artifact_identity: delivery.retained_artifact_identity,
+        monitoring_identity: delivery.monitoring_identity,
+        source_identity: delivery.source_identity,
+    };
+    let proposal = proposal.to_owned();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        let (receipt, result, source) = CheckedArrivalDecisionReceipt::produce_adaptive_expecting(
+            request, &proposal, contract, &ctx,
+        )
+        .map_err(checked_failure)?;
+        let (_, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        Ok((
+            checked_result(&result, &source)?,
+            receipt.to_bytes().map_err(checked_failure)?,
+            replay_metadata(&source, evidence)?,
+        ))
+    })
+}
+
+#[pyfunction]
 fn consume_checked_proposal_arrival_decision(
     py: Python<'_>,
     artifact: &[u8],
@@ -374,26 +470,15 @@ fn consume_checked_proposal_arrival_decision(
             CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &id, &proposal, &ctx)
                 .map_err(checked_failure)?;
         let (contract, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
-        let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = &source
-        else {
-            return Err(value_err("checked arrival did not produce means"));
-        };
-        let coordinates: Vec<_> = means
-            .coordinates
-            .iter()
-            .map(antecedent::io::quantity_wire::ScientificQuantityWire::from)
-            .collect();
-        let metadata = serde_json::json!({"coordinates": coordinates, "means": means.means,
-            "provider_id": means.provider_id, "snapshot_id": means.snapshot_id,
-            "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id,
-            "evidence": evidence})
-        .to_string();
+        let metadata = replay_metadata(&source, evidence)?;
         let contract = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         Ok((checked_result(&result, &source)?, contract, metadata))
     })
 }
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(adaptive_arrival_plan_identity, m)?)?;
+    m.add_function(wrap_pyfunction!(checked_adaptive_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(consume_checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(estimate_proposal_arrival, m)?)?;

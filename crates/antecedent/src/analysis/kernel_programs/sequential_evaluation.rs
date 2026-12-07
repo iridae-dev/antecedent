@@ -667,6 +667,10 @@ impl CompiledPolicyRollout {
                 message: error.to_string(),
                 remedy: "increase execution memory or reduce the rollout size",
             })?;
+        if let Some(progress) = &ctx.progress {
+            progress
+                .report(prefix.len() as f64 / 8.0 / input.config.rollouts.max(1) as f64, "rollout");
+        }
         let utilities = prefix
             .chunks_exact(8)
             .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("eight bytes"))))

@@ -61,7 +61,7 @@ from .execution import Execution
 
 if TYPE_CHECKING:
     from .decision import Contract
-    from .proposal_arrival import ArrivalDecision, ArrivedStudy
+    from .proposal_arrival import AdaptiveArrivedStudy, ArrivalDecision, ArrivedStudy
 
 EvidenceKindName = Literal["available", "manipulable", "proposed"]
 
@@ -174,6 +174,7 @@ class ProposalReceipt:
     repair_report_digest: str
     ranking_digest: str
     identity: str
+    arrival_requirement: repair.ArrivalRequirement | None = None
 
     @property
     def evidence_state(self) -> Literal["hypothetical"]:
@@ -190,6 +191,7 @@ class ProposalReceipt:
         base, hyp, cost = wire["base_failure"], wire["hypothetical"], wire["cost"]
         lineage, value, decision = wire["lineage"], wire["valuation"], wire["decision"]
         net = value["net_value_bits"]
+        requirement = wire.get("arrival_requirement")
         return cls(
             candidate_id=wire["candidate_id"],
             base_failure=BaseFailure(
@@ -232,6 +234,9 @@ class ProposalReceipt:
             repair_report_digest=wire["repair_report_digest"],
             ranking_digest=wire["ranking_digest"],
             identity=wire["identity"],
+            arrival_requirement=(
+                None if requirement is None else repair.ArrivalRequirement._from_wire(requirement)
+            ),
         )
 
 
@@ -609,25 +614,47 @@ class ProposalBundle:
     def recompute_decision(
         self,
         candidate_id: str,
-        study: ArrivedStudy,
+        study: ArrivedStudy | AdaptiveArrivedStudy,
         decision: Contract,
         *,
         failure: repair.HedgeContract | None = None,
         execution: Execution | None = None,
         repair_artifact: bytes | None = None,
         ranking_artifact: bytes | None = None,
+        expected_proposal: str | None = None,
     ) -> ArrivalDecision:
-        """Check both arms of a fixed binary trial and reevaluate its original decision.
+        """Check delivered evidence and reevaluate the original decision.
 
         The retained ranking must bind the decision state to the static active-minus-control
         outcome mean contrast. Both arms are evaluated from the same delivered count tables.
-        For a loaded bundle supply the original producer artifacts and its hedge contract.
+        An adaptive trial delivers its retained participant artifact and follows
+        the protocol bound to the candidate. A loaded bundle needs the original
+        producer artifacts and independently retained proposal identity for
+        adaptive replay.
         """
-        from .proposal_arrival import _recompute_decision
+        from .proposal_arrival import (
+            AdaptiveArrivedStudy,
+            _recompute_adaptive_decision,
+            _recompute_decision,
+        )
 
         original_repair, original_ranking = self._arrival_artifacts(
             repair_artifact, ranking_artifact
         )
+        if expected_proposal is not None and expected_proposal != self.identity:
+            raise CausalValueError("the loaded bundle differs from the retained proposal")
+        if isinstance(study, AdaptiveArrivedStudy):
+            if expected_proposal is None and self._repair_artifact is None:
+                raise CausalValueError("adaptive replay requires the retained proposal identity")
+            return _recompute_adaptive_decision(
+                candidate_id,
+                study,
+                decision,
+                original_repair,
+                original_ranking,
+                self.identity if expected_proposal is None else expected_proposal,
+                execution,
+            )
         return _recompute_decision(
             self,
             candidate_id,

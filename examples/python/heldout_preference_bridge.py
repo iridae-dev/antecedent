@@ -9,6 +9,7 @@ from antecedent import decision
 from antecedent import measurement_models as mm
 from antecedent import predictive_assessment as pa
 from antecedent import scientific_bridge as sb
+from antecedent.artifacts import artifact_identity
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
 
@@ -55,7 +56,7 @@ def assess_held_out(*, fit_ids=TRAIN_IDS, target=None):
     )
 
 
-def measurement_transport(*, include_invariance=True):
+def measurement_transport(*, include_invariance=True, include_inputs=False):
     """Correct a target survey using independently paired validation observations."""
     true_ones = [recorded for true, recorded in MEASUREMENT_VALIDATION if true == 1]
     true_zeros = [recorded for true, recorded in MEASUREMENT_VALIDATION if true == 0]
@@ -105,6 +106,8 @@ def measurement_transport(*, include_invariance=True):
             bytes(result.export("survey-measurement")), result.estimate.model_identity
         )
     )
+    if include_inputs:
+        return result, replay, model, analysis, structure
     return result, replay
 
 
@@ -171,28 +174,23 @@ def run():
     replay = pa.consume_predictive_assessment_artifact(
         bytes(assessment.export("held-out")), assessment.identity
     )
-    measurement, measurement_replay = measurement_transport()
-    contract, source, target = bridge_contract(assessment.identity.digest)
-    claim = require_success(
-        sb.prepare_scientific_bridge(contract).derive(
-            sb.SourceClaim.declared(
-                "target-survey",
-                measurement.point,
-                source,
-                standard_error=measurement.estimate.standard_error,
-                data_snapshot="target-survey-24-31",
-                evidence=(measurement.identity, measurement.estimate.model_identity),
-            )
-        )
+    measurement, measurement_replay, model, analysis, structure = measurement_transport(
+        include_inputs=True
     )
-    # This is uncalibrated propagated spread, not a posterior or an interval.
+    contract, _, target = bridge_contract(assessment.identity.digest)
+    measurement_bytes = bytes(measurement.export("survey-measurement"))
+    prepared = sb.prepare_scientific_bridge(contract)
+    claim, receipt = prepared.derive_measurement(
+        measurement_bytes,
+        retained_identity=artifact_identity(measurement_bytes),
+        model_identity=measurement.estimate.model_identity,
+        models=[model],
+        analysis=analysis,
+        structure=structure,
+        transport_identity=measurement.identity,
+    )
     claim.propagated_uncertainty()
-    bridge_artifact = claim.export()
-    consumed = require_success(
-        sb.consume_scientific_bridge_artifact(
-            bytes(bridge_artifact), bridge_artifact.expectation.identity
-        )
-    )
+    consumed = prepared.consume_measurement(receipt, retained_identity=artifact_identity(receipt))
     choice = decision.Contract(
         actions=(
             decision.Action("hold", (target,), 0.0 * decision.x(0)),

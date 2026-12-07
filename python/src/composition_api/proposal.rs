@@ -87,6 +87,8 @@ struct ReceiptWire {
     decision: DecisionWire,
     repair_report_digest: String,
     ranking_digest: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    arrival_requirement: Option<antecedent::design::proposal_receipt::ArrivalRequirement>,
     identity: String,
 }
 
@@ -145,6 +147,7 @@ fn receipt_wire(receipt: &ProposalReceipt) -> ReceiptWire {
         },
         repair_report_digest: receipt.repair_report_digest.clone(),
         ranking_digest: receipt.ranking_digest.clone(),
+        arrival_requirement: receipt.arrival_requirement.clone(),
         identity: receipt.identity.clone(),
     }
 }
@@ -196,6 +199,7 @@ fn receipt_from_wire(wire: ReceiptWire) -> ProposalReceipt {
         },
         repair_report_digest: wire.repair_report_digest,
         ranking_digest: wire.ranking_digest,
+        arrival_requirement: wire.arrival_requirement,
         identity: wire.identity,
     }
 }

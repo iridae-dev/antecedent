@@ -1390,6 +1390,45 @@ class PreparedBridge:
         handle = _unwrap(self._handle.derive(_dumps(source.to_wire())))
         return _claim(json.loads(handle.summary_json()), handle)
 
+    def derive_measurement(
+        self,
+        artifact: bytes,
+        *,
+        retained_identity: str,
+        model_identity: str,
+        models: Sequence[Any],
+        analysis: Any,
+        transport_identity: str,
+        structure: Any = None,
+    ) -> tuple[BridgedClaim, bytes]:
+        """Replay measurement and transport, returning a claim and producer-bound receipt.
+
+        Retain the identity of the receipt independently and use
+        :meth:`consume_measurement` to replay the complete producer chain.
+        The claim's ordinary bridge export alone does not include that chain.
+        """
+        from ._artifact_protocol import container_bytes
+        from .measurement_models import _models_wire, _structure_wire
+
+        data = container_bytes(artifact)
+        if len(data) > 8 * 1024 * 1024:
+            raise CausalValueError("measurement bridge artifact exceeds bounds")
+        handle, receipt = self._handle.derive_measurement(
+            data, retained_identity, model_identity, _models_wire(models),
+            _structure_wire(structure), _dumps(analysis.to_wire()), transport_identity,
+        )
+        return _claim(json.loads(handle.summary_json()), handle), bytes(receipt)
+
+    def consume_measurement(self, receipt: bytes, *, retained_identity: str) -> BridgedClaim:
+        """Replay the original producer, transport and bridge from a retained receipt."""
+        from ._artifact_protocol import container_bytes
+
+        data = container_bytes(receipt)
+        if len(data) > 16 * 1024 * 1024:
+            raise CausalValueError("measurement bridge receipt exceeds bounds")
+        handle = self._handle.consume_measurement(data, retained_identity)
+        return _claim(json.loads(handle.summary_json()), handle)
+
     def with_contract(self, contract: BridgeContract) -> PreparedBridge:
         """A prepared bridge for a replacement contract, re-checked in full.
 

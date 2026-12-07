@@ -7,14 +7,16 @@
 
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, ExecutionContext, execution::AdmissionLease};
-use antecedent_design::RepairReportArtifact;
 use antecedent_design::decision_contract::{DecisionContract, SourceRepresentation};
 use antecedent_design::decision_eval::{MeanEstimate, MeanSource};
 use antecedent_design::design_ranking_artifact::{
     ConsumeExpectation, DesignRankingArtifactWire, consume_wire,
 };
+use antecedent_design::proposal_receipt::{ProposalBundle, ProposalReceipt};
+use antecedent_design::{RepairConsumeLimits, RepairReportArtifact};
 use antecedent_io::convert::to_cbor;
 use antecedent_io::distribution_artifact::DrawAlignment;
+use antecedent_io::quantity_wire::ScientificQuantityWire;
 use antecedent_io::query_wire::ValueWire;
 use antecedent_io::{RetainedArtifactIdentity, bind_retained_artifact};
 use std::sync::Arc;
@@ -76,6 +78,76 @@ enum CheckedProducer {
         expected_active: RetainedArtifactIdentity,
         expected_control: RetainedArtifactIdentity,
     },
+    Adaptive {
+        request: AdaptiveArrivalRequest,
+        mean: MeanSource,
+    },
+}
+
+/// Planned procedure and scientific mapping for an adaptive delivery.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdaptiveArrivalPlanWire {
+    /// Exact native participant procedure.
+    pub procedure_identity: String,
+    /// Namespace of the retained participant source.
+    pub participant_namespace: String,
+    /// Maximum enrollment.
+    pub participant_cap: u32,
+    /// Numeric control assignment.
+    pub control_arm: usize,
+    /// Numeric active assignment.
+    pub active_arm: usize,
+    /// Scientific meaning of the posterior mean contrast.
+    pub quantity: ScientificQuantityWire,
+}
+
+impl AdaptiveArrivalPlanWire {
+    fn plan<'a>(
+        &'a self,
+        quantity: &'a ScientificQuantity,
+    ) -> super::adaptive_arrival_adapter::AdaptiveArrivalPlan<'a> {
+        super::adaptive_arrival_adapter::AdaptiveArrivalPlan {
+            procedure_identity: &self.procedure_identity,
+            participant_namespace: &self.participant_namespace,
+            participant_cap: self.participant_cap,
+            control_arm: self.control_arm,
+            active_arm: self.active_arm,
+            quantity,
+        }
+    }
+
+    /// Compute the native plan identity for the study candidate.
+    ///
+    /// # Errors
+    /// Invalid plan or scientific coordinate.
+    pub fn identity(&self) -> Result<String, CheckedArrivalError> {
+        let quantity =
+            ScientificQuantity::try_from(self.quantity.clone()).map_err(artifact_error)?;
+        self.plan(&quantity).identity().map_err(artifact_error)
+    }
+}
+
+/// Adaptive producer input and original proposal artifacts retained for replay.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdaptiveArrivalRequest {
+    /// Original repair report.
+    pub repair_artifact: Vec<u8>,
+    /// Original design ranking.
+    pub ranking_artifact: Vec<u8>,
+    /// Candidate selected from the original proposal bundle.
+    pub candidate_id: String,
+    /// The predeclared plan, checked against the candidate requirement.
+    pub plan: AdaptiveArrivalPlanWire,
+    /// Delivered participant monitoring artifact.
+    pub artifact: Vec<u8>,
+    /// Independently retained byte identity.
+    pub retained_artifact_identity: String,
+    /// Independently retained monitoring contract identity.
+    pub monitoring_identity: String,
+    /// Independently retained participant source identity.
+    pub source_identity: String,
 }
 
 /// A compiled program plus the authenticated evidence it was lowered against.
@@ -113,6 +185,159 @@ fn artifact_error(e: impl std::fmt::Display) -> CheckedArrivalError {
 }
 fn bad(message: &str) -> CheckedArrivalError {
     CheckedArrivalError::Decision(message.into())
+}
+
+fn checked_proposal(
+    repair_bytes: &[u8],
+    ranking_bytes: &[u8],
+    candidate_id: &str,
+    expected_proposal: &str,
+    ctx: &ExecutionContext,
+) -> Result<(RepairReportArtifact, ProposalReceipt), CheckedArrivalError> {
+    let repair = RepairReportArtifact::from_bytes(repair_bytes).map_err(artifact_error)?;
+    let ranking = DesignRankingArtifactWire::from_bytes(ranking_bytes).map_err(artifact_error)?;
+    let bundle = ProposalBundle::build(&repair, &ranking).map_err(artifact_error)?;
+    if bundle.identity != expected_proposal {
+        return Err(bad("the repair and ranking do not reproduce the retained proposal"));
+    }
+    repair.consume(RepairConsumeLimits::default(), ctx).map_err(artifact_error)?;
+    consume_wire(&ranking, &ConsumeExpectation::default()).map_err(artifact_error)?;
+    let proposal = bundle
+        .proposal(candidate_id)
+        .cloned()
+        .ok_or_else(|| bad("candidate missing from retained proposal"))?;
+    if proposal.hypothetical.classification != "verified_sufficient"
+        || !proposal.hypothetical.derivation_verified
+    {
+        return Err(bad("candidate has no verified sufficient prospective derivation"));
+    }
+    Ok((repair, proposal))
+}
+
+fn checked_adaptive_arrival(
+    request: AdaptiveArrivalRequest,
+    expected_proposal: &str,
+    ctx: &ExecutionContext,
+) -> Result<CheckedArrivalEvidence, CheckedArrivalError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(CheckedArrivalError::Cancelled);
+    }
+    let limits = super::proposal_arrival::ArrivalLimits::default();
+    if request.repair_artifact.len() > limits.max_source_artifact_bytes
+        || request.ranking_artifact.len() > limits.max_source_artifact_bytes
+        || request.artifact.len() > limits.max_bytes
+    {
+        return Err(CheckedArrivalError::Resource);
+    }
+    let inputs =
+        request.repair_artifact.len() + request.ranking_artifact.len() + request.artifact.len();
+    let quote = (inputs as u64).saturating_mul(8).saturating_add(64 * 1024);
+    let lease = Arc::new(ctx.acquire_admission(0, quote).map_err(|_| {
+        if ctx.cancellation.is_cancelled() {
+            CheckedArrivalError::Cancelled
+        } else {
+            CheckedArrivalError::Resource
+        }
+    })?);
+    let (repair, proposal) = checked_proposal(
+        &request.repair_artifact,
+        &request.ranking_artifact,
+        &request.candidate_id,
+        expected_proposal,
+        ctx,
+    )?;
+    let requirement = proposal
+        .arrival_requirement
+        .as_ref()
+        .ok_or_else(|| bad("proposal has no declared arrival requirement"))?;
+    let premises = repair
+        .premises
+        .identification
+        .as_ref()
+        .filter(|_| repair.premises.family == "hedge")
+        .ok_or_else(|| bad("adaptive trial needs a direct intervention repair"))?;
+    let candidate = repair
+        .premises
+        .candidates
+        .iter()
+        .find(|candidate| candidate.semantic_id == request.candidate_id)
+        .ok_or_else(|| bad("candidate missing from repair"))?;
+    if candidate.kind != "experiment"
+        || candidate.population != premises.population
+        || candidate.interventions != [premises.treatment]
+        || !candidate.measured.contains(&premises.outcome)
+        || candidate.cluster.is_some()
+        || candidate
+            .feasibility_notes
+            .iter()
+            .any(|note| note.starts_with("antecedent.experiment_assignment.v1:"))
+    {
+        return Err(bad(
+            "candidate does not directly assign the adaptive trial treatment and measure the outcome",
+        ));
+    }
+    let names = &repair
+        .premises
+        .variable_schema
+        .as_ref()
+        .ok_or_else(|| bad("repair has no bound schema"))?
+        .names;
+    let treatment = names
+        .get(premises.treatment as usize)
+        .ok_or_else(|| bad("missing treatment coordinate"))?;
+    let outcome =
+        names.get(premises.outcome as usize).ok_or_else(|| bad("missing outcome coordinate"))?;
+    let quantity =
+        ScientificQuantity::try_from(request.plan.quantity.clone()).map_err(artifact_error)?;
+    if quantity.variable_id != *outcome
+        || quantity.population_id != premises.population
+        || quantity.regime_id != format!("contrast:do({treatment}=1)-do({treatment}=0)")
+        || quantity.units != "probability"
+    {
+        return Err(bad(
+            "adaptive source quantity differs from the original trial outcome contrast",
+        ));
+    }
+    let retained = RetainedArtifactIdentity::from_hex(&request.retained_artifact_identity)
+        .map_err(artifact_error)?;
+    let replayed = super::adaptive_arrival_adapter::replay_adaptive_arrival(
+        &request.artifact,
+        &request.monitoring_identity,
+        &request.source_identity,
+        &retained,
+        &request.plan.plan(&quantity),
+        requirement,
+        proposal.cost.sample_size,
+    )
+    .map_err(artifact_error)?;
+    if ctx.cancellation.is_cancelled() {
+        return Err(CheckedArrivalError::Cancelled);
+    }
+    let provider_id = CanonicalWriter::new("antecedent.checked_arrival.adaptive_mean.v1")
+        .text(&request.monitoring_identity)
+        .text(&request.source_identity)
+        .text(&request.retained_artifact_identity)
+        .word(u64::from(replayed.enrolled))
+        .finish_hex();
+    let mean = MeanSource {
+        coordinates: vec![replayed.quantity],
+        means: vec![replayed.mean],
+        estimate: MeanEstimate::Posterior,
+        provider_id,
+        snapshot_id: replayed.snapshot.clone(),
+        causal_contract_id: proposal.base_failure.contract.clone(),
+        rng_id: "none:adaptive_posterior_mean_replay".into(),
+    };
+    Ok(CheckedArrivalEvidence {
+        proposal_identity: expected_proposal.into(),
+        candidate_id: request.candidate_id.clone(),
+        snapshot: replayed.snapshot,
+        original_decision_identity: proposal.decision.contract_identity,
+        causal_contract_identity: proposal.base_failure.contract,
+        currentness: ArrivalCurrentness::NotChecked,
+        _lease: lease,
+        producer: CheckedProducer::Adaptive { request, mean },
+    })
 }
 
 /// Replay two actual fixed-trial arms, retaining both artifacts and their identities.
@@ -166,6 +391,13 @@ pub fn checked_fixed_trial_arrival_expecting(
         return Err(bad("arrived arms differ in evidence, snapshot or proposal"));
     }
     let repair = RepairReportArtifact::from_bytes(&left.repair_artifact).map_err(artifact_error)?;
+    let ranking =
+        DesignRankingArtifactWire::from_bytes(&left.ranking_artifact).map_err(artifact_error)?;
+    let bundle = ProposalBundle::build(&repair, &ranking).map_err(artifact_error)?;
+    if bundle.proposal(&active.result.candidate_id).is_some_and(|p| p.arrival_requirement.is_some())
+    {
+        return Err(bad("the candidate requires its declared arrival protocol"));
+    }
     let schema = repair
         .premises
         .variable_schema
@@ -197,8 +429,6 @@ pub fn checked_fixed_trial_arrival_expecting(
     if !is_arm(&active.request.assignment, 1.0) || !is_arm(&control.request.assignment, 0.0) {
         return Err(bad("arrived arms do not match the binary treatment contrast"));
     }
-    let ranking =
-        DesignRankingArtifactWire::from_bytes(&left.ranking_artifact).map_err(artifact_error)?;
     consume_wire(&ranking, &ConsumeExpectation::default()).map_err(artifact_error)?;
     let state: ScientificQuantity = ranking
         .decision
@@ -338,6 +568,7 @@ impl CheckedArrivalEvidence {
                     rng_id: "none:checked_arrival".into(),
                 })
             }
+            CheckedProducer::Adaptive { mean, .. } => ContractSource::Means(mean.clone()),
         };
         validate_source_coordinates(&contract, &source)?;
         let program = compile_contract_decision(contract, source, ctx)?;
@@ -361,6 +592,8 @@ pub struct CheckedArrivalDecisionReceipt {
     control: Vec<u8>,
     expected_active: String,
     expected_control: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    adaptive: Option<AdaptiveArrivalRequest>,
     program_identity: String,
     result_identity: String,
     currentness: String,
@@ -370,6 +603,12 @@ pub struct CheckedArrivalDecisionReceipt {
     #[serde(skip)]
     _evidence_ids: Option<[String; 2]>,
 }
+
+type ReplayedDecision = (
+    CheckedArrivalDecisionReceipt,
+    antecedent_design::decision_eval::DecisionResult,
+    ContractSource,
+);
 
 impl CheckedArrivalDecisionReceipt {
     fn digest(&self) -> Result<String, CheckedArrivalError> {
@@ -396,11 +635,6 @@ impl CheckedArrivalDecisionReceipt {
         (Self, antecedent_design::decision_eval::DecisionResult, ContractSource),
         CheckedArrivalError,
     > {
-        use crate::analysis::program_handle::CompiledProgramHandle;
-        use antecedent_design::decision_artifact::{
-            DecisionContractArtifact, decision_result_fingerprint,
-        };
-
         let evidence = checked_fixed_trial_arrival_expecting(
             active,
             control,
@@ -409,6 +643,32 @@ impl CheckedArrivalDecisionReceipt {
             expected_proposal,
             ctx,
         )?;
+        Self::finish(evidence, contract, ctx)
+    }
+
+    /// Check a retained adaptive producer against a planned candidate and execute the original decision.
+    ///
+    /// # Errors
+    /// Changed proposal, scientific mapping, source, study procedure, or decision.
+    pub fn produce_adaptive_expecting(
+        request: AdaptiveArrivalRequest,
+        expected_proposal: &str,
+        contract: DecisionContract,
+        ctx: &ExecutionContext,
+    ) -> Result<ReplayedDecision, CheckedArrivalError> {
+        let evidence = checked_adaptive_arrival(request, expected_proposal, ctx)?;
+        Self::finish(evidence, contract, ctx)
+    }
+
+    fn finish(
+        evidence: CheckedArrivalEvidence,
+        contract: DecisionContract,
+        ctx: &ExecutionContext,
+    ) -> Result<ReplayedDecision, CheckedArrivalError> {
+        use crate::analysis::program_handle::CompiledProgramHandle;
+        use antecedent_design::decision_artifact::{
+            DecisionContractArtifact, decision_result_fingerprint,
+        };
         let contract_artifact =
             DecisionContractArtifact::new(contract.clone()).map_err(artifact_error)?;
         let contract_identity = contract_artifact.identity().to_owned();
@@ -420,29 +680,45 @@ impl CheckedArrivalDecisionReceipt {
         let result = compiled.program.execute(ctx).map_err(artifact_error)?;
         let result_identity = decision_result_fingerprint(&result, &result.source.provider_id)
             .map_err(artifact_error)?;
-        let CheckedProducer::FixedTrialContrast {
-            active,
-            control,
-            active_bytes,
-            control_bytes,
-            ..
-        } = &compiled.evidence.producer;
         let mut receipt = Self {
             version: 1,
-            proposal_identity: expected_proposal.to_owned(),
+            proposal_identity: compiled.evidence.proposal_identity.clone(),
             contract_identity,
             contract: contract_bytes,
-            active: active_bytes.clone(),
-            control: control_bytes.clone(),
-            expected_active: expected_active.to_hex(),
-            expected_control: expected_control.to_hex(),
+            active: vec![],
+            control: vec![],
+            expected_active: String::new(),
+            expected_control: String::new(),
+            adaptive: None,
             program_identity,
             result_identity,
             currentness: "not_checked".into(),
             digest: String::new(),
             _lease: Some(Arc::clone(&compiled.evidence._lease)),
-            _evidence_ids: Some([active.identity.clone(), control.identity.clone()]),
+            _evidence_ids: None,
         };
+        match compiled.evidence.producer {
+            CheckedProducer::FixedTrialContrast {
+                active,
+                control,
+                active_bytes,
+                control_bytes,
+                expected_active,
+                expected_control,
+                ..
+            } => {
+                receipt.active = active_bytes;
+                receipt.control = control_bytes;
+                receipt.expected_active = expected_active.to_hex();
+                receipt.expected_control = expected_control.to_hex();
+                receipt._evidence_ids = Some([active.identity, control.identity]);
+            }
+            CheckedProducer::Adaptive { request, .. } => {
+                receipt._evidence_ids =
+                    Some([request.monitoring_identity.clone(), request.source_identity.clone()]);
+                receipt.adaptive = Some(request);
+            }
+        }
         receipt.digest = receipt.digest()?;
         if to_cbor(&receipt).map_err(artifact_error)?.len() > MAX_JOIN_BYTES {
             return Err(CheckedArrivalError::Resource);
@@ -521,10 +797,6 @@ impl CheckedArrivalDecisionReceipt {
         {
             return Err(bad("checked arrival receipt identity or proposal differs"));
         }
-        let active_id =
-            RetainedArtifactIdentity::from_hex(&receipt.expected_active).map_err(artifact_error)?;
-        let control_id = RetainedArtifactIdentity::from_hex(&receipt.expected_control)
-            .map_err(artifact_error)?;
         let contract =
             DecisionContractArtifact::from_bytes(&receipt.contract, &receipt.contract_identity)
                 .map_err(artifact_error)?
@@ -532,15 +804,23 @@ impl CheckedArrivalDecisionReceipt {
                 .clone();
         // The decoded receipt stays live while the producer replays, so both
         // its decode reservation and the nested producer reservation are held.
-        let (again, result, source) = Self::produce_fixed_trial_expecting(
-            &receipt.active,
-            &receipt.control,
-            &active_id,
-            &control_id,
-            expected_proposal,
-            contract,
-            ctx,
-        )?;
+        let (again, result, source) = if let Some(request) = &receipt.adaptive {
+            Self::produce_adaptive_expecting(request.clone(), expected_proposal, contract, ctx)?
+        } else {
+            let active_id = RetainedArtifactIdentity::from_hex(&receipt.expected_active)
+                .map_err(artifact_error)?;
+            let control_id = RetainedArtifactIdentity::from_hex(&receipt.expected_control)
+                .map_err(artifact_error)?;
+            Self::produce_fixed_trial_expecting(
+                &receipt.active,
+                &receipt.control,
+                &active_id,
+                &control_id,
+                expected_proposal,
+                contract,
+                ctx,
+            )?
+        };
         if again.program_identity != receipt.program_identity
             || again.result_identity != receipt.result_identity
             || again.digest != receipt.digest

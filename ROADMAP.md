@@ -145,6 +145,12 @@ Also exercise a history-dependent result and a joint outcome law. Refuse missing
 or mismatched evidence or insufficient uncertainty representation at the common
 boundary, and keep historical replay available after withdrawal.
 
+The common proposal binds the protocol, quantities, representation and enrollment
+rule declared for adaptive decision replay. Fixed-trial receipts continue to replay
+from their original study and decision identities. History-dependent delivery
+and aligned joint laws still need producer adapters that verify enrollment and
+retain the original ranking inputs. [Arrived-study execution](docs/conformance/proposals__arrival.md)
+
 - **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
   supported adaptive-inference route. Bind the assignment policy, probabilities at
   assignment, exposures, outcome availability, looks and stopping rule to the delivered
@@ -154,6 +160,10 @@ boundary, and keep historical replay available after withdrawal.
   held-out hybrid study, and reuse its artifact only for matching populations, regimes
   and outcomes. Preserve uncertainty and dependence when combining overlapping sources.
   Treat export privacy and scientific overlap as independent checks. [Scientific bridges](docs/scientific-bridges.md)
+
+  The binary-prevalence bridge now retains its measured sufficient statistics and
+  transport derivation and replays its propagated spread. Row-level overlap and
+  dependence-aware measurement-to-decision replay remain open.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
   Extend prospective valuation beyond the scalar-affine route only when a concrete
@@ -216,6 +226,10 @@ Verify cancellation and lease release against an active worker. If a specialized
 operation needs streaming, wire its native events into the existing Python event
 types and declare the supported stages. The host supplies storage, retry policy and
 process termination.
+
+Sequential rollout now exercises cancellation during native resume, lease release,
+and deterministic continuation from the retained checkpoint in a fresh worker.
+[Sequential evaluation](docs/sequential-evaluation.md)
 
 ### Checkpoint one compiled operation
 

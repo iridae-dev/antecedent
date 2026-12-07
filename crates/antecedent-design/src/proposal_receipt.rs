@@ -39,6 +39,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use antecedent_contract::ScientificQuantity;
 use antecedent_core::{
     CanonicalWriter, DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime,
     ExecutionContext, IdentityDomain, RegimeId, RegimeKind, VariableId,
@@ -49,6 +50,9 @@ use crate::design_ranking_artifact::{DesignRankingArtifactWire, EvsiCandidateWir
 use crate::repair::{FamilyVerdict, RepairCancelled, RepairFamily};
 use crate::repair_artifact::{RepairFamilyRef, RepairOutcomeWire, RepairReportArtifact};
 use crate::study_candidate::DurableStudyCandidate;
+
+pub(crate) mod evidence;
+pub use evidence::{ArrivalRepresentation, ArrivalRequirement, ArrivalSampleCount};
 
 /// Receipt schema label hashed into every identity.
 const RECEIPT_DOMAIN: &str = "antecedent.proposal_receipt.v1";
@@ -247,6 +251,8 @@ pub struct ProposalReceipt {
     pub repair_report_digest: String,
     /// Digest of the ranking artifact the receipt was read from.
     pub ranking_digest: String,
+    /// Required delivery, derived from the exact ranked candidate when declared.
+    pub arrival_requirement: Option<ArrivalRequirement>,
     /// Identity over every field above.
     pub identity: String,
 }
@@ -305,6 +311,13 @@ impl ProposalReceipt {
         hasher.text(&decision.ranking_identity);
         hasher.text(&self.repair_report_digest);
         hasher.text(&self.ranking_digest);
+        if let Some(requirement) = &self.arrival_requirement {
+            // Legacy receipts retain their original framing.
+            hasher.text("arrival_requirement").bytes(
+                &serde_json::to_vec(requirement)
+                    .expect("arrival requirement contains only JSON values"),
+            );
+        }
         hasher.finish_hex()
     }
 
@@ -456,6 +469,36 @@ fn derive_receipt(
         )
     })?;
     let declared = repair.premises.candidates.iter().find(|c| c.semantic_id == id);
+    let arrival_requirement = evidence::ArrivalRequirement::read(
+        declared
+            .into_iter()
+            .flat_map(|candidate| candidate.feasibility_notes.iter().map(String::as_str)),
+    )
+    .map_err(|message| {
+        ProposalReceiptError::invalid(
+            antecedent_core::reason_details::proposal_receipt::SIGNAL_MISMATCH,
+            message,
+        )
+    })?;
+    if let Some(requirement) = &arrival_requirement
+        && let Some(coordinate) = &ranking.decision.state_quantity
+    {
+        let state = ScientificQuantity::try_from(coordinate.clone()).map_err(|message| {
+            ProposalReceiptError::invalid(
+                antecedent_core::reason_details::proposal_receipt::SIGNAL_MISMATCH,
+                message,
+            )
+        })?;
+        if !requirement.quantities.iter().any(|quantity| {
+            ScientificQuantity::try_from(quantity.clone())
+                .is_ok_and(|q| q.require_same_coordinate(&state).is_ok())
+        }) {
+            return Err(ProposalReceiptError::mismatch(
+                antecedent_core::reason_details::proposal_receipt::SIGNAL_MISMATCH,
+                "arrival coordinates omit the ranked scientific state",
+            ));
+        }
+    }
     let (units, unit_label, sample_budget) = declared.map_or((0, String::new(), 0), |c| {
         (c.cost_units, c.cost_unit_label.clone(), c.sample_budget)
     });
@@ -507,6 +550,7 @@ fn derive_receipt(
         },
         repair_report_digest: repair.report_digest.clone(),
         ranking_digest: ranking.digest.clone(),
+        arrival_requirement,
         identity: String::new(),
     };
     Ok(receipt.sealed())
@@ -729,6 +773,12 @@ fn check_receipt(stored: &ProposalReceipt, expected: &ProposalReceipt) -> Result
         return refuse(
             antecedent_core::reason_details::proposal_receipt::VALUE_MISMATCH,
             "the ranking value",
+        );
+    }
+    if stored.arrival_requirement != expected.arrival_requirement {
+        return refuse(
+            antecedent_core::reason_details::proposal_receipt::SIGNAL_MISMATCH,
+            "the arrival requirement",
         );
     }
     if stored.decision != expected.decision {

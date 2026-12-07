@@ -95,6 +95,7 @@ pub(crate) use string_enum;
 
 pub mod api;
 
+mod adaptive_arrival_adapter;
 pub mod adaptive_inference;
 pub mod adaptive_participant_procedure;
 pub mod adaptive_procedure_declaration;
@@ -332,6 +333,7 @@ pub mod sample_split_analysis;
 pub mod sample_split_effect;
 pub mod sample_split_parent_set_effect;
 pub mod scientific_bridge;
+pub mod scientific_bridge_measurement;
 pub mod selective_discovery;
 pub mod sensitivity_decision;
 pub mod sensitivity_range;

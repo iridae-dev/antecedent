@@ -1415,9 +1415,10 @@ pub mod proposal_receipt {
     use antecedent_design::DurableStudyCandidate;
     use antecedent_design::design_ranking_artifact::DesignRankingArtifactWire;
     pub use antecedent_design::proposal_receipt::{
-        Arrival, ArrivalVerdict, ArrivedEvidence, BaseFailureBinding, ChangedPremise, CostBinding,
-        DecisionReceipt, HypotheticalBinding, LineageBinding, ObservedLaw, ProposalBundle,
-        ProposalReceipt, ProposalReceiptError, ValuationBinding,
+        Arrival, ArrivalRepresentation, ArrivalRequirement, ArrivalSampleCount, ArrivalVerdict,
+        ArrivedEvidence, BaseFailureBinding, ChangedPremise, CostBinding, DecisionReceipt,
+        HypotheticalBinding, LineageBinding, ObservedLaw, ProposalBundle, ProposalReceipt,
+        ProposalReceiptError, ValuationBinding,
     };
     use antecedent_design::repair_artifact::{RepairFamilyRef, RepairReportArtifact};
 

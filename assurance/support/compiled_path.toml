@@ -6406,10 +6406,22 @@ witness = "let evidence = checked_fixed_trial_arrival_expecting("
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::consume_expecting"
 source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "consumer"
-witness = "let (again, result, source) = Self::produce_fixed_trial_expecting("
+witness = "let (again, result, source) = if let Some(request) = &receipt.adaptive"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_adaptive_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let evidence = checked_adaptive_arrival(request, expected_proposal, ctx)?;"
 
 [[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence::compile"
 source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "forwarded"
 witness = "let program = compile_contract_decision(contract, source, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting"
+source = "crates/antecedent/src/analysis/scientific_bridge_measurement.rs"
+disposition = "forwarded"
+witness = ".derive_with_standard_error("

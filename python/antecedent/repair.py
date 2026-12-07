@@ -371,6 +371,41 @@ class ExpectedEvidence:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class ArrivalRequirement:
+    """The producer protocol, ordered coordinates and representation a proposal expects.
+
+    With ``up_to_planned``, the producer also verifies the declared stopping rule.
+    """
+
+    protocol_identity: str
+    quantities: Sequence[ScientificQuantity]
+    representation: Literal["mean", "marginal_draws", "joint_draws"]
+    sample_count: Literal["exact", "up_to_planned"] = "exact"
+
+    def __post_init__(self) -> None:
+        coerce_fields(self, quantities=tuple(self.quantities))
+        if any(not isinstance(quantity, ScientificQuantity) for quantity in self.quantities):
+            raise CausalTypeError("arrival quantities must be ScientificQuantity values")
+
+    def _wire(self) -> dict[str, Any]:
+        return {
+            "protocol_identity": self.protocol_identity,
+            "quantities": [quantity._wire() for quantity in self.quantities],
+            "representation": self.representation,
+            "sample_count": self.sample_count,
+        }
+
+    @classmethod
+    def _from_wire(cls, wire: Mapping[str, Any]) -> ArrivalRequirement:
+        return cls(
+            wire["protocol_identity"],
+            tuple(ScientificQuantity._from_wire(quantity) for quantity in wire["quantities"]),
+            wire["representation"],
+            wire["sample_count"],
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class StudyCandidate:
     """A durable description of a study that could produce evidence.
@@ -415,6 +450,7 @@ class StudyCandidate:
     provider: str | None = None
     host_design_id: str | None = None
     experiment_assignment: str | None = None
+    arrival_requirement: ArrivalRequirement | None = None
 
     def __post_init__(self) -> None:
         _text(self.label, "label")
@@ -425,7 +461,13 @@ class StudyCandidate:
         coerce_fields(self, interventions=_names(self.interventions, "interventions"))
         coerce_fields(self, notes=tuple(_text(n, "notes") for n in self.notes))
         if any(
-            n.startswith(("antecedent.host_design_id.v1:", "antecedent.experiment_assignment.v1:"))
+            n.startswith(
+                (
+                    "antecedent.host_design_id.v1:",
+                    "antecedent.experiment_assignment.v1:",
+                    "antecedent.arrival_requirement.v1:",
+                )
+            )
             for n in self.notes
         ):
             raise CausalValueError("notes use a reserved structured declaration namespace")
@@ -433,6 +475,10 @@ class StudyCandidate:
             raise CausalValueError("experiment_assignment must be independent_fixed or None")
         if self.experiment_assignment is not None and self.kind != "experiment":
             raise CausalValueError("experiment_assignment requires an experiment")
+        if self.arrival_requirement is not None and not isinstance(
+            self.arrival_requirement, ArrivalRequirement
+        ):
+            raise CausalTypeError("arrival_requirement must be an ArrivalRequirement")
         if self.kind != "sample_increase" and self.evidence is None and not self.measured:
             raise CausalValueError("an experiment or observation measures at least one variable")
         for name in ("recruitment", "timing", "unit", "cost_unit"):
@@ -535,6 +581,9 @@ class StudyCandidate:
             ),
             "evidence": evidence,
             "provider": self.provider,
+            "arrival_requirement": (
+                None if self.arrival_requirement is None else self.arrival_requirement._wire()
+            ),
         }
 
 
@@ -1302,6 +1351,7 @@ class StudyTemplate:
         provider: str | None = None,
         host_design_id: str | None = None,
         experiment_assignment: str | None = None,
+        arrival_requirement: ArrivalRequirement | None = None,
     ) -> StudyCandidate:
         """The :class:`StudyCandidate` this template becomes under the caller's declarations."""
         if not isinstance(feasible, bool):
@@ -1338,6 +1388,7 @@ class StudyTemplate:
             provider=provider,
             host_design_id=host_design_id,
             experiment_assignment=experiment_assignment,
+            arrival_requirement=arrival_requirement,
         )
 
     @classmethod
@@ -1893,6 +1944,7 @@ def consume(
 
 
 __all__ = [
+    "ArrivalRequirement",
     "BackdoorContract",
     "CandidateGeneration",
     "CandidateOutcome",
