@@ -149,6 +149,11 @@ pub struct StudyConfig {
     /// Mechanism fit of an attribution or simulation query; `None` runs the
     /// standard registry.
     pub(crate) mechanisms: Option<Arc<super::structure_route::MechanismProgram>>,
+    /// Lineage of the fitted mechanisms a model-conditional study rests on. Bound into the
+    /// study's retention identity only together with a mechanism program; a study identified
+    /// from the graph alone ignores it.
+    pub(crate) mechanism_lineage:
+        Option<Arc<antecedent_contract::mechanism_revision::MechanismLineage>>,
     /// Provenance of a graph posterior accepted from a compiled structure search.
     pub(crate) posterior_provenance: Option<Arc<crate::accepted::StructureProvenance>>,
     /// The `AverageEffect` the caller asked for on series data under a `TemporalDag`,

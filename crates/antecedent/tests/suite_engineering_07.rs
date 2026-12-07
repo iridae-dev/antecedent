@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "interventional_distribution_class_route_evidence_engineering.rs"]
-mod interventional_distribution_class_route_evidence_engineering;
 #[path = "inverse_composition_refusals_facade.rs"]
 mod inverse_composition_refusals_facade;
 #[path = "inverse_forward_sources_facade_engineering.rs"]
@@ -89,6 +87,8 @@ mod mechanism_composition_facade;
 mod mechanism_composition_interval_measurement_engineering;
 #[path = "mechanism_refit_bootstrap_construction_engineering.rs"]
 mod mechanism_refit_bootstrap_construction_engineering;
+#[path = "mechanism_revision_engineering.rs"]
+mod mechanism_revision_engineering;
 #[path = "mediation_decomposition_validation_engineering.rs"]
 mod mediation_decomposition_validation_engineering;
 #[path = "mediation_mixed_graph.rs"]

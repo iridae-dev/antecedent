@@ -256,8 +256,8 @@ mod joint_sensitivity_uncertainty;
 pub mod joint_transport_effect_decision;
 pub mod joint_transport_predictive_decision;
 pub mod kernel_programs;
-pub mod longitudinal_joint_sensitivity;
 pub mod longitudinal_arrival_adapter;
+pub mod longitudinal_joint_sensitivity;
 pub mod model_operation;
 pub mod tradeoff_decision_programs;
 pub mod trial_ipw_predictive_decision;
@@ -280,6 +280,7 @@ pub mod mechanism_composition;
 pub mod mechanism_discrepancy;
 pub(crate) mod mechanism_exports;
 pub mod mechanism_reuse;
+pub mod mechanism_revision;
 mod mediator_read;
 mod missing_data;
 mod missing_imputation;
@@ -517,6 +518,12 @@ pub use mechanism_composition::{
     ConsumedComposition, DependenceInput, FirstOrderInterval, MechanismCompositionExport,
     MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput, MechanismRefit,
     MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
+};
+pub use mechanism_revision::{
+    MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
+    MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
+    RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
+    StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,
 };
 pub use missing_support::{
     MissingInference, MissingModality, MissingRouteCell, MissingRouteSupport,

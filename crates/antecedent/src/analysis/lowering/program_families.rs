@@ -1068,6 +1068,10 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// Predictive stacking over alternative versions of a mechanism composition, with weight uncertainty.
+            MechanismRevisionStackedComposition => Structural;
+            /// Partial pooling of a parent mechanism and its contextual specializations under a declared exchangeability.
+            MechanismPartialPooling => Structural;
         }
     };
 }

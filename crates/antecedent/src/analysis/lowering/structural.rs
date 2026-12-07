@@ -1286,6 +1286,72 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismRevisionStackedComposition,
+    states: "When several versions of a mechanism composition are live as alternatives, what is \
+        their predictive stacking on independently retained validation evidence, and what does \
+        the stacked mixture say under intervention? Estimand: Non-negative weights summing to one \
+        that maximize the sum over validation units of the log of the weighted predictive density \
+        of each unit under the candidates, the stacked contrast of interventional means or the \
+        stacked interventional distribution, and the variance of the stacked contrast over the \
+        Bayesian-bootstrap replicates of the weights plus the candidates' first-order parameter \
+        variance. Graph: The candidates' declared acyclic graphs, which must share variables, \
+        units, transforms and levels; one family per stack. Scope: The candidates' common target \
+        population and regime. The validation rows must be retained evidence that shares no \
+        observation with the fit, the selection or the proposal evidence of any candidate, \
+        decided by the evidence ledger; an overlap, or an overlap the ledger cannot decide, \
+        refuses before any weight is formed. Yao, Vehtari, Simpson and Gelman (2018) Bayesian \
+        Analysis 13(3):917-1007: stacking of predictive distributions fits the mixture weights \
+        by maximizing the held-out log score, and the Bayesian bootstrap over validation units \
+        carries the weight uncertainty. A stacked predictive mixture is not a posterior model \
+        probability and says nothing about which structure is true. Each candidate is exact \
+        given its declared mechanisms; a candidate without a declared parameter law refuses the \
+        uncertainty of the stack. NOT inherited: any coverage or interval guarantee. Publishes a \
+        point only; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_MISSING,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_SELECTION,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_PROPOSAL,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
+        antecedent_core::reason_details::mechanism_revision::STACKING_VALIDATION_INVALID,
+        antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismPartialPooling,
+    states: "Can a parent mechanism and its contextual specializations be partially pooled, and \
+        what are the pooled mechanisms? Estimand: The pooled parameters of the parent and of each \
+        specialization (the intercept, each coefficient and the residual scale of a \
+        linear-Gaussian mechanism, the log-ratios of a finite table) with the between-context \
+        variance and each context's own weight. Graph: The parent's declared mechanism; every \
+        specialization is the parent's quantity in another population or regime and has the same \
+        parents. Scope: The declared contexts. The pooling is admitted only when the revision \
+        declares under a named assumption that the specializations are exchangeable around the \
+        parent, and the evidence ledger admits a combination of the parent's and the \
+        specializations' evidence as pairwise independent: disjoint known observations from \
+        active sources; an undeclared exchangeability, a coordinate that differs in more than the \
+        context, overlapping or undecidable evidence and a retired source each refuse. A \
+        hierarchical normal model shrinks each context's estimate toward a common mean in \
+        proportion to its reported variance and the between-context variance (DerSimonian and \
+        Laird 1986; Gelman and Hill 2007 ch. 12). The pooled parameters are exact given the \
+        reported variances and the declared between-context treatment, a univariate pooling of \
+        each scalar that ignores covariance between parameters of one mechanism. NOT inherited: \
+        any coverage or interval guarantee. Publishes a point only; nothing beyond the estimand \
+        and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_revision::POOLING_EXCHANGEABILITY_UNDECLARED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_COORDINATE_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_OVERLAP_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::POOLING_SOURCE_RETIRED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID,
+        antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::DiscretizedLinearGaussianBridge,
     states: "Can a composed linear-Gaussian mechanism model be discretized into an exact finite \
         SCM, with a computed bound on the error of a mean contrast, so finite-law routes can \

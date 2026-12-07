@@ -19473,3 +19473,75 @@ id = "support_recipe.unknown_tier_query"
 family = "support_recipe"
 codes = ["cell_not_applicable"]
 meaning = "An Unknown tier background denotes the two-scenario average-effect envelope only."
+
+[[detail]]
+id = "mechanism_revision.cancelled"
+family = "mechanism_revision"
+codes = ["cancelled_no_claim"]
+meaning = "Cancelled before a mechanism revision result was formed; this is not a verdict on the mechanisms."
+
+[[detail]]
+id = "mechanism_revision.derivation_target_invalid"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A retained identification derivation does not validate against the target of the revised mechanism set, so it is not reused."
+
+[[detail]]
+id = "mechanism_revision.numerical_failure"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A numerical failure after the revision declarations were accepted."
+
+[[detail]]
+id = "mechanism_revision.pooling_inputs_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The numbers of the parent or a specialization cannot be pooled: another family, a structure that differs from the parent, a missing or malformed parameter variance, or an unsupported number of exchangeable units."
+
+[[detail]]
+id = "mechanism_revision.publication_not_supported"
+family = "mechanism_revision"
+codes = ["not_supported"]
+meaning = "The owning unit lacks the evidence required to return this mechanism revision product."
+
+[[detail]]
+id = "mechanism_revision.request_unsupported"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "The request is outside the bounded family: a query of the other family, an unknown or repeated intervention variable, or a revision the session cannot express."
+
+[[detail]]
+id = "mechanism_revision.stacking_candidates_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The candidates of a stacked composition are fewer than two, repeat a label, or do not share the variables, units, transforms or levels of the first candidate."
+
+[[detail]]
+id = "mechanism_revision.stacking_validation_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The retained validation rows of a stacked composition are empty, malformed, lack a variable of the candidates, name an unknown level, or give a candidate a zero or non-finite held-out density."
+
+[[detail]]
+id = "mechanism_revision.version_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The revision names a variable or version the session's lineage does not hold as a live version."
+
+[[detail]]
+id = "mechanism_revision.artifact_kind_mismatch"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The bytes are a recognised artifact of another kind than a mechanism revision artifact."
+
+[[detail]]
+id = "mechanism_revision.decision_unsatisfied"
+family = "mechanism_revision"
+codes = ["decision_contract_unsatisfied", "invalid_argument"]
+meaning = "A decision contract could not be evaluated over the stacked structures: the contract is invalid, the structures are malformed, or Bayes weighting has no genuine structure probabilities."
+
+[[detail]]
+id = "mechanism_revision.claim_not_valid"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A claim that rests on a mechanism lineage is not still valid after a revision: it must be recomputed or it is withdrawn."

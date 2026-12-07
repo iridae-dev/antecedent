@@ -884,6 +884,10 @@ pub(crate) const STRUCTURAL_MECHANISM_CHANGE_DETECTION: UnitId =
     UnitId::new("structural.mechanism_change_detection");
 pub(crate) const STRUCTURAL_MECHANISM_COMPOSITION_ACYCLIC_JOINT_MODEL: UnitId =
     UnitId::new("structural.mechanism_composition_acyclic_joint_model");
+pub(crate) const STRUCTURAL_MECHANISM_PARTIAL_POOLING: UnitId =
+    UnitId::new("structural.mechanism_partial_pooling");
+pub(crate) const STRUCTURAL_MECHANISM_REVISION_STACKED_COMPOSITION: UnitId =
+    UnitId::new("structural.mechanism_revision_stacked_composition");
 pub(crate) const STRUCTURAL_MIXED_SOURCE_POINT: UnitId =
     UnitId::new("structural.mixed_source_point");
 pub(crate) const STRUCTURAL_MULTI_SOURCE_LIMITED_EXPERIMENT_BAYESIAN: UnitId =

@@ -1868,6 +1868,10 @@ name = "measurement_facade_truth"
 path = "tests/measurement_facade_truth.rs"
 
 [[test]]
+name = "mechanism_revision_verification"
+path = "tests/mechanism_revision_verification.rs"
+
+[[test]]
 name = "mechanism_composition_facade_truth"
 path = "tests/mechanism_composition_facade_truth.rs"
 
