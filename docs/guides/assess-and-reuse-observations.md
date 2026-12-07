@@ -11,3 +11,13 @@ The original posterior artifact supplies retained effect draws to `design.adapt_
 The example then takes the observational posterior's reported mean and variance as an **explicit normal approximation** and declares that normal distribution as a mean prior to the evidence ledger. For each of two separately simulated scenarios it supplies two independent, balanced randomized studies, each with a known conditional outcome variance of 1. One scenario has the same true effect as the original data; the other has a different true effect. The ledger checks the declared row identities for overlap before the normal-normal calculation, and the tests check its result against a separate precision-weighted calculation. A flat prior gives the trial-only reference; `Normal(0, 100)` gives an explicitly weak but proper reference. The conflicting scenario shows the cost of insisting on a common effect: borrowing can pull the result far from the randomized evidence.
 
 The ledger checks the declared evidence identities, not whether the supplied normal parameters actually came from that posterior or whether separately named sources share hidden observations. The example constructs the parameters directly from the fit, but another integration must preserve and verify that association itself. The common-effect model fixes the between-study standard deviation to zero; it does not detect or repair a changed mechanism. Independently assigned, disjoint rows alone do not establish that the observational and randomized effects have the same population, estimand, or mechanism. When those assumptions are not credible, use the trial-only result or a justified model for heterogeneity instead of treating borrowing as validated.
+
+The cross-group sensitivity case holds one reference trial fixed and pairs it
+with either a concordant target trial or a conflicting one. Each comparison
+checks the prior and both trials for shared observations. The declared
+between-study standard deviation may be zero or one outcome unit, with equal
+prior weight. The conflicting target shifts more posterior weight toward the
+larger spread. The result is a sensitivity analysis under the declared
+normal-normal model, with the original trial-only references available for
+comparison. See the [ledger artifact section](../evidence-ledger.md#artifact)
+for how the current format carries operations and numeric summaries.

@@ -1,6 +1,7 @@
 """A bounded worked example, checked against independent normal-update arithmetic."""
 
 import importlib.util
+import math
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,33 @@ def test_assessed_observations_are_reused_with_explicit_overlap_and_references()
     assert result["conflicting"]["estimate"] > 1.0
     assert result["conflicting"]["borrowed"].mean < result["conflicting"]["trial_only"].mean
     assert abs(result["concordant"]["estimate"] - result["adjusted"]) < 0.3
+
+    # Two equal-variance group estimates reduce to independent sum and difference
+    # coordinates. Integrate their likelihood under each declared spread.
+    anchor, same = result["concordant"]["group_estimates"]
+    different = result["conflicting"]["group_estimates"][0]
+    prior_mean, prior_variance = result["adjusted"], result["adjusted_variance"]
+    for label, target in (("concordant", same), ("conflicting", different)):
+        densities = []
+        for spread in (0.0, 1.0):
+            conditional_variance = 0.08 + spread**2
+            average_variance = prior_variance + conditional_variance / 2.0
+            difference_variance = 2.0 * conditional_variance
+            exponent = ((anchor + target) / 2.0 - prior_mean) ** 2 / average_variance + (
+                anchor - target
+            ) ** 2 / difference_variance
+            densities.append(
+                math.exp(-exponent / 2.0) / math.sqrt(average_variance * difference_variance)
+            )
+        posterior = result["across_groups"][label]
+        assert posterior.tau_posterior == pytest.approx(
+            [density / sum(densities) for density in densities]
+        )
+    assert result["across_groups"]["conflicting"].tau_posterior[1] > 0.99
+    assert (
+        result["across_groups"]["concordant"].tau_posterior[1]
+        < result["across_groups"]["conflicting"].tau_posterior[1]
+    )
 
     with pytest.raises(design.SourceOverlapRefusal):
         require_success(

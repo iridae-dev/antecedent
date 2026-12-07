@@ -137,6 +137,7 @@ def run() -> dict:
     tau = el.TauPrior((0.0,), (1.0,))
     trial_rng = np.random.default_rng(817)
     # Each scenario has two distinct balanced trials with known conditional variance 1.
+    trial_variance = 4.0 / 50
     noise = [trial_rng.normal(size=50) for _ in range(4)]
     assignments = [trial_rng.permutation(np.repeat([0.0, 1.0], 25)) for _ in range(4)]
 
@@ -151,7 +152,7 @@ def run() -> dict:
             )
         estimate = sum(estimates) / 2.0
         likelihood = [
-            el.StudySummary(source, estimate, 4.0 / 50)
+            el.StudySummary(source, estimate, trial_variance)
             for source, estimate in zip(
                 trial_sources[start : start + 2], estimates, strict=True
             )
@@ -173,11 +174,42 @@ def run() -> dict:
         trial_only = fit(f"trial-{effect}", el.MeanPrior.flat())
         return {
             "estimate": estimate,
+            "group_estimates": tuple(estimates),
             "variance": 4.0 / 100,
             "borrowed": borrowed,
             "weak": weak,
             "trial_only": trial_only,
         }
+
+    concordant = evaluate(-0.5, 0)
+    conflicting = evaluate(1.5, 2)
+
+    def borrow_across_groups(
+        label: str, target_estimate: float, target_source: str
+    ) -> el.HierarchicalPosterior:
+        return require_success(
+            ledger.hierarchical_borrowing(
+                label,
+                [
+                    el.StudySummary(
+                        trial_sources[0], concordant["group_estimates"][0], trial_variance
+                    ),
+                    el.StudySummary(target_source, target_estimate, trial_variance),
+                ],
+                mean_prior=el.MeanPrior.normal(mean, variance),
+                tau_prior=el.TauPrior((0.0, 1.0), (0.5, 0.5)),
+                priors=(prior_source,),
+            )
+        ).value
+
+    across_groups = {
+        "concordant": borrow_across_groups(
+            "aligned-groups", concordant["group_estimates"][1], trial_sources[1]
+        ),
+        "conflicting": borrow_across_groups(
+            "conflicting-target", conflicting["group_estimates"][0], trial_sources[2]
+        ),
+    }
 
     return {
         "raw": raw,
@@ -197,8 +229,9 @@ def run() -> dict:
         "obs_ids": obs_ids,
         "trial_ids": trial_ids,
         "overlap_account": ledger.account_observations([prior_source, *trial_sources]),
-        "concordant": evaluate(-0.5, 0),
-        "conflicting": evaluate(1.5, 2),
+        "concordant": concordant,
+        "conflicting": conflicting,
+        "across_groups": across_groups,
     }
 
 
@@ -226,6 +259,7 @@ def main() -> None:
             "trial-only",
             case["trial_only"].mean,
         )
+        print("between-group spread weights:", result["across_groups"][key].tau_posterior)
 
 
 if __name__ == "__main__":
