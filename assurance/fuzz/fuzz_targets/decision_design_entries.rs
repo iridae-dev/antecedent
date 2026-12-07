@@ -1650,7 +1650,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 29 {
+    match selector % 30 {
         0 => adaptive_policy_search(&mut r),
         1 => supported_input_decision(&mut r),
         2 => contract_attached_decision(&mut r),
@@ -1678,7 +1678,7 @@ fuzz_target!(|data: &[u8]| {
         25 => design_ranking_composition(&mut r),
         26 => dependent_policy(&mut r),
         27 => joint_observation_entries(&mut r),
-        27 => dependent_policy_receipt(&mut r),
+        28 => dependent_policy_receipt(&mut r),
         _ => decision_reliability_format(&mut r),
     }
 });
