@@ -1907,7 +1907,7 @@ fn cluster_estimated_cuped_draw(seed: u64) -> SlotDraw {
 }
 
 #[doc = "antecedent-measurement-group 1955 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_unknown"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_neyman_interval() {
@@ -1920,7 +1920,7 @@ fn cluster_neyman_interval() {
 }
 
 #[doc = "antecedent-measurement-group 1956 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_unknown"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_fixed_cuped_interval() {
@@ -1933,7 +1933,7 @@ fn cluster_fixed_cuped_interval() {
 }
 
 #[doc = "antecedent-measurement-group 1963 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_unknown"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_estimated_cuped_interval() {
@@ -1946,7 +1946,7 @@ fn cluster_estimated_cuped_interval() {
 }
 
 #[doc = "antecedent-measurement-group 1957 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_unknown"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval pointwise_95_normal_interval cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn stratified_blocked_neyman_interval() {
@@ -1959,9 +1959,9 @@ fn stratified_blocked_neyman_interval() {
 }
 
 #[doc = "antecedent-measurement-group 1958 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.primary"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.secondary"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.interaction"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.primary"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.secondary"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.interaction"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorial_fixed_cell_intervals() {
@@ -1974,9 +1974,9 @@ fn factorial_fixed_cell_intervals() {
 }
 
 #[doc = "antecedent-measurement-group 1959 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.primary"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.secondary"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.interaction"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.primary"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.secondary"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.interaction"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorial_bernoulli_intervals() {
@@ -1989,8 +1989,8 @@ fn factorial_bernoulli_intervals() {
 }
 
 #[doc = "antecedent-measurement-group 1960 grid"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_a"]
-#[doc = "antecedent-measurement-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_b"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_not_applicable.action_a"]
+#[doc = "antecedent-measurement-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_not_applicable.action_b"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_arm_action_intervals() {
