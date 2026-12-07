@@ -8,6 +8,8 @@
 //! that carry a summary apply it in [`crate::OlsRefresh`] and [`crate::WeightedOlsRefresh`]
 //! (least squares with count and real weights), [`crate::CovarianceRefresh`] (streaming
 //! scatter) and [`crate::ConjugateBlockRefresh`] (conjugate posterior over labelled blocks).
+//! [`crate::HierarchicalNormalState`] and [`crate::ReweightedGlmState`] answer an append the same
+//! way and refuse a changed specification, lineage or reused observation identity.
 //! Each one checks its cached result against a fresh reconstruction from the retained rows.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -22,6 +24,10 @@ pub enum RefreshRoute {
     /// Normal-inverse-gamma posterior of a Gaussian linear model, kept as additive natural
     /// parameters.
     ConjugateGaussianPosterior,
+    /// Hierarchical normal posterior kept as per-group sufficient statistics.
+    HierarchicalNormalPosterior,
+    /// Bayesian GLM posterior kept as importance-weighted draws.
+    ReweightedGlmDraws,
     /// Lagged sample-index metadata.
     LagIndexCache,
     /// Local graph-score slots.
@@ -32,10 +38,12 @@ pub enum RefreshRoute {
 
 impl RefreshRoute {
     /// Every route, in declaration order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::LinearOlsGram,
         Self::StreamingCovariance,
         Self::ConjugateGaussianPosterior,
+        Self::HierarchicalNormalPosterior,
+        Self::ReweightedGlmDraws,
         Self::LagIndexCache,
         Self::GraphScoreCache,
         Self::ParticleFilter,
@@ -133,7 +141,9 @@ pub const fn route_contract(route: RefreshRoute, change: RefreshChange) -> Refre
             C::PriorChanged => D::Unaffected,
             C::ObservationsReused => D::Refuse { premise: REUSE_PREMISE, next_attempt: REUSE_NEXT },
         },
-        R::ConjugateGaussianPosterior => match change {
+        R::ConjugateGaussianPosterior
+        | R::HierarchicalNormalPosterior
+        | R::ReweightedGlmDraws => match change {
             C::AppendRows | C::AppendWindow => D::ExactUpdate,
             C::EvictRow => D::InvalidateAndRecompute { reason: NO_DOWNDATE },
             C::WeightChange | C::MaskChange => D::InvalidateAndRecompute { reason: WEIGHT_MASK },
@@ -167,6 +177,8 @@ mod tests {
                     RefreshRoute::LinearOlsGram
                         | RefreshRoute::StreamingCovariance
                         | RefreshRoute::ConjugateGaussianPosterior
+                        | RefreshRoute::HierarchicalNormalPosterior
+                        | RefreshRoute::ReweightedGlmDraws
                 );
                 assert_eq!(exact, append && summary, "{route:?} {change:?}");
             }

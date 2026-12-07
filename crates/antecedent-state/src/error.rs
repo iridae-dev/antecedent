@@ -35,4 +35,48 @@ pub enum StateError {
     /// Invalid event / configuration.
     #[error("invalid state event: {0}")]
     InvalidEvent(String),
+    /// An incremental update broke a premise of the retained likelihood state.
+    #[error("incremental update refused: {0}")]
+    UpdateRefused(UpdateRefusal),
+}
+
+/// The premise of a retained likelihood state that an incremental update broke.
+///
+/// The state is unchanged after each refusal; the next attempt is stated by the variant.
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum UpdateRefusal {
+    /// Observation identities the state already absorbed (or that repeat inside the batch).
+    /// Each observation enters the likelihood once; offer only new observation identities.
+    #[error("{count} observation identities were already used by this state or repeat in the batch")]
+    ObservationsReused {
+        /// How many identities repeat.
+        count: usize,
+    },
+    /// The model assumptions, prior or specification differ from the retained state's. A
+    /// different specification is a different posterior; refit from the full data.
+    #[error("the specification differs from the one the retained state was built under")]
+    SpecificationChanged,
+    /// The evidence lineage differs from the retained state's. Observations of another
+    /// lineage are not new observations of this evidence; refit under the new lineage.
+    #[error("the evidence lineage differs from the one the retained state was built under")]
+    LineageChanged,
+    /// The new observations are malformed or empty.
+    #[error("invalid new observations: {reason}")]
+    InvalidObservations {
+        /// What is wrong.
+        reason: &'static str,
+    },
+    /// Reweighting the retained draws leaves too few effective draws to describe the
+    /// posterior. The retained draws no longer cover it; refit from the full data.
+    #[error(
+        "the effective sample size {effective_milli}/1000 is below the required \
+         {required_milli}/1000; refit from the full data"
+    )]
+    RequiresRefit {
+        /// Effective sample size of the reweighted draws, in thousandths.
+        effective_milli: u64,
+        /// Required effective sample size, in thousandths.
+        required_milli: u64,
+    },
 }
