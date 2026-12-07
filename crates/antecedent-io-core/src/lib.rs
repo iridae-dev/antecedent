@@ -78,6 +78,7 @@ pub mod interface_contract_artifact;
 pub mod joint_law_propagation_artifact;
 pub mod measurement_model_wire;
 pub mod mechanism_composition_artifact;
+pub mod mechanism_revision_artifact;
 pub mod mechanism_wire;
 pub mod method_provenance;
 pub mod migrate;
@@ -282,6 +283,14 @@ pub use mechanism_composition_artifact::{
     MechanismCompositionArtifactError, MechanismCompositionArtifactWire,
     MechanismCompositionPremisesWire, MechanismNumbers, evaluate_composition_query, lower_plan,
     mechanism_composition_identity, refusals_for_findings,
+};
+pub use mechanism_revision_artifact::{
+    ConsumedMechanismRevision, ConsumedRevisionPayload, EvidenceMembershipWire,
+    MECHANISM_REVISION_ARTIFACT_FEATURE, MECHANISM_REVISION_ARTIFACT_VERSION,
+    MechanismRevisionArtifactError, MechanismRevisionArtifactWire, MechanismVersionWire,
+    PoolingPremisesWire, PoolingResultWire, PoolingUnitWire, RevisionPayloadWire,
+    StackedCandidateInput, StackedCandidateWire, StackedPremisesWire, StackedQueryWire,
+    StackedResultWire, mechanism_revision_identity,
 };
 pub use mechanism_wire::{
     MechanismSlotWire, MechanismStoreWire, ModelKindWire, mechanisms_from_wire, mechanisms_to_wire,

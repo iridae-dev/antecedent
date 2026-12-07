@@ -91,6 +91,7 @@ mod tests {
             "learned_trial",
             "marginal_sensitivity_model",
             "mechanism_composition_v1",
+            "mechanism_revision_v1",
             "mechanism_discrepancy_v1",
             "nonlinear_mediation_v1",
             "predictive_assessment_v1",
