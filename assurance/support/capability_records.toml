@@ -34271,9 +34271,9 @@ public_producers = ["antecedent.design.rank_designs"]
 closed_producers = []
 independent_consumers = []
 truth_fixtures = ["crates/antecedent/tests/design_composition_truth.rs::a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"]
-acceptance_threshold = "The estimate lies within 4.5 of its own reported standard errors of the quadrature value; no nominal coverage threshold applies."
+acceptance_threshold = "Empirical coverage of the quadrature value by the published value plus or minus 1.96 reported standard errors over independent seeds, scored at the nominal 0.95 and recorded as a measurement."
 role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route."
-truth_grid_allocation = "One fixture of 8000 replicates under a fixed seed; no grid of sample sizes."
+truth_grid_allocation = "Repeated seeds of one fixture of 8000 replicates each; no grid of sample sizes."
 allocated_coverage_records = []
 inherited_coverage_records = []
 
