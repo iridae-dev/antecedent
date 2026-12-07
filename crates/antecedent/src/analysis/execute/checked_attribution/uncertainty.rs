@@ -8,7 +8,11 @@ use super::{
 };
 use antecedent_attribution::distribution_change::PreparedChangeRefit;
 
-/// A bound on the abduction and reconstruction for a one- or two-node linear DAG.
+#[cfg(test)]
+static TEMPORAL_BOUNDED_ANOMALY_DRAWS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// A bound on the abduction and reconstruction for a small linear DAG.
 /// The factual tail score reads only the original row and fixed reference. A
 /// bootstrap draw can use that score when all its Shapley coalitions can be scored.
 struct AnomalyScoreBounds {
@@ -26,7 +30,7 @@ impl AnomalyScoreBounds {
         use antecedent_core::AnomalyReference;
 
         let AnomalyReference::Fixed { center, scale } = query.reference else { return None };
-        if !(1..=2).contains(&model.n_nodes()) || query.targets.len() != 1 {
+        if !(1..=6).contains(&model.n_nodes()) || query.targets.len() != 1 {
             return None;
         }
         let mut observed = 1.0_f64;
@@ -65,11 +69,25 @@ impl AnomalyScoreBounds {
                 magnitude = magnitude.max(coefficient.abs());
             }
         }
-        // For M >= 1 bounding the data and parameters, the root residual is at
-        // most 2M and the reconstructed root at most 3M. The child's residual
-        // is at most 3M² and its reconstruction at most 7M². Leave slack for
-        // rounding here and in the Gaussian log-tail's quadratic term.
-        let standardized = (16.0 * magnitude * magnitude + self.center.abs()) / self.scale;
+        if model.n_nodes() <= 2 {
+            let standardized = (16.0 * magnitude * magnitude + self.center.abs()) / self.scale;
+            return standardized < f64::MAX.sqrt() / 4.0;
+        }
+        // For M >= 1 bounding all data and parameters, each factual residual
+        // is bounded by (n + 2) M². In topological order, each reconstruction
+        // is bounded by M + n M B + residual, where B bounds prior nodes.
+        // Iterating the looser recurrence for all nodes also bounds every
+        // coalition and leaves room for rounded arithmetic and score deltas.
+        let n = f64::from(u32::try_from(model.n_nodes()).unwrap_or(u32::MAX));
+        let residual = (n + 2.0) * magnitude * magnitude;
+        let mut reconstructed = self.observed.max(residual).max(1.0);
+        for _ in 0..model.n_nodes() {
+            reconstructed = (n + 2.0) * magnitude * reconstructed + residual;
+            if !reconstructed.is_finite() {
+                return false;
+            }
+        }
+        let standardized = (reconstructed + self.center.abs()) / self.scale;
         standardized < f64::MAX.sqrt() / 4.0
     }
 }
@@ -119,10 +137,17 @@ impl CheckedAttributionOperation {
         );
         let computed = std::cell::Cell::new(false);
         let reuse_static = self.can_reuse_static_refits(ctx);
+        let bound_temporal = self.temporal_input.is_some()
+            && self.lag_aligned.is_some()
+            && self.blocks.is_none()
+            && ctx.memory_limit_bytes().is_none()
+            && ctx.parallelism.max_threads.get() == 1
+            && ctx.progress.is_none();
         let compute = || {
             computed.set(true);
-            let bounds =
-                reuse_static.then(|| AnomalyScoreBounds::new(&fitted.model, data, query)).flatten();
+            let bounds = (reuse_static || bound_temporal)
+                .then(|| AnomalyScoreBounds::new(&fitted.model, data, query))
+                .flatten();
             self.anomaly_bootstrap_accounting(
                 query,
                 data,
@@ -244,11 +269,21 @@ impl CheckedAttributionOperation {
                         stage: super::super::super::stage::STAGE_UNCERTAINTY,
                     });
                 }
-                values.push(super::super::attribution_path::dirichlet_weighted_mean(
+                let value = super::super::attribution_path::dirichlet_weighted_mean(
                     &primary.scores,
                     &primary.rows,
                     &counts,
-                ));
+                );
+                #[cfg(test)]
+                if self.temporal_input.is_some() {
+                    TEMPORAL_BOUNDED_ANOMALY_DRAWS
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }
+                if self.temporal_input.is_some() && !value.is_finite() {
+                    failed += 1;
+                } else {
+                    values.push(value);
+                }
                 continue;
             }
             match self.score_anomalies(
@@ -635,6 +670,58 @@ impl CheckedAttributionOperation {
 mod tests {
     use crate::analysis::prepared::base_reuse::served;
     use antecedent_core::ExecutionContext;
+
+    #[test]
+    fn temporal_bounded_anomaly_draws_match_full_rescoring() {
+        use antecedent_core::{
+            AnomalyAttributionQuery, AnomalyReference, CausalQuery, Lag, VariableId,
+        };
+        use antecedent_graph::{TemporalDag, ensure_lagged};
+        use std::sync::atomic::Ordering;
+
+        let x: Vec<f64> = (0..100).map(|i| f64::from((i * 13) % 29) / 8.0).collect();
+        let y: Vec<f64> = (0..100)
+            .map(|i: usize| {
+                1.0 + 1.3 * x[i.saturating_sub(1)]
+                    + f64::from(u32::try_from((i * 7) % 19).unwrap()) / 9.0
+            })
+            .collect();
+        let data = antecedent_data::TimeSeriesData::from_f64_columns(
+            [("x", x.as_slice()), ("y", y.as_slice())],
+            1,
+        )
+        .unwrap();
+        let mut graph = TemporalDag::empty();
+        let parent = ensure_lagged(&mut graph, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+        let child =
+            ensure_lagged(&mut graph, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+        graph.insert_directed(parent, child).unwrap();
+        let study = crate::Study::series(data)
+            .graph(graph)
+            .query(CausalQuery::AnomalyAttribution(
+                AnomalyAttributionQuery::new([VariableId::from_raw(1)], 1_000_000)
+                    .with_reference(AnomalyReference::fixed(1.0, 3.0)),
+            ))
+            .inference(crate::InferenceMode::Frequentist)
+            .refute(crate::RefuteSuite::None)
+            .bootstrap_replicates(8)
+            .build()
+            .unwrap();
+        let before = super::TEMPORAL_BOUNDED_ANOMALY_DRAWS.load(Ordering::Relaxed);
+        let fast = study.run(&ExecutionContext::for_tests(31)).unwrap();
+        let after = super::TEMPORAL_BOUNDED_ANOMALY_DRAWS.load(Ordering::Relaxed);
+        assert!(after > before, "the guarded temporal shortcut must actually run");
+        let reference =
+            study.run(&ExecutionContext::for_tests(31).with_memory_limit(Some(1 << 30))).unwrap();
+        assert_eq!(
+            fast.estimate().as_effect().unwrap().uncertainty.bootstrap,
+            reference.estimate().as_effect().unwrap().uncertainty.bootstrap
+        );
+        assert_eq!(fast.anomaly(), reference.anomaly());
+        assert_eq!(fast.unit(), reference.unit());
+        assert_eq!(fast.statement_units(), reference.statement_units());
+        assert_eq!(fast.measurement(), reference.measurement());
+    }
 
     #[test]
     #[allow(

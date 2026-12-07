@@ -9,8 +9,9 @@
 
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ChangeAttributionQuery, DeclaredSamplingDesign, ExecutionContext, IntervalMethod,
-    Lag, NonZeroThreadCount, Parallelism, PopulationSelector, VariableId,
+    AnomalyAttributionQuery, AnomalyReference, CausalQuery, ChangeAttributionQuery,
+    DeclaredSamplingDesign, ExecutionContext, IntervalMethod, Lag, NonZeroThreadCount, Parallelism,
+    PopulationSelector, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
@@ -105,6 +106,37 @@ fn run(
 }
 
 const SHIFT_TOL: f64 = 0.05;
+
+#[test]
+fn bounded_temporal_anomaly_bootstrap_matches_full_rescoring() {
+    let data = shifted_series(41);
+    let study = Study::series(data)
+        .graph(chain())
+        .query(CausalQuery::AnomalyAttribution(
+            AnomalyAttributionQuery::new([VariableId::from_raw(1)], 1_000_000)
+                .with_reference(AnomalyReference::fixed(1.0, 3.0)),
+        ))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(12)
+        .build()
+        .unwrap();
+    for seed in [3, 11] {
+        let fast = study.run(&ExecutionContext::for_tests(seed)).unwrap();
+        // An explicit memory limit deliberately selects the original full
+        // rescoring path, preserving its admission and resource observations.
+        let reference =
+            study.run(&ExecutionContext::for_tests(seed).with_memory_limit(Some(1 << 30))).unwrap();
+        assert_eq!(
+            fast.estimate().as_effect().unwrap().uncertainty.bootstrap,
+            reference.estimate().as_effect().unwrap().uncertainty.bootstrap
+        );
+        assert_eq!(fast.anomaly(), reference.anomaly());
+        assert_eq!(fast.unit(), reference.unit());
+        assert_eq!(fast.statement_units(), reference.statement_units());
+        assert_eq!(fast.measurement(), reference.measurement());
+    }
+}
 
 #[test]
 fn block_bootstrap_recovers_the_known_mean_shift_with_a_row_block_interval() {
