@@ -68,33 +68,19 @@ The cap saves advertising spend, but in this simulated example it also reduces o
 
 See [write and replay causal policies](docs/tutorials/programmable-policies.md) for conditional policies and counterfactuals, or [stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) to take an experiment through a decision and the value of more evidence. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
 
-## Tutorials and guides
+## Find your next question
 
-Each tutorial follows one scientific task from declaration to what the computation established, and pairs with a maintained [example](examples/README.md). Start with the [observational study](docs/tutorials/observational-study.md).
+Start with a story that sounds like your work. Each tutorial pairs an explanation with runnable code and makes the assumptions and limits of its answer visible.
 
-| Tutorial | What you do |
-| --- | --- |
-| [One feedback system, three questions](docs/tutorials/feedback-three-questions.md) | Observe a variable, fix it and shock its disturbance in a model with feedback. Each is evaluated as its own world, and an unsolvable intervention stays visible as failed mass. |
-| [Compare a coordinated intervention program](docs/tutorials/joint-interventions.md) | Compare a program with its baseline using uncertainty from the shared fit, and separate a model that can compute a program from a design that identifies its effect. |
-| [Beyond the marketing mix](docs/tutorials/beyond-marketing-mix.md) | Carry a geographic marketing model through spending proposals, experimental evidence, a business decision and the next study. |
-| [The smallest defensible test](docs/tutorials/synthetic-users-launch.md) | Combine historical human behavior, a large agent dataset and a small human pilot to support a launch decision; when predictions fail, choose a targeted follow-up. |
-| [Write and replay causal policies](docs/tutorials/programmable-policies.md) | Compare fixed, conditional and history-dependent pricing and inventory rules; replay the same stores, verify portable programs and recover custom callbacks. |
-| [From day zero to publication](docs/tutorials/research-from-day-zero.md) | Plan an HCI study, choose a targeted follow-up, audit the paper's claims against its designs, outcomes and evidence, and cite the methods behind every number. |
-| [From a new experiment to the next study](docs/tutorials/experiment-to-next-study.md) | Map experimental evidence into a retained response law, see the response and the decision change, and rank further studies by information value and cost, without treating the result as identified. |
-| [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) | Decide when p = 0.07: a retailer's experiment, a decision contract and the value of more evidence. |
-| [Choose a discount when the cost of a return is a range](docs/tutorials/decide-across-trade-offs.md) | Decide with a trade-off stated as a range, read where the choice switches, and optionally narrow the range from past decisions. |
-| [Choose an email frequency when the cost of an unsubscribe is a range](docs/tutorials/email-frequency.md) | Decide a sending frequency from the arm means of a three-arm experiment when the cost of an unsubscribe is a range. |
-| [Replay and current decisions](docs/tutorials/replay-and-current-decisions.md) | Change a utility without refitting, export a decision, then withdraw a source: historical replay remains possible while current decision use refuses. |
-| [Estimate an effect from observational data](docs/tutorials/observational-study.md) | Analyze a real public dataset end to end. |
-| [Use your own outcome and treatment models](docs/tutorials/external-learners.md) | Fit an average effect with a scikit-learn-compatible model or an in-context model. |
-| [When the comparison group does not overlap](docs/tutorials/when-overlap-fails.md) | Follow a refusal when the comparison group does not overlap. |
-| [When the causal assumptions stop holding](docs/tutorials/when-assumptions-change.md) | Decide what to do when new data stop fitting the graph behind an estimate. |
-| [Use an analysis inside an application](docs/tutorials/application-component.md) | Run a scientific component inside an application. |
-| [When outside events interrupt a launch](docs/tutorials/event-driven-launch.md) | Forecast clustered announcements with a fitted Hawkes model, compare launch actions under the same simulated arrivals, and value an extra hour of observation before deciding. |
+**Estimate and understand an effect.** [What happens to weight when people quit smoking?](docs/tutorials/observational-study.md) follows an observational study from its data and causal graph to diagnostics and an estimate. See what happens when [comparison groups don't overlap](docs/tutorials/when-overlap-fails.md), when [the assumptions behind an estimate change](docs/tutorials/when-assumptions-change.md), or when you want to [bring your own prediction models](docs/tutorials/external-learners.md).
 
-The [guides](docs/index.md#guides) are organized by the question you have: data and inputs, estimating effects, experiments and study designs, discovery, structural models, transport, decisions and study planning.
+**Make a decision and decide what to learn next.** An advertising experiment looks promising, but its result is uncertain: [should you stop, continue or run longer?](docs/tutorials/decide-under-uncertainty.md) Explore a [discount decision when return costs are a range](docs/tutorials/decide-across-trade-offs.md), or a related question about [email frequency and unsubscribes](docs/tutorials/email-frequency.md). Follow [an experiment into the next study](docs/tutorials/experiment-to-next-study.md), or decide [how many real users should test a redesign](docs/tutorials/synthetic-users-launch.md).
 
-**Building causally-aware software and better scientific agents?** Embed causal workflows with inspectable plans and machine-readable assumptions, uncertainty and limits. Antecedent supplies the causal computation and its contracts; your application supplies planning, tool use, permissions and the policy for acting on an answer. The minimal [reference host](examples/rust/reference_host.rs) ([Python](examples/python/reference_host.py)) contains no agent logic. Start with the [application component tutorial](docs/tutorials/application-component.md) and [embedding Antecedent](docs/guides/build/embedding.md).
+**Explore systems and interventions.** See why observation, intervention and a shock answer [three different questions in a feedback system](docs/tutorials/feedback-three-questions.md). Compare [coordinated advertising interventions](docs/tutorials/joint-interventions.md), or write [pricing and inventory policies](docs/tutorials/programmable-policies.md) and replay them on the same stores. A [marketing-mix walkthrough](docs/tutorials/beyond-marketing-mix.md) connects a model to spending proposals and a follow-up study; an [event-driven launch](docs/tutorials/event-driven-launch.md) asks what an added event is worth.
+
+**Build a research or software workflow.** Take an HCI study [from its first question to a defensible publication](docs/tutorials/research-from-day-zero.md). Learn to [embed an analysis in an application](docs/tutorials/application-component.md), or [replay a historical decision while checking whether it remains current](docs/tutorials/replay-and-current-decisions.md).
+
+Looking for a particular method or integration? The [guides](docs/index.md#guides) cover data, designs, estimation, discovery, transport, decisions and software integration. For an application or scientific agent, start with [embedding Antecedent](docs/guides/build/embedding.md) and the minimal reference host ([Rust](examples/rust/reference_host.rs), [Python](examples/python/reference_host.py)).
 
 ## What backs a supported capability?
 
