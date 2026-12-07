@@ -106,7 +106,12 @@ def render(routes: dict[str, str]) -> str:
         if len(one) <= 100:  # the width rustfmt leaves on one line
             lines.append(one)
         else:
-            lines.append(f"pub(crate) const {names[unit]}: UnitId =")
+            head = f"pub(crate) const {names[unit]}: UnitId ="
+            if len(head) > 100:  # rustfmt breaks the type onto its own line
+                lines.append(f"pub(crate) const {names[unit]}:")
+                lines.append("    UnitId =")
+            else:
+                lines.append(head)
             lines.append(f'    UnitId::new("{unit}");')
     lines += [
         "",
