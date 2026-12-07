@@ -228,12 +228,12 @@ pub fn aligned_arrival_posterior(
                     append_row(&mut rows, *a, *c);
                 }
             }
-            Some(AdaptiveArrivalPosterior {
+            AdaptiveArrivalPosterior {
                 draws: rows,
                 weights: None,
                 integration: "none:adaptive_beta_product_midpoint_32_v1",
                 lease: None,
-            })
+            }
         } else {
             use antecedent_stats::adaptive_inference::AdaptiveInferenceError;
             use antecedent_stats::adaptive_inference::participant_posterior::MAX_JOINT_RATE_POINTS;
@@ -271,12 +271,12 @@ pub fn aligned_arrival_posterior(
                 append_row(&mut draws, point.first, point.second);
                 weights.push(point.weight);
             }
-            Some(AdaptiveArrivalPosterior {
+            AdaptiveArrivalPosterior {
                 draws,
                 weights: Some(weights),
                 integration: "none:adaptive_beta_binomial_conditional_bins_v1",
                 lease: Some(std::sync::Arc::new(lease)),
-            })
+            }
         };
         Ok(posterior)
     })())

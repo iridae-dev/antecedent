@@ -217,6 +217,7 @@ pub struct Composition {
 }
 
 /// Exact posterior and its aligned, weighted law, conditional on the declared model.
+#[derive(Debug)]
 pub struct ResultLaw {
     /// Aligned weighted posterior law.
     pub law: DistributionArtifact,
@@ -1064,7 +1065,8 @@ impl DecisionReceipt {
             return Err(refuse(
                 antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
                 "joint participant receipt exceeds bounds",
-            ));
+            )
+            .message);
         }
         Ok(bytes)
     }

@@ -446,6 +446,7 @@ fn check_selection(
 }
 
 /// A log that follows its declaration, reduced to the sufficient counts for the likelihood.
+#[derive(Debug)]
 pub(crate) struct AuthenticatedChoiceLog {
     pub participants: Vec<String>,
     pub observation_keys: Vec<String>,

@@ -1257,7 +1257,7 @@ mod constrained_posteriors {
                 .wrapping_add(1_442_695_040_888_963_407);
             (state >> 11) as f64 / (1_u64 << 53) as f64
         };
-        let draws = 4_000;
+        let draws: u32 = 4_000;
         let mut statistics = Vec::new();
         let mut posterior = Vec::new();
         let mut values = Vec::new();

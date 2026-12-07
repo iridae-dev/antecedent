@@ -45,7 +45,7 @@ type Produced = (String, String, PyJointDistributionArtifact, String);
 
 fn output(
     result: &antecedent::design::decision_eval::DecisionResult,
-    contract: &antecedent::design::decision_contract::DecisionContract,
+    contract: &antecedent::analysis::inverse_query::DecisionContract,
     evaluation: Evaluation,
 ) -> PyResult<Produced> {
     let summary = report(&evaluation);

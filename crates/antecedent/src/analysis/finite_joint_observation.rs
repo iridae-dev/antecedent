@@ -720,7 +720,8 @@ impl DecisionReceipt {
             return Err(refuse(
                 antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
                 "finite joint receipt exceeds bounds",
-            ));
+            )
+            .message);
         }
         Ok(bytes)
     }

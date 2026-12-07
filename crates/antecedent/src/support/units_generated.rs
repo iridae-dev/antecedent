@@ -61,12 +61,16 @@ pub(crate) const CYCLIC_EXTERNAL_FEEDBACK_EQUILIBRIUM: UnitId =
     UnitId::new("cyclic.external_feedback_equilibrium");
 pub(crate) const CYCLIC_EXTERNAL_FEEDBACK_FIT: UnitId = UnitId::new("cyclic.external_feedback_fit");
 pub(crate) const CYCLIC_LOCAL_CYCLIC_CALLBACK: UnitId = UnitId::new("cyclic.local_cyclic_callback");
+pub(crate) const DESIGN_BASED_ADAPTIVE_CHOICE_ARRIVAL: UnitId =
+    UnitId::new("design_based.adaptive_choice_arrival");
 pub(crate) const DESIGN_BASED_ADAPTIVE_REGIME_EVIDENCE: UnitId =
     UnitId::new("design_based.adaptive_regime_evidence");
 pub(crate) const DESIGN_BASED_ADAPTIVE_RESULT_INTERVAL: UnitId =
     UnitId::new("design_based.adaptive_result_interval");
 pub(crate) const DESIGN_BASED_ADMG_CONDITIONAL_TRANSPORT_IDENTIFICATION: UnitId =
     UnitId::new("design_based.admg_conditional_transport_identification");
+pub(crate) const DESIGN_BASED_ALIGNED_ARRIVAL_POSTERIOR: UnitId =
+    UnitId::new("design_based.aligned_arrival_posterior");
 pub(crate) const DESIGN_BASED_BATCH_JOINT_FAMILY_INFERENCE: UnitId =
     UnitId::new("design_based.batch_joint_family_inference");
 pub(crate) const DESIGN_BASED_BATCH_RETARGET_COVARIANCE: UnitId =
@@ -111,6 +115,8 @@ pub(crate) const DESIGN_BASED_COUNTERFACTUAL_TRANSPORT_IDENTIFICATION: UnitId =
     UnitId::new("design_based.counterfactual_transport_identification");
 pub(crate) const DESIGN_BASED_DECISION_RELIABILITY_SELECTION_AWARE_EVALUATION: UnitId =
     UnitId::new("design_based.decision_reliability_selection_aware_evaluation");
+pub(crate) const DESIGN_BASED_DEPENDENT_POLICY_EVALUATION: UnitId =
+    UnitId::new("design_based.dependent_policy_evaluation");
 pub(crate) const DESIGN_BASED_DESCRIPTIVE_COMPARISON: UnitId =
     UnitId::new("design_based.descriptive_comparison");
 pub(crate) const DESIGN_BASED_DETECTION_DEPENDENT_PREVALENCE_DRAWS: UnitId =
@@ -369,11 +375,9 @@ pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_EFFECT_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_effect_decision");
 pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_PREDICTIVE_CLUSTER_BOOTSTRAP_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision");
-pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_TARGET_PREDICTIVE_WORLD_DECISION:
-    UnitId =
+pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_GAUSSIAN_TARGET_PREDICTIVE_WORLD_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_gaussian_target_predictive_world_decision");
-pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_CLUSTER_BOOTSTRAP_DECISION:
-    UnitId =
+pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_CLUSTER_BOOTSTRAP_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_kernel_transport_cluster_bootstrap_decision");
 pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION_KERNEL_TRANSPORT_DECISION: UnitId =
     UnitId::new("graph_imputation.graph_imputation_kernel_transport_decision");
@@ -400,6 +404,8 @@ pub(crate) const JOINT_PANEL_JOINT_PANEL_TIME_VARYING: UnitId =
     UnitId::new("joint_panel.joint_panel_time_varying");
 pub(crate) const PLANNING_ADAPTIVE_POLICY_SEARCH: UnitId =
     UnitId::new("planning.adaptive_policy_search");
+pub(crate) const PLANNING_ALIGNED_POSTERIOR_DECISIONS: UnitId =
+    UnitId::new("planning.aligned_posterior_decisions");
 pub(crate) const PLANNING_CHOICE_STUDY_RANKING: UnitId =
     UnitId::new("planning.choice_study_ranking");
 pub(crate) const PLANNING_CONDITIONAL_STUDY_RANKING: UnitId =
@@ -408,6 +414,10 @@ pub(crate) const PLANNING_CONTRACT_BOUND_DESIGN_RANKING: UnitId =
     UnitId::new("planning.contract_bound_design_ranking");
 pub(crate) const PLANNING_DECISION_MARGIN_INTERVAL_CANDIDATES: UnitId =
     UnitId::new("planning.decision_margin_interval_candidates");
+pub(crate) const PLANNING_DESIGN_CONSTRAINED_CONTINUOUS_SIGNAL: UnitId =
+    UnitId::new("planning.design_constrained_continuous_signal");
+pub(crate) const PLANNING_DESIGN_EXTERNAL_POSTERIOR_ROWS: UnitId =
+    UnitId::new("planning.design_external_posterior_rows");
 pub(crate) const PLANNING_DESIGN_EXTERNAL_SIGNAL: UnitId =
     UnitId::new("planning.design_external_signal");
 pub(crate) const PLANNING_DESIGN_RANKING: UnitId = UnitId::new("planning.design_ranking");
@@ -466,8 +476,7 @@ pub(crate) const PROPAGATION_CHAIN_ADAPTIVE_WEIGHTING_SIMULATION: UnitId =
     UnitId::new("propagation_chain.adaptive_weighting_simulation");
 pub(crate) const PROPAGATION_CHAIN_ALIGNED_DRAW_MOMENTS: UnitId =
     UnitId::new("propagation_chain.aligned_draw_moments");
-pub(crate) const PROPAGATION_CHAIN_ASSESSED_BRIDGE_POSTERIOR_NODE_DECISION_BUNDLE_RECOMPUTATION:
-    UnitId =
+pub(crate) const PROPAGATION_CHAIN_ASSESSED_BRIDGE_POSTERIOR_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_BINARY_MISCLASSIFICATION: UnitId =
     UnitId::new("propagation_chain.binary_misclassification");
@@ -529,8 +538,7 @@ pub(crate) const PROPAGATION_CHAIN_CYCLIC_POSTERIOR_BUNDLE_RECOMPUTATION: UnitId
     UnitId::new("propagation_chain.cyclic_posterior_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_CYCLIC_POSTERIOR_NODE_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.cyclic_posterior_node_bundle_recomputation");
-pub(crate) const PROPAGATION_CHAIN_CYCLIC_TARGET_FEEDBACK_NODE_DECISION_BUNDLE_RECOMPUTATION:
-    UnitId =
+pub(crate) const PROPAGATION_CHAIN_CYCLIC_TARGET_FEEDBACK_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_DECISION_DRAWS_RANKING: UnitId =
     UnitId::new("propagation_chain.decision_draws_ranking");
@@ -640,8 +648,7 @@ pub(crate) const PROPAGATION_CHAIN_JOINT_SCENARIO_ATTACHED_DECISION: UnitId =
     UnitId::new("propagation_chain.joint_scenario_attached_decision");
 pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_EFFECT_NODE_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.joint_transport_effect_node_bundle_recomputation");
-pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_PREDICTIVE_NODE_DECISION_BUNDLE_RECOMPUTATION:
-    UnitId =
+pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_PREDICTIVE_NODE_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_LEDGER_POOLED_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.ledger_pooled_decision_bundle_recomputation");
@@ -701,6 +708,10 @@ pub(crate) const PROPAGATION_CHAIN_RECALCULATION_FROZEN_SCORES: UnitId =
     UnitId::new("propagation_chain.recalculation_frozen_scores");
 pub(crate) const PROPAGATION_CHAIN_RECALCULATION_FROZEN_SCORES_ARTIFACT: UnitId =
     UnitId::new("propagation_chain.recalculation_frozen_scores_artifact");
+pub(crate) const PROPAGATION_CHAIN_RECALCULATION_HIERARCHICAL_UPDATE: UnitId =
+    UnitId::new("propagation_chain.recalculation_hierarchical_update");
+pub(crate) const PROPAGATION_CHAIN_RECALCULATION_REWEIGHTED_UPDATE: UnitId =
+    UnitId::new("propagation_chain.recalculation_reweighted_update");
 pub(crate) const PROPAGATION_CHAIN_RECALCULATION_SELECTIVE: UnitId =
     UnitId::new("propagation_chain.recalculation_selective");
 pub(crate) const PROPAGATION_CHAIN_RECALCULATION_STATIC_RESPONSE: UnitId =
@@ -832,6 +843,8 @@ pub(crate) const STRUCTURAL_DISCRETIZED_LINEAR_GAUSSIAN_SCM: UnitId =
 pub(crate) const STRUCTURAL_EVENT_PROCESS: UnitId = UnitId::new("structural.event_process");
 pub(crate) const STRUCTURAL_EXACT_LAW_TRANSPORT: UnitId =
     UnitId::new("structural.exact_law_transport");
+pub(crate) const STRUCTURAL_FINITE_JOINT_OBSERVATION_DECISION: UnitId =
+    UnitId::new("structural.finite_joint_observation_decision");
 pub(crate) const STRUCTURAL_FITTED_DEPENDENT_MEASURED_OBSERVATION: UnitId =
     UnitId::new("structural.fitted_dependent_measured_observation");
 pub(crate) const STRUCTURAL_FITTED_MECHANISM_QUERY: UnitId =
@@ -858,6 +871,8 @@ pub(crate) const STRUCTURAL_JOINT_BAYESIAN_TRANSPORT: UnitId =
     UnitId::new("structural.joint_bayesian_transport");
 pub(crate) const STRUCTURAL_JOINT_MEASURED_OBSERVATION: UnitId =
     UnitId::new("structural.joint_measured_observation");
+pub(crate) const STRUCTURAL_JOINT_PARTICIPANT_INFERENCE_DECISION: UnitId =
+    UnitId::new("structural.joint_participant_inference_decision");
 pub(crate) const STRUCTURAL_JOINT_TRANSPORT_EFFECT_DECISION: UnitId =
     UnitId::new("structural.joint_transport_effect_decision");
 pub(crate) const STRUCTURAL_JOINT_TRANSPORT_PREDICTIVE_DECISION: UnitId =
