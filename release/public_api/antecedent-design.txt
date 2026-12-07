@@ -12263,6 +12263,7 @@ pub field antecedent_design::design_ranking_artifact::ConsumedCandidate::trust_l
 pub field antecedent_design::design_ranking_artifact::ConsumedCandidate::update_mode: antecedent_design::signal::SignalUpdateMode
 pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::calibration: &'static str
 pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::candidates: alloc::vec::Vec<antecedent_design::design_ranking_artifact::ConsumedCandidate>
+pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::decision_state: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::identity: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::provenance_chain: antecedent_contract::composition_provenance::ProvenanceChain
 pub field antecedent_design::design_ranking_artifact::ConsumedDesignRanking::ranking: antecedent_design::ranking::RankingRecord
@@ -12273,6 +12274,7 @@ pub field antecedent_design::design_ranking_artifact::DecisionWire::action_ids: 
 pub field antecedent_design::design_ranking_artifact::DecisionWire::admissible: alloc::vec::Vec<bool>
 pub field antecedent_design::design_ranking_artifact::DecisionWire::contract_identity: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::DecisionWire::prior: antecedent_design::design_ranking_artifact::PriorWire
+pub field antecedent_design::design_ranking_artifact::DecisionWire::state_quantity: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent_design::design_ranking_artifact::DecisionWire::utility: antecedent_design::design_ranking_artifact::UtilityWire
 pub field antecedent_design::design_ranking_artifact::DecisionWire::utility_unit: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::DesignRankingArtifactWire::basis: alloc::string::String

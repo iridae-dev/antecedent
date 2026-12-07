@@ -5481,7 +5481,7 @@ meaning = "A candidate's cost unit differs from the cost map's, or the map's uti
 id = "evsi.decision_values_incoherent"
 family = "evsi"
 codes = ["design_signal_invalid"]
-meaning = "Externally computed decision values do not average back to the prior expected utility for some action."
+meaning = "Externally computed decision values cannot arise from the declared finite scalar prior and affine action utilities within numerical tolerance."
 
 [[detail]]
 id = "evsi.decision_values_need_draws"

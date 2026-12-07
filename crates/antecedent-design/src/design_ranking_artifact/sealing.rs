@@ -64,6 +64,7 @@ fn decision_wire<A: Clone>(inputs: &SealInputs<'_, A>) -> Result<DecisionWire> {
         }
     };
     Ok(DecisionWire {
+        state_quantity: None,
         contract_identity: inputs.request.decision_contract_identity.clone(),
         utility_unit: inputs.request.utility_unit.clone(),
         action_ids: inputs.request.action_ids.clone(),

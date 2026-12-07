@@ -490,6 +490,9 @@ def build() -> dict[str, object]:
                             "required": ["available", "obligations", "next_actions", "ranked_plan"],
                             "properties": {
                                 "available": {"const": True},
+                                "handoff_version": {"const": 1},
+                                "contract": {"type": "object"},
+                                "candidate_generation": {"type": "object"},
                                 "obligations": {
                                     "type": "array",
                                     "items": {"$ref": "#/$defs/evidence_obligation"},

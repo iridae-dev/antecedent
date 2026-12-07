@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from typing import Any
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any
 
 from antecedent import _reason_details
 
@@ -21,10 +22,16 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, resolve_execution
 from .graph import Admg
 from .transport._impl import EvidenceCatalog, ExactDiscreteLaw
+
+if TYPE_CHECKING:
+    from .decision import Contract, Decision
+    from .propagation_chain import PropagationChain
+    from .proposals import ProposalBundle
+    from .repair import HedgeContract
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +41,8 @@ class ArrivedStudy:
     The catalog includes the original unchanged catalog, one Available delivered
     regime and its actual snapshot binding. Distinct treatment worlds are disjoint
     study arms: their observed counts must sum to the planned study sample size.
+    For a direct hedge experiment, the proposal and arrival must both declare
+    independent fixed assignment, and the delivered treatment has binary arms 0 and 1.
     """
 
     graph: Admg
@@ -44,6 +53,7 @@ class ArrivedStudy:
     operations: int = 100_000
     depth: int = 128
     support_rows: int = 65_536
+    independent_fixed_assignment: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +79,141 @@ class ArrivalResult:
     @artifact_export
     def export(self) -> ExportedArtifact:
         return artifact_from_receipt(self, self._artifact)
+
+
+@dataclass(frozen=True, slots=True)
+class ArrivalDecision:
+    """Point decision recomputed from the checked arms of one arrived trial."""
+
+    active: ArrivalResult
+    control: ArrivalResult
+    contrast: float
+    contrast_program: PropagationChain
+    decision: Decision
+
+
+def _recompute_decision(
+    bundle: ProposalBundle,
+    candidate_id: str,
+    study: ArrivedStudy,
+    contract: Contract,
+    failure: HedgeContract,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    execution: Execution | None,
+) -> ArrivalDecision:
+    from . import design, propagation_chain
+    from .decision import Contract, Decision
+    from .outcomes import require_success
+    from .repair import HedgeContract
+    from .results.sources import MeanSource
+
+    if not isinstance(study, ArrivedStudy) or not isinstance(contract, Contract):
+        raise CausalTypeError("recompute_decision needs an ArrivedStudy and a decision.Contract")
+    if not isinstance(study.catalog, EvidenceCatalog):
+        raise CausalTypeError("the delivered trial needs an EvidenceCatalog")
+    study = replace(
+        study,
+        catalog=deepcopy(study.catalog),
+        arrived_laws=tuple(study.arrived_laws),
+        base_laws=tuple(study.base_laws),
+    )
+    receipt = bundle.proposal(candidate_id)
+    if not isinstance(failure, HedgeContract) or receipt.base_failure.family != "hedge":
+        raise CausalUnsupportedError(
+            "recompute_decision requires a direct randomized hedge proposal",
+            reason_code="route_not_supported",
+        )
+    if (
+        receipt.base_failure.contract != failure.contract_id
+        or failure.graph.nodes() != study.graph.nodes()
+    ):
+        raise CausalValueError("the hedge contract differs from the proposed trial")
+    if contract.identity != receipt.decision.contract_identity:
+        raise CausalValueError("the decision contract differs from the proposal's valuation")
+
+    ranking = require_success(
+        design.consume(
+            ranking_artifact,
+            expected_identity=design.Expectation(
+                artifact_identity=receipt.ranking_digest,
+                decision_contract_identity=contract.identity,
+            ),
+            retained_identity=_retained.ADMITTED,
+        )
+    )
+    state = ranking.decision_state
+    if state is None:
+        raise CausalValueError("the ranking must retain the decision state quantity")
+    units = next(
+        (
+            variable.unit
+            for environment in study.catalog.environments
+            if environment.identity == failure.population
+            for variable in environment.variables
+            if variable.name == failure.outcome
+        ),
+        None,
+    )
+    if units is None or units != state.units:
+        raise CausalValueError("the trial outcome units must match the retained decision state")
+    coordinate = failure.trial_contrast_quantity(outcome_units=units)
+    design.DesignDecision.from_contract(contract, prior=design.StatePrior.draws([0.0]), state=state)
+    if (
+        replace(state, variable_name=coordinate.variable_name) != coordinate
+        or contract.target_population != failure.population
+        or contract.horizon != 0
+    ):
+        raise CausalValueError(
+            "the decision state is not the proposed trial's static mean contrast"
+        )
+
+    def arm(level: float) -> ArrivalResult:
+        return _estimate(
+            repair_artifact,
+            ranking_artifact,
+            candidate_id,
+            replace(study, assignment={failure.treatment: level}),
+            bundle.identity,
+            execution,
+        )
+
+    active, control = arm(1.0), arm(0.0)
+    active_mean, control_mean = active.mean, control.mean
+    if active_mean is None or control_mean is None:
+        raise CausalValueError("the arrived arms must each have one checked outcome mean")
+    contrast_program = require_success(
+        propagation_chain.propagate(
+            [
+                propagation_chain.point(active.identity, active_mean),
+                propagation_chain.point(control.identity, control_mean),
+            ],
+            [
+                propagation_chain.binary(
+                    "contrast",
+                    "derived_quantity",
+                    [active.identity, control.identity],
+                    "difference",
+                )
+            ],
+            output="contrast",
+            reading="point",
+            execution=execution,
+        )
+    )
+    contrast = contrast_program.answer.value("mean")
+    source = MeanSource(
+        coordinates=(state,),
+        means=(contrast,),
+        provider_id="antecedent.proposal_arrival",
+        snapshot_id=str(active.to_dict()["snapshot"]),
+        causal_contract_id=failure.contract_id,
+        evidence=(active.identity, control.identity),
+    )
+    result = require_success(contract.evaluate(source, execution=execution))
+    if not isinstance(result, Decision):
+        raise CausalValueError("the trial contrast requires an ordinary affine decision")
+    return ArrivalDecision(active, control, contrast, contrast_program, result)
 
 
 def _estimate(
@@ -112,6 +257,7 @@ def _estimate(
         "operations": study.operations,
         "depth": study.depth,
         "support_rows": study.support_rows,
+        "independent_fixed_assignment": study.independent_fixed_assignment,
     }
     execution = resolve_execution(execution)
     report, artifact = execution._call(
@@ -163,4 +309,4 @@ def consume_arrival(
     return ArrivalResult(str(json.loads(report)["identity"]), report, data)
 
 
-__all__ = ["ArrivedStudy", "ArrivalResult", "consume_arrival"]
+__all__ = ["ArrivalDecision", "ArrivedStudy", "ArrivalResult", "consume_arrival"]

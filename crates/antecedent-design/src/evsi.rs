@@ -8,8 +8,10 @@
 //! Bayes action read from [`PreposteriorAnalysis`]. A provider that supplies externally
 //! computed per-branch decision values is evaluated as
 //! `EVSI = Σ_y P(y)·max_{a∈F} V_y(a) − max_{a∈F} E[U(a,θ)]`, after the supplied values
-//! are checked against the prior (`Σ_y P(y)·V_y(a) = E[U(a,θ)]` for every action) and
-//! its action set is checked against the decision's. The terminal action set `F` is the
+//! are checked against the prior (`Σ_y P(y)·V_y(a) = E[U(a,θ)]` for every action),
+//! each branch's actions agree on a common posterior mean on the affine prior support,
+//! and the branch mean distribution is dominated by that prior in convex order.
+//! The terminal action set `F` is the
 //! same before and after the information; a changed action set is a different problem
 //! and refuses.
 //!
@@ -26,11 +28,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod future;
+mod values;
 pub use future::{
     AffineStateUtility, FutureStudyError, FutureStudyProgram, FutureStudyValue,
     NormalMeanFutureData, NormalMeanKnownVarianceUpdate, NormalPosterior, NormalStateBelief,
     StudyAction, UpdatedDecision,
 };
+pub(crate) use values::{coherent_action_means, coherent_affine_branches};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -806,36 +810,25 @@ fn values_value<A>(
     // these utility differences, not relative to an arbitrary utility origin.
     // A common anchor cancels only for a normalized branch law. Refuse
     // substantive missing mass rather than silently renormalizing it away.
-    let branch_mass = antecedent_kernels::numeric::CompensatedSum::of(
-        values.branch_probabilities.iter().copied(),
-    );
-    if !branch_mass.is_finite() || (branch_mass - 1.0).abs() > 4.0 * f64::EPSILON {
-        return Err(EvsiError::DecisionValuesIncoherent(id.to_owned()));
-    }
     let anchor = table.utility(table.admissible[0], 0);
-    let prior_eu: Vec<f64> = (0..n_actions)
-        .map(|a| {
-            antecedent_kernels::numeric::CompensatedSum::of(
-                (0..table.n_outcomes).map(|k| table.utility(a, k) - anchor),
-            ) / table.n_outcomes as f64
-        })
-        .collect();
     let branch_value =
         |branch: usize, action: usize| values.values[branch][columns[action]] - anchor;
-    for (action, &prior) in prior_eu.iter().enumerate() {
-        let averaged = antecedent_kernels::numeric::CompensatedSum::of(
-            values
-                .branch_probabilities
-                .iter()
-                .enumerate()
-                .map(|(y, p)| p * branch_value(y, action)),
-        );
-        if !prior.is_finite()
-            || !averaged.is_finite()
-            || (averaged - prior).abs() > crate::rank_rows::EVSI_BOUND_ABS
-        {
-            return Err(EvsiError::DecisionValuesIncoherent(id.to_owned()));
-        }
+    let prior_eu = coherent_action_means(
+        table.n_outcomes,
+        n_actions,
+        |action, draw| table.utility(action, draw) - anchor,
+        &values.branch_probabilities,
+        branch_value,
+    )
+    .ok_or_else(|| EvsiError::DecisionValuesIncoherent(id.to_owned()))?;
+    if !coherent_affine_branches(
+        states,
+        n_actions,
+        |action, draw| table.utility(action, draw),
+        &values.branch_probabilities,
+        |branch, action| values.values[branch][columns[action]],
+    ) {
+        return Err(EvsiError::DecisionValuesIncoherent(id.to_owned()));
     }
     let mut bayes_action = table.admissible[0];
     let mut centered_best = prior_eu[bayes_action];
@@ -846,7 +839,7 @@ fn values_value<A>(
         }
     }
     let after = antecedent_kernels::numeric::CompensatedSum::of(
-        values.branch_probabilities.iter().enumerate().map(|(y, p)| {
+        values.branch_probabilities.iter().enumerate().filter(|(_, p)| **p > 0.0).map(|(y, p)| {
             let best = table
                 .admissible
                 .iter()

@@ -836,10 +836,21 @@ fn external_likelihood_and_posterior_signals_give_the_frozen_update_values() {
         "predictive": [0.5, 0.5],
         "posterior": [[0.75, 0.25], [0.25, 0.75]],
     });
+    let values = json!({
+        "mode": "decision_values",
+        "branch_probabilities": [0.5, 0.5],
+        "action_ids": ["guess0", "guess1"],
+        "values": [[0.75, 0.25], [0.25, 0.75]],
+    });
     let ctx = ctx();
-    for (law, mode) in [
-        (likelihood, SignalUpdateMode::NativeUpdate),
-        (posterior, SignalUpdateMode::ExternalPosterior),
+    for (law, mode, method) in [
+        (likelihood, SignalUpdateMode::NativeUpdate, IntegrationMethod::Exact),
+        (posterior, SignalUpdateMode::ExternalPosterior, IntegrationMethod::Exact),
+        (
+            values.clone(),
+            SignalUpdateMode::ExternalDecisionValues,
+            IntegrationMethod::ExternallyComputed,
+        ),
     ] {
         let evaluated =
             evaluate(guess_ranking_wire(external_candidate("study", law, 0.0)), &ctx).unwrap();
@@ -848,11 +859,24 @@ fn external_likelihood_and_posterior_signals_give_the_frozen_update_values() {
         let row = &report.candidates[0];
         close(row.evsi, evsi, 1e-12, "EVSI");
         close(row.evpi, evpi, 1e-12, "EVPI");
-        assert_eq!(row.integration.method, IntegrationMethod::Exact);
+        assert_eq!(row.integration.method, method);
         assert_eq!(row.update_mode, mode);
         assert_eq!(row.provider_trust, SignalTrustLabel::ExternallyAttested);
         assert_eq!(row.sample_size, 1);
     }
+    let mut incoherent = values;
+    incoherent["values"] = json!([[1.0, 0.3], [0.0, 0.7]]);
+    // Both actions still average to 1/2, but neither branch can come from
+    // the same posterior for both actions: the action values always sum to 1.
+    let Err(error) =
+        evaluate(guess_ranking_wire(external_candidate("study", incoherent, 0.0)), &ctx)
+    else {
+        panic!("a prospective posterior cannot give these two action values");
+    };
+    assert_eq!(
+        error.refusal().unwrap().detail,
+        antecedent_core::reason_details::evsi::DECISION_VALUES_INCOHERENT,
+    );
 }
 
 // ------------------------------------------------------------------ durable study candidate

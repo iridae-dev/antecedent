@@ -95,8 +95,8 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::measurement_transport_pooled::PopulationValidation;
-use antecedent_stats::measurement_error::TwoByTwoCounts;
 use antecedent_stats::NORMAL_APPROXIMATION_CONSTRUCTION;
+use antecedent_stats::measurement_error::TwoByTwoCounts;
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
     grid_n, grid_seed, map_replicates, n_sim, uniform,

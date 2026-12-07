@@ -1,6 +1,8 @@
 //! Replay decision values and retained signal laws for ranking artifacts.
 
-use crate::evsi::IntegrationMethod;
+use antecedent_kernels::numeric::CompensatedSum;
+
+use crate::evsi::{IntegrationMethod, coherent_action_means, coherent_affine_branches};
 use crate::preposterior::expected_max_affine;
 
 use super::{
@@ -300,27 +302,38 @@ pub(super) fn recompute(
                 .iter()
                 .filter_map(|id| action_ids.iter().position(|v| v == id))
                 .collect();
-            for action in 0..n_actions {
-                let averaged: f64 = branch_probabilities
-                    .iter()
-                    .enumerate()
-                    .map(|(y, p)| p * values[y][column[action]])
-                    .sum();
-                let prior_eu = rows[action].iter().sum::<f64>() / kk as f64;
-                if (averaged - prior_eu).abs() > MASS_TOLERANCE * (1.0 + prior_eu.abs()) {
-                    return Err("law");
-                }
+            let PriorWire::Draws { states } = &decision.prior else {
+                return Err("law");
+            };
+            if !coherent_affine_branches(
+                states,
+                n_actions,
+                |action, draw| rows[action][draw],
+                branch_probabilities,
+                |branch, action| values[branch][column[action]],
+            ) {
+                return Err("law");
             }
             let adm = admissible_indices(decision);
-            let after: f64 = branch_probabilities
-                .iter()
-                .enumerate()
-                .map(|(y, p)| {
-                    p * adm.iter().map(|&a| values[y][column[a]]).fold(f64::NEG_INFINITY, f64::max)
-                })
-                .sum();
+            let anchor = rows[adm[0]][0];
+            let value = |branch: usize, action: usize| values[branch][column[action]] - anchor;
+            let prior = coherent_action_means(
+                kk,
+                n_actions,
+                |action, draw| rows[action][draw] - anchor,
+                branch_probabilities,
+                value,
+            )
+            .ok_or("law")?;
+            let prior_best =
+                adm.iter().map(|&action| prior[action]).fold(f64::NEG_INFINITY, f64::max);
+            let after = CompensatedSum::of(
+                branch_probabilities.iter().enumerate().filter(|(_, p)| **p > 0.0).map(|(y, p)| {
+                    p * adm.iter().map(|&a| value(y, a)).fold(f64::NEG_INFINITY, f64::max)
+                }),
+            );
             Ok(Recomputed {
-                evsi: Some(after - base.prior_best),
+                evsi: Some(after - prior_best),
                 evpi: base.evpi,
                 replay: ReplayKind::AttestedValuesCombined,
             })

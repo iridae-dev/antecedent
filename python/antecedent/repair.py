@@ -413,6 +413,8 @@ class StudyCandidate:
     notes: Sequence[str] = ()
     evidence: Sequence[ExpectedEvidence] | None = None
     provider: str | None = None
+    host_design_id: str | None = None
+    experiment_assignment: str | None = None
 
     def __post_init__(self) -> None:
         _text(self.label, "label")
@@ -422,6 +424,15 @@ class StudyCandidate:
         coerce_fields(self, measured=_names(self.measured, "measured"))
         coerce_fields(self, interventions=_names(self.interventions, "interventions"))
         coerce_fields(self, notes=tuple(_text(n, "notes") for n in self.notes))
+        if any(
+            n.startswith(("antecedent.host_design_id.v1:", "antecedent.experiment_assignment.v1:"))
+            for n in self.notes
+        ):
+            raise CausalValueError("notes use a reserved structured declaration namespace")
+        if self.experiment_assignment not in (None, "independent_fixed"):
+            raise CausalValueError("experiment_assignment must be independent_fixed or None")
+        if self.experiment_assignment is not None and self.kind != "experiment":
+            raise CausalValueError("experiment_assignment requires an experiment")
         if self.kind != "sample_increase" and self.evidence is None and not self.measured:
             raise CausalValueError("an experiment or observation measures at least one variable")
         for name in ("recruitment", "timing", "unit", "cost_unit"):
@@ -430,6 +441,8 @@ class StudyCandidate:
             _semantics("a non-blank cluster identity", self.cluster)
         if self.provider is not None:
             _semantics("a non-blank provider", self.provider)
+        if self.host_design_id is not None:
+            _semantics("a non-blank host design identity", self.host_design_id)
         for name in ("sample_size", "cost"):
             if _count(getattr(self, name), name) <= 0:
                 raise StudyCandidateRefusal(
@@ -509,7 +522,17 @@ class StudyCandidate:
             "cost_unit": self.cost_unit,
             "sample_budget": self.sample_size if self.sample_budget is None else self.sample_budget,
             "feasible": bool(self.feasible),
-            "notes": list(self.notes),
+            "notes": list(self.notes)
+            + (
+                []
+                if self.host_design_id is None
+                else ["antecedent.host_design_id.v1:" + self.host_design_id.encode("utf-8").hex()]
+            )
+            + (
+                []
+                if self.experiment_assignment is None
+                else ["antecedent.experiment_assignment.v1:" + self.experiment_assignment]
+            ),
             "evidence": evidence,
             "provider": self.provider,
         }
@@ -925,6 +948,16 @@ class HedgeContract:
             observed=observed,
         )
 
+    def trial_contrast_quantity(self, *, outcome_units: str) -> ScientificQuantity:
+        """Static mean difference for setting the treatment to 1 versus 0."""
+        return ScientificQuantity.outcome(
+            self.outcome,
+            units=outcome_units,
+            population=self.population,
+            regime=f"contrast:do({self.treatment}=1)-do({self.treatment}=0)",
+            functional="mean_difference",
+        )
+
     @property
     def family(self) -> str:
         """``hedge``."""
@@ -1103,6 +1136,52 @@ class FailureContract:
             sensitivity=sensitivity,
         )
 
+    def to_dict(self) -> dict[str, Any]:
+        """Versioned declaration that can reconstruct this frozen failure."""
+        return {
+            "version": 1,
+            "contract_id": self.contract_id,
+            "graph_kind": "admg" if isinstance(self.graph, Admg) else "dag",
+            "graph": json.loads(self.graph.to_json()),
+            "treatment": self.treatment,
+            "outcome": self.outcome,
+            "population": self.population,
+            "observed": list(self.observed),
+            "sensitivity": None
+            if self.sensitivity is None
+            else {
+                "method": self.sensitivity.method,
+                "strength": self.sensitivity.strength,
+                "robust": self.sensitivity.robust,
+            },
+        }
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> FailureContract:
+        """Rebuild and verify a versioned declaration from a host record."""
+        if (
+            not isinstance(value, Mapping)
+            or value.get("version") != 1
+            or value.get("graph_kind") not in ("dag", "admg")
+        ):
+            raise CausalValueError("unsupported failure contract handoff")
+        try:
+            graph_type = Admg if value["graph_kind"] == "admg" else Dag
+            sensitivity = value.get("sensitivity")
+            result = cls(
+                graph=graph_type.from_json(json.dumps(value["graph"])),
+                treatment=value["treatment"],
+                outcome=value["outcome"],
+                population=value["population"],
+                observed=value["observed"],
+                sensitivity=None if sensitivity is None else SensitivityFinding(**sensitivity),
+            )
+            if result.contract_id != value.get("contract_id"):
+                raise CausalValueError("failure contract identity does not match its declaration")
+        except (KeyError, TypeError, ValueError) as error:
+            raise CausalValueError(f"invalid failure contract handoff: {error}") from error
+        return result
+
     @property
     def family(self) -> str:
         """``failure``."""
@@ -1181,6 +1260,21 @@ class StudyTemplate:
     routes: tuple[str, ...]
     minimum_sample_size: int | None
 
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-safe unfinished study declaration."""
+        return {
+            "label": self.label,
+            "kind": self.kind,
+            "population": self.population,
+            "interventions": list(self.interventions),
+            "measured": list(self.measured),
+            "joint": self.joint,
+            "evidence": [e._wire() for e in self.evidence],
+            "addresses": list(self.addresses),
+            "routes": list(self.routes),
+            "minimum_sample_size": self.minimum_sample_size,
+        }
+
     def validate(self) -> None:
         """Always refuses ``study_candidate.declarations_required``: a template is not a study."""
         raise StudyCandidateRefusal(
@@ -1206,6 +1300,8 @@ class StudyTemplate:
         whole_cluster_sampling: bool = False,
         notes: Sequence[str] = (),
         provider: str | None = None,
+        host_design_id: str | None = None,
+        experiment_assignment: str | None = None,
     ) -> StudyCandidate:
         """The :class:`StudyCandidate` this template becomes under the caller's declarations."""
         if not isinstance(feasible, bool):
@@ -1240,6 +1336,8 @@ class StudyTemplate:
             notes=notes,
             evidence=self.evidence,
             provider=provider,
+            host_design_id=host_design_id,
+            experiment_assignment=experiment_assignment,
         )
 
     @classmethod
@@ -1274,6 +1372,35 @@ class CandidateGeneration:
 
     templates: tuple[StudyTemplate, ...]
     unmatched: tuple[UnmatchedObligation, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-safe templates and unmatched obligations."""
+        return {
+            "templates": [template.to_dict() for template in self.templates],
+            "unmatched": [
+                {"id": item.id, "kind": item.kind, "route": item.route, "reason": item.reason}
+                for item in self.unmatched
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> CandidateGeneration:
+        """Read a template collection from a host handoff."""
+        try:
+            if (
+                not isinstance(value, Mapping)
+                or not isinstance(value.get("templates"), list)
+                or not isinstance(value.get("unmatched"), list)
+            ):
+                raise ValueError("templates and unmatched must be arrays")
+            for template in value["templates"]:
+                if not isinstance(template, Mapping) or not isinstance(template.get("joint"), bool):
+                    raise ValueError("template joint must be a boolean")
+                if any(not isinstance(e.get("joint"), bool) for e in template["evidence"]):
+                    raise ValueError("evidence joint must be a boolean")
+            return _generation_of(value)
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise CausalValueError(f"invalid candidate generation handoff: {error}") from error
 
 
 def generate_candidates(contract: FailureContract) -> CandidateGeneration:

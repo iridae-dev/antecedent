@@ -204,6 +204,7 @@ fn fixture_family(z: bool) -> ArrivalRequest {
         assignment: vec![(0, ValueWire::Int64(1))],
         operations: 100_000,
         depth: 128,
+        independent_fixed_assignment: false,
         support_rows: 1024,
     }
 }
@@ -223,4 +224,84 @@ fn unequal_arms_are_normalized_within_each_world_and_match_the_generating_model(
         assert!((control.mean.unwrap() - 0.3).abs() < 1e-12, "z={z}: {:?}", control.mean);
         assert!((treated.mean.unwrap() - control.mean.unwrap() - 0.25).abs() < 1e-12);
     }
+    hedge_fixed_trial_matches_unequal_arm_truth_and_replays();
+}
+
+fn hedge_fixed_trial_matches_unequal_arm_truth_and_replays() {
+    let ctx = ExecutionContext::for_tests(3);
+    let mut graph = Admg::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let family =
+        antecedent_design::HedgeRepairFamily::try_new(graph, v(0), v(1), "source", [v(0), v(1)])
+            .unwrap();
+    let mut study = candidate();
+    study.feasibility_notes =
+        Arc::from([Arc::from("antecedent.experiment_assignment.v1:independent_fixed")]);
+    let report = repair(
+        &family,
+        std::slice::from_ref(&study),
+        RepairObjective::MinimizeCost,
+        RepairLimits::default(),
+        &ctx,
+    )
+    .unwrap();
+    let artifact = RepairReportArtifact::build(
+        RepairFamilyRef::Hedge(&family),
+        std::slice::from_ref(&study),
+        &report,
+    )
+    .unwrap();
+    let id = study.semantic_id().to_string();
+    let mut regimes = family.hypothetical_regimes(&[&study]).unwrap();
+    regimes[0].evidence_kind = EvidenceKind::Available;
+    let rid = regimes[0].id;
+    let coord =
+        |i| VariableCoordinate { variable: v(i), domain: VariableDomain::Binary, unit: None };
+    let catalog = EvidenceCatalog::try_new(
+        [Environment::try_new("source", [coord(0), coord(1)], []).unwrap()],
+        regimes,
+        [RegimeBinding {
+            dataset_identity: Some("arrived-dataset".into()),
+            regime: rid,
+            snapshot_identity: "arrived-1".into(),
+            schema_names: Arc::from(["y".into()]),
+            sampling: SamplingDesign::Independent,
+            weights: None,
+            dependence: DependenceGroup::IndependentStudies,
+        }],
+        None,
+    )
+    .unwrap();
+    let mut request = ArrivalRequest {
+        repair_artifact: artifact.to_bytes("repair").unwrap(),
+        ranking_artifact: ranking(&id).export("rank").unwrap(),
+        candidate_id: id,
+        catalog: EvidenceCatalogWire::from_catalog(&catalog),
+        base_laws: vec![],
+        arrived_laws: vec![law(rid, false), law(rid, true)],
+        assignment: vec![(0, ValueWire::Int64(1))],
+        operations: 100_000,
+        depth: 128,
+        support_rows: 1024,
+        independent_fixed_assignment: true,
+    };
+    let treated = execute(&request, &ctx).unwrap();
+    assert!((treated.mean.unwrap() - 0.55).abs() < 1e-12);
+    let sealed =
+        antecedent::analysis::proposal_arrival::ArrivalArtifact::produce(request.clone(), &ctx)
+            .unwrap();
+    let replayed = antecedent::analysis::proposal_arrival::ArrivalArtifact::consume(
+        &sealed.to_bytes().unwrap(),
+        &treated.proposal_identity,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(replayed.result, treated);
+    request.assignment[0].1 = ValueWire::Int64(0);
+    let control = execute(&request, &ctx).unwrap();
+    assert!((control.mean.unwrap() - 0.3).abs() < 1e-12);
+    assert!((treated.mean.unwrap() - control.mean.unwrap() - 0.25).abs() < 1e-12);
+    request.independent_fixed_assignment = false;
+    assert!(execute(&request, &ctx).is_err());
 }

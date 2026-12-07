@@ -290,6 +290,9 @@ class EvidenceNeeds:
             }
         return {
             "available": True,
+            "handoff_version": 1,
+            "contract": self.contract.to_dict(),
+            "candidate_generation": self.templates.to_dict(),
             "obligations": [
                 {
                     "id": o.id,

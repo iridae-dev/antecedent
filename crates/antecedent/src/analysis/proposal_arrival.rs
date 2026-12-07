@@ -9,8 +9,8 @@ use antecedent_design::proposal_receipt::{
     Arrival, ArrivalVerdict, ArrivedEvidence, ProposalBundle, on_arrival,
 };
 use antecedent_design::{
-    DurableStudyCandidate, RepairConsumeLimits, RepairFamilyRef, RepairReportArtifact,
-    TransportRepairFamily, ZTransportFailureSnapshot, ZTransportRepairFamily,
+    DurableStudyCandidate, HedgeRepairFamily, RepairConsumeLimits, RepairFamilyRef,
+    RepairReportArtifact, TransportRepairFamily, ZTransportFailureSnapshot, ZTransportRepairFamily,
 };
 use antecedent_expr::execution_counts::{StaticWorkCounts, count_static_work};
 use antecedent_expr::{
@@ -93,6 +93,9 @@ pub struct ArrivalRequest {
     pub depth: usize,
     /// Finite support row bound.
     pub support_rows: usize,
+    /// Whether the delivered trial used independent fixed assignment.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub independent_fixed_assignment: bool,
 }
 /// Actual successful numerical engine work, measured in the engine itself.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -220,22 +223,29 @@ fn ids(raw: &[u32]) -> Arc<[VariableId]> {
 enum Family {
     Transport(Box<TransportRepairFamily>),
     Z(Box<ZTransportRepairFamily>),
+    Hedge(Box<HedgeRepairFamily>, EvidenceCatalog, u32, u32, String),
 }
 impl Family {
     fn reference(&self) -> RepairFamilyRef<'_> {
         match self {
             Self::Transport(f) => RepairFamilyRef::Transport(f),
             Self::Z(f) => RepairFamilyRef::ZTransport(f),
+            Self::Hedge(f, ..) => RepairFamilyRef::Hedge(f),
         }
     }
     fn base(&self) -> &EvidenceCatalog {
         match self {
             Self::Transport(f) => f.base_catalog(),
             Self::Z(f) => f.snapshot().catalog(),
+            Self::Hedge(_, base, ..) => base,
         }
     }
 }
-fn family(a: &RepairReportArtifact, ctx: &ExecutionContext) -> Result<Family, IoError> {
+fn family(
+    a: &RepairReportArtifact,
+    r: &ArrivalRequest,
+    ctx: &ExecutionContext,
+) -> Result<Family, IoError> {
     match (a.premises.family.as_str(), &a.premises.transport, &a.premises.z_transport) {
         ("transport", Some(t), None) => {
             let graph = admg_from_wire(&t.graph)?;
@@ -273,6 +283,35 @@ fn family(a: &RepairReportArtifact, ctx: &ExecutionContext) -> Result<Family, Io
             Ok(Family::Z(Box::new(
                 ZTransportRepairFamily::try_new(snapshot, limits).map_err(native_error)?,
             )))
+        }
+        ("hedge", None, None) => {
+            let i = a.premises.identification.as_ref().ok_or_else(|| {
+                refused(antecedent_core::reason_details::proposal_arrival::PROOF_NOT_BOUND)
+            })?;
+            let graph = admg_from_wire(i.admg.as_ref().ok_or_else(|| {
+                refused(antecedent_core::reason_details::proposal_arrival::PROOF_NOT_BOUND)
+            })?)?;
+            let f = HedgeRepairFamily::try_new(
+                graph,
+                VariableId::from_raw(i.treatment),
+                VariableId::from_raw(i.outcome),
+                i.population.as_str(),
+                ids(a.data.base_law.as_deref().unwrap_or(&[])).iter().copied(),
+            )
+            .map_err(native_error)?;
+            if !r.independent_fixed_assignment
+                || !r.base_laws.is_empty()
+                || r.catalog.environments.len() != 1
+                || r.catalog.environments[0].identity != i.population
+                || !r.catalog.environments[0].selection_targets.is_empty()
+                || r.catalog.target_sampling.is_some()
+            {
+                return Err(unsupported(antecedent_core::reason_details::proposal_arrival::INDEPENDENT_JOINT_STUDY_REQUIRED));
+            }
+            let mut base = r.catalog.to_catalog()?;
+            base.regimes = Arc::from([]);
+            base.bindings = Arc::from([]);
+            Ok(Family::Hedge(Box::new(f), base, i.treatment, i.outcome, i.population.clone()))
         }
         _ => Err(unsupported(
             antecedent_core::reason_details::proposal_arrival::FAMILY_NOT_SUPPORTED,
@@ -334,6 +373,47 @@ fn validate_delivery(
         ));
     }
     let regime = &delivered[0];
+    if let Family::Hedge(_, _, treatment, outcome, population) = f {
+        if !candidate
+            .feasibility_notes
+            .iter()
+            .any(|note| note.as_ref() == "antecedent.experiment_assignment.v1:independent_fixed")
+        {
+            return Err(unsupported(
+                antecedent_core::reason_details::proposal_arrival::INDEPENDENT_JOINT_STUDY_REQUIRED,
+            ));
+        }
+        if regime.population.as_ref() != population
+            || regime.interventions.as_ref() != [VariableId::from_raw(*treatment)]
+            || regime.measured.as_ref() != [VariableId::from_raw(*outcome)]
+            || !regime.intervention_values.is_empty()
+        {
+            return Err(unsupported(
+                antecedent_core::reason_details::proposal_arrival::FAMILY_NOT_SUPPORTED,
+            ));
+        }
+        let binary = |v: &ValueWire| match v {
+            ValueWire::Float64(x) if *x == 0.0 => Some(false),
+            ValueWire::Float64(x) if *x == 1.0 => Some(true),
+            ValueWire::Int64(0) => Some(false),
+            ValueWire::Int64(1) => Some(true),
+            ValueWire::Bool(x) => Some(*x),
+            _ => None,
+        };
+        let arms: BTreeSet<_> = r
+            .arrived_laws
+            .iter()
+            .filter_map(|l| l.interventions.first().and_then(|(_, v)| binary(v)))
+            .collect();
+        if r.arrived_laws.len() != 2
+            || arms.len() != 2
+            || !r.arrived_laws.iter().all(|l| l.interventions.len() == 1)
+        {
+            return Err(refused(
+                antecedent_core::reason_details::proposal_arrival::PROVIDER_BINDING_MISMATCH,
+            ));
+        }
+    }
     let binding = catalog.bindings.iter().find(|b| b.regime == regime.id).ok_or_else(|| {
         refused(antecedent_core::reason_details::proposal_arrival::BINDING_MISSING)
     })?;
@@ -406,6 +486,7 @@ fn bind_arrival_program(
     r: &ArrivalRequest,
     family: &Family,
     catalog: &EvidenceCatalog,
+    arrival_proof: &[u8],
     ctx: &ExecutionContext,
 ) -> Result<BoundArrivalProgram, IoError> {
     let laws = r
@@ -433,6 +514,29 @@ fn bind_arrival_program(
                 to_cbor(&bound.derivation().to_record())?,
                 data,
             )
+        }
+        Family::Hedge(_, _, treatment, outcome, population) => {
+            let regime = catalog.regimes.first().ok_or_else(|| {
+                refused(antecedent_core::reason_details::proposal_arrival::PROOF_NOT_BOUND)
+            })?;
+            let mut arena = antecedent_expr::CausalExprArena::new();
+            let variables = arena.intern_var_set([VariableId::from_raw(*outcome)]);
+            let conditioned_on = arena.empty_var_set();
+            let intervention = arena.intern_intervention_set([VariableId::from_raw(*treatment)]);
+            let root = arena
+                .intern_distribution_tagged(
+                    antecedent_expr::DistributionLeaf {
+                        variables,
+                        conditioned_on,
+                        intervention,
+                        domain: antecedent_expr::DomainRef::Interventional,
+                    },
+                    population.as_str(),
+                    Some(regime.id),
+                    Some(antecedent_expr::DomainRef::Interventional),
+                )
+                .map_err(native_error)?;
+            (arena, root, ids(&[*outcome]), ids(&[*treatment]), arrival_proof.to_vec(), data)
         }
         Family::Z(f) => {
             let s = f.snapshot();
@@ -502,26 +606,33 @@ fn evaluate_arrival(
         .ok_or_else(|| {
             refused(antecedent_core::reason_details::proposal_arrival::CANDIDATE_MISSING)
         })?;
-    let family = family(&repair, ctx)?;
+    let family = family(&repair, r, ctx)?;
     let (catalog, total, snapshot, delivered) = validate_delivery(r, &family, &candidate)?;
     let arrival = Arrival {
         snapshot_id: snapshot.clone(),
         sample_size: total,
         evidence: ArrivedEvidence::CatalogDelta(delivered),
     };
-    match on_arrival(receipt, family.reference(), &candidate, &arrival, ctx)
+    let arrival_proof = match on_arrival(receipt, family.reference(), &candidate, &arrival, ctx)
         .map_err(native_error)?
     {
-        ArrivalVerdict::Verified { .. } => {}
+        ArrivalVerdict::Verified { checker, steps, exact, snapshot_id } => {
+            if matches!(family, Family::Hedge(..)) && checker != "hedge.experiment" {
+                return Err(unsupported(
+                    antecedent_core::reason_details::proposal_arrival::FAMILY_NOT_SUPPORTED,
+                ));
+            }
+            to_cbor(&(checker, steps, exact, snapshot_id))?
+        }
         _ => {
             return Err(refused(
                 antecedent_core::reason_details::proposal_arrival::STRUCTURAL_ARRIVAL_REFUSED,
             ));
         }
-    }
+    };
     let (evaluated, counts) = count_static_work(|| {
         let BoundArrivalProgram { arena, root, outcomes, treatments, proof, data } =
-            bind_arrival_program(r, &family, &catalog, ctx)?;
+            bind_arrival_program(r, &family, &catalog, &arrival_proof, ctx)?;
         let assigned: BTreeSet<_> = r.assignment.iter().map(|(v, _)| *v).collect();
         if assigned.len() != r.assignment.len()
             || assigned != treatments.iter().map(|v| v.raw()).collect()

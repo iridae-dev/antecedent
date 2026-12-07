@@ -58,6 +58,9 @@ fn preserved_catalog(
                 reason_code!("invalid_argument"),
             )
         })?;
+    if original.premises.family == "hedge" && original.data.catalog.is_none() {
+        return Ok(parsed);
+    }
     let base = original
         .data
         .catalog

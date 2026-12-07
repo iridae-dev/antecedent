@@ -114,6 +114,9 @@ pub enum PriorDeclWire {
 pub struct DecisionDeclWire {
     /// Identity of the decision contract the problem implements.
     pub contract_identity: String,
+    /// Exact decision state, when the declaration is bound to a scientific quantity.
+    #[serde(default)]
+    pub state_quantity: Option<ScientificQuantityWire>,
     /// Utility unit.
     pub utility_unit: String,
     /// Terminal action identities.
@@ -187,6 +190,41 @@ pub struct SignalDeclWire {
     /// Largest enumerated support (default: the engine's limit).
     #[serde(default)]
     pub max_support: Option<usize>,
+}
+
+impl SignalDeclWire {
+    /// Validate and fingerprint a candidate-specific signal request before supplying a law.
+    pub fn fingerprint(
+        self,
+        candidate_id: String,
+        sample_size: u64,
+    ) -> Result<String, DesignRankingError> {
+        let request = self.into_request(candidate_id, sample_size)?;
+        request.validate()?;
+        Ok(request.fingerprint())
+    }
+
+    fn into_request(
+        self,
+        candidate_id: String,
+        sample_size: u64,
+    ) -> Result<SignalRequest, DesignRankingError> {
+        let defaults = SignalLimits::default();
+        Ok(SignalRequest {
+            candidate_id,
+            prior_id: self.prior_id,
+            state_quantity: quantity(self.state_quantity)?,
+            observation_quantity: quantity(self.observation_quantity)?,
+            sample_size,
+            rng_seed: self.rng_seed,
+            evidence_lineage: self.evidence_lineage,
+            conditional_independence: self.conditional_independence,
+            limits: SignalLimits {
+                max_sample_size: self.max_sample_size.unwrap_or(defaults.max_sample_size),
+                max_support: self.max_support.unwrap_or(defaults.max_support),
+            },
+        })
+    }
 }
 
 /// The law an external provider attests.
@@ -266,6 +304,15 @@ pub struct ExternalDeclWire {
     /// Sample size the supplier's law was produced for.
     #[serde(default)]
     pub attested_sample_size: Option<u64>,
+    /// Supplier-attested exact request fingerprint.
+    #[serde(default)]
+    pub attested_request_fingerprint: Option<String>,
+    /// Supplier-attested state coordinate, if explicitly provided.
+    #[serde(default)]
+    pub attested_state: Option<ScientificQuantityWire>,
+    /// Supplier-attested observation coordinate, if explicitly provided.
+    #[serde(default)]
+    pub attested_observation: Option<ScientificQuantityWire>,
 }
 
 /// One candidate study.
@@ -486,7 +533,27 @@ fn external_provider(
         attested_candidate_id,
         attested_prior_id,
         attested_sample_size,
+        attested_request_fingerprint,
+        attested_state,
+        attested_observation,
     } = declared;
+    if attested_request_fingerprint.is_some_and(|fingerprint| fingerprint != request.fingerprint())
+    {
+        return Err(invalid("external provider attested request fingerprint does not match"));
+    }
+    if attested_state
+        .map(quantity)
+        .transpose()?
+        .is_some_and(|q| q.require_same_coordinate(&request.state_quantity).is_err())
+        || attested_observation
+            .map(quantity)
+            .transpose()?
+            .is_some_and(|q| q.require_same_coordinate(&request.observation_quantity).is_err())
+    {
+        return Err(invalid(
+            "external provider attested coordinates do not match the signal request",
+        ));
+    }
     // The checked external signal and update is its own published output, consumed by the
     // ranking that values the candidate.
     let publication = crate::analysis::supplied_terminal::nested_family(
@@ -548,21 +615,7 @@ impl TryFrom<CandidateDeclWire> for EvsiCandidate {
             provider,
             reused_observation_ids,
         } = declared;
-        let defaults = SignalLimits::default();
-        let signal_request = SignalRequest {
-            candidate_id: semantic_id.clone(),
-            prior_id: signal.prior_id,
-            state_quantity: quantity(signal.state_quantity)?,
-            observation_quantity: quantity(signal.observation_quantity)?,
-            sample_size,
-            rng_seed: signal.rng_seed,
-            evidence_lineage: signal.evidence_lineage,
-            conditional_independence: signal.conditional_independence,
-            limits: SignalLimits {
-                max_sample_size: signal.max_sample_size.unwrap_or(defaults.max_sample_size),
-                max_support: signal.max_support.unwrap_or(defaults.max_support),
-            },
-        };
+        let signal_request = signal.into_request(semantic_id.clone(), sample_size)?;
         let provider = provider_for(provider, &signal_request)?;
         Ok(Self {
             semantic_id,
@@ -586,6 +639,7 @@ struct Decision {
     contract_identity: String,
     utility_unit: String,
     action_ids: Vec<String>,
+    state_quantity: Option<ScientificQuantity>,
 }
 
 impl TryFrom<DecisionDeclWire> for Decision {
@@ -594,6 +648,7 @@ impl TryFrom<DecisionDeclWire> for Decision {
     fn try_from(decision: DecisionDeclWire) -> Result<Self, Self::Error> {
         let DecisionDeclWire {
             contract_identity,
+            state_quantity,
             utility_unit,
             action_ids,
             intercepts,
@@ -626,7 +681,8 @@ impl TryFrom<DecisionDeclWire> for Decision {
             PriorDeclWire::Draws { states } => DecisionPrior::Draws(states),
             PriorDeclWire::Normal { mean, variance } => DecisionPrior::Normal { mean, variance },
         };
-        Ok(Self { problem, prior, contract_identity, utility_unit, action_ids })
+        let state_quantity = state_quantity.map(quantity).transpose()?;
+        Ok(Self { problem, prior, contract_identity, utility_unit, action_ids, state_quantity })
     }
 }
 
@@ -636,6 +692,7 @@ struct Prepared {
     prior: DecisionPrior<f64>,
     request: EvsiRequest,
     source_digests: Vec<String>,
+    state_quantity: Option<ScientificQuantity>,
 }
 
 impl TryFrom<DesignRankingRequestWire> for Prepared {
@@ -655,10 +712,27 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             max_candidates,
             monte_carlo,
         } = wire;
-        let Decision { problem, prior, contract_identity, utility_unit, action_ids } =
-            Decision::try_from(decision)?;
+        let Decision {
+            problem,
+            prior,
+            contract_identity,
+            utility_unit,
+            action_ids,
+            state_quantity,
+        } = Decision::try_from(decision)?;
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
+        if let Some(state) = &state_quantity {
+            for candidate in &candidates {
+                if state.require_same_coordinate(&candidate.signal_request.state_quantity).is_err()
+                {
+                    return Err(invalid(format!(
+                        "candidate {:?} signal state does not match the decision state quantity",
+                        candidate.semantic_id
+                    )));
+                }
+            }
+        }
         let rank_config =
             monte_carlo.map_or_else(DesignRankConfig::default, |mc| DesignRankConfig {
                 min_batches: mc.min_batches,
@@ -684,7 +758,7 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             tie_tolerance,
             max_candidates,
         };
-        Ok(Self { problem, prior, request, source_digests })
+        Ok(Self { problem, prior, request, source_digests, state_quantity })
     }
 }
 
@@ -870,7 +944,7 @@ fn seal_prepared(
     lowered_program: Option<SemanticDigest>,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
     let report = evaluation.report();
-    let artifact = antecedent_design::design_ranking_artifact::seal_with_context(
+    let mut artifact = antecedent_design::design_ranking_artifact::seal_with_context(
         &SealInputs {
             problem: &prepared.problem,
             prior: &prepared.prior,
@@ -881,6 +955,10 @@ fn seal_prepared(
         &evaluation,
         ctx,
     )?;
+    if let Some(state) = &prepared.state_quantity {
+        artifact.decision.state_quantity = Some(ScientificQuantityWire::from(state));
+        artifact.reseal().map_err(DesignRankingArtifactError::from)?;
+    }
     let ranking = RankingRecord::from_evsi(report, &prepared.source_digests)?;
     Ok(DesignRankingEvaluation {
         report: evaluation.into_report(),

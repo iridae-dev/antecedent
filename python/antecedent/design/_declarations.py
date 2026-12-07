@@ -61,6 +61,7 @@ from .._columns import coerce_fields
 from .._native import composition_lineage as _composition_lineage
 from .._native import consume_design_ranking as _consume
 from .._refusal import raise_refusal
+from .._validate import count as _count
 from ..decision import Contract
 from ..errors import CausalTypeError, CausalValueError, StructuredRefusal
 from ..external import LineageLink
@@ -299,10 +300,14 @@ class DesignDecision:
     actions: tuple[ActionUtility, ...]
     prior: StatePrior
     utility_units: str | None = None
+    state: ScientificQuantity | None = None
+    _contract_state: ScientificQuantity | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.contract, (Contract, str)):
             raise CausalTypeError("contract must be a decision.Contract or its identity string")
+        if self.state is not None and not isinstance(self.state, ScientificQuantity):
+            raise CausalTypeError("state must be a ScientificQuantity")
         if not isinstance(self.prior, StatePrior):
             raise CausalTypeError("prior must be a design.StatePrior")
         coerce_fields(self, actions=tuple(self.actions))
@@ -367,7 +372,14 @@ class DesignDecision:
             intercept, slope = _affine_in_state(action, state)
             actions.append(ActionUtility(action.id, intercept, slope))
         units = ordinary.utility_units if ordinary is not contract else None
-        return cls(contract=contract, actions=tuple(actions), prior=prior, utility_units=units)
+        return cls(
+            contract=contract,
+            actions=tuple(actions),
+            prior=prior,
+            utility_units=units,
+            state=state,
+            _contract_state=state,
+        )
 
     def _identity(self) -> str:
         return self.contract if isinstance(self.contract, str) else str(self.contract.identity)
@@ -383,18 +395,80 @@ class DesignDecision:
         return str(units)
 
     def _wire(self) -> dict[str, Any]:
+        if self._contract_state is not None:
+            if not isinstance(self.contract, Contract) or self.state != self._contract_state:
+                raise CausalValueError("the contract-derived decision state cannot be changed")
+            ordinary = self.contract._ordinary()
+            expected = tuple(
+                ActionUtility(action.id, *_affine_in_state(action, self._contract_state))
+                for action in ordinary.actions
+            )
+            if self.actions != expected or self._units() != ordinary.utility_units:
+                raise CausalValueError("the contract-derived decision utilities cannot be changed")
         if not isinstance(self.contract, str):
             declared = {action.id for action in self.contract.actions}
             if declared != {action.id for action in self.actions}:
                 raise CausalValueError("the decision's actions must be the contract's actions")
         return {
             "contract_identity": self._identity(),
+            "state_quantity": self.state._wire() if self.state is not None else None,
             "utility_unit": self._units(),
             "action_ids": [a.id for a in self.actions],
             "intercepts": [float(a.intercept) for a in self.actions],
             "slopes": [float(a.slope) for a in self.actions],
             "prior": self.prior._wire(),
         }
+
+    def to_dict(self) -> dict[str, Any]:
+        """Versioned scalar affine decision request for a host to supply study signals.
+
+        This is a declaration, not a retained decision-contract attestation. Signal providers
+        and their attestations must be supplied separately when constructing EvidenceValue.
+        """
+        if self.prior._checked is not None:
+            raise CausalValueError("a checked prior cannot be exported as a bare decision request")
+        return {
+            "version": 1,
+            "decision": self._wire(),
+            "signal_requirements": {
+                "state_quantity": None if self.state is None else self.state._wire()
+            },
+        }
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> DesignDecision:
+        """Read a scalar affine decision declaration; it does not attest its contract."""
+        try:
+            if value["version"] != 1:
+                raise ValueError("unsupported decision request version")
+            wire = value["decision"]
+            state_wire = wire.get("state_quantity")
+            if value["signal_requirements"]["state_quantity"] != state_wire:
+                raise ValueError("signal state does not match the decision state")
+            state = None if state_wire is None else ScientificQuantity._from_wire(state_wire)
+            prior_wire = wire["prior"]
+            if prior_wire["kind"] == "draws":
+                prior = StatePrior.draws(prior_wire["states"])
+            elif prior_wire["kind"] == "normal":
+                prior = StatePrior.normal(prior_wire["mean"], prior_wire["variance"])
+            else:
+                raise ValueError("unknown prior kind")
+            ids, intercepts, slopes = wire["action_ids"], wire["intercepts"], wire["slopes"]
+            if not ids or len(ids) != len(intercepts) or len(ids) != len(slopes):
+                raise ValueError("action arrays must be nonempty and have equal lengths")
+            actions = tuple(
+                ActionUtility(name, float(intercept), float(slope))
+                for name, intercept, slope in zip(ids, intercepts, slopes, strict=True)
+            )
+            return cls(
+                contract=wire["contract_identity"],
+                actions=actions,
+                prior=prior,
+                utility_units=wire["utility_unit"],
+                state=state,
+            )
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise CausalValueError(f"invalid decision request: {error}") from error
 
     @outcome_operation
     def derive_rollout(
@@ -607,6 +681,44 @@ class SignalSpec:
     def __post_init__(self) -> None:
         coerce_fields(self, evidence_lineage=tuple(self.evidence_lineage))
 
+    def fingerprint(self, candidate_id: str, sample_size: int) -> str:
+        """Validate and identify the exact candidate-specific request for a supplier."""
+        from .._native import signal_request_fingerprint
+
+        return signal_request_fingerprint(json.dumps(self._wire()), candidate_id, sample_size)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Versioned scientific declaration for a prospective signal supplier.
+
+        Send the candidate identity and sample size alongside it. The same
+        native fingerprint is used for preflight and during ranking.
+        """
+        return {"version": 1, "signal": self._wire()}
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> SignalSpec:
+        """Restore the declaration before validating a candidate's fingerprint."""
+        try:
+            if not isinstance(value, Mapping) or type(value.get("version")) is not int:
+                raise ValueError("the signal request needs an integer version")
+            if value["version"] != 1:
+                raise ValueError("unsupported signal request version")
+            wire = value["signal"]
+            if not isinstance(wire, Mapping) or not isinstance(wire.get("evidence_lineage"), list):
+                raise ValueError("the signal request needs an evidence lineage array")
+            return cls(
+                prior_id=wire["prior_id"],
+                state=ScientificQuantity.from_wire(wire["state_quantity"]),
+                observation=ScientificQuantity.from_wire(wire["observation_quantity"]),
+                evidence_lineage=tuple(wire["evidence_lineage"]),
+                conditional_independence=wire["conditional_independence"],
+                rng_seed=_count(wire["rng_seed"], "rng_seed"),
+                max_sample_size=wire["max_sample_size"],
+                max_support=wire["max_support"],
+            )
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise CausalValueError(f"invalid signal request: {error}") from error
+
     def _wire(self) -> dict[str, Any]:
         return {
             "prior_id": self.prior_id,
@@ -718,10 +830,10 @@ class ExternalLaw:
 class ExternalSignal(SignalProvider):
     """An external provider's attested candidate signal and update.
 
-    The exact request fingerprint is bound by Antecedent to the request evaluated, never
-    supplied by the provider. ``attested_candidate_id``, ``attested_prior_id`` and
-    ``attested_sample_size`` state what the supplier's object was produced for (default: the
-    candidate's own); a different candidate, prior or sample size refuses.
+    Antecedent computes the request fingerprint. A supplier may attest it using
+    ``attested_request_fingerprint`` (obtainable from :meth:`SignalSpec.fingerprint`)
+    and may also attest the candidate, prior, sample size, state, and observation.
+    Any supplied mismatch refuses; omitted attestations default to the request.
     """
 
     provider_id: str
@@ -733,6 +845,9 @@ class ExternalSignal(SignalProvider):
     attested_candidate_id: str | None = None
     attested_prior_id: str | None = None
     attested_sample_size: int | None = None
+    attested_request_fingerprint: str | None = None
+    attested_state: ScientificQuantity | None = None
+    attested_observation: ScientificQuantity | None = None
 
     @property
     def trust(self) -> TrustLabel:  # type: ignore[override]
@@ -751,6 +866,11 @@ class ExternalSignal(SignalProvider):
             "attested_candidate_id": self.attested_candidate_id,
             "attested_prior_id": self.attested_prior_id,
             "attested_sample_size": self.attested_sample_size,
+            "attested_request_fingerprint": self.attested_request_fingerprint,
+            "attested_state": self.attested_state._wire() if self.attested_state else None,
+            "attested_observation": self.attested_observation._wire()
+            if self.attested_observation
+            else None,
         }
 
 
@@ -987,6 +1107,8 @@ class ConsumedRanking:
     entries: tuple[ConsumedEntry, ...]
     search: DesignSearchReceipt
     calibration: Literal["not_measured"]
+    #: The checked scientific decision state, if the artifact retained one.
+    decision_state: ScientificQuantity | None = None
     #: Checked derivation chain, retained independently of the original provider.
     lineage: tuple[LineageLink, ...] = ()
 
@@ -1054,6 +1176,11 @@ def _consumed_from_wire(wire: Mapping[str, Any]) -> ConsumedRanking:
         entries=entries,
         search=_search(wire["search"]),
         calibration=wire["calibration"],
+        decision_state=(
+            ScientificQuantity._from_wire(wire["decision_state"])
+            if wire.get("decision_state")
+            else None
+        ),
         lineage=_links(wire["lineage"]),
     )
 

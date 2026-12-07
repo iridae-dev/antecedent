@@ -12,6 +12,8 @@ design_ranking_artifact}.rs``, derived by hand and not read from the code under 
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import design as dr
@@ -43,6 +45,30 @@ def _signal() -> dr.SignalSpec:
         evidence_lineage=("snapshot:a",),
         rng_seed=3,
     )
+
+
+def test_portable_signal_request_matches_native_candidate_fingerprint() -> None:
+    signal = dr.SignalSpec(
+        prior_id="prior-with-lineage",
+        state=_quantity("state"),
+        observation=_quantity("signal"),
+        evidence_lineage=("scan:1", "scan:2"),
+        conditional_independence="condition_on_policy",
+        rng_seed=11,
+        max_sample_size=20,
+        max_support=5,
+    )
+    serialized = json.loads(json.dumps(signal.to_dict()))
+    restored = dr.SignalSpec.from_dict(serialized)
+    assert restored == signal
+    expected = signal.fingerprint("candidate", 10)
+    assert restored.fingerprint("candidate", 10) == expected
+    assert restored.fingerprint("candidate", 11) != expected
+    serialized["signal"]["state_quantity"]["horizon"] += 1
+    changed = dr.SignalSpec.from_dict(serialized)
+    assert changed.fingerprint("candidate", 10) != expected
+    with pytest.raises(CausalValueError, match="unsupported signal request version"):
+        dr.SignalSpec.from_dict({**serialized, "version": 2})
 
 
 GUESS = dr.DesignDecision(
@@ -260,6 +286,65 @@ def test_predictive_law_without_a_coherent_update_refuses() -> None:
     with pytest.raises(dr.SignalProviderRefusal) as caught:
         dr.evsi(GUESS, dr.Candidate("study", 1, _external(unnormalised)), signal=_signal())
     assert caught.value.detail == reason_details.signal_provider.LAW_INCOHERENT
+
+
+@pytest.mark.parametrize(
+    ("states", "probabilities", "rows"),
+    [
+        # Within each action's support and coherent in the mean, but the
+        # two utilities must sum to 1 after every observation.
+        ([0.0, 1.0], [0.5, 0.5], [[1.0, 0.3], [0.0, 0.7]]),
+        # A common mean in each branch, but the prior has mass in the
+        # interior. The signal cannot move all of it to the endpoints.
+        ([0.0, 0.5, 1.0], [0.5, 0.5], [[1.0, 0.0], [0.0, 1.0]]),
+        # A common mean outside the prior support, even though its
+        # unconditional mean equals the prior mean.
+        ([0.0, 1.0], [0.25, 0.75], [[1.2, -0.2], [4 / 15, 11 / 15]]),
+    ],
+)
+def test_external_decision_values_need_feasible_posterior_means(
+    states: list[float], probabilities: list[float], rows: list[list[float]]
+) -> None:
+    decision = dr.DesignDecision(
+        contract=GUESS.contract,
+        actions=GUESS.actions,
+        prior=dr.StatePrior.draws(states),
+        utility_units=GUESS.utility_units,
+    )
+    law = dr.ExternalLaw.decision_values(probabilities, ["guess0", "guess1"], rows)
+    with pytest.raises(dr.DesignRankingRefusal) as caught:
+        dr.evsi(decision, dr.Candidate("study", 1, _external(law)), signal=_signal())
+    assert caught.value.detail == reason_details.evsi.DECISION_VALUES_INCOHERENT
+
+
+def test_external_decision_values_agree_with_bayes_on_an_interior_prior_draw() -> None:
+    states = [0.0, 0.5, 1.0]
+    decision = dr.DesignDecision(
+        contract=GUESS.contract,
+        actions=GUESS.actions,
+        prior=dr.StatePrior.draws(states),
+        utility_units=GUESS.utility_units,
+    )
+    likelihood = dr.ExternalLaw.likelihood(states, [0.0, 1.0], [[1.0, 0.5, 0.0], states])
+    # Each outcome has probability 1/2. For y=1 the posterior mass on the
+    # two nonzero states is (1/3, 2/3), hence the posterior mean is 5/6.
+    values = dr.ExternalLaw.decision_values(
+        [0.5, 0.5], ["guess0", "guess1"], [[5 / 6, 1 / 6], [1 / 6, 5 / 6]]
+    )
+    ranking = dr.rank_designs(
+        [
+            dr.Candidate("native-bayes", 1, _external(likelihood)),
+            dr.Candidate("attested-values", 1, _external(values)),
+        ],
+        decision=decision,
+        signal=_signal(),
+    )
+    replay = require_success(
+        dr.consume(bytes(ranking.export()), expected_identity=ranking.expectation())
+    )
+    for row in replay.entries:
+        assert row.evsi == pytest.approx(1 / 3, abs=1e-12)
+        assert row.provider_trust == "externally_attested"
 
 
 def test_a_request_without_lineage_or_independence_refuses() -> None:

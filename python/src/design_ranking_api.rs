@@ -14,7 +14,8 @@ use std::collections::BTreeMap;
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
 use antecedent::analysis::design_ranking::{
     ConsumeExpectation, CostMapDeclWire, DesignRankingError, DesignRankingRequestWire,
-    StructuralCandidateDeclWire, compile_for_study, evaluate, evaluate_for_study, rank_structural,
+    SignalDeclWire, StructuralCandidateDeclWire, compile_for_study, evaluate, evaluate_for_study,
+    rank_structural,
 };
 use antecedent::data::TableView;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
@@ -98,6 +99,19 @@ fn payload_error(error: &DesignRankingError) -> Result<String, PyErr> {
     error.refusal().map(|r| external_refusal_json(&r)).ok_or_else(|| serialization(error))
 }
 
+/// Fingerprint a validated candidate-specific signal request for supplier attestation.
+#[pyfunction]
+fn signal_request_fingerprint(
+    signal_json: &str,
+    candidate_id: String,
+    sample_size: u64,
+) -> PyResult<String> {
+    check_size(signal_json)?;
+    let signal: SignalDeclWire =
+        serde_json::from_str(signal_json).map_err(|e| invalid_declaration(&e))?;
+    signal.fingerprint(candidate_id, sample_size).map_err(|e| value_err(e.to_string()))
+}
+
 /// Evaluate every declared candidate's EVSI and seal the ranking:
 /// `(artifact body json, artifact bytes, refusal json)`.
 #[pyfunction]
@@ -170,6 +184,7 @@ fn consumed_json(done: &antecedent::analysis::design_ranking::ConsumedDesignRank
         "calibration": done.calibration,
         "basis": ranking.basis.as_str(),
         "decision_contract_identity": ranking.decision_contract_identity,
+        "decision_state": done.decision_state,
         "utility_unit": ranking.utility_unit,
         "rng_seed": ranking.rng_seed,
         "source_digests": ranking.source_digests,
@@ -482,6 +497,7 @@ fn evaluate_design_ranking_for_study(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(signal_request_fingerprint, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_design_ranking, m)?)?;
     m.add_function(wrap_pyfunction!(consume_design_ranking, m)?)?;
     m.add_function(wrap_pyfunction!(compile_design_ranking_for_study, m)?)?;

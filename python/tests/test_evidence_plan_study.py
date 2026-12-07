@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import design, repair
-from antecedent.errors import CausalUnsupportedError, EffectNotIdentified
+from antecedent.errors import CausalUnsupportedError, CausalValueError, EffectNotIdentified
 from antecedent.fallback import (
     AnalysisWithFallback,
     EvidenceNeeds,
@@ -269,3 +269,82 @@ def test_an_identified_study_returns_the_ordinary_result_and_owes_no_evidence():
             graph=graph, treatment="t", outcome="y", population="study", observed=["t", "y"]
         )
     assert caught.value.detail == reason_details.identification_repair.NOT_A_FAILURE
+
+
+def test_fallback_host_handoff_round_trips_contract_and_templates():
+    import json
+
+    needs = _described(_confounded_data(), _bow())
+    wire = json.loads(json.dumps(needs.to_dict()))
+    assert wire["handoff_version"] == 1
+    contract = repair.FailureContract.from_dict(wire["contract"])
+    assert contract.contract_id == needs.contract.contract_id
+    generation = repair.CandidateGeneration.from_dict(wire["candidate_generation"])
+    assert generation == needs.templates
+    assert repair.generate_candidates(contract) == generation
+    wire["contract"]["population"] = "different"
+    with pytest.raises(CausalValueError, match="identity"):
+        repair.FailureContract.from_dict(wire["contract"])
+    with pytest.raises(CausalValueError, match="invalid"):
+        repair.FailureContract.from_dict({"version": 1, "graph_kind": "dag"})
+    with pytest.raises(CausalValueError, match="invalid"):
+        repair.CandidateGeneration.from_dict({"templates": [{"joint": "yes"}], "unmatched": []})
+
+
+def test_host_design_identity_is_bound_and_namespace_is_reserved():
+    first = _declared("first", ["t", "y"], 10)
+    from dataclasses import replace
+
+    a = replace(first, host_design_id="variant-a")
+    b = replace(first, label="second", host_design_id="variant-b")
+    assert a._wire()["notes"] != b._wire()["notes"]
+    assert a._wire()["notes"] == ["antecedent.host_design_id.v1:76617269616e742d61"]
+    with pytest.raises(CausalValueError, match="reserved"):
+        replace(first, notes=["antecedent.host_design_id.v1:61"])
+
+
+def test_evidence_plan_rejects_signal_for_a_different_decision_state():
+    from dataclasses import replace
+
+    from test_decision_flow_bridge import _guess_contract
+    from test_design_ranking import _accuracy_posterior, _external, _signal
+
+    needs = _described(_hedge_data(), _hedge())
+    trial = _declared("trial", ["y"], 20, kind="experiment", interventions=["t"])
+    problem = design.DesignDecision.from_contract(
+        _guess_contract(), prior=design.StatePrior.draws([0.0, 1.0])
+    )
+    provider = _external(_accuracy_posterior(0.75))
+    value = design.EvidenceValue(problem, {"trial": design.StudyValue(provider, _signal())})
+    plan = require_success(design.evidence_plan(needs.contract, [trial], value=value))
+    assert plan.best.value is not None
+    wrong = replace(_signal(), state=replace(_signal().state, population_id="elsewhere"))
+    value = replace(value, studies={"trial": design.StudyValue(provider, wrong)})
+    with pytest.raises(CausalUnsupportedError, match="signal state"):
+        require_success(design.evidence_plan(needs.contract, [trial], value=value))
+
+
+def test_portable_affine_decision_request_retains_state_and_prior():
+    import json
+
+    from test_decision_flow_bridge import _guess_contract
+
+    decision = design.DesignDecision.from_contract(
+        _guess_contract(), prior=design.StatePrior.draws([0.0, 1.0])
+    )
+    request = json.loads(json.dumps(decision.to_dict()))
+    restored = design.DesignDecision.from_dict(request)
+    assert restored._wire() == decision._wire()
+    request["signal_requirements"]["state_quantity"] = None
+    with pytest.raises(CausalValueError, match="signal state"):
+        design.DesignDecision.from_dict(request)
+
+
+def test_independent_assignment_is_explicit_and_reserved():
+    from dataclasses import replace
+
+    trial = _declared("trial", ["y"], 10, kind="experiment", interventions=["t"])
+    assigned = replace(trial, experiment_assignment="independent_fixed")
+    assert "antecedent.experiment_assignment.v1:independent_fixed" in assigned._wire()["notes"]
+    with pytest.raises(CausalValueError, match="reserved"):
+        replace(trial, notes=["antecedent.experiment_assignment.v1:independent_fixed"])

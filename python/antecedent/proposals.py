@@ -47,7 +47,7 @@ import json
 import struct
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from antecedent import _reason_details
 
@@ -58,6 +58,10 @@ from ._native import proposal_ranked_candidates as _ranked_candidates
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution
+
+if TYPE_CHECKING:
+    from .decision import Contract
+    from .proposal_arrival import ArrivalDecision, ArrivedStudy
 
 EvidenceKindName = Literal["available", "manipulable", "proposed"]
 
@@ -271,7 +275,7 @@ class ArrivedEvidence:
     ``sample_size`` must equal the candidate's planned size and ``snapshot_id``
     names the delivered snapshot. Build with :meth:`law` (an observed law of a
     back-door contract's variables) or :meth:`regimes` (actual regimes added to a
-    transport contract's catalog).
+    transport contract's catalog or a hedge experiment).
     """
 
     snapshot_id: str
@@ -428,7 +432,10 @@ class ProposalBundle:
         repair_artifact: bytes,
         ranking_artifact: bytes,
         *,
-        contract: repair.TransportContract | repair.BackdoorContract | None = None,
+        contract: repair.TransportContract
+        | repair.BackdoorContract
+        | repair.HedgeContract
+        | None = None,
         consume: bool = True,
     ) -> ProposalBundle:
         """The bundle of every candidate the ranking values, from the two exported
@@ -512,7 +519,10 @@ class ProposalBundle:
         candidate: repair.StudyCandidate,
         arrived_evidence: ArrivedEvidence,
         *,
-        contract: repair.TransportContract | repair.BackdoorContract | None = None,
+        contract: repair.TransportContract
+        | repair.BackdoorContract
+        | repair.HedgeContract
+        | None = None,
     ) -> ArrivalVerdict:
         """Re-run identification on evidence that actually arrived for ``candidate``.
 
@@ -530,7 +540,9 @@ class ProposalBundle:
         if not isinstance(arrived_evidence, ArrivedEvidence):
             raise CausalTypeError("arrived_evidence must be an ArrivedEvidence")
         failed = contract if contract is not None else self._contract
-        if not isinstance(failed, (repair.TransportContract, repair.BackdoorContract)):
+        if not isinstance(
+            failed, (repair.TransportContract, repair.BackdoorContract, repair.HedgeContract)
+        ):
             raise ProposalRefusal(
                 {
                     "code": "invalid_argument",
@@ -557,31 +569,74 @@ class ProposalBundle:
         repair_artifact: bytes | None = None,
         ranking_artifact: bytes | None = None,
     ) -> Any:
-        """Evaluate actual finite arrived counts through the checked transport formula.
+        """Evaluate actual finite arrived counts through the checked formula.
 
         Structural ``on_arrival`` remains available separately. This route requires
         original producer artifacts, supplied explicitly when the bundle was loaded
         from a dictionary. Unrepresented sampling designs refuse; point uncertainty
         remains not_measured.
         """
-        repair_artifact = container_bytes(repair_artifact) if repair_artifact is not None else None
-        ranking_artifact = (
-            container_bytes(ranking_artifact) if ranking_artifact is not None else None
-        )
         from .proposal_arrival import _estimate
 
         self.proposal(candidate_id)
-        original_repair = repair_artifact if repair_artifact is not None else self._repair_artifact
+        original_repair, original_ranking = self._arrival_artifacts(
+            repair_artifact, ranking_artifact
+        )
+        return _estimate(
+            original_repair, original_ranking, candidate_id, study, self.identity, execution
+        )
+
+    def _arrival_artifacts(
+        self, repair_artifact: bytes | None, ranking_artifact: bytes | None
+    ) -> tuple[bytes, bytes]:
+        original_repair = (
+            container_bytes(repair_artifact)
+            if repair_artifact is not None
+            else self._repair_artifact
+        )
         original_ranking = (
-            ranking_artifact if ranking_artifact is not None else self._ranking_artifact
+            container_bytes(ranking_artifact)
+            if ranking_artifact is not None
+            else self._ranking_artifact
         )
         if original_repair is None or original_ranking is None:
             raise CausalValueError(
                 _reason_details.proposal_arrival.ORIGINAL_ARTIFACTS_REQUIRED,
                 reason_code="invalid_argument",
             )
-        return _estimate(
-            original_repair, original_ranking, candidate_id, study, self.identity, execution
+        return original_repair, original_ranking
+
+    def recompute_decision(
+        self,
+        candidate_id: str,
+        study: ArrivedStudy,
+        decision: Contract,
+        *,
+        failure: repair.HedgeContract | None = None,
+        execution: Execution | None = None,
+        repair_artifact: bytes | None = None,
+        ranking_artifact: bytes | None = None,
+    ) -> ArrivalDecision:
+        """Check both arms of a fixed binary trial and reevaluate its original decision.
+
+        The retained ranking must bind the decision state to the static active-minus-control
+        outcome mean contrast. Both arms are evaluated from the same delivered count tables.
+        For a loaded bundle supply the original producer artifacts and its hedge contract.
+        """
+        from .proposal_arrival import _recompute_decision
+
+        original_repair, original_ranking = self._arrival_artifacts(
+            repair_artifact, ranking_artifact
+        )
+        return _recompute_decision(
+            self,
+            candidate_id,
+            study,
+            decision,
+            self._contract if failure is None else failure,
+            original_repair,
+            original_ranking,
+            execution,
         )
 
     def __repr__(self) -> str:

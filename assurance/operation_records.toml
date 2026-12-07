@@ -3076,3 +3076,27 @@ limitations = [
     "The test covers reproducibility across the two thread budgets on its stated designs and dose grid.",
 ]
 empty = { premises = "The executable check supplies the declared input domain.", obligations = "The test asserts the operation itself." }
+
+[[operations]]
+id = "antecedent_design::evsi::values::coherent_affine_branches"
+file = "crates/antecedent-design/src/evsi/values.rs"
+item = "fn:coherent_affine_branches#0"
+generated = ["implementation", "justification"]
+inputs = [
+    "Finite scalar prior draws",
+    "Per-action utility table",
+    "Aligned branch probabilities and action utilities",
+]
+output = "Whether every positive-mass branch agrees on a supported mean and the distribution of those means passes the upper-tail comparisons."
+premises = []
+transformation = "Use the action with the widest utility range to express each branch as a fraction of prior support. Check the implied utility for every action and integrate the difference of the upper tails at the sorted knots."
+justification = [
+    { record = "design.external_values_affine_constraints", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ProspectiveValues.affine_moment", "Antecedent.ProspectiveValues.moment_supported", "Antecedent.ProspectiveValues.positive_moment_bound"], model_assumptions = ["the Lean 4 kernel", "the correspondence between the exact weighted moments and the centered floating-point checks is reviewed and tested through the ranking and retained artifact routes"] },
+]
+implementation = { visibility = "crate", bound_by = ["design.external_values_affine_constraints"] }
+obligations = []
+limitations = [
+    "The producing evaluator and retained ranking consumer check mass, shape and unconditional prior averages.",
+    "The exact model omits floating-point tolerances. The input is still externally attested.",
+]
+empty = { premises = "Returns a Boolean. Its callers report the structured refusal.", obligations = "Checks the stated mathematical constraints and creates no evidence obligation." }

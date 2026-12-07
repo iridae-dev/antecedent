@@ -657,6 +657,11 @@ fn frozen_signal_updates_the_binary_state() {
                     attested_candidate_id: None,
                     attested_prior_id: None,
                     attested_sample_size: None,
+                    attested_request_fingerprint: None,
+                    attested_state: Some(ScientificQuantityWire::from(&quantity("schema:theta"))),
+                    attested_observation: Some(ScientificQuantityWire::from(&quantity(
+                        "schema:signal",
+                    ))),
                 })),
                 reused_observation_ids: vec![],
             })

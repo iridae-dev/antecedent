@@ -1372,6 +1372,15 @@
                 "available": {
                   "const": true
                 },
+                "handoff_version": {
+                  "const": 1
+                },
+                "contract": {
+                  "type": "object"
+                },
+                "candidate_generation": {
+                  "type": "object"
+                },
                 "obligations": {
                   "type": "array",
                   "items": {

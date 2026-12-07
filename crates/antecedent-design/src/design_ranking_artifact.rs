@@ -180,6 +180,9 @@ pub enum UtilityWire {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionWire {
+    /// Exact decision state, when independently bound by the declaration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_quantity: Option<ScientificQuantityWire>,
     /// Identity of the decision contract the problem implements.
     pub contract_identity: String,
     /// Utility unit.
@@ -771,6 +774,8 @@ impl ConsumedCandidate {
 /// A consumed ranking.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConsumedDesignRanking {
+    /// Independently checked scientific decision state, if retained.
+    pub decision_state: Option<ScientificQuantityWire>,
     /// The ranking value rebuilt from the artifact.
     pub ranking: RankingRecord,
     /// The artifact digest.

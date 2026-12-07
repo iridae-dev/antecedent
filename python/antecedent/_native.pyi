@@ -8604,6 +8604,7 @@ class ScoreResumeHandle:
         changed_inputs: list[tuple[str, str]] | None = None,
     ) -> tuple[str | None, str | None]: ...
 
+def signal_request_fingerprint(signal_json: str, candidate_id: str, sample_size: int) -> str: ...
 def evaluate_design_ranking(
     request_json: str,
     artifact_id: str,

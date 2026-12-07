@@ -22,10 +22,13 @@ EXPECTED = json.loads(
 )
 
 
-def fixture(family="transport"):
+def fixture(family="transport", *, fixed=True):
     base = transport_contract()
     graph = base.graph
     contract = base
+    if family == "hedge":
+        graph = Admg.from_edges(["x", "y"], [("x", "y")], [("x", "y")])
+        contract = repair.HedgeContract(graph, "x", "y", "source", ["x", "y"])
     if family == "z_transport":
         graph = Admg.from_edges(["x", "y"], [("x", "y")], [("x", "y")])
         identified = tr.identify_z_transport(
@@ -41,15 +44,28 @@ def fixture(family="transport"):
         contract = repair.ZTransportContract.from_identification(
             identified, catalog=base.catalog, names=["x", "y"]
         )
-    candidate = experiment()
+    candidate = (
+        replace(experiment(), experiment_assignment="independent_fixed")
+        if family == "hedge" and fixed
+        else experiment()
+    )
     repaired = repair.repair(contract, [candidate])
     ranked = rank(repaired, [candidate], {candidate.label: 0.75})
     bundle = proposals.ProposalBundle.build(
         bytes(repaired.export()), bytes(ranked.export()), contract=contract
     )
     identifier = semantic_ids(repaired)[candidate.label]
+    return bundle, identifier, arrived_study(graph, family)
+
+
+def arrived_study(graph, family):
+    base = transport_contract()
     catalog = tr.EvidenceCatalog(
-        environments=base.catalog.environments,
+        environments=(
+            (tr.Environment("source", base.catalog.environments[0].variables),)
+            if family == "hedge"
+            else base.catalog.environments
+        ),
         regimes=(
             tr.EvidenceRegime(
                 "arrived", "source", kind="experimental", interventions=("x",), measured=("y",)
@@ -80,10 +96,12 @@ def fixture(family="transport"):
             (1.0, (0.2, 0.8), (50, 200)),
         )
     )
-    return bundle, identifier, ArrivedStudy(graph, catalog, laws, {"x": 1.0})
+    return ArrivedStudy(
+        graph, catalog, laws, {"x": 1.0}, independent_fixed_assignment=family == "hedge"
+    )
 
 
-@pytest.mark.parametrize("family", ["transport", "z_transport"])
+@pytest.mark.parametrize("family", ["transport", "z_transport", "hedge"])
 def test_arrival_public_actual_count_truth_and_original_artifact_replay(family):
     bundle, identifier, study = fixture(family)
     result = bundle.estimate_arrival(identifier, study)
@@ -173,3 +191,16 @@ def test_arrival_loaded_bundle_requires_original_artifacts_and_expected_identity
         consume_arrival(bytes(result.export())[:-1], expected_proposal=bundle.identity)
     with pytest.raises(CausalValueError, match="bounds_exceeded"):
         consume_arrival(b"x" * (32 * 1024 * 1024 + 1), expected_proposal=bundle.identity)
+
+
+def test_hedge_requires_declared_fixed_assignment_and_distinct_worlds():
+    bundle, identifier, study = fixture("hedge")
+    with pytest.raises(CausalValueError, match="independent_joint_study_required"):
+        bundle.estimate_arrival(identifier, replace(study, independent_fixed_assignment=False))
+    unbound, unbound_id, unbound_study = fixture("hedge", fixed=False)
+    with pytest.raises(CausalValueError, match="independent_joint_study_required"):
+        unbound.estimate_arrival(unbound_id, unbound_study)
+    with pytest.raises(CausalValueError, match="provider_binding_mismatch"):
+        bundle.estimate_arrival(
+            identifier, replace(study, arrived_laws=(study.arrived_laws[0],) * 2)
+        )

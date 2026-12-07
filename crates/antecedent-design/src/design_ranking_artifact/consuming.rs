@@ -171,7 +171,8 @@ fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, Sign
         candidate: id.clone(),
         slot,
     };
-    let request = signal_request_of(candidate).ok_or_else(|| inconsistent("request"))?;
+    let request =
+        signal_request_of(candidate).ok_or(DesignRankingArtifactError::InvalidWire("request"))?;
     request.validate().map_err(|_| inconsistent("request"))?;
     if request.fingerprint() != candidate.request_fingerprint {
         return Err(inconsistent("request_fingerprint"));
@@ -522,6 +523,19 @@ pub fn consume_wire_with_limits(
         return Err(DesignRankingArtifactError::InvalidWire("tolerances"));
     }
     check_decision(&wire.decision)?;
+    if let Some(state) = &wire.decision.state_quantity {
+        let state = ScientificQuantity::try_from(state.clone())
+            .map_err(|_| DesignRankingArtifactError::InvalidWire("decision state quantity"))?;
+        for candidate in &wire.candidates {
+            let request = signal_request_of(candidate)
+                .ok_or(DesignRankingArtifactError::InvalidWire("request"))?;
+            if state.require_same_coordinate(&request.state_quantity).is_err() {
+                return Err(DesignRankingArtifactError::InvalidWire(
+                    "decision state quantity mismatch",
+                ));
+            }
+        }
+    }
     check_costs(wire)?;
     verify_search(wire)?;
     let base = baseline(&wire.decision);
@@ -586,6 +600,7 @@ pub fn consume_wire_with_limits(
         .provenance_chain()
         .map_err(|_| DesignRankingArtifactError::InvalidWire("provenance chain"))?;
     Ok(ConsumedDesignRanking {
+        decision_state: wire.decision.state_quantity.clone(),
         ranking,
         identity: digest,
         candidates: consumed,

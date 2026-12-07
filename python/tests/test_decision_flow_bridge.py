@@ -695,3 +695,74 @@ def test_empirical_msm_function_keeps_supplemental_sample_identity() -> None:
         msm_sensitivity.from_analysis(
             result, data={"a": [0.0, 0.0], "y": [0.0, 1.0]}, lambda_max=2.0
         )
+
+
+def test_contract_decision_requires_the_full_signal_state_coordinate() -> None:
+    from dataclasses import replace
+
+    declared = dr.DesignDecision.from_contract(
+        _guess_contract(), prior=dr.StatePrior.draws([0.0, 1.0])
+    )
+    assert declared.state == _state()
+    for tampered in (
+        replace(declared, state=None),
+        replace(declared, state=replace(_state(), horizon=14)),
+        replace(declared, actions=(dr.ActionUtility("guess0", 2.0, -1.0), declared.actions[1])),
+    ):
+        with pytest.raises(CausalValueError, match="contract-derived decision"):
+            tampered._wire()
+    candidate = _guess_candidate("cand-1", 0.75)
+    matching = require_success(dr.rank_designs([candidate], decision=declared, signal=_signal()))
+    renamed = replace(_signal(), state=replace(_state(), variable_name="display label"))
+    require_success(dr.rank_designs([candidate], decision=declared, signal=renamed))
+    assert matching.best.evsi == pytest.approx(0.25)
+    consumed = require_success(
+        dr.consume(bytes(matching.export()), expected_identity=matching.expectation())
+    )
+    assert consumed.decision_state == _state()
+    for changed in (
+        replace(_state(), population_id="another-population"),
+        replace(_state(), horizon=14),
+        replace(_state(), variable_id="schema:other"),
+    ):
+        bad_signal = replace(_signal(), state=changed)
+        with pytest.raises(CausalUnsupportedError, match="signal state"):
+            require_success(dr.rank_designs([candidate], decision=declared, signal=bad_signal))
+        with pytest.raises(CausalUnsupportedError, match="signal state"):
+            require_success(
+                dr.rank_designs(
+                    [replace(candidate, signal=bad_signal)], decision=declared, signal=_signal()
+                )
+            )
+
+
+def test_external_provider_attested_coordinates_are_checked() -> None:
+    from dataclasses import replace
+
+    declared = dr.DesignDecision.from_contract(
+        _guess_contract(), prior=dr.StatePrior.draws([0.0, 1.0])
+    )
+    candidate = _guess_candidate("cand-1", 0.75)
+    provider = replace(
+        candidate.provider,
+        attested_state=_state(),
+        attested_observation=_signal().observation,
+        attested_request_fingerprint=_signal().fingerprint("cand-1", 1),
+    )
+    candidate = replace(candidate, provider=provider)
+    result = require_success(dr.rank_designs([candidate], decision=declared, signal=_signal()))
+    assert result.best.provider_trust == "externally_attested"
+    wrong_request = replace(
+        provider, attested_request_fingerprint=_signal().fingerprint("other", 1)
+    )
+    with pytest.raises(CausalUnsupportedError, match="fingerprint"):
+        require_success(
+            dr.rank_designs(
+                [replace(candidate, provider=wrong_request)], decision=declared, signal=_signal()
+            )
+        )
+    bad = replace(provider, attested_state=replace(_state(), horizon=14))
+    with pytest.raises(CausalUnsupportedError, match="attested coordinates"):
+        require_success(
+            dr.rank_designs([replace(candidate, provider=bad)], decision=declared, signal=_signal())
+        )

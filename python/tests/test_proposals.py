@@ -621,3 +621,30 @@ def test_receipt_transport_arrival_in_another_population_or_regime_is_invalidate
     # Another intervention set in the right population names the variables it intervened on.
     other = arrive(px.ArrivedRegime("source", ["x"], interventions=["y"]))
     assert other == px.Invalidated("regime", "source", arrived_interventions=("y",))
+
+
+def test_hedge_trial_structural_arrival_rechecks_delivered_evidence():
+    contract = repair.HedgeContract(
+        Admg.from_edges(["t", "w", "y"], [("t", "w"), ("w", "y")], [("t", "y"), ("w", "y")]),
+        "t",
+        "y",
+        "clinic",
+        ["t", "w", "y"],
+    )
+    trial = repair.StudyCandidate.experiment(
+        "trial", population="clinic", interventions=["t"], measured=["y"], cost=3, **DEFAULTS
+    )
+    repaired = repair.repair(contract, [trial])
+    ranked = rank(repaired, [trial], {"trial": 0.75})
+    bundle = px.ProposalBundle.build(repaired.export(), ranked.export(), contract=contract)
+
+    def arrived(population="clinic", interventions=("t",), measured=("y",)):
+        return px.ArrivedEvidence.regimes(
+            [px.ArrivedRegime(population, measured, interventions=interventions)],
+            snapshot_id="trial-result",
+            sample_size=SAMPLES,
+        )
+
+    assert isinstance(bundle.on_arrival(trial, arrived()), px.Verified)
+    assert isinstance(bundle.on_arrival(trial, arrived(population="elsewhere")), px.Invalidated)
+    assert isinstance(bundle.on_arrival(trial, arrived(measured=("w",))), px.StillInsufficient)

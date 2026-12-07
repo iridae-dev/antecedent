@@ -749,6 +749,21 @@ fn attested_decision_values_stay_attested_when_altered_or_relabelled() {
         matches!(&error, DesignRankingArtifactError::SignalInconsistent { slot: "law", .. }),
         "{error:?}"
     );
+    // Both prior action means and EVSI survive this edit. A constant utility
+    // of zero still cannot have either nonzero conditional mean.
+    let mut edited = wire.clone();
+    match &mut candidate_mut(&mut edited, "values").law {
+        LawWire::DecisionValues { values, .. } => {
+            values[1][0] = -5.0 / 48.0;
+            values[2][0] = 0.125;
+        }
+        other => panic!("{other:?}"),
+    }
+    let error = consume_wire(&resealed(edited), &open()).unwrap_err();
+    assert!(
+        matches!(&error, DesignRankingArtifactError::SignalInconsistent { slot: "law", .. }),
+        "{error:?}"
+    );
     // Relabelling externally computed values as a native update contradicts the law.
     let mut edited = wire.clone();
     {
@@ -1093,4 +1108,17 @@ fn contextual_evsi_cancellation_refuses_before_provider_work_and_before_seal() {
         DesignRankingArtifactError::Design(antecedent_design::DesignError::Cancelled)
     ));
     assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn retained_decision_state_is_checked_against_every_signal_after_reseal() {
+    let mut wire = seal_guess(frozen_candidates());
+    let legacy_digest = wire.digest.clone();
+    wire.decision.state_quantity = Some((&quantity("schema:state")).into());
+    wire.reseal().unwrap();
+    assert_ne!(wire.digest, legacy_digest);
+    consume_wire(&wire, &open()).unwrap();
+    wire.decision.state_quantity.as_mut().unwrap().population_id = "elsewhere".into();
+    wire.reseal().unwrap();
+    assert!(consume_wire(&wire, &open()).is_err());
 }

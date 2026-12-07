@@ -18274,6 +18274,7 @@ pub field antecedent::analysis::design_ranking::DecisionDeclWire::contract_ident
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::intercepts: alloc::vec::Vec<f64>
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::prior: antecedent::analysis::design_ranking::PriorDeclWire
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::slopes: alloc::vec::Vec<f64>
+pub field antecedent::analysis::design_ranking::DecisionDeclWire::state_quantity: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::utility_table: core::option::Option<antecedent::analysis::design_ranking::UtilityTableDeclWire>
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::utility_unit: alloc::string::String
 pub field antecedent::analysis::design_ranking::DesignRankingRequestWire::candidates: alloc::vec::Vec<antecedent::analysis::design_ranking::CandidateDeclWire>
@@ -18288,8 +18289,11 @@ pub field antecedent::analysis::design_ranking::DesignRankingRequestWire::rng_se
 pub field antecedent::analysis::design_ranking::DesignRankingRequestWire::source_digests: alloc::vec::Vec<alloc::string::String>
 pub field antecedent::analysis::design_ranking::DesignRankingRequestWire::tie_tolerance: f64
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_candidate_id: core::option::Option<alloc::string::String>
+pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_observation: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_prior_id: core::option::Option<alloc::string::String>
+pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_request_fingerprint: core::option::Option<alloc::string::String>
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_sample_size: core::option::Option<u64>
+pub field antecedent::analysis::design_ranking::ExternalDeclWire::attested_state: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::attestor: alloc::string::String
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::law: antecedent::analysis::design_ranking::ExternalLawDeclWire
 pub field antecedent::analysis::design_ranking::ExternalDeclWire::object_id: alloc::string::String
@@ -19614,6 +19618,7 @@ pub field antecedent::analysis::proposal_arrival::ArrivalRequest::base_laws: all
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::candidate_id: alloc::string::String
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::catalog: antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::depth: usize
+pub field antecedent::analysis::proposal_arrival::ArrivalRequest::independent_fixed_assignment: bool
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::operations: usize
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::ranking_artifact: alloc::vec::Vec<u8>
 pub field antecedent::analysis::proposal_arrival::ArrivalRequest::repair_artifact: alloc::vec::Vec<u8>
@@ -22864,6 +22869,7 @@ pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn expor
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn identity(&self) -> &str
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn ranking(&self) -> &antecedent_design::ranking::RankingRecord
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn report(&self) -> &antecedent_design::evsi::EvsiReport
+pub fn <antecedent::analysis::design_ranking::SignalDeclWire>::fn fingerprint(self, candidate_id: alloc::string::String, sample_size: u64) -> core::result::Result<alloc::string::String, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn assumptions(&self) -> &'static [&'static str]
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn envelope(&self) -> &antecedent_identify::discovered_transport::StructuralTransportEnvelope
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn identity(&self) -> &[u8; 32]

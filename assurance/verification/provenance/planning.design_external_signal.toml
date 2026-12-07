@@ -25,6 +25,7 @@ implementation_deviations = [
   "The provider is asked for the observation law and update on a finite support only (finite observation values and finite decision-state draws or the two native conjugate families); a request above the declared sample-size or support limit refuses and nothing is approximated.",
   "The request's sample size is authoritative: native signals are wrapped so a candidate design's own sample size cannot override it. Conditional independence of the observations given the state is a declared identity that is carried and fingerprinted, not tested.",
   "ExternalPosterior and ExternalDecisionValues computations happen outside Antecedent: the receipt retains the exact request fingerprint, the provider object identity, the attestor and a digest of the supplied table, but Antecedent cannot replay the external computation.",
+  "External scalar-affine action values must share one feasible posterior mean per positive-mass branch, recover the original prior action means, and satisfy upper-tail expectation bounds. The lowered evaluator and artifact replay share these checks. The recorded facade assertion uses a hand-enumerated binary update and refuses branch utilities with the correct marginal means that violate the actions' common affine relationship.",
 ]
 
 upstream_implementations_observed = []
@@ -32,6 +33,7 @@ upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent-design/tests/signal_provider.rs",
   "crates/antecedent-design/tests/design_ranking_artifact.rs",
+  "crates/antecedent/tests/design_facade_truth.rs",
   "python/tests/test_design_ranking.py",
 ]
 
@@ -41,7 +43,7 @@ kind = "wrapper"
 rationale = "Typed candidate-signal provider contract: requests, receipts and validation of a supplied likelihood table and posterior update."
 no_independent_algorithm = "Validation of supplied tables. The only logarithm is the log of a supplied probability in the likelihood adapter and sampling is an inverse-CDF walk over a supplied table; the expected-information routines are other records."
 covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "design.eig"]
-record_sha256 = "d210bff0d8364c4d46f2f3bc46061f8db5c5dfb69bba36c2ef7737196a0f681b"
+record_sha256 = "35e8c323bbecdd49774ee2f1a5c7c1e88d81388d65b113b099468cced0d7db16"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -54,3 +56,15 @@ role = "assertion"
 path = "crates/antecedent-design/tests/signal_provider.rs"
 items = ["const FACTOR_CAPS", "const UPDATE_CAPS", "fn attested", "fn body", "fn close", "fn external_posterior", "fn externally_computed_decision_values_are_tagged_and_not_native", "fn frozen_posterior", "fn known_truth_external_posterior_reproduces_the_frozen_update", "fn likelihood", "fn native_binomial_and_equivalent_external_law_agree_pointwise", "fn native_receipts_are_native_and_differ_from_an_equivalent_external_receipt", "fn native_trust_capability_and_object_claims_refuse", "fn native_update_from_a_supplied_likelihood_reproduces_the_frozen_update", "fn object", "fn posterior_of_one", "fn predictive_law_without_coherent_posterior_update_refuses", "fn quantity", "fn repeated_state_draws_require_one_conditional_law", "fn request", "fn request_declares_lineage_independence_sample_size_and_limits", "fn returned_posterior_quantity_must_align_with_the_request", "fn wrong_candidate_prior_sample_size_or_fingerprint_refuses"]
 sha256 = "27304afdcb301627fdce002e227d8c7bcc0f90386ebfddaac1f363a12de0b75d"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/evsi/values.rs"
+items = ["fn coherent_action_means", "fn coherent_affine_branches"]
+sha256 = "b66cee34c75dd5e5af6cea712865f0d324a5b46aae3e68ac9f22c172f38aba8f"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_facade_truth.rs"
+items = ["fn external_likelihood_and_posterior_signals_give_the_frozen_update_values"]
+sha256 = "515a59ccb5d37384d88f3b624ee5bcfda718cdde2a138188d358b9480c637dd5"

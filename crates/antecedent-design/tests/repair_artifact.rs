@@ -201,6 +201,24 @@ fn backdoor_artifact_round_trips_through_the_container_and_replays_identically()
 }
 
 #[test]
+fn host_design_identity_survives_replay_and_rejects_transplant() {
+    let family = backdoor_family();
+    let mut candidates = backdoor_candidates();
+    candidates[0].feasibility_notes = Arc::from([Arc::from("antecedent.host_design_id.v1:61")]);
+    let report = run(&family, &candidates, RepairLimits::default());
+    let artifact =
+        RepairReportArtifact::build(RepairFamilyRef::Backdoor(&family), &candidates, &report)
+            .unwrap();
+    let decoded =
+        RepairReportArtifact::from_bytes(&artifact.to_bytes("host-design").unwrap()).unwrap();
+    assert!(consume(&decoded).is_ok());
+    let mut changed = decoded.clone();
+    changed.premises.candidates[0].feasibility_notes =
+        vec!["antecedent.host_design_id.v1:62".into()];
+    assert!(consume(&changed).is_err());
+}
+
+#[test]
 fn transport_artifact_round_trips_and_stores_the_hypothetical_delta() {
     let (artifact, report) = transport_artifact();
     let bytes = artifact.to_bytes("repair-transport").unwrap();

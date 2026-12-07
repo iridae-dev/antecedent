@@ -20,6 +20,33 @@
 # record whose receipt is missing or no longer current as owed.
 
 [[records]]
+id = "design.external_values_affine_constraints"
+proposition = "All affine action values after a branch are determined by the same weighted first moment. Nonnegative posterior weights keep this moment within weighted prior support. The positive part of each centered branch moment is bounded by the weighted moment of the positive parts."
+scope = "Exact integer representatives for affine action utilities and finite posterior weights, before dividing by their mass. The Rust validator uses these constraints to check scalar affine branch values and upper-tail expectations at their knots."
+trusted = [
+    "the Lean 4 kernel",
+    "the correspondence between the exact weighted moments and the centered floating-point checks is reviewed and tested through the ranking and retained artifact routes",
+]
+limitations = [
+    "The theorems do not verify floating-point rounding, the sorted-knot implementation or the scientific validity of an externally attested model.",
+    "The positive-part theorem is a per-branch bound. Applying it to the full prior assumes the probability-weighted posteriors recover the marginal prior.",
+]
+operations = ["antecedent_design::evsi::values::coherent_affine_branches"]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/ProspectiveValues.lean"]
+theorems = [
+    "Antecedent.ProspectiveValues.affine_moment",
+    "Antecedent.ProspectiveValues.moment_supported",
+    "Antecedent.ProspectiveValues.positive_moment_bound",
+]
+model_items = [
+    { file = "crates/antecedent-design/src/evsi/values.rs", items = ["fn:coherent_affine_branches#0"] },
+]
+
+[[records]]
 id = "claim_standing.never_raised"
 proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in assurance/identity/standing_sites.toml with the production checks that cover it."
 scope = "The Retarget relay of compose_claims and the identification-status rule of identification_strengthened. The relay's requirement that every other field is unchanged is modeled, not translated; masses, the other departure checks and the compositions compose_claims refuses are outside this record."

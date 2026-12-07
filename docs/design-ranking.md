@@ -39,6 +39,20 @@ and the future data of a value-of-information evaluation.
 `rank_structural` is a view of `rank_designs` for structural
 declarations (see the end of this page).
 
+A `DesignDecision.from_contract(...)` retains the full selected `ScientificQuantity` as
+`state`. Every candidate signal must name that same state (including population, horizon,
+regime, units, and functional). The native ranking and evidence-plan paths refuse a mismatch.
+The decision coordinate is retained in new ranking artifacts and checked again on consumption.
+Explicit older `DesignDecision` declarations may omit `state` and remain unbound. External
+providers may use `SignalSpec.fingerprint(candidate_id, sample_size)` before requesting a law,
+then declare `attested_request_fingerprint`, `attested_state`, and `attested_observation` on
+`ExternalSignal`. Antecedent checks supplied attestations against the signal request and
+retains the supplier's trust standing.
+Pass `SignalSpec.to_dict()` alongside the candidate identity, sample size and retained
+fingerprint when requesting a signal from another process. The recipient can reopen the
+declaration with `SignalSpec.from_dict(...)` and check its fingerprint against the one it
+received. Ranking derives the same fingerprint from the request it evaluates.
+
 ## Ranking plans by identification
 
 With no decision declared, plans are ranked by how much they raise the probability
@@ -200,9 +214,15 @@ candidate = design.Candidate("study", 1, external, cost=0.0)
 `ExternalLaw.likelihood(states, statistics, probabilities)`, `.posterior(...)` and
 `.decision_values(branch_probabilities, action_ids, values)` are the three update
 modes (`native_update`, `external_posterior`, `external_decision_values`). A
-likelihood is updated natively; a posterior is checked for coherence (it must
-average back to the prior); decision values are only checked and combined. The
-candidate's `assumptions` include
+likelihood is updated natively. An external posterior must average back to the
+prior. External decision values require a finite scalar prior and affine action
+utilities. In every positive-probability branch, all action values must agree
+with a single posterior mean within prior support. Across branches, the action
+values must average back to their prior values, and the distribution of branch
+means must be compatible with the spread of the prior. Antecedent checks this
+by comparing expected excess above each cutoff in the combined support. A
+failure returns `evsi.decision_values_incoherent`. Artifact consumption repeats
+these checks on the retained values. The candidate's `assumptions` include
 `update_computed_externally_not_verified_by_antecedent` for the second and third.
 Attested candidate, prior or sample-size identities that do not match the request
 refuse (`signal_provider.candidate_mismatch`, `.prior_mismatch`,
@@ -428,6 +448,35 @@ measured so far and, optionally, a non-robust `repair.SensitivityFinding`) as ev
 theorem route a study could repair: back-door, front-door, instrument, hedge and the
 sensitivity confounder. Three steps follow.
 
+A Python descriptive fallback can hand the frozen failure and templates to another process.
+`needs.to_dict()` (also inside `host.fallback_response`) includes `handoff_version: 1`, a
+`contract` declaration and `candidate_generation`. Serialize the record as JSON, then use
+`repair.FailureContract.from_dict(record["contract"])` and
+`repair.CandidateGeneration.from_dict(record["candidate_generation"])`. Contract reconstruction
+checks its stored identity. The JSON carries unfinished study declarations for the recipient
+to complete and submit to the evidence planner.
+
+When two operational designs have identical scientific and cost declarations, pass a stable,
+nonblank `host_design_id=` to `StudyCandidate` or `template.complete(...)` to distinguish them.
+It is encoded as a reserved `antecedent.host_design_id.v1:` feasibility note followed by
+the UTF-8 bytes in lowercase hexadecimal, and is bound into candidate and replay artifacts.
+This namespace is reserved in Python notes. Use the same value consistently
+for a given design variant. Omitting it retains legacy candidate identities. A label remains
+presentation text and does not distinguish candidates.
+
+A scalar affine `DesignDecision` can also be handed off with `decision.to_dict()` and
+`design.DesignDecision.from_dict(...)`. The versioned request carries the current prior,
+action utilities, utility unit, contract identity, and scientific state and signal-state
+requirement when declared. It is a declaration rather than a contract attestation; the
+receiving host supplies each study's `StudyValue`, signal provider and any required provider
+attestation, then calls the same `design.evidence_plan(..., value=...)` path. Checked prior
+provenance cannot be reduced to this bare request and is refused on export.
+
+For an experiment with independently assigned fixed treatment, declare
+`experiment_assignment="independent_fixed"` on the study or completed template. The host
+asserts that design property; the reserved assignment declaration travels in the candidate
+and does not itself prove a study was conducted.
+
 **Candidate templates.** `repair.candidate_templates(contract)` restates the verified
 obligations as unfinished studies. The kind, population, hard interventions, measured
 variables, joint measurement and expected evidence come from the obligations; an
@@ -507,7 +556,33 @@ replay = consume_arrival(
 replay.to_dict() == result.to_dict()
 ```
 
+For a hedge contract, a direct treatment experiment in the same population can also be evaluated. Declare `experiment_assignment="independent_fixed"` on the proposed candidate and `independent_fixed_assignment=True` on `ArrivedStudy`; provide one available joint treatment regime, an independent unweighted binding, and two count-bearing binary intervention worlds (0 and 1). This declaration describes the study design; the engine checks the supplied counts and structural evidence but cannot independently establish how assignment was performed. Surrogate experiments are not supported by this numerical route.
+
 In the maintained fixture, arm counts of 200 and 50 against 50 and 200 for a binary outcome give an active mean of 0.8 and a control mean of 0.2 (`assignment={"x": 0.0}` for the control), so the contrast is 0.6. The result is `empirical_point_only` with calibration `not_measured`: counts give a point value, not an interval. `consume_arrival` replays the original repair and ranking artifacts and the complete raw count providers in a fresh process, and refuses an `expected_proposal` identity that does not match. Changed counts, snapshots, populations, assignments, exactness, budgets or schemas are refused, as is an unrepresented sampling design; a bundle loaded from a dictionary needs the original producer artifacts passed explicitly.
+
+To recompute the decision after a fixed randomized hedge trial, build the original
+ranking with `DesignDecision.from_contract(terminal, prior=...)`. Its scalar state
+must be the static mean contrast in the trial population. Get the quantity from
+the original `HedgeContract` before building the terminal decision.
+
+```python
+effect = failure.trial_contrast_quantity(outcome_units="rate")
+
+# terminal is the original decision.Contract whose actions read effect.
+updated = bundle.recompute_decision(identifier, study, terminal)
+updated.contrast, updated.decision.choice
+```
+
+`recompute_decision` checks the original decision identity and independently
+consumes the retained ranking to check its state. It evaluates both arm means
+from one delivery, executes a lowered point contrast, and evaluates the ordinary
+affine decision on that contrast. `updated.active`, `updated.control` and
+`updated.contrast_program` are retained results that can be exported and replayed.
+Declare the outcome units in the delivered catalog's `VariableCoordinate`.
+They must match the decision state and describe the count table's original scale.
+The decision is point-only and carries no posterior update, risk estimate or
+calibrated interval. When reopening a saved bundle, pass the original repair
+and ranking artifacts and the original hedge contract as `failure=`.
 
 ## Where it fits
 

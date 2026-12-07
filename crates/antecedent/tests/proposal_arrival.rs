@@ -206,6 +206,7 @@ fn fixture_family(z: bool) -> ArrivalRequest {
         assignment: vec![(0, ValueWire::Int64(1))],
         operations: 100_000,
         depth: 128,
+        independent_fixed_assignment: false,
         support_rows: 1024,
     }
 }

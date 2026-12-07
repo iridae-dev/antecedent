@@ -5868,11 +5868,11 @@
    ],
    "deviations": [
     "Original engineering of actual study-arrival execution over existing independently checked repair/ranking consumers, catalog SID and frozen z-transport verifiers/binders, exact finite expression compiler and provider evaluator. Every algorithm and its scientific scope retain the original implementation/provenance; this adapter is not a parallel estimator. The raw cell counts, declared Available physical binding, original planned sample total and complete checked program are reexecuted by fresh consumption.",
-    "Scope is one independent unweighted jointly observed delivered regime with explicitly disjoint count tables per concrete intervention world. Count-law arithmetic is an empirical point estimate; finite structural and arithmetic verification do not validate interval calibration, authenticate raw physical observations or grant live provider authority. Existing descriptor-only arrival remains a structural receipt check."
+    "Scope is one independent unweighted jointly observed delivered regime with explicitly disjoint count tables per concrete intervention world. For a hedge, the wrapper additionally requires a same-population direct treatment experiment, a candidate-bound and arrival-declared independent fixed assignment, and two binary treatment worlds; it constructs the direct interventional leaf only after the hedge checker verifies the arrived regime. The declaration is caller supplied and cannot establish how the trial was conducted. Count-law arithmetic is an empirical point estimate; finite structural and arithmetic verification do not validate interval calibration, authenticate raw physical observations or grant live provider authority. Existing descriptor-only arrival remains a structural receipt check."
    ],
-   "digest": "991ebd19091ea656840efbb469f84cfde068234c8c8c730d07d01f084313e1b9",
+   "digest": "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608ee",
    "id": "design_based.proposal_arrival",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -8885,7 +8885,7 @@
    ],
    "digest": "15c50174ea0313f5780b9306466324ab923e27b8e2a60d1185fcedeefd11fc44",
    "id": "estimate.gcm.attribution.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Shapley sampler itself or the coalition value estimator (attribution"
    ],
@@ -10680,7 +10680,7 @@
    ],
    "digest": "a613f2d536ddd67e2c2552d58a59eceb69726fe3f0566ee78e464876082d8b48",
    "id": "estimate.response.kennedy_dr",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Silverman default bandwidth, the Student critical values, the simultaneous band (estimate"
    ],
@@ -12350,7 +12350,7 @@
    ],
    "digest": "e0bf6ade4ac9926f12be84ae705fa6c376b124b9fe0dcffd84b2feadc9a466e2",
    "id": "model.registry",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -12519,11 +12519,12 @@
     "Nothing in this record is a scientific guarantee about an external model. An external law, posterior or decision-value table is checked only for internal coherence (rows sum to one, the posterior averages back to the prior, the observation and state coordinates and the exact request fingerprint, candidate, prior and sample size match) and is never verified against the world; its trust label is externally_attested or exact_request_verified and is never native_supported. A supplier claiming native trust, or an object that is not a signal declaration, refuses.",
     "The provider is asked for the observation law and update on a finite support only (finite observation values and finite decision-state draws or the two native conjugate families); a request above the declared sample-size or support limit refuses and nothing is approximated.",
     "The request's sample size is authoritative: native signals are wrapped so a candidate design's own sample size cannot override it. Conditional independence of the observations given the state is a declared identity that is carried and fingerprinted, not tested.",
-    "ExternalPosterior and ExternalDecisionValues computations happen outside Antecedent: the receipt retains the exact request fingerprint, the provider object identity, the attestor and a digest of the supplied table, but Antecedent cannot replay the external computation."
+    "ExternalPosterior and ExternalDecisionValues computations happen outside Antecedent: the receipt retains the exact request fingerprint, the provider object identity, the attestor and a digest of the supplied table, but Antecedent cannot replay the external computation.",
+    "External scalar-affine action values must share one feasible posterior mean per positive-mass branch, recover the original prior action means, and satisfy upper-tail expectation bounds. The lowered evaluator and artifact replay share these checks. The recorded facade assertion uses a hand-enumerated binary update and refuses branch utilities with the correct marginal means that violate the actions' common affine relationship."
    ],
-   "digest": "bc1b49394643517c0bfd386698016abcc45209ffb55a88a94fca939391e7dc53",
+   "digest": "35e8c323bbecdd49774ee2f1a5c7c1e88d81388d65b113b099468cced0d7db16",
    "id": "planning.design_external_signal",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },

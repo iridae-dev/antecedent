@@ -2498,7 +2498,7 @@ item = "impl:DesignRankingArtifactWire#0/fn:canonical#0"
 feeds = "DesignRankingArtifactWire::compute_digest -> artifact digest (sealed in DESIGN_RANKING artifact bytes; checked by consume_wire)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::reordered_candidates_preserve_identity_and_bytes", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::seal_refuses_a_later_declaration_with_the_same_id"]
+checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::reordered_candidates_preserve_identity_and_bytes", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::seal_refuses_a_later_declaration_with_the_same_id", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::retained_decision_state_is_checked_against_every_signal_after_reseal"]
 note = "The artifact canonical form is a faithful multiset of what the producer stored (it never drops a stored entry); set meaning is applied where the identity is computed (rebuild_ranking and RankingRecord deduplicate source digests). Sealing refuses a repeated candidate id, so the semantic-id sort has no ties."
 [[sites.collections]]
 name = "candidates"

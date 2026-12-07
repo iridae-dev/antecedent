@@ -384,6 +384,31 @@ impl DurableStudyCandidate {
                 "a candidate needs a positive cost with a unit label and a positive sample size",
             ));
         }
+        let host_notes: Vec<&str> = self
+            .feasibility_notes
+            .iter()
+            .filter_map(|note| note.strip_prefix("antecedent.host_design_id.v1:"))
+            .collect();
+        if host_notes.len() > 1
+            || host_notes.iter().any(|id| {
+                id.is_empty()
+                    || id.len() % 2 != 0
+                    || !id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            })
+        {
+            return Err(wrong("invalid reserved host design identity note"));
+        }
+        let assignments: Vec<&str> = self
+            .feasibility_notes
+            .iter()
+            .filter_map(|note| note.strip_prefix("antecedent.experiment_assignment.v1:"))
+            .collect();
+        if assignments.len() > 1
+            || assignments.iter().any(|value| *value != "independent_fixed")
+            || (!assignments.is_empty() && self.kind != StudyKind::Experiment)
+        {
+            return Err(wrong("invalid reserved experiment assignment note"));
+        }
         if self.feasibility_notes.iter().any(|note| is_blank(note)) {
             return Err(wrong("a feasibility note is empty"));
         }
@@ -458,10 +483,15 @@ impl DurableStudyCandidate {
     /// (`sc1:<digest>`), whose content string is then unambiguous. Any other candidate uses
     /// the v2 form (`sc2:<digest>`), which frames every field, so free text can never move
     /// content between fields. Stored identities of either form verify through
-    /// [`Self::accepts_semantic_id`].
+    /// [`Self::accepts_semantic_id`]. Reserved host design and experiment assignment notes
+    /// always use the framed identity and cannot authenticate as a legacy v1 identity.
     #[must_use]
     pub fn semantic_id(&self) -> Arc<str> {
-        if self.v1_plain() { Self::sc1(&self.v1_content(true)) } else { self.semantic_id_v2() }
+        if self.has_host_design_id() || !self.v1_plain() {
+            self.semantic_id_v2()
+        } else {
+            Self::sc1(&self.v1_content(true))
+        }
     }
 
     /// The v1 semantic identity exactly as earlier releases computed it (lists sorted, repeats
@@ -475,7 +505,15 @@ impl DurableStudyCandidate {
     /// earlier release wrote it.
     #[must_use]
     pub fn accepts_semantic_id(&self, stored: &str) -> bool {
-        *self.semantic_id() == *stored || *self.semantic_id_v1() == *stored
+        *self.semantic_id() == *stored
+            || (!self.has_host_design_id() && *self.semantic_id_v1() == *stored)
+    }
+
+    fn has_host_design_id(&self) -> bool {
+        self.feasibility_notes.iter().any(|note| {
+            note.starts_with("antecedent.host_design_id.v1:")
+                || note.starts_with("antecedent.experiment_assignment.v1:")
+        })
     }
 
     fn sc1(content: &str) -> Arc<str> {
@@ -730,6 +768,19 @@ mod semantic_id_tests {
         assert_ne!(repeated.semantic_id_v1(), repeated.semantic_id());
         assert!(repeated.accepts_semantic_id(&repeated.semantic_id_v1()));
         assert_ne!(plain.semantic_id(), candidate(&["a"], "mail").semantic_id());
+    }
+
+    #[test]
+    fn reserved_host_design_identity_is_framed_and_distinct() {
+        let plain = candidate(&[], "mail");
+        let a = candidate(&["antecedent.host_design_id.v1:61"], "mail");
+        let b = candidate(&["antecedent.host_design_id.v1:62"], "mail");
+        assert!(a.validate().is_ok());
+        assert!(a.semantic_id().starts_with("sc2:"));
+        assert_ne!(a.semantic_id(), b.semantic_id());
+        assert!(!a.accepts_semantic_id(&a.semantic_id_v1()));
+        assert_ne!(plain.semantic_id(), a.semantic_id());
+        assert!(candidate(&["antecedent.host_design_id.v1:zz"], "mail").validate().is_err());
     }
 
     /// The v1 notes join is unframed: notes `["a|b"]` and `["a", "b"]` shared a v1 identity.
