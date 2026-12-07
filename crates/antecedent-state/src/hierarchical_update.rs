@@ -34,7 +34,6 @@ use crate::error::{StateError, UpdateRefusal};
 use crate::suff_stats::merge_within_tolerance;
 
 const SPEC_TAG: &str = "antecedent.state.hierarchical_update.specification";
-const MAX_GROUPS: usize = 100_000;
 
 fn refused(refusal: UpdateRefusal) -> StateError {
     StateError::UpdateRefused(refusal)
@@ -222,8 +221,8 @@ impl HierarchicalNormalState {
     /// A state over `rows` under `spec` and `lineage`.
     ///
     /// # Errors
-    /// Malformed rows or repeated identities (the refusals of [`Self::update`]), or more
-    /// groups than the state admits.
+    /// Malformed rows or repeated identities (the refusals of [`Self::update`]). The group
+    /// count is bounded by the row count the caller has already charged to its execution budget.
     pub fn start(
         spec: HierarchicalNormalSpec,
         lineage: &str,
@@ -232,9 +231,6 @@ impl HierarchicalNormalState {
         check_batch(&BTreeSet::new(), rows)?;
         let mut groups = BTreeMap::new();
         accumulate(&mut groups, rows);
-        if groups.len() > MAX_GROUPS {
-            return Err(refused(UpdateRefusal::TooManyGroups { limit: MAX_GROUPS }));
-        }
         let spec_digest = spec.digest();
         Ok(Self {
             spec,
@@ -279,8 +275,7 @@ impl HierarchicalNormalState {
     ///
     /// # Errors
     /// [`UpdateRefusal::LineageChanged`], [`UpdateRefusal::SpecificationChanged`],
-    /// [`UpdateRefusal::InvalidObservations`], [`UpdateRefusal::ObservationsReused`] or
-    /// [`UpdateRefusal::TooManyGroups`].
+    /// [`UpdateRefusal::InvalidObservations`] or [`UpdateRefusal::ObservationsReused`].
     pub fn update(
         &mut self,
         lineage: &str,
@@ -296,9 +291,6 @@ impl HierarchicalNormalState {
         check_batch(&self.ids, rows)?;
         let mut groups = self.groups.clone();
         accumulate(&mut groups, rows);
-        if groups.len() > MAX_GROUPS {
-            return Err(refused(UpdateRefusal::TooManyGroups { limit: MAX_GROUPS }));
-        }
         self.groups = groups;
         self.ids.extend(rows.iter().map(|row| row.id));
         self.rows.extend_from_slice(rows);

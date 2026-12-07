@@ -27,7 +27,6 @@ use antecedent_stats::invert_square;
 use crate::error::{StateError, UpdateRefusal};
 
 const SPEC_TAG: &str = "antecedent.state.reweighted_update.specification";
-const MAX_DRAWS: usize = 1_000_000;
 
 fn refused(refusal: UpdateRefusal) -> StateError {
     StateError::UpdateRefused(refusal)
@@ -68,7 +67,7 @@ impl ReweightedGlmSpec {
     ///
     /// # Errors
     /// Empty or unequal prior vectors, non-finite entries, non-positive variances, a draw
-    /// count outside `2..=1_000_000`, or a fraction outside `(0, 1]`.
+    /// count below two (two draws are the least that carry an effective sample size), or a fraction outside `(0, 1]`.
     pub fn new(
         family: GlmFamily,
         prior_mean: Vec<f64>,
@@ -85,8 +84,9 @@ impl ReweightedGlmSpec {
         {
             return Err(invalid("prior needs finite means and positive finite variances"));
         }
-        if !(2..=MAX_DRAWS).contains(&n_draws) {
-            return Err(invalid("retained draws must number at least two and within the bound"));
+        if n_draws < 2 {
+            // An effective sample size needs at least two draws.
+            return Err(invalid("retained draws must number at least two"));
         }
         if !(min_ess_fraction.is_finite() && min_ess_fraction > 0.0 && min_ess_fraction <= 1.0) {
             return Err(invalid("the minimum effective sample fraction must lie in (0, 1]"));
@@ -327,9 +327,9 @@ impl ReweightedGlmState {
                 "the draws do not number the specification's draws".into(),
             ));
         }
-        if !(2..=MAX_DRAWS).contains(&n_draws) || draws.iter().any(|v| !v.is_finite()) {
+        if n_draws < 2 || draws.iter().any(|v| !v.is_finite()) {
             return Err(StateError::InvalidEvent(
-                "retained draws must be finite, at least two and within the bound".into(),
+                "retained draws must be finite and at least two".into(),
             ));
         }
         check_rows(&spec, &BTreeSet::new(), rows)?;

@@ -376,18 +376,21 @@ fn invalid_model() -> RecalcRunError {
     RecalcRunError::Request(RecalcRequestCode::UpdateInvalidModel)
 }
 
-const MAX_DRAWS: usize = 100_000;
-
-/// Largest `rows × (draws + width) × width` product one call may evaluate: the likelihood terms
-/// of the reweighting plus the Laplace fit of a start.
-const MAX_REWEIGHT_WORK: u128 = 2_000_000_000;
-
-fn within_reweight_work(rows: usize, draws: usize, width: usize) -> bool {
+/// Whether the `rows × (draws + width) × width` likelihood terms of a reweighting (plus the
+/// Laplace fit of a start) fit within `limit` logical operations, in checked arithmetic.
+fn within_reweight_work(rows: usize, draws: usize, width: usize, limit: u64) -> bool {
     let work = u128::try_from(rows).ok().and_then(|rows| {
         let terms = u128::try_from(draws).ok()?.checked_add(u128::try_from(width).ok()?)?;
         rows.checked_mul(terms)?.checked_mul(u128::try_from(width).ok()?)
     });
-    work.is_some_and(|work| work <= MAX_REWEIGHT_WORK)
+    work.is_some_and(|work| work <= u128::from(limit))
+}
+
+/// Whether the group statistics of `rows` grouped observations exceed the context's budget.
+fn grouped_workspace_exceeds(ctx: &antecedent_core::ExecutionContext, rows: usize) -> bool {
+    // One observation row plus its identity and group entry: a few machine words.
+    let bytes = u64::try_from(rows).unwrap_or(u64::MAX).saturating_mul(64);
+    ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit)
 }
 
 /// Whether the workspace of a reweighted state over `rows` rows exceeds the context's budget.
@@ -450,7 +453,8 @@ impl UpdateRequest {
                 min_ess_fraction,
                 ..
             } => {
-                if *n_draws < 2 || *n_draws > MAX_DRAWS {
+                if *n_draws < 2 {
+                    // An effective sample size needs at least two draws.
                     return Err(invalid_model());
                 }
                 let family = match family {
@@ -810,10 +814,27 @@ pub fn execute_update_with_receipt(
     }
     request.validate()?;
     let spec = request.spec()?;
-    if let UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } = &request.model
-        && !within_reweight_work(request.observations.len(), *n_draws, prior_mean.len())
-    {
-        return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+    let work_limit = ctx.composition_work_limit();
+    match &request.model {
+        UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } => {
+            if !within_reweight_work(
+                request.observations.len(),
+                *n_draws,
+                prior_mean.len(),
+                work_limit,
+            ) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+            }
+        }
+        UpdateModel::HierarchicalNormal { .. } => {
+            let rows = request.observations.len();
+            if !u64::try_from(rows).is_ok_and(|rows| rows <= work_limit) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+            }
+            if grouped_workspace_exceeds(ctx, rows) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
+            }
+        }
     }
     let digest = spec.digest();
     let (prior_snapshot, seed) = match request.step {
@@ -1035,9 +1056,10 @@ mod tests {
 
     #[test]
     fn the_reweighting_work_bound_uses_checked_arithmetic() {
-        assert!(within_reweight_work(1_000, 4_000, 2));
-        assert!(!within_reweight_work(1_000_000, 100_000, 64));
-        assert!(!within_reweight_work(usize::MAX, usize::MAX, usize::MAX));
+        let limit = antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT;
+        assert!(within_reweight_work(1_000, 4_000, 2, limit));
+        assert!(!within_reweight_work(1_000_000, 100_000, 64, limit));
+        assert!(!within_reweight_work(usize::MAX, usize::MAX, usize::MAX, u64::MAX));
     }
 
     #[test]
@@ -1232,22 +1254,10 @@ mod glm_tests {
 
     #[test]
     fn excess_reweighting_work_is_refused_before_any_draw() {
-        let ctx = antecedent_core::ExecutionContext::for_tests(11);
-        let mut request = glm_request(UpdateStep::Start, 0, 40, 0.05);
-        if let UpdateModel::ReweightedGlm { n_draws, .. } = &mut request.model {
-            *n_draws = MAX_DRAWS;
-        }
-        let UpdateObservations::Glm { ids, design, outcomes } = &mut request.observations else {
-            unreachable!("a GLM request carries GLM observations");
-        };
-        let rows = 40;
-        for k in 0..(12_000 / rows) {
-            for i in 0..rows {
-                ids.push(1_000 + (k * rows + i) as u64);
-                design.push(design[i].clone());
-                outcomes.push(outcomes[i]);
-            }
-        }
+        // 40 rows × (draws + width) × width exceeds a context ceiling of one thousand operations.
+        let ctx =
+            antecedent_core::ExecutionContext::for_tests(11).with_composition_work_limit(1_000);
+        let request = glm_request(UpdateStep::Start, 0, 40, 0.05);
         assert!(matches!(
             execute_update_with_receipt(&mut UpdateSession::new(), &request, &ctx),
             Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded))

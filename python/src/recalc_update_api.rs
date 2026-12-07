@@ -12,9 +12,6 @@ use antecedent::io::recalc_receipt_artifact::{CapabilitiesWire, identities_to_wi
 use pyo3::prelude::*;
 use serde::Deserialize;
 
-const MAX_OBSERVATIONS: usize = 1_000_000;
-const MAX_WIDTH: usize = 64;
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RequestWire {
@@ -55,12 +52,6 @@ fn missing(field: &str) -> PyErr {
 
 fn request(specification: &str) -> PyResult<UpdateRequest> {
     let wire: RequestWire = parse_json(specification, "incremental update request")?;
-    if wire.ids.len() > MAX_OBSERVATIONS {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "observation count exceeds the bound",
-        ));
-    }
     let step = match wire.step.as_str() {
         "start" => UpdateStep::Start,
         "append" => UpdateStep::Append,
@@ -90,12 +81,6 @@ fn request(specification: &str) -> PyResult<UpdateRequest> {
         ),
         "reweighted_glm" => {
             let design = wire.design.ok_or_else(|| missing("design"))?;
-            if design.iter().any(|row| row.len() > MAX_WIDTH) {
-                return Err(invalid(
-                    antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                    "design width exceeds the bound",
-                ));
-            }
             let family = match wire.glm_family.as_deref() {
                 Some("logistic") => UpdateGlmFamily::Logistic,
                 Some("poisson") => UpdateGlmFamily::Poisson,
