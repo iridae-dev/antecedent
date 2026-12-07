@@ -164,22 +164,71 @@ class ActionUtility:
 
 @dataclass(frozen=True, slots=True)
 class StatePrior:
-    """The belief about the scalar decision state: equally weighted draws or a normal.
+    """The belief about the scalar decision state: weighted or equally weighted draws, or a normal.
 
     Not to be confused with :class:`~antecedent.design.StructurePrior`, the weights over
     causal structures used by the identification ranking.
     """
 
-    kind: Literal["draws", "normal"]
+    kind: Literal["draws", "weighted_draws", "normal"]
     states: tuple[float, ...] = ()
     mean: float | None = None
     variance: float | None = None
     _checked: _CheckedPriorSignal | None = field(default=None, repr=False)
+    weights: tuple[float, ...] = ()
+    identity: str | None = None
 
     @classmethod
     def draws(cls, states: Sequence[float]) -> StatePrior:
         """Equally weighted draws; any signal family is supported."""
         return cls("draws", states=tuple(_floats(states, "prior draws")))
+
+    @classmethod
+    def weighted_draws(
+        cls,
+        states: Sequence[float],
+        weights: Sequence[float],
+        *,
+        identity: str | None = None,
+    ) -> StatePrior:
+        """Draws with their own masses, normalized by the engine; any signal family is supported.
+
+        ``weights`` has one nonnegative finite mass per draw and a positive total. When
+        ``identity`` is given every candidate's :class:`SignalSpec` must name it as its
+        ``prior_id``, so a study declared for another belief refuses.
+        """
+        return cls(
+            "weighted_draws",
+            states=tuple(_floats(states, "prior draws")),
+            weights=tuple(_floats(weights, "prior weights")),
+            identity=identity,
+        )
+
+    @classmethod
+    def from_stack(cls, prior: Any) -> StatePrior:
+        """The structures of a stacked mechanism composition as a belief about the state.
+
+        ``prior`` is the :class:`~antecedent.mechanism_revision.StackedDecisionPrior` that
+        ``StackedMechanismComposition.decision_prior`` returns (or its outcome). Each row is one draw of the state under one structure with mass
+        ``weights[k] / draws_per_structure``, so the value of a study is the design engine's value on
+        the mixture; the weights are a predictive mixture on validation evidence, not posterior
+        model probabilities. The belief's ``identity`` is the ``prior_id`` every candidate's
+        :class:`SignalSpec` must name.
+
+        Raises:
+            CausalTypeError: ``prior`` is not a stacked decision prior.
+        """
+        from ..mechanism_revision import StackedDecisionPrior
+
+        prior = require_success(prior)
+        if not isinstance(prior, StackedDecisionPrior):
+            raise CausalTypeError("from_stack needs a mechanism_revision.StackedDecisionPrior")
+        draws = prior.draws_per_structure
+        return cls.weighted_draws(
+            [state for row in prior.states for state in row],
+            [weight / draws for weight in prior.weights for _ in range(draws)],
+            identity=prior.identity,
+        )
 
     @classmethod
     def normal(cls, mean: float, variance: float) -> StatePrior:
@@ -241,6 +290,13 @@ class StatePrior:
     def _wire(self) -> dict[str, Any]:
         if self.kind == "draws":
             return {"kind": "draws", "states": list(self.states)}
+        if self.kind == "weighted_draws":
+            return {
+                "kind": "weighted_draws",
+                "states": list(self.states),
+                "weights": list(self.weights),
+                "identity": self.identity,
+            }
         return {"kind": "normal", "mean": self.mean, "variance": self.variance}
 
 
@@ -516,6 +572,10 @@ class DesignDecision:
             prior_wire = wire["prior"]
             if prior_wire["kind"] == "draws":
                 prior = StatePrior.draws(prior_wire["states"])
+            elif prior_wire["kind"] == "weighted_draws":
+                prior = StatePrior.weighted_draws(
+                    prior_wire["states"], prior_wire["weights"], identity=prior_wire.get("identity")
+                )
             elif prior_wire["kind"] == "normal":
                 prior = StatePrior.normal(prior_wire["mean"], prior_wire["variance"])
             else:

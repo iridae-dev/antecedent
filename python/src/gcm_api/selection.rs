@@ -172,7 +172,7 @@ fn parse_splits(splits: &str, purge: usize) -> PyResult<ValidationSplits> {
 #[pyfunction]
 #[pyo3(
     name = "fit_gcm",
-    signature = (names, columns, edges, *, threads=None, candidates=None, constraints=None, splits="shuffled", purge=0)
+    signature = (names, columns, edges, *, threads=None, candidates=None, constraints=None, splits="shuffled", purge=0, lineage=None)
 )]
 #[allow(clippy::too_many_arguments, reason = "keyword-only selection options of one Python call")]
 fn fit_gcm_py(
@@ -185,13 +185,19 @@ fn fit_gcm_py(
     constraints: Option<Bound<'_, PyDict>>,
     splits: &str,
     purge: usize,
+    lineage: Option<PyRef<'_, crate::mechanism_revision_api::MechanismRevisionSessionHandle>>,
 ) -> PyResult<PyFittedGcm> {
     let data = crate::tabular_from_py_columns(names.clone(), columns)?;
     let selection = Selection::parse(candidates, constraints.as_ref(), &data, splits, purge)?;
+    let lineage = lineage.map(|handle| handle.session().clone());
     let ctx = crate::py_execution_context_cancel(0, crate::resolve_user_threads(threads), None);
-    detach_catch(py, move || {
+    let fitted = detach_catch(py, move || {
         let g = dag_from_edges(&data, &edges)?;
         selection.fit(g, data, names, None, &ctx)
+    })?;
+    Ok(match lineage {
+        Some(session) => fitted.with_lineage(session),
+        None => fitted,
     })
 }
 

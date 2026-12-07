@@ -118,6 +118,7 @@ impl Input {
             data: Arc::new(self.data),
             accepted: None,
             program: MechanismProgram::standard(),
+            lineage: None,
         };
         Ok((source, ctx, self.seed))
     }

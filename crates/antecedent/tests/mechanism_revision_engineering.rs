@@ -656,22 +656,17 @@ fn only_a_model_conditional_identity_carries_the_lineage() {
     assert_ne!(second.bound_identity_hex(), second.plan_identity_hex());
 }
 
-/// Value of information over the stacked structures, through the existing engine.
+/// Value of information over the stacked structures, through the design ranking route.
 mod value_of_information {
-    use std::sync::Arc;
-
+    use antecedent::analysis::design_ranking::{
+        DesignRankingEvaluation, DesignRankingRequestWire, PriorDeclWire, evaluate,
+    };
     use antecedent::analysis::mechanism_revision::{
         StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
         StateUncertainty,
     };
-    use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, StudyCostSpec};
-    use antecedent_design::signal::{
-        NativeBinomialSignal, NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest,
-    };
-    use antecedent_design::{
-        AffineUtility, CandidateDesign, DecisionProblem, DesignCost, DesignRankConfig,
-        GaussianMeanSignal, SamplingPlan,
-    };
+    use antecedent_io::quantity_wire::ScientificQuantityWire;
+    use serde_json::json;
 
     use super::*;
 
@@ -684,58 +679,81 @@ mod value_of_information {
         }
     }
 
-    fn study_request(provider: Arc<dyn SignalProvider>, n: u64) -> EvsiRequest {
-        let signal_request = SignalRequest {
-            candidate_id: "study".into(),
-            prior_id: "stack".into(),
-            state_quantity: state_quantity("theta"),
-            observation_quantity: state_quantity("signal"),
-            sample_size: n,
-            rng_seed: 11,
-            evidence_lineage: vec!["snapshot:a".into()],
-            conditional_independence: "iid_given_state".into(),
-            limits: SignalLimits::default(),
-        };
-        EvsiRequest {
-            decision_contract_identity: "contract-1".into(),
-            utility_unit: "utility".into(),
-            action_ids: vec!["stay".into(), "treat".into()],
-            candidates: vec![EvsiCandidate {
-                semantic_id: "study".into(),
-                design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
-                    additional_samples: n,
-                    cost: DesignCost::zero(),
-                    tag: 0,
-                }),
-                signal_request,
-                provider,
-                cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
-                reused_observation_ids: vec!["obs-future".into()],
-            }],
-            cost_map: None,
-            require_net_value: false,
-            prior_observation_ids: vec!["obs-prior".into()],
-            rank_config: DesignRankConfig {
-                min_batches: 4,
-                max_batches: 4,
-                batch_size: 4,
-                rank_uncertainty_threshold: 0.0,
-            },
-            rng_seed: 5,
-            mc_error_tolerance: 1e-3,
-            tie_tolerance: 1e-12,
-            max_candidates: 4,
+    fn quantity_json(variable: &str) -> serde_json::Value {
+        serde_json::to_value(ScientificQuantityWire::from(&state_quantity(variable))).unwrap()
+    }
+
+    fn belief_json(prior: &StackedDecisionPrior) -> serde_json::Value {
+        match prior.state_prior() {
+            PriorDeclWire::WeightedDraws { states, weights, identity } => {
+                json!({"kind": "weighted_draws", "states": states, "weights": weights, "identity": identity})
+            }
+            other => panic!("the stack is a weighted belief, not {other:?}"),
         }
     }
 
-    /// Stay (`U = 0`) or treat (`U = theta - threshold`).
-    fn treat_problem(threshold: f64) -> DecisionProblem<usize, f64> {
-        let utility = AffineUtility::new(vec![0.0, -threshold], vec![0.0, 1.0]).unwrap();
-        DecisionProblem::new(vec![0, 1], Arc::new(utility), vec![])
+    /// One study through the design ranking route: stay (`U = 0`) or treat
+    /// (`U = theta - threshold`), valued under the stack's belief.
+    fn rank_wire(
+        prior: &StackedDecisionPrior,
+        threshold: f64,
+        provider: serde_json::Value,
+        sample_size: u64,
+        prior_id: &str,
+    ) -> DesignRankingRequestWire {
+        serde_json::from_value(json!({
+            "decision": {
+                "contract_identity": "contract-1",
+                "utility_unit": "utility",
+                "action_ids": ["stay", "treat"],
+                "intercepts": [0.0, -threshold],
+                "slopes": [0.0, 1.0],
+                "prior": belief_json(prior),
+            },
+            "candidates": [{
+                "semantic_id": "study",
+                "sample_size": sample_size,
+                "cost": {"amount": 0.0, "unit": "utility"},
+                "reused_observation_ids": ["obs-future"],
+                "signal": {
+                    "prior_id": prior_id,
+                    "state_quantity": quantity_json("theta"),
+                    "observation_quantity": quantity_json("signal"),
+                    "rng_seed": 11,
+                    "evidence_lineage": ["snapshot:a"],
+                    "conditional_independence": "iid_given_state",
+                },
+                "provider": provider,
+            }],
+            "prior_observation_ids": ["obs-prior"],
+            "rng_seed": 5,
+            "monte_carlo": {
+                "min_batches": 4, "max_batches": 4, "batch_size": 4,
+                "rank_uncertainty_threshold": 0.0,
+            },
+        }))
+        .unwrap()
     }
 
-    fn gaussian_study() -> EvsiRequest {
-        study_request(Arc::new(NativeGaussianMeanSignal::new(0.25).unwrap()), 4)
+    fn gaussian() -> serde_json::Value {
+        json!({"kind": "gaussian_mean", "noise_variance": 0.25})
+    }
+
+    fn rank(
+        prior: &StackedDecisionPrior,
+        threshold: f64,
+        ctx: &ExecutionContext,
+    ) -> DesignRankingEvaluation {
+        let id = prior.identity();
+        evaluate(rank_wire(prior, threshold, gaussian(), 4, &id), ctx).unwrap()
+    }
+
+    fn evsi_of(evaluation: &DesignRankingEvaluation) -> f64 {
+        evaluation.ranking().entries[0].evsi
+    }
+
+    fn evpi_of(evaluation: &DesignRankingEvaluation) -> f64 {
+        evaluation.ranking().entries[0].evpi
     }
 
     fn slope_state() -> StackedDecisionState {
@@ -809,48 +827,32 @@ mod value_of_information {
             .unwrap()
     }
 
+    fn belief(stacked: &antecedent::StackedMechanismComposition) -> StackedDecisionPrior {
+        stacked.decision_prior(&slope_state(), StackedPriorConfig::new(1), &ctx()).unwrap()
+    }
+
     #[test]
     fn structures_that_agree_on_the_best_action_have_no_value_to_discriminate() {
         let fx = fixture();
         // Slopes 1 and 2: treating wins under both structures at every draw.
         let stacked = stack_slopes(&fx, (1.0, 2.0), None, vec![1.0, 2.0]);
-        let value = stacked
-            .value_of_information(
-                &slope_state(),
-                StackedPriorConfig::new(1),
-                &treat_problem(0.0),
-                &gaussian_study(),
-                None,
-                &ctx(),
-            )
-            .unwrap();
-        assert!(value.evsi("study").unwrap().abs() < 1e-12);
-        assert!(value.report().evpi.abs() < 1e-12);
-        assert_eq!(value.prior().labels(), vec!["first", "second"]);
-        assert_eq!(value.prior().structure_of_row(1), Some("second"));
+        let prior = belief(&stacked);
+        assert_eq!(prior.labels(), vec!["first", "second"]);
+        assert_eq!(prior.structure_of_row(1), Some("second"));
+        let value = rank(&prior, 0.0, &ctx());
+        assert!(evsi_of(&value).abs() < 1e-12);
+        assert!(evpi_of(&value).abs() < 1e-12);
     }
 
     #[test]
-    fn a_study_that_measures_another_state_than_the_decision_is_refused() {
+    fn a_study_that_does_not_name_the_stack_belief_is_refused() {
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
-        let study = gaussian_study();
-        let value = |declared: &ScientificQuantity| {
-            stacked.value_of_information(
-                &slope_state(),
-                StackedPriorConfig::new(1),
-                &treat_problem(0.0),
-                &study,
-                Some(declared),
-                &ctx(),
-            )
-        };
-        // The study's signal measures `theta`: declaring that state is accepted.
-        value(&state_quantity("theta")).unwrap();
-        // Declaring any other state quantity is refused before any value is formed.
-        let refusal = value(&state_quantity("other")).unwrap_err();
+        let prior = belief(&stacked);
+        let wire = rank_wire(&prior, 0.0, gaussian(), 4, "another-belief");
+        let refusal = evaluate(wire, &ctx()).unwrap_err();
         assert!(
-            format!("{refusal:?}").contains("does not match the decision state quantity"),
+            format!("{refusal:?}").contains("does not identify the declared belief"),
             "{refusal:?}"
         );
     }
@@ -859,20 +861,12 @@ mod value_of_information {
     fn structures_that_disagree_on_the_best_action_have_positive_value() {
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
-        let value = stacked
-            .value_of_information(
-                &slope_state(),
-                StackedPriorConfig::new(1),
-                &treat_problem(0.0),
-                &gaussian_study(),
-                None,
-                &ctx(),
-            )
-            .unwrap();
+        let prior = belief(&stacked);
+        let value = rank(&prior, 0.0, &ctx());
         // Symmetric rows give weights 1/2; treat on +1 and stay on -1: EVPI = 1/2 * 1.
-        near(value.prior().structure_weights()[0], 0.5);
-        near(value.report().evpi, 0.5);
-        let evsi = value.evsi("study").unwrap();
+        near(prior.structure_weights()[0], 0.5);
+        near(evpi_of(&value), 0.5);
+        let evsi = evsi_of(&value);
         assert!(evsi > 0.0, "{evsi}");
     }
 
@@ -884,20 +878,12 @@ mod value_of_information {
         for replicate in 0..12 {
             let config =
                 StackedPriorConfig::new(1).with_weights(StackedWeightBasis::Replicate(replicate));
-            let value = stacked
-                .value_of_information(
-                    &slope_state(),
-                    config,
-                    &treat_problem(0.0),
-                    &gaussian_study(),
-                    None,
-                    &ctx(),
-                )
-                .unwrap();
-            let w = value.prior().structure_weights()[0];
-            near(w + value.prior().structure_weights()[1], 1.0);
+            let prior = stacked.decision_prior(&slope_state(), config, &ctx()).unwrap();
+            let value = rank(&prior, 0.0, &ctx());
+            let w = prior.structure_weights()[0];
+            near(w + prior.structure_weights()[1], 1.0);
             // Perfect information is worth min(w, 1 - w) when the structures split the actions.
-            near(value.report().evpi, w.min(1.0 - w));
+            near(evpi_of(&value), w.min(1.0 - w));
             distinct.insert(w.to_bits());
         }
         assert!(distinct.len() > 1, "replicates carry weight uncertainty");
@@ -933,16 +919,11 @@ mod value_of_information {
                 &ctx(),
             )
             .unwrap();
-            let request = study_request(Arc::new(NativeBinomialSignal), 1);
-            let report = antecedent_design::evsi::evaluate_evsi_with_context(
-                &treat_problem(0.5),
-                &prior.prior(),
-                &request,
-                &ctx(),
-            )
-            .unwrap()
-            .into_report();
-            let evsi = report.candidates[0].evsi;
+            let id = prior.identity();
+            let evaluation =
+                evaluate(rank_wire(&prior, 0.5, json!({"kind": "binomial"}), 1, &id), &ctx())
+                    .unwrap();
+            let evsi = evsi_of(&evaluation);
             assert!(evsi > previous, "{evsi} should exceed {previous} at w = {w}");
             previous = evsi;
         }
@@ -968,18 +949,8 @@ mod value_of_information {
         let draws = a.states_of(0).unwrap();
         assert!(draws.iter().any(|d| (d - 1.0).abs() > 1e-6));
         let value = |ctx: &ExecutionContext| {
-            stacked
-                .value_of_information(
-                    &state,
-                    config,
-                    &treat_problem(0.0),
-                    &gaussian_study(),
-                    None,
-                    ctx,
-                )
-                .unwrap()
-                .evsi("study")
-                .unwrap()
+            let prior = stacked.decision_prior(&state, config, ctx).unwrap();
+            evsi_of(&rank(&prior, 0.0, &ctx()))
         };
         assert_eq!(value(&ctx()).to_bits(), value(&ctx()).to_bits());
         // Without a declared law the request refuses instead of treating the state as exact.
@@ -991,30 +962,5 @@ mod value_of_information {
             event: vec![("Y".into(), "1".into())],
         };
         assert!(stacked.decision_prior(&wrong, config, &ctx()).is_err());
-    }
-
-    #[test]
-    fn a_proposed_observation_is_scored_under_every_structure() {
-        let prior = StackedDecisionPrior::from_structures(
-            vec!["up".into(), "down".into()],
-            vec![0.5, 0.5],
-            vec![vec![1.0, 1.2], vec![-1.0, -1.2]],
-            &ctx(),
-        )
-        .unwrap();
-        let signal = GaussianMeanSignal::new(1.0).unwrap();
-        let table = prior.model_loglik(&signal, 1.0, 1, &ctx()).unwrap();
-        assert_eq!(table.models.len(), 2);
-        assert_eq!(table.n_draws, 2);
-        assert_eq!(table.loglik.len(), 4);
-        // Under N(theta, 1) the observation 1.0 is likelier under the structure near +1.
-        assert!(table.loglik[0] > table.loglik[2]);
-        let after = prior.structure_probabilities_after(&signal, 1.0, 1, &ctx()).unwrap();
-        near(after.iter().sum::<f64>(), 1.0);
-        assert!(after[0] > 0.85);
-        // The first structure's predictive likelihood is the mean of its two draws.
-        let predictive = prior.predictive_log_likelihood(&signal, 1.0, 1, &ctx()).unwrap();
-        let direct = (table.loglik[0].exp() + table.loglik[1].exp()) / 2.0;
-        near(predictive[0], direct.ln());
     }
 }

@@ -587,9 +587,22 @@ def fit_gcm(
     constraints: dict[str, dict[str, Any]] | None = None,
     splits: str = "shuffled",
     purge: int = 0,
+    lineage: Any = None,
     execution: Execution | None = None,
 ) -> FittedGcm:
-    """Fit a graphical causal model: one mechanism per node, selected on the data."""
+    """Fit a graphical causal model: one mechanism per node, selected on the data.
+
+    ``lineage`` is a :class:`antecedent.mechanism_revision.MechanismRevisionSession`: the model
+    is declared to rest on the fitted mechanisms of that session, so every attribution and
+    simulation on it is identified conditional on those mechanisms and states the lineage in
+    its route contract (``contract["mechanism_lineage"]``). A revision of the session moves
+    that identity; a model without a lineage states none.
+    """
+    handle = None
+    if lineage is not None:
+        handle = getattr(lineage, "_handle", None)
+        if not isinstance(handle, _native.MechanismRevisionSessionHandle):
+            raise CausalTypeError("lineage must be a mechanism_revision.MechanismRevisionSession")
     ctl = native_controls(execution, threads="threads")
     return FittedGcm(
         _run(
@@ -602,6 +615,7 @@ def fit_gcm(
             constraints=constraints,
             splits=splits,
             purge=purge,
+            lineage=handle,
             **ctl,
         )
     )

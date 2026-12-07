@@ -1,10 +1,12 @@
-//! Value of information over the structures of a stacked mechanism composition.
+//! The stacked structures as a belief over a scalar decision state.
 //!
 //! A [`StackedMechanismComposition`] carries structural uncertainty as stacking weights over
-//! alternative compositions. The expected value of sample information of
-//! [`antecedent_design::evsi`] takes a decision problem and a belief over a scalar decision
-//! state. This module expresses the stacked structures as that belief and runs the existing
-//! evaluation; it is not a second EVSI.
+//! alternative compositions. The expected value of sample information is evaluated by the one
+//! design-ranking route ([`crate::analysis::design_ranking::evaluate`]), which takes a decision
+//! problem and a belief over a scalar decision state. This module expresses the stacked
+//! structures as that belief ([`StackedDecisionPrior::state_prior`], weighted draws of the
+//! state); the value itself is the ranking's, with its source-overlap, cost-unit, prior and
+//! candidate checks. Nothing here values information.
 //!
 //! # The belief
 //!
@@ -19,18 +21,18 @@
 //! P(k, theta) = w_k * (1/m) * sum_j 1[theta = theta_kj]
 //! ```
 //!
-//! handed to the engine as [`DecisionPrior::WeightedDraws`], one row per `(k, j)` with mass
-//! `w_k / m`; the structure of every row is retained. Drawing a Bayesian-bootstrap
-//! replicate and then a structure from it has the replicate mean as its marginal structure
-//! probability, so [`StackedWeightBasis::ReplicateMean`] is that law evaluated without
-//! the sampling noise of the structure label, and [`StackedWeightBasis::Replicate`] is the law
-//! at one replicate, for a sensitivity of the value to the weights. Draws of `theta` are keyed
-//! by the structure label and the draw ordinal under the context's seed, so they do not
-//! depend on the weights, the other structures, or the order of the candidates.
+//! one row per `(k, j)` with mass `w_k / m`; the structure of every row is retained. Drawing a
+//! Bayesian-bootstrap replicate and then a structure from it has the replicate mean as its
+//! marginal structure probability, so [`StackedWeightBasis::ReplicateMean`] is that law
+//! evaluated without the sampling noise of the structure label, and
+//! [`StackedWeightBasis::Replicate`] is the law at one replicate, for a sensitivity of the
+//! value to the weights. Draws of `theta` are keyed by the structure label and the draw
+//! ordinal under the context's seed, so they do not depend on the weights, the other
+//! structures, or the order of the candidates.
 //!
 //! # What the value measures
 //!
-//! The engine's value is the expected reduction in decision regret from data about `theta`
+//! The value of a study is the expected reduction in decision regret from data about `theta`
 //! (a signal `y | theta` the caller's provider defines). A structure matters to the value only
 //! through the law of `theta` it implies, so evidence discriminates structures exactly when
 //! the structures imply different laws of the quantity the study observes, and it is worth
@@ -38,10 +40,6 @@
 //! every structure prefers the same action in every draw the value is zero. The weights
 //! enter through their mixture: the value of the marginal belief depends on a replicate
 //! spread only through its mean, and the spread itself is exposed by evaluating at replicates.
-//!
-//! The per-structure predictive log-likelihood of a proposed observation
-//! ([`StackedDecisionPrior::model_loglik`], [`StackedDecisionPrior::predictive_log_likelihood`])
-//! feeds the design ranker's model-distinction objective.
 //!
 //! # Assumptions
 //!
@@ -52,12 +50,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
-
 use antecedent_core::execution::AdmissionLease;
-use antecedent_core::{CanonicalWriter, ExecutionContext, ModelId, derive_stream, mix64};
-use antecedent_design::evsi::{EvsiError, EvsiReport, EvsiRequest, evaluate_evsi_with_context};
-use antecedent_design::{DecisionPrior, DecisionProblem, DecisionSignal, ModelLoglikDraws};
+use antecedent_core::{CanonicalWriter, ExecutionContext, derive_stream, mix64};
 use antecedent_kernels::standard_normal;
 use antecedent_model::compose::{COMPOSITION_STREAM_DOMAIN, MeanContrast, noise_stream_index};
 
@@ -65,6 +59,7 @@ use super::{
     Refusal, STACKED_CELL, Stack, StackedMechanismComposition, check_cancelled, model_refusal,
     publish_revision, search_refusal, unsupported,
 };
+use crate::analysis::design_ranking::PriorDeclWire;
 
 /// Admit `words` eight-byte values per belief row (`rows` is the structure count times the draws
 /// per structure) from the execution's pool, before anything is allocated. The size of a belief
@@ -188,7 +183,7 @@ impl StackedDecisionPrior {
     /// Fewer than two structures, repeated or blank labels, probabilities that are not finite,
     /// nonnegative and summing to one, lists of unequal or zero length, a non-finite state, or
     /// a belief the execution's memory cannot admit.
-    pub fn from_structures(
+    pub(crate) fn from_structures(
         labels: Vec<String>,
         weights: Vec<f64>,
         states: Vec<Vec<f64>>,
@@ -255,13 +250,17 @@ impl StackedDecisionPrior {
         (row < self.states.len()).then(|| self.labels[row / self.draws_per_structure].as_str())
     }
 
-    /// The belief the existing expected-value-of-information engine takes: one weighted row per
-    /// structure draw.
+    /// The belief as the prior of a design-ranking request: weighted draws of the state, one
+    /// row per structure draw, in the structure-major order of [`Self::structure_of_row`].
     #[must_use]
-    pub fn prior(&self) -> DecisionPrior<f64> {
+    pub fn state_prior(&self) -> PriorDeclWire {
         let m = self.draws_per_structure;
         let weights = self.weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, m));
-        DecisionPrior::WeightedDraws { states: self.states.clone(), weights: weights.collect() }
+        PriorDeclWire::WeightedDraws {
+            states: self.states.clone(),
+            weights: weights.collect(),
+            identity: Some(self.identity()),
+        }
     }
 
     /// Digest of the labels, probabilities and draws.
@@ -276,136 +275,6 @@ impl StackedDecisionPrior {
         writer.reals(&self.weights).reals(&self.states);
         writer.finish_hex()
     }
-
-    /// Rows of the belief: one per structure draw.
-    fn rows(&self) -> Option<usize> {
-        Some(self.states.len())
-    }
-
-    fn log_likelihoods(
-        &self,
-        signal: &dyn DecisionSignal<f64>,
-        statistic: f64,
-        n: u64,
-    ) -> Result<Vec<f64>, Refusal> {
-        let mut out = vec![0.0; self.states.len()];
-        let m = self.draws_per_structure;
-        for (k, chunk) in out.chunks_mut(m).enumerate() {
-            signal
-                .log_likelihood(statistic, n, &self.states[k * m..(k + 1) * m], chunk)
-                .map_err(|e| unsupported(e.to_string()))?;
-        }
-        Ok(out)
-    }
-
-    /// The log-likelihood of one proposed observation `statistic` of `n` units under every
-    /// structure at every draw, in the layout the design ranker's model-distinction objective
-    /// reads: model `k` is `ModelId::from_raw(k)` and draw `j` is the `j`-th draw of each
-    /// structure.
-    ///
-    /// # Errors
-    /// A statistic or sample size the signal refuses, or a table the execution's memory cannot
-    /// admit (the table and the shared copy of it that is returned).
-    pub fn model_loglik(
-        &self,
-        signal: &dyn DecisionSignal<f64>,
-        statistic: f64,
-        n: u64,
-        ctx: &ExecutionContext,
-    ) -> Result<ModelLoglikDraws, Refusal> {
-        let _table = admit_belief(ctx, self.rows(), 2, "stacked belief log-likelihoods")?;
-        let flat = self.log_likelihoods(signal, statistic, n)?;
-        let models: Vec<ModelId> = (0..self.labels.len() as u32).map(ModelId::from_raw).collect();
-        Ok(ModelLoglikDraws {
-            models: Arc::from(models),
-            loglik: Arc::from(flat),
-            n_draws: self.draws_per_structure,
-        })
-    }
-
-    /// The predictive log-likelihood of the observation under each structure: the log of the
-    /// mean over that structure's draws of the signal's likelihood.
-    ///
-    /// # Errors
-    /// As [`Self::model_loglik`].
-    pub fn predictive_log_likelihood(
-        &self,
-        signal: &dyn DecisionSignal<f64>,
-        statistic: f64,
-        n: u64,
-        ctx: &ExecutionContext,
-    ) -> Result<Vec<f64>, Refusal> {
-        let _table = admit_belief(ctx, self.rows(), 1, "stacked belief log-likelihoods")?;
-        let flat = self.log_likelihoods(signal, statistic, n)?;
-        Ok(flat.chunks(self.draws_per_structure).map(log_mean_exp).collect())
-    }
-
-    /// The probability of each structure after the observation: the structure probabilities
-    /// updated by the predictive likelihood. A mixture-weight update, not a posterior model
-    /// probability of the original models.
-    ///
-    /// # Errors
-    /// As [`Self::model_loglik`], or an observation every structure rules out.
-    pub fn structure_probabilities_after(
-        &self,
-        signal: &dyn DecisionSignal<f64>,
-        statistic: f64,
-        n: u64,
-        ctx: &ExecutionContext,
-    ) -> Result<Vec<f64>, Refusal> {
-        let predictive = self.predictive_log_likelihood(signal, statistic, n, ctx)?;
-        let joint: Vec<f64> = predictive
-            .iter()
-            .zip(&self.weights)
-            .map(|(ll, w)| if *w > 0.0 { ll + w.ln() } else { f64::NEG_INFINITY })
-            .collect();
-        let max = joint.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        if !max.is_finite() {
-            return Err(unsupported("every structure rules the observation out"));
-        }
-        let total: f64 = joint.iter().map(|j| (j - max).exp()).sum();
-        Ok(joint.iter().map(|j| (j - max).exp() / total).collect())
-    }
-}
-
-fn log_mean_exp(values: &[f64]) -> f64 {
-    let max = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    if !max.is_finite() {
-        return max;
-    }
-    max + (values.iter().map(|v| (v - max).exp()).sum::<f64>() / values.len() as f64).ln()
-}
-
-/// The value of information of a proposed study over the stacked structures.
-#[derive(Clone, Debug)]
-pub struct StackedValueOfInformation {
-    prior: StackedDecisionPrior,
-    report: EvsiReport,
-}
-
-impl StackedValueOfInformation {
-    /// The belief the engine evaluated.
-    #[must_use]
-    pub const fn prior(&self) -> &StackedDecisionPrior {
-        &self.prior
-    }
-
-    /// The report of the existing engine: value, perfect-information bound, integration and
-    /// assumptions per candidate study.
-    #[must_use]
-    pub const fn report(&self) -> &EvsiReport {
-        &self.report
-    }
-
-    /// The value of the candidate study named `semantic_id`.
-    #[must_use]
-    pub fn evsi(&self, semantic_id: &str) -> Option<f64> {
-        self.report.candidates.iter().find(|c| c.semantic_id == semantic_id).map(|c| c.evsi)
-    }
-}
-
-fn evsi_refusal(error: &EvsiError) -> Refusal {
-    Refusal { refusals: vec![error.to_refusal()] }
 }
 
 impl StackedMechanismComposition {
@@ -425,8 +294,8 @@ impl StackedMechanismComposition {
         }
     }
 
-    /// The structures of the stack as a belief over the decision state `state`, in the form the
-    /// expected-value-of-information engine takes.
+    /// The structures of the stack as a belief over the decision state `state`; its
+    /// [`StackedDecisionPrior::state_prior`] is the prior of a design-ranking request.
     ///
     /// The state is read from each candidate; the draws are keyed by the candidate label and
     /// the draw ordinal under the context's seed. See the module documentation for the
@@ -522,53 +391,6 @@ impl StackedMechanismComposition {
         }
         StackedDecisionPrior::from_structures(labels, weights, states, ctx)
     }
-
-    /// The expected value of sample information of the candidate studies of `request` over the
-    /// structures of the stack: the belief of [`Self::decision_prior`] evaluated by
-    /// [`evaluate_evsi_with_context`], unchanged, and published by the stacked composition's
-    /// unit.
-    ///
-    /// The value is conditional on the stack, which is a predictive mixture and not a
-    /// posterior over structures, and carries no coverage claim.
-    ///
-    /// `state_quantity`, when given, is the scientific quantity the decision state is; every
-    /// study's signal must measure that same quantity, as the design ranking requires.
-    ///
-    /// # Errors
-    /// A study whose signal state is not the decision state quantity, the refusals of
-    /// [`Self::decision_prior`] and of the engine (an invalid request, a signal that
-    /// refuses, source overlap, cancellation).
-    pub fn value_of_information<A: Clone + Sync>(
-        &self,
-        state: &StackedDecisionState,
-        config: StackedPriorConfig,
-        problem: &DecisionProblem<A, f64>,
-        request: &EvsiRequest,
-        state_quantity: Option<&antecedent_contract::ScientificQuantity>,
-        ctx: &ExecutionContext,
-    ) -> Result<StackedValueOfInformation, Refusal> {
-        publish_revision(
-            Some(ctx),
-            STACKED_CELL,
-            "antecedent.mechanism_revision.StackedMechanismComposition.value_of_information",
-            || {
-                if let Some(state_quantity) = state_quantity {
-                    super::super::design_ranking::require_signal_states_match(
-                        state_quantity,
-                        &request.candidates,
-                    )
-                    .map_err(|e| unsupported(e.to_string()))?;
-                }
-                let prior = self.build_prior(state, config, ctx)?;
-                // The engine's belief: the draws and one mass per row, copied out of the prior.
-                let _belief = admit_belief(ctx, prior.rows(), 2, "stacked belief for the engine")?;
-                let report = evaluate_evsi_with_context(problem, &prior.prior(), request, ctx)
-                    .map_err(|e| evsi_refusal(&e))?
-                    .into_report();
-                Ok(StackedValueOfInformation { prior, report })
-            },
-        )
-    }
 }
 
 /// `m` draws of `point + sd * z`, or one draw when the structure carries no spread.
@@ -594,13 +416,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn log_mean_exp_is_the_log_of_the_mean() {
-        let value = log_mean_exp(&[0.5_f64.ln(), 1.5_f64.ln()]);
-        assert!((value - 1.0_f64.ln()).abs() < 1e-12);
-        assert_eq!(log_mean_exp(&[f64::NEG_INFINITY]), f64::NEG_INFINITY);
-    }
-
-    #[test]
     fn a_belief_refuses_malformed_structures() {
         let ctx = ExecutionContext::for_tests(1);
         let labels = || vec!["a".to_owned(), "b".to_owned()];
@@ -613,7 +428,7 @@ mod tests {
         .unwrap();
         assert_eq!(ok.structure_of_row(3), Some("b"));
         assert_eq!(ok.states_of(0), Some(&[1.0, 2.0][..]));
-        let DecisionPrior::WeightedDraws { weights, .. } = ok.prior() else { panic!() };
+        let PriorDeclWire::WeightedDraws { weights, .. } = ok.state_prior() else { panic!() };
         assert_eq!(weights, vec![0.125, 0.125, 0.375, 0.375]);
         for (weights, states) in [
             (vec![0.5, 0.6], vec![vec![1.0], vec![2.0]]),

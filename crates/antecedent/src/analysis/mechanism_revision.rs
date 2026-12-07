@@ -41,11 +41,14 @@
 //!
 //! # Value of information
 //!
-//! [`StackedMechanismComposition::decision_prior`] expresses the stacked structures as the
-//! weighted belief the existing expected-value-of-information engine takes (structure labels
-//! retained), and [`StackedMechanismComposition::value_of_information`] runs that engine
-//! unchanged on it. The value is conditional on the stack, not a posterior over structures, and
-//! carries no coverage claim; see [`StackedDecisionPrior`].
+//! [`StackedMechanismComposition::decision_prior`] expresses the stacked structures as a
+//! weighted belief over one scalar decision state (structure labels retained).
+//! [`StackedDecisionPrior::state_prior`] is that belief as the prior of a design-ranking
+//! request, and the value of a proposed study over the structures is the value of
+//! [`crate::analysis::design_ranking::evaluate`] on it, with every check of that route: source
+//! overlap, cost units, the prior the signals name and the candidates. The value is conditional
+//! on the stack, not a posterior over structures, and carries no coverage claim; see
+//! [`StackedDecisionPrior`].
 //!
 //! # Heterogeneity
 //!
@@ -83,7 +86,6 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, ScientificTarget, Seman
 use antecedent_design::decision_structural::{
     AtomEvidence, StructuralAtom, StructuralDecisionResult, StructuralError, evaluate_structural,
 };
-pub use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, RankingBasis};
 use antecedent_design::{DecisionContract, StructuralPolicy};
 use antecedent_identify::CompiledIdentificationProduct;
 use antecedent_io_core::mechanism_revision_artifact::{
@@ -106,16 +108,17 @@ use antecedent_model::compose::stacked::{
 };
 pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::{
-    ComposedFinite, ComposedLinearGaussian, MeanContrast, MechanismForm,
+    ComposedFinite, ComposedLinearGaussian, CompositionError, MeanContrast, MechanismForm,
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
 mod voi;
 pub use voi::{
-    StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedValueOfInformation,
-    StackedWeightBasis, StateUncertainty,
+    StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
+    StateUncertainty,
 };
 
+#[doc(hidden)]
 pub use antecedent_io_core::mechanism_revision_artifact::{
     ConsumedMechanismRevision, ConsumedRevisionPayload, PoolingResultWire, StackedQueryWire,
     StackedResultWire,
@@ -125,8 +128,8 @@ use super::StudyBuilder;
 use super::evidence_ledger::EvidenceLedgerSession;
 use super::mechanism_composition::{
     DependenceInput, MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput,
-    MechanismRefit, MechanismSource, PreparedMechanismComposition, declaration_of, model_refusal,
-    publish_mechanism_in,
+    MechanismRefit, MechanismSource, PreparedMechanismComposition, declaration_of,
+    model_refusal as composition_refusal, publish_mechanism_in,
 };
 
 type Refusal = MechanismCompositionRefusal;
@@ -184,6 +187,16 @@ fn artifact_refusal(error: &MechanismRevisionArtifactError) -> Refusal {
         );
     }
     Refusal { refusals }
+}
+
+/// The refusal of a composition error under this module's own details: a cancellation raised
+/// inside a candidate's sampling or contrast reports the revision's cancellation, not the
+/// composition's.
+fn model_refusal(error: CompositionError) -> Refusal {
+    match error {
+        CompositionError::Cancelled => cancelled(),
+        other => composition_refusal(other),
+    }
 }
 
 fn stacked_refusal(error: StackedError) -> Refusal {
@@ -507,6 +520,21 @@ impl MechanismRevisionSession {
     #[must_use]
     pub const fn lineage(&self) -> &MechanismLineage {
         &self.lineage
+    }
+
+    /// Declare that a study rests on the fitted mechanisms of this session: the lineage keys the
+    /// retention of the study's identification when the study is also given a mechanism program
+    /// ([`StudyBuilder::mechanisms`]), and never when it is identified from the graph alone.
+    #[must_use]
+    pub fn bind_study(&self, builder: StudyBuilder) -> StudyBuilder {
+        builder.mechanism_lineage(self.lineage.clone())
+    }
+
+    /// The hex identity a study identified conditional on the fitted mechanisms of this session
+    /// is bound to (see [`Self::bind_study`]).
+    #[must_use]
+    pub fn study_binding_hex(&self) -> Option<String> {
+        self.lineage.lineage_binding(RevisionRoute::ModelConditional).map(|d| d.to_hex())
     }
 
     /// The composition of the live mechanisms of the target context, carrying the lineage.
@@ -964,13 +992,15 @@ impl MechanismRevisionSession {
         ctx: &ExecutionContext,
     ) -> Result<StackedMechanismComposition, Refusal> {
         check_cancelled(ctx)?;
-        let report = check_stacking_memberships(ledger.ledger(), &memberships)
-            .map_err(|r| from_contract(&r))?;
         publish_revision(
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.stack",
             || {
+                // The gate reads the ledger only; running it here lets the unit publish its own
+                // overlap refusals.
+                let report = check_stacking_memberships(ledger.ledger(), &memberships)
+                    .map_err(|r| from_contract(&r))?;
                 let options = StackedFitOptions::new(config.replicates, config.seed)
                     .with_stacking(config.stacking);
                 let (stack, density) = match &validation {
@@ -1070,13 +1100,16 @@ impl MechanismRevisionSession {
             }
             None => DeclaredExchangeability::Undeclared,
         };
-        let admission = check_pooling_admission(ledger.ledger(), &parent, &children, &declared)
-            .map_err(|r| from_contract(&r))?;
         publish_revision(
             Some(ctx),
             POOLING_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.pool",
             || {
+                // The gate reads the ledger only; running it here lets the unit publish its own
+                // exchangeability and overlap refusals.
+                let admission =
+                    check_pooling_admission(ledger.ledger(), &parent, &children, &declared)
+                        .map_err(|r| from_contract(&r))?;
                 let (parent_unit, parent_wire) = pooling_unit(parent_input, &request.parent)?;
                 let mut units = Vec::with_capacity(children.len());
                 let mut wires = Vec::with_capacity(children.len());

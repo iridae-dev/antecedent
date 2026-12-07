@@ -279,7 +279,9 @@ class DecisionRegret:
             _numbers((self.prior.mean,), "prior mean")
             _variance(self.prior.variance, "prior variance", positive=True)
         else:
-            raise CausalValueError("prior kind must be draws or normal")
+            raise CausalValueError(
+                "prior kind must be draws or normal; a weighted prior is valued with design.evsi"
+            )
         if isinstance(self.signal, GaussianMeanSignal):
             _variance(self.signal.noise_variance, "noise_variance", positive=True)
         coerce_fields(self, actions=actions)

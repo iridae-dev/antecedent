@@ -725,13 +725,13 @@ def _state_quantity(name: str) -> ScientificQuantity:
     )
 
 
-def _study(sample_size: int = 1000) -> dr.Candidate:
+def _study(prior_id: str, sample_size: int = 1000) -> dr.Candidate:
     return dr.Candidate(
         "survey",
         sample_size,
         dr.GaussianMeanSignal(1.0),
         signal=dr.SignalSpec(
-            prior_id="stack",
+            prior_id=prior_id,
             state=_state_quantity("theta"),
             observation=_state_quantity("signal"),
             evidence_lineage=("snapshot:a",),
@@ -771,91 +771,76 @@ def two_structure_stack(first: float, second: float, variance: float | None = No
     return stacked
 
 
-def voi(stacked, **kwargs):
-    return require_success(
-        stacked.value_of_information(
-            mr.DecisionState.mean_contrast(AT_ONE),
-            contract="contract-treat",
-            actions=ACTIONS,
-            utility_units="utility",
-            decision_state=_state_quantity("theta"),
-            candidates=[_study()],
-            **kwargs,
-        )
+def belief(stacked, state=None, **kwargs):
+    state = state or mr.DecisionState.mean_contrast(AT_ONE)
+    return require_success(stacked.decision_prior(state, **kwargs))
+
+
+def voi(prior, sample_size: int = 1000):
+    """The design engine's value of one study over the stack's belief."""
+    decision_ = dr.DesignDecision(
+        contract="contract-treat",
+        actions=ACTIONS,
+        prior=dr.StatePrior.from_stack(prior),
+        utility_units="utility",
+        state=_state_quantity("theta"),
     )
+    return dr.evsi(decision_, _study(prior.identity, sample_size))
 
 
 def test_structures_that_agree_on_the_action_have_no_value_of_information():
     stacked = two_structure_stack(1.0, 2.0)
-    value = voi(stacked)
-    assert value.labels == ("first", "second")
-    assert value.structure_weights == pytest.approx(stacked.weights.weights, abs=TOL)
-    assert value.prior.states == ((1.0,), (2.0,))
-    assert value.bayes_action == "treat"
+    prior = belief(stacked)
+    value = voi(prior)
+    assert prior.labels == ("first", "second")
+    assert prior.weights == pytest.approx(stacked.weights.weights, abs=TOL)
+    assert prior.states == ((1.0,), (2.0,))
     assert value.evpi == pytest.approx(0.0, abs=TOL)
-    assert value.evsi("survey") == pytest.approx(0.0, abs=TOL)
+    assert value.evsi == pytest.approx(0.0, abs=TOL)
 
 
 def test_structures_that_disagree_have_the_closed_form_perfect_information_value():
     stacked = two_structure_stack(1.0, -1.0)
     w = stacked.weights.weights[0]
-    value = voi(stacked)
-    # theta = +1 with probability w and -1 otherwise; treat when theta > 0.
-    # EU(treat) = 2w - 1, EU(stay) = 0, and with perfect information E max(theta, 0) = w.
-    assert value.prior_expected_utility == pytest.approx(max(2 * w - 1, 0.0), abs=TOL)
+    prior = belief(stacked)
+    value = voi(prior)
+    # theta = +1 with probability w and -1 otherwise; treat when theta > 0. With perfect
+    # information E max(theta, 0) = w and EU(treat) = 2w - 1, so EVPI = w - max(2w - 1, 0).
     assert value.evpi == pytest.approx(w - max(2 * w - 1, 0.0), abs=TOL)
-    assert value.bayes_action == ("treat" if w > 0.5 else "stay")
     # A study of 1000 units separates theta = +-1 (standard error 0.03), so it is worth the
     # whole of the perfect-information value and never more.
-    study = value.studies[0]
-    assert study.evsi <= value.evpi + 1e-9
-    assert study.evsi == pytest.approx(value.evpi, abs=1e-6)
-    assert study.integration["method"] in ("exact", "monte_carlo")
+    assert value.evsi <= value.evpi + 1e-9
+    assert value.evsi == pytest.approx(value.evpi, abs=1e-6)
+    assert value.integration.method in ("exact", "monte_carlo")
     # A study of one unit tells less.
-    weak = require_success(
-        stacked.value_of_information(
-            mr.DecisionState.mean_contrast(AT_ONE),
-            contract="contract-treat",
-            actions=ACTIONS,
-            utility_units="utility",
-            decision_state=_state_quantity("theta"),
-            candidates=[_study(1)],
-        )
+    assert 0.0 < voi(prior, sample_size=1).evsi < value.evsi
+
+
+def test_a_study_must_name_the_belief_it_was_declared_for():
+    prior = belief(two_structure_stack(1.0, -1.0))
+    decision_ = dr.DesignDecision(
+        contract="contract-treat",
+        actions=ACTIONS,
+        prior=dr.StatePrior.from_stack(prior),
+        utility_units="utility",
+        state=_state_quantity("theta"),
     )
-    assert 0.0 < weak.evsi("survey") < value.evsi("survey")
+    with pytest.raises(dr.DesignRankingRefusal):
+        dr.evsi(decision_, _study("another belief"))
 
 
 def test_the_value_of_information_is_deterministic_under_the_seed():
     stacked = two_structure_stack(1.0, -1.0, variance=0.04)
     state = mr.DecisionState.mean_contrast(AT_ONE, uncertainty="declared_parameter_law")
-    first = require_success(
-        stacked.decision_prior(state, draws_per_structure=8, execution=Execution(seed=5))
-    )
-    again = require_success(
-        stacked.decision_prior(state, draws_per_structure=8, execution=Execution(seed=5))
-    )
-    other = require_success(
-        stacked.decision_prior(state, draws_per_structure=8, execution=Execution(seed=6))
-    )
+    first = belief(stacked, state, draws_per_structure=8, execution=Execution(seed=5))
+    again = belief(stacked, state, draws_per_structure=8, execution=Execution(seed=5))
+    other = belief(stacked, state, draws_per_structure=8, execution=Execution(seed=6))
     assert first == again and first.identity == again.identity
     assert first.states != other.states
     assert first.draws_per_structure == 8 and all(len(row) == 8 for row in first.states)
     spread = np.std(first.states[0])
     assert 0.0 < spread < 1.0
-
-    run = lambda seed: require_success(  # noqa: E731
-        stacked.value_of_information(
-            state,
-            contract="contract-treat",
-            actions=ACTIONS,
-            utility_units="utility",
-            decision_state=_state_quantity("theta"),
-            candidates=[_study(50)],
-            draws_per_structure=8,
-            execution=Execution(seed=seed),
-        )
-    )
-    assert run(5) == run(5)
+    assert voi(first, 50) == voi(again, 50)
 
 
 def test_the_belief_can_use_the_replicate_mean_or_one_replicate_of_the_weights():
@@ -875,3 +860,68 @@ def test_the_belief_can_use_the_replicate_mean_or_one_replicate_of_the_weights()
         require_success(
             stacked.decision_prior(mr.DecisionState.event_probability({"Y": "1"}, {"X": "1"}))
         )
+
+
+def test_a_weighted_belief_is_the_prior_of_the_ordinary_design_decision():
+    # Two structures at theta = +1 and -1 with masses 3/4 and 1/4: EVPI = E max(theta, 0) -
+    # max(E theta, 0) = 3/4 - 1/2. The same belief as an explicit weighted prior gives the same
+    # value as the stack's own, and a weight vector that is not a mass refuses.
+    weighted = dr.StatePrior.weighted_draws([1.0, -1.0], [0.75, 0.25], identity="belief")
+    decision_ = dr.DesignDecision(
+        contract="contract-treat",
+        actions=ACTIONS,
+        prior=weighted,
+        utility_units="utility",
+        state=_state_quantity("theta"),
+    )
+    value = dr.evsi(decision_, _study("belief"))
+    assert value.evpi == pytest.approx(0.25, abs=TOL)
+    assert value.evsi == pytest.approx(0.25, abs=1e-6)
+    bad = dr.DesignDecision(
+        contract="contract-treat",
+        actions=ACTIONS,
+        prior=dr.StatePrior.weighted_draws([1.0, -1.0], [0.75, -0.25], identity="belief"),
+        utility_units="utility",
+        state=_state_quantity("theta"),
+    )
+    with pytest.raises(dr.DesignRankingRefusal):
+        dr.evsi(bad, _study("belief"))
+
+
+# --------------------------------------------------------------------------- the study
+
+from antecedent import model as gcm  # noqa: E402
+
+
+def test_a_model_study_rests_on_the_lineage_of_its_mechanisms_and_a_revision_moves_it():
+    rng = np.random.default_rng(11)
+    x = rng.normal(size=200)
+    y = x + rng.normal(size=200)
+    names, columns, edges = ["X", "Y"], [x, y], [("X", "Y")]
+    evidence = Evidence()
+    session = start(evidence)
+    first_identity = session.lineage.identity
+
+    def contract(lineage):
+        fitted = gcm.fit_gcm(names, columns, edges, lineage=lineage)
+        return fitted.sample_do({"X": 1.0}, 50, execution=Execution(seed=1)).contract
+
+    # A study identified from fitted mechanisms rests on the lineage of those mechanisms, so the
+    # route states the identity the session binds it to; one without a lineage states none.
+    assert "mechanism_lineage" not in contract(None)
+    bound = contract(session)
+    assert bound["mechanism_lineage"] == session.lineage.identity
+    assert bound["query_kind"] == "Simulate"
+
+    # A revision moves the lineage, so it moves what the study rests on.
+    session.refit([refit_of(1.5, evidence.fit1, "fit:Y:2", intercept=0.2)], ledger=evidence.ledger)
+    assert session.lineage.identity != first_identity
+    revised = contract(session)
+    assert revised["mechanism_lineage"] != bound["mechanism_lineage"]
+    assert revised["mechanism_lineage"] == session.lineage.identity
+    # The same lineage binds the same study, and the program the study runs is unchanged.
+    assert contract(session)["mechanism_lineage"] == revised["mechanism_lineage"]
+    assert revised["lowered_program"] == bound["lowered_program"]
+
+    with pytest.raises(CausalTypeError):
+        gcm.fit_gcm(names, columns, edges, lineage=object())

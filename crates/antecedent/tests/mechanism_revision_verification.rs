@@ -1,7 +1,7 @@
 //! Hand-computed oracles for the stacked mechanism composition: the stacking weights of
 //! alternative compositions on held-out rows, the law of total variance of the stacked contrast,
 //! the mixture-of-normals intervals, the exact finite distributions, the structural decision over
-//! the stack, the value of information over its structures, the sealed artifact and its replay
+//! the stack, the belief over its structures, the sealed artifact and its replay
 //! refusals, and the refusals that guard the stack. Each expectation is arithmetic or a closed
 //! form written in the test.
 //!
@@ -480,6 +480,7 @@ fn finite_stack(fx: &Fixture, rows: &[(&str, &str)], replicates: usize, seed: u6
 // ------------------------------------------------------------------------------ weights
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -493,6 +494,7 @@ fn symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn asymmetric_validation_rows_stack_to_the_closed_form_weight() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -507,6 +509,7 @@ fn asymmetric_validation_rows_stack_to_the_closed_form_weight() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -576,6 +579,7 @@ fn three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions(
 // ------------------------------------------------------------------- bootstrap of the weights
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_bootstrap_of_rows_that_all_favour_one_candidate_has_no_weight_variance() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -606,6 +610,7 @@ fn a_bootstrap_of_rows_that_all_favour_one_candidate_has_no_weight_variance() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn bootstrap_weights_follow_the_dirichlet_reweighting_of_two_rows() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -642,6 +647,7 @@ fn bootstrap_weights_follow_the_dirichlet_reweighting_of_two_rows() {
 // -------------------------------------------------------------- uncertainty of the contrast
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_contrast_uncertainty_is_the_law_of_total_variance_over_the_weight_replicates() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -699,6 +705,7 @@ fn the_contrast_uncertainty_is_the_law_of_total_variance_over_the_weight_replica
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn without_replicates_the_contrast_variance_is_the_point_weight_combination() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -734,6 +741,7 @@ fn without_replicates_the_contrast_variance_is_the_point_weight_combination() {
 // ------------------------------------------------------------------- intervals and sampling
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_outcome_and_contrast_intervals_are_the_quantiles_of_the_stacked_mixtures() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -785,6 +793,7 @@ fn the_outcome_and_contrast_intervals_are_the_quantiles_of_the_stacked_mixtures(
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn sampling_the_stack_draws_from_the_mixture_and_degenerate_weights_reproduce_a_candidate() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -819,6 +828,7 @@ fn sampling_the_stack_draws_from_the_mixture_and_degenerate_weights_reproduce_a_
 // ---------------------------------------------------------------------------- finite stacks
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_finite_stack_has_the_exact_mixture_distribution_and_event_probability() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -946,6 +956,7 @@ fn contract() -> DecisionContract {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_stack_decides_over_its_structures_with_the_weights_as_probabilities() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -1003,6 +1014,7 @@ fn mixture_query() -> StackedQueryWire {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_gaussian_stack_seals_into_an_artifact_that_replays_bit_for_bit() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -1101,6 +1113,7 @@ fn a_gaussian_stack_seals_into_an_artifact_that_replays_bit_for_bit() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_finite_stack_seals_into_an_artifact_that_replays_bit_for_bit() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -1162,6 +1175,7 @@ fn a_finite_stack_seals_into_an_artifact_that_replays_bit_for_bit() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_tampered_or_mismatched_stacked_artifact_is_refused_by_name() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
@@ -1266,6 +1280,7 @@ fn a_tampered_or_mismatched_stacked_artifact_is_refused_by_name() {
 // -------------------------------------------------------------------------------- refusals
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn stacking_refuses_validation_that_overlaps_the_fit() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
@@ -1278,6 +1293,7 @@ fn stacking_refuses_validation_that_overlaps_the_fit() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn stacking_refuses_unindependent_missing_or_undecidable_validation_evidence() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
@@ -1327,6 +1343,7 @@ fn stacking_refuses_unindependent_missing_or_undecidable_validation_evidence() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
@@ -1392,83 +1409,16 @@ fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
     assert!(details(&refusal).contains(&detail::STACKING_VALIDATION_INVALID));
 }
 
-// ------------------------------------------------------------------------------------- VOI
+// --------------------------------------------------------------------------------- the belief
 
-/// Value of information over the stacked structures against closed forms.
-mod value_of_information {
-    use std::sync::Arc;
-
+/// The structures of a stack as a belief over a decision state. The value of information over
+/// it is the design ranking's; its hand values are verified with the design ranking unit.
+mod decision_belief {
     use antecedent::analysis::mechanism_revision::{
         StackedDecisionState, StackedPriorConfig, StackedWeightBasis, StateUncertainty,
     };
-    use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, StudyCostSpec};
-    use antecedent_design::signal::{
-        NativeBinomialSignal, NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest,
-    };
-    use antecedent_design::{
-        AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost,
-        DesignRankConfig, SamplingPlan,
-    };
 
     use super::*;
-
-    fn state_quantity(variable: &str) -> ScientificQuantity {
-        ScientificQuantity {
-            role: QuantityRole::Outcome,
-            units: "dimensionless".into(),
-            functional_id: "state".into(),
-            ..quantity(variable, "target")
-        }
-    }
-
-    fn study_request(provider: Arc<dyn SignalProvider>, n: u64) -> EvsiRequest {
-        let signal_request = SignalRequest {
-            candidate_id: "study".into(),
-            prior_id: "stack".into(),
-            state_quantity: state_quantity("theta"),
-            observation_quantity: state_quantity("signal"),
-            sample_size: n,
-            rng_seed: 11,
-            evidence_lineage: vec!["snapshot:a".into()],
-            conditional_independence: "iid_given_state".into(),
-            limits: SignalLimits::default(),
-        };
-        EvsiRequest {
-            decision_contract_identity: "contract-1".into(),
-            utility_unit: "utility".into(),
-            action_ids: vec!["stay".into(), "treat".into()],
-            candidates: vec![EvsiCandidate {
-                semantic_id: "study".into(),
-                design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
-                    additional_samples: n,
-                    cost: DesignCost::zero(),
-                    tag: 0,
-                }),
-                signal_request,
-                provider,
-                cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
-                reused_observation_ids: vec!["obs-future".into()],
-            }],
-            cost_map: None,
-            require_net_value: false,
-            prior_observation_ids: vec!["obs-prior".into()],
-            rank_config: DesignRankConfig {
-                min_batches: 4,
-                max_batches: 4,
-                batch_size: 4,
-                rank_uncertainty_threshold: 0.0,
-            },
-            rng_seed: 5,
-            mc_error_tolerance: 1e-3,
-            tie_tolerance: 1e-12,
-            max_candidates: 4,
-        }
-    }
-
-    fn treat_problem(threshold: f64) -> DecisionProblem<usize, f64> {
-        let utility = AffineUtility::new(vec![0.0, -threshold], vec![0.0, 1.0]).unwrap();
-        DecisionProblem::new(vec![0, 1], Arc::new(utility), vec![])
-    }
 
     fn event_state() -> StackedDecisionState {
         StackedDecisionState::EventProbability {
@@ -1478,115 +1428,7 @@ mod value_of_information {
     }
 
     #[test]
-    fn one_binomial_trial_over_a_finite_stack_has_the_closed_form_value() {
-        antecedent::evidence_unit!(
-            "capability",
-            "structural.mechanism_revision_stacked_composition"
-        );
-        // The structures put P(Y = 1 | do(X = 1)) at p = (0.8, 0.2) with the stacking weights
-        // (w, 1 - w) of the held-out rows; treating pays p - 1/2 and staying pays 0. With one
-        // trial y: V_y(treat) = sum_k w_k P(y | p_k) (p_k - 1/2), and EVSI =
-        // sum_y max(V_y, 0) - max(sum_k w_k (p_k - 1/2), 0); EVPI is
-        // sum_k w_k max(p_k - 1/2, 0) - max(sum_k w_k (p_k - 1/2), 0).
-        // Rows (1,1), (0,0), (1,0) fit w = 7/9; rows (1,1), (1,0) are symmetric and fit w = 1/2.
-        let fx = fixture();
-        let cases: [(&[(&str, &str)], f64); 2] =
-            [(&[("1", "1"), ("0", "0"), ("1", "0")], 7.0 / 9.0), (&[("1", "1"), ("1", "0")], 0.5)];
-        let p = [0.8, 0.2];
-        for (rows, w) in cases {
-            let built = finite_stack(&fx, rows, 0, 1);
-            close(built.stacked.weights().weights()[0], w, 1e-5);
-            let weights = [w, 1.0 - w];
-            let value = |y: usize| -> f64 {
-                (0..2)
-                    .map(|k| {
-                        let like = if y == 1 { p[k] } else { 1.0 - p[k] };
-                        weights[k] * like * (p[k] - 0.5)
-                    })
-                    .sum()
-            };
-            let prior_value: f64 = (0..2).map(|k| weights[k] * (p[k] - 0.5)).sum();
-            let expected = value(0).max(0.0) + value(1).max(0.0) - prior_value.max(0.0);
-            let evpi = (0..2).map(|k| weights[k] * (p[k] - 0.5).max(0.0)).sum::<f64>()
-                - prior_value.max(0.0);
-
-            let result = built
-                .stacked
-                .value_of_information(
-                    &event_state(),
-                    StackedPriorConfig::new(1),
-                    &treat_problem(0.5),
-                    &study_request(Arc::new(NativeBinomialSignal), 1),
-                    None,
-                    &ctx(),
-                )
-                .unwrap();
-            close(result.evsi("study").unwrap(), expected, 1e-5);
-            close(result.report().candidates[0].evsi, expected, 1e-5);
-            close(result.report().evpi, evpi, 1e-5);
-            assert!(result.evsi("another study").is_none());
-
-            // The belief the engine evaluated: one draw per structure, the structure's event
-            // probability, with the stacking weights as masses.
-            let prior = result.prior();
-            assert_eq!(prior.labels(), vec!["A", "B"]);
-            assert_eq!(prior.draws_per_structure(), 1);
-            close(prior.structure_weights()[0], w, 1e-5);
-            near(prior.states_of(0).unwrap()[0], 0.8);
-            near(prior.states_of(1).unwrap()[0], 0.2);
-            assert_eq!(prior.structure_of_row(1), Some("B"));
-            let DecisionPrior::WeightedDraws { states, weights: masses } = prior.prior() else {
-                panic!("weighted draws");
-            };
-            close(states[0], 0.8, 1e-12);
-            close(states[1], 0.2, 1e-12);
-            near(masses[0], prior.structure_weights()[0]);
-            near(masses[1], prior.structure_weights()[1]);
-        }
-    }
-
-    #[test]
-    fn perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights() {
-        antecedent::evidence_unit!(
-            "capability",
-            "structural.mechanism_revision_stacked_composition"
-        );
-        let fx = fixture();
-        let built = gaussian_stack(&fx, &[1.0, -1.0], false, &[1.0, -1.0, 1.0], 0, 3);
-        // The fitted weight, as in the stacking oracle, and the structures' contrasts +1 / -1
-        // with a payoff equal to the contrast (stay pays 0): perfect information is worth
-        // E[max(theta, 0)] - max(E[theta], 0) = w - max(2w - 1, 0).
-        let (u, v) = (phi(0.0), phi(2.0));
-        let w = (2.0 * u - v) / (3.0 * (u - v));
-        let expected = w - (2.0 * w - 1.0).max(0.0);
-        let state = StackedDecisionState::MeanContrast {
-            contrast: at_one(),
-            uncertainty: StateUncertainty::PointOnly,
-        };
-        let value = built
-            .stacked
-            .value_of_information(
-                &state,
-                StackedPriorConfig::new(1),
-                &treat_problem(0.0),
-                &study_request(Arc::new(NativeGaussianMeanSignal::new(0.01).unwrap()), 1),
-                None,
-                &ctx(),
-            )
-            .unwrap();
-        assert!(
-            (value.report().evpi - expected).abs() < 1e-5,
-            "{} vs {expected}",
-            value.report().evpi
-        );
-        let evsi = value.evsi("study").unwrap();
-        assert!(evsi >= 0.0 && evsi <= value.report().evpi + 1e-6, "{evsi}");
-        assert_eq!(value.prior().labels(), vec!["c0", "c1"]);
-        near(value.prior().states_of(0).unwrap()[0], 1.0);
-        near(value.prior().states_of(1).unwrap()[0], -1.0);
-    }
-
-    #[test]
+    #[ignore = "verification: earn through assurance/verification/verification_records.py"]
     fn the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis() {
         antecedent::evidence_unit!(
             "capability",

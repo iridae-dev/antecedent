@@ -265,6 +265,7 @@ fn attribute_intrinsic_influence_py(
             data: Arc::new(data),
             accepted: None,
             program: MechanismProgram::standard(),
+            lineage: None,
         };
         let options = IntrinsicOptions {
             independent_noise,

@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use antecedent::analysis::mechanism_revision::MechanismRevisionSession;
 use antecedent::graph::Dag;
 use antecedent::prelude::{
     ExecutionContext, MultiEnvironmentData, TabularData, TimeSeriesData, VariableId,
@@ -55,6 +56,8 @@ pub(crate) enum ModelGraph {
 pub(crate) struct RouteRecord {
     pub(crate) execution: Arc<CompiledExecution>,
     pub(crate) ctx: ExecutionContext,
+    /// Identity of the mechanism lineage the study was declared to rest on, when one was.
+    pub(crate) mechanism_lineage: Option<String>,
 }
 
 impl std::fmt::Debug for RouteRecord {
@@ -92,7 +95,10 @@ pub(crate) fn run_discovery(
                 message: "a compiled structure search returned no structure".to_owned(),
             },
         )?;
-    Ok((structure, RouteRecord { execution: Arc::new(execution), ctx: ctx.clone() }))
+    Ok((
+        structure,
+        RouteRecord { execution: Arc::new(execution), ctx: ctx.clone(), mechanism_lineage: None },
+    ))
 }
 
 /// Compile, prepare and run the attribution or simulation `query` on mechanisms
@@ -109,6 +115,7 @@ pub(crate) fn run_model(
     program: MechanismProgram,
     inference: InferenceMode,
     bootstrap_replicates: u32,
+    lineage: Option<&MechanismRevisionSession>,
     ctx: &ExecutionContext,
 ) -> Result<RouteRecord, RustCausalError> {
     let builder = Study::tabular(data);
@@ -117,6 +124,11 @@ pub(crate) fn run_model(
         ModelGraph::Accepted(accepted) => builder.graph(accepted),
     };
     let builder = builder.query(query).mechanisms(program).inference(inference);
+    // The study rests on fitted mechanisms, so the lineage of those mechanisms keys it.
+    let builder = match lineage {
+        Some(session) => session.bind_study(builder),
+        None => builder,
+    };
     let builder = if bootstrap_replicates > 0 {
         builder.bootstrap_replicates(bootstrap_replicates)
     } else {
@@ -124,7 +136,8 @@ pub(crate) fn run_model(
     };
     let study = builder.build()?;
     let execution = CompiledExecution::run(&study, ctx)?;
-    Ok(RouteRecord { execution: Arc::new(execution), ctx: ctx.clone() })
+    let mechanism_lineage = lineage.and_then(MechanismRevisionSession::study_binding_hex);
+    Ok(RouteRecord { execution: Arc::new(execution), ctx: ctx.clone(), mechanism_lineage })
 }
 
 /// What a fitted-model route runs on: the rows, the structure the mechanisms are
@@ -137,6 +150,8 @@ pub(crate) struct ModelSource {
     /// its provenance reaches every contract of a route run on it.
     pub(crate) accepted: Option<AcceptedGraph>,
     pub(crate) program: MechanismProgram,
+    /// The lineage of the fitted mechanisms the model rests on, when one was declared.
+    pub(crate) lineage: Option<Arc<MechanismRevisionSession>>,
 }
 
 impl ModelSource {
@@ -183,6 +198,7 @@ impl ModelSource {
             self.program.clone(),
             inference,
             bootstrap_replicates,
+            self.lineage.as_deref(),
             ctx,
         )
         .map_err(py_err)?;
@@ -209,6 +225,7 @@ impl ModelSource {
             self.program.clone(),
             InferenceMode::Frequentist,
             0,
+            self.lineage.as_deref(),
             ctx,
         )
         .map_err(py_err)?;
@@ -279,6 +296,9 @@ impl RouteRecord {
         out.insert("inference".to_owned(), contract.inference.to_string());
         if let Some(identity) = self.execution.lowered_identity() {
             out.insert("lowered_program".to_owned(), identity.to_hex());
+        }
+        if let Some(binding) = &self.mechanism_lineage {
+            out.insert("mechanism_lineage".to_owned(), binding.clone());
         }
         if let Some(provenance) = &contract.structure_provenance {
             for (key, value) in provenance_map(provenance) {

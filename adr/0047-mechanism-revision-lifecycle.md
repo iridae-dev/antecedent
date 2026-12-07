@@ -144,17 +144,15 @@ weights' spread only through the mean in the marginal belief). Draws are keyed b
 label and the draw ordinal under the context's seed, so they do not depend on the weights,
 the other structures or the order of the candidates.
 
-`StackedMechanismComposition::value_of_information` runs `evaluate_evsi_with_context`
-unchanged on that belief and the caller's decision problem and request, so a decision that all
-structures answer alike has value zero and a decision on which they disagree has a positive
-value bounded by perfect information. A prior built this way is also what a compiled EVSI
-program (`CompiledEvsiProgram::execute`) takes. For the design ranker's
-`DistinguishModels` objective the belief produces the model log-likelihood table the ranker
-already reads (`ModelLoglikDraws`: model `k` is `ModelId::from_raw(k)`, draw `j` is the `j`-th
-draw of each structure) and the per-structure predictive log-likelihood of a proposed
-observation; no hook was added to the ranker. The value is conditional on the stack, which is
-a predictive mixture and not a posterior over structures; the estimator carries no coverage
-claim and is only as good as the signal law of the caller's provider.
+The belief is declared to the compiled design-ranking route as weighted draws
+(`StackedDecisionPrior::state_prior`, a `PriorDeclWire::WeightedDraws` that carries the belief's
+identity). Every candidate study must name that identity as its signal prior, so a study built
+for another belief refuses. The route values the studies exactly as it values any belief of
+weighted draws, so a decision that all structures answer alike has value zero and a decision on
+which they disagree has a positive value bounded by perfect information. The value is
+conditional on the stack, which is a predictive mixture and not a posterior over structures; the
+estimator carries no coverage claim and is only as good as the signal law of the caller's
+provider.
 
 ### Partial pooling between a parent and its specializations
 
@@ -317,11 +315,10 @@ In `crates/antecedent/tests/mechanism_revision_verification.rs`:
   `stacking_refuses_unindependent_missing_or_undecidable_validation_evidence` and
   `stacking_refuses_invalid_candidates_and_invalid_validation_rows`: every membership and
   input refusal.
-- `value_of_information::one_binomial_trial_over_a_finite_stack_has_the_closed_form_value`,
-  `value_of_information::perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights`
-  and `value_of_information::the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis`:
-  expected values of sample and perfect information and the decision prior, run through
-  `StackedMechanismComposition::value_of_information` and `decision_prior`.
+- `decision_belief::the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis`:
+  the decision prior's weights and draws under each weight basis. The expected values of sample
+  and perfect information over a weighted belief are verified with the design ranking unit
+  (`design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi`).
 
 ### Verification: `structural.mechanism_partial_pooling`
 
