@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from numbers import Real
-from typing import Any, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 import numpy as np
 
@@ -18,8 +18,11 @@ from ._native import (
     estimate_observational_network_exposure as _estimate_observational_network_exposure,
 )
 from ._native import estimate_saturation_interference as _estimate_saturation_interference
-from .errors import CausalEstimateError, CausalTypeError, CausalValueError
+from .errors import CausalEstimateError, CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, native_controls
+
+if TYPE_CHECKING:
+    from .decision import Decision
 
 
 class _ComparableReal(Protocol):
@@ -958,13 +961,14 @@ class DependentPolicyEvaluation:
 
     ``values`` are the policy values fitted to the observed rows; ``standard_errors`` are
     cluster-bootstrap standard deviations and ``intervals`` the 95% percentile
-    cluster-bootstrap intervals (resampling summaries, not a measured-coverage claim). ``decision`` is the ordinary decision of the
-    contract on the aligned bootstrap law, so its expected utilities are bootstrap means.
+    cluster-bootstrap intervals (resampling summaries; the result itself makes no
+    calibration claim). ``decision`` is the ordinary decision of the contract on the
+    aligned bootstrap law, so its expected utilities are bootstrap means.
     ``receipt`` and ``retained_identity`` replay every exposure law, fit, resample and
     decision with :func:`consume_dependent_policy_evaluation`.
     """
 
-    decision: Any
+    decision: Decision
     values: dict[str, float]
     standard_errors: dict[str, float]
     intervals: dict[str, tuple[float, float]]
@@ -1016,19 +1020,59 @@ def _dependent_policy_result(
     )
 
 
+def _unsupported_dependent_declaration(message: str) -> StructuredRefusal:
+    return StructuredRefusal(
+        {
+            "code": "route_not_supported",
+            "detail": "dependent_policy.invalid_declaration",
+            "stage": "dependent_policy",
+            "message": message,
+        }
+    )
+
+
+def _dependent_column(
+    columns: Mapping[str, Any], reference: str | Sequence[Any], name: str
+) -> list[Any]:
+    if isinstance(reference, str):
+        if reference not in columns:
+            raise CausalValueError(f"{name} column {reference!r} is missing from data")
+        return list(columns[reference])
+    return list(reference)
+
+
+def _dependent_edges(
+    network: str | Sequence[NetworkEdge | tuple[int, int] | tuple[int, int, float]] | None,
+) -> str | dict[str, list[list[int]]] | None:
+    if network is None or isinstance(network, str):
+        return network
+    edges = _edge_values(network)
+    if any(weight != 1.0 for _, _, weight in edges):
+        raise _unsupported_dependent_declaration(
+            "an edge weight other than 1.0 is not supported: a policy's exposure law is the "
+            "exact Poisson-binomial law of an unweighted neighbour count"
+        )
+    return {"edges": [[source, target] for source, target, _ in edges]}
+
+
 def evaluate_dependent_policies(
+    data: Any,
     *,
     population: str,
     outcome_units: str,
-    outcome: Sequence[float],
-    treatment: Sequence[bool],
+    outcome: str | Sequence[float],
+    treatment: str | Sequence[bool],
     policies: Mapping[str, float | Sequence[float]],
-    exposure: Literal["neighbor_count", "neighbor_fraction"],
+    exposure: NeighborCount | NeighborFraction,
     response_model: Literal["no_interference", "exposure_cells", "linear_exposure"],
     ignorability_assumption: str,
     dependence: Literal["network_dependent", "no_interference"] = "network_dependent",
-    clusters: Sequence[int] | None = None,
-    neighborhood: Literal["within_cluster"] | Mapping[str, Sequence[Sequence[int]]] | None = None,
+    clusters: str | Sequence[int] | None = None,
+    network: (
+        Literal["within_cluster"]
+        | Sequence[NetworkEdge | tuple[int, int] | tuple[int, int, float]]
+        | None
+    ) = None,
     resampling: Literal["cluster", "unit"] = "cluster",
     min_cell_units: int = 1,
     resamples: int = 400,
@@ -1038,13 +1082,16 @@ def evaluate_dependent_policies(
 ) -> DependentPolicyEvaluation:
     """Value and rank policies when a unit's response depends on the treatment of others.
 
-    ``policies`` maps a policy name to the probability each unit is treated (one number
-    for every unit, or one per unit; zero and one are deterministic). ``clusters`` labels
-    each unit's cluster and ``neighborhood`` is ``"within_cluster"`` (every other member
-    is a neighbour) or ``{"edges": [[source, target], ...]}``; both must be declared, and
-    an edge may not leave its cluster. ``exposure`` summarises a unit's neighbours' treatment
-    as a count or fraction. ``response_model`` maps own treatment and exposure to the
-    expected outcome: ``exposure_cells`` is the mean in every observed cell,
+    ``data`` is the table every analysis entry takes (a mapping of columns, a data frame or a
+    table file); ``outcome``, ``treatment`` and ``clusters`` name its columns, or give the
+    values row by row. ``policies`` maps a policy name to the probability each unit is
+    treated (one number for every unit, or one per unit; zero and one are deterministic).
+    ``clusters`` labels each unit's cluster and ``network`` is ``"within_cluster"`` (every
+    other member is a neighbour) or a sequence of :class:`NetworkEdge` (or ``(source, target)``
+    pairs) whose source's treatment affects its target; both must be declared, and an edge may
+    not leave its cluster. ``exposure`` is the :class:`NeighborCount` or
+    :class:`NeighborFraction` of treated neighbours. ``response_model`` maps own treatment and
+    exposure to the expected outcome: ``exposure_cells`` is the mean in every observed cell,
     ``linear_exposure`` a line in exposure within each own-treatment arm (an arm
     with fewer than ``min_cell_units`` weighted units supports no line). A cell
     needs at least ``min_cell_units`` weighted units to be supported. Under
@@ -1056,6 +1103,11 @@ def evaluate_dependent_policies(
     :class:`antecedent.decision.Contract` over the coordinates from
     :func:`policy_value_quantity`; by default the policy with the highest expected value
     is chosen. Retain the returned receipt's identity independently for replay.
+
+    Raises:
+        StructuredRefusal: a ``dependent_policy.*`` refusal, including a
+            :class:`WeightedNeighborExposure` exposure or a weighted edge, whose exposure law
+            is not the unweighted neighbour count.
     """
     import json
 
@@ -1063,9 +1115,29 @@ def evaluate_dependent_policies(
     from ._retained import artifact_identity
     from .execution import resolve_execution
 
+    if isinstance(exposure, WeightedNeighborExposure):
+        raise _unsupported_dependent_declaration(
+            "WeightedNeighborExposure is not supported: a policy's exposure law is the exact "
+            "Poisson-binomial law of an unweighted neighbour count or fraction"
+        )
+    if not isinstance(exposure, (NeighborCount, NeighborFraction)):
+        raise CausalTypeError("exposure must be NeighborCount or NeighborFraction")
     if not isinstance(policies, Mapping) or not policies:
         raise CausalTypeError("policies must be a non-empty mapping")
-    n = len(outcome)
+    table: dict[str, Any] = {}
+    if data is not None:
+        names, columns = as_columns(data)
+        table = dict(zip(names, columns, strict=True))
+    outcome_values = [float(value) for value in _dependent_column(table, outcome, "outcome")]
+    treatment_values = _dependent_column(table, treatment, "treatment")
+    if any(float(value) not in (0.0, 1.0) for value in treatment_values):
+        raise CausalValueError("treatment must be 0/1 or boolean")
+    cluster_values = (
+        None
+        if clusters is None
+        else [int(value) for value in _dependent_column(table, clusters, "clusters")]
+    )
+    n = len(outcome_values)
     declared = []
     for name, probability in policies.items():
         values = (
@@ -1101,17 +1173,11 @@ def evaluate_dependent_policies(
     request = {
         "population": population,
         "outcome_units": outcome_units,
-        "outcome": [float(value) for value in outcome],
-        "treatment": [bool(value) for value in treatment],
-        "clusters": None if clusters is None else [int(value) for value in clusters],
-        "neighborhood": (
-            None
-            if neighborhood is None
-            else neighborhood
-            if isinstance(neighborhood, str)
-            else {"edges": [[int(a), int(b)] for a, b in neighborhood["edges"]]}
-        ),
-        "exposure": exposure,
+        "outcome": outcome_values,
+        "treatment": [bool(float(value)) for value in treatment_values],
+        "clusters": cluster_values,
+        "neighborhood": _dependent_edges(network),
+        "exposure": _exposure_name(exposure),
         "dependence": dependence,
         "response_model": response_model,
         "ignorability_assumption": ignorability_assumption,
@@ -1129,11 +1195,11 @@ def evaluate_dependent_policies(
         json.dumps(ordinary._wire()),
         policy.seed,
     )
-    data = bytes(receipt)
+    data_bytes = bytes(receipt)
     return _dependent_policy_result(
         tuple(produced),  # type: ignore[arg-type]
-        receipt=data,
-        retained=artifact_identity(data),
+        receipt=data_bytes,
+        retained=artifact_identity(data_bytes),
     )
 
 

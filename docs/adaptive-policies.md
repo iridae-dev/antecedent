@@ -118,10 +118,15 @@ declared exposure-response and decides among them through an ordinary decision c
 
 Declare, for every evaluation:
 
-* `clusters`, one label per unit, and `neighborhood`: `"within_cluster"` (every other cluster
-  member is a neighbour) or `{"edges": [[source, target], ...]}`. An edge may not leave its
-  cluster, so resampling clusters never cuts the network.
-* `exposure`: `"neighbor_count"` or `"neighbor_fraction"` of treated neighbours.
+* `data`, a table with the outcome, 0/1 treatment and cluster columns (`outcome`, `treatment`
+  and `clusters` name them, or give the values row by row).
+* `clusters`, one label per unit, and `network`: `"within_cluster"` (every other cluster
+  member is a neighbour) or a sequence of `NetworkEdge(source, target)`. An edge may not leave
+  its cluster, so resampling clusters never cuts the network.
+* `exposure`: `NeighborCount()` or `NeighborFraction()` of treated neighbours, the mappings
+  interference queries use. `WeightedNeighborExposure` and weighted edges are refused
+  (`dependent_policy.invalid_declaration`): the exposure law is the exact Poisson-binomial law
+  of an unweighted neighbour count.
 * `dependence`: `"network_dependent"` or `"no_interference"`, and a `response_model`
   consistent with it: `"exposure_cells"` (mean outcome in each observed own-treatment and
   exposure cell), `"linear_exposure"` (a line in exposure within each own-treatment arm), or
@@ -135,8 +140,7 @@ A policy's exposure law for a unit is exact: the number of treated neighbours is
 Poisson-binomial in the neighbours' probabilities, so the value is the mean over units of the
 fitted response weighted by that law. Uncertainty resamples whole clusters, refits the
 response and re-evaluates every policy on the same resample, which gives an aligned law that
-the ordinary contract decision reads (expected utilities are bootstrap means). Each value reports a 95% percentile cluster-bootstrap interval; its coverage is measured against a
-known-truth clustered exposure-response and applies to that construction. A resample that leaves a policy
+the ordinary contract decision reads (expected utilities are bootstrap means). Each value reports a 95% percentile cluster-bootstrap interval, a resampling summary; the result itself makes no calibration claim. A resample that leaves a policy
 unsupported is dropped for every policy, counted in `dropped_resamples` and bound into the law's identity; more
 than 5% dropped refuses. The retained
 receipt binds the exposure mapping, the cluster and neighbourhood declaration, the response

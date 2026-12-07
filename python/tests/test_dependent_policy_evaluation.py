@@ -8,8 +8,13 @@ import pytest
 from antecedent import decision
 from antecedent.errors import CausalError
 from antecedent.interference import (
+    NeighborCount,
+    NeighborFraction,
+    NetworkEdge,
+    WeightedNeighborExposure,
     consume_dependent_policy_evaluation,
     evaluate_dependent_policies,
+    policy_value_quantity,
 )
 
 BASE, OWN, SPILL = 3.0, 1.0, -2.0
@@ -42,22 +47,23 @@ def _design(clusters, saturations, *, noise=0.0, effect=0.0, seed=0):
 
 
 def _evaluate(labels, treatment, outcome, policies, **overrides):
+    table = {"y": outcome, "t": [int(value) for value in treatment], "cluster": labels}
     arguments = {
         "population": POPULATION,
         "outcome_units": UNITS,
-        "outcome": outcome,
-        "treatment": treatment,
+        "outcome": "y",
+        "treatment": "t",
         "policies": policies,
-        "exposure": "neighbor_fraction",
+        "exposure": NeighborFraction(),
         "response_model": "exposure_cells",
         "ignorability_assumption": ASSUMPTION,
-        "clusters": labels,
-        "neighborhood": "within_cluster",
+        "clusters": "cluster",
+        "network": "within_cluster",
         "resamples": 200,
         "seed": 3,
     }
     arguments.update(overrides)
-    return evaluate_dependent_policies(**arguments)
+    return evaluate_dependent_policies(table, **arguments)
 
 
 def _cell_means(labels, treatment, outcome):
@@ -111,14 +117,14 @@ def test_policy_values_match_exact_enumeration_of_assignments():
 def test_edges_equal_to_the_full_neighbourhood_reproduce_the_cluster_declaration():
     labels, treatment, outcome = _design(30, (0, 1, 2, 3, 4), noise=0.2, seed=1)
     edges = [
-        [start + a, start + b]
+        NetworkEdge(start + a, start + b)
         for start in range(0, len(labels), SIZE)
         for a in range(SIZE)
         for b in range(SIZE)
         if a != b
     ]
     declared = _evaluate(labels, treatment, outcome, {"half": 0.5})
-    listed = _evaluate(labels, treatment, outcome, {"half": 0.5}, neighborhood={"edges": edges})
+    listed = _evaluate(labels, treatment, outcome, {"half": 0.5}, network=edges)
     assert listed.values["half"] == pytest.approx(declared.values["half"], abs=1e-12)
     assert listed.structure_identity != declared.structure_identity
 
@@ -154,18 +160,19 @@ def test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_ne
     assert blind.decision.choice == "all"
     assert aware.decision.choice != blind.decision.choice
 
-    with pytest.raises(CausalError, match="no_interference_model_for_network_response"):
-        _evaluate(
-            labels, treatment, outcome, policies, response_model="no_interference"
-        )
+    with pytest.raises(CausalError) as refused:
+        _evaluate(labels, treatment, outcome, policies, response_model="no_interference")
+    assert refused.value.detail == "dependent_policy.no_interference_model_for_network_response"
 
 
 def _cluster_bootstrap_se(labels, treatment, outcome, probability, draws, seed):
     """Reference cluster bootstrap of the exposure-cell policy value at a common probability."""
     clusters = len(labels) // SIZE
     rng = np.random.default_rng(seed)
-    pmf = [math.comb(SIZE - 1, k) * probability**k * (1 - probability) ** (SIZE - 1 - k)
-           for k in range(SIZE)]
+    pmf = [
+        math.comb(SIZE - 1, k) * probability**k * (1 - probability) ** (SIZE - 1 - k)
+        for k in range(SIZE)
+    ]
     values = []
     for _ in range(draws):
         picks = rng.integers(0, clusters, size=clusters)
@@ -203,26 +210,30 @@ def test_uncertainty_resamples_clusters_not_units():
     assert result.values["half"] == pytest.approx(
         _enumerated_value(cells, [0.5] * len(outcome)), abs=1e-9
     )
-    with pytest.raises(CausalError, match="unit_resampling_under_clustering"):
+    with pytest.raises(CausalError) as refused:
         _evaluate(labels, treatment, outcome, {"half": 0.5}, resampling="unit")
+    assert refused.value.detail == "dependent_policy.unit_resampling_under_clustering"
 
 
 def test_undeclared_structure_and_unsupported_exposure_are_refused():
     labels, treatment, outcome = _design(30, (0, 1, 2, 3, 4))
-    with pytest.raises(CausalError, match="undeclared_cluster_structure"):
-        _evaluate(labels, treatment, outcome, {"half": 0.5}, clusters=None)
-    with pytest.raises(CausalError, match="undeclared_network_structure"):
-        _evaluate(labels, treatment, outcome, {"half": 0.5}, neighborhood=None)
-    with pytest.raises(CausalError, match="edge_crosses_clusters"):
-        _evaluate(
-            labels, treatment, outcome, {"half": 0.5}, neighborhood={"edges": [[0, SIZE]]}
-        )
+    for override, detail in (
+        ({"clusters": None}, "dependent_policy.undeclared_cluster_structure"),
+        ({"network": None}, "dependent_policy.undeclared_network_structure"),
+        ({"network": [(0, SIZE)]}, "dependent_policy.edge_crosses_clusters"),
+        ({"exposure": WeightedNeighborExposure()}, "dependent_policy.invalid_declaration"),
+        ({"network": [NetworkEdge(0, 1, 0.5)]}, "dependent_policy.invalid_declaration"),
+    ):
+        with pytest.raises(CausalError) as refused:
+            _evaluate(labels, treatment, outcome, {"half": 0.5}, **override)
+        assert refused.value.detail == detail
 
     # Rows never observe a unit with all neighbours treated, so a policy that treats
     # everyone induces an exposure outside the support.
     thin_labels, thin_treatment, thin_outcome = _design(30, (0, 1, 2))
-    with pytest.raises(CausalError, match="exposure_outside_support"):
+    with pytest.raises(CausalError) as refused:
         _evaluate(thin_labels, thin_treatment, thin_outcome, {"all": 1.0})
+    assert refused.value.detail == "dependent_policy.exposure_outside_support"
     supported = _evaluate(thin_labels, thin_treatment, thin_outcome, {"none": 0.0})
     assert supported.values["none"] == pytest.approx(BASE)
 
@@ -239,10 +250,8 @@ def test_receipt_binds_the_exposure_cluster_and_response_declaration():
     assert replay.values == result.values
     assert replay.decision.choice == result.decision.choice
 
-    other_exposure = _evaluate(labels, treatment, outcome, policies, exposure="neighbor_count")
-    other_model = _evaluate(
-        labels, treatment, outcome, policies, response_model="linear_exposure"
-    )
+    other_exposure = _evaluate(labels, treatment, outcome, policies, exposure=NeighborCount())
+    other_model = _evaluate(labels, treatment, outcome, policies, response_model="linear_exposure")
     identities = {
         result.structure_identity,
         other_exposure.structure_identity,
@@ -260,3 +269,47 @@ def test_receipt_binds_the_exposure_cluster_and_response_declaration():
         consume_dependent_policy_evaluation(
             result.receipt + b"\0", retained_identity=result.retained_identity
         )
+
+
+def test_decision_is_the_ordinary_decision_over_a_table_and_a_custom_contract():
+    labels, treatment, outcome = _design(30, (0, 1, 2, 3, 4), noise=0.2, seed=5)
+    policies = {"none": 0.0, "half": 0.5, "all": 1.0}
+    coordinates = {
+        name: policy_value_quantity(name, population=POPULATION, units=UNITS) for name in policies
+    }
+    # Each policy costs its treated share, so the contract ranks net value rather than value.
+    contract = decision.Contract(
+        actions=tuple(
+            decision.Action(name, (coordinates[name],), decision.x(0) - 0.5 * share)
+            for name, share in (("none", 0.0), ("half", 0.5), ("all", 1.0))
+        ),
+        target_population=POPULATION,
+        utility_units=UNITS,
+        criterion=decision.Criterion.expected_utility(),
+    )
+    result = _evaluate(labels, treatment, outcome, policies, contract=contract)
+    assert isinstance(result.decision, decision.Decision)
+    net = {
+        name: result.values[name] - 0.5 * share
+        for name, share in (("none", 0.0), ("half", 0.5), ("all", 1.0))
+    }
+    assert result.decision.choice == max(net, key=net.get)
+    # Rows may also be supplied directly, without a table.
+    direct = evaluate_dependent_policies(
+        None,
+        population=POPULATION,
+        outcome_units=UNITS,
+        outcome=outcome,
+        treatment=[bool(value) for value in treatment],
+        policies=policies,
+        exposure=NeighborFraction(),
+        response_model="exposure_cells",
+        ignorability_assumption=ASSUMPTION,
+        clusters=labels,
+        network="within_cluster",
+        resamples=200,
+        seed=3,
+    )
+    plain = _evaluate(labels, treatment, outcome, policies)
+    assert direct.values == plain.values
+    assert direct.structure_identity == plain.structure_identity
