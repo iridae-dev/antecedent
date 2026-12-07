@@ -18,7 +18,7 @@
 
 mod common;
 
-use antecedent::analysis::design_ranking::evaluate;
+use antecedent::analysis::design_ranking::{DesignRankingError, evaluate};
 use antecedent_core::ExecutionContext;
 use antecedent_design::evsi::IntegrationMethod;
 use antecedent_design::signal::{SignalTrustLabel, SignalUpdateMode};
@@ -54,7 +54,11 @@ fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row()
     // A signal that does not name the retained prior refuses.
     let mut foreign = candidate(&fixture, "study", 1, json!({"kind": "binomial"}));
     foreign["signal"]["prior_id"] = json!("another-prior");
-    assert!(evaluate(request(&fixture, vec![foreign], 8), &ctx()).is_err());
+    let refused = evaluate(request(&fixture, vec![foreign], 8), &ctx()).err().expect("refused");
+    assert!(
+        matches!(&refused, DesignRankingError::InvalidRequest(what) if what.contains("retained aligned prior")),
+        "{refused:?}"
+    );
 }
 
 #[test]
@@ -101,7 +105,11 @@ fn a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_post
     // A signal that does not name the retained prior refuses.
     let mut foreign = candidate(&fixture, "finite", N, finite_signal_provider([0.4, 0.1, 0.8]));
     foreign["signal"]["prior_id"] = json!("another-prior");
-    assert!(evaluate(request(&fixture, vec![foreign], 8), &ctx()).is_err());
+    let refused = evaluate(request(&fixture, vec![foreign], 8), &ctx()).err().expect("refused");
+    assert!(
+        matches!(&refused, DesignRankingError::InvalidRequest(what) if what.contains("retained aligned prior")),
+        "{refused:?}"
+    );
 }
 
 #[test]

@@ -214,5 +214,5 @@ fn a_stopping_rule_that_fires_at_the_first_look_is_honoured() {
     let refused =
         adaptive_choice_posterior(&long, &retained, &plan, &ExecutionContext::for_tests(3))
             .unwrap_err();
-    assert!(refused.contains(antecedent_core::reason_details::adaptive_choice::LATE_STOP));
+    assert_eq!(refused.detail(), antecedent_core::reason_details::adaptive_choice::LATE_STOP);
 }

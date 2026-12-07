@@ -9597,9 +9597,6 @@ def checked_adaptive_proposal_arrival_decision(
     seed: int,
 ) -> tuple[str, bytes, str]: ...
 def adaptive_choice_plan_identity(plan_json: str) -> str: ...
-def replay_adaptive_choice_observation_ids(
-    artifact: bytes, retained_id: str, plan_json: str, seed: int
-) -> list[str]: ...
 def checked_adaptive_choice_proposal_arrival_decision(
     repair: bytes,
     ranking: bytes,

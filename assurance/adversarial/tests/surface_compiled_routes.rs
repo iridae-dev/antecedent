@@ -68,7 +68,7 @@ fn participant(malformed: bool, seed: u64) {
     }
 }
 
-fn adaptive_choice_log(malformed: bool, seed: u64) {
+fn choice_plan(looks: Vec<u32>, leader_margin: Option<f64>) -> AdaptiveChoicePlan {
     let quantity = |profile: &str| {
         ScientificQuantityWire::from(&ScientificQuantity {
             variable_id: "choice_weight".into(),
@@ -83,7 +83,7 @@ fn adaptive_choice_log(malformed: bool, seed: u64) {
             transform_id: "identity".into(),
         })
     };
-    let plan = AdaptiveChoicePlan {
+    AdaptiveChoicePlan {
         label: "pricing".into(),
         population: "respondents".into(),
         participant_namespace: "responses".into(),
@@ -95,10 +95,14 @@ fn adaptive_choice_log(malformed: bool, seed: u64) {
         tasks: vec![vec![0, 1]],
         tasks_per_participant: 1,
         selection: ChoiceSelectionRule { kind: ChoiceSelectionKind::Balanced, exploration: 0.0 },
-        stopping: ChoiceStopping { looks: vec![2], leader_margin: None },
+        stopping: ChoiceStopping { looks, leader_margin },
         prior: ChoiceGridPrior { resolution: 4, concentration: vec![1.0, 1.0] },
         quantities: vec![quantity("a"), quantity("b")],
-    };
+    }
+}
+
+fn adaptive_choice_log(malformed: bool, seed: u64) {
+    let plan = choice_plan(vec![2], None);
     // The malformed log presents a task the declaration never offered.
     let task = if malformed { 7 } else { 0 };
     let chosen = u32::from(seed & 1 == 1);
@@ -110,10 +114,33 @@ fn adaptive_choice_log(malformed: bool, seed: u64) {
     let result =
         adaptive_choice_posterior(&bytes, &retained, &plan, &ExecutionContext::production(seed, 1));
     if malformed {
-        assert!(result.is_err(), "an inadmissible task must be refused");
+        let refused = result.err().expect("an inadmissible task must be refused");
+        assert_eq!(
+            refused.detail(),
+            antecedent_core::reason_details::adaptive_choice::INADMISSIBLE_TASK
+        );
     } else {
         let posterior = result.expect("a rule-following log authenticates");
         assert!((posterior.weights.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+    }
+}
+
+/// A stopping rule that fires at the first look makes a second participant a late stop; the
+/// same log is honoured when the rule has a margin the first response cannot reach.
+fn adaptive_choice_late_stop(late: bool, seed: u64) {
+    let margin = if late { 0.1 } else { 0.9 };
+    let plan = choice_plan(vec![1, 2], Some(margin));
+    let log = r#"{"participants":["p0","p1"],"rows":[{"participant":"p0","position":0,"task":0,"chosen":0},{"participant":"p1","position":0,"task":0,"chosen":0}]}"#;
+    let bytes = log.as_bytes();
+    let retained = RetainedArtifactIdentity::of_bytes(bytes);
+    let result =
+        adaptive_choice_posterior(bytes, &retained, &plan, &ExecutionContext::production(seed, 1));
+    if late {
+        let refused = result.err().expect("enrolment past the stopping look must be refused");
+        assert_eq!(refused.detail(), antecedent_core::reason_details::adaptive_choice::LATE_STOP);
+    } else {
+        let posterior = result.expect("the cap is reached without the rule firing");
+        assert_eq!(posterior.participants, 2);
     }
 }
 
@@ -1051,6 +1078,12 @@ fn compiled_adaptive_choice_posterior_refuses_an_inadmissible_task() {
 }
 
 #[test]
+fn compiled_adaptive_choice_posterior_refuses_enrolment_past_the_stopping_look() {
+    adaptive_choice_late_stop(false, 12);
+    adaptive_choice_late_stop(true, 12);
+}
+
+#[test]
 fn compiled_aligned_arrival_posterior_refuses_more_successes_than_responses() {
     aligned_arms(false, 14);
     aligned_arms(true, 14);
@@ -1067,7 +1100,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Some((&lane, payload)) = data.split_first() else { return };
     let seed = payload.iter().take(8).fold(0_u64, |acc, byte| (acc << 8) | u64::from(*byte));
     let unusual = payload.first().is_some_and(|byte| byte & 1 != 0);
-    match lane % 13 {
+    match lane % 14 {
         0 => participant(unusual, seed),
         1 => learned_regimes(unusual, seed),
         2 => split_discovery(unusual, seed),
@@ -1081,6 +1114,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         10 => retained_update(unusual, seed),
         11 => adaptive_choice_log(unusual, seed),
         12 => aligned_arms(unusual, seed),
+        13 => adaptive_choice_late_stop(unusual, seed),
         _ => unreachable!(),
     }
 });

@@ -396,6 +396,9 @@ impl EvsiError {
             Self::Design(DesignError::Resource(message)) => {
                 at("execution_resource_limit", antecedent_core::reason_details::evsi::EXECUTION_RESOURCE_LIMIT).expected(message.clone()).build()
             }
+            Self::Design(DesignError::NoAdmissibleAction(message)) => {
+                at(signal, antecedent_core::reason_details::evsi::NO_FEASIBLE_ACTION).expected(message.clone()).build()
+            }
             Self::Design(error) => {
                 at(signal, antecedent_core::reason_details::evsi::DESIGN_ERROR).expected(error.to_string()).build()
             }

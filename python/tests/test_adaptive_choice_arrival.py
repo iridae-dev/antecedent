@@ -250,13 +250,23 @@ def build(plan, log, *, sample_count="exact", representation="joint_draws"):
     return bundle, identifier, contract, study, repair_bytes, ranking_bytes
 
 
-def refused(bundle, identifier, contract, study, match=None):
-    with pytest.raises(CausalError, match=match):
+def refused(bundle, identifier, contract, study, detail):
+    with pytest.raises(CausalError) as caught:
         bundle.recompute_decision(identifier, study, contract)
+    assert caught.value.detail == detail
 
 
 def keys(log):
     return el.rows("responses", [f"{r.participant}#{r.position}" for r in log.responses])
+
+
+def test_default_prior_grid_always_holds_one_positive_weight_per_profile():
+    base = make_plan(selection="balanced", exploration=0.0, looks=(3,))
+    plan = replace(base, prior_resolution=None)
+    assert plan._wire()["prior"]["resolution"] == 8
+    many = replace(plan, profiles={f"p{i}": (f"l{i}",) for i in range(10)})
+    assert many._wire()["prior"]["resolution"] == 12
+    assert replace(plan, prior_resolution=5)._wire()["prior"]["resolution"] == 5
 
 
 def test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing():
@@ -298,10 +308,11 @@ def test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing(
         retained_ranking=artifact_identity(ranking_bytes),
     )
     wrong = keys(log)[:-1] + (("responses", "ghost#0"),)
-    with pytest.raises(CausalError, match="replayed responses"):
+    with pytest.raises(CausalError) as caught:
         register_arrival_decision(
             ledger, bundle, identifier, study, contract, observations=wrong, **args
         )
+    assert caught.value.detail == choice_detail.LEDGER_IDENTITY_MISMATCH
     assert not ledger.sources
     binding, registered = register_arrival_decision(
         ledger, bundle, identifier, study, contract, observations=keys(log), **args
@@ -390,15 +401,27 @@ def test_selection_records_and_proposal_bindings_are_enforced():
     refused(bundle, identifier, contract, altered(rows[:-1]), choice_detail.UNMATCHED_ROWS)
 
     # Identities and declaration are bound to the proposal.
-    refused(bundle, identifier, contract, replace(study, retained_artifact="0" * 64))
-    refused(bundle, identifier, contract, replace(study, artifact=study.artifact + b" "))
+    refused(
+        bundle,
+        identifier,
+        contract,
+        replace(study, retained_artifact="0" * 64),
+        choice_detail.IDENTITY_MISMATCH,
+    )
+    refused(
+        bundle,
+        identifier,
+        contract,
+        replace(study, artifact=study.artifact + b" "),
+        choice_detail.IDENTITY_MISMATCH,
+    )
     other = replace(plan, label="other")
     refused(
         bundle,
         identifier,
         contract,
         replace(study, plan=other),
-        "differs from the proposal protocol",
+        choice_detail.PLAN_MISMATCH,
     )
     with pytest.raises(CausalError, match="retained proposal identity"):
         proposals.ProposalBundle.from_dict(bundle.to_dict()).recompute_decision(
@@ -465,7 +488,7 @@ def test_declared_stopping_is_honoured_early_and_refused_when_violated():
         identifier,
         contract,
         AdaptiveChoiceArrivedStudy.from_log(stopping, early),
-        "planned enrollment",
+        choice_detail.PLAN_MISMATCH,
     )
 
 

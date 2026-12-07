@@ -203,7 +203,9 @@ class AdaptiveChoicePlan:
     other information is refused. Responses follow a Luce choice model whose profile weights
     live on the grid of positive multiples of ``1 / prior_resolution`` with Dirichlet-shaped
     prior mass. ``looks`` are participant counts at which ``leader_margin`` may stop the study;
-    the last look is the cap. ``quantities`` are the posterior-mean weight of each profile.
+    the last look is the cap. ``prior_resolution`` defaults to the larger of eight and the
+    profile count plus two, so the grid always holds one positive weight per profile.
+    ``quantities`` are the posterior-mean weight of each profile.
     """
 
     label: str
@@ -218,7 +220,7 @@ class AdaptiveChoicePlan:
     selection: Literal["balanced", "contested_first"] = "balanced"
     exploration: float = 0.0
     leader_margin: float | None = None
-    prior_resolution: int = 8
+    prior_resolution: int | None = None
     prior_concentration: Sequence[float] | None = None
 
     def _wire(self) -> dict[str, Any]:
@@ -230,6 +232,11 @@ class AdaptiveChoicePlan:
             if self.prior_concentration is None
             else [float(a) for a in self.prior_concentration]
         )
+        resolution = (
+            max(8, len(self.profiles) + 2)
+            if self.prior_resolution is None
+            else self.prior_resolution
+        )
         return {
             "label": self.label,
             "population": self.population,
@@ -240,7 +247,7 @@ class AdaptiveChoicePlan:
             "tasks_per_participant": self.tasks_per_participant,
             "selection": {"kind": self.selection, "exploration": float(self.exploration)},
             "stopping": stopping,
-            "prior": {"resolution": self.prior_resolution, "concentration": concentration},
+            "prior": {"resolution": resolution, "concentration": concentration},
             "quantities": [q._wire() for q in self.quantities],
         }
 
@@ -362,6 +369,13 @@ class ArrivalDecision:
     contrast_program: PropagationChain | None
     decision: Decision
     _receipt: bytes | None = None
+    _observations: tuple[str, ...] | None = None
+
+    @property
+    def observation_ids(self) -> tuple[str, ...] | None:
+        """Ledger identities of the response rows the replay authenticated, when the producer
+        is an adaptive choice experiment; ``None`` for every other producer."""
+        return self._observations
 
     @property
     def currentness(self) -> str:
@@ -476,11 +490,20 @@ def _recompute_adaptive_choice_decision(
         policy.seed,
     )
     _check_cancelled(policy)
-    source = _replayed_source(json.loads(metadata))
+    replayed = json.loads(metadata)
+    source = _replayed_source(replayed)
     result = Decision(
         ordinary, source, json.loads(report), declared=None if ordinary is contract else contract
     )
-    return ArrivalDecision(None, None, None, None, result, bytes(artifact))
+    return ArrivalDecision(
+        None,
+        None,
+        None,
+        None,
+        result,
+        bytes(artifact),
+        tuple(replayed["observations"]),
+    )
 
 
 def _recompute_adaptive_decision(

@@ -154,45 +154,55 @@ pub(crate) struct AdaptiveChoiceLog {
 }
 
 /// Refusal while replaying a delivered log.
-pub(crate) enum AdaptiveChoiceReplayError {
-    Artifact(String),
+#[doc(hidden)]
+#[derive(Debug)]
+pub enum AdaptiveChoiceReplayError {
+    /// A declaration, log or posterior refused under its registered detail id.
+    Refused {
+        /// Registered `adaptive_choice.*` detail id.
+        detail: &'static str,
+        /// What was refused.
+        message: String,
+    },
+    /// The execution's resource limits do not fund the replay.
     Resource,
+    /// Cancellation was requested.
     Cancelled,
 }
 
-impl From<String> for AdaptiveChoiceReplayError {
-    fn from(error: String) -> Self {
-        Self::Artifact(error)
-    }
-}
-
-impl From<&str> for AdaptiveChoiceReplayError {
-    fn from(error: &str) -> Self {
-        Self::Artifact(error.into())
-    }
-}
-
-/// A refusal whose message starts with its registered detail id.
-fn refuse(detail: &str, text: &str) -> String {
-    format!("{detail}: {text}")
-}
-
-/// An artifact refusal carrying its registered detail id.
-fn refused(detail: &str, text: &str) -> AdaptiveChoiceReplayError {
-    AdaptiveChoiceReplayError::Artifact(refuse(detail, text))
-}
-
-/// The refusal text of a replay error, carrying its registered detail id.
-fn render_error(error: AdaptiveChoiceReplayError) -> String {
-    match error {
-        AdaptiveChoiceReplayError::Artifact(error) => error,
-        AdaptiveChoiceReplayError::Resource => {
-            refuse(detail_id::RESOURCE, "the replay exceeds the execution resource limits")
-        }
-        AdaptiveChoiceReplayError::Cancelled => {
-            refuse(detail_id::CANCELLED, "the replay was cancelled")
+impl AdaptiveChoiceReplayError {
+    /// The registered detail id of this refusal.
+    #[must_use]
+    pub fn detail(&self) -> &'static str {
+        match self {
+            Self::Refused { detail, .. } => detail,
+            Self::Resource => detail_id::RESOURCE,
+            Self::Cancelled => detail_id::CANCELLED,
         }
     }
+}
+
+impl std::fmt::Display for AdaptiveChoiceReplayError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Refused { detail, message } => write!(f, "{detail}: {message}"),
+            Self::Resource => {
+                write!(
+                    f,
+                    "{}: the replay exceeds the execution resource limits",
+                    detail_id::RESOURCE
+                )
+            }
+            Self::Cancelled => write!(f, "{}: the replay was cancelled", detail_id::CANCELLED),
+        }
+    }
+}
+
+impl std::error::Error for AdaptiveChoiceReplayError {}
+
+/// A refusal under a registered detail id.
+fn refused(detail: &'static str, text: &str) -> AdaptiveChoiceReplayError {
+    AdaptiveChoiceReplayError::Refused { detail, message: text.to_owned() }
 }
 
 fn nonempty(text: &str) -> bool {
@@ -218,9 +228,10 @@ impl AdaptiveChoicePlan {
     ///
     /// # Errors
     /// An invalid declaration.
-    pub fn identity(&self) -> Result<String, String> {
+    pub fn identity(&self) -> Result<String, AdaptiveChoiceReplayError> {
         self.coordinates()?;
-        let bytes = antecedent_io::to_cbor(self).map_err(|e| e.to_string())?;
+        let bytes = antecedent_io::to_cbor(self)
+            .map_err(|e| refused(detail_id::INVALID_PLAN, &e.to_string()))?;
         Ok(CanonicalWriter::new("antecedent.adaptive_choice_arrival.plan.v1")
             .bytes(&bytes)
             .finish_hex())
@@ -236,8 +247,8 @@ impl AdaptiveChoicePlan {
         clippy::too_many_lines,
         reason = "One flat sequence of independent declaration checks, each returning its own refusal."
     )]
-    fn coordinates(&self) -> Result<Vec<ScientificQuantity>, String> {
-        let bad = |detail: &str| Err(refuse(detail_id::INVALID_PLAN, detail));
+    fn coordinates(&self) -> Result<Vec<ScientificQuantity>, AdaptiveChoiceReplayError> {
+        let bad = |text: &str| Err(refused(detail_id::INVALID_PLAN, text));
         if !nonempty(&self.label)
             || !nonempty(&self.population)
             || !nonempty(&self.participant_namespace)
@@ -302,7 +313,7 @@ impl AdaptiveChoicePlan {
         }
         let prior = &self.prior;
         if prior.concentration.len() != profile_count
-            || prior.concentration.iter().any(|a| !a.is_finite() || *a <= 0.0 || *a > 1000.0)
+            || prior.concentration.iter().any(|a| !a.is_finite() || *a <= 0.0)
             || (prior.resolution as usize) < profile_count
         {
             return bad(
@@ -320,12 +331,14 @@ impl AdaptiveChoicePlan {
             .cloned()
             .map(ScientificQuantity::try_from)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(std::string::ToString::to_string)?;
+            .map_err(|e| refused(detail_id::INVALID_PLAN, &e.to_string()))?;
         if quantities.len() != profile_count {
             return bad("one posterior-mean coordinate is required per profile");
         }
         for (q, profile) in quantities.iter().zip(&self.profiles) {
-            q.validate().map_err(|e| format!("invalid quantity: {e:?}"))?;
+            q.validate().map_err(|e| {
+                refused(detail_id::INVALID_PLAN, &format!("invalid quantity: {e:?}"))
+            })?;
             if q.role != QuantityRole::Outcome
                 || q.population_id != self.population
                 || q.regime_id != format!("profile:{}", profile.id)
@@ -413,12 +426,12 @@ fn check_selection(
     admissible: &[usize],
     computed: &[f64],
     row: &ChoiceLogRow,
-) -> Result<(), String> {
+) -> Result<(), AdaptiveChoiceReplayError> {
     let support: Vec<usize> =
         (0..admissible.len()).filter(|&position| computed[position] > 0.0).collect();
     match &row.selection {
         None if plan.selection.exploration > 0.0 => {
-            return Err(refuse(
+            return Err(refused(
                 detail_id::SELECTION_RECORD_MISSING,
                 "a randomized rule needs the recorded selection probabilities of every row",
             ));
@@ -432,7 +445,7 @@ fn check_selection(
                 || !total.is_finite()
                 || (total - 1.0).abs() > PROBABILITY_TOLERANCE
             {
-                return Err(refuse(
+                return Err(refused(
                     detail_id::SELECTION_NOT_NORMALIZED,
                     "recorded selection probabilities must be positive and sum to one",
                 ));
@@ -443,7 +456,7 @@ fn check_selection(
                         || (entry.probability - computed[position]).abs() > PROBABILITY_TOLERANCE
                 })
             {
-                return Err(refuse(
+                return Err(refused(
                     detail_id::SELECTION_DIFFERS_FROM_RULE,
                     "recorded selection probabilities differ from the declared rule on the recorded history",
                 ));
@@ -452,7 +465,7 @@ fn check_selection(
     }
     let shown = row.task as usize;
     if !support.iter().any(|&position| admissible[position] == shown) {
-        return Err(refuse(
+        return Err(refused(
             detail_id::SELECTION_DIFFERS_FROM_RULE,
             "the presented task is not one the declared rule can select on the recorded history; selection depends on information that is not recorded",
         ));
@@ -650,37 +663,6 @@ fn parse_log(
     Ok((log, lease))
 }
 
-/// Replay a retained log and return its ledger observation identities, one per response row.
-///
-/// # Errors
-/// A changed byte identity or a log that does not follow the declared plan.
-pub fn replay_adaptive_choice_observation_ids_expecting(
-    bytes: &[u8],
-    retained: &RetainedArtifactIdentity,
-    plan: &AdaptiveChoicePlan,
-    ctx: &ExecutionContext,
-) -> Result<Vec<String>, String> {
-    if ctx.cancellation.is_cancelled() {
-        return Err(refuse(detail_id::CANCELLED, "the replay was cancelled"));
-    }
-    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
-    let authenticated = {
-        let (log, _hold) = parse_log(bytes, ctx).map_err(render_error)?;
-        authenticate(plan, &log, ctx).map_err(render_error)?
-    };
-    Ok(authenticated
-        .observation_keys
-        .iter()
-        .map(|key| {
-            super::evidence_ledger::ObservationId::from_key(
-                &plan.participant_namespace,
-                key.as_bytes(),
-            )
-            .to_hex()
-        })
-        .collect())
-}
-
 /// Posterior over the finite weight grid.
 struct GridPosterior {
     points: Vec<f64>,
@@ -774,7 +756,10 @@ fn grid_posterior(
     let mut weights: Vec<f64> = log_mass.iter().map(|value| (value - peak).exp()).collect();
     let total: f64 = weights.iter().sum();
     if !total.is_finite() || total <= 0.0 {
-        return Err("choice posterior has no finite mass".into());
+        return Err(refused(
+            detail_id::NO_POSTERIOR_MASS,
+            "the declared prior and the delivered responses leave the choice posterior no finite mass",
+        ));
     }
     for weight in &mut weights {
         *weight /= total;
@@ -792,6 +777,7 @@ fn grid_posterior(
 struct PosteriorRun {
     posterior: GridPosterior,
     participants: u32,
+    observation_keys: Vec<String>,
     lease: AdmissionLease,
 }
 
@@ -799,7 +785,7 @@ fn enter(
     ctx: &ExecutionContext,
     plan: &AdaptiveChoicePlan,
     retained: &RetainedArtifactIdentity,
-) -> Result<FamilyPublication, String> {
+) -> Result<FamilyPublication, AdaptiveChoiceReplayError> {
     enter_family(
         ctx,
         ProgramCell::AdaptiveChoiceArrival,
@@ -810,7 +796,7 @@ fn enter(
         ),
     )
     .map(|(_, publication)| publication)
-    .map_err(|refusal| refuse(detail_id::ROUTE_NOT_SUPPORTED, refusal.message()))
+    .map_err(|refusal| refused(detail_id::ROUTE_NOT_SUPPORTED, refusal.message()))
 }
 
 /// Bind the retained bytes, authenticate the log and enumerate the grid posterior.
@@ -819,9 +805,10 @@ fn run_posterior(
     retained: &RetainedArtifactIdentity,
     plan: &AdaptiveChoicePlan,
     ctx: &ExecutionContext,
-    sample_check: &dyn Fn(u32) -> Result<(), String>,
+    sample_check: &dyn Fn(u32) -> Result<(), AdaptiveChoiceReplayError>,
 ) -> Result<PosteriorRun, AdaptiveChoiceReplayError> {
-    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
+    bind_retained_artifact(bytes, retained)
+        .map_err(|e| refused(detail_id::IDENTITY_MISMATCH, &e.to_string()))?;
     let authenticated = {
         let (log, _hold) = parse_log(bytes, ctx)?;
         authenticate(plan, &log, ctx)?
@@ -835,7 +822,12 @@ fn run_posterior(
         AdaptiveChoiceReplayError::Resource,
     )?;
     let posterior = grid_posterior(plan, &authenticated.counts, ctx)?;
-    Ok(PosteriorRun { posterior, participants, lease })
+    Ok(PosteriorRun {
+        posterior,
+        participants,
+        observation_keys: authenticated.observation_keys,
+        lease,
+    })
 }
 
 #[doc(hidden)]
@@ -864,19 +856,17 @@ pub fn adaptive_choice_posterior(
     retained: &RetainedArtifactIdentity,
     plan: &AdaptiveChoicePlan,
     ctx: &ExecutionContext,
-) -> Result<AdaptiveChoicePosterior, String> {
+) -> Result<AdaptiveChoicePosterior, AdaptiveChoiceReplayError> {
     plan.coordinates()?;
     let publication = enter(ctx, plan, retained)?;
-    publication.finish(
-        run_posterior(bytes, retained, plan, ctx, &|_| Ok(()))
-            .map(|run| AdaptiveChoicePosterior {
-                means: run.posterior.means,
-                points: run.posterior.points,
-                weights: run.posterior.weights,
-                participants: run.participants,
-            })
-            .map_err(render_error),
-    )
+    publication.finish(run_posterior(bytes, retained, plan, ctx, &|_| Ok(())).map(|run| {
+        AdaptiveChoicePosterior {
+            means: run.posterior.means,
+            points: run.posterior.points,
+            weights: run.posterior.weights,
+            participants: run.participants,
+        }
+    }))
 }
 
 /// The authenticated, replayed choice posterior and the carriers built from it.
@@ -885,6 +875,8 @@ pub(crate) struct ReplayedChoiceArrival {
     pub quantities: Vec<ScientificQuantity>,
     pub snapshot: String,
     pub participants: u32,
+    /// Ledger observation identity of each response row, in log order.
+    pub observation_ids: Vec<String>,
     pub law: Option<DistributionArtifact>,
     pub lease: Option<Arc<AdmissionLease>>,
 }
@@ -906,7 +898,9 @@ pub(crate) fn replay_adaptive_choice_arrival(
 ) -> Result<ReplayedChoiceArrival, AdaptiveChoiceReplayError> {
     let quantities = plan.coordinates()?;
     let plan_identity = plan.identity()?;
-    let expected = requirement.coordinates().map_err(str::to_owned)?;
+    let expected = requirement
+        .coordinates()
+        .map_err(|error| refused(detail_id::PLAN_MISMATCH, &error.to_string()))?;
     if requirement.protocol_identity != plan_identity
         || !matches!(
             requirement.representation,
@@ -916,15 +910,29 @@ pub(crate) fn replay_adaptive_choice_arrival(
         || expected.iter().zip(&quantities).any(|(a, b)| a.require_same_coordinate(b).is_err())
         || planned_sample_count != u64::from(plan.participant_cap())
     {
-        return Err("adaptive choice plan differs from the proposal protocol".into());
+        return Err(refused(
+            detail_id::PLAN_MISMATCH,
+            "the adaptive choice plan differs from the proposal protocol",
+        ));
     }
     let publication = enter(ctx, plan, retained)?;
     let run = publication.finish(run_posterior(bytes, retained, plan, ctx, &|participants| {
         requirement
             .check_sample_count(planned_sample_count, u64::from(participants))
-            .map_err(str::to_owned)
+            .map_err(|error| refused(detail_id::PLAN_MISMATCH, &error.to_string()))
     }))?;
     let (posterior, participants, lease) = (run.posterior, run.participants, run.lease);
+    let observation_ids = run
+        .observation_keys
+        .iter()
+        .map(|key| {
+            super::evidence_ledger::ObservationId::from_key(
+                &plan.participant_namespace,
+                key.as_bytes(),
+            )
+            .to_hex()
+        })
+        .collect();
     let snapshot = CanonicalWriter::new("antecedent.adaptive_choice_arrival.snapshot.v1")
         .text(&plan_identity)
         .text(&retained.to_hex())
@@ -942,7 +950,7 @@ pub(crate) fn replay_adaptive_choice_arrival(
                 causal_contract_id: causal_contract_id.into(),
             },
         )
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| refused(detail_id::INVALID_PLAN, &e.to_string()))?;
         let n = posterior.weights.len();
         Some(
             DistributionArtifact::new(
@@ -960,7 +968,7 @@ pub(crate) fn replay_adaptive_choice_arrival(
                 },
                 posterior.points,
             )
-            .map_err(|e| e.to_string())?,
+            .map_err(|e| refused(detail_id::NO_POSTERIOR_MASS, &e.to_string()))?,
         )
     } else {
         None
@@ -970,6 +978,7 @@ pub(crate) fn replay_adaptive_choice_arrival(
         quantities,
         snapshot,
         participants,
+        observation_ids,
         lease: law.as_ref().map(|_| Arc::new(lease)),
         law,
     })
@@ -998,8 +1007,13 @@ mod tests {
     fn authenticated(
         plan: &AdaptiveChoicePlan,
         log: &AdaptiveChoiceLog,
-    ) -> Result<AuthenticatedChoiceLog, String> {
-        authenticate(plan, log, &ExecutionContext::production_default(0)).map_err(render_error)
+    ) -> Result<AuthenticatedChoiceLog, AdaptiveChoiceReplayError> {
+        authenticate(plan, log, &ExecutionContext::production_default(0))
+    }
+
+    /// The registered detail a refused authentication carries.
+    fn refusal_of(plan: &AdaptiveChoicePlan, log: &AdaptiveChoiceLog) -> &'static str {
+        authenticated(plan, log).unwrap_err().detail()
     }
 
     fn plan(exploration: f64, margin: Option<f64>) -> AdaptiveChoicePlan {
@@ -1079,35 +1093,33 @@ mod tests {
 
         let mut missing = log.clone();
         missing.rows[1].selection = None;
-        assert!(authenticated(&plan, &missing).unwrap_err().contains("selection_record_missing"));
+        assert!(refusal_of(&plan, &missing) == detail_id::SELECTION_RECORD_MISSING);
 
         let mut unnormalized = log.clone();
         unnormalized.rows[0].selection.as_mut().unwrap()[0].probability += 0.1;
-        assert!(
-            authenticated(&plan, &unnormalized).unwrap_err().contains("selection_not_normalized")
-        );
+        assert!(refusal_of(&plan, &unnormalized) == detail_id::SELECTION_NOT_NORMALIZED);
 
         let mut outside = log.clone();
         outside.rows[0].task = 9;
-        assert!(authenticated(&plan, &outside).unwrap_err().contains("inadmissible_task"));
+        assert!(refusal_of(&plan, &outside) == detail_id::INADMISSIBLE_TASK);
 
         let mut repeated = log.clone();
         repeated.rows[1].task = repeated.rows[0].task;
-        assert!(authenticated(&plan, &repeated).unwrap_err().contains("inadmissible_task"));
+        assert!(refusal_of(&plan, &repeated) == detail_id::INADMISSIBLE_TASK);
 
         let mut duplicate = log.clone();
         duplicate.rows[1] = duplicate.rows[0].clone();
-        assert!(authenticated(&plan, &duplicate).unwrap_err().contains("duplicate_or_misordered"));
+        assert!(refusal_of(&plan, &duplicate) == detail_id::DUPLICATE_OR_MISORDERED_ROWS);
 
         let mut stranger = log.clone();
         stranger.rows[0].participant = "ghost".into();
-        assert!(authenticated(&plan, &stranger).unwrap_err().contains("unmatched_rows"));
+        assert!(refusal_of(&plan, &stranger) == detail_id::UNMATCHED_ROWS);
 
         log.rows.pop();
-        assert!(authenticated(&plan, &log).unwrap_err().contains("unmatched_rows"));
+        assert!(refusal_of(&plan, &log) == detail_id::UNMATCHED_ROWS);
 
         let early = follow_rule(&plan, 2);
-        assert!(authenticated(&plan, &early).unwrap_err().contains("early_stop"));
+        assert!(refusal_of(&plan, &early) == detail_id::EARLY_STOP);
     }
 
     #[test]
@@ -1120,13 +1132,13 @@ mod tests {
         let other = (0..3u32).find(|t| *t != log.rows[0].task && *t != log.rows[1].task).unwrap();
         log.rows[1].task = other;
         log.rows[1].chosen = deterministic.tasks[other as usize][0];
-        assert!(authenticated(&deterministic, &log).unwrap_err().contains("selection_differs"));
+        assert!(refusal_of(&deterministic, &log) == detail_id::SELECTION_DIFFERS_FROM_RULE);
 
         let stopping = plan(0.2, Some(0.01));
         // The margin is reached at the first look, so one participant may stop and three may not.
         assert!(authenticated(&stopping, &follow_rule(&stopping, 1)).is_ok());
         let long = follow_rule(&stopping, 3);
-        assert!(authenticated(&stopping, &long).unwrap_err().contains("late_stop"));
+        assert!(refusal_of(&stopping, &long) == detail_id::LATE_STOP);
     }
 
     #[test]
@@ -1182,9 +1194,8 @@ mod tests {
         let plan = plan(0.0, None);
         let log = follow_rule(&plan, 3);
         let small = ExecutionContext::production_default(0).with_composition_work_limit(1);
-        let refusal =
-            authenticate(&plan, &log, &small).map_err(render_error).err().expect("refused");
-        assert!(refusal.contains(detail_id::RESOURCE), "{refusal}");
+        let refusal = authenticate(&plan, &log, &small).err().expect("refused");
+        assert!(matches!(refusal, AdaptiveChoiceReplayError::Resource), "{refusal}");
         let counts = vec![vec![0u64; 3]; plan.tasks.len()];
         assert!(matches!(
             grid_posterior(&plan, &counts, &small),
@@ -1193,6 +1204,47 @@ mod tests {
         // The same declaration is accepted once the context authorizes the work.
         let roomy = ExecutionContext::production_default(0).with_composition_work_limit(1 << 40);
         assert!(authenticate(&plan, &log, &roomy).is_ok());
+    }
+
+    #[test]
+    fn strongly_informative_prior_is_declarable_and_an_unusable_one_has_no_mass() {
+        let mut strong = plan(0.0, None);
+        strong.prior.concentration = vec![5000.0; 3];
+        assert!(strong.identity().is_ok());
+        let counts = vec![vec![1, 0, 0], vec![0, 0, 1], vec![0, 0, 0]];
+        let ctx = ExecutionContext::production_default(0);
+        assert!(grid_posterior(&strong, &counts, &ctx).is_ok());
+        let mut overflowing = plan(0.0, None);
+        overflowing.prior.concentration = vec![f64::MAX; 3];
+        let error = grid_posterior(&overflowing, &counts, &ctx).err().expect("no mass");
+        assert_eq!(error.detail(), detail_id::NO_POSTERIOR_MASS);
+    }
+
+    #[test]
+    fn a_plan_that_differs_from_the_requirement_is_a_plan_mismatch() {
+        use antecedent_design::proposal_receipt::ArrivalSampleCount;
+        let plan = plan(0.0, None);
+        let log = follow_rule(&plan, 3);
+        let bytes = serde_json::to_vec(&log).unwrap();
+        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let requirement = ArrivalRequirement {
+            protocol_identity: "0".repeat(64),
+            quantities: plan.quantities.clone(),
+            representation: ArrivalRepresentation::Mean,
+            sample_count: ArrivalSampleCount::UpToPlanned,
+        };
+        let error = replay_adaptive_choice_arrival(
+            &bytes,
+            &retained,
+            &plan,
+            &requirement,
+            u64::from(plan.participant_cap()),
+            "contract",
+            &ExecutionContext::production_default(0),
+        )
+        .err()
+        .expect("refused");
+        assert_eq!(error.detail(), detail_id::PLAN_MISMATCH);
     }
 
     #[test]
