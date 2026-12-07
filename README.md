@@ -68,17 +68,46 @@ The cap saves advertising spend, but in this simulated example it also reduces o
 
 See [write and replay causal policies](docs/tutorials/programmable-policies.md) for conditional policies and counterfactuals, or [stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) to take an experiment through a decision and the value of more evidence. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
 
-## Find your next question
+## Tutorials and guides
 
-Start with a story that sounds like your work. Each tutorial pairs an explanation with runnable code and makes the assumptions and limits of its answer visible.
+Choose a question to follow from the first declaration to a result, its limits, and what you can do next. Each tutorial includes runnable code.
 
-**Estimate and understand an effect.** [What happens to weight when people quit smoking?](docs/tutorials/observational-study.md) follows an observational study from its data and causal graph to diagnostics and an estimate. See what happens when [comparison groups don't overlap](docs/tutorials/when-overlap-fails.md), when [the assumptions behind an estimate change](docs/tutorials/when-assumptions-change.md), or when you want to [bring your own prediction models](docs/tutorials/external-learners.md).
+### Estimate an effect
 
-**Make a decision and decide what to learn next.** An advertising experiment looks promising, but its result is uncertain: [should you stop, continue or run longer?](docs/tutorials/decide-under-uncertainty.md) Explore a [discount decision when return costs are a range](docs/tutorials/decide-across-trade-offs.md), or a related question about [email frequency and unsubscribes](docs/tutorials/email-frequency.md). Follow [an experiment into the next study](docs/tutorials/experiment-to-next-study.md), or decide [how many real users should test a redesign](docs/tutorials/synthetic-users-launch.md).
+| If you want to… | Start here |
+| --- | --- |
+| Work through a real observational study | [Estimate the effect of quitting smoking on weight](docs/tutorials/observational-study.md): build a graph, handle missing data, estimate the effect, and inspect its diagnostics. |
+| Understand a refusal caused by poor comparisons | [When the comparison group does not overlap](docs/tutorials/when-overlap-fails.md): see how clipping and trimming change the answer and whom it describes. |
+| Reassess an analysis as conditions change | [When causal assumptions stop holding](docs/tutorials/when-assumptions-change.md): investigate a changing relationship and identify what evidence could resolve it. |
+| Use prediction models you already have | [Use your own outcome and treatment models](docs/tutorials/external-learners.md): supply model factories while the study manages the causal question and fits. |
 
-**Explore systems and interventions.** See why observation, intervention and a shock answer [three different questions in a feedback system](docs/tutorials/feedback-three-questions.md). Compare [coordinated advertising interventions](docs/tutorials/joint-interventions.md), or write [pricing and inventory policies](docs/tutorials/programmable-policies.md) and replay them on the same stores. A [marketing-mix walkthrough](docs/tutorials/beyond-marketing-mix.md) connects a model to spending proposals and a follow-up study; an [event-driven launch](docs/tutorials/event-driven-launch.md) asks what an added event is worth.
+### Decide and learn
 
-**Build a research or software workflow.** Take an HCI study [from its first question to a defensible publication](docs/tutorials/research-from-day-zero.md). Learn to [embed an analysis in an application](docs/tutorials/application-component.md), or [replay a historical decision while checking whether it remains current](docs/tutorials/replay-and-current-decisions.md).
+| If you want to… | Start here |
+| --- | --- |
+| Act on an uncertain experiment | [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md): compare profit, downside risk and the value of another study. |
+| Decide without fixing an uncertain trade-off | [Choose a discount](docs/tutorials/decide-across-trade-offs.md): find which action wins as the cost of returns changes. |
+| Balance engagement against unsubscribes | [Choose an email frequency](docs/tutorials/email-frequency.md): compare campaigns over a range of subscriber values. |
+| Update a decision with new evidence | [From a new experiment to the next study](docs/tutorials/experiment-to-next-study.md): update a retained response, revisit the decision and rank follow-up studies. |
+| Combine synthetic and human evidence | [The smallest defensible test](docs/tutorials/synthetic-users-launch.md): decide how many people should try a redesign before launch. |
+
+### Explore interventions and systems
+
+| If you want to… | Start here |
+| --- | --- |
+| Understand feedback and causal questions | [One feedback system, three questions](docs/tutorials/feedback-three-questions.md): compare observation, intervention and a shock. |
+| Compare coordinated interventions | [Compare a coordinated intervention program](docs/tutorials/joint-interventions.md): evaluate channel combinations and their shared uncertainty. |
+| Try policies on the same stores | [Write and replay causal policies](docs/tutorials/programmable-policies.md): compare pricing and inventory rules over time. |
+| Connect a model to a business decision | [Beyond the marketing mix](docs/tutorials/beyond-marketing-mix.md): move from spending proposals through new evidence to the next study. |
+| Reason about a stream of events | [When outside events interrupt a launch](docs/tutorials/event-driven-launch.md): forecast arrivals, compare actions and value more observation. |
+
+### Build a research or software workflow
+
+| If you want to… | Start here |
+| --- | --- |
+| Take a research question through publication | [From day zero to publication](docs/tutorials/research-from-day-zero.md): design an HCI study, choose follow-up evidence and audit its claims. |
+| Put an analysis inside an application | [Use an analysis inside an application](docs/tutorials/application-component.md): handle plans, results and refusals as part of a service. |
+| Reproduce an old decision and check its standing | [Replay and current decisions](docs/tutorials/replay-and-current-decisions.md): withdraw evidence without losing the historical calculation. |
 
 Looking for a particular method or integration? The [guides](docs/index.md#guides) cover data, designs, estimation, discovery, transport, decisions and software integration. For an application or scientific agent, start with [embedding Antecedent](docs/guides/build/embedding.md) and the minimal reference host ([Rust](examples/rust/reference_host.rs), [Python](examples/python/reference_host.py)).
 
