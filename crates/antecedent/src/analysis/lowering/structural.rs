@@ -1320,7 +1320,10 @@ crate::support::statement! {
         the validation units; first-order variances omit second-order terms; the outcome \
         interval takes each candidate's mechanisms as exact and omits their parameter \
         uncertainty; no coverage is claimed when no candidate is correctly specified, since the \
-        stack is a predictive mixture and not a posterior over structures. Publishes an \
+        stack is a predictive mixture and not a posterior over structures. The same stack \
+        also publishes, as points under the same scope, the stacked decision verdict over the \
+        stacking weights and, for a finite stack, the event probability and exact distribution \
+        as the stacking-weighted mixture of the candidates' exact values. Publishes an \
         interval; nothing beyond the estimand and scope is claimed.",
     refuses: [
         antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_MISSING,
@@ -1331,6 +1334,16 @@ crate::support::statement! {
         antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
         antecedent_core::reason_details::mechanism_revision::STACKING_VALIDATION_INVALID,
         antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::DECISION_UNSATISFIED,
+        antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::NUMERICAL_FAILURE,
+        antecedent_core::reason_details::mechanism_revision::CANCELLED,
+        antecedent_core::reason_details::mechanism_revision::VERSION_UNBOUND,
+        antecedent_core::reason_details::mechanism_revision::ARTIFACT_KIND_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::ARTIFACT_PREMISES_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::ARTIFACT_RESULT_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::ARTIFACT_WEIGHTS_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE,
     ],
 }
 

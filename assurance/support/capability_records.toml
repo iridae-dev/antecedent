@@ -34439,7 +34439,7 @@ refusals = [
   { detail = "mechanism_revision.membership_validation_overlaps_selection", remedy = "Use validation rows that share no observation with the selection evidence, or choose the candidates on other rows." },
   { detail = "mechanism_revision.membership_validation_overlaps_proposal", remedy = "Use validation rows that share no observation with the evidence that proposed the structures." },
   { detail = "mechanism_revision.membership_validation_overlap_unknown", remedy = "Declare the observations of each source in the evidence ledger so the overlap can be decided; independence is never assumed." },
-  { detail = "mechanism_revision.stacking_candidates_invalid", remedy = "Supply between two and the bound of candidates that share variables, units, transforms, levels and one family." },
+  { detail = "mechanism_revision.stacking_candidates_invalid", remedy = "Supply two or more candidates that share variables, units, transforms, levels and one family." },
   { detail = "mechanism_revision.stacking_validation_invalid", remedy = "Supply validation rows for every variable of the candidates, finite and within the declared domains." },
   { detail = "mechanism_revision.artifact_weights_mismatch", remedy = "Regenerate the artifact; stored stacking weights must be the replay of the stored log densities." },
   { detail = "mechanism_revision.decision_unsatisfied", remedy = "Restate the decision contract over the stacked structures so it can be evaluated." },
