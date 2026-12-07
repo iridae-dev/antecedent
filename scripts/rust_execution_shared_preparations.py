@@ -435,7 +435,7 @@ _FAMILIES = (
         (
             ('program_handle.rs', None, 'gate_named_program', 'a6db4ae418bab1005fb8cbe1d043d2a020ef494a127bd6d52da2a0edac67516e'),
             ('program_handle.rs', None, 'gate_with_decision', '855cc263f25f94062560a304a5d6af31e2d8d23bd0860ed2d8789d6105da1674'),
-            ('program_handle.rs', 'ProgramPublication', 'finish', 'cf40d628bbe58fd8996f35bf2c10a0506dc12f570fce77a1168a02dd5e534cfe'),
+            ('program_handle.rs', 'ProgramPublication', 'finish', 'e0fbaf9c57ec9db85350c87f5643343c5c506dcfb3f796be60c1c960bd4352c3'),
             ('program_handle.rs', 'ProgramPublication', 'finish_with', 'c064f092c2d3c1ef4bb405818ae9e52657e6cd485da1ecb48ce5d5145bc6bf4d'),
             ('transported_counterfactual.rs', 'TransportedCounterfactual', 'evaluate', '6094a712249fdef2da7f16e053d3c62d6f949b6b2b64b9664210341e1aa05acf'),
             ('lowering/transported_path_specific.rs', None, 'lower', '7f9194af5132c43870657c62b5a424453a3fb092ef392c0ec9cb9dee040a365b'),

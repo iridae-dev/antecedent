@@ -78,6 +78,15 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
             ),
         ))
 
+        def altered_deduplication(root, file, owner, helper):
+            body = _helper_body(root, file, owner, helper)
+            if helper == "write_unique_publication":
+                return body.replace("if first {", "if !first {")
+            return body
+
+        with patch("rust_execution_prepared_families._helper_body", altered_deduplication):
+            self.assertIsNone(self.check(name, "batch.rs", "PreparedBatch"))
+
     def test_statistical_requote_needs_the_exact_concrete_prepared_owner(self):
         name = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::requote_execution"
         source = "statistical/retarget.rs"

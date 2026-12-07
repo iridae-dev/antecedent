@@ -595,6 +595,7 @@ _HELPERS = {
         (_TRACE, "DeferredPublications", "publish"),
         (_TRACE, "PublicationScope", "take"),
         (_TRACE, "", "write_publication_line"),
+        (_TRACE, "", "write_unique_publication"),
     ),
     (_BATCH, "PreparedBatch", "rebind_data"): ((_BATCH, "PreparedBatch", "branch_bound"),),
     (_BATCH, "PreparedBatch", "reconfigure_execution"): (
@@ -773,7 +774,9 @@ _HELPER_DIGESTS = {
     (_POLICY, "PolicyRequestWire", "from_request"):
         "aaafd60b6788918cc3695d9ece377fe29c29e54efc532584417d873956a906c8",
     ('../support/trace.rs', '', 'write_publication_line'):
-        "6fae6dec1a8cd00149db171eab41054df3acdb8de595613290c7e1af2e3cb975",
+        "2d19ab528b3f66dd1952e138571f40c2fd0e00c8ad447452ef03961680e0aec2",
+    ('../support/trace.rs', '', 'write_unique_publication'):
+        "dc01182e4a85b7a203084dc84dbc8c50b6fba5317fe9bbbc60a0733ad8103db2",
     ('../support/trace.rs', 'PublicationScope', 'take'):
         "2106c49d7df492db2ae5c58220cf66e525e3acf6c0cafb4ef68263b10eab16c5",
     ('../support/trace.rs', 'DeferredPublications', 'capture'):
