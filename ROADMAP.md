@@ -134,6 +134,15 @@ producer and consumer artifacts, and the evidence ledger for that handoff.
 Add Antecedent adapters where a step currently loses a premise or identity.
 [Scientific interfaces](docs/guides/build/scientific-interfaces.md) · [Evidence ledger](docs/evidence-ledger.md)
 
+Make arrival a producer-to-decision connection in the compiler. Bind the arrived
+artifact and its observed evidence to the retained proposal and the decision's
+input contract, then ask the original decision engine to evaluate it. The join
+must carry the producer's coordinates, uncertainty meaning, provenance and
+current standing. A point contrast from a fixed trial is one conformance case.
+Also exercise a history-dependent result and a joint outcome law. Refuse missing
+or mismatched evidence or insufficient uncertainty representation at the common
+boundary, and keep historical replay available after withdrawal.
+
 - **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
   supported adaptive-inference route. Bind the assignment policy, probabilities at
   assignment, exposures, outcome availability, looks and stopping rule to the delivered
