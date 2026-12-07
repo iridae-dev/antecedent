@@ -159,6 +159,7 @@ _EXPECTED_UNLISTED_BUT_REACHABLE = {
     "prediction",
     "query",
     "results",
+    "temporal_panel",
     "transport",
 }
 
@@ -619,6 +620,14 @@ _EXPECTED_STAGE_ALL = {
         "TemporalDesignResult",
         "TwoArmExcursion",
         "estimate_temporal_design",
+    },
+    "temporal_panel": {
+        "Event",
+        "LongitudinalInputs",
+        "Opportunity",
+        "PanelRow",
+        "PreparedPanel",
+        "prepare_panel",
     },
     "regimes": {
         "TrajectorySurvivalIntervals",
