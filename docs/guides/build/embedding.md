@@ -336,6 +336,17 @@ Withdrawal blocks current publication while the historical receipt remains
 replayable. The host declares the observation identities and their association
 with the delivery. See [proposal arrival and current standing](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives).
 
+### Resume from a retained checkpoint after worker termination
+
+Publish a native checkpoint and its independently retained expectation at a
+completed work boundary. A replacement worker can resume the same lowered
+operation using that expectation and the original inputs. The selective
+discovery handoff verifies matching result and structure identities after
+terminating a producer that published a checkpoint. It also checks that
+`aio.run` drains a cancelled worker and that its `Execution` can run the
+verified resume again. That cancellation case interrupts the worker before
+it enters native resume. See [selective discovery](../../selective-discovery.md).
+
 ### Versioning
 
 Three versions are separate and a host should record all three:
