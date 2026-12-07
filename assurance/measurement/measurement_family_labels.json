@@ -1095,11 +1095,11 @@
     },
     {
       "path": "crates/antecedent/tests/chain_component_decision_measurement.rs",
-      "sha256": "d5a8209a3cd9fd8bd0925d5cf2cde48fc31931e04b8f72a6c9ad9dc743c19b81",
+      "sha256": "213a0fd1232fb54afafdda09e30ec70f021ea4afd36e0274c2711f130b8a1f8f",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 377,
+          "line": 383,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"posterior_quantile\" },\n        REPORTED_LEVEL,"
         }
