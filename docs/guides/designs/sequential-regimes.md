@@ -2,7 +2,9 @@
 
 What outcome would you expect if everyone followed the same treatment rule over time? The rule might be a fixed schedule, such as treating only in period 2, or adapt to each subject's history. You supply conditional predictions and assignment and censoring probabilities from your models; Antecedent combines them into a regime value and reports positivity diagnostics.
 
-The target is the value of regime `g`: the mean outcome had every subject followed it. For the g-formula that is the expected total reward `E[sum_t Y_t(g)]`, where `Y_t(g)` is the period-`t` reward under the regime. For the doubly robust estimator it is the expected terminal outcome `E[Y(g)]`. The value is identified when, at every period, three conditions hold. The regime's action is unconfounded given the observed history (sequential exchangeability). The action has positive probability given that history (sequential positivity). Each subject's observed reward equals the potential reward under the actions it actually received (consistency).
+The target is the value of regime `g`: the mean outcome had every subject followed it. For the g-formula, this is expected total reward `E[sum_t Y_t(g)]`, where `Y_t(g)` is period-`t` reward under the regime. For the doubly robust estimator, it is the expected terminal outcome `E[Y(g)]`.
+
+Identification requires three conditions at every period: the regime's action is unconfounded given observed history (**sequential exchangeability**); it has positive probability given that history (**sequential positivity**); and observed reward equals the potential reward under the actions actually received (**consistency**). These are premises of the answer, not consequences of fitting the models.
 
 `antecedent.regimes` offers two estimators. The sequential g-formula sums period-specific conditional reward predictions; the sequential doubly robust estimator adds a backward-recursive correction using assignment and censoring probabilities. Both take subject-level matrices with one row per unique subject and one column per period.
 

@@ -69,7 +69,9 @@ parent. It needs 40 complete rows. A root is recorded as a failed candidate with
 reason. A shorter table is recorded as a failed candidate. A missing value is recorded
 as a failed candidate.
 
-Fitting uses the optional `antecedent-learn` providers. Build with the `ml-gbdt` feature for boosted families. Build with the `ml-forest` feature for forest families. Without a provider the family is recorded among the failed candidates. In Rust, that field is `failed_families`. In Python, that field is `failed`. The reason states that the provider is not compiled in. The family is never silently dropped. A fitted slot stores a provider-independent tree map. A saved model evaluates, samples, and abduces without any provider. A mechanism artifact carries the map.
+Fitting uses optional `antecedent-learn` providers: build with `ml-gbdt` for boosted families or `ml-forest` for forest families. If a provider is absent, its family is recorded as a failed candidate with a reason; it is not silently dropped. Read `failed_families` in Rust or `failed` in Python.
+
+A fitted slot stores a provider-independent tree map, also carried by a mechanism artifact. A saved model can evaluate, sample and abduce from that map without the provider.
 
 ## Candidate sets
 

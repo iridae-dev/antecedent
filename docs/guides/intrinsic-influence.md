@@ -128,18 +128,9 @@ It is `unquantified`, with the mechanism-fit reason, when no bootstrap ran.
 
 ### Posterior over the mechanisms
 
-`posterior_draws` is the Bayesian counterpart of `fit_bootstrap`. Each draw refits every
-mechanism under one Dirichlet(1, ..., 1) row-weight vector. The mechanism families are held at
-the ones selected on the data. The draw repeats the whole attribution on the refit. The result
-carries a `posterior` with the mean, standard deviation, and 95% credible interval of each
-source's share given the empirical row law. `method["fit_resampling"]` reads
-`dirichlet_row_weights`. The `whole_procedure` entry then reads as the posterior standard
-deviation. Every refit carries its own nested-simulation noise. The credible interval is
-conservative. Its coverage is measured as at least nominal from 1000 draws and 150 rows. It is
-conditional on the family selection. It does not address misspecification. It does not address
-identification. In Rust, run the same attribution under `InferenceMode::Bayesian`. At most 100
-refits run unless the draw count is set, because every refit is a full nested attribution.
-Such a run is outside the measured conditions. It states no support.
+`posterior_draws` is the Bayesian counterpart of `fit_bootstrap`. Each draw refits every mechanism under one Dirichlet(1, ..., 1) row-weight vector and repeats the whole attribution, keeping the mechanism families selected on the original data. The result's `posterior` reports each source's mean, standard deviation and 95% credible interval given the empirical row law. `method["fit_resampling"]` is `dirichlet_row_weights`, and `whole_procedure` is the posterior standard deviation.
+
+Each refit has its own nested-simulation noise. The interval is conservative; coverage was measured as at least nominal with 1,000 draws and 150 rows, conditional on family selection. It does not address misspecification or identification. In Rust, use `InferenceMode::Bayesian`. Because each refit is a full nested attribution, at most 100 run unless a draw count is set. Such a run is outside the measured conditions and states no support.
 
 ## Refusals
 

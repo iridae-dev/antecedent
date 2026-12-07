@@ -122,18 +122,9 @@ Notes on reading the table.
 
 ## Identity
 
-The digest of the statements is a function of the required and forbidden links as sets, the
-tiers, the vector groups, and the parent limit. You read it on `DiscoveryResult.background_knowledge`.
-You read it on `AcceptedGraph.background_knowledge`. A selective contract takes it as the
-`background_knowledge` input, which declares the parent limit under its search limits.
-Reordering the links leaves the digest unchanged. Any other change alters it. A result that
-was given knowledge also records the digest in its algorithm configuration. An accepted graph
-serializes it in `to_json`. A graph discovered under different knowledge is a different
-artifact. `AcceptedGraph.rediscover` runs the configuration it is handed, knowledge included.
-`accept()` does the same. A study prepared on a discovery that ran under knowledge states it
-in its contract. `discovery_algorithm` reads `pc+knowledge:<digest>`. Without knowledge it
-reads the bare algorithm id. A refresh keeps it. A replayed preparation keeps it. A refusal
-that names a statement names its variables by the names you wrote, not by position.
+The knowledge digest covers required and forbidden links as sets, tiers, vector groups and the parent limit. Reordering links leaves it unchanged; another change alters it. Read it on `DiscoveryResult.background_knowledge` or `AcceptedGraph.background_knowledge`. A selective contract takes it as `background_knowledge`, including the parent limit under its search limits.
+
+Results record the digest in the algorithm configuration, and `AcceptedGraph.to_json` serializes it. A graph discovered under different knowledge is a different artifact. `AcceptedGraph.rediscover` and `accept()` run the configuration they are handed, knowledge included. A study prepared from such a discovery records it in the contract: `discovery_algorithm` reads `pc+knowledge:<digest>` rather than the bare algorithm ID. Refresh and replayed preparation retain it. Refusals name variables as you declared them, not by position.
 
 ## Splitting rows for discovery and analysis
 

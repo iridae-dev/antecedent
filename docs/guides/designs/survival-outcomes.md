@@ -111,7 +111,9 @@ summary = antecedent.analyze(data, query=query).value.survival
 
 Risk sets follow counting-process intervals `(entry, duration]`. A subject entering exactly at an event time does not join that time's risk set. A censored subject stays through the censoring time. Negative or non-finite entry times are refused. Entry times not strictly earlier than the event or censoring time are refused. Because RMST starts at time zero, each arm must include at least one time-zero entrant. Each arm must have observed follow-up through `tau`. Delayed entry combines with known censoring survival under `IndependentGiven(())`. The bootstrap keeps each subject's entry, exit, cause, and censoring row together.
 
-With delayed entry, the survival and target-cause cumulative-incidence bands require 160 subjects per arm for unweighted risk sets. They require 200 subjects per arm for fixed known censoring survival. Both designs require 25 subjects in each original arm's event and horizon risk sets. They require at least 399 valid bootstrap draws. They require at most 10% draw loss. The result records the smallest original horizon risk set. Export with `result.value.export(source_data=data)` to replay the observed grid and the band's endpoints from the original subject rows. A composition bundle can verify that artifact. It can read the simultaneous endpoints at the horizon. It can read the most extreme endpoints across the whole grid.
+With delayed entry, the survival and target-cause cumulative-incidence bands require 160 subjects per arm for unweighted risk sets, or 200 per arm for fixed known censoring survival. Both designs require at least 25 subjects in each original arm's event and horizon risk sets, at least 399 valid bootstrap draws and no more than 10% draw loss. The result records the smallest original horizon risk set.
+
+Export with `result.value.export(source_data=data)` to replay the observed grid and band endpoints from the original subject rows. A composition bundle can verify the artifact and read both the simultaneous endpoints at the horizon and the most extreme endpoints across the whole grid.
 
 ## Competing events
 

@@ -2,12 +2,7 @@
 
 Combine separately fitted results in a single decision, update one input without refitting the rest, and track whether the decision remains usable as evidence changes. The companion tutorial [Replay and current decisions](../tutorials/replay-and-current-decisions.md) follows the workflow through a concrete story.
 
-`antecedent.mixed_decision` combines three separately fitted results into one expected-utility
-decision. The three are a cluster-randomized trial (the margin), a checked two-step temporal history (the period
-effect) and a conjugate Gaussian cost model. They are joined through an affine bridge with declared mapping
-uncertainty. The three published means combine in one linear combination, `benefit * margin +
-temporal - cost`. Its variance follows the dependence you declare between the results. The bounds on
-the combination are not coverage statements. Nothing here reports a calibration record.
+`antecedent.mixed_decision` combines a cluster-randomized trial (the margin), a checked two-step temporal history (the period effect) and a conjugate Gaussian cost model. An affine bridge joins the separately fitted results with declared mapping uncertainty. Their means enter `benefit * margin + temporal - cost`; the variance depends on the dependence you declare among them. The combination's bounds are not coverage statements, and this workflow reports no calibration record.
 
 The workflow runs on a fixed declared model with deterministic data built into the library.
 The numbers are fixture numbers, not estimates about a real system. `run_mixed_decision` takes no data, only the

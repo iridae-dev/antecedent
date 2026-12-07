@@ -23,7 +23,9 @@ The estimand is the average effect for units at the cutoff, reported as a `local
 tau_c = E[Y(1) - Y(0) | R = c] = lim_{r↓c} E[Y | R = r] - lim_{r↑c} E[Y | R = r]
 ```
 
-It is neither the population average effect nor the average over the bandwidth window. When the effect varies with `R` those are different numbers. Only `tau_c` is identified by the design. The estimate is the coefficient on `T` in an ordinary least-squares fit of `Y` on `[1, T, R - c, T·(R - c)]` over the rows with `|R - c| ≤ h`. Every row in the window is weighted equally (a uniform kernel). The sharp call has no bandwidth selector. It has no bias correction. A window wide enough to take in curvature biases the estimate without a diagnostic. Compare the estimate across several bandwidths.
+The target is neither the population average effect nor the average within the bandwidth window. When effects vary with `R`, those quantities differ; the design identifies `tau_c` at the cutoff. The estimate is the treatment coefficient in an ordinary least-squares fit of `Y` on `[1, T, R - c, T·(R - c)]`, using rows with `|R - c| ≤ h` and equal weights (a uniform kernel).
+
+The sharp call has no bandwidth selector or bias correction. A window wide enough to include curvature can bias the estimate without a diagnostic, so compare estimates across several bandwidths.
 
 `se` chooses the analytic standard error. `hc1` is the heteroskedasticity-robust default. You can also choose `hc0`, `hc2`, or `hc3`. You can also choose the classical `homoskedastic` formula. Each treats rows as independent. Each ignores smoothing bias. When the bandwidth window holds four rows or fewer the fit is saturated. The jump interpolates the rows exactly, with no residual degrees of freedom. The analytic standard error is withheld (NaN) instead of publishing a rounding-sized value. Widen the bandwidth.
 

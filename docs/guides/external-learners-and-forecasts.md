@@ -28,14 +28,9 @@ contract for fitting only on the past.
 
 ## Resources and cancellation
 
-Provider calls through one registry are serialized, and Antecedent admits its bridge data copies;
-provider-internal threads, devices, memory, model artifacts, retained receipts, and external
-service calls are not bounded by that admission. Pass `execution=Execution(limits=ResourceLimits(memory_bytes=...))`
-to the estimation or cross-fitting entry point to bound the native execution's admitted memory.
-An already active shared execution budget is preserved; a request for a smaller independent
-limit is refused rather than replacing that shared pool.
-Cancellation is cooperative: an in-progress provider call must return before the run can stop;
-the cancelled run publishes no partial estimate.
+Calls through one provider registry are serialized, and Antecedent admits its bridge data copies. That admission does not bound the provider's own threads, devices, memory, model artifacts, retained receipts or external service calls. Pass `execution=Execution(limits=ResourceLimits(memory_bytes=...))` to bound admitted native execution memory. An active shared execution budget is preserved; a request for a smaller independent limit is refused instead of replacing that pool.
+
+Cancellation is cooperative: an in-progress provider call must return before the run can stop. A cancelled run publishes no partial estimate.
 
 ## Nuisance learner
 
