@@ -79,7 +79,9 @@ A prespecified policy must be declared `policy_origin="prespecified"`. Declaring
 
 ### Estimator and assumptions
 
-For each split a multinomial-logit propensity `e_a(Z) = P(T = a | Z)` of the observed treatment `T` and a per-action outcome regression `m_a(Z) = E[Y | T = a, Z]` are fitted on the training rows. The score of a unit scored with action `pi(Z)` is `m_pi(Z) + 1{T = pi(Z)} (Y - m_pi(Z)) / e_pi(Z)`. The value is the mean score. The standard error is the standard deviation of the scores over the square root of the scored rows. The value of giving every unit each declared action comes from the same scores. With `reference=`, the paired gain of the policy over one action comes from the same scores.
+For each split, the training rows fit a multinomial-logit propensity `e_a(Z) = P(T = a | Z)` and a per-action outcome regression `m_a(Z) = E[Y | T = a, Z]`. A unit scored under policy action `pi(Z)` contributes `m_pi(Z) + 1{T = pi(Z)} (Y - m_pi(Z)) / e_pi(Z)`. The policy value is the mean of those scores, with standard error equal to their standard deviation divided by the square root of the number of scored rows.
+
+The same scores give the value of assigning every unit to each declared action. With `reference=`, they also give the paired gain of the policy over the chosen action.
 
 Identification needs conditional exchangeability given the `adjust` columns. You own those columns. No graph is checked. Identification also needs positivity of every declared action, consistency and no interference. The estimate is consistent if either the propensity or the outcome models are. `known_propensity=[0.5, 0.5]` declares the assignment probabilities of a randomized design and replaces the fitted propensity model. Pass one probability per support action, or one column per action. The report states `propensity_source`. The positivity floor `min_propensity` (default 0.01) applies to every declared action at every scored row.
 

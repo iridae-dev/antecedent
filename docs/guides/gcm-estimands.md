@@ -36,15 +36,9 @@ for arrow in gcm.arrow_strengths():
           round(arrow.variance_contribution, 2))
 ```
 
-For a linear-Gaussian fit `strength` is the causal strength of Janzing et al. (2013). It is the
-Kullback-Leibler divergence, in nats, between the model's joint law and the joint law with the
-edge cut. The cut feeds the child an independent copy of the parent drawn from the parent's
-marginal. It equals `0.5 * log(1 + coefficient**2 * Var(parent) / sigma**2)`. `sigma**2` is the
-child's noise variance, whatever the correlation among the parents. The strength is scale-free.
-It grows without bound as the edge explains all of the child. For a child whose only parent is
-this one it is `-0.5 * log(1 - coefficient**2 * Var(parent) / Var(child))`. With other parents
-the denominator excludes theirs, because they stay connected. A child with no noise variance of
-its own cannot be scored. The divergence is infinite. The call is refused.
+For a linear-Gaussian fit, `strength` is the causal strength of Janzing et al. (2013): the Kullback–Leibler divergence, in nats, between the model's joint law and the law with the edge cut. The cut feeds the child an independent copy of the parent drawn from its marginal distribution. The result is `0.5 * log(1 + coefficient**2 * Var(parent) / sigma**2)`, where `sigma**2` is the child's noise variance regardless of correlations among parents.
+
+The strength is scale-free and grows without bound as the edge explains all of the child. If this is the child's only parent, the same quantity is `-0.5 * log(1 - coefficient**2 * Var(parent) / Var(child))`. Other parents remain connected when this edge is cut, so their contribution is excluded from that denominator. A child with no noise variance has infinite divergence and is refused.
 
 `variance_contribution` is `coefficient**2 * Var(parent)`, the variance the edge adds to the
 child in the child's squared units. It is the numerator of the first-order approximation of

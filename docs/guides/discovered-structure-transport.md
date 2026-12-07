@@ -69,7 +69,9 @@ A CPDAG stands for every DAG in a Markov equivalence class, and which member is 
 
 ## PAG classes and latent variables
 
-A PAG (from FCI or RFCI) stands for every maximal ancestral graph of its Markov class. In a maximal ancestral graph a directed edge states ancestry and a bidirected edge stands for a latent common cause. Each member is read as the most-confounded graph it is compatible with: a directed edge that is not *visible* (Zhang 2008) also gets a bidirected edge, because only a visible edge excludes a latent common cause of its endpoints. A derivation on that graph holds in every causal model the member represents. A circle endpoint is never read as the absence of confounding; the completion walk enumerates it under an operation budget, and a stop makes the envelope `Partial`. Each member lists its `bidirected_edges` and `confounded_edges`.
+A PAG returned by FCI or RFCI represents the maximal ancestral graphs in its Markov class. In such a graph, a directed edge states ancestry and a bidirected edge represents a latent common cause. Antecedent reads each member as the most-confounded compatible graph: a directed edge that is not *visible* (Zhang 2008) also gets a bidirected edge, since only a visible edge excludes a latent common cause of its endpoints. A derivation on that graph holds in every causal model the member represents.
+
+A circle endpoint is not taken as evidence that confounding is absent. The completion walk enumerates possibilities under an operation budget; if it stops, the envelope is `Partial`. Each member lists its `bidirected_edges` and `confounded_edges`.
 
 A selected cause of the outcome whose edge to the outcome is not visible is the usual reason a class is not identified: where it may share a latent cause with the outcome, no standardizer repairs the shift. The members then disagree.
 

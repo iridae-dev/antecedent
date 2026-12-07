@@ -103,31 +103,13 @@ A source with retained draws carries its coefficient correlations into `V0`. If 
 
 The result records `aipw_outcome_nuisance_prior` among its assumptions, including the source digest, mapping and hydration restrictions. The score table's provenance names the same prior.
 
-The per-arm outcome regression has the columns `intercept` and `coef_<covariate>` per
-adjustment variable. It has no treatment coefficient. `mapping=None` binds an artifact whose
-coefficients are exactly those columns. Names are equal when the source names them. Call
-`PriorMapping.named_parameters([...])` to pair a source that also carries other coefficients,
-such as a treatment coefficient, with the outcome columns. Design columns left unpaired keep
-the weakly informative default. A prior whose coordinates do not map refuses
-`quantity_semantics_mismatch`. An effect-functional mapping refuses the same code. The
-refusal names the declaration that would map it. `Aipw` takes the prior on its cross-fitted
-untrimmed all-observed mean ATE under IID analytic inference only. `bootstrap=0` is required.
-The bootstrap refits the unregularized nuisances. A trimmed, ATT/ATC, quantile or exceedance
-fit refuses `route_not_supported`. A penalized propensity, `cluster_dml` or a declared `se`
-refuses the same code. The fit keeps no score table. A retarget refuses
-`score_table_unavailable`. `DRLearner` and `CausalForest` take no prior. A `ComposedPrior` is
-accepted when its coordinates are named. Pass
-`ExternalPriorSourceSpec(coefficient_names=...)`. A column of the outcome regression takes
-the coordinate of its name. A column with no coordinate takes the outcome regression's own
-baseline prior. A coordinate with no column, such as the treatment coefficient, is dropped.
-All of that is recorded as prior assumptions. A kernel- or row-weighted target composition
-maps the same way. A prior at a data-selected power-prior discount maps the same way.
-`PriorMapping.named_parameters` renames coordinates. An unnamed prior is positional over a
-design of the same width. A prior none of whose names is an outcome column refuses
-`quantity_semantics_mismatch`. The partially linear score refuses a prior
-(`route_not_supported`). Whole-cluster cross-fitting, caller-supplied learner factories and
-the population-linear interval refuse a prior with the same code. A prior-regularized fit
-keeps no cached nuisance bundle. It is not replayable through the recalculation session.
+The per-arm outcome regression has an `intercept` and one `coef_<covariate>` column per adjustment variable; it has no treatment coefficient. `mapping=None` binds an artifact with exactly those coefficient columns, matching names when the source provides them. Use `PriorMapping.named_parameters([...])` to map a source with extra coefficients, such as a treatment coefficient. Unpaired design columns keep their weakly informative defaults. Unmappable coordinates or an effect-functional mapping refuse with `quantity_semantics_mismatch`; the refusal names a declaration that could map them.
+
+`Aipw` accepts this prior only for its cross-fitted, untrimmed all-observed mean ATE under IID analytic inference, with `bootstrap=0`. Bootstrap refits unregularized nuisances. Trimmed, ATT/ATC, quantile and exceedance fits, penalized propensity, `cluster_dml` and a declared `se` refuse with `route_not_supported`. This fit retains no score table, so retargeting refuses with `score_table_unavailable`. `DRLearner` and `CausalForest` do not take a prior.
+
+A `ComposedPrior` with named coordinates is accepted through `ExternalPriorSourceSpec(coefficient_names=...)`. An outcome-regression column takes the coordinate of the same name or its own baseline prior if no coordinate matches; a coordinate with no column, such as the treatment coefficient, is dropped. Kernel- or row-weighted target compositions and a prior at a data-selected power-prior discount use the same mapping. These choices are recorded as prior assumptions.
+
+`PriorMapping.named_parameters` can rename coordinates; an unnamed prior is positional over a design of the same width. A prior with no names matching outcome columns refuses with `quantity_semantics_mismatch`. The partially linear score, whole-cluster cross-fitting, caller-supplied learner factories and population-linear interval refuse a prior with `route_not_supported`. A prior-regularized fit retains no cached nuisance bundle and cannot replay through the recalculation session.
 
 ## What is refused
 

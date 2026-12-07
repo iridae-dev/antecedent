@@ -164,20 +164,9 @@ answer compatible probability, quantile and nonlinear expectation requests.
 
 ### Transported acceptance
 
-A transported response is labelled at best extrapolative. A consumer that does
-not accept a transported input refuses it with one code, `decision_contract_unsatisfied`,
-whichever source carried it. An inverse query reading a cohort, composed or
-response source under the native-target-only policy refuses with
-`inverse_forward_source.transported_not_accepted`. A decision under the
-default support policy, which admits only supported coordinates, refuses with
-`transported_decision.transported_not_accepted`. Accepting is explicit. The
-inverse query is told to accept transported inputs
-(`accepts_transported=True` in Python). A decision uses a policy that names
-the weaker status. The receipt (source populations, target, diagram identities,
-assumptions) travels into the result and the sealed artifact. A support rule of
-the contract stronger than the label refuses `transport_support_failure`
-(`transported_decision.support_rule_unmet`). Declared exclusions remove actions
-before the comparison and are part of the bound decision's identity.
+A transported response is labelled at best extrapolative. A consumer that does not accept transported input refuses with `decision_contract_unsatisfied`, regardless of which source carried it. An inverse query reading a cohort, composed or response source under the native-target-only policy reports `inverse_forward_source.transported_not_accepted`; a decision under its default supported-coordinate policy reports `transported_decision.transported_not_accepted`.
+
+Acceptance must be explicit: set `accepts_transported=True` on the Python inverse query, or choose a decision policy that names the weaker status. The result and sealed artifact retain the receipt's source populations, target, diagram identities and assumptions. A contract requiring stronger support than the label refuses with `transport_support_failure` and `transported_decision.support_rule_unmet`. Declared exclusions remove actions before comparison and are bound into the decision identity.
 
 A carried composition is a transported claim. A composed model whose
 mechanisms were admitted into the target (carried from another population)

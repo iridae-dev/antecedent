@@ -30,14 +30,9 @@ verdict does not establish. `p_value` is `None` when the outcome is `"incomplete
 
 ## What is tested
 
-The local Markov property says each node is independent of its non-descendants given its
-parents. The call lists it as pairwise statements. For every node `i` and every node `j` that
-is neither a parent nor a descendant of `i`, the statement is `i ⟂ j | parents(i)`. Each one is
-tested with the conditional-independence test you name. Any name a discovery call accepts is
-allowed, nonlinear tests included. An implication counts as violated when its p-value is below
-`alpha`. `result.evidence` lists every implication. Each implication has `node`, `other`, and
-`conditioning`. It has `statistic`, `p_value`, and whether it was `violated`. `n_implications`
-and `n_violations` are the totals.
+The local Markov property says that a node is independent of its non-descendants given its parents. The call expresses this as pairwise statements: for node `i` and each node `j` that is neither its parent nor its descendant, it tests `i ⟂ j | parents(i)` with the conditional-independence test you select. Discovery test names are accepted, including nonlinear tests. An implication counts as violated when its p-value is below `alpha`.
+
+`result.evidence` lists each implication's `node`, `other`, `conditioning`, `statistic`, `p_value` and `violated` status. `n_implications` and `n_violations` give the totals.
 
 ## The permutation comparison
 
