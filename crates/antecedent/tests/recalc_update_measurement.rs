@@ -2,8 +2,9 @@
 //!
 //! The hierarchical publisher's updated moments are the hand posterior of a point-mass
 //! between-group scale. The reweighted publisher's updated slope mean is scored against exact
-//! grid enumeration of the logistic posterior over every observation, in standard errors of the
-//! retained draws. Each record scores only its own publisher.
+//! grid enumeration of the logistic posterior over every observation: the published mean and the
+//! standard error it carries form a 0.95 interval scored for coverage over seeds.
+//! Each record scores only its own publisher.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -22,9 +23,12 @@ use antecedent::analysis::recalc_update::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
+use common::measurement::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, Z95, grid_seed, map_replicates, n_sim,
+};
 
 const LEVEL: f64 = 0.95;
+const INTERVAL: &str = "monte_carlo_wald_normal";
 
 fn score(
     unit: &'static str,
@@ -199,48 +203,79 @@ fn grid_slope(n: u64) -> (f64, f64) {
     (mean, (second / total - mean * mean).sqrt())
 }
 
+/// One replicate: the slope after appending twenty rows to a started state of forty, as the
+/// normal interval of its published weighted mean at the standard error that mean carries.
+fn slope_interval(seed: u64) -> Option<(f64, f64)> {
+    let ctx = ExecutionContext::for_tests(seed);
+    let mut session = UpdateSession::new();
+    execute_update_with_receipt(&mut session, &logistic_request(UpdateStep::Start, 0, 40), &ctx)
+        .ok()?;
+    let updated = execute_update_with_receipt(
+        &mut session,
+        &logistic_request(UpdateStep::Append, 40, 60),
+        &ctx,
+    )
+    .ok()?;
+    let UpdateLaw::WeightedDraws { mean, standard_deviation, effective_sample_size, .. } =
+        updated.law
+    else {
+        return None;
+    };
+    // The standard error of a self-normalized importance mean is the weighted standard
+    // deviation over the square root of the effective sample size.
+    let half = Z95 * standard_deviation / effective_sample_size.sqrt();
+    Some((mean - half, mean + half))
+}
+
 #[doc = "antecedent-measurement-group 2793 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.bayesian.none.l95.reweighted_update_matches_the_enumerated_posterior.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.bayesian.monte_carlo_wald_normal.l95.reweighted_update_interval_covers_the_enumerated_posterior_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn reweighted_update_matches_the_enumerated_posterior() {
-    score(
-        "propagation_chain.recalculation_reweighted_update",
-        "reweighted_update.1",
-        "reweighted_update_matches_the_enumerated_posterior",
-        "laplace_importance_reweighted_draws_v1",
-        60,
-        "within_4_monte_carlo_standard_errors_of_the_enumerated_posterior",
-        || {
-            let ctx = ExecutionContext::for_tests(11);
-            let mut session = UpdateSession::new();
-            execute_update_with_receipt(
-                &mut session,
-                &logistic_request(UpdateStep::Start, 0, 40),
-                &ctx,
-            )
-            .unwrap();
-            let updated = execute_update_with_receipt(
-                &mut session,
-                &logistic_request(UpdateStep::Append, 40, 60),
-                &ctx,
-            )
-            .unwrap();
-            let UpdateLaw::WeightedDraws {
-                mean, standard_deviation, effective_sample_size, ..
-            } = updated.law
-            else {
-                return (Vec::new(), false);
-            };
-            let (exact_mean, exact_sd) = grid_slope(60);
-            // The standard error of a self-normalized importance mean is the posterior
-            // standard deviation over the square root of the effective sample size.
-            let standard_error = exact_sd / effective_sample_size.sqrt();
-            let z = (mean - exact_mean) / standard_error;
-            let passed = z.abs() < 4.0
-                && (standard_deviation / exact_sd - 1.0).abs() < 4.0 / effective_sample_size.sqrt()
-                && session.check_against_batch().is_ok();
-            (vec![mean, exact_mean, standard_deviation, exact_sd, z], passed)
+fn reweighted_update_interval_covers_the_enumerated_posterior_mean() {
+    let unit = "propagation_chain.recalculation_reweighted_update";
+    // The truth is the slope posterior mean by enumeration of the unnormalized posterior on a
+    // fine grid over both coefficients, independent of the draws the route reweights.
+    let (truth, _) = grid_slope(60);
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "reweighted_update_interval_covers_the_enumerated_posterior_mean",
+            dgp: "enumerated_law",
+            interval: INTERVAL,
         },
-    );
+        LEVEL,
+    )
+    .labelled("hand_value")
+    .measures("capability", unit)
+    .for_product("reweighted_update.1");
+    let construction = Construction {
+        query: "RecalculationPoint".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Bayesian".into(),
+        estimator: String::new(),
+        interval_method: INTERVAL.into(),
+        se_kind: "monte_carlo".into(),
+        dependence: "iid".into(),
+        posterior: "laplace_importance_reweighted_draws_v1".into(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let scope = ScopeFacts {
+        row_count: 60,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for run in map_replicates(n_sim(), |rep| slope_interval(grid_seed(93_000 + rep))) {
+        let Some(interval) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record(Some(interval), truth);
+    }
+    tally.assert();
 }

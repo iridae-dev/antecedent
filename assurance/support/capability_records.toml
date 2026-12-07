@@ -34221,9 +34221,9 @@ public_producers = ["antecedent.recalc_update.UpdateSession.execute"]
 closed_producers = []
 independent_consumers = ["python/tests/test_recalc_update.py::test_reweighted_logistic_update_matches_batch_weights_and_exact_enumeration"]
 truth_fixtures = ["crates/antecedent/tests/recalc_update_exact.rs::reweighted_update_matches_batch_weights_and_exact_enumeration", "python/tests/test_recalc_update.py::test_reweighted_logistic_update_matches_batch_weights_and_exact_enumeration", "crates/antecedent/tests/recalc_update_exact.rs::poisson_reweighted_update_matches_batch_weights_and_exact_enumeration", "python/tests/test_recalc_update.py::test_reweighted_poisson_update_matches_batch_weights_and_exact_enumeration"]
-acceptance_threshold = "Exact agreement with the closed form or enumerated posterior at the stated tolerance; no nominal error-rate threshold applies."
+acceptance_threshold = "Empirical coverage of the enumerated posterior mean by the published mean plus or minus 1.96 of its own standard errors over independent seeds, scored at the nominal 0.95 and recorded as a measurement."
 role_allocation_note = "The grid enumeration of the posterior is independent of the producer; check_against_batch is a bookkeeping check of the retained weights against the retained rows at the same draws and is not an independent consumer."
-truth_grid_allocation = "Exact grid enumeration of the unnormalized posterior over both coefficients; agreement is to Monte Carlo error governed by the effective sample size."
+truth_grid_allocation = "Exact grid enumeration of the unnormalized posterior over both coefficients; one fixture scored over independent seeds, no grid of sample sizes."
 
 [[record]]
 id = "planning.design_constrained_continuous_signal"
