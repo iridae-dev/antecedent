@@ -132,7 +132,10 @@ __all__ = [
     "joint_participant_decision",
     "consume_joint_participant_decision",
     "ParticipantComposition",
-    "JointParticipantDecision",
+    "joint_participant_composition",
+    "JointParticipantEvidenceBinding",
+    "register_joint_participant_decision",
+    "current_joint_participant_decision",
     "FiniteJointEvidenceBinding",
     "register_finite_joint_decision",
     "current_finite_joint_decision",
@@ -345,9 +348,8 @@ def finite_joint_decision(
     ``hypotheses`` contains one complete joint table per hypothesis and population,
     in the variables' lexicographic level order; ``prior`` weights those hypotheses.
     Each projection gives ``variable``, ``level`` and the matching probability
-    ``quantity`` wire, with functional ``probability=<level>``. At most five variables,
-    4096 rows, 128 hypotheses and 4096 observation patterns are accepted; further
-    shape and memory bounds apply.
+    ``quantity`` wire, with functional ``probability=<level>``. The declaration's size is
+    bounded only by the execution's memory limit, admission and composition work limit.
 
     Missing values are marginalized under the stated assumptions. When a measurement
     bridge receipt is supplied, its transport is replayed and its survey and calibration
@@ -405,8 +407,6 @@ def _replay_finite_joint(
     from .joint_distribution import JointDistributionArtifact
 
     data = container_bytes(receipt)
-    if len(data) > 40 * 1024 * 1024:
-        raise CausalValueError("finite joint receipt exceeds bounds")
     policy = resolve_execution(execution)
     report, contract_json, source, evidence = policy._call(
         _native.finite_joint_decision_consume,
@@ -586,15 +586,6 @@ class ParticipantComposition:
     overlaps: tuple[tuple[str, str, int], ...]
 
 
-@dataclass(frozen=True)
-class JointParticipantDecision:
-    """An original decision on an exact joint posterior, its retained receipt and composition."""
-
-    decision: Decision
-    receipt: bytes
-    composition: ParticipantComposition
-
-
 def _composition(text: str) -> ParticipantComposition:
     body = json.loads(text)
     return ParticipantComposition(
@@ -609,7 +600,7 @@ def joint_participant_decision(
     contract: Contract,
     *,
     execution: Execution | None = None,
-) -> JointParticipantDecision:
+) -> tuple[Decision, bytes]:
     """Evaluate an original decision on an exact joint posterior over mixed evidence.
 
     ``request`` declares ``fields`` (``kind`` ``categorical`` with ordered ``levels``, or
@@ -641,43 +632,201 @@ def joint_participant_decision(
     fields or declared ``parameter`` values; every aligned row carries the values of one
     support point, so nonlinear utilities use their joint uncertainty. The posterior is exact
     given the declared model and makes no calibration claim. Retain the identity of the
-    returned receipt independently for fresh-process replay.
+    returned receipt independently for fresh-process replay;
+    :func:`joint_participant_composition` reads how participants were merged and
+    :func:`register_joint_participant_decision` binds the receipt to the evidence ledger.
     """
     from .decision import Contract, Decision
     from .joint_distribution import JointDistributionArtifact
 
     if not isinstance(request, Mapping) or not isinstance(contract, Contract):
-        raise CausalTypeError("joint participant decision requires a request mapping and decision.Contract")
+        raise CausalTypeError(
+            "joint participant decision requires a request mapping and decision.Contract"
+        )
     policy = resolve_execution(execution)
     ordinary = contract._ordinary()
-    report, _, source, receipt, composition = policy._call(
-        _native.joint_participant_decision_produce, _dumps(request), _dumps(ordinary._wire()), policy.seed
+    report, _, source, receipt, _composition_text = policy._call(
+        _native.joint_participant_decision_produce,
+        _dumps(request),
+        _dumps(ordinary._wire()),
+        policy.seed,
     )
     law = JointDistributionArtifact._from_native(source)
-    result = Decision(ordinary, law, json.loads(report), declared=None if ordinary is contract else contract)
-    return JointParticipantDecision(result, bytes(receipt), _composition(composition))
+    result = Decision(
+        ordinary, law, json.loads(report), declared=None if ordinary is contract else contract
+    )
+    return result, bytes(receipt)
 
 
-def consume_joint_participant_decision(
-    receipt: bytes, *, retained_identity: str, execution: Execution | None = None,
-) -> JointParticipantDecision:
-    """Replay sources, participant composition, joint posterior and decision from a receipt."""
+def _replay_joint_participant(
+    receipt: bytes,
+    retained_identity: str,
+    execution: Execution | None,
+    *,
+    with_evidence: bool = False,
+) -> tuple[Decision, ParticipantComposition, str | None]:
     from .decision import Contract, Decision
     from .joint_distribution import JointDistributionArtifact
 
     data = container_bytes(receipt)
-    if len(data) > 16 * 1024 * 1024:
-        raise CausalValueError("joint participant receipt exceeds bounds")
     policy = resolve_execution(execution)
-    report, contract_json, source, composition = policy._call(
-        _native.joint_participant_decision_consume, data, retained_identity, policy.seed
+    report, contract_json, source, composition, evidence = policy._call(
+        _native.joint_participant_decision_consume,
+        data,
+        retained_identity,
+        policy.seed,
+        with_evidence=with_evidence,
     )
-    result = Decision(
+    decision = Decision(
         Contract._from_wire(json.loads(contract_json)),
         JointDistributionArtifact._from_native(source),
         json.loads(report),
     )
-    return JointParticipantDecision(result, data, _composition(composition))
+    return decision, _composition(composition), evidence
+
+
+def consume_joint_participant_decision(
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay sources, participant composition, joint posterior and decision from a receipt."""
+    decision, _, _ = _replay_joint_participant(receipt, retained_identity, execution)
+    return decision
+
+
+def joint_participant_composition(
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    execution: Execution | None = None,
+) -> ParticipantComposition:
+    """Replay a retained receipt and read how its sources were merged into participants."""
+    _, composition, _ = _replay_joint_participant(receipt, retained_identity, execution)
+    return composition
+
+
+@dataclass(frozen=True, slots=True)
+class JointParticipantEvidenceBinding:
+    """Retained receipt and ledger result for the sources of one joint participant decision."""
+
+    receipt: str
+    sources: tuple[tuple[str, str], ...]
+    result: str
+    version: int = 1
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "receipt": self.receipt,
+            "sources": dict(self.sources),
+            "result": self.result,
+        }
+
+    @classmethod
+    def from_dict(cls, wire: Mapping[str, Any]) -> JointParticipantEvidenceBinding:
+        if (
+            set(wire) != {"version", "receipt", "sources", "result"}
+            or type(wire["version"]) is not int
+            or wire["version"] != 1
+            or not isinstance(wire["receipt"], str)
+            or not isinstance(wire["result"], str)
+        ):
+            raise CausalValueError("invalid joint participant evidence binding")
+        return cls(wire["receipt"], _joint_source_items(wire["sources"]), wire["result"])
+
+    @property
+    def identity(self) -> str:
+        """Identity to retain independently of this binding."""
+        return hashlib.sha256(
+            b"antecedent.joint_participant_evidence.v1\0" + _dumps(self.to_dict()).encode()
+        ).hexdigest()
+
+
+def register_joint_participant_decision(
+    ledger: EvidenceLedger,
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    sources: Mapping[str, str],
+    execution: Execution | None = None,
+) -> JointParticipantEvidenceBinding:
+    """Link a retained decision to the ledger sources that hold its participants.
+
+    ``sources`` maps every source ``id`` of the declaration to the ledger source whose
+    observations are exactly that source's participant keys in its namespace.
+    """
+    from .evidence_ledger import EvidenceLedger
+
+    if not isinstance(ledger, EvidenceLedger):
+        raise CausalTypeError("joint participant registration needs an EvidenceLedger")
+    items = _joint_source_items(sources)
+    _, _, evidence = _replay_joint_participant(
+        receipt, retained_identity, execution, with_evidence=True
+    )
+    _check_joint_evidence_sources(ledger, dict(items), evidence)
+    label = "joint-participant-decision-v1:" + retained_identity
+    dependencies = sorted(set(dict(items).values()))
+    matches = [record for record in ledger.results if record.label == label]
+    if matches:
+        if (
+            len(matches) != 1
+            or not ledger._handle.result_matches_repeated_sources(
+                matches[0].id, label, dependencies
+            )
+            or ledger.standing(matches[0].id) != "still_valid"
+        ):
+            raise CausalValueError(
+                "joint participant ledger registration differs or is no longer current"
+            )
+        result = matches[0].id
+    else:
+        result = ledger.repeat_observations(label, dependencies, "decision")
+    return JointParticipantEvidenceBinding(retained_identity, items, result)
+
+
+def current_joint_participant_decision(
+    ledger: EvidenceLedger,
+    binding: JointParticipantEvidenceBinding,
+    receipt: bytes,
+    *,
+    retained_binding: str,
+    expected_head: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay the decision under a separately retained binding and trusted ledger head."""
+    from .evidence_ledger import EvidenceLedger
+
+    if not isinstance(ledger, EvidenceLedger) or not isinstance(
+        binding, JointParticipantEvidenceBinding
+    ):
+        raise CausalTypeError("joint participant current use needs an EvidenceLedger and binding")
+    sources = dict(binding.sources)
+    if (
+        binding.version != 1
+        or binding.sources != _joint_source_items(sources)
+        or binding.identity != retained_binding
+    ):
+        raise CausalValueError(
+            "joint participant ledger binding differs from the retained identity"
+        )
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head differs from the trusted current revision")
+    label = "joint-participant-decision-v1:" + binding.receipt
+    if not ledger._handle.result_matches_repeated_sources(
+        binding.result, label, sorted(set(sources.values()))
+    ):
+        raise CausalValueError("joint participant binding does not match the ledger result lineage")
+    if ledger.standing(binding.result) != "still_valid":
+        raise CausalValueError("joint participant evidence is no longer current in the ledger")
+    decision, _, evidence = _replay_joint_participant(
+        receipt, binding.receipt, execution, with_evidence=True
+    )
+    _check_joint_evidence_sources(ledger, sources, evidence)
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head changed during current-use check")
+    return decision
 
 
 class ScientificBridgeRefusal(StructuredRefusal):
@@ -1776,8 +1925,6 @@ class PreparedBridge:
         from .measurement_models import _models_wire, _structure_wire
 
         data = container_bytes(artifact)
-        if len(data) > 8 * 1024 * 1024:
-            raise CausalValueError("measurement bridge artifact exceeds bounds")
         handle, receipt = self._handle.derive_measurement(
             data,
             retained_identity,
@@ -1794,8 +1941,6 @@ class PreparedBridge:
         from ._artifact_protocol import container_bytes
 
         data = container_bytes(receipt)
-        if len(data) > 16 * 1024 * 1024:
-            raise CausalValueError("measurement bridge receipt exceeds bounds")
         handle = self._handle.consume_measurement(data, retained_identity)
         return _claim(json.loads(handle.summary_json()), handle)
 

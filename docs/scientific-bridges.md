@@ -581,12 +581,16 @@ sources as independent would count that participant once per source, so `"indepe
 is refused whenever any participant is shared. Sources in different namespaces cannot be
 compared by identity and are refused unless a `disjoint_assumption` states why they cannot share
 people. A participant row that disagrees across sources and an unsupported field kind are also
-refused. The returned `composition` reports the number of participants, source rows and the
-shared-participant count for each source pair.
+refused.
 
-Retain the returned receipt bytes and their identity separately.
+`joint_participant_decision` returns the decision and its receipt, like `finite_joint_decision`.
+Retain the receipt bytes and their identity separately.
 `consume_joint_participant_decision` replays the sources, composition, posterior and compiled
-decision in a fresh worker. The
+decision in a fresh worker, and `joint_participant_composition` reads the number of participants,
+source rows and the shared-participant count for each source pair from a replayed receipt.
+`register_joint_participant_decision` links the receipt to the evidence-ledger sources that hold
+each source's participants, and `current_joint_participant_decision` replays it only while that
+ledger standing is still current, as `register_finite_joint_decision` does. The
 [conformance case](../python/tests/test_joint_participant_inference.py) checks the posterior
 against brute-force enumeration over support points and group parameters, shows that naive
 per-source pooling double counts a shared participant, and exercises the refusals above.

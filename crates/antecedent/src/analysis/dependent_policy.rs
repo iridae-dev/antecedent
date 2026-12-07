@@ -631,14 +631,14 @@ pub struct Evaluation {
 /// # Errors
 /// A refusal naming the missing declaration, the unsupported exposure, or the bound exceeded.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation, Refusal> {
-    let (_, publication) = enter_family(
+    let (ctx, publication) = enter_family(
         ctx,
         ProgramCell::DependentPolicyEvaluation,
         "antecedent.analysis.dependent_policy.evaluate",
         rendered_question("antecedent.dependent_policy.evaluate.v1", &[request]),
     )
     .map_err(|refusal| Refusal::new(refusal.code(), refusal.to_string()))?;
-    publication.finish(evaluate_rows(request, ctx))
+    publication.finish(evaluate_rows(request, &ctx))
 }
 
 #[allow(
