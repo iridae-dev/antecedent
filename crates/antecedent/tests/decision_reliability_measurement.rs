@@ -435,7 +435,6 @@ mod decision_reliability_known_optimum {
     pub(super) const BASE_BUDGET: usize = 1000;
     const SD: f64 = 1.0;
     const LEADER: &str = "c00000";
-    const UNIT: &str = "propagation_chain.decision_reliability_ranking_probability_interval";
 
     pub(super) const SHARED: [(&str, NoiseCoupling); 2] = [
         ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
@@ -446,6 +445,21 @@ mod decision_reliability_known_optimum {
         ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
         ("shared_rho_0.5", NoiseCoupling::SharedStream { correlation: 0.5 }),
     ];
+
+    pub(super) fn owner(route: PublishedRoute) -> &'static str {
+        match route {
+            PublishedRoute::RankingProbability => {
+                "propagation_chain.decision_reliability_ranking_probability_interval"
+            }
+            PublishedRoute::UtilityInterval => "propagation_chain.decision_reliability_derivation",
+            PublishedRoute::OptimalityConfidenceSet => {
+                "propagation_chain.decision_reliability_optimality_confidence_set"
+            }
+            PublishedRoute::SelectionCorrectedInterval => {
+                "propagation_chain.decision_reliability_selection_corrected_interval"
+            }
+        }
+    }
 
     /// The published product each route's assay scores.
     pub(super) fn product(route: PublishedRoute) -> &'static str {
@@ -555,7 +569,7 @@ mod decision_reliability_known_optimum {
                 functional: format!("{}{functional_suffix}", key.functional),
                 identification: key.identification,
                 reported_level: key.level,
-                unit: Some(format!("capability\t{UNIT}")),
+                unit: Some(format!("capability\t{}", owner(route))),
             },
             ScopeFacts {
                 row_count: basis.scope.row_count,
@@ -677,10 +691,7 @@ fn measure_decision_reliability_at(
             RecordKey { test, dgp, interval: interval_method },
             known::LEVEL,
         )
-        .measures(
-            "capability",
-            "propagation_chain.decision_reliability_ranking_probability_interval",
-        )
+        .measures("capability", known::owner(route))
         .for_product(known::product(route))
         .labelled(label);
         let scored =
@@ -729,11 +740,12 @@ fn measure_decision_reliability_boundary(
     let run_seed = common::measurement::grid_seed(0x4e00_0000 + k as u64);
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, known::LEVEL)
-            .measures(
-                "capability",
-                "propagation_chain.decision_reliability_ranking_probability_interval",
-            )
-            .for_product(known::product(route))
+            .measures("capability", known::owner(route))
+            .for_product(if route == PublishedRoute::SelectionCorrectedInterval {
+                "decision_reliability.selection_corrected_interval.named_boundary"
+            } else {
+                "decision_reliability.named_boundaries"
+            })
             .labelled("shared_rho_0.5");
     let scored = common::measurement::map_replicates(common::measurement::n_sim(), |replicate| {
         known::score(route, &design, lead, run_seed, replicate, suffix)
@@ -767,9 +779,9 @@ fn ranking_probability_eight_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2366 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_eight_candidates_l95() {
@@ -784,9 +796,9 @@ fn utility_interval_eight_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2367 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_eight_candidates_l95() {
@@ -801,9 +813,9 @@ fn confidence_set_eight_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2368 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_eight_candidates_l95() {
@@ -858,9 +870,9 @@ fn ranking_probability_sixty_four_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2380 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_two_candidates_l95() {
@@ -879,9 +891,9 @@ fn utility_interval_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2381 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixty_four_candidates_l95() {
@@ -900,9 +912,9 @@ fn utility_interval_sixty_four_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2382 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_two_candidates_l95() {
@@ -921,9 +933,9 @@ fn confidence_set_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2383 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixty_four_candidates_l95() {
@@ -942,9 +954,9 @@ fn confidence_set_sixty_four_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2384 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_two_candidates_l95() {
@@ -963,9 +975,9 @@ fn selection_corrected_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2385 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixty_four_candidates_l95() {
@@ -999,9 +1011,9 @@ fn ranking_probability_three_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2387 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_three_candidates_l95() {
@@ -1015,9 +1027,9 @@ fn utility_interval_three_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2388 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_three_candidates_l95() {
@@ -1031,9 +1043,9 @@ fn confidence_set_three_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2389 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_three_candidates_l95() {
@@ -1062,9 +1074,9 @@ fn ranking_probability_five_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2391 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_five_candidates_l95() {
@@ -1078,9 +1090,9 @@ fn utility_interval_five_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2392 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_five_candidates_l95() {
@@ -1094,9 +1106,9 @@ fn confidence_set_five_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2393 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_five_candidates_l95() {
@@ -1125,9 +1137,9 @@ fn ranking_probability_sixteen_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2395 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixteen_candidates_l95() {
@@ -1141,9 +1153,9 @@ fn utility_interval_sixteen_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2396 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_candidates_l95() {
@@ -1157,9 +1169,9 @@ fn confidence_set_sixteen_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2397 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_l95() {
@@ -1188,9 +1200,9 @@ fn ranking_probability_thirty_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2399 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_thirty_two_candidates_l95() {
@@ -1204,9 +1216,9 @@ fn utility_interval_thirty_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2400 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_thirty_two_candidates_l95() {
@@ -1220,9 +1232,9 @@ fn confidence_set_thirty_two_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2401 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_thirty_two_candidates_l95() {
@@ -1251,9 +1263,9 @@ fn ranking_probability_one_hundred_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2403 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_one_hundred_candidates_l95() {
@@ -1267,9 +1279,9 @@ fn utility_interval_one_hundred_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2404 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_one_hundred_candidates_l95() {
@@ -1283,9 +1295,9 @@ fn confidence_set_one_hundred_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2405 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_one_hundred_candidates_l95() {
@@ -1314,9 +1326,9 @@ fn ranking_probability_sixteen_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2407 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixteen_candidates_budget_500_l95() {
@@ -1330,9 +1342,9 @@ fn utility_interval_sixteen_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2408 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_candidates_budget_500_l95() {
@@ -1346,9 +1358,9 @@ fn confidence_set_sixteen_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2409 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_budget_500_l95() {
@@ -1377,9 +1389,9 @@ fn ranking_probability_sixteen_candidates_budget_8000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2411 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixteen_candidates_budget_8000_l95() {
@@ -1393,9 +1405,9 @@ fn utility_interval_sixteen_candidates_budget_8000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2412 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_candidates_budget_8000_l95() {
@@ -1409,9 +1421,9 @@ fn confidence_set_sixteen_candidates_budget_8000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2413 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_budget_8000_l95() {
@@ -1440,9 +1452,9 @@ fn ranking_probability_sixteen_candidates_budget_16000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2415 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixteen_candidates_budget_16000_l95() {
@@ -1456,9 +1468,9 @@ fn utility_interval_sixteen_candidates_budget_16000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2416 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_candidates_budget_16000_l95() {
@@ -1472,9 +1484,9 @@ fn confidence_set_sixteen_candidates_budget_16000_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2417 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_budget_16000_l95() {
@@ -1503,9 +1515,9 @@ fn ranking_probability_sixteen_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2419 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn utility_interval_sixteen_candidates_budget_32768_l95() {
@@ -1519,9 +1531,9 @@ fn utility_interval_sixteen_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2420 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_candidates_budget_32768_l95() {
@@ -1535,9 +1547,9 @@ fn confidence_set_sixteen_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2421 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_budget_32768_l95() {
@@ -1551,9 +1563,9 @@ fn selection_corrected_sixteen_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2422 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_three_candidates_budget_500_l95() {
@@ -1567,9 +1579,9 @@ fn confidence_set_three_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2423 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_three_candidates_budget_500_l95() {
@@ -1583,9 +1595,9 @@ fn selection_corrected_three_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2424 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_three_candidates_budget_32768_l95() {
@@ -1599,9 +1611,9 @@ fn confidence_set_three_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2425 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_three_candidates_budget_32768_l95() {
@@ -1615,9 +1627,9 @@ fn selection_corrected_three_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2426 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_thirty_two_candidates_budget_500_l95() {
@@ -1631,9 +1643,9 @@ fn confidence_set_thirty_two_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2427 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_thirty_two_candidates_budget_500_l95() {
@@ -1647,9 +1659,9 @@ fn selection_corrected_thirty_two_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2428 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_one_hundred_candidates_budget_500_l95() {
@@ -1663,9 +1675,9 @@ fn confidence_set_one_hundred_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2429 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_one_hundred_candidates_budget_500_l95() {
@@ -1679,9 +1691,9 @@ fn selection_corrected_one_hundred_candidates_budget_500_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2430 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_one_hundred_candidates_budget_32768_l95() {
@@ -1695,9 +1707,9 @@ fn confidence_set_one_hundred_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2431 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_one_hundred_candidates_budget_32768_l95() {
@@ -1711,9 +1723,9 @@ fn selection_corrected_one_hundred_candidates_budget_32768_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2432 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_candidates_large_offset_l95() {
@@ -1727,9 +1739,9 @@ fn selection_corrected_sixteen_candidates_large_offset_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2433 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_four_candidates_l95() {
@@ -1748,9 +1760,9 @@ fn selection_corrected_four_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2434 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_seven_candidates_l95() {
@@ -1769,9 +1781,9 @@ fn selection_corrected_seven_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2435 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_ten_candidates_l95() {
@@ -1790,9 +1802,9 @@ fn selection_corrected_ten_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2436 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_fifty_candidates_l95() {
@@ -1811,9 +1823,9 @@ fn selection_corrected_fifty_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2437 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_equal_candidates_l95() {
@@ -1827,9 +1839,9 @@ fn confidence_set_sixteen_equal_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2438 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn confidence_set_sixteen_near_tie_candidates_l95() {
@@ -1843,9 +1855,9 @@ fn confidence_set_sixteen_near_tie_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2439 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_equal_candidates_l95() {
@@ -1859,9 +1871,9 @@ fn selection_corrected_sixteen_equal_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2440 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_sixteen_near_tie_candidates_l95() {
@@ -1875,7 +1887,7 @@ fn selection_corrected_sixteen_near_tie_candidates_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2441 grid"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_ranking_probability_interval decision_reliability.named_boundaries cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.named_boundary cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn selection_corrected_all_equal_sixty_four_candidates_boundary_l95() {
