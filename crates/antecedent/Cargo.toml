@@ -2238,3 +2238,7 @@ path = "tests/suite_engineering_11.rs"
 [[test]]
 name = "suite_engineering_12"
 path = "tests/suite_engineering_12.rs"
+
+[[test]]
+name = "temporal_history_binding_exact"
+path = "tests/temporal_history_binding_exact.rs"
