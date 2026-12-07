@@ -18,6 +18,7 @@
 mod admission;
 mod budget;
 mod cancel;
+mod checkpoint;
 mod context;
 mod pipeline;
 mod request;
@@ -37,6 +38,13 @@ pub use budget::{
     NonZeroThreadCount, Parallelism, default_user_threads,
 };
 pub use cancel::{CancellationToken, ProgressSink, WeakCancellationToken};
+#[doc(hidden)]
+pub use checkpoint::{
+    CheckpointBinding, CheckpointEligibility, CheckpointRefusal, DETAIL_BINDING_MISMATCH,
+    DETAIL_CONFLICTING_DELIVERY, DETAIL_INVALID_WORK, DETAIL_MALFORMED, DETAIL_NOT_ELIGIBLE,
+    Delivery, ReductionGuarantee, StreamGuarantee, UNIT_CHECKPOINT_TAG, UnitCheckpoint,
+    WorkUnitGuarantee,
+};
 pub use context::{ExecutionContext, RandomizationTestLimits};
 pub use pipeline::{MapExecutionError, PipelineReceipt, PipelineStep};
 pub use request::{ExecutionReceipt, ExecutionRequestState, RequestIdentity};

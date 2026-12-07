@@ -54,6 +54,7 @@ pub mod sequential_evaluation;
 pub mod split_effect;
 pub mod surrogate_bridge;
 pub mod transported_synthesis;
+pub mod unit_checkpoint;
 pub mod z_transport;
 
 /// How a family's kernel turns its input into the published answer.

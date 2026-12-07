@@ -10496,3 +10496,18 @@ name = "observations (id, group or design row, value)"
 class = "ordered"
 canonical = "length, then each observation's identity, group label or design row, and value in supplied order"
 concern = "Two supplied orders of the same observations are different identities; an update is never reused across a different history."
+
+[[sites]]
+id = "antecedent.unit_checkpoint.UnitCheckpoint.encode"
+file = "crates/antecedent-core/src/execution/checkpoint.rs"
+item = "impl:UnitCheckpoint#0/fn:encode#0"
+feeds = "retained checkpoint identity of a bootstrap-replicate or posterior-chain operation, compared by UnitCheckpoint::decode and bound again by the saved study invariant"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/execution/checkpoint.rs::a_checkpoint_round_trips_under_its_identity_and_refuses_everything_else", "unit:crates/antecedent-core/src/execution/checkpoint.rs::units_reduce_in_index_order_whatever_order_they_completed_in", "adversarial:surface.s9_unit_checkpoint_refuses_state_that_is_not_the_retained_state"]
+note = "Bytes are the binding digest, the unit total and held count, then each held unit's index and length-prefixed payload in ascending index order; the identity is the tagged digest of those bytes."
+[[sites.collections]]
+name = "held units (index, payload)"
+class = "set"
+canonical = "a BTreeMap keyed by unit index iterates in ascending order; record() holds one payload per index and refuses a second differing payload, so ascending order is the whole canonicalization"
+concern = ""

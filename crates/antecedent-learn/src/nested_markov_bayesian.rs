@@ -297,13 +297,55 @@ pub fn fit(
     ctx: &ExecutionContext,
 ) -> Result<Posterior, BayesianRefusal> {
     validate(counts, prior, options)?;
+    let _admitted = admission(options, ctx)?;
+    let mut chains = Vec::with_capacity(options.chains);
+    let mut used = 0;
+    for chain in 0..options.chains {
+        let draws = fit_chain(
+            counts,
+            prior,
+            options,
+            chain,
+            options.max_proposals.saturating_sub(used),
+            ctx,
+        )?;
+        used += draws.proposals;
+        chains.push(draws);
+    }
+    assemble(chains, options, ctx)
+}
+
+/// One chain's retained rows and the proposals it spent.
+///
+/// A chain draws from the stream `(seed, chain)` alone, so its rows depend on the declaration
+/// and its chain index and on no other chain.
+#[doc(hidden)]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChainDraws {
+    /// Retained draws of the chain, one row of [`OUTPUTS`] values per draw.
+    pub rows: Vec<[f64; OUTPUTS]>,
+    /// Gamma and slice proposals the chain spent.
+    pub proposals: usize,
+}
+
+/// Admit the memory the posterior and its diagnostics need.
+///
+/// # Errors
+/// A memory limit or admission pool that refuses the request.
+#[doc(hidden)]
+pub fn admission(
+    options: &Options,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_core::execution::AdmissionLease, BayesianRefusal> {
     let required = (options.chains * options.draws * OUTPUTS * 8 * 4 + 65536) as u64;
     if ctx.memory_limit_bytes().into_iter().any(|limit| required > limit) {
         return Err(BayesianRefusal::Budget("posterior/diagnostic memory limit"));
     }
-    let _admitted = ctx
-        .acquire_admission(0, required)
-        .map_err(|_| BayesianRefusal::Budget("posterior/diagnostic admission pool"))?;
+    ctx.acquire_admission(0, required)
+        .map_err(|_| BayesianRefusal::Budget("posterior/diagnostic admission pool"))
+}
+
+fn conjugate_shapes(counts: &[u64; 16], prior: &Prior) -> [(f64, f64); 3] {
     let mut shapes = [(0.0, 0.0); 3];
     for k in 0..3 {
         shapes[k] = (prior.alpha[k], prior.beta[k]);
@@ -327,42 +369,98 @@ pub fn fit(
             }
         }
     }
-    let mut work = Work { used: 0, limit: options.max_proposals, ctx };
-    let mut samples = Vec::with_capacity(options.chains * options.draws);
-    for chain in 0..options.chains {
-        let mut rng =
-            RngFactory::from_seed(options.seed).stream_for(StreamDomain::Bayesian, chain as u64);
-        let mut p = [0.5; PARAMETERS];
-        // Dispersed feasible starts, distinct margins and association per chain.
-        for k in 3..7 {
-            p[k] = 0.2 + 0.6 * uniform(&mut rng);
+    shapes
+}
+
+/// Run chain `chain` of the sampler with at most `limit` proposals.
+///
+/// # Errors
+/// An invalid declaration or chain index, cancellation, the proposal limit, or a numerical
+/// boundary.
+#[doc(hidden)]
+pub fn fit_chain(
+    counts: &[u64; 16],
+    prior: &Prior,
+    options: &Options,
+    chain: usize,
+    limit: usize,
+    ctx: &ExecutionContext,
+) -> Result<ChainDraws, BayesianRefusal> {
+    validate(counts, prior, options)?;
+    if chain >= options.chains {
+        return Err(BayesianRefusal::Invalid("a chain index inside the declared chains"));
+    }
+    let shapes = conjugate_shapes(counts, prior);
+    let mut work = Work { used: 0, limit, ctx };
+    let mut rows = Vec::with_capacity(options.draws);
+    let mut rng =
+        RngFactory::from_seed(options.seed).stream_for(StreamDomain::Bayesian, chain as u64);
+    let mut p = [0.5; PARAMETERS];
+    // Dispersed feasible starts, distinct margins and association per chain.
+    for k in 3..7 {
+        p[k] = 0.2 + 0.6 * uniform(&mut rng);
+    }
+    for k in 7..11 {
+        let (lo, hi) = bracket(&p, k);
+        p[k] = lo + (hi - lo) * (0.1 + 0.8 * uniform(&mut rng));
+    }
+    for sweep in 0..options.warmup + options.draws {
+        for k in 0..3 {
+            p[k] = beta(shapes[k].0, shapes[k].1, &mut rng, &mut work)?;
         }
-        for k in 7..11 {
-            let (lo, hi) = bracket(&p, k);
-            p[k] = lo + (hi - lo) * (0.1 + 0.8 * uniform(&mut rng));
+        for k in 3..11 {
+            slice(&mut p, k, counts, prior, &mut rng, &mut work)?;
         }
-        for sweep in 0..options.warmup + options.draws {
-            for k in 0..3 {
-                p[k] = beta(shapes[k].0, shapes[k].1, &mut rng, &mut work)?;
+        if probabilities(&p).is_none() {
+            return Err(BayesianRefusal::Numerical("positive joint law boundary"));
+        }
+        if sweep >= options.warmup {
+            let mut row = [0.0; OUTPUTS];
+            row[..PARAMETERS].copy_from_slice(&p);
+            for t in 0..2 {
+                row[11 + t] = p[1 + t] * (1.0 - p[5]) + (1.0 - p[1 + t]) * (1.0 - p[6]);
             }
-            for k in 3..11 {
-                slice(&mut p, k, counts, prior, &mut rng, &mut work)?;
-            }
-            if probabilities(&p).is_none() {
-                return Err(BayesianRefusal::Numerical("positive joint law boundary"));
-            }
-            if sweep >= options.warmup {
-                let mut row = [0.0; OUTPUTS];
-                row[..PARAMETERS].copy_from_slice(&p);
-                for t in 0..2 {
-                    row[11 + t] = p[1 + t] * (1.0 - p[5]) + (1.0 - p[1 + t]) * (1.0 - p[6]);
-                }
-                row[13] = row[12] - row[11];
-                samples.push(row);
-            }
+            row[13] = row[12] - row[11];
+            rows.push(row);
         }
     }
-    summarize(samples, options, work.used, ctx)
+    Ok(ChainDraws { rows, proposals: work.used })
+}
+
+/// Reduce every chain, in chain order, into the posterior and its diagnostics.
+///
+/// # Errors
+/// A chain count or length other than the declared one, a total proposal count over the
+/// declared limit, cancellation, or the convergence gate.
+#[doc(hidden)]
+pub fn assemble(
+    chains: Vec<ChainDraws>,
+    options: &Options,
+    ctx: &ExecutionContext,
+) -> Result<Posterior, BayesianRefusal> {
+    if chains.len() != options.chains
+        || chains.iter().any(|chain| chain.rows.len() != options.draws)
+    {
+        return Err(BayesianRefusal::Invalid("every declared chain with its declared draws"));
+    }
+    let proposals: usize = chains.iter().map(|chain| chain.proposals).sum();
+    if proposals > options.max_proposals {
+        return Err(BayesianRefusal::Budget("proposal limit"));
+    }
+    let samples: Vec<[f64; OUTPUTS]> = chains.into_iter().flat_map(|chain| chain.rows).collect();
+    summarize(samples, options, proposals, ctx)
+}
+/// Check a declaration and sampler request without sampling.
+///
+/// # Errors
+/// An invalid declaration.
+#[doc(hidden)]
+pub fn check_request(
+    counts: &[u64; 16],
+    prior: &Prior,
+    options: &Options,
+) -> Result<(), BayesianRefusal> {
+    validate(counts, prior, options)
 }
 fn validate(counts: &[u64; 16], prior: &Prior, o: &Options) -> Result<(), BayesianRefusal> {
     if counts.iter().any(|n| *n == 0 || *n > 1_000_000_000) {

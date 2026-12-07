@@ -15,7 +15,8 @@ from typing import Any, Literal, cast
 
 from antecedent import _reason_details
 
-from .. import _native
+from .. import _checkpoint, _native
+from .._checkpoint import Checkpoint
 from .._measured_inference import MeasuredInference
 from .._native import binary_nested_markov_scope as _binary_nested_markov_scope
 from .._native import joint_bayesian_transport_scope as _joint_bayesian_transport_scope
@@ -295,16 +296,30 @@ def binary_nested_markov(
     max_iterations: int = 50_000,
     tolerance: float = 1e-11,
     prior: NestedMarkovPrior | None = None,
+    work: int | None = None,
+    checkpoint: Checkpoint | Sequence[Checkpoint] | None = None,
     execution: Execution | None = None,
-) -> MeasuredInference:
+) -> MeasuredInference | Checkpoint:
     """Measured mean0, mean1 and contrast95 under the fixed full-11D posterior route.
 
     Native execution checks the frozen prior/sampler/model/count protocol and resolves
     each scalar's original measured basis. Evidence concerns the finite declared
     interior model design; it does not support arbitrary prior or model coverage.
     The underlying continuous posterior artifact retains not_measured standing.
+
+    The sampler's four chains are independent, chain ``c`` drawing from the stream
+    ``(seed, c)`` alone. ``work`` runs at most that many chains and returns a
+    :class:`~antecedent.execution.Checkpoint` until every chain is held; passing it (or a
+    sequence of checkpoints from several workers) as ``checkpoint`` with the same arguments
+    continues the run and publishes exactly the uninterrupted call's result. A chain held twice
+    counts once; state of another declaration, input, native build or stream scheme is refused
+    with ``unit_checkpoint.binding_mismatch``.
     """
     execution = resolve(execution)
+    if work is not None or checkpoint is not None:
+        return _checkpointed_posterior(
+            graph, regimes, max_iterations, tolerance, prior, work, checkpoint, execution
+        )
     return cast(
         MeasuredInference,
         _nested_posterior_entry(
@@ -316,6 +331,56 @@ def binary_nested_markov(
             seed=execution.seed,
             measured=True,
             execution=execution,
+        ),
+    )
+
+
+def _checkpointed_posterior(
+    graph: Admg,
+    regimes: Sequence[Mapping[str, Any]],
+    max_iterations: int,
+    tolerance: float,
+    prior: NestedMarkovPrior | None,
+    work: int | None,
+    checkpoint: Checkpoint | Sequence[Checkpoint] | None,
+    execution: Execution,
+) -> MeasuredInference | Checkpoint:
+    names, directed, bidirected, tables = _nested_arguments(
+        graph, regimes, max_iterations, tolerance
+    )
+    if prior is None:
+        prior = NestedMarkovPrior()
+    if not isinstance(prior, NestedMarkovPrior):
+        raise CausalTypeError("prior must be a NestedMarkovPrior", reason_code="invalid_argument")
+    if not 1 <= max_iterations <= 200_000:
+        raise CausalValueError(
+            "nested_markov.bayesian_invalid_options: max_iterations must lie in 1..=200000",
+            reason_code="invalid_argument",
+        )
+    alpha, beta = prior._wire()
+    declaration = _checkpoint.canonical(
+        {
+            "variables": list(names),
+            "directed": [list(edge) for edge in directed],
+            "bidirected": [list(edge) for edge in bidirected],
+            "regimes": [[fixed, list(levels), list(cells)] for fixed, levels, cells in tables],
+            "max_iterations": max_iterations,
+            "tolerance": float(tolerance),
+            "alpha": list(alpha),
+            "beta": list(beta),
+            "seed": execution.seed,
+        }
+    )
+    held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
+    remaining = max(1, held[0].remaining) if held else 4
+    return cast(
+        "MeasuredInference | Checkpoint",
+        _checkpoint.advance(
+            _checkpoint.NESTED_MARKOV_POSTERIOR,
+            declaration,
+            remaining if work is None else work,
+            held,
+            execution,
         ),
     )
 

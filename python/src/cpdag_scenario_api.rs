@@ -13,6 +13,7 @@ use crate::transport_common::{
     resolve, resolve_variable_ids, serialization_error, unframe_named_artifact,
 };
 use crate::transport_interference_api::parse_catalog;
+use antecedent::analysis::kernel_programs::scenario_covariance::CovarianceStep;
 use antecedent::estimate::ExactEvaluationLimits;
 use antecedent::estimate::cpdag_scenarios::CpdagScenarioReport;
 use antecedent::estimate::scenario_covariance::ScenarioCovariance;
@@ -599,6 +600,105 @@ fn consume_scenario_covariance_artifact(
     })
 }
 
+/// What a checkpointed operation declares: its name, its unit and its stages.
+pub(crate) fn eligibility_json(
+    eligibility: &antecedent::execution::CheckpointEligibility,
+) -> serde_json::Value {
+    serde_json::json!({
+        "operation": eligibility.operation,
+        "work_unit": eligibility.work_unit,
+        "stages": eligibility.stages,
+    })
+}
+
+/// A refusal of a checkpointed step as JSON; anything that is not a refusal (serialization)
+/// as the ordinary transport exception.
+pub(crate) fn unit_refusal(e: IoError) -> PyResult<Refusal> {
+    match e {
+        IoError::Refused { code, message } => {
+            Ok(RefusalJson::from_coded_message(code, "unit_checkpoint", &message).json())
+        }
+        IoError::UnsupportedVersion { .. } => Err(serialization_error(e)),
+        other => Err(error(other)),
+    }
+}
+
+type UnitStepWire<T> = (Option<String>, Option<Py<PyBytes>>, Option<T>, Option<Refusal>);
+
+/// Run at most `work` replicates of the declared bootstrap covariance not yet held by the
+/// retained `deliveries` (`(bytes, identity)` pairs). Returns the pending state and its report,
+/// or the covariance, or the refusal.
+#[pyfunction]
+#[pyo3(signature = (spec_json, work, implementation, *, deliveries=None))]
+fn scenario_covariance_step(
+    py: Python<'_>,
+    spec_json: &str,
+    work: u64,
+    implementation: [u8; 32],
+    deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
+) -> PyResult<UnitStepWire<ScenarioCovarianceRun>> {
+    check_declared_size(spec_json, MAX_SPEC_JSON_BYTES, "covariance")?;
+    let spec: CovarianceSpec = match serde_json::from_str(spec_json) {
+        Ok(spec) => spec,
+        Err(e) => {
+            return Ok((
+                None,
+                None,
+                None,
+                Some(argument_refusal(
+                    reason_code!("invalid_argument"),
+                    antecedent::reason::reason_details::scenario_covariance::INVALID_DECLARATION,
+                    &e.to_string(),
+                )),
+            ));
+        }
+    };
+    let held: Vec<(Vec<u8>, String)> = deliveries
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(bytes, identity)| (bytes.as_bytes().to_vec(), identity))
+        .collect();
+    let ctx = crate::execution_api::context(0);
+    let outcome = crate::detach_catch(py, move || {
+        let compiled = match antecedent::Study::compile_scenario_covariance(spec.clone(), &ctx) {
+            Ok(compiled) => compiled,
+            Err(antecedent::CausalError::Cancelled { .. }) => {
+                return Ok(Err(argument_refusal(
+                    reason_code!("cancelled_no_claim"),
+                    antecedent::reason::reason_details::unit_checkpoint::CANCELLED,
+                    "cancellation was observed; no result is claimed",
+                )));
+            }
+            Err(e) => return Err(crate::py_err(e)),
+        };
+        let retained: Vec<(&[u8], &str)> =
+            held.iter().map(|(bytes, identity)| (bytes.as_slice(), identity.as_str())).collect();
+        let eligibility = compiled.checkpoint_eligibility();
+        match compiled.advance(work, &implementation, &retained, &ctx) {
+            Ok(step) => Ok(Ok((spec, eligibility, step))),
+            Err(e) => unit_refusal(e).map(Err),
+        }
+    })?;
+    Ok(match outcome {
+        Ok((_, eligibility, CovarianceStep::Pending(pending))) => {
+            let mut report = eligibility_json(&eligibility);
+            report["identity"] = pending.identity.into();
+            report["completed"] = pending.completed.into();
+            report["total"] = pending.total.into();
+            (Some(report.to_string()), Some(PyBytes::new(py, &pending.bytes).unbind()), None, None)
+        }
+        Ok((spec, eligibility, CovarianceStep::Complete(covariance))) => {
+            let mut report = eligibility_json(&eligibility);
+            report["completed"] = covariance.replicates_total.into();
+            report["total"] = covariance.replicates_total.into();
+            let payload = covariance_json(&covariance).to_string();
+            let run = ScenarioCovarianceRun { spec, covariance, payload };
+            (Some(report.to_string()), None, Some(run), None)
+        }
+        Err(refusal) => (None, None, None, Some(refusal)),
+    })
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<CpdagScenarioRun>()?;
     module.add_class::<ScenarioCovarianceRun>()?;
@@ -606,5 +706,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(consume_cpdag_scenarios_artifact, module)?)?;
     module.add_function(wrap_pyfunction!(scenario_shared_covariance_stage, module)?)?;
     module.add_function(wrap_pyfunction!(consume_scenario_covariance_artifact, module)?)?;
+    module.add_function(wrap_pyfunction!(scenario_covariance_step, module)?)?;
     Ok(())
 }

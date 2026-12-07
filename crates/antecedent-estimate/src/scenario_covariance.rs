@@ -628,6 +628,145 @@ fn seed_digest(
     digest
 }
 
+/// The independent replicates of a seeded shared-row bootstrap, addressed by replicate index.
+///
+/// Replicate `r` draws its rows from the stream `replicate_id(seed, r)` alone, so its estimates
+/// depend on no other replicate. [`Self::evaluate`] computes one replicate and [`Self::reduce`]
+/// reduces every replicate's outcome in replicate order, which is the reduction the
+/// uninterrupted [`shared_row_bootstrap_covariance`] performs. A caller that retains completed
+/// replicates by index and reduces them in order publishes the uninterrupted result bit for bit.
+#[doc(hidden)]
+pub struct BootstrapUnits<'a> {
+    scenarios: &'a [ScenarioRowEstimator],
+    options: SharedRowBootstrapOptions,
+    identity: FamilyIdentity,
+}
+
+impl<'a> BootstrapUnits<'a> {
+    /// Check the options and the scenario family.
+    ///
+    /// # Errors
+    /// The refusals of [`shared_row_bootstrap_covariance`] that precede its first replicate.
+    pub fn new(
+        scenarios: &'a [ScenarioRowEstimator],
+        options: &SharedRowBootstrapOptions,
+    ) -> Result<Self, EstimationError> {
+        if options.replicates < MIN_REPLICATES {
+            return Err(invalid(
+                antecedent_core::reason_details::scenario_covariance::TOO_FEW_REPLICATES,
+                &format!("{} replicates; at least {MIN_REPLICATES} are needed", options.replicates),
+            ));
+        }
+        if !(0.0..=1.0).contains(&options.max_failure_fraction) {
+            return Err(invalid(
+                antecedent_core::reason_details::scenario_covariance::INVALID_FAILURE_BOUND,
+                "max_failure_fraction must lie in [0, 1]",
+            ));
+        }
+        let identity = validate_family(scenarios)?;
+        Ok(Self { scenarios, options: *options, identity })
+    }
+
+    /// Number of replicates the bootstrap draws.
+    #[must_use]
+    pub const fn replicates(&self) -> usize {
+        self.options.replicates
+    }
+
+    /// Number of scenario estimates one replicate carries.
+    #[must_use]
+    pub const fn width(&self) -> usize {
+        self.scenarios.len()
+    }
+
+    /// Digest of the row snapshot and ordered unit identities the replicates resample.
+    #[must_use]
+    pub fn input_identity(&self) -> [u8; 32] {
+        CanonicalWriter::new("antecedent.estimate.scenario_covariance.checkpoint_input")
+            .text(&self.identity.snapshot)
+            .text(&self.identity.row_digest)
+            .word(widen(self.identity.n))
+            .finish()
+    }
+
+    /// The estimates of replicate `r` for every scenario, or `None` when any estimator fails.
+    /// `counts` is scratch the caller reuses between replicates.
+    #[must_use]
+    pub fn evaluate(&self, r: usize, counts: &mut Vec<u32>) -> Option<Vec<f64>> {
+        counts.clear();
+        counts.resize(self.identity.n, 0);
+        let mut discard = CanonicalWriter::new(REPLICATE_DIGEST_TAG);
+        draw_counts(replicate_id(self.options.seed, widen(r)), counts, &mut discard);
+        evaluate_all(self.scenarios, counts)
+    }
+
+    /// Reduce the outcome of every replicate, in replicate order, into the covariance.
+    ///
+    /// # Errors
+    /// The refusals of [`shared_row_bootstrap_covariance`] that follow its replicates, or an
+    /// `invalid_argument` when `outcomes` is not one outcome per replicate of the declared width.
+    pub fn reduce(
+        &self,
+        outcomes: &[Option<Vec<f64>>],
+        ctx: &ExecutionContext,
+    ) -> Result<ScenarioCovariance, EstimationError> {
+        let (scenarios, options, identity) = (self.scenarios, &self.options, &self.identity);
+        let k = scenarios.len();
+        if outcomes.len() != options.replicates
+            || outcomes.iter().flatten().any(|row| row.len() != k)
+        {
+            return Err(invalid(
+                antecedent_core::reason_details::scenario_covariance::TOO_FEW_REPLICATES,
+                "the replicate outcomes do not match the declared replicates and scenarios",
+            ));
+        }
+        let mut digest = seed_digest(scenarios, identity, "shared_row_bootstrap");
+        digest.word(options.seed);
+        digest.word(widen(options.replicates));
+        let mut counts = vec![0_u32; identity.n];
+        let mut tally = Tally {
+            values: Vec::with_capacity(options.replicates * k),
+            weights: Vec::with_capacity(options.replicates),
+            failed: 0,
+            failed_mass: 0.0,
+            total_mass: options.replicates as f64,
+        };
+        let (mut kept_ids, mut failed_ids) = (Vec::new(), Vec::new());
+        for (r, outcome) in outcomes.iter().enumerate() {
+            check_cancel(ctx)?;
+            let id = replicate_id(options.seed, widen(r));
+            digest.word(id);
+            draw_counts(id, &mut counts, &mut digest);
+            if let Some(row) = outcome {
+                tally.values.extend_from_slice(row);
+                tally.weights.push(1.0);
+                kept_ids.push(id);
+            } else {
+                tally.failed += 1;
+                tally.failed_mass += 1.0;
+                failed_ids.push(id);
+            }
+        }
+        if tally.failed_mass / tally.total_mass > options.max_failure_fraction {
+            return Err(numerical(
+                antecedent_core::reason_details::scenario_covariance::TOO_MANY_FAILED_REPLICATES,
+                &format!(
+                    "{} of {} replicates failed in at least one scenario estimator, above the \
+                     declared fraction {}",
+                    tally.failed, options.replicates, options.max_failure_fraction
+                ),
+            ));
+        }
+        let mut out =
+            finish(scenarios, identity, &tally, CovarianceMethod::SharedRowBootstrap, &digest)?;
+        out.replicate_ids = kept_ids;
+        out.failed_replicate_ids = failed_ids;
+        out.replicates_total = widen(options.replicates);
+        out.seed = Some(options.seed);
+        Ok(out)
+    }
+}
+
 /// Joint covariance of the scenario estimates by a seeded whole-row bootstrap: one
 /// replicate id and one row selection are shared by every scenario estimator.
 ///
@@ -646,67 +785,18 @@ pub fn shared_row_bootstrap_covariance(
     options: &SharedRowBootstrapOptions,
     ctx: &ExecutionContext,
 ) -> Result<ScenarioCovariance, EstimationError> {
-    if options.replicates < MIN_REPLICATES {
-        return Err(invalid(
-            antecedent_core::reason_details::scenario_covariance::TOO_FEW_REPLICATES,
-            &format!("{} replicates; at least {MIN_REPLICATES} are needed", options.replicates),
-        ));
-    }
-    if !(0.0..=1.0).contains(&options.max_failure_fraction) {
-        return Err(invalid(
-            antecedent_core::reason_details::scenario_covariance::INVALID_FAILURE_BOUND,
-            "max_failure_fraction must lie in [0, 1]",
-        ));
-    }
-    let identity = validate_family(scenarios)?;
+    let units = BootstrapUnits::new(scenarios, options)?;
     let k = scenarios.len();
-    let mut digest = seed_digest(scenarios, &identity, "shared_row_bootstrap");
-    digest.word(options.seed);
-    digest.word(widen(options.replicates));
     check_cancel(ctx)?;
     let _admitted = crate::util::admit_array::<f64>(ctx, options.replicates, k + 1)?;
     let _covariance = crate::util::admit_array::<f64>(ctx, k, k)?;
-    let mut counts = vec![0_u32; identity.n];
-    let mut tally = Tally {
-        values: Vec::with_capacity(options.replicates * k),
-        weights: Vec::with_capacity(options.replicates),
-        failed: 0,
-        failed_mass: 0.0,
-        total_mass: options.replicates as f64,
-    };
-    let (mut kept_ids, mut failed_ids) = (Vec::new(), Vec::new());
+    let mut counts = Vec::new();
+    let mut outcomes = Vec::with_capacity(options.replicates);
     for r in 0..options.replicates {
         check_cancel(ctx)?;
-        let id = replicate_id(options.seed, widen(r));
-        digest.word(id);
-        draw_counts(id, &mut counts, &mut digest);
-        if let Some(row) = evaluate_all(scenarios, &counts) {
-            tally.values.extend(row);
-            tally.weights.push(1.0);
-            kept_ids.push(id);
-        } else {
-            tally.failed += 1;
-            tally.failed_mass += 1.0;
-            failed_ids.push(id);
-        }
+        outcomes.push(units.evaluate(r, &mut counts));
     }
-    if tally.failed_mass / tally.total_mass > options.max_failure_fraction {
-        return Err(numerical(
-            antecedent_core::reason_details::scenario_covariance::TOO_MANY_FAILED_REPLICATES,
-            &format!(
-                "{} of {} replicates failed in at least one scenario estimator, above the \
-                 declared fraction {}",
-                tally.failed, options.replicates, options.max_failure_fraction
-            ),
-        ));
-    }
-    let mut out =
-        finish(scenarios, &identity, &tally, CovarianceMethod::SharedRowBootstrap, &digest)?;
-    out.replicate_ids = kept_ids;
-    out.failed_replicate_ids = failed_ids;
-    out.replicates_total = widen(options.replicates);
-    out.seed = Some(options.seed);
-    Ok(out)
+    units.reduce(&outcomes, ctx)
 }
 
 const COUNT_VECTORS: &str = "scenario exact enumeration of multinomial count vectors";

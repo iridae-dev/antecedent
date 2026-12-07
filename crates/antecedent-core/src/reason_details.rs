@@ -3191,6 +3191,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "typed_mechanism_transport.transport_identity_mismatch",
     "typed_mechanism_transport.unknown_variable",
     "unit_change.outcome_without_parents",
+    "unit_checkpoint.binding_mismatch",
+    "unit_checkpoint.cancelled",
+    "unit_checkpoint.conflicting_delivery",
+    "unit_checkpoint.invalid_work",
+    "unit_checkpoint.malformed",
+    "unit_checkpoint.not_eligible",
+    "unit_checkpoint.resource_limit",
     "vector_posterior.band_not_constructed",
     "vector_posterior.external_power_prior",
     "vector_posterior.mapped_prior",
@@ -6426,6 +6433,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("typed_mechanism_transport.transport_identity_mismatch", &["quantity_semantics_mismatch"]),
     ("typed_mechanism_transport.unknown_variable", &["mechanism_composition_incoherent"]),
     ("unit_change.outcome_without_parents", &["route_not_supported"]),
+    ("unit_checkpoint.binding_mismatch", &["invalid_argument"]),
+    ("unit_checkpoint.cancelled", &["cancelled_no_claim"]),
+    ("unit_checkpoint.conflicting_delivery", &["invalid_argument"]),
+    ("unit_checkpoint.invalid_work", &["invalid_argument"]),
+    ("unit_checkpoint.malformed", &["invalid_argument"]),
+    ("unit_checkpoint.not_eligible", &["route_not_supported"]),
+    ("unit_checkpoint.resource_limit", &["execution_resource_limit"]),
     ("vector_posterior.band_not_constructed", &["route_not_supported"]),
     ("vector_posterior.external_power_prior", &["route_not_supported"]),
     ("vector_posterior.mapped_prior", &["route_not_supported"]),
@@ -13771,6 +13785,24 @@ pub mod typed_mechanism_transport {
 pub mod unit_change {
     /// Detail `unit_change.outcome_without_parents`.
     pub const OUTCOME_WITHOUT_PARENTS: &str = "unit_change.outcome_without_parents";
+}
+
+/// Details in the `unit_checkpoint` family.
+pub mod unit_checkpoint {
+    /// Detail `unit_checkpoint.binding_mismatch`.
+    pub const BINDING_MISMATCH: &str = "unit_checkpoint.binding_mismatch";
+    /// Detail `unit_checkpoint.cancelled`.
+    pub const CANCELLED: &str = "unit_checkpoint.cancelled";
+    /// Detail `unit_checkpoint.conflicting_delivery`.
+    pub const CONFLICTING_DELIVERY: &str = "unit_checkpoint.conflicting_delivery";
+    /// Detail `unit_checkpoint.invalid_work`.
+    pub const INVALID_WORK: &str = "unit_checkpoint.invalid_work";
+    /// Detail `unit_checkpoint.malformed`.
+    pub const MALFORMED: &str = "unit_checkpoint.malformed";
+    /// Detail `unit_checkpoint.not_eligible`.
+    pub const NOT_ELIGIBLE: &str = "unit_checkpoint.not_eligible";
+    /// Detail `unit_checkpoint.resource_limit`.
+    pub const RESOURCE_LIMIT: &str = "unit_checkpoint.resource_limit";
 }
 
 /// Details in the `vector_posterior` family.

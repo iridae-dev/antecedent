@@ -289,7 +289,7 @@ operation needs streaming, wire its native events into the existing Python event
 types and declare the supported stages. The host supplies storage, retry policy and
 process termination.
 
-Sequential rollout now exercises cancellation during native resume, lease release,
+Shared-row bootstrap covariance and nested-Markov posterior chains report unit progress and declared stages through `Execution` and `aio`. Sequential rollout also exercises cancellation during native resume, lease release,
 and deterministic continuation from the retained checkpoint in a fresh worker.
 [Sequential evaluation](docs/sequential-evaluation.md)
 
@@ -304,6 +304,8 @@ input snapshot, implementation and assurance requirements, and random streams.
 Retain completed work by stable unit identity and reduce it in the original order
 before publishing a result. Expose inspection and verified resume through Python
 using the existing execution and artifact contracts.
+
+The shared-row bootstrap covariance and the nested-Markov posterior checkpoint by replicate and chain, and a saved checkpoint resumes in a fresh process under a separately retained identity. [Saved studies](docs/guides/saved-studies.md)
 
 Verify a deliberately interrupted run against uninterrupted execution. Cover a worker
 restart, a duplicate delivery, incompatible or tampered state, and cancellation before

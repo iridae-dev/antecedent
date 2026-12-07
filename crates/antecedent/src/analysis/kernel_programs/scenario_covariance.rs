@@ -13,12 +13,19 @@
 
 use antecedent_contract::DataClassification;
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::scenario_covariance::ScenarioCovariance;
+use antecedent_core::execution::{
+    CheckpointBinding, CheckpointEligibility, CheckpointRefusal, DETAIL_MALFORMED,
+    ReductionGuarantee, StreamGuarantee, WorkUnitGuarantee,
+};
+use antecedent_estimate::scenario_covariance::{
+    BootstrapUnits, ScenarioCovariance, SharedRowBootstrapOptions,
+};
 use antecedent_io::IoError;
 use antecedent_io::scenario_covariance_artifact::{
-    CovarianceSpec, FunctionalWire, ScenarioCovarianceConsumeLimits,
+    CovarianceMethodWire, CovarianceSpec, FunctionalWire, ScenarioCovarianceConsumeLimits,
 };
 
+use super::unit_checkpoint::{self, PendingUnits, RetainedUnits};
 use super::{KernelProgram, KernelProgramShape, KernelRealization, canonical_cbor, io_refusal};
 use crate::analysis::Study;
 use crate::error::CausalError;
@@ -39,6 +46,31 @@ const SCENARIO_COVARIANCE: KernelProgramShape = KernelProgramShape {
     data: DataClassification::Tabular,
     design: "one replicate identity across scenarios over the shared rows",
 };
+
+/// The bootstrap's work, streams and reduction: replicate `r` draws from the stream
+/// `replicate_id(seed, r)` alone and the covariance reduces the replicates in index order.
+const BOOTSTRAP_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
+    operation: "shared_row_bootstrap_covariance",
+    work_unit: "one whole-row bootstrap replicate",
+    units: WorkUnitGuarantee::Indexed,
+    streams: StreamGuarantee::PerUnit,
+    reduction: ReductionGuarantee::OriginalUnitOrder,
+    stages: &["checkpoint_restore", "replicates", "reduce"],
+};
+
+/// Exact enumeration walks one composition tree and accumulates probability mass along the
+/// walk; it has no unit boundary a state can be resumed at.
+const ENUMERATION_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
+    operation: "exact_enumeration_covariance",
+    work_unit: "one count vector of the enumeration walk",
+    units: WorkUnitGuarantee::Undivided,
+    streams: StreamGuarantee::PerUnit,
+    reduction: ReductionGuarantee::OriginalUnitOrder,
+    stages: &["checkpoint_restore", "enumeration", "reduce"],
+};
+
+/// Frozen replicate-stream derivation the checkpoint binds.
+const REPLICATE_STREAMS: &str = "scenario_covariance.replicate_id.splitmix_mix64.v1";
 
 /// The specification as the kernel reads it. A score term's cell pattern is a conjunction of
 /// column codes (a row matches when every pair holds), so it is a set: sorted, each pair once.
@@ -127,6 +159,168 @@ impl CompiledScenarioCovariance {
     }
 }
 
+/// A bounded step of a checkpointed bootstrap covariance.
+#[derive(Clone, Debug)]
+pub enum CovarianceStep {
+    /// Replicates remain. The state carries computation and no covariance.
+    Pending(PendingUnits),
+    /// Every replicate contributed in replicate order and the covariance is published.
+    Complete(ScenarioCovariance),
+}
+
+fn encode_outcome(outcome: Option<&[f64]>) -> Vec<u8> {
+    outcome.map_or_else(
+        || vec![0],
+        |row| {
+            let mut bytes = Vec::with_capacity(1 + row.len() * 8);
+            bytes.push(1);
+            for value in row {
+                bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+            }
+            bytes
+        },
+    )
+}
+
+fn malformed(message: &str) -> IoError {
+    unit_checkpoint::refusal(&CheckpointRefusal {
+        detail: DETAIL_MALFORMED,
+        message: message.to_owned(),
+    })
+}
+
+fn decode_outcome(payload: &[u8], width: usize) -> Result<Option<Vec<f64>>, IoError> {
+    match payload.split_first() {
+        Some((0, [])) => Ok(None),
+        Some((1, rest)) if rest.len() == width * 8 => {
+            let row: Vec<f64> = rest
+                .chunks_exact(8)
+                .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("8 bytes"))))
+                .collect();
+            if row.iter().all(|value| value.is_finite()) {
+                Ok(Some(row))
+            } else {
+                Err(malformed("a replicate holds a non-finite estimate"))
+            }
+        }
+        _ => Err(malformed("a replicate payload has the wrong shape")),
+    }
+}
+
+impl CompiledScenarioCovariance {
+    /// The checkpoint guarantees of the compiled method.
+    #[must_use]
+    pub fn checkpoint_eligibility(&self) -> CheckpointEligibility {
+        match self.program.input().method {
+            CovarianceMethodWire::SharedRowBootstrap { .. } => BOOTSTRAP_ELIGIBILITY,
+            CovarianceMethodWire::ExactEnumeration { .. } => ENUMERATION_ELIGIBILITY,
+        }
+    }
+
+    /// Run at most `work` bootstrap replicates not yet held, resuming the retained
+    /// `deliveries`, and either return the state of the replicates completed or, when every
+    /// replicate is held, reduce them in replicate order and publish the covariance
+    /// [`Self::covariance`] publishes. `implementation` identifies the executable that produced
+    /// the state. Deliveries of one replicate contribute once.
+    ///
+    /// # Errors
+    ///
+    /// The support refusal, a method with no replicate units (`unit_checkpoint.not_eligible`),
+    /// no work, state that is not the retained state of this program, input and implementation,
+    /// two payloads of one replicate, cancellation before publication, and the refusals of
+    /// [`Self::covariance`].
+    pub fn advance(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<CovarianceStep, IoError> {
+        let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
+        let step = self.advance_units(work, implementation, deliveries, ctx);
+        if matches!(step, Ok(CovarianceStep::Pending(_))) {
+            publication.finish_without_product(step)
+        } else {
+            publication.finish(step)
+        }
+    }
+
+    fn advance_units(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<CovarianceStep, IoError> {
+        let eligibility = self.checkpoint_eligibility();
+        unit_checkpoint::admit(&eligibility, work)?;
+        unit_checkpoint::check_cancelled(ctx)?;
+        let spec = self.program.input();
+        let CovarianceMethodWire::SharedRowBootstrap { replicates, seed, max_failure_fraction } =
+            &spec.method
+        else {
+            return Err(unit_checkpoint::refusal(
+                &eligibility.admit().expect_err("a method with no units is not admitted"),
+            ));
+        };
+        let estimators = spec.estimators()?;
+        let units = BootstrapUnits::new(
+            &estimators,
+            &SharedRowBootstrapOptions {
+                replicates: *replicates,
+                seed: *seed,
+                max_failure_fraction: *max_failure_fraction,
+            },
+        )
+        .map_err(IoError::from)?;
+        let total = u64::try_from(units.replicates()).unwrap_or(u64::MAX);
+        let width = units.width();
+        let payload_bytes = 1 + width * 8;
+        let per_unit = u64::try_from(payload_bytes).unwrap_or(u64::MAX).saturating_mul(2);
+        let resident = total.saturating_mul(per_unit).saturating_add(65_536);
+        let _admitted = ctx.acquire_admission(0, resident).map_err(|error| IoError::Refused {
+            code: antecedent_core::reason_code!("execution_resource_limit"),
+            message: format!(
+                "{}: {error}",
+                antecedent_core::reason_details::unit_checkpoint::RESOURCE_LIMIT
+            ),
+        })?;
+        let program = self.plan_view().identity();
+        let binding = CheckpointBinding::new(
+            eligibility.operation,
+            program.as_bytes(),
+            &units.input_identity(),
+            implementation,
+            REPLICATE_STREAMS,
+            total,
+        );
+        let mut state = unit_checkpoint::restore(binding, deliveries, payload_bytes)?;
+        eligibility.report_units(ctx, state.completed(), total);
+        let mut counts = Vec::new();
+        for unit in state.pending(work) {
+            unit_checkpoint::check_cancelled(ctx)?;
+            let index = usize::try_from(unit).unwrap_or(usize::MAX);
+            let outcome = units.evaluate(index, &mut counts);
+            state
+                .record(unit, encode_outcome(outcome.as_deref()))
+                .map_err(|refused| unit_checkpoint::refusal(&refused))?;
+            eligibility.report_units(ctx, state.completed(), total);
+        }
+        unit_checkpoint::check_cancelled(ctx)?;
+        let Some(payloads) = state.ordered_payloads() else {
+            return Ok(CovarianceStep::Pending(PendingUnits::of(&state)));
+        };
+        let outcomes = payloads
+            .into_iter()
+            .map(|payload| decode_outcome(payload, width))
+            .collect::<Result<Vec<_>, _>>()?;
+        let covariance = units.reduce(&outcomes, ctx).map_err(IoError::from)?;
+        unit_checkpoint::check_cancelled(ctx)?;
+        eligibility.report_reduced(ctx);
+        Ok(CovarianceStep::Complete(covariance))
+    }
+}
+
 #[cfg(test)]
 mod site_tests {
     use antecedent_core::SemanticDigest;
@@ -190,5 +384,169 @@ mod site_tests {
             let terms = coefficients.iter().map(|&c| term(c, &[("x", 1)])).collect();
             Some(identity(spec(vec![scenario("a", terms)])))
         });
+    }
+}
+
+#[cfg(test)]
+mod checkpoint_tests {
+    use antecedent_io::scenario_covariance_artifact::{
+        CovarianceScenarioWire, RowTableWire, ScoreTermWire,
+    };
+
+    use super::*;
+
+    const ROWS: [[i64; 3]; 6] = [[0, 0, 0], [0, 0, 1], [0, 1, 1], [1, 0, 0], [1, 1, 1], [1, 1, 0]];
+    const IMPLEMENTATION: [u8; 32] = [5; 32];
+
+    fn scenario(id: &str, terms: &[(f64, &[(&str, i64)])]) -> CovarianceScenarioWire {
+        CovarianceScenarioWire {
+            id: id.into(),
+            snapshot: "snapshot:rows".into(),
+            dependence: "shared_rows".into(),
+            unit_ids: None,
+            functional: FunctionalWire::LinearScore {
+                terms: terms
+                    .iter()
+                    .map(|(coefficient, pattern)| ScoreTermWire {
+                        coefficient: *coefficient,
+                        pattern: pattern.iter().map(|(c, v)| ((*c).to_owned(), *v)).collect(),
+                    })
+                    .collect(),
+            },
+        }
+    }
+
+    fn spec(method: CovarianceMethodWire) -> CovarianceSpec {
+        CovarianceSpec {
+            table: RowTableWire {
+                columns: vec!["z".into(), "x".into(), "y".into()],
+                unit_ids: (0..ROWS.len()).map(|i| format!("u{i}")).collect(),
+                rows: ROWS.iter().map(|row| row.to_vec()).collect(),
+            },
+            scenarios: vec![
+                scenario("a", &[(1.0, &[("x", 1), ("y", 1)]), (-1.0, &[("x", 0), ("y", 1)])]),
+                scenario("c", &[(1.0, &[("z", 1), ("y", 1)])]),
+            ],
+            method,
+        }
+    }
+
+    fn bootstrap() -> CovarianceMethodWire {
+        CovarianceMethodWire::SharedRowBootstrap {
+            replicates: 40,
+            seed: 7,
+            max_failure_fraction: 0.0,
+        }
+    }
+
+    fn pending(step: CovarianceStep) -> PendingUnits {
+        match step {
+            CovarianceStep::Pending(pending) => pending,
+            CovarianceStep::Complete(_) => panic!("expected an unfinished checkpoint"),
+        }
+    }
+
+    fn detail(error: &IoError) -> &str {
+        match error {
+            IoError::Refused { message, .. } => message,
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn interrupted_and_resumed_equals_uninterrupted_bit_for_bit() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let direct = compiled.covariance(&ctx).unwrap();
+        let first = pending(compiled.advance(15, &IMPLEMENTATION, &[], &ctx).unwrap());
+        assert_eq!((first.completed, first.total), (15, 40));
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let second = pending(compiled.advance(15, &IMPLEMENTATION, &held, &ctx).unwrap());
+        assert_eq!(second.completed, 30);
+        let held = [(second.bytes.as_slice(), second.identity.as_str())];
+        let CovarianceStep::Complete(resumed) =
+            compiled.advance(15, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every replicate is held");
+        };
+        assert_eq!(resumed, direct);
+        let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&resumed.covariance), bits(&direct.covariance));
+        assert_eq!(resumed.replicate_digest, direct.replicate_digest);
+    }
+
+    #[test]
+    fn a_duplicate_delivery_contributes_once() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let direct = compiled.covariance(&ctx).unwrap();
+        let first = pending(compiled.advance(25, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let early = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let held = [
+            (first.bytes.as_slice(), first.identity.as_str()),
+            (early.bytes.as_slice(), early.identity.as_str()),
+            (first.bytes.as_slice(), first.identity.as_str()),
+        ];
+        let CovarianceStep::Complete(merged) =
+            compiled.advance(40, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every replicate is held");
+        };
+        assert_eq!(merged, direct);
+        let again = pending(compiled.advance(5, &IMPLEMENTATION, &held[..1], &ctx).unwrap());
+        let repeat = pending(compiled.advance(5, &IMPLEMENTATION, &held[..1], &ctx).unwrap());
+        assert_eq!(again, repeat, "resuming the same state twice changes nothing");
+        assert_eq!(again.completed, 30);
+    }
+
+    #[test]
+    fn tampered_or_incompatible_state_is_refused() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let first = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let mut edited = first.bytes.clone();
+        *edited.last_mut().unwrap() ^= 1;
+        let held = [(edited.as_slice(), first.identity.as_str())];
+        let error = compiled.advance(5, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let error = compiled.advance(5, &[6; 32], &held, &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        let other = CovarianceMethodWire::SharedRowBootstrap {
+            replicates: 40,
+            seed: 8,
+            max_failure_fraction: 0.0,
+        };
+        let other = Study::compile_scenario_covariance(spec(other), &ctx).unwrap();
+        let error = other.advance(5, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        let error = compiled.advance(0, &IMPLEMENTATION, &[], &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.invalid_work"), "{error:?}");
+    }
+
+    #[test]
+    fn cancellation_before_publication_publishes_nothing() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let first = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let cancelled = ExecutionContext::for_tests(1);
+        cancelled.cancellation.cancel();
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let error = compiled.advance(30, &IMPLEMENTATION, &held, &cancelled).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
+        let resumed = compiled.advance(30, &IMPLEMENTATION, &held, &ctx).unwrap();
+        assert!(matches!(resumed, CovarianceStep::Complete(_)));
+    }
+
+    #[test]
+    fn a_method_without_unit_boundaries_is_not_checkpointed() {
+        let ctx = ExecutionContext::for_tests(1);
+        let exact = CovarianceMethodWire::ExactEnumeration {
+            max_compositions: 10_000,
+            max_failure_mass: 0.0,
+        };
+        let compiled = Study::compile_scenario_covariance(spec(exact), &ctx).unwrap();
+        let error = compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.not_eligible"), "{error:?}");
     }
 }

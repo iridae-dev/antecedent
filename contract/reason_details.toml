@@ -19389,3 +19389,45 @@ id = "finite_joint_observation.receipt_mismatch"
 family = "finite_joint_observation"
 codes = ["invalid_argument"]
 meaning = "A retained receipt's identity, measurement binding or replayed decision differs from the original."
+
+[[detail]]
+id = "unit_checkpoint.not_eligible"
+family = "unit_checkpoint"
+codes = ["route_not_supported"]
+meaning = "An operation is not checkpointed because its work is not divided into indexed units, a unit draws from a stream shared with other units, or its reduction depends on completion order."
+
+[[detail]]
+id = "unit_checkpoint.binding_mismatch"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "Retained checkpoint state is not the state retained for this operation: its identity differs, or it is bound to another program, input, implementation, stream scheme or unit count."
+
+[[detail]]
+id = "unit_checkpoint.malformed"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "Checkpoint state does not decode, or holds a unit outside the operation, a repeated or reordered unit, an oversized payload or a payload of the wrong shape."
+
+[[detail]]
+id = "unit_checkpoint.conflicting_delivery"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "One unit was delivered twice with different payloads; an identical repeat contributes once."
+
+[[detail]]
+id = "unit_checkpoint.invalid_work"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "A step requested no work."
+
+[[detail]]
+id = "unit_checkpoint.cancelled"
+family = "unit_checkpoint"
+codes = ["cancelled_no_claim"]
+meaning = "Cancellation is observed before the operation publishes; the previously retained checkpoint is unchanged and no result is claimed."
+
+[[detail]]
+id = "unit_checkpoint.resource_limit"
+family = "unit_checkpoint"
+codes = ["execution_resource_limit"]
+meaning = "The retained units of an operation do not fit the execution's memory limit."

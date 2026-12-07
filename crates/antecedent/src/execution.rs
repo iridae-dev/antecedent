@@ -9,6 +9,12 @@ pub use antecedent_core::BUILD_FLAVOR;
 pub use antecedent_core::RandomizationTestLimits;
 /// `antecedent-core` items from `inference_realization.rs`.
 pub use antecedent_core::RealizationKind;
+/// Checkpoint contract of operations made of independent work units.
+#[doc(hidden)]
+pub use antecedent_core::execution::{
+    CheckpointBinding, CheckpointEligibility, CheckpointRefusal, Delivery, ReductionGuarantee,
+    StreamGuarantee, UnitCheckpoint, WorkUnitGuarantee,
+};
 /// Batch callbacks for intervention programs.
 pub use antecedent_core::{
     BatchCallback, CallbackError, CallbackFailure, CallbackImplementation, CallbackOutput,

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, ParamSpec, TypeVar
 
 from . import _native
+from ._checkpoint import Checkpoint, CheckpointRefusal
 from .errors import CausalTypeError, CausalValueError
 
 P = ParamSpec("P")
