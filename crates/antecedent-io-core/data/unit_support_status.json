@@ -5863,6 +5863,7 @@
     "capability:propagation_chain.adaptive_participant_procedure": "calibrated",
     "capability:propagation_chain.binary_misclassification": "calibrated",
     "capability:propagation_chain.classical_measurement_error": "calibrated",
+    "capability:propagation_chain.decision_reliability_ranking_probability_interval": "calibrated",
     "capability:propagation_chain.evidence_ledger_pooled_interval": "calibrated",
     "capability:propagation_chain.external_latent_posterior_measurement": "calibrated",
     "capability:propagation_chain.horizon_composition_functional": "calibrated",
@@ -7880,10 +7881,10 @@
     "capability:propagation_chain.decision_functional_value": "current",
     "capability:propagation_chain.decision_functionals_bayesian": "current",
     "capability:propagation_chain.decision_reliability_assessment": "current",
-    "capability:propagation_chain.decision_reliability_derivation": "current",
-    "capability:propagation_chain.decision_reliability_optimality_confidence_set": "current",
-    "capability:propagation_chain.decision_reliability_ranking_probability_interval": "owed",
-    "capability:propagation_chain.decision_reliability_selection_corrected_interval": "current",
+    "capability:propagation_chain.decision_reliability_derivation": "flagged",
+    "capability:propagation_chain.decision_reliability_optimality_confidence_set": "flagged",
+    "capability:propagation_chain.decision_reliability_ranking_probability_interval": "flagged",
+    "capability:propagation_chain.decision_reliability_selection_corrected_interval": "flagged",
     "capability:propagation_chain.decision_robust_verdicts": "current",
     "capability:propagation_chain.decision_scenario_claims": "current",
     "capability:propagation_chain.decision_structural_policy": "current",
@@ -7982,7 +7983,7 @@
     "capability:propagation_chain.transport_assumption_range": "current",
     "capability:propagation_chain.transported_source_decision": "current",
     "capability:propagation_chain.transported_source_inverse": "current",
-    "capability:propagation_chain.trial_bridge_percentile_interval": "flagged",
+    "capability:propagation_chain.trial_bridge_percentile_interval": "current",
     "capability:raw_native.difference_in_differences": "current",
     "capability:raw_native.estimate_ancova_effect": "current",
     "capability:raw_native.estimate_cuped_effect": "current",
@@ -12629,12 +12630,45 @@
       "cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo": "current"
     },
     "capability:propagation_chain.decision_reliability_derivation": {
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
       "cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson": "current"
     },
     "capability:propagation_chain.decision_reliability_optimality_confidence_set": {
-      "cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set": "current"
-    },
-    "capability:propagation_chain.decision_reliability_ranking_probability_interval": {
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
@@ -12692,6 +12726,37 @@
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set": "current"
+    },
+    "capability:propagation_chain.decision_reliability_ranking_probability_interval": {
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_dominant_leader_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "current",
+      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "current"
+    },
+    "capability:propagation_chain.decision_reliability_selection_corrected_interval": {
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
@@ -12765,70 +12830,6 @@
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
       "cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_dominant_leader_boundary_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0": "owed",
-      "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5": "owed"
-    },
-    "capability:propagation_chain.decision_reliability_selection_corrected_interval": {
       "cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected": "current"
     },
     "capability:propagation_chain.decision_robust_verdicts": {
@@ -13182,9 +13183,9 @@
       "cov.transported_source_inverse.not_applicable.frequentist.none.l95.transported_source_inverse_matches_the_hand_target.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:propagation_chain.trial_bridge_percentile_interval": {
-      "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable": "owed",
+      "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable": "current",
       "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable": "current",
-      "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable": "owed",
+      "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable": "current",
       "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable": "current"
     },
     "capability:raw_native.difference_in_differences": {
@@ -15144,13 +15145,13 @@
       "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_score_two_to_one_interval.v2_validation_not_applicable": "current"
     },
     "graphless:randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_unknown": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_not_applicable": "owed"
     },
     "graphless:randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_unknown": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_not_applicable": "owed"
     },
     "graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_unknown": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_not_applicable": "owed"
     },
     "graphless:randomized_effect:complete:bernoulli_arm_superpopulation_posterior:pointwise_95_posterior_quantiles": {
       "cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.superpopulation_bernoulli_arms_credible_interval.v2_validation_not_applicable": "current"
@@ -15168,21 +15169,21 @@
       "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.complete_randomization_neyman_interval.v2_validation_not_applicable": "current"
     },
     "graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.interaction": "owed",
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.primary": "owed",
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.secondary": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.interaction": "owed",
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.primary": "owed",
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_not_applicable.secondary": "owed"
     },
     "graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.interaction": "owed",
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.primary": "owed",
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.secondary": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.interaction": "owed",
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.primary": "owed",
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_not_applicable.secondary": "owed"
     },
     "graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_a": "owed",
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_b": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_not_applicable.action_a": "owed",
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_not_applicable.action_b": "owed"
     },
     "graphless:randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval": {
-      "cov.unknown.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_unknown": "owed"
+      "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_not_applicable": "owed"
     },
     "graphless:randomized_effect:switchback:compound_symmetric_gaussian_sequence_posterior:pointwise_95_posterior_quantiles": {
       "cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.switchback_direct_effect_credible_interval.v2_validation_not_applicable": "current"
