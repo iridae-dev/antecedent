@@ -36,6 +36,53 @@ print(result.paradigm, result.claim)   # bayesian_posterior point_only
 
 `look` is zero-based, so `look=1` reads every outcome available by the second look. Each arm's posterior is `Beta(alpha, beta)` with `alpha = prior_alpha + successes` and `beta = prior_beta + failures`: here `Beta(2, 1)` for control (mean 2/3) and `Beta(1, 2)` for treatment (mean 1/3). `probability_best` is the posterior probability that the arm has the highest success probability and `expected_loss` the posterior expected shortfall from the best arm if you choose this one. These are exact under the declared prior; `claim` is `point_only` because no frequentist coverage is attached. For an interval with its calibration status, call `session.measured_interval(request)` ([below](#intervals-that-can-be-offered)).
 
+## Use the replayed result in a decision
+
+For the two-arm, single-outcome Bernoulli posterior at its last declared look,
+`compiled_interval` seals and independently replays the adaptive contract and result.
+`AdaptiveDecisionSource` binds the replayed second-arm success probability to a caller-declared
+scientific coordinate and retains its interval and calibration standing:
+
+```python
+from antecedent import decision
+from antecedent.artifacts import artifact_identity
+from antecedent.joint_distribution import ScientificQuantity
+
+measured = require_success(session.compiled_interval(ai.BayesianPosterior(look=1)))
+quantity = ScientificQuantity(
+    "schema:success", "success", "outcome", "probability", "target",
+    "do(arm=treatment)", 0, "success_probability",
+)
+source = ai.AdaptiveDecisionSource.from_measured(measured, quantity=quantity)
+contract = decision.Contract(
+    (decision.Action("hold", (quantity,), 0.0 * decision.x(0)),
+     decision.Action("act", (quantity,), decision.x(0) - 0.25)),
+    utility_units="utility", criterion=decision.Criterion.expected_utility(),
+    target_population="target", horizon=0,
+)
+result = require_success(contract.evaluate(source.as_mean_source()))
+print(result.selected, source.measured.scalars[0].interval)
+
+# Keep both identities independently when sending the bytes elsewhere.
+artifact = bytes(source.export())
+restored = ai.AdaptiveDecisionSource.from_artifact(
+    artifact, expected=measured.expected_identity, quantity=quantity,
+    retained_identity=artifact_identity(artifact),
+)
+```
+
+The decision reads the replayed mean only, for affine expected utility. The interval stays on
+`source.measured`; it is not converted into a posterior draw law. The producer's artifact
+retains assigned arms, recorded probabilities and exposure, outcome availability, looks, and
+the declared stopping rule. Replay checks that contract and result, but it does not independently
+prove that the assignment probabilities or stopping history were generated as declared. The
+caller declares the outcome identity, population and horizon; these are not established by the
+monitoring contract. No row identities are invented, so this source does not by itself establish
+independence from other evidence or authorize an arrival/proposal join. Preserve and check the
+relevant evidence identities separately. The retained measured artifact identifies the adaptive interval route but does not independently
+attest which caller entry point produced it. The source remains an attested mean binding and does
+not upgrade calibration or imply the observed study followed the stated adaptive policy.
+
 ## The retained analysis contract
 
 `AdaptiveDesignContract` (`antecedent_contract::adaptive_design`) keeps, beyond

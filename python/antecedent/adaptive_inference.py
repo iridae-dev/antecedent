@@ -100,6 +100,7 @@ __all__ = [
     "AdaptiveInferenceRefusal",
     "AdaptiveInferenceSession",
     "AdaptiveResult",
+    "AdaptiveDecisionSource",
     "AdaptiveProcedure",
     "AdaptiveWeighting",
     "AnytimeProcedureReport",
@@ -1217,6 +1218,144 @@ def consume_adaptive_inference_result_artifact(
         _wire_values=tuple(float("nan") if v is None else float(v) for v in wire["values"]),
         unsupported_claim=wire["unsupported_claim"],
     )
+
+
+@dataclass(frozen=True, init=False)
+class AdaptiveDecisionSource(ScientificResult):
+    """Replayed adaptive treatment probability with its retained interval.
+
+    This bounded adapter accepts the second arm of a two-arm Bernoulli posterior
+    at the last declared look. Population, outcome identity and time horizon are
+    caller declarations; the monitoring contract does not establish them. The
+    retained interval is not a posterior draw law. No observation IDs are invented.
+    """
+
+    _measured: Any = field(repr=False)
+    quantity: Any
+
+    def __init__(self) -> None:
+        raise CausalTypeError("use AdaptiveDecisionSource.from_measured or from_artifact")
+
+    @classmethod
+    def from_measured(cls, measured: Any, *, quantity: Any) -> AdaptiveDecisionSource:
+        from ._measured_inference import MeasuredInference
+        from .joint_distribution import ScientificQuantity
+
+        if not isinstance(measured, MeasuredInference):
+            raise CausalTypeError("measured must be a MeasuredInference")
+        if not isinstance(quantity, ScientificQuantity):
+            raise CausalTypeError("quantity must be a ScientificQuantity")
+        result = object.__new__(cls)
+        object.__setattr__(result, "_measured", measured)
+        object.__setattr__(result, "quantity", quantity)
+        result._validated()
+        return result
+
+    @classmethod
+    def from_artifact(
+        cls, artifact: bytes, *, expected: Any, quantity: Any, retained_identity: str
+    ) -> AdaptiveDecisionSource:
+        """Replay portable measured bytes against independently retained identities."""
+        from ._measured_inference import MeasuredInference
+
+        measured = MeasuredInference.load(
+            artifact, expected=expected, retained_identity=retained_identity
+        )
+        return cls.from_measured(measured, quantity=quantity)
+
+    def _validated(self) -> tuple[Any, dict[str, Any]]:
+        from ._measured_inference import MeasuredInference
+        from .artifacts import artifact_identity
+
+        data = bytes(self._measured.export())
+        measured = MeasuredInference.load(
+            data,
+            expected=self._measured.expected_identity,
+            retained_identity=artifact_identity(data),
+        )
+        if measured.expected_identity.route != "adaptive_interval":
+            raise CausalValueError("source is not an adaptive interval")
+        report = measured.source_report()
+        contract = report["contract"]
+        declaration = contract["declaration"]
+        spec = report["spec"]
+        labels = declaration["arm_labels"]
+        if (
+            spec["kind"] != "bayesian_posterior"
+            or len(labels) != 2
+            or declaration["outcome"] != "single_outcome"
+            or spec["look"] != len(declaration["interim_analyses"]) - 1
+            or declaration["interim_analyses"][-1]["units_enrolled"]
+            != len(declaration["assigned_arm"])
+        ):
+            raise CausalValueError("source requires the last look of a two-arm Bernoulli posterior")
+        q = self.quantity
+        if (
+            q.role != "outcome"
+            or q.units not in ("probability", "unitless", "dimensionless")
+            or q.regime_id != f"do(arm={labels[1]})"
+            or q.functional_id != "success_probability"
+        ):
+            raise CausalValueError("quantity must name the second arm's success probability")
+        if (
+            len(measured.scalars) != 1
+            or measured.scalars[0].name != "treatment_success_probability"
+        ):
+            raise CausalValueError("adaptive interval does not carry the treatment probability")
+        return measured, report
+
+    @property
+    def measured(self) -> Any:
+        """The replayed scalar, interval and its actual calibration standing."""
+        return self._validated()[0]
+
+    @property
+    def identity(self) -> str:
+        return str(self._validated()[1]["identity"])
+
+    def export(self) -> Any:
+        """The portable measured-inference artifact."""
+        return self._measured.export()
+
+    def as_posterior(self) -> None:
+        """Refuse to turn a retained interval into a posterior draw law."""
+        from .errors import CausalUnsupportedError
+
+        raise CausalUnsupportedError(
+            "the compiled adaptive interval retains a scalar and interval, not a posterior draw law",
+            reason_code="route_not_supported",
+        )
+
+    def as_mean_source(
+        self, *, quantity: Any = None, field: str | None = None, contrast: Any = None
+    ) -> Any:
+        """Bind only the replayed mean for an affine expected-utility decision."""
+        from .results.sources import MeanSource
+
+        measured, report = self._validated()
+        if (
+            (quantity is not None and quantity != self.quantity)
+            or field is not None
+            or contrast is not None
+        ):
+            raise CausalValueError("adaptive decision source quantity or selection differs")
+        return MeanSource(
+            coordinates=(self.quantity,),
+            means=(measured.scalars[0].point,),
+            provider_id=report["identity"],
+            snapshot_id=report["identity"],
+            causal_contract_id=report["contract"]["contract_identity"],
+            _original_producer=(self, self.quantity, None, None),
+            lineage=(
+                {
+                    "id": report["identity"],
+                    "stage": "claim",
+                    "parents": (),
+                    "producer": "adaptive_inference_result",
+                },
+            ),
+            trust="externally_attested",
+        )
 
 
 # ------------------------------------------------------------------ whole-procedure uncertainty

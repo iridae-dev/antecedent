@@ -181,6 +181,7 @@ class MeanSource(ScientificResult):
 
 
 _MEAN_PRODUCERS = {
+    "AdaptiveDecisionSource",
     "MeasurementEstimate",
     "ConsumedMeasurement",
     "SynthesisOutcome",
@@ -222,6 +223,10 @@ def adapt_mean_source(
     from ..outcomes import require_success
 
     source = require_success(source)
+    from ..adaptive_inference import AdaptiveDecisionSource
+
+    if isinstance(source, AdaptiveDecisionSource):
+        return source.as_mean_source(quantity=quantity, field=field, contrast=contrast)
     if not is_mean_producer(source):
         raise CausalTypeError("this object has no supported mean-source adapter")
     from .._mean_binding import check_mean_reading
