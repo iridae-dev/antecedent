@@ -22,7 +22,7 @@
 [[records]]
 id = "execution.ordered_checkpoint_prefix"
 proposition = "A retained prefix followed by an advance is exactly the uninterrupted ordered work range through the new endpoint. No completed work unit occurs in the suffix."
-scope = "Natural-number indexing for independent work units. The rollout kernel uses this prefix and folds complete utilities in original stream order."
+scope = "Natural-number indexing for independent work units. The rollout kernel simulates each requested stream under its own index and the compiled caller folds the complete totals in original stream order."
 trusted = ["the Lean 4 kernel", "the correspondence between natural-number ranges and the bounded Rust stream indexes"]
 limitations = ["Artifact integrity, implementation binding, cancellation and floating-point reduction are checked by production conformance tests, separately from this model."]
 operations = ["antecedent_design::sequential_evaluation::rollout::advance_rollout_policy"]

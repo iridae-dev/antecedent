@@ -147,23 +147,26 @@ def test_cancelled_rollout_releases_live_lease_and_restarts_from_checkpoint(tmp_
     from dataclasses import asdict
     from pathlib import Path
 
+    from antecedent import compiled_study
     from antecedent import sequential_evaluation as se
+    from antecedent.execution import Checkpoint, CheckpointRefusal
 
     from test_sequential_evaluation import POLICIES, det, model
 
     problem = model()
     policy = det("checkpoint test", POLICIES["inspect_then_act"][0])
     request = {"seed": 31, "rollouts": 19}
-    checkpoint = se.rollout_step(problem, policy, work=6, **request)
-    assert isinstance(checkpoint, se.RolloutCheckpoint)
+    checkpoint = se.rollout(problem, policy, work=6, **request)
+    assert isinstance(checkpoint, Checkpoint)
+    saved = compiled_study.save_checkpoint(checkpoint)
     path = tmp_path / "rollout.bin"
-    path.write_bytes(checkpoint.data)
+    path.write_bytes(saved.data)
     entered = threading.Event()
     release = threading.Event()
     observed = []
 
     def progress(_fraction, stage):
-        if stage == "rollout":
+        if stage == "rollouts":
             observed.append(execution._handle.available_memory_bytes)
             entered.set()
             assert release.wait(10)
@@ -176,13 +179,12 @@ def test_cancelled_rollout_releases_live_lease_and_restarts_from_checkpoint(tmp_
     async def cancel_live_worker():
         task = asyncio.create_task(
             aio.run(
-                se.rollout_step,
+                se.rollout,
                 problem,
                 policy,
                 **request,
                 work=13,
-                checkpoint=checkpoint.data,
-                retained_identity=checkpoint.identity,
+                checkpoint=checkpoint,
                 execution=execution,
             )
         )
@@ -205,30 +207,23 @@ def test_cancelled_rollout_releases_live_lease_and_restarts_from_checkpoint(tmp_
     cancelled_execution = Execution(
         cancel=token,
         limits=ResourceLimits(memory_bytes=10_000_000),
-        on_progress=lambda _fraction, stage: token.cancel() if stage == "rollout" else None,
+        on_progress=lambda _fraction, stage: token.cancel() if stage == "rollouts" else None,
     )
     before = cancelled_execution._handle.available_memory_bytes
-    with pytest.raises(se.SequentialEvaluationRefusal) as cancelled:
-        se.rollout_step(
+    with pytest.raises(CheckpointRefusal) as cancelled:
+        se.rollout(
             problem,
             policy,
             work=13,
             **request,
-            checkpoint=checkpoint.data,
-            retained_identity=checkpoint.identity,
+            checkpoint=checkpoint,
             execution=cancelled_execution,
         )
     assert cancelled.value.reason_code == "cancelled_no_claim"
+    assert cancelled.value.detail == "unit_checkpoint.cancelled"
     assert cancelled_execution._handle.available_memory_bytes == before
 
-    expected = se.rollout_step(
-        problem,
-        policy,
-        work=13,
-        **request,
-        checkpoint=checkpoint.data,
-        retained_identity=checkpoint.identity,
-    )
+    expected = se.rollout(problem, policy, work=13, **request, checkpoint=checkpoint)
     assert isinstance(expected, se.RolloutEstimate)
     script = r"""
 import json, sys
@@ -236,14 +231,22 @@ from dataclasses import asdict
 from pathlib import Path
 sys.path.insert(0, sys.argv[3])
 from test_sequential_evaluation import POLICIES, det, model
+from antecedent import compiled_study
 from antecedent import sequential_evaluation as se
-result = se.rollout_step(model(), det("checkpoint test", POLICIES["inspect_then_act"][0]),
-                         seed=31, rollouts=19, work=13, checkpoint=Path(sys.argv[1]).read_bytes(),
-                         retained_identity=sys.argv[2])
+state = compiled_study.open_checkpoint(Path(sys.argv[1]).read_bytes(), sys.argv[2])
+result = se.rollout(model(), det("checkpoint test", POLICIES["inspect_then_act"][0]),
+                    seed=31, rollouts=19, checkpoint=state)
 print(json.dumps(asdict(result)))
 """
     worker = subprocess.run(
-        [sys.executable, "-c", script, str(path), checkpoint.identity, str(Path(__file__).parent)],
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(path),
+            saved.expected_identity,
+            str(Path(__file__).parent),
+        ],
         capture_output=True,
         text=True,
         timeout=30,

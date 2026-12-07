@@ -37,7 +37,7 @@ def produce(bayesian, shape=1, **changes):
 @pytest.mark.parametrize("bayesian,shape", [(False, 1), (True, 1), (True, 2)])
 def test_normal_nested_all_three_measured_scalars_replay_original_source(bayesian, shape, tmp_path):
     assert hasattr(
-        _native, "nested_markov_posterior_measured" if bayesian else "nested_markov_fisher_measured"
+        _native, "nested_markov_posterior_step" if bayesian else "nested_markov_fisher_measured"
     )
     measured = produce(bayesian, shape)
     assert isinstance(measured, MeasuredInference)

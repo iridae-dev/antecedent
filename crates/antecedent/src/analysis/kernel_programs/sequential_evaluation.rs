@@ -703,7 +703,7 @@ impl CompiledPolicyRollout {
         let input = self.program.input();
         // The kernel validates the model, the policy and the rollout count once, here and in
         // the reduction, so a declaration it refuses is refused the same way on every path.
-        advance_rollout_policy(&input.model, &input.policy, input.config, &[], ctx)?;
+        advance_rollout_policy(&input.model, &input.policy, input.config, &[], ctx, |_, _| Ok(()))?;
         let total = input.config.rollouts;
         let per_unit = 8_u64 + 16;
         let resident = total.saturating_mul(per_unit.saturating_mul(2) + 8).saturating_add(65_536);
@@ -737,18 +737,22 @@ impl CompiledPolicyRollout {
                 error
             }
         };
-        for chunk in run.chunks(1024) {
-            unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
-            let totals =
-                advance_rollout_policy(&input.model, &input.policy, input.config, chunk, ctx)
-                    .map_err(unfinished)?;
-            for (unit, value) in chunk.iter().zip(totals) {
+        advance_rollout_policy(
+            &input.model,
+            &input.policy,
+            input.config,
+            &run,
+            ctx,
+            |unit, value| {
+                unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
                 state
-                    .record(*unit, rollout_payload(value))
+                    .record(unit, rollout_payload(value))
                     .map_err(|refused| checkpoint_refusal(unit_checkpoint::refusal(&refused)))?;
-            }
-            eligibility.report_units(ctx, state.completed(), total);
-        }
+                eligibility.report_units(ctx, state.completed(), total);
+                Ok(())
+            },
+        )
+        .map_err(unfinished)?;
         unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
         let Some(payloads) = state.ordered_payloads() else {
             return Ok(RolloutStep::Pending(PendingUnits::of(&state)));

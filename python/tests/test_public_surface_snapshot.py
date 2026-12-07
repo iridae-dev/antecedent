@@ -509,6 +509,8 @@ SNAPSHOT: dict[str, set[str]] = {
         "intrinsic_influence",
         "CachePolicy",
         "CancellationToken",
+        "Checkpoint",
+        "CheckpointRefusal",
         "Execution",
         "Outcome",
         "PreparedAnalysis",

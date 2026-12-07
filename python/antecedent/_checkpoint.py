@@ -1,10 +1,12 @@
 """Checkpoint state of compiled operations made of independent work units.
 
-A shared-row bootstrap covariance (one unit per replicate) and a nested-Markov posterior (one
-unit per chain) are long runs of independent units: a unit's result depends on the declaration
-and the unit's index alone, each unit draws from its own random stream, and the result reduces
-the units in index order. Those operations accept ``work`` and ``checkpoint`` on their ordinary
-entry points; this module holds the retained state and the native step dispatch.
+A shared-row bootstrap covariance (one unit per replicate), a nested-Markov posterior (one unit
+per chain) and a policy rollout (one unit per rollout stream) are long runs of independent
+units: a unit's result depends on the declaration and the unit's index alone, each unit draws
+from its own random stream, and the result reduces the units in index order. Those operations
+accept ``work`` and ``checkpoint`` on their ordinary entry points, and the ordinary call is the
+same native step asked for every unit not yet held; this module holds the retained state and
+the native step dispatch.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from . import _native
 from ._refusal import raise_refusal
-from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .errors import CausalTypeError, StructuredRefusal
 
 if TYPE_CHECKING:
     from .execution import Execution
@@ -26,14 +28,12 @@ if TYPE_CHECKING:
 
 SCENARIO_COVARIANCE = "scenario_covariance"
 NESTED_MARKOV_POSTERIOR = "nested_markov_posterior"
+POLICY_ROLLOUT = "policy_rollout"
 
-# The stages each operation declares, in order: restore, the unit stage, the reduction.
-_STAGES = {
-    SCENARIO_COVARIANCE: ("checkpoint_restore", "replicates", "reduce"),
-    NESTED_MARKOV_POSTERIOR: ("checkpoint_restore", "chains", "reduce"),
-}
+OPERATIONS = frozenset({SCENARIO_COVARIANCE, NESTED_MARKOV_POSTERIOR, POLICY_ROLLOUT})
 _INVARIANT_MAGIC = b"ANTCHECKPOINT1\0"
 _BINDING_MISMATCH = "unit_checkpoint.binding_mismatch"
+_FAMILY = "unit_checkpoint."
 
 
 class CheckpointRefusal(StructuredRefusal):
@@ -41,7 +41,7 @@ class CheckpointRefusal(StructuredRefusal):
 
     ``detail`` is one of ``unit_checkpoint.not_eligible``, ``binding_mismatch``, ``malformed``,
     ``conflicting_delivery``, ``invalid_work``, ``resource_limit`` or ``cancelled``; the
-    operation's own refusals keep their own details.
+    operation's own refusals keep their own details and their own refusal class.
     """
 
 
@@ -56,8 +56,9 @@ class Checkpoint:
     """The completed units of an unfinished operation, and what resuming it needs.
 
     ``data`` and ``identity`` are the retained state and the identity to retain apart from it;
-    ``declaration`` is the canonical declaration the operation resumes from. The checkpoint
-    carries computation state only: it has no result and no claim standing.
+    ``declaration`` is the canonical declaration the operation resumes from and ``stages`` the
+    stage names the native operation reports its progress under. The checkpoint carries
+    computation state only: it has no result and no claim standing.
     """
 
     operation: str
@@ -93,12 +94,8 @@ def _positive(value: object, what: str) -> int:
     return value
 
 
-def _stage(execution: Execution, name: str, payload: dict[str, Any]) -> None:
-    execution._report_stage(name, payload)
-
-
 def _covariance_step(
-    declaration: bytes, work: int, deliveries: list[tuple[bytes, str]], execution: Execution
+    declaration: bytes, work: int | None, deliveries: list[tuple[bytes, str]], execution: Execution
 ) -> tuple[Any, ...]:
     return cast(
         "tuple[Any, ...]",
@@ -113,7 +110,7 @@ def _covariance_step(
 
 
 def _posterior_step(
-    declaration: bytes, work: int, deliveries: list[tuple[bytes, str]], execution: Execution
+    declaration: bytes, work: int | None, deliveries: list[tuple[bytes, str]], execution: Execution
 ) -> tuple[Any, ...]:
     wire = json.loads(declaration)
     return cast(
@@ -136,11 +133,39 @@ def _posterior_step(
     )
 
 
+def _rollout_step(
+    declaration: bytes, work: int | None, deliveries: list[tuple[bytes, str]], execution: Execution
+) -> tuple[Any, ...]:
+    wire = json.loads(declaration)
+    report, data, result, refusal = execution._call(
+        _native.sequential_rollout_step,
+        json.dumps(wire["model"]),
+        json.dumps(wire["policy"]),
+        wire["seed"],
+        wire["rollouts"],
+        work,
+        _implementation(),
+        deliveries=deliveries,
+    )
+    return report, data, result, refusal
+
+
+_STEPS = {
+    SCENARIO_COVARIANCE: _covariance_step,
+    NESTED_MARKOV_POSTERIOR: _posterior_step,
+    POLICY_ROLLOUT: _rollout_step,
+}
+
+
 def _publish(operation: str, result: Any) -> Any:
     if operation == SCENARIO_COVARIANCE:
         from .transport._cpdag_scenarios import _covariance_result
 
         return _covariance_result(json.loads(result.payload_json), run=result)
+    if operation == POLICY_ROLLOUT:
+        from .sequential_evaluation import RolloutEstimate
+
+        return RolloutEstimate(**json.loads(result))
     from ._measured_inference import MeasuredInference
 
     return MeasuredInference._from_native(result)
@@ -149,14 +174,23 @@ def _publish(operation: str, result: Any) -> Any:
 def advance(
     operation: str,
     declaration: bytes,
-    work: int,
+    work: int | None,
     held: Sequence[Checkpoint],
     execution: Execution | None,
+    refusal: type[StructuredRefusal] | None = None,
 ) -> Checkpoint | Any:
+    """Run one native step of ``operation`` and return its result or its retained state.
+
+    ``work`` is the most units to run, and ``None`` runs every unit not yet held, which is the
+    ordinary call. ``refusal`` is the operation's own refusal class, which an unbounded call
+    raises for every refusal the native step reports in JSON; a bounded or resumed call raises
+    :class:`CheckpointRefusal` for the checkpoint mechanism's own ``unit_checkpoint.*`` details.
+    """
     from .execution import resolve_execution
 
     execution = resolve_execution(execution)
-    _positive(work, "work")
+    if work is not None:
+        _positive(work, "work")
     for state in held:
         if not isinstance(state, Checkpoint):
             raise CausalTypeError("delivered state must be Checkpoint values")
@@ -164,19 +198,19 @@ def advance(
             raise _refusal(
                 _BINDING_MISMATCH, "a delivered checkpoint belongs to another declared operation"
             )
-    stages = _STAGES[operation]
     deliveries = [(state.data, state.identity) for state in held]
-    _stage(execution, stages[0], {"operation": operation, "deliveries": len(deliveries)})
-    step = _covariance_step if operation == SCENARIO_COVARIANCE else _posterior_step
-    report, data, result, refusal = step(declaration, work, deliveries, execution)
-    raise_refusal(refusal, CheckpointRefusal)
+    bounded = work is not None or bool(held)
+
+    def refusal_class(wire: Mapping[str, Any]) -> type[StructuredRefusal]:
+        own = refusal is None or (bounded and str(wire.get("detail", "")).startswith(_FAMILY))
+        return CheckpointRefusal if own else cast("type[StructuredRefusal]", refusal)
+
+    report, data, result, native_refusal = _STEPS[operation](
+        declaration, work, deliveries, execution
+    )
+    raise_refusal(native_refusal, refusal_class)
     wire = json.loads(report)
-    if tuple(wire["stages"]) != stages:
-        raise CausalValueError("the native operation declares other stages than this module")
-    counts = {"operation": operation, "completed": wire["completed"], "total": wire["total"]}
-    _stage(execution, stages[1], counts)
     if result is not None:
-        _stage(execution, stages[2], counts)
         return _publish(operation, result)
     return Checkpoint(
         operation=operation,
@@ -185,7 +219,7 @@ def advance(
         completed=wire["completed"],
         total=wire["total"],
         work_unit=wire["work_unit"],
-        stages=stages,
+        stages=tuple(wire["stages"]),
         declaration=declaration,
     )
 

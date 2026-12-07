@@ -291,16 +291,17 @@ fn check_config(config: RolloutConfig) -> SequentialResult<()> {
     Ok(())
 }
 
-/// Simulate each rollout of `units`, in the order given, on its own stream. A rollout's total
-/// depends on the model, the policy, the seed and its index alone.
+/// Simulate each rollout of `units`, in the order given, on its own stream, and hand each
+/// finished rollout's index and total to `finished`. A rollout's total depends on the model,
+/// the policy, the seed and its index alone.
 fn simulate_units(
     compiled: &Compiled,
     policy: &ContingentPolicy,
     config: RolloutConfig,
     units: impl Iterator<Item = u64>,
     ctx: &ExecutionContext,
-) -> SequentialResult<Vec<f64>> {
-    let mut totals = Vec::with_capacity(units.size_hint().0);
+    mut finished: impl FnMut(u64, f64) -> SequentialResult<()>,
+) -> SequentialResult<()> {
     for (position, index) in units.enumerate() {
         if position % 1024 == 0 && ctx.cancellation.is_cancelled() {
             return Err(cancelled());
@@ -313,12 +314,12 @@ fn simulate_units(
                 "request only rollouts the configuration declares",
             ));
         }
-        totals.push(Rollout { compiled, policy, seed: config.seed, index }.simulate()?);
+        finished(index, Rollout { compiled, policy, seed: config.seed, index }.simulate()?)?;
     }
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
-    Ok(totals)
+    Ok(())
 }
 
 /// Simulate a fixed policy on common random streams.
@@ -343,18 +344,24 @@ pub fn rollout_policy(
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
-    let utilities = simulate_units(&compiled, policy, config, 0..config.rollouts, ctx)?;
+    let mut utilities = Vec::with_capacity(usize::try_from(config.rollouts).unwrap_or(0));
+    simulate_units(&compiled, policy, config, 0..config.rollouts, ctx, |_, total| {
+        utilities.push(total);
+        Ok(())
+    })?;
     reduce(&compiled, policy, config, utilities, ctx)
 }
 
-/// Simulate the rollouts `units` and return each one's total utility, in the order given.
+/// Simulate the rollouts `units`, in the order given, and hand each finished rollout's index
+/// and total utility to `finished`.
 ///
 /// This kernel takes no artifact authority. Its compiled caller addresses the rollouts it has
 /// not yet retained and binds what it retains to the compiled program, the input and the
 /// executable.
 ///
 /// # Errors
-/// As for [`rollout_policy`], plus a rollout index outside the configuration.
+/// As for [`rollout_policy`], plus a rollout index outside the configuration, and whatever
+/// `finished` refuses.
 #[doc(hidden)]
 pub fn advance_rollout_policy(
     model: &FiniteSequentialModel,
@@ -362,11 +369,12 @@ pub fn advance_rollout_policy(
     config: RolloutConfig,
     units: &[u64],
     ctx: &ExecutionContext,
-) -> SequentialResult<Vec<f64>> {
+    finished: impl FnMut(u64, f64) -> SequentialResult<()>,
+) -> SequentialResult<()> {
     let compiled = model.compile()?;
     policy.validate()?;
     check_config(config)?;
-    simulate_units(&compiled, policy, config, units.iter().copied(), ctx)
+    simulate_units(&compiled, policy, config, units.iter().copied(), ctx, finished)
 }
 
 /// Reduce the totals of every declared rollout, in rollout order, to the estimate

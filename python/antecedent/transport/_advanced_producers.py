@@ -316,52 +316,10 @@ def binary_nested_markov(
     with ``unit_checkpoint.binding_mismatch``.
     """
     execution = resolve(execution)
-    if work is not None or checkpoint is not None:
-        return _checkpointed_posterior(
-            graph, regimes, max_iterations, tolerance, prior, work, checkpoint, execution
-        )
-    return cast(
-        MeasuredInference,
-        _nested_posterior_entry(
-            graph=graph,
-            regimes=regimes,
-            max_iterations=max_iterations,
-            tolerance=tolerance,
-            prior=prior,
-            seed=execution.seed,
-            measured=True,
-            execution=execution,
-        ),
+    arguments, prior = _nested_posterior_declaration(
+        graph, regimes, max_iterations, tolerance, prior, execution.seed
     )
-
-
-def _checkpointed_posterior(
-    graph: Admg,
-    regimes: Sequence[Mapping[str, Any]],
-    max_iterations: int,
-    tolerance: float,
-    prior: NestedMarkovPrior | None,
-    work: int | None,
-    checkpoint: Checkpoint | Sequence[Checkpoint] | None,
-    execution: Execution,
-) -> MeasuredInference | Checkpoint:
-    names, directed, bidirected, tables = _nested_arguments(
-        graph, regimes, max_iterations, tolerance
-    )
-    if prior is None:
-        prior = NestedMarkovPrior()
-    if not isinstance(prior, NestedMarkovPrior):
-        raise CausalTypeError("prior must be a NestedMarkovPrior", reason_code="invalid_argument")
-    if not 1 <= max_iterations <= 200_000:
-        raise CausalValueError(
-            "nested_markov.bayesian_invalid_options: max_iterations must lie in 1..=200000",
-            reason_code="invalid_argument",
-        )
-    _non_negative("seed", execution.seed)
-    if execution.seed > (1 << 64) - 1:
-        raise CausalValueError(
-            "seed must fit an unsigned 64-bit integer", reason_code="invalid_argument"
-        )
+    names, directed, bidirected, tables = arguments
     alpha, beta = prior._wire()
     declaration = _checkpoint.canonical(
         {
@@ -377,37 +335,31 @@ def _checkpointed_posterior(
         }
     )
     held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
-    remaining = max(1, held[0].remaining) if held else 4
     return cast(
         "MeasuredInference | Checkpoint",
         _checkpoint.advance(
-            _checkpoint.NESTED_MARKOV_POSTERIOR,
-            declaration,
-            remaining if work is None else work,
-            held,
-            execution,
+            _checkpoint.NESTED_MARKOV_POSTERIOR, declaration, work, held, execution
         ),
     )
 
 
-def _nested_posterior_candidate(**kwargs: Any) -> NestedMarkovPosteriorCandidate:
-    """Explicit internal candidate route, retaining original prior-sensitivity scope."""
-    return cast(NestedMarkovPosteriorCandidate, _nested_posterior_entry(**kwargs, measured=False))
-
-
-def _nested_posterior_entry(
-    *,
+def _nested_posterior_declaration(
     graph: Admg,
     regimes: Sequence[Mapping[str, Any]],
-    max_iterations: int = 50_000,
-    tolerance: float = 1e-11,
-    prior: NestedMarkovPrior | None = None,
-    seed: int = 0,
-    measured: bool,
-    execution: Execution | None = None,
-) -> MeasuredInference | NestedMarkovPosteriorCandidate:
-    """Shared original-domain validation and separate native authority dispatch."""
-    execution = resolve(execution)
+    max_iterations: int,
+    tolerance: float,
+    prior: NestedMarkovPrior | None,
+    seed: int,
+) -> tuple[
+    tuple[
+        list[str],
+        list[tuple[int, int]],
+        list[tuple[int, int]],
+        list[tuple[list[int] | None, list[int], list[float]]],
+    ],
+    NestedMarkovPrior,
+]:
+    """The one validation of a nested-Markov posterior declaration, shared by every route."""
     arguments = _nested_arguments(graph, regimes, max_iterations, tolerance)
     if prior is None:
         prior = NestedMarkovPrior()
@@ -418,37 +370,35 @@ def _nested_posterior_entry(
         raise CausalValueError(
             "seed must fit an unsigned 64-bit integer", reason_code="invalid_argument"
         )
-    if not 1 <= max_iterations <= 200_000:
-        raise CausalValueError(
-            "nested_markov.bayesian_invalid_options: max_iterations must lie in 1..=200000",
-            reason_code="invalid_argument",
-        )
-    from .. import _native
+    return arguments, prior
 
-    candidate = getattr(
-        _native,
-        "nested_markov_posterior_measured" if measured else "nested_markov_posterior_candidate",
-        None,
+
+def _nested_posterior_candidate(
+    *,
+    graph: Admg,
+    regimes: Sequence[Mapping[str, Any]],
+    max_iterations: int = 50_000,
+    tolerance: float = 1e-11,
+    prior: NestedMarkovPrior | None = None,
+    seed: int = 0,
+    execution: Execution | None = None,
+) -> NestedMarkovPosteriorCandidate:
+    """Explicit internal candidate route, retaining original prior-sensitivity scope.
+
+    The measured posterior is ``binary_nested_markov``; this route publishes the continuous
+    posterior artifact itself, with the declaration validated by the same helper.
+    """
+    execution = resolve(execution)
+    arguments, prior = _nested_posterior_declaration(
+        graph, regimes, max_iterations, tolerance, prior, seed
     )
+    candidate = getattr(_native, "nested_markov_posterior_candidate", None)
     if candidate is not None:
         alpha, beta = prior._wire()
         native = call_native(
-            execution,
-            candidate,
-            *arguments,
-            max_iterations,
-            tolerance,
-            alpha,
-            beta,
-            seed,
-            cancel="cancel" if measured else None,
-            memory="memory_limit_bytes" if measured else None,
+            execution, candidate, *arguments, max_iterations, tolerance, alpha, beta, seed
         )
-        return (
-            MeasuredInference._from_native(native)
-            if measured
-            else NestedMarkovPosteriorCandidate._from_native(native)
-        )
+        return NestedMarkovPosteriorCandidate._from_native(native)
     _binary_nested_markov_scope(*arguments)
     raise _unavailable(
         "antecedent.transport.binary_nested_markov", _reason_details.nested_markov.PRODUCER_MISSING

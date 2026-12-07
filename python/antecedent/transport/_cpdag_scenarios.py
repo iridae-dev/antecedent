@@ -43,7 +43,7 @@ import json
 import operator
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from antecedent import _reason_details
 
@@ -66,9 +66,6 @@ from .._native import (
 )
 from .._native import (
     cpdag_completion_scenarios_stage as _cpdag_stage,
-)
-from .._native import (
-    scenario_shared_covariance_stage as _covariance_stage,
 )
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
@@ -905,7 +902,9 @@ def scenario_shared_covariance(
     continues the run, and the covariance is bit for bit the uninterrupted call's. A replicate
     held twice counts once; state of another declaration, input, native build or stream scheme
     is refused with ``unit_checkpoint.binding_mismatch``. ``exact_enumeration`` has no unit
-    boundary and refuses with ``unit_checkpoint.not_eligible``.
+    boundary: it runs whole when neither ``work`` nor ``checkpoint`` is given, and refuses either
+    with ``unit_checkpoint.not_eligible``. The call without ``work`` is the same step asked for
+    every replicate not yet held.
     """
     if not isinstance(table, RowTable):
         raise CausalTypeError("table must be a RowTable")
@@ -925,21 +924,18 @@ def scenario_shared_covariance(
             max_failure_mass,
         ),
     )
-    if work is not None or checkpoint is not None:
-        held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
-        remaining = max(1, held[0].remaining) if held else replicates
-        return _checkpoint.advance(
+    held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
+    return cast(
+        "ScenarioCovarianceResult | Checkpoint",
+        _checkpoint.advance(
             _checkpoint.SCENARIO_COVARIANCE,
             _checkpoint.canonical(spec),
-            remaining if work is None else work,
+            work,
             held,
             execution,
-        )
-    stage, refused = call_native(
-        execution, _covariance_stage, json.dumps(spec), cancel="cancel", memory="memory_bytes"
+            ScenarioCovarianceRefusal,
+        ),
     )
-    run = _unpack((stage, refused), ScenarioCovarianceRefusal)
-    return _covariance_result(json.loads(run.payload_json), run=run)
 
 
 @artifact_consumer(

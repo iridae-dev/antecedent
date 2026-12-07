@@ -6832,3 +6832,27 @@ rust = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterio
 kind = "fn"
 status = "internal"
 reason = "the posterior is reached through the adaptive proposal arrival decision"
+
+[[entry]]
+rust = "antecedent::analysis::kernel_programs::scenario_covariance::CompiledScenarioCovariance::advance"
+kind = "method"
+status = "bound"
+python = "antecedent.transport._cpdag_scenarios.scenario_shared_covariance"
+
+[[entry]]
+rust = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance"
+kind = "method"
+status = "internal"
+reason = "the posterior candidate step; antecedent.transport._advanced_producers.binary_nested_markov reaches the same step through advance_measured and publishes the measured posterior"
+
+[[entry]]
+rust = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance_measured"
+kind = "method"
+status = "bound"
+python = "antecedent.transport._advanced_producers.binary_nested_markov"
+
+[[entry]]
+rust = "antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout::advance"
+kind = "method"
+status = "bound"
+python = "antecedent.sequential_evaluation.rollout"

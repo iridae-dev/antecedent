@@ -73,7 +73,7 @@ response-family queries
 (`AnomalyAttribution` with its `AnomalyReference`, `ChangeAttribution`) plus the
 design query (`InterferenceQuery`); the five graph classes (`Dag`, `Cpdag`, `Pag`, `Admg`,
 `TemporalDag`); the inference / identifier / estimator / latency / refute selectors
-(`Frequentist`, `Bayesian`, `Identifier`, `Estimator`, `Latency`, `Refute`, with `Execution`, `ResourceLimits`, `CachePolicy`, `CancellationToken`, `RandomizationTestLimits` and `TemporalMaterializationLimits` for the execution policy);
+(`Frequentist`, `Bayesian`, `Identifier`, `Estimator`, `Latency`, `Refute`, with `Execution`, `ResourceLimits`, `CachePolicy`, `CancellationToken`, `RandomizationTestLimits` and `TemporalMaterializationLimits` for the execution policy, and `Checkpoint` with `CheckpointRefusal` for the state of an interrupted indexed-unit operation);
 the `DataDiagnostics` declaration; the structural mass type `ClassPrior`; the two
 error names most callers catch (`CausalError`, `ReviewRequired`); the root-exported stage
 modules themselves; `build_flavor()`; and `__version__`.

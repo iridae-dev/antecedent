@@ -28,20 +28,23 @@ or a conditional expectation of a delayed outcome. Hand values:
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import struct
 import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from antecedent import CancellationToken, Execution, _native
+from antecedent import CancellationToken, Execution, _native, compiled_study
 from antecedent import _reason_details as reason_details
 from antecedent import evidence_generation as eg
 from antecedent import evidence_ledger as el
 from antecedent import measurement_models as mm
 from antecedent import sequential_evaluation as se
 from antecedent.errors import CausalTypeError, CausalValueError
+from antecedent.execution import Checkpoint, CheckpointRefusal
 from antecedent.outcomes import require_success
 
 WAIT, INSPECT, SHIP, REPAIR, PILOT = range(5)
@@ -207,33 +210,46 @@ def test_compare_stopping_with_selective_follow_up_under_budget():
     assert forced.forced_by == 1
 
 
+def _held_totals(state):
+    """The totals a rollout checkpoint holds, read from its documented layout: a 48-byte header
+    (binding digest, unit count, held count), then unit, length and a little-endian f64."""
+    data, count = state.data, int.from_bytes(state.data[40:48], "little")
+    totals, at = {}, 48
+    for _ in range(count):
+        unit = int.from_bytes(data[at : at + 8], "little")
+        length = int.from_bytes(data[at + 8 : at + 16], "little")
+        (totals[unit],) = struct.unpack("<d", data[at + 16 : at + 16 + length])
+        at += 16 + length
+    return totals
+
+
 def test_partial_rollout_checkpoint_resumes_in_a_fresh_process(tmp_path):
     problem = model()
     policy = det("checkpoint test", POLICIES["inspect_then_act"][0])
     request = {"seed": 31, "rollouts": 19}
-    first = se.rollout_step(problem, policy, work=6, **request)
-    assert isinstance(first, se.RolloutCheckpoint)
-    assert first.completed == 6
+    first = se.rollout(problem, policy, work=6, **request)
+    assert isinstance(first, Checkpoint)
+    assert (first.completed, first.total, first.remaining) == (6, 19, 13)
+    assert first.work_unit == "one rollout stream"
+    saved = compiled_study.save_checkpoint(first)
     path = tmp_path / "checkpoint.bin"
-    path.write_bytes(first.data)
-    raw = {"checkpoint": first.data, "retained_identity": first.identity}
-    assert se.rollout_step(problem, policy, work=6, **request) == first
-    with pytest.raises(se.SequentialEvaluationRefusal, match="retained rollout"):
-        se.rollout_step(problem, policy, work=3, seed=32, rollouts=19, **raw)
-    with pytest.raises(se.SequentialEvaluationRefusal, match="retained rollout"):
-        se.rollout_step(
-            problem,
-            policy,
-            work=3,
-            **request,
-            checkpoint=first.data + b"\x00" * 8,
-            retained_identity=first.identity,
-        )
+    path.write_bytes(saved.data)
+    assert se.rollout(problem, policy, work=6, **request) == first
+    with pytest.raises(CheckpointRefusal) as other_seed:
+        se.rollout(problem, policy, work=3, seed=32, rollouts=19, checkpoint=first)
+    assert other_seed.value.detail == "unit_checkpoint.binding_mismatch"
+    forged = dataclasses.replace(first, data=first.data + b"\x00" * 8)
+    with pytest.raises(CheckpointRefusal) as tampered:
+        se.rollout(problem, policy, work=3, **request, checkpoint=forged)
+    assert tampered.value.detail == "unit_checkpoint.binding_mismatch"
+    with pytest.raises(CheckpointRefusal) as no_work:
+        se.rollout(problem, policy, work=0, **request)
+    assert no_work.value.detail == "unit_checkpoint.invalid_work"
     token = CancellationToken()
     token.cancel()
     with pytest.raises(se.SequentialEvaluationRefusal) as cancelled:
-        se.rollout_step(
-            problem, policy, work=3, **request, **raw, execution=Execution(cancel=token)
+        se.rollout(
+            problem, policy, work=3, **request, checkpoint=first, execution=Execution(cancel=token)
         )
     assert cancelled.value.reason_code == "cancelled_no_claim"
 
@@ -244,23 +260,50 @@ from dataclasses import asdict
 from pathlib import Path
 sys.path.insert(0, sys.argv[3])
 from test_sequential_evaluation import model, det, POLICIES
+from antecedent import compiled_study
 from antecedent import sequential_evaluation as se
 policy = det('checkpoint test', POLICIES['inspect_then_act'][0])
-result = se.rollout_step(model(), policy, seed=31, rollouts=19, work=13,
-                         checkpoint=Path(sys.argv[1]).read_bytes(), retained_identity=sys.argv[2])
+state = compiled_study.open_checkpoint(Path(sys.argv[1]).read_bytes(), sys.argv[2])
+result = se.rollout(model(), policy, seed=31, rollouts=19, checkpoint=state)
 assert isinstance(result, se.RolloutEstimate)
 print(json.dumps(asdict(result)))
 """
     resumed = subprocess.run(
-        [sys.executable, "-c", script, str(path), first.identity, str(Path(__file__).parent)],
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(path),
+            saved.expected_identity,
+            str(Path(__file__).parent),
+        ],
         capture_output=True,
         text=True,
         timeout=30,
         check=True,
     )
-    assert se.RolloutEstimate(**json.loads(resumed.stdout)) == se.rollout(
-        problem, policy, **request
-    )
+    result = se.RolloutEstimate(**json.loads(resumed.stdout))
+    assert result == se.rollout(problem, policy, **request)
+    # Independent oracles. A rollout's total depends on its index alone, so the six held totals
+    # average to the mean of a direct six-rollout run; and the resumed estimate lies within six
+    # Monte Carlo standard errors of the exactly enumerated value of the policy.
+    held = _held_totals(first)
+    assert sorted(held) == list(range(6))
+    direct_six = se.rollout(problem, policy, seed=31, rollouts=6)
+    assert sum(held.values()) / 6 == pytest.approx(direct_six.mean, abs=1e-12)
+    exact = POLICIES["inspect_then_act"][1]
+    assert abs(result.mean - exact) <= 6 * result.monte_carlo_standard_error
+
+
+def test_rollout_without_a_limit_runs_every_stream_and_merges_worker_states():
+    problem = model()
+    policy = det("checkpoint test", POLICIES["inspect_then_act"][0])
+    request = {"seed": 31, "rollouts": 19}
+    whole = se.rollout(problem, policy, **request)
+    assert isinstance(whole, se.RolloutEstimate)
+    early = se.rollout(problem, policy, work=7, **request)
+    late = se.rollout(problem, policy, work=12, **request)
+    assert se.rollout(problem, policy, checkpoint=[late, early, early], **request) == whole
 
 
 def test_named_and_parameterized_actions_share_the_compiled_policy_and_replay():

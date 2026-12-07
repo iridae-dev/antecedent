@@ -59,15 +59,14 @@ the registered ``reason_code`` and the ``detail`` slot.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from functools import cache, cached_property
-from typing import TYPE_CHECKING, Any
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, cast
 
-from . import _native, _retained
+from . import _checkpoint, _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -75,6 +74,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._checkpoint import Checkpoint
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name
@@ -110,7 +110,6 @@ __all__ = [
     "PolicyEvaluation",
     "ReweightedStaticScores",
     "RolloutEstimate",
-    "RolloutCheckpoint",
     "SequentialEvaluationRefusal",
     "StoppingBoundary",
     "SupportOverride",
@@ -123,7 +122,6 @@ __all__ = [
     "request_interval",
     "resolve_policy",
     "rollout",
-    "rollout_step",
     "seal",
     "stream_uniform",
     "value_of_collecting_evidence",
@@ -752,15 +750,6 @@ class RolloutEstimate:
 
 
 @dataclass(frozen=True, slots=True)
-class RolloutCheckpoint:
-    """Unfinished computation. Store ``data`` and retain ``identity`` separately."""
-
-    data: bytes
-    identity: str
-    completed: int
-
-
-@dataclass(frozen=True, slots=True)
 class ValueOfEvidence:
     """The value of one observation scored by the design ranker and checked by enumeration."""
 
@@ -938,63 +927,41 @@ def rollout(
     *,
     seed: int,
     rollouts: int,
+    work: int | None = None,
+    checkpoint: Checkpoint | Sequence[Checkpoint] | None = None,
     execution: Execution | None = None,
-) -> RolloutEstimate:
-    """Simulate the policy on common random streams; the error is an uncalibrated diagnostic."""
-    execution = resolve_execution(execution)
-    wire = _result(
-        _native.sequential_rollout(
-            _dumps(model.to_wire()),
-            _dumps(policy.to_wire()),
-            _count(seed, "seed"),
-            _count(rollouts, "rollouts"),
-            cancel=execution.cancel,
-        )
-    )
-    return RolloutEstimate(**wire)
+) -> RolloutEstimate | Checkpoint:
+    """Simulate the policy on common random streams; the error is an uncalibrated diagnostic.
 
-
-@cache
-def _rollout_implementation() -> tuple[int, ...]:
-    with open(_native.__file__, "rb") as extension:
-        return tuple(hashlib.file_digest(extension, "sha256").digest())
-
-
-def rollout_step(
-    model: FiniteModel,
-    policy: Policy,
-    *,
-    seed: int,
-    rollouts: int,
-    work: int,
-    checkpoint: bytes | None = None,
-    retained_identity: str | None = None,
-    execution: Execution | None = None,
-) -> RolloutCheckpoint | RolloutEstimate:
-    """Advance a compiled rollout and return a checkpoint or its final estimate.
-
-    The checkpoint is a prefix of indexed streams. Resume with the separately
-    retained identity, original model, policy, seed, total and exact native build.
-    ``work`` is the maximum new stream count. Checks and reduction run in Rust.
+    Rollout ``i`` draws from the streams keyed ``(seed, i, time, role)`` alone and the estimate
+    reduces the totals in rollout order, so the run divides into independent units. ``work``
+    runs at most that many rollouts and returns a :class:`~antecedent.execution.Checkpoint`
+    until every rollout is held; passing it (or a sequence of checkpoints from several workers)
+    as ``checkpoint`` with the same arguments continues the run, and the estimate is bit for bit
+    the uninterrupted call's. A rollout held twice counts once; state of another model, policy,
+    seed, rollout count or native build is refused with ``unit_checkpoint.binding_mismatch``.
+    The call without ``work`` is the same step asked for every rollout not yet held.
     """
-    execution = resolve_execution(execution)
-    report, data, refusal = execution._call(
-        _native.sequential_rollout_step,
-        _dumps(model.to_wire()),
-        _dumps(policy.to_wire()),
-        _count(seed, "seed"),
-        _count(rollouts, "rollouts"),
-        _count(work, "work"),
-        _rollout_implementation(),
-        checkpoint=checkpoint,
-        retained=retained_identity,
+    declaration = _checkpoint.canonical(
+        {
+            "model": model.to_wire(),
+            "policy": policy.to_wire(),
+            "seed": _count(seed, "seed"),
+            "rollouts": _count(rollouts, "rollouts"),
+        }
     )
-    raise_refusal(refusal, SequentialEvaluationRefusal)
-    assert report is not None
-    wire = json.loads(report)
-    if data is not None:
-        return RolloutCheckpoint(data, wire["identity"], wire["completed"])
-    return RolloutEstimate(**wire)
+    held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
+    return cast(
+        "RolloutEstimate | Checkpoint",
+        _checkpoint.advance(
+            _checkpoint.POLICY_ROLLOUT,
+            declaration,
+            work,
+            held,
+            execution,
+            SequentialEvaluationRefusal,
+        ),
+    )
 
 
 def stream_uniform(seed: int, rollout_index: int, time: int, role: str) -> float:
