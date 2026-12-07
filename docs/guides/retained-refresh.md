@@ -113,12 +113,9 @@ fresh = dict(ant.estimate(branch).identities)
 publish_recomputed_results(state, state.version, [(query, fresh, 32)])
 ```
 
-Publication refuses, and leaves every freshness stamp as it was, in these cases: a version that advanced during the
-recompute, a data snapshot recorded before the latest data event, a premise event answered by the
-identical lineage, an unknown query and a cache-budget overrun. A query published this way is
-lineage-bound. The unchecked `CausalState.refresh_results` refuses to restamp it.
-`antecedent.state.result_lineage_fingerprint(identities)` gives the 64-hex fingerprint of an outcome's
-identity layers if you need to compare lineages yourself.
+Publication refuses without changing any freshness stamp if the version advanced during recomputation, the data snapshot predates the latest data event, a premise event was answered by identical lineage, the query is unknown, or the cache budget was exceeded.
+
+A query published this way is lineage-bound; unchecked `CausalState.refresh_results` refuses to restamp it. To compare lineages yourself, `antecedent.state.result_lineage_fingerprint(identities)` returns the 64-hex fingerprint of an outcome's identity layers.
 
 Transported claims that rest on state queries recompute or withdraw from the same log. See
 [assumption range and revalidation](assumption-range-and-revalidation.md).

@@ -172,27 +172,11 @@ separation), the L1-penalized objective still has a finite minimizer. The lasso 
 
 ## GLM-to-penalized fallback
 
-Pass `nuisance_fallback="ridge_logistic"` or `"lasso"` for default tuning. Or pass
-`nuisance_fallback=PropensityPenalty(...)` with its kind and tuning. That declares the
-destination of a failed GLM propensity fit. If every GLM fold fits, the result is the GLM
-result bit for bit. Nothing is recorded. If any fold's GLM fit fails, the partial table is
-discarded. The whole cross-fit is rebuilt with the destination. No fold mixes the two
-nuisances. The estimand stays the `AllObserved` mean ATE. The folds stay the same. The claim
-and intervals are the destination's. The result records both identities. Read
-`estimate.penalized_fallback`. In Rust, read `PenalizedReport::fallback`. It carries the
-failed fit: `stage="propensity_fit"`, the fold, the class (`separated`, `non_converged`,
-`boundary_saturated`, `rank_deficient` or `fit_failed`) and the failure's message. It also
-carries the destination's canonical key. The score table's provenance names the destination,
-the failure and the declared configuration
-(`;nuisance_fallback=glm_failed:<class>@fold<k>;declared=...`). The estimator-spec identity
-(`treatment_config`, `canonical_key`) includes the declared destination and tuning. A
-different fallback is a different estimator. With `bootstrap > 0` after a fallback, the
-replicates run the destination. The claim is the destination's. After a GLM success they run
-the GLM with no fallback. A failing replicate is counted. It is not replaced. A fallback is
-refused beside a declared penalty (`invalid_argument`,
-`penalized_propensity.fallback_with_penalty`). It replaces a failed GLM fit. A penalized
-primary is not one. On the full-sample analyses (trimmed, ATT/ATC, predicate) there is no
-fallback. A failed fit there is recorded in the refusal (`nuisance_fallback_not_supported`).
+Declare a fallback with `nuisance_fallback="ridge_logistic"` or `"lasso"` for default tuning, or `nuisance_fallback=PropensityPenalty(...)` for a specific kind and tuning. This specifies what to do if a GLM propensity fit fails. If every GLM fold succeeds, the result is bit-for-bit the GLM result and no fallback is recorded. If any fold fails, the partial table is discarded and the **whole** cross-fit is rebuilt using the destination; folds never mix nuisance types. The estimand remains the `AllObserved` mean ATE and the folds stay the same, while the claim and intervals are the destination's.
+
+Read `estimate.penalized_fallback` in Python or `PenalizedReport::fallback` in Rust. It records both identities, the failed stage (`propensity_fit`), fold, message and class (`separated`, `non_converged`, `boundary_saturated`, `rank_deficient` or `fit_failed`), as well as the destination's canonical key. Score-table provenance names the destination, failure and declaration as `;nuisance_fallback=glm_failed:<class>@fold<k>;declared=...`. The estimator-spec identity (`treatment_config`, `canonical_key`) includes the destination and tuning, so a different fallback is a different estimator.
+
+After a fallback, `bootstrap > 0` replicates use the destination. After GLM success they use the GLM without fallback. A failed replicate is counted, not replaced. A fallback beside a declared penalty is refused with `invalid_argument` and `penalized_propensity.fallback_with_penalty`: a penalized primary is not a failed GLM. Full-sample analyses—trimmed, ATT/ATC and predicate—have no fallback; their refusal records a failed fit as `nuisance_fallback_not_supported`.
 
 `nuisance_fallback="ml"` (a flexible learner) is refused. Its destination has no cross-fitted
 or uncertainty evidence. A failed GLM fit is refused with `nuisance_fallback_not_supported`

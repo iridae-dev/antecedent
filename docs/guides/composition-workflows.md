@@ -17,6 +17,6 @@ A scientific question often crosses several steps: a model informs a decision, a
 
 ## Read the evidence status
 
-Before you execute a plan, read its `support` field ([plan view](plan-view.md)). It reports whether your installed build supports that call. The [support matrix](../support-matrix.md) lists the supported units and how support is decided. The fitted feedback, target decision, and other Rust examples describe the scope of the implemented methods. Where a result says `not_measured`, its uncertainty has no matching calibration measurement.
+Before execution, read the plan's `support` field ([plan view](plan-view.md)) to see whether the installed build supports the call. The [support matrix](../support-matrix.md) describes the units and how support is decided. The fitted feedback, target decision and other Rust examples each state their method's scope. An uncertainty result labelled `not_measured` has no matching calibration measurement.
 
 The examples use declared models or synthetic data. Their checks cover the computation shown, such as replaying a decision or matching a known path effect. Use [scientific verification](scientific-verification.md) to find how Antecedent establishes support and calibration for a particular call.

@@ -151,7 +151,11 @@ A callback may read only what it declares. A program that passes a callback any 
 
 ### Portability
 
-A callback is a runtime binding. `Intervention::portability()` returns `Portable` for closed-form programs. It returns `RuntimeBound` when any callback is an in-process function. It returns `Recoverable` when every callback was declared from self-contained source. Encoders refuse `RuntimeBound` with `Portability::export_refusal()`. A recoverable callback leaves the process only as a `RecoveryRecord`. The record has the name, the input labels, and the output declaration. It has the SHA-256 of the exact source text, the entry point, and the pinned dependency versions. It never carries code. The consumer supplies the source. `RecoveryRecord::verify` compares every field before replay. In Python, call `recover_callback`. Pinned versions must also be installed. Source declared this way may not import. It may not reach dunder attributes. It may not use `eval`, `exec`, or `open`. It runs with a fixed set of builtins and only the declared modules. Its behaviour is a function of the text and the pins. That is an identity guarantee, not a security sandbox.
+A callback is a runtime binding. `Intervention::portability()` returns `Portable` for closed-form programs, `RuntimeBound` when any callback is an in-process function, and `Recoverable` when every callback was declared from self-contained source. Encoders refuse `RuntimeBound` through `Portability::export_refusal()`.
+
+A recoverable callback leaves the process as a `RecoveryRecord`, not executable code. The record contains its name, input labels, output declaration, SHA-256 of the exact source, entry point and pinned dependency versions. The consumer supplies the source; `RecoveryRecord::verify`, or Python's `recover_callback`, compares the fields before replay. Pinned versions must also be installed.
+
+The declared source may not import, access dunder attributes, or use `eval`, `exec` or `open`. It runs with fixed builtins and only the declared modules. Its behavior is bound to the text and pins: that is an identity guarantee, **not a security sandbox**.
 
 ## Across time
 

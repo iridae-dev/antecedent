@@ -163,18 +163,9 @@ or point-only family has no band and refuses `route_not_supported`
 (`batch_retarget.partial_family` or `batch_retarget.point_only_member`). The Python result
 reports that refusal when `simultaneous_interval()` is called.
 
-The critical value is checked against oracles that need no simulation to state. One iid claim
-is the two-sided normal quantile. One clustered claim is the two-sided Student-t quantile.
-`k` independent iid claims solve `(2 Phi(c) - 1)^k = level`. Perfectly correlated claims
-reduce to one claim. `c` is monotone in `k` and in the level. It shrinks under positive
-correlation. Band half-widths equal `c * se_j` for a hand-computed covariance. Those checks
-verify the arithmetic. Coverage is exercised by a known-truth test,
-`crates/antecedent/tests/batch_retarget_known_truth.rs`. Over a fixed number of replications
-and fixed seeds on a linear-Gaussian-outcome SCM it asserts two things. The family-wise
-coverage of a three-claim family is at least the nominal level minus three binomial standard
-errors. That family is uniform weights and two exponentially tilted claims whose true values
-are `2 + 0.5 s`. The band is strictly wider than each marginal band. It is a test. It is not
-a coverage record.
+The critical value has checks against references that do not require simulation: a single iid claim uses the two-sided normal quantile, and a single clustered claim uses the two-sided Student-t quantile. For `k` independent iid claims it solves `(2 Phi(c) - 1)^k = level`; perfectly correlated claims reduce to one. The checks also verify that `c` is monotone in `k` and level, shrinks with positive correlation, and gives half-widths `c * se_j` for a hand-computed covariance.
+
+A separate known-truth test, `crates/antecedent/tests/batch_retarget_known_truth.rs`, exercises coverage on a linear-Gaussian SCM with fixed seeds and replication count. It requires family-wise coverage for three claims to be at least nominal minus three binomial standard errors, and the band to be strictly wider than each marginal band. The family has one uniform-weight and two exponentially tilted claims, with true values `2 + 0.5 s`. This is a test, not a coverage record.
 
 ### Score-table lifetime
 

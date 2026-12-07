@@ -100,7 +100,9 @@ report = result.inspect().to_dict()
 loaded = ant.load(result.export())
 ```
 
-`S` is trial membership. `A` is the treatment. `X` is the covariates the selection node points into. The estimand is the target mean response at each grid value, identified either directly or by standardizing over `X`. `estimate.ate` is the contrast between the two grid values. The selection diagram and the trial column bindings freeze when the study is prepared. `ant.rebind` replaces the rows. The two overlap diagnostics, trial selection and within-trial treatment, are reported separately on `transport_overlap` because one combined number would hide which assumption is failing.
+`S` names trial membership, `A` treatment and `X` the covariates targeted by the selection node. The estimand is target mean response at each grid value, identified directly or by standardizing over `X`; `estimate.ate` contrasts the two grid values. The selection diagram and trial column bindings freeze at preparation, while `ant.rebind` replaces rows.
+
+`transport_overlap` reports trial-selection overlap and within-trial treatment overlap separately. Combining them into one number would conceal which premise is at risk.
 
 ## What the identifier does
 

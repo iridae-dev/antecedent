@@ -83,17 +83,11 @@ judgement for a person.
 
 ## Fit-requiring diagnostics
 
-`diagnose_fit` fits a diagnostic propensity model. That is arm membership on `[1 | Z]`. There
-is **no** separation ridge, so saturation is reported rather than hidden. You get the score
-min and max, nearest-rank quantiles (0.01 ... 0.99) and the Kish effective sample size of the
-inverse-propensity weights in each arm. A fit that fails before any score exists comes
-back as `status == "absent"` with the reason, and the numerical rank when that was the
-cause. No fitted quantity is reconstructed. A fit that produced scores but is separated,
-unconverged or saturated is returned with those flags set (`fit.separated`,
-`fit.converged`, `fit.boundary_saturated`). On a prepared study, `diagnose_fit()` returns an
-`Outcome`. A scientific refusal is held on `outcome.refusal`. The diagnostics are
-`outcome.value`. The scores describe this diagnostic model on this table. They are not the
-cross-fitted scores an estimator uses.
+`diagnose_fit` fits a diagnostic propensity model of arm membership on `[1 | Z]`. It uses **no** separation ridge, so saturation is visible rather than hidden. The report includes minimum and maximum scores, nearest-rank quantiles from 0.01 to 0.99, and the Kish effective sample size of inverse-propensity weights in each arm.
+
+A fit that fails before producing scores returns `status == "absent"` with the reason and, for rank failures, the numerical rank. A fit that produces scores but is separated, unconverged or saturated returns those flags in `fit.separated`, `fit.converged` and `fit.boundary_saturated`. No missing fitted quantity is reconstructed.
+
+On a prepared study, `diagnose_fit()` returns an `Outcome`: scientific refusals are in `outcome.refusal`, and diagnostics in `outcome.value`. These are scores from this diagnostic model on this table, not the cross-fitted scores used by an estimator.
 
 ## Structured refusal fields
 

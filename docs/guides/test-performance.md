@@ -275,18 +275,9 @@ python3 scripts/cost_report.py BEFORE.json AFTER.json \
   --before-junit BEFORE.xml --after-junit AFTER.xml --output cost.json
 ```
 
-The report prints each measurement as a signed difference (after minus before)
-and calls the comparison controlled only if all of these hold: identical
-command, settings, platform and CPU count; the same commit with no uncommitted
-inputs and no change during either run; both runs exited 0; JUnit reports for
-both with equal selected-case counts and no skipped or failed cases. Otherwise
-it lists the reasons and states that the differences establish neither an
-improvement nor a regression. Values that were not recorded are `null`. None is
-estimated. A receipt's wall time includes discovery, compilation and lock waits.
-Only the JUnit case durations isolate execution, and build time must be taken
-from Cargo timings under matching cache conditions. A single cold run per
-revision gives no variance estimate, so treat one paired comparison as
-indicative only.
+The report prints each measurement as a signed difference (after minus before). It calls a comparison controlled only when the command, settings, platform and CPU count match; both runs use the same commit with no uncommitted inputs or changes during either run; both exit successfully; and their JUnit reports have equal selected-case counts with no skips or failures. Otherwise it lists the reasons and does not treat the differences as evidence of improvement or regression. Unrecorded values are `null`, not estimates.
+
+Receipt wall time includes discovery, compilation and lock waits. JUnit case durations isolate execution; assess build time using Cargo timings under matching cache conditions. One cold run per revision gives no variance estimate, so a single pair is indicative only.
 
 CI runs these controls in the `script unit tests` and `Test-suite controls`
 steps of the Python lint job (`scripts/test_evidence_audit.py` and

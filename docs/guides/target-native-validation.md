@@ -94,13 +94,9 @@ data and run the study's own prepared analysis. Where a refuter changes the scie
 the study is built again with that one change and run. Prepare with `refute="none"`. A scalar
 suite configured on the study would run on every refit.
 
-A refuter reads only the refitted point vector, so a refit skips the resampling interval of a
-Frequentist estimate (the study's `bootstrap` replicates, a block bootstrap of a path-specific
-or temporal mediation effect, the bootstrap of each level of an ADMG curve). The point does not
-depend on the interval, so it is the point the full analysis would publish, bit for bit. A
-refit whose interval would have failed but whose point succeeds counts as a successful
-replicate. A Bayesian point is the posterior mean, so a Bayesian refit keeps its posterior
-draws, and prior sensitivity reads the draws of each refit.
+A refuter reads the refitted point vector, so it skips the resampling interval for a Frequentist estimate—for example, study `bootstrap` replicates, block bootstrap of path-specific or temporal mediation, or each level's bootstrap for an ADMG curve. The point does not depend on that interval and matches what the full analysis would publish bit for bit. A refit whose point succeeds counts as successful even if its interval would have failed.
+
+A Bayesian point is the posterior mean, so Bayesian refits retain their posterior draws; prior sensitivity reads the draws from each refit.
 
 - **Random common cause.** A simulated cause is appended to the data and declared in the graph as a parent of the treatment and the outcome. On a temporal graph, that is at every lag the treatment appears at. The augmented study is prepared and run, so the analysis adjusts for it. With `common_cause_strength > 0` the cause also enters the outcome, and a non-binary treatment. The refuter checks that adjusting for a declared confounder recovers the target. This runs on a DAG or a temporal DAG. A graph posterior has no single structure to declare the cause in. A class that has not resolved to one graph has no single structure either.
 - **Negative controls.** Declared ones are used as given. Otherwise the graph supplies them. An exposure candidate sits outside the adjustment set, is not a descendant of the treatment, and is d-separated from the outcome given the adjustment set. On a temporal graph, none of its nodes reaches the outcome. An outcome candidate is one the treatment cannot reach and is d-separated from. On series and panels the default negative-control outcome is the lagged placebo, the outcome moved back past the graph's longest lag. A refusal is recorded only when the graph supplies no candidate. Spread comes from the design's own resample: rows, circular blocks of a series, or whole units of a panel.

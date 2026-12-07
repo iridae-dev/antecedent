@@ -68,7 +68,9 @@ A replay recomputes the published numbers from the evidence the artifact carries
 
 ### Method provenance travels with the bytes
 
-An exported `analysis_result` artifact also carries an `analysis_result.method_provenance` section. That section holds the provenance records behind the identifier and estimator the result executed, each with its sources, documented deviations from the published method, review scope limits, record id and digest. It is descriptive and takes no part in acceptance or replay. A Python consumer reads it from the loaded result with `loaded.method_provenance` or `loaded.citations()`. In Rust, decode it with the functions [the artifact format](../../artifacts.md#method-provenance-section) names. The section is read only when it names the identifier and estimator the contract declares. See [cite the methods behind a study](../citing-a-study.md).
+An exported `analysis_result` also carries `analysis_result.method_provenance`: the records behind the executed identifier and estimator, including sources, documented deviations, review limits, IDs and digests. The section is descriptive; it does not participate in acceptance or replay.
+
+A Python consumer can read `loaded.citations()` or `loaded.method_provenance`. Rust decoders are listed in [the artifact format](../../artifacts.md#method-provenance-section). A reader uses the section only when it names the identifier and estimator in the contract. See [cite the methods behind a study](../citing-a-study.md).
 
 ## Across a process boundary
 

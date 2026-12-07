@@ -112,13 +112,9 @@ view.to_dict()                        # the JSON-safe whole
 
 ## Read a report
 
-A report turns a contract into a document a person can read: Markdown for a
-repository, a review or a notebook, or one HTML page for a browser. It is
-rendered from the records a study already holds. It adds no analysis. Every
-number in it is a value one of those records carries, printed to at most twelve
-significant digits. The wording is fixed text chosen by the records' own status
-tags. The same records render to the same bytes. There is no clock, random
-source, unordered iteration or environment read.
+A report renders records a study already holds as Markdown for a repository, review or notebook, or as an HTML page. It runs no new analysis. Numbers come from those records and print to at most twelve significant digits; fixed wording is selected by their status tags.
+
+The same records render to the same bytes: rendering reads no clock, random source or environment and performs no unordered iteration.
 
 ### Calls
 
