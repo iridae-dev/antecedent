@@ -14871,8 +14871,8 @@ def prepare_temporal_panel(request: str) -> str: ...
 
 
 def recurrent_table(
-    names: list[str], columns: list[list[float]], units: list[str], boundaries: list[float],
-    counts: list[list[int]], at_risk: list[list[bool]], observed: list[list[bool]],
+    names: Sequence[str], columns: Sequence[Sequence[float]], units: Sequence[str], boundaries: Sequence[float],
+    counts: Sequence[Sequence[int]], at_risk: Sequence[Sequence[bool]], observed: Sequence[Sequence[bool]],
     independent_units: bool, risk_is_outcome: bool, within_unit_dependence: str, estimand: str, outcome_name: str,
     source_snapshot: str,
 ) -> tuple[_TableSnapshot, str, int, int, float, float]: ...

@@ -9,11 +9,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import islice
 from typing import Any, Literal
 
 from . import _native
 from ._table_snapshot import Table
 from .errors import CausalTypeError, CausalValueError
+from .execution import resolve_execution
 from .prepared import PreparedAnalysis
 
 __all__ = ["PreparedRecurrentStudy", "prepare"]
@@ -77,16 +79,42 @@ def prepare(
 
     if not isinstance(data, Mapping):
         raise CausalTypeError("data must map numeric baseline column names to columns")
-    names = list(data)
+    if len(data) > 1024:
+        raise CausalValueError("baseline table exceeds its bounded size")
+    names = list(islice(iter(data), 1025))
+    if len(names) != len(data):
+        raise CausalValueError("baseline names changed during preparation")
     try:
-        snapshot, identity, n, periods, start, end = _native.recurrent_table(
+        n_units, periods = len(units), len(boundaries) - 1
+        if (
+            n_units == 0
+            or n_units > 1_000_000
+            or periods <= 0
+            or periods > 4096
+            or n_units * periods > 10_000_000
+            or len(names) > 1024
+            or n_units * (len(names) + 1) > 10_000_000
+        ):
+            raise CausalValueError("recurrent input exceeds its bounded size")
+        if any(len(data[name]) != n_units for name in names):
+            raise CausalValueError("each baseline column must have one value per unit")
+        if any(
+            len(matrix) != n_units or any(len(matrix[i]) != periods for i in range(n_units))
+            for matrix in (counts, at_risk, observed)
+        ):
+            raise CausalValueError("each unit must have every declared period")
+        if sum(len(units[i]) * 4 for i in range(n_units)) > 16_000_000:
+            raise CausalValueError("unit identities exceed their bounded size")
+        execution = resolve_execution(study_options.get("execution"))
+        snapshot, identity, n, periods, start, end = execution._call(
+            _native.recurrent_table,
             names,
-            [list(data[name]) for name in names],
-            list(units),
-            list(boundaries),
-            [list(row) for row in counts],
-            [list(row) for row in at_risk],
-            [list(row) for row in observed],
+            [data[name] for name in names],
+            units,
+            boundaries,
+            counts,
+            at_risk,
+            observed,
             independent_units,
             risk_is_outcome,
             within_unit_dependence,
@@ -97,6 +125,7 @@ def prepare(
     except (TypeError, OverflowError) as error:
         raise CausalValueError(f"invalid recurrent trajectory declaration: {error}") from error
     table = Table(snapshot, (*names, outcome))
+    study_options["execution"] = execution
     study = prepare_study(
         table, query=AverageEffect(treatment, outcome), graph=graph, **study_options
     )

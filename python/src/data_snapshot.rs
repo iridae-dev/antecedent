@@ -114,6 +114,11 @@ impl TableSnapshot {
     pub(crate) fn from_native(data: TabularData) -> Self {
         Self { data: Arc::new(data), copied_bytes: 0, borrowed_bytes: 0 }
     }
+
+    /// A native producer that allocated these numeric columns during preparation.
+    pub(crate) fn from_native_copied(data: TabularData, copied_bytes: u64) -> Self {
+        Self { data: Arc::new(data), copied_bytes, borrowed_bytes: 0 }
+    }
 }
 
 #[pymethods]

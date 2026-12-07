@@ -55,14 +55,18 @@ def test_equal_totals_different_periods_bind_distinct_compiled_programs():
     one = recurrent.prepare(**original, estimand="count")
     two = recurrent.prepare(**changed, estimand="count")
     assert one.preparation_identity != two.preparation_identity
-    assert one.study.inspect().data_snapshot_id != two.study.inspect().data_snapshot_id
-    assert one.study.inspect().program_id == two.study.inspect().program_id
     renamed = recurrent.prepare(
         **{**original, "source_snapshot": "different-source"}, estimand="count"
     )
-    assert one.study.inspect().data_snapshot_id != renamed.study.inspect().data_snapshot_id
-    assert one.study.inspect().program_id == renamed.study.inspect().program_id
-    assert require_success(one.estimate()).ate == pytest.approx(require_success(two.estimate()).ate)
+    first, second, third = one.estimate(), two.estimate(), renamed.estimate()
+    assert first.inspect().data_snapshot_id != second.inspect().data_snapshot_id
+    assert first.inspect().data_snapshot_id != third.inspect().data_snapshot_id
+    assert first.inspect().program_id == second.inspect().program_id == third.inspect().program_id
+    assert require_success(first).ate == pytest.approx(require_success(second).ate)
+    assert (
+        first.study.save_compiled_study().expected_identity
+        != second.study.save_compiled_study().expected_identity
+    )
 
 
 @pytest.mark.parametrize(
@@ -95,3 +99,100 @@ def test_nonbinary_counts_are_retained_and_first_event_is_binary():
     count = recurrent.prepare(**value, estimand="count")
     first = recurrent.prepare(**value, estimand="first_event")
     assert require_success(count.estimate()).ate > require_success(first.estimate()).ate
+
+
+def test_preparation_uses_execution_limits_and_cancellation():
+    from antecedent.errors import CausalCancelledError, CausalResourceError
+
+    small = ant.Execution(limits=ant.ResourceLimits(memory_bytes=1))
+    with pytest.raises(CausalResourceError):
+        recurrent.prepare(**inputs(), estimand="count", execution=small)
+    token = ant.CancellationToken()
+    token.cancel()
+    with pytest.raises(CausalCancelledError):
+        recurrent.prepare(**inputs(), estimand="count", execution=ant.Execution(cancel=token))
+
+
+def test_native_table_reports_copied_numeric_storage():
+    from antecedent import _native
+
+    value = inputs()
+    snapshot, *_ = _native.recurrent_table(
+        ["t"],
+        [value["data"]["t"]],
+        value["units"],
+        value["boundaries"],
+        value["counts"],
+        value["at_risk"],
+        value["observed"],
+        True,
+        True,
+        "arbitrary",
+        "count",
+        "y",
+        "source",
+    )
+    assert snapshot.bytes_copied == len(value["units"]) * 2 * 8
+    assert snapshot.bytes_borrowed == 0
+
+
+def test_outcome_name_is_bounded_before_table_allocation():
+    value = inputs()
+    value["outcome"] = "y" * 1025
+    with pytest.raises(CausalValueError, match="outcome name"):
+        recurrent.prepare(**value, estimand="count")
+
+
+def test_competing_first_event_and_recurrent_count_on_the_same_cohort():
+    from antecedent.errors import CausalUnsupportedError
+    from antecedent.observation import IndependentGiven
+    from antecedent.survival import CompetingRisksOutcome
+
+    repetitions = 20
+    treatment = [0.0, 0.0, 1.0, 1.0] * repetitions
+    duration = [1.0, 2.0, 1.0, 2.0] * repetitions
+    cause = [1.0, 2.0, 1.0, 1.0] * repetitions
+    first_event = CompetingRisksOutcome(
+        "duration",
+        "cause",
+        "t",
+        1,
+        2.0,
+        randomized=True,
+        observation_assumption=IndependentGiven(()),
+    )
+    baseline = {"duration": duration, "cause": cause, "t": treatment}
+    prepared = ant.prepare(baseline, query=first_event, inference=ant.Frequentist(bootstrap=0))
+    outcome = prepared.estimate()
+    incidence = require_success(outcome).survival
+    assert incidence.control_incidence[-1] == pytest.approx(0.5)
+    assert incidence.treated_incidence[-1] == pytest.approx(1.0)
+    retained = outcome.export()
+    replay = require_success(ant.load(retained.data, expected=retained.expectation))
+    assert replay.answer.structured["treated"][-1] == pytest.approx(1.0)
+
+    trajectories = [[1, 0], [0, 0], [1, 1], [0, 1]] * repetitions
+    common = dict(
+        data={"t": treatment},
+        units=[f"unit-{i}" for i in range(len(treatment))],
+        boundaries=[0.0, 1.0, 2.0],
+        counts=trajectories,
+        at_risk=[[True, True]] * len(treatment),
+        observed=[[True, True]] * len(treatment),
+        source_snapshot="matched-cohort",
+        independent_units=True,
+        risk_is_outcome=True,
+        within_unit_dependence="arbitrary",
+        outcome="y",
+        treatment="t",
+        graph=[("t", "y")],
+        inference=ant.Frequentist(bootstrap=0),
+        refute=False,
+    )
+    count = recurrent.prepare(**common, estimand="count")
+    any_target = recurrent.prepare(**common, estimand="first_event")
+    assert require_success(count.estimate()).ate == pytest.approx(1.0)
+    assert require_success(any_target.estimate()).ate == pytest.approx(0.5)
+    no_assumption = CompetingRisksOutcome("duration", "cause", "t", 1, 2.0, randomized=True)
+    with pytest.raises(CausalUnsupportedError):
+        require_success(ant.analyze(baseline, query=no_assumption))

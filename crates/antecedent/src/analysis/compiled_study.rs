@@ -14,6 +14,7 @@ use antecedent_io::{
 };
 use antecedent_io_core::source_witness::{SourceWitnessLimits, SourceWitnessWire};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 use super::PreparedStudy;
 use crate::analysis::builder::DataInput;
@@ -42,6 +43,8 @@ struct Continuation {
     execution: ExecutionIdentityWire,
     schema: SchemaWire,
     source: [u8; 32],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    preparation: Option<antecedent_io::PreparationLineageWire>,
     inference: [u8; 32],
     lowered_program: [u8; 32],
     estimate_bits: u64,
@@ -105,7 +108,20 @@ impl Continuation {
             Some("validation.full") => RefuteSuite::Full,
             Some(_) => return Err(refused("unknown saved validation suite")),
         };
-        let mut builder = Study::tabular(TabularData::new(storage))
+        let mut data = TabularData::new(storage);
+        if let Some(preparation) = &self.preparation {
+            if preparation.authority != "caller_attested" {
+                return Err(refused("invalid saved preparation authority"));
+            }
+            data = data.with_preparation_lineage(
+                antecedent_data::preparation_lineage::PreparationLineage {
+                    source_snapshot: Arc::from(preparation.source_snapshot.as_str()),
+                    preparation_identity: Arc::from(preparation.preparation_identity.as_str()),
+                    declaration: preparation.declaration.as_deref().map(Arc::from),
+                },
+            );
+        }
+        let mut builder = Study::tabular(data)
             .graph(dag_from_wire(&self.graph)?)
             .query(query)
             .refute(suite)
@@ -214,6 +230,14 @@ impl PreparedStudy {
             execution,
             schema,
             source: data.storage().content_digest(),
+            preparation: data.preparation_lineage().map(|lineage| {
+                antecedent_io::PreparationLineageWire {
+                    source_snapshot: lineage.source_snapshot.to_string(),
+                    preparation_identity: lineage.preparation_identity.to_string(),
+                    authority: "caller_attested".to_owned(),
+                    declaration: lineage.declaration.as_deref().map(str::to_owned),
+                }
+            }),
             inference: claim_contract.identities.inference_binding,
             lowered_program: *plan
                 .lowered_program_identity()
@@ -404,6 +428,28 @@ mod tests {
             .unwrap()
             .prepare(ctx)
             .unwrap()
+    }
+
+    #[test]
+    fn saved_preparation_lineage_replays_and_a_different_declaration_refuses() {
+        let ctx = ExecutionContext::for_tests(1);
+        let source = data(0.0).with_preparation_lineage(
+            antecedent_data::preparation_lineage::PreparationLineage {
+                source_snapshot: Arc::from("declared-source"),
+                preparation_identity: Arc::from("a".repeat(64)),
+                declaration: Some(Arc::from(r#"{"window":[0,3]}"#)),
+            },
+        );
+        let prepared = prepared(source, EstimatorId::LinearAdjustmentAte, &ctx);
+        let result = prepared.estimate_retained(&ctx).unwrap();
+        let saved = prepared.save_compiled_study(&result, &ctx, None).unwrap();
+        let opened = open(&saved.bytes, &saved.expected_identity, &|_| None, false).unwrap();
+        assert!(opened.resumable);
+        let invariant = StudyInvariant::decode(&opened.invariant).unwrap().unwrap();
+        let mut recipe: Continuation = from_cbor(&invariant.continuation).unwrap();
+        recipe.preparation.as_mut().unwrap().declaration = Some(r#"{"window":[0,4]}"#.into());
+        let result = recipe.prepare(&invariant, &opened.bodies[SOURCE_ROWS], &ctx);
+        assert!(result.is_err_and(|error| error.to_string().contains("reconstructed contract")));
     }
 
     #[test]
