@@ -1,0 +1,57 @@
+feature_id = "structural.mechanism_partial_pooling"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Meta-analysis in clinical trials", doi = "10.1016/0197-2456(86)90046-2", sections = ["The random-effects model: each estimate is a draw around a common mean with a between-study variance", "The method-of-moments estimator of the between-study variance and the random-effects weights"] },
+]
+
+implementation_deviations = [
+  "Each scalar parameter of a mechanism (the intercept, each coefficient, the log residual scale, or each log-ratio of a finite table) is pooled on its own with a univariate hierarchical normal model. The covariance between the parameters of one mechanism is ignored and the posterior covariance of a pooled mechanism is diagonal.",
+  "The between-context variance is a declared fixed value, the DerSimonian-Laird moment estimate or the restricted maximum likelihood estimate; the estimate is plugged in, so the pooled standard errors understate the uncertainty about the between-context variance.",
+  "A finite mechanism is pooled on the additive log-ratio scale with each log-ratio pooled independently; a cell with a zero count takes the declared continuity handling (a half count) before the log-ratio is formed.",
+  "The pooling treats the reported parameter variances as known, as the random-effects model does; it does not propagate the sampling variability of the variances.",
+  "The pooled parameters are a point answer. Neither an interval nor a coverage guarantee is claimed for them.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/mechanism_revision_verification.rs (the hand-computed normal-normal posterior at a fixed between-context variance)",
+ "crates/antecedent/tests/mechanism_revision_engineering.rs",
+ "crates/antecedent-model/src/compose/pooling.rs (inline tests)",
+ "crates/antecedent-contract/src/mechanism_revision/tests.rs",
+ "crates/antecedent-io-core/src/mechanism_revision_artifact.rs (inline tests)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "The hierarchical normal pooling of a parent and its specializations (crates/antecedent-model/src/compose/pooling.rs) and the facade route that admits it on a declared exchangeability and the ledger's evidence independence (the pool entry of crates/antecedent/src/analysis/mechanism_revision.rs). Not reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism."
+assumptions = ["The specializations are exchangeable around the parent: the route records the declaration and does not test it.", "The reported parameter variances are the variances of independent estimates fitted on disjoint observations; the ledger decides disjointness of observations.", "At a fixed between-context variance the pooled value is the normal-normal posterior mean of the parameter."]
+historical_exposure = "Historical author exposure cannot be independently established from retained artifacts. This review read the product source named in its scope and compared results with the normal-normal posterior derived by hand; no upstream implementation or test source was consulted or copied. The cited publication was not retrieved in this review."
+redistribution = "No external reference script or fixture is bound: the comparison is the closed form written in the repository-authored verification test (MIT OR Apache-2.0)."
+limitations = "The comparison is one parent and one specialization at a fixed between-context variance. The DerSimonian-Laird and restricted maximum likelihood estimates of the between-context variance, more than one specialization, the finite log-ratio pooling and the continuity handling are checked only by inline unit tests and the facade engineering test, not by an independent executing reference. Coverage of a pooled coefficient is neither claimed nor measured by this review."
+sources = ["crates/antecedent/tests/mechanism_revision_verification.rs", "crates/antecedent-model/src/compose/pooling.rs"]
+findings_resolved = ["The pooled coefficients of the fixed-variance fixture equal the hand-computed posterior to the tolerance the test states."]
+record_sha256 = "a3c5f263c3f0af9693c634dee996b9c67e263eb7e3a6cb21303e7d7f7dd84756"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/compose/pooling.rs"
+items = ["module"]
+sha256 = "f753e7d8c1b37a361c836fea51a9f1460a2cb0f4935b1584f8286ca2c834ff98"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/mechanism_revision.rs"
+items = ["fn pool", "struct PoolingMemberSpec", "struct MechanismPoolingRequest"]
+sha256 = "74e58b07a976812f361f3fea867bcd0de650826324378aefaf04f87d067deff6"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/mechanism_revision_verification.rs"
+items = ["fn a_fixed_tau_pools_the_coefficients_to_the_hand_computed_posterior", "fn diagonal"]
+sha256 = "d804c8029784e63e2ac8d6d249e6247dee5c0a3f2b2f633f88d36b9203f2273a"

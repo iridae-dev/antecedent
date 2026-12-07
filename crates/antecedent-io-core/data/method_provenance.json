@@ -1822,6 +1822,12 @@
   "structural.mechanism_composition_acyclic_joint_model": [
    "structural.mechanism_composition_acyclic_joint_model"
   ],
+  "structural.mechanism_partial_pooling": [
+   "structural.mechanism_partial_pooling"
+  ],
+  "structural.mechanism_revision_stacked_composition": [
+   "structural.mechanism_revision_stacked_composition"
+  ],
   "structural.mixed_source_point": [
    "structural.mixed_source_point"
   ],
@@ -3447,7 +3453,7 @@
    ],
    "digest": "e0d79e61b01f67f16e5deadee9915dbb0d789fc904387b4e71c59a9ddfb6b3cd",
    "id": "composition_verification.claim_revalidation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4040,7 +4046,7 @@
    ],
    "digest": "768a89c3ba68611de53c9f5f238c21033b67b4b464da9d07131bbf5d6ffdd0b5",
    "id": "decision_reliability.combined_uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -18715,6 +18721,73 @@
      ],
      "title": "External Validity: From Do-Calculus to Transportability Across Populations",
      "year": 2014
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Each scalar parameter of a mechanism (the intercept, each coefficient, the log residual scale, or each log-ratio of a finite table) is pooled on its own with a univariate hierarchical normal model. The covariance between the parameters of one mechanism is ignored and the posterior covariance of a pooled mechanism is diagonal.",
+    "The between-context variance is a declared fixed value, the DerSimonian-Laird moment estimate or the restricted maximum likelihood estimate; the estimate is plugged in, so the pooled standard errors understate the uncertainty about the between-context variance.",
+    "A finite mechanism is pooled on the additive log-ratio scale with each log-ratio pooled independently; a cell with a zero count takes the declared continuity handling (a half count) before the log-ratio is formed.",
+    "The pooling treats the reported parameter variances as known, as the random-effects model does; it does not propagate the sampling variability of the variances.",
+    "The pooled parameters are a point answer. Neither an interval nor a coverage guarantee is claimed for them."
+   ],
+   "digest": "a3c5f263c3f0af9693c634dee996b9c67e263eb7e3a6cb21303e7d7f7dd84756",
+   "id": "structural.mechanism_partial_pooling",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Rebecca DerSimonian",
+      "Nan Laird"
+     ],
+     "doi": "10.1016/0197-2456(86)90046-2",
+     "doi_verified": true,
+     "sections": [
+      "The random-effects model: each estimate is a draw around a common mean with a between-study variance",
+      "The method-of-moments estimator of the between-study variance and the random-effects weights"
+     ],
+     "title": "Meta-analysis in clinical trials",
+     "year": 1986
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Stacking maximizes the held-out log score only: there is no leave-one-out cross-validation, no Pareto-smoothed importance sampling and no other scoring rule. The predictive densities are evaluated on validation rows that the evidence ledger shows to be disjoint from the fit, selection and proposal evidence, so the held-out score replaces the leave-one-out score of the paper.",
+    "The stacked weights maximize the score by an expectation-maximization iteration started from the uniform weights; when the optimum is not unique the iteration returns the weights it reaches from that start, and the fit reports whether it converged.",
+    "Weight uncertainty is a Bayesian bootstrap over the validation units (Dirichlet(1..1) unit weights renormalized to mean one, the stacking optimum recomputed for each draw); the paper stacks a single point weight vector and does not carry weight uncertainty this way. A replicate that does not converge is counted and reported, not dropped.",
+    "The variance of a stacked contrast is the variance of the weighted candidate points over the bootstrap weights plus the weighted first-order parameter variance of the candidates. The two are combined without an assumption on the dependence between candidates and the result is an assumption-free upper bound on the variance across candidates, not an interval and not a sampling variance.",
+    "A stack is a predictive mixture on the validation rows. It is not a posterior model probability, claims nothing about which structure is true and carries no coverage guarantee."
+   ],
+   "digest": "9a4beaf9a48d5ecc423030693e5b0b1810b772dfc1be98899588c8f1a563e461",
+   "id": "structural.mechanism_revision_stacked_composition",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: reviewed: the evidence ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a stack"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "Section 2: the stacking weights maximize the leave-one-out (here held-out) log score of the weighted predictive mixture over the simplex",
+      "Section 3: stacking of predictive distributions is a predictive mixture, not a posterior model probability"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)"
+    },
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "Dirichlet(1..1) weights on the observations as draws from the posterior of the empirical distribution"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
     }
    ]
   },

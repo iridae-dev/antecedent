@@ -2367,6 +2367,16 @@ object = "a composition whose mechanisms are carried from a source population or
 built_from = "`transported_mechanism::PreparedMechanismComposition::transport_to`"
 
 [[rust_producer]]
+key = "stacked_mechanism_composition"
+object = "a predictive stack of alternative mechanism compositions on retained validation evidence (point, weights and a labelled variance of the stacked contrast, no interval)"
+built_from = "`mechanism_revision::MechanismRevisionSession::stack`"
+
+[[rust_producer]]
+key = "partially_pooled_mechanisms"
+object = "a parent mechanism and its specializations pooled under a declared exchangeability (point, diagonal parameter variance, no interval)"
+built_from = "`mechanism_revision::MechanismRevisionSession::pool`"
+
+[[rust_producer]]
 key = "per_population_discovery"
 object = "one discovery contract run on each population separately with an edge-by-edge comparison (no pooling, differences descriptive)"
 built_from = "`per_population_discovery::discover_per_population`"
@@ -2400,6 +2410,11 @@ note = "the existing measurement model artifact"
 key = "mechanism_composition_artifact"
 entry = "`mechanism_composition::consume_mechanism_composition_artifact`"
 note = "the existing mechanism composition artifact"
+
+[[rust_consumer]]
+key = "mechanism_revision_artifact"
+entry = "`mechanism_revision::consume_mechanism_revision_artifact`"
+note = "rebuilds a stacked or pooled revision from its bytes and the retained premises digest"
 
 [[rust_consumer]]
 key = "claim_set"
@@ -2500,6 +2515,30 @@ status = "DIRECT"
 detail = "Under independently fitted mechanisms the parameter-only variance and first-order Wald endpoints match the reference. Unknown dependence still refuses the variance."
 evidence_test = "crates/antecedent/tests/transported_mechanism_facade_engineering.rs"
 evidence_assertion = "the_variance_is_parameter_only_scoped_and_the_interval_is_its_first_order_wald_band"
+
+[[rust_cell]]
+producer = "stacked_mechanism_composition"
+consumer = "mechanism_revision_artifact"
+status = "DIRECT"
+detail = "the sealed stack replays to the same weights, bit for bit, against the retained premises digest"
+evidence_test = "crates/antecedent/tests/mechanism_revision_engineering.rs"
+evidence_assertion = "a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures"
+
+[[rust_cell]]
+producer = "partially_pooled_mechanisms"
+consumer = "mechanism_revision_artifact"
+status = "DIRECT"
+detail = "the sealed pooling replays to the same pooled parameters against the retained premises digest"
+evidence_test = "crates/antecedent/tests/mechanism_revision_engineering.rs"
+evidence_assertion = "partial_pooling_shrinks_a_specialization_and_composes_again"
+
+[[rust_cell]]
+producer = "partially_pooled_mechanisms"
+consumer = "mechanism_composition_artifact"
+status = "ADAPTER"
+detail = "a pooled mechanism is handed to the composition as a mechanism input and composes through the composition route; the pooled set itself is not a composition artifact"
+evidence_test = "crates/antecedent/tests/mechanism_revision_engineering.rs"
+evidence_assertion = "partial_pooling_shrinks_a_specialization_and_composes_again"
 
 [[rust_cell]]
 producer = "per_population_discovery"

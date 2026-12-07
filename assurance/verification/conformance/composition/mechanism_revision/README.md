@@ -1,0 +1,12 @@
+# Mechanism revision pooling
+
+A parent mechanism for Y has coefficient 0.5 with variance 0.01 and a child
+specialization has coefficient 0.9 with variance 0.04. With the between-context
+variance fixed at 0.04 the coefficient weights on own estimates are 0.8 for
+the parent and 0.5 for the child. The precision-weighted common mean is
+(20*0.5 + 12.5*0.9)/32.5, so the pooled parent coefficient is
+0.8*0.5 + 0.2*mu and the pooled child coefficient is 0.5*0.9 + 0.5*mu.
+
+The executing test reproduces these values from the fixed-tau pooling of the
+two contexts. The pooled values are model-conditional point values; no
+interval coverage is measured here.

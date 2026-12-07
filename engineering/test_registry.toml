@@ -30453,6 +30453,13 @@ path = "crates/antecedent/tests/mechanism_composition_point_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "antecedent-mechanism-revision-calibration"
+crate = "antecedent"
+cargo_target = "mechanism_revision_measurement"
+path = "crates/antecedent/tests/mechanism_revision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-mechanism-discrepancy-calibration"
 crate = "antecedent"
 cargo_target = "mechanism_discrepancy_measurement"
@@ -33628,4 +33635,53 @@ id = "antecedent-mechanism-revision-verification"
 crate = "antecedent"
 cargo_target = "mechanism_revision_verification"
 path = "crates/antecedent/tests/mechanism_revision_verification.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-src-analysis-mechanism-revision-voi-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-contract-src-mechanism-revision-tests-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/mechanism_revision/tests.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-io-core-src-mechanism-revision-artifact-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/mechanism_revision_artifact.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-model-src-compose-pooling-rs"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/compose/pooling.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-model-src-compose-stacked-rs"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/compose/stacked.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-inventory-crates-antecedent-stats-src-stacking-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/stacking.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-mechanism-revision-python-lifecycle"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_mechanism_revision.py"
 gates = ["inventory"]

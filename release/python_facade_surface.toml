@@ -412,6 +412,12 @@ status = "missing"
 reason = "No Python entry calls it: only Rust tests do. python/src/mechanism_discrepancy_api.rs calls run_mechanism_discrepancy directly, which this function wraps with a support publication."
 
 [[entry]]
+rust = "antecedent::analysis::mechanism_revision::consume_mechanism_revision_artifact"
+kind = "fn"
+status = "bound"
+python = "antecedent.mechanism_revision.consume_mechanism_revision_artifact"
+
+[[entry]]
 rust = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
 kind = "fn"
 status = "missing"
@@ -2693,6 +2699,12 @@ rust = "antecedent::EvidenceLedgerSession"
 kind = "type"
 status = "bound"
 python = "antecedent.evidence_ledger.EvidenceLedger"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_revision::MechanismRevisionSession"
+kind = "type"
+status = "bound"
+python = "antecedent.mechanism_revision.MechanismRevisionSession"
 
 [[entry]]
 rust = "antecedent::gcm::PreparedPolicy"

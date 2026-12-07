@@ -20,8 +20,8 @@
     }
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
-  "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "ba4ba06fbf15def2722f25455342d5f46a674f386a32cfb086569741e597d08f",
+  "acceptance_sha256": "f7651b676f7df3b53646b6681bf5146c6c9e67c1c37f6367e2c4f3286f50fb0b",
+  "label_audit_sha256": "d0fef7525aa94788af6212d57f3b5b8929e52cfe4f61858baab314fe633d71ea",
   "groups": [
     {
       "index": 1,
@@ -13487,8 +13487,18 @@
       "index": 2693,
       "label": "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point",
       "grid": true
+    },
+    {
+      "index": 2694,
+      "label": "mechanism_revision_measurement: stacked_contrast_band_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2695,
+      "label": "mechanism_revision_measurement: pooled_coefficient_band_covers_the_realized_coefficient",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "2180a383cd34c3d55cc0ef0c24a1edfbf15eaaab2750eb3ec1319de45674366e",
+  "source_groups_sha256": "931d0349cfa9f56ad86fd679c529046d74d893682e168f5011fadf19064f9e85",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

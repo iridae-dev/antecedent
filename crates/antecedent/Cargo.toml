@@ -69,6 +69,8 @@ blake3 = { workspace = true }
 ciborium = { workspace = true }
 
 [dev-dependencies]
+# Hidden calibration fixture seam for engineering tests; never a normal dependency feature.
+antecedent-io-core = { workspace = true, features = ["test-util"] }
 antecedent-core = { workspace = true, features = ["test-support"] }
 antecedent-test-support = { workspace = true }
 criterion.workspace = true
@@ -913,6 +915,10 @@ path = "tests/mechanism_composition_interval_measurement.rs"
 [[test]]
 name = "mechanism_composition_point_measurement"
 path = "tests/mechanism_composition_point_measurement.rs"
+
+[[test]]
+name = "mechanism_revision_measurement"
+path = "tests/mechanism_revision_measurement.rs"
 
 [[test]]
 name = "typed_transported_mechanism_interval_measurement"

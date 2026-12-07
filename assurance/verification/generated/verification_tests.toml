@@ -4830,6 +4830,42 @@ fixtures = []
 why = "The two newly compiled validation suites keep the mechanism-refit interval of the original population contrast, including when a posterior places all its weight on that DAG."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "a_fixed_tau_pools_the_coefficients_to_the_hand_computed_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "asymmetric_validation_rows_stack_to_the_closed_form_weight"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "one_binomial_trial_over_two_structures_has_the_closed_form_value"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "stacking_refuses_validation_that_overlaps_the_fit"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/mediation_mixed_graph_route_evidence.rs"
 evidence_assertion = "mediation_admg_accepted_bayesian_cheap"
 basis = ["returns"]

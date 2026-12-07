@@ -547,7 +547,7 @@
     },
     {
       "path": "crates/antecedent-io-core/src/calibration.rs",
-      "sha256": "96165519820af4a554f44b0bbc3d083214cb0b0d6d9f37afff1b9b8d670a62d0",
+      "sha256": "392678442b49015fc64e1cd5888a470ff0afae8b4d44445a7ca39a7a0ec1d434",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Runtime measurement lookup and its test fixtures; no Monte Carlo family producer."
@@ -4361,6 +4361,19 @@
         }
       ],
       "review": "One source-fixed diagnostic: a slope shift of 0.5 has Wald statistic 0.25/0.36, and a shift of both coefficients has statistic 25/6. The label is that literal statistic. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/mechanism_revision_measurement.rs",
+      "sha256": "823795b234efccfa0f35a68b321c633eb7a459a961f8309582c66e06263c43d9",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 194,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"delta_method_wald\" },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Two source-fixed simulation designs with literal labels: a stacked contrast of two alternative structures with one true, and the pooled coefficient of a specialization under a known between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/mechanism_selection_measurement.rs",
