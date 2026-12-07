@@ -407,8 +407,6 @@ def _replay_finite_joint(
     from .joint_distribution import JointDistributionArtifact
 
     data = container_bytes(receipt)
-    if len(data) > 40 * 1024 * 1024:
-        raise CausalValueError("finite joint receipt exceeds bounds")
     policy = resolve_execution(execution)
     report, contract_json, source, evidence = policy._call(
         _native.finite_joint_decision_consume,
@@ -1927,8 +1925,6 @@ class PreparedBridge:
         from .measurement_models import _models_wire, _structure_wire
 
         data = container_bytes(artifact)
-        if len(data) > 8 * 1024 * 1024:
-            raise CausalValueError("measurement bridge artifact exceeds bounds")
         handle, receipt = self._handle.derive_measurement(
             data,
             retained_identity,
@@ -1945,8 +1941,6 @@ class PreparedBridge:
         from ._artifact_protocol import container_bytes
 
         data = container_bytes(receipt)
-        if len(data) > 16 * 1024 * 1024:
-            raise CausalValueError("measurement bridge receipt exceeds bounds")
         handle = self._handle.consume_measurement(data, retained_identity)
         return _claim(json.loads(handle.summary_json()), handle)
 

@@ -651,8 +651,8 @@ struct MeasurementBridgeWire {
 }
 
 fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificBridgeResult> {
-    if wire.version != 1 || wire.measurement.len() > 8 * 1024 * 1024 {
-        return Err(crate::value_err("measurement bridge receipt version or size invalid"));
+    if wire.version != 1 {
+        return Err(crate::value_err("measurement bridge receipt version invalid"));
     }
     let contract = parse_contract(&parse(&wire.contract, "bridge contract")?)?;
     let bridge =
@@ -710,9 +710,7 @@ fn verified_joint_measurement(
     retained_text: &str,
     map: &JointMeasurementMap,
 ) -> PyResult<(antecedent::analysis::finite_joint_observation::MeasurementBinding, String)> {
-    if bytes.len() > 16 * 1024 * 1024 {
-        return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
-    }
+    let _admission = admit_bytes(bytes.len(), "measurement bridge receipt")?;
     let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_text)
         .map_err(|e| crate::value_err(e.to_string()))?;
     antecedent::io::bind_retained_artifact(bytes, &retained)
@@ -837,6 +835,18 @@ fn joint_participant_membership(
     json!({"membership": membership, "transport_identity": Json::Null}).to_string()
 }
 
+/// Admit the working bytes of a retained artifact against the execution's memory limit and
+/// admission pool; a refusal is a resource error, never a fixed size cap.
+fn admit_bytes(len: usize, what: &str) -> PyResult<impl Sized> {
+    let ctx = crate::execution_api::context(0);
+    let quote = (len as u64).saturating_mul(4).saturating_add(64 * 1024);
+    if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
+        return Err(crate::CausalResourceError::new_err(format!("{what} exceeds memory limit")));
+    }
+    ctx.acquire_admission(0, quote)
+        .map_err(|error| crate::CausalResourceError::new_err(format!("{what} admission: {error}")))
+}
+
 /// A refused admission is always a resource refusal, or a cancellation when the context was
 /// cancelled while waiting; no message text decides which.
 fn finite_joint_admission_error(
@@ -895,9 +905,6 @@ fn finite_joint_decision_produce(
     bridge_retained: Option<&str>,
     mapping_json: Option<&str>,
 ) -> PyResult<(String, String, PyJointDistributionArtifact, Vec<u8>)> {
-    if request_json.len() > 8 * 1024 * 1024 || contract_json.len() > 4 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err("finite joint declaration exceeds bounds"));
-    }
     let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("finite joint decision cancelled"));
@@ -978,9 +985,6 @@ fn finite_joint_decision_produce(
         })?;
         let bytes = antecedent::io::to_cbor(&envelope)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
-        if bytes.len() > 40 * 1024 * 1024 {
-            return Err(crate::CausalResourceError::new_err("finite joint receipt exceeds bounds"));
-        }
         let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         let source = PyJointDistributionArtifact { artifact: law, source_claim: None };
@@ -998,9 +1002,6 @@ fn finite_joint_decision_consume(
     seed: u64,
     with_evidence: bool,
 ) -> PyResult<(String, String, PyJointDistributionArtifact, Option<String>)> {
-    if bytes.len() > 40 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err("finite joint receipt exceeds bounds"));
-    }
     let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("finite joint replay cancelled"));
@@ -1224,15 +1225,15 @@ impl PreparedBridgeHandle {
             .len()
             .saturating_add(binding_json.len())
             .saturating_add(structure_json.map_or(0, str::len));
-        if artifact.len() > 8 * 1024 * 1024
-            || declarations_len > 1024 * 1024
-            || retained_identity.len() != 64
+        let _admission = admit_bytes(
+            artifact.len().saturating_add(declarations_len),
+            "measurement bridge input",
+        )?;
+        if retained_identity.len() != 64
             || model_identity.len() != 64
             || transport_identity.len() != 64
         {
-            return Err(crate::value_err(
-                "measurement bridge input exceeds bounds or identity is invalid",
-            ));
+            return Err(crate::value_err("measurement bridge identity is invalid"));
         }
         let mut wire = MeasurementBridgeWire {
             version: 1,
@@ -1250,9 +1251,6 @@ impl PreparedBridgeHandle {
         wire.claim_identity = inner.bridged().claim.claim_id.to_hex();
         let receipt =
             antecedent::io::to_cbor(&wire).map_err(|e| crate::serialization_err(e.to_string()))?;
-        if receipt.len() > 16 * 1024 * 1024 {
-            return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
-        }
         Ok((BridgedClaimHandle { inner }, receipt))
     }
 
@@ -1262,9 +1260,7 @@ impl PreparedBridgeHandle {
         receipt: &[u8],
         retained_identity: &str,
     ) -> PyResult<BridgedClaimHandle> {
-        if receipt.len() > 16 * 1024 * 1024 {
-            return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
-        }
+        let _admission = admit_bytes(receipt.len(), "measurement bridge receipt")?;
         let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_identity)
             .map_err(|e| crate::value_err(e.to_string()))?;
         antecedent::io::bind_retained_artifact(receipt, &retained)
