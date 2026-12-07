@@ -957,7 +957,8 @@ class DependentPolicyEvaluation:
     """Policy values under an exposure-response, decided through the ordinary contract.
 
     ``values`` are the policy values fitted to the observed rows; ``standard_errors`` are
-    cluster-bootstrap standard deviations. ``decision`` is the ordinary decision of the
+    cluster-bootstrap standard deviations and ``intervals`` the 95% percentile
+    cluster-bootstrap intervals (resampling summaries, not a measured-coverage claim). ``decision`` is the ordinary decision of the
     contract on the aligned bootstrap law, so its expected utilities are bootstrap means.
     ``receipt`` and ``retained_identity`` replay every exposure law, fit, resample and
     decision with :func:`consume_dependent_policy_evaluation`.
@@ -966,6 +967,7 @@ class DependentPolicyEvaluation:
     decision: Any
     values: dict[str, float]
     standard_errors: dict[str, float]
+    intervals: dict[str, tuple[float, float]]
     kept_resamples: int
     dropped_resamples: int
     structure_identity: str
@@ -1002,6 +1004,10 @@ def _dependent_policy_result(
         decision=decision,
         values=dict(zip(ids, report["value"], strict=True)),
         standard_errors=dict(zip(ids, report["standard_error"], strict=True)),
+        intervals={
+            name: (float(low), float(high))
+            for name, (low, high) in zip(ids, report["interval"], strict=True)
+        },
         kept_resamples=int(report["kept_resamples"]),
         dropped_resamples=int(report["dropped_resamples"]),
         structure_identity=str(report["structure_identity"]),

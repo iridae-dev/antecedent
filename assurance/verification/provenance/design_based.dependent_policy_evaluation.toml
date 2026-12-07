@@ -10,11 +10,11 @@ implementation_deviations = [
   "The response is fitted to the observed rows as the mean outcome in each observed (own treatment, exposure level) cell, or as a least-squares line in exposure within each own-treatment arm. Identification rests on the declared assumption that observed exposures are independent of potential outcomes given the cell; it is not verified.",
   "A policy that gives positive probability to an own treatment and exposure no observed cell supports is refused (positivity in exposure space). A linear response is supported only inside the exposure range observed in its arm.",
   "Interference is confined to declared clusters: an edge that leaves its cluster is refused, so resampling whole clusters keeps every unit's neighbourhood intact.",
-  "Uncertainty is a nonparametric cluster bootstrap with seeded resampling. A resample whose refitted response leaves any policy unsupported is dropped for every policy, so the law stays aligned; too many dropped resamples is a refusal. The law carries no measured calibration claim.",
+  "Uncertainty is a nonparametric cluster bootstrap with seeded resampling. A resample whose refitted response leaves any policy unsupported is dropped for every policy so the law stays aligned. Dropping conditions the bootstrap on every policy being supported, which can narrow the spread, so it is bounded and never silent: more than 5% dropped resamples refuses the evaluation, and the kept and dropped counts are reported and bound into the law's provenance identity. The reported interval is the 95% percentile interval of the kept draws; coverage is measured against known truth.",
   "Unit-level resampling is refused whenever clusters are declared, and a no-interference response model is refused for responses declared network-dependent.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_dependent_policy_evaluation.py"]
+test_sources = ["crates/antecedent/tests/dependent_policy_exact.rs", "crates/antecedent/tests/dependent_policy_measurement.rs", "python/tests/test_dependent_policy_evaluation.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -35,4 +35,10 @@ sha256 = "0"
 role = "assertion"
 path = "python/tests/test_dependent_policy_evaluation.py"
 items = ["fn _enumerated_value", "fn test_policy_values_match_exact_enumeration_of_assignments", "fn test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_network_responses", "fn test_uncertainty_resamples_clusters_not_units"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/dependent_policy_exact.rs"
+items = ["fn cell_means", "fn enumerated", "fn policy_values_equal_the_known_linear_response_and_the_enumerated_expectation"]
 sha256 = "0"

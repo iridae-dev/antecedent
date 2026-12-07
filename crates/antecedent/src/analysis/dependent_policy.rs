@@ -17,6 +17,8 @@
 //! edges that leave their cluster, and a policy that induces an exposure the data do not
 //! support for the fitted response (positivity in exposure space).
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use super::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -26,6 +28,12 @@ use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWi
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Level of the reported percentile interval.
+pub const INTERVAL_LEVEL: f64 = 0.95;
+/// Largest share of cluster resamples that may leave a policy unsupported before the
+/// evaluation is refused. Dropped resamples are counted, reported and bound into the law's
+/// identity; they are never silent.
+const MAX_DROPPED_SHARE: f64 = 0.05;
 /// Largest number of units accepted.
 const MAX_UNITS: usize = 50_000;
 /// Largest neighbourhood any unit may have.
@@ -567,6 +575,14 @@ impl Fit {
     }
 }
 
+/// Linear-interpolated percentile of ascending `sorted` values at probability `q`.
+fn percentile(sorted: &[f64], q: f64) -> f64 {
+    let position = q * (sorted.len() - 1) as f64;
+    let below = position.floor() as usize;
+    let above = position.ceil() as usize;
+    sorted[below] + (sorted[above] - sorted[below]) * (position - below as f64)
+}
+
 /// Policy values with cluster-bootstrap uncertainty and their aligned law.
 pub struct Evaluation {
     /// Policy identities in request order.
@@ -579,6 +595,9 @@ pub struct Evaluation {
     pub kept_resamples: usize,
     /// Resamples dropped because a policy induced an unsupported exposure.
     pub dropped_resamples: usize,
+    /// Percentile cluster-bootstrap interval of each value at `INTERVAL_LEVEL`. It is a
+    /// resampling summary with no measured coverage claim of its own.
+    pub interval: Vec<(f64, f64)>,
     /// Aligned bootstrap law of the policy values, one coordinate per policy.
     pub law: DistributionArtifact,
     /// Identity of the complete original request.
@@ -592,6 +611,17 @@ pub struct Evaluation {
 /// # Errors
 /// A refusal naming the missing declaration, the unsupported exposure, or the bound exceeded.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation, Refusal> {
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DependentPolicyEvaluation,
+        "antecedent.analysis.dependent_policy.evaluate",
+        rendered_question("antecedent.dependent_policy.evaluate.v1", &[request]),
+    )
+    .map_err(|refusal| Refusal::new(refusal.code(), refusal.to_string()))?;
+    publication.finish(evaluate_rows(request, ctx))
+}
+
+fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation, Refusal> {
     let frame = validate(request)?;
     let quote = (frame.n as u64)
         .saturating_mul(64)
@@ -653,16 +683,27 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
             dropped += 1;
         }
     }
-    if kept < 2 || dropped * 10 > request.resamples as usize {
+    if kept < 2 || dropped as f64 > MAX_DROPPED_SHARE * f64::from(request.resamples) {
         return Err(Refusal::new(
             "dependent_policy.exposure_outside_support",
             format!(
-                "{dropped} of {} cluster resamples left a policy's induced exposure unsupported; \
-                 the observed clusters do not cover the exposures the policies induce",
-                request.resamples
+                "{dropped} of {} cluster resamples left a policy's induced exposure unsupported \
+                 (more than {:.0}% would condition the bootstrap); the observed clusters do not \
+                 cover the exposures the policies induce",
+                request.resamples,
+                MAX_DROPPED_SHARE * 100.0
             ),
         ));
     }
+    let interval = (0..width)
+        .map(|column| {
+            let mut column_draws: Vec<f64> =
+                (0..kept).map(|row| draws[row * width + column]).collect();
+            column_draws.sort_by(f64::total_cmp);
+            let tail = (1.0 - INTERVAL_LEVEL) / 2.0;
+            (percentile(&column_draws, tail), percentile(&column_draws, 1.0 - tail))
+        })
+        .collect();
     let standard_error = (0..width)
         .map(|column| {
             let mean = (0..kept).map(|row| draws[row * width + column]).sum::<f64>() / kept as f64;
@@ -682,7 +723,7 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
         DistributionProvenance {
             source_id: source_identity.clone(),
             provider_id: "antecedent.dependent_policy".into(),
-            rng_id: "cluster_bootstrap".into(),
+            rng_id: format!("cluster_bootstrap:kept={kept}:dropped={dropped}"),
             snapshot_id: source_identity.clone(),
             causal_contract_id: frame.structure_identity.clone(),
         },
@@ -708,6 +749,7 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
         policy_ids: request.policies.iter().map(|p| p.id.clone()).collect(),
         point,
         standard_error,
+        interval,
         kept_resamples: kept,
         dropped_resamples: dropped,
         law,

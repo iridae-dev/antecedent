@@ -134,7 +134,10 @@ A policy's exposure law for a unit is exact: the number of treated neighbours is
 Poisson-binomial in the neighbours' probabilities, so the value is the mean over units of the
 fitted response weighted by that law. Uncertainty resamples whole clusters, refits the
 response and re-evaluates every policy on the same resample, which gives an aligned law that
-the ordinary contract decision reads (expected utilities are bootstrap means). The retained
+the ordinary contract decision reads (expected utilities are bootstrap means). Each value reports a 95% percentile cluster-bootstrap interval; its coverage is measured against a
+known-truth clustered exposure-response and applies to that construction. A resample that leaves a policy
+unsupported is dropped for every policy, counted in `dropped_resamples` and bound into the law's identity; more
+than 5% dropped refuses. The retained
 receipt binds the exposure mapping, the cluster and neighbourhood declaration, the response
 model, the rows, the policies and the contract; `consume_dependent_policy_evaluation` replays
 all of them from independently retained identities and refuses a changed declaration.
@@ -150,8 +153,8 @@ The evaluation is refused when:
   policies by their own-treatment contrast alone and can reverse the ranking;
 * a policy gives positive probability to an own treatment and exposure that no observed cell
   supports, or a linear response is asked outside the exposure range observed in its arm
-  (`dependent_policy.exposure_outside_support`), including when too many cluster resamples
-  leave a policy unsupported;
+  (`dependent_policy.exposure_outside_support`), including when more than 5% of cluster
+  resamples leave a policy unsupported;
 * an edge leaves its cluster (`dependent_policy.edge_crosses_clusters`).
 
 The identification premise is the declared ignorability assumption; it is not verified, and the

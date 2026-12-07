@@ -905,6 +905,57 @@ fn prior_signal_adaptation(r: &mut Reader) {
     let _ = antecedent::design::prior_signal::adapt_prior_to_signal(&catalog, &target, &request);
 }
 
+fn dependent_policy(r: &mut Reader) {
+    use antecedent::analysis::dependent_policy::{
+        Dependence, Exposure, Neighborhood, Policy, Request, Resampling, ResponseModel, evaluate,
+    };
+    let n = 2 + r.count(10);
+    let quantity = ScientificQuantity {
+        variable_id: "p".into(),
+        variable_name: "p".into(),
+        role: QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let request = Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: (0..n).map(|_| r.wild()).collect(),
+        treatment: (0..n).map(|_| r.flag()).collect(),
+        clusters: r.flag().then(|| (0..n).map(|_| u32::from(r.byte() % 4)).collect()),
+        neighborhood: match r.byte() % 3 {
+            0 => None,
+            1 => Some(Neighborhood::WithinCluster),
+            _ => Some(Neighborhood::Edges(
+                (0..r.count(6)).map(|_| [usize::from(r.byte()), usize::from(r.byte())]).collect(),
+            )),
+        },
+        exposure: if r.flag() { Exposure::NeighborCount } else { Exposure::NeighborFraction },
+        dependence: if r.flag() { Dependence::NetworkDependent } else { Dependence::NoInterference },
+        response_model: match r.byte() % 3 {
+            0 => ResponseModel::NoInterference,
+            1 => ResponseModel::ExposureCells,
+            _ => ResponseModel::LinearExposure,
+        },
+        ignorability_assumption: "declared".into(),
+        resampling: if r.flag() { Resampling::Cluster } else { Resampling::Unit },
+        min_cell_units: u32::from(r.byte() % 3),
+        resamples: 20 + u32::from(r.byte() % 8),
+        seed: u64::from(r.byte()),
+        policies: vec![Policy {
+            id: "p".into(),
+            treatment_probability: (0..n).map(|_| r.wild()).collect(),
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let _ = evaluate(&request, &context());
+}
+
 fn proposal_arrival(r: &mut Reader) {
     let ctx = context();
     let mut dag = Dag::with_variables(3);
@@ -1315,7 +1366,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 26 {
+    match selector % 27 {
         0 => adaptive_policy_search(&mut r),
         1 => supported_input_decision(&mut r),
         2 => contract_attached_decision(&mut r),
@@ -1340,6 +1391,7 @@ fuzz_target!(|data: &[u8]| {
         21 => supported_input_kernel(&mut r),
         22 | 23 => tradeoff_law_decisions(&mut r),
         24 => transported_source_decision(&mut r),
+        26 => dependent_policy(&mut r),
         _ => decision_reliability_format(&mut r),
     }
 });

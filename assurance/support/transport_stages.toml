@@ -9789,3 +9789,21 @@ route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
 record = "design_based.fixed_graph_conditional_mechanism_sensitivity"
+
+[[routes]]
+id = "design_based.dependent_policy_evaluation"
+route = "antecedent.interference.evaluate_dependent_policies"
+graph = "No graph; interference is confined to declared clusters and a declared within-cluster neighbourhood."
+evidence = "Observed outcomes and treatments of clustered units, a declared exposure mapping and ignorability assumption, and per-unit policy treatment probabilities."
+functional = "mean outcome under each policy with its exact per-unit exposure law, and a percentile cluster-bootstrap interval"
+guarantee = "exposure_response_policy_value_with_cluster_bootstrap_interval_under_declared_ignorability"
+limits = "Exposure cells or a line in exposure fitted to observed rows; a policy inducing an exposure no cell supports refuses; undeclared structure, unit-level resampling and no-interference models for network responses refuse. Bounded units, degree, policies and resamples."
+
+[[routes]]
+id = "design_based.dependent_policy_evaluation"
+route = "antecedent.interference.consume_dependent_policy_evaluation"
+graph = "No graph; interference is confined to declared clusters and a declared within-cluster neighbourhood."
+evidence = "Independently retained receipt bytes binding the request, policies, contract and declaration identity."
+functional = "replayed policy values, cluster-bootstrap interval and decision"
+guarantee = "retained_receipt_replays_every_exposure_law_fit_resample_and_decision"
+limits = "Changed bytes, changed declaration identity or a replay that differs refuses; receipt bounded to 16 MiB."

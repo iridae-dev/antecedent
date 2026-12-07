@@ -32,6 +32,7 @@ fn report(evaluation: &Evaluation) -> String {
         "policies": evaluation.policy_ids,
         "value": evaluation.point,
         "standard_error": evaluation.standard_error,
+        "interval": evaluation.interval,
         "kept_resamples": evaluation.kept_resamples,
         "dropped_resamples": evaluation.dropped_resamples,
         "structure_identity": evaluation.structure_identity,

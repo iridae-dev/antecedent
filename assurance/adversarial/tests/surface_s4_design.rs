@@ -1701,3 +1701,52 @@ fn s4_proposal_arrival_refuses_evidence_that_does_not_match_the_receipt() {
     .unwrap_err();
     assert_eq!(wrong_receipt.detail, mismatch);
 }
+
+#[test]
+fn s4_dependent_policy_refuses_a_network_that_leaves_its_cluster() {
+    use antecedent::analysis::dependent_policy::{
+        Dependence, Exposure, Neighborhood, Policy, Request, Resampling, ResponseModel, evaluate,
+    };
+    let quantity = antecedent_contract::ScientificQuantity {
+        variable_id: "all".into(),
+        variable_name: "all".into(),
+        role: antecedent_contract::QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    // Four clusters of two units; each cluster treats its first unit in the first two clusters.
+    let request = |neighborhood: Neighborhood| Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: vec![1.0, 2.0, 1.5, 2.5, 1.0, 2.0, 1.5, 2.5],
+        treatment: vec![true, false, true, false, true, false, true, false],
+        clusters: Some(vec![0, 0, 1, 1, 2, 2, 3, 3]),
+        neighborhood: Some(neighborhood),
+        exposure: Exposure::NeighborCount,
+        dependence: Dependence::NetworkDependent,
+        response_model: ResponseModel::ExposureCells,
+        ignorability_assumption: "declared".into(),
+        resampling: Resampling::Cluster,
+        min_cell_units: 1,
+        resamples: 20,
+        seed: 1,
+        policies: vec![Policy {
+            id: "all".into(),
+            treatment_probability: vec![0.0; 8],
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let ctx = ExecutionContext::for_tests(0);
+    // Control: the same declaration inside the clusters is evaluated.
+    evaluate(&request(Neighborhood::Edges(vec![[0, 1], [1, 0]])), &ctx)
+        .expect("a within-cluster edge list is accepted");
+    let refused = evaluate(&request(Neighborhood::Edges(vec![[0, 1], [1, 2]])), &ctx)
+        .err()
+        .expect("an edge that leaves its cluster must refuse");
+    assert_eq!(refused.code(), "dependent_policy.edge_crosses_clusters");
+}
