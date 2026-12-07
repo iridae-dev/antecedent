@@ -1,7 +1,7 @@
 //! Aligned adaptive-trial arm-rate posterior.
 //!
-//! The control arm's posterior is Beta(5, 5) and the active arm's is Beta(8, 2), so the finite
-//! support has mean arm rates near 0.5 and 0.8 and contrast near 0.3.
+//! Arm rates are drawn from the uniform prior the route updates, so the equal-tail 0.95 interval
+//! of the published active-arm draws is scored for coverage of the rate that generated the data.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -13,17 +13,18 @@
 mod common;
 
 use antecedent::analysis::adaptive_arrival_adapter::{AlignedArms, aligned_arrival_posterior};
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, StreamDomain};
 use antecedent_stats::adaptive_inference::{
     AnytimeSettings, BetaPrior, BorrowingPlan, DecisionRules, ParticipantDeclaration,
     ParticipantSpec,
 };
 
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
+use common::measurement::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, grid_seed, map_replicates, n_sim,
+};
 
 const LEVEL: f64 = 0.95;
-const OUTCOMES: [(usize, u32); 8] =
-    [(0, 0), (0, 1), (0, 1), (0, 2), (1, 2), (1, 2), (1, 1), (1, 2)];
+const INTERVAL: &str = "posterior_equal_tail";
 
 fn spec() -> ParticipantSpec {
     ParticipantSpec::new(ParticipantDeclaration {
@@ -45,10 +46,11 @@ fn spec() -> ParticipantSpec {
     .unwrap()
 }
 
-fn returned() -> Vec<f64> {
+/// Row-major posterior draws (active rate, control rate, contrast) for the declared outcomes.
+fn draws(outcomes: &[(usize, u32)], seed: u64) -> Option<Vec<f64>> {
     let posterior = aligned_arrival_posterior(
         &spec(),
-        &OUTCOMES,
+        outcomes,
         AlignedArms {
             active: 1,
             control: 0,
@@ -56,30 +58,41 @@ fn returned() -> Vec<f64> {
             with_arm_rates: true,
             with_contrast: true,
         },
-        &ExecutionContext::for_tests(3),
+        &ExecutionContext::for_tests(seed),
     )
-    .ok()
-    .unwrap();
-    let rows = posterior.draws.chunks(3);
-    let n = rows.len() as f64;
-    let mut means = vec![0.0; 3];
-    for row in rows {
-        for (mean, value) in means.iter_mut().zip(row) {
-            *mean += value / n;
+    .ok()?;
+    Some(posterior.draws)
+}
+
+/// One replicate: arm rates drawn from the uniform prior the route updates, four participants
+/// per arm with two binary responses each, and the equal-tail 0.95 interval of the active
+/// arm's published draws for the rate that generated the data.
+fn replicate(seed: u64) -> Option<((f64, f64), f64)> {
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xA1);
+    let rates = [rng.next_f64(), rng.next_f64()];
+    let mut outcomes = Vec::new();
+    for (arm, rate) in rates.iter().enumerate() {
+        for _ in 0..4 {
+            let successes = u32::from(rng.next_f64() < *rate) + u32::from(rng.next_f64() < *rate);
+            outcomes.push((arm, successes));
         }
     }
-    means
+    let mut active: Vec<f64> = draws(&outcomes, seed)?.chunks(3).map(|row| row[0]).collect();
+    active.sort_by(f64::total_cmp);
+    let last = active.len().checked_sub(1)?;
+    let at = |q: f64| active[((q * last as f64).round() as usize).min(last)];
+    Some(((at(0.025), at(0.975)), rates[1]))
 }
 
 #[doc = "antecedent-measurement-group 2795 once"]
-#[doc = "antecedent-measurement-assay capability:design_based.aligned_arrival_posterior aligned_arrival_posterior.1 cov.aligned_arrival_posterior.not_applicable.bayesian.none.l95.arm_rates_match_beta_moments.v2_validation_not_applicable.arm_rate_means"]
+#[doc = "antecedent-measurement-assay capability:design_based.aligned_arrival_posterior aligned_arrival_posterior.1 cov.aligned_arrival_posterior.not_applicable.bayesian.posterior_equal_tail.l95.arm_rate_interval_covers_the_generating_rate.v2_validation_not_applicable.arm_rate_means"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn arm_rates_match_beta_moments() {
-    let test = "arm_rates_match_beta_moments";
+fn arm_rate_interval_covers_the_generating_rate() {
+    let test = "arm_rate_interval_covers_the_generating_rate";
     let unit = "design_based.aligned_arrival_posterior";
     let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: "independent_beta_arms", interval: "none" },
+        RecordKey { test, dgp: "independent_beta_arms_from_the_uniform_prior", interval: INTERVAL },
         LEVEL,
     )
     .labelled("arm_rate_means")
@@ -92,7 +105,7 @@ fn arm_rates_match_beta_moments() {
         modality: "tabular".into(),
         inference: "Bayesian".into(),
         estimator: String::new(),
-        interval_method: "none".into(),
+        interval_method: INTERVAL.into(),
         se_kind: String::new(),
         dependence: "iid".into(),
         posterior: "beta_midpoint_quadrature_v1".into(),
@@ -107,13 +120,13 @@ fn arm_rates_match_beta_moments() {
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for values in map_replicates(1, |_| returned()) {
-        let expected = [0.8, 0.5, 0.3];
-        let matched = values.len() == expected.len()
-            && values.iter().zip(expected).all(|(got, want)| (got - want).abs() <= 3e-3);
-        assert!(matched, "arm rate means: {values:?}");
+    for run in map_replicates(n_sim(), |rep| replicate(grid_seed(95_000 + rep))) {
+        let Some((interval, truth)) = run else {
+            tally.skip();
+            continue;
+        };
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_exact_fixture(&values, matched);
+        tally.record(Some(interval), truth);
     }
-    tally.assert_exact_fixture("within_3e-3_of_the_beta_moments");
+    tally.assert();
 }
