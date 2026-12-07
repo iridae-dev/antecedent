@@ -31,12 +31,6 @@ use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWi
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-const MAX_DRAWS: usize = 100_000;
-const MAX_CELLS: usize = 4096;
-const MAX_ROWS: usize = 4096;
-const MAX_WORK: u64 = 1 << 28;
-const MAX_QUESTION_VALUES: usize = 1 << 24;
-
 /// One named variable: categorical with ordered levels, or Gaussian with units.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -286,8 +280,8 @@ struct Participant {
     values: Vec<Option<Observed>>,
 }
 
-fn text_ok(text: &str, limit: usize) -> bool {
-    !text.trim().is_empty() && text.len() <= limit
+fn text_ok(text: &str) -> bool {
+    !text.trim().is_empty()
 }
 
 fn same(a: Observed, b: Observed) -> bool {
@@ -324,13 +318,14 @@ struct Layout {
     digits: Vec<Vec<usize>>,
 }
 
-fn layout(request: &Request) -> Result<Layout, Refusal> {
+fn layout(request: &Request, ctx: &ExecutionContext) -> Result<Layout, Refusal> {
     let mut ids = BTreeSet::new();
     let mut categorical = Vec::new();
     let mut gaussian = Vec::new();
     let mut cells = 1_usize;
+    let work_limit = ctx.composition_work_limit();
     for (index, field) in request.fields.iter().enumerate() {
-        if !text_ok(&field.id, 256)
+        if !text_ok(&field.id)
             || !ids.insert(&field.id)
             || !matches!(
                 field.role.as_str(),
@@ -342,27 +337,26 @@ fn layout(request: &Request) -> Result<Layout, Refusal> {
         match field.kind.as_str() {
             "categorical" => {
                 if field.levels.len() < 2
-                    || field.levels.len() > 8
                     || field.units.is_some()
-                    || field.levels.iter().any(|v| !text_ok(v, 256))
+                    || field.levels.iter().any(|v| !text_ok(v))
                     || field.levels.iter().collect::<BTreeSet<_>>().len() != field.levels.len()
                 {
                     return Err("joint variables or levels are invalid".into());
                 }
                 cells = cells
                     .checked_mul(field.levels.len())
-                    .filter(|c| *c <= MAX_CELLS)
+                    .filter(|c| (*c as u64) <= work_limit)
                     .ok_or_else(|| {
                         refuse(
                             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-                            "joint cells exceed bounds",
+                            "joint cells exceed the composition work limit",
                         )
                     })?;
                 categorical.push(index);
             }
             "gaussian" => {
                 if !field.levels.is_empty()
-                    || !field.units.as_deref().is_some_and(|u| text_ok(u, 256))
+                    || !field.units.as_deref().is_some_and(|u| text_ok(u))
                     || field.role == "treatment"
                     || field.role == "selection"
                 {
@@ -378,10 +372,12 @@ fn layout(request: &Request) -> Result<Layout, Refusal> {
             }
         }
     }
-    if categorical.len() > 6 || gaussian.len() > 8 {
+    // The cell digit table is allocated next; charge its bytes before building it.
+    let digit_bytes = (cells as u128).saturating_mul(categorical.len().max(1) as u128 * 8);
+    if ctx.memory_limit_bytes().is_some_and(|limit| digit_bytes > u128::from(limit)) {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "joint variables exceed bounds",
+            "joint cells exceed memory limit",
         ));
     }
     let digits = (0..cells)
@@ -400,18 +396,11 @@ fn layout(request: &Request) -> Result<Layout, Refusal> {
 }
 
 fn check_support(request: &Request, shape: &Layout) -> Result<(), Refusal> {
-    if request.parameters.len() > 16
-        || request.parameters.iter().any(|p| !text_ok(&p.id, 256) || !text_ok(&p.units, 256))
+    if request.parameters.iter().any(|p| !text_ok(&p.id) || !text_ok(&p.units))
         || request.parameters.iter().map(|p| &p.id).collect::<BTreeSet<_>>().len()
             != request.parameters.len()
     {
         return Err("continuous parameter declarations are invalid".into());
-    }
-    if request.support.len() > MAX_DRAWS {
-        return Err(refuse(
-            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "support exceeds the maximum number of points",
-        ));
     }
     if request.support.len() < 2 {
         return Err("support must hold at least 2 points".into());
@@ -440,10 +429,10 @@ fn check_coordinates(
     shape: &Layout,
 ) -> Result<Vec<antecedent_contract::ScientificQuantity>, Refusal> {
     use antecedent_contract::QuantityRole;
-    if request.projections.is_empty() || request.projections.len() > 16 {
+    if request.projections.is_empty() {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "joint source declaration is incomplete or exceeds bounds",
+            "joint source declaration is incomplete",
         ));
     }
     let mut out = Vec::new();
@@ -520,19 +509,17 @@ fn check_coordinates(
     reason = "One sequential overlap decision and row merge across sources that shares its locals."
 )]
 fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal> {
-    if request.sources.is_empty() || request.sources.len() > 8 {
+    if request.sources.is_empty() {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "sources must number between 1 and 8",
+            "at least one source is required",
         ));
     }
     if !matches!(request.composition.as_str(), "joint_participants" | "independent_sources") {
         return Err("composition must be joint_participants or independent_sources".into());
     }
     let namespaces: BTreeSet<&str> = request.sources.iter().map(|s| s.namespace.as_str()).collect();
-    if namespaces.len() > 1
-        && !request.disjoint_assumption.as_deref().is_some_and(|t| text_ok(t, 4096))
-    {
+    if namespaces.len() > 1 && !request.disjoint_assumption.as_deref().is_some_and(|t| text_ok(t)) {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::NAMESPACE_UNDECIDABLE,
             "sources use different identity namespaces, so overlap cannot be decided without a shared stable participant identity or a declared disjoint assumption",
@@ -545,9 +532,9 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal
     let mut handles = Vec::new();
     let mut total = 0_usize;
     for source in &request.sources {
-        if !text_ok(&source.id, 256)
+        if !text_ok(&source.id)
             || !source_ids.insert(&source.id)
-            || !text_ok(&source.namespace, 256)
+            || !text_ok(&source.namespace)
             || !matches!(
                 source.family.as_str(),
                 "measurement_survey"
@@ -565,15 +552,9 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal
             return Err("source declaration is invalid".into());
         }
         total += source.rows.len();
-        if total > MAX_ROWS {
-            return Err(refuse(
-                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-                "source rows exceed bounds",
-            ));
-        }
         let mut keys = BTreeSet::new();
         for row in &source.rows {
-            if !text_ok(&row.key, 256)
+            if !text_ok(&row.key)
                 || row.values.len() != source.fields.len()
                 || row.values.iter().all(Option::is_none)
             {
@@ -778,7 +759,7 @@ fn normalize_log(log_weights: &[f64]) -> Result<Vec<f64>, Refusal> {
 /// Invalid model, overlap without stable identity, inconsistent participants, impossible data,
 /// resource bound or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
-    // The program question renders the whole declaration, so bound its size first.
+    // The program question renders the whole declaration, so charge its size first.
     let values = request.support.iter().fold(0_usize, |total, point| {
         total
             .saturating_add(point.parameters.len())
@@ -792,10 +773,14 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
         .saturating_add(request.sources.iter().fold(0_usize, |total, source| {
             total.saturating_add(source.rows.len().saturating_mul(source.fields.len().max(1)))
         }));
-    if request.support.len() > MAX_DRAWS || values > MAX_QUESTION_VALUES {
+    if values as u128 > u128::from(ctx.composition_work_limit())
+        || ctx
+            .memory_limit_bytes()
+            .is_some_and(|limit| (values as u128).saturating_mul(16) > u128::from(limit))
+    {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "support declaration exceeds bounds",
+            "support declaration exceeds the execution resource limits",
         ));
     }
     let (ctx, publication) = enter_family(
@@ -813,57 +798,64 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
     reason = "One sequential declaration check, enumeration and law construction that shares its locals."
 )]
 fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
-    if !text_ok(&request.target_population, 256)
-        || !text_ok(&request.iid_assumption, 4096)
-        || !text_ok(&request.missingness_assumption, 4096)
-        || request.disjoint_assumption.as_ref().is_some_and(|t| t.len() > 4096)
+    if !text_ok(&request.target_population)
+        || !text_ok(&request.iid_assumption)
+        || !text_ok(&request.missingness_assumption)
     {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "joint source declaration is incomplete or exceeds bounds",
+            "joint source declaration is incomplete",
         ));
     }
-    let shape = layout(request)?;
+    let shape = layout(request, ctx)?;
     check_support(request, &shape)?;
     let mut draws_count = request.support.len();
     if let Some(h) = &request.hierarchy {
-        if !text_ok(&h.exchangeability_assumption, 4096) {
+        if !text_ok(&h.exchangeability_assumption) {
             return Err(refuse(
                 antecedent_core::reason_details::joint_participant::EXCHANGEABILITY_MISSING,
                 "hierarchical groups require a declared exchangeability assumption",
             ));
         }
         if h.groups.len() < 2
-            || h.groups.len() > 64
-            || h.groups.iter().any(|g| !text_ok(g, 256))
+            || h.groups.iter().any(|g| !text_ok(g))
             || h.groups.iter().collect::<BTreeSet<_>>().len() != h.groups.len()
             || h.target_group.as_ref().is_some_and(|t| !h.groups.contains(t))
             || h.population.is_empty()
-            || h.population.len() > 1024
             || request.prior.len() != h.population.len()
             || h.population.iter().any(|law| law.len() != request.support.len() || !normalized(law))
         {
             return Err("hierarchy declaration is invalid".into());
         }
-        draws_count = h.population.len() * request.support.len();
+        draws_count = h.population.len().checked_mul(request.support.len()).ok_or_else(|| {
+            refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "joint posterior draws overflow",
+            )
+        })?;
     } else if request.prior.len() != request.support.len() {
         return Err("prior must give one weight per support point".into());
     }
-    if draws_count > MAX_DRAWS || !normalized(&request.prior) {
+    if !normalized(&request.prior) {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "joint posterior exceeds bounds or prior is not normalized",
+            "joint prior is not normalized",
         ));
     }
     let coordinates = check_coordinates(request, &shape)?;
     let rows: usize = request.sources.iter().map(|s| s.rows.len()).sum();
-    let work = (rows as u64)
-        .saturating_mul(request.support.len() as u64)
-        .saturating_mul(shape.cells as u64);
-    if work > MAX_WORK {
+    // Likelihood evaluations per row, support point and cell, plus the per-draw projections.
+    let support_cells = (request.support.len() as u128).saturating_mul(shape.cells as u128);
+    let work = (rows as u128)
+        .saturating_mul(support_cells)
+        .saturating_add(support_cells.saturating_mul(1 + shape.gaussian.len() as u128))
+        .saturating_add(
+            (draws_count as u128).saturating_mul(request.projections.len() as u128 + 2),
+        );
+    if work > u128::from(ctx.composition_work_limit()) {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            "joint likelihood work exceeds bounds",
+            "joint likelihood work exceeds the composition work limit",
         ));
     }
     let quote = (draws_count as u64)
@@ -1106,15 +1098,7 @@ impl DecisionReceipt {
     /// # Errors
     /// Encoding or size refusal.
     pub fn to_bytes(&self) -> Result<Vec<u8>, Refusal> {
-        let bytes =
-            antecedent_io::to_cbor(self).map_err(|error| Refusal::from(error.to_string()))?;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(refuse(
-                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-                "joint participant receipt exceeds bounds",
-            ));
-        }
-        Ok(bytes)
+        antecedent_io::to_cbor(self).map_err(|error| Refusal::from(error.to_string()))
     }
 
     /// Bind independently retained receipt bytes and replay the sources, composition, joint
@@ -1130,12 +1114,6 @@ impl DecisionReceipt {
         Refusal,
     > {
         use antecedent_design::decision_artifact::DecisionContractArtifact;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(refuse(
-                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-                "joint participant receipt exceeds bounds",
-            ));
-        }
         antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
             refuse(
                 antecedent_core::reason_details::joint_participant::RECEIPT_MISMATCH,
@@ -1448,6 +1426,10 @@ mod tests {
         let mut declared = request(vec![survey(), other], "joint_participants");
         declared.disjoint_assumption = Some("separate recruitment frames".into());
         assert!(evaluate(&declared, &ctx).is_ok());
+        // A work ceiling below what the declaration implies refuses with the bounds detail.
+        let limited = ctx.with_composition_work_limit(1);
+        let refused = evaluate(&declared, &limited).err().expect("work limit refusal");
+        assert!(refused.to_string().contains("exceed"));
         let mut clash = log();
         clash.fields = vec![2];
         clash.rows[0].values = vec![Some(Observed::Measure(2.0))];
