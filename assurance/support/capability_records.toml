@@ -34344,7 +34344,7 @@ owned_exports = []
 fields = ["posterior mean values", "aligned posterior rows and masses"]
 method = "exact finite enumeration or fixed quantile quadrature"
 boundary = "Model-conditional point values. No standard error, interval or calibration is claimed."
-truth_design = "A hand enumeration in the source fixture."
+truth_design = "Arm rates drawn from the uniform priors the route updates, four participants per arm with two binary responses each, scored for coverage of the generating active-arm rate by the equal-tail 0.95 interval of the published draws."
 method_source = "registry positive numerical fixture"
 nominal_level = "not_applicable"
 id = "aligned_arrival_posterior.1"
@@ -34354,9 +34354,9 @@ public_producers = ["antecedent.proposals.ProposalBundle.recompute_decision"]
 closed_producers = []
 independent_consumers = ["antecedent.proposal_arrival.consume_arrival_decision"]
 truth_fixtures = ["crates/antecedent/tests/aligned_arrival_posterior_exact.rs::independent_arm_rates_match_the_beta_posterior_moments", "crates/antecedent/tests/aligned_arrival_posterior_exact.rs::correlated_arm_rates_match_the_grid_posterior_means"]
-acceptance_threshold = "Numerical verification at the fixture tolerance; no nominal error-rate threshold applies."
+acceptance_threshold = "Empirical coverage of the generating rate by the equal-tail 0.95 interval of the published draws over independent seeds, recorded as a measurement."
 role_allocation_note = "The producer is the checked arrival route; the consumer replays the retained receipt."
-truth_grid_allocation = "A single hand-enumerated fixture."
+truth_grid_allocation = "One fixture scored over independent seeds, no grid of sample sizes."
 allocated_coverage_records = []
 
 [[record]]
