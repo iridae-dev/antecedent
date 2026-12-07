@@ -43,23 +43,11 @@ The contrast is `sum_k w_k E[outcome | do(arm_k)]` in the target composition, he
 
 ## Mechanism transport
 
-A fitted additive-noise linear-Gaussian mechanism is carried only when the
-declared selection diagram has no selection node pointing into its variable or
-into a latent cause it loads on. The diagram dominates. A selection arrow into
-a mechanism's variable is the statement that the mechanism differs. An
-invariance declaration for the same variable cannot override it. That holds in
-the composition checker and in this transport call. An invariance
-declaration admits what the diagram is silent about. With no diagram, or a
-shared latent the diagram does not mention, a mechanism that loads on a shared
-latent cause needs your explicit population-invariance declaration. A
-natively refitted target mechanism always replaces a carried one for the same
-variable. The two are never averaged. A natively refitted non-Gaussian
-target mechanism is reported as an unsupported family rather than carried.
-The identity of a transport result covers each mechanism's uncertainty
-description, output support, parent domains and conditioning set. A change
-of any of them at an unchanged shape is a different transport. Every component of the result records whether it was
-carried or refitted. The carried parameter covariance is the source fit's.
-The selection assumption adds no variance. The result says so.
+A fitted additive-noise linear-Gaussian mechanism is carried only if the declared selection diagram has no selection node into its variable or a latent cause it loads on. The diagram takes precedence: an invariance declaration cannot override a selection arrow that says the mechanism differs. It can supply a premise where the diagram is silent. Without a diagram, or when the diagram omits a shared latent, a mechanism loading on that latent needs an explicit population-invariance declaration.
+
+A native target refit replaces a carried mechanism for the same variable; the two are not averaged. A natively refitted non-Gaussian target mechanism is reported as an unsupported family rather than carried. Each result component records whether it was carried or refitted.
+
+The transport identity covers each mechanism's uncertainty description, output support, parent domains and conditioning set. A change to any of these is a different transport even if its shape is unchanged. Carried parameter covariance is the source fit's; the selection assumption adds no variance, and the result says so.
 
 Finite tables are decided by the finite counterfactual transport derivation.
 That derivation gives an exact obstruction witness. A table here is refused with a pointer

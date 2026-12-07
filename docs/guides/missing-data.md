@@ -353,22 +353,11 @@ jointly. They are not pooled one coordinate at a time:
 - a randomized design's arms
 - a series' horizons
 
-Every completed table's fit contributes its coordinates with the covariance that analysis
-published for them. Where the estimator retains a joint influence covariance, that covariance
-is used. Conditional grids and response curves are that case. Otherwise each coordinate's own
-published variance sits on the diagonal. `vector.covariance_basis` says which:
-`joint_covariance`, `marginal_variances` or `posterior_draws`. Rubin's rules then give the
-within-, between- and total covariance. They also give each coordinate's Student-t degrees of
-freedom and fraction of missing information, the average relative increase in variance, and
-the pooled Wald test that every coordinate is zero (Li, Raghunathan and Rubin's `D1`). A
-Bayesian analysis stacks the joint draws of every table. The dependence between coordinates
-is kept. A quantity with no published variance is pooled by its mean over the tables. It is
-reported with its between-imputation variance in `vector.extras`. It never enters the
-covariance. A static mediation's total, direct and mediated components are that case. A
-bootstrap reports a variance only for the requested contrast. The analysis reads the variance
-from its own resampled or analytic uncertainty. A fit that publishes none refuses. A
-distribution or a static mediation without bootstrap replicates is that case. The next
-attempt is the request for that variance.
+Each completed table contributes fitted coordinates and the covariance its analysis published. Conditional grids and response curves retain joint influence covariance, which is used where available; otherwise each coordinate's published variance occupies the diagonal. `vector.covariance_basis` identifies `joint_covariance`, `marginal_variances` or `posterior_draws`.
+
+Rubin's rules provide within-, between- and total covariance, each coordinate's Student-t degrees of freedom and fraction of missing information, the average relative increase in variance, and the pooled Wald test that every coordinate is zero (Li, Raghunathan and Rubin's `D1`). A Bayesian analysis instead stacks each table's joint draws, retaining dependence between coordinates.
+
+A quantity with no published variance is pooled by its mean across tables; `vector.extras` reports its between-imputation variance, and it does not enter the covariance. Total, direct and mediated components of static mediation are examples. A bootstrap publishes variance only for the requested contrast. When a fit publishes no required variance—for example, a distribution or static mediation without bootstrap replicates—the analysis refuses and points to requesting that variance.
 
 A randomized design adds the arm each row was assigned to the imputation model. The table
 does not hold the arm. An outcome imputed without it would be drawn as if assignment did

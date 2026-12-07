@@ -78,7 +78,9 @@ for citation in loaded.citations():
     print(citation.reference)
 ```
 
-`loaded.citations()` cites the carried records and `provenance_of(loaded)` holds them. `bibliography(...)` accepts loaded results beside live ones. In Rust, `replay_analysis_result` returns the section as `method_provenance`. `decode_method_provenance_section` decodes it from a decoded artifact. Every reader checks that the section names the identifier and estimator the contract declares and ignores it otherwise. A loaded result without a bound section has empty provenance. The section records what the producer's table cited at export. It is additive. Older readers ignore it. It takes no part in acceptance or replay.
+A loaded result exposes the carried records through `loaded.citations()` and `provenance_of(loaded)`; `bibliography(...)` accepts loaded and live results together. In Rust, `replay_analysis_result` returns the section as `method_provenance`, and `decode_method_provenance_section` decodes it from an artifact.
+
+Readers check that the section names the identifier and estimator in the contract and ignore it otherwise. A loaded result without a bound section has empty provenance. The section records what the producer cited at export; it is additive, older readers ignore it, and it does not participate in acceptance or replay.
 
 ## Where the table comes from
 

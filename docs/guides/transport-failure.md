@@ -55,7 +55,9 @@ For a checked classical identification, call `antecedent.transport.advanced.insp
 
 ## Local support and positivity
 
-A grid keeps unsupported coordinates. `result.support` locates the empty cell and does not delete the point. Each point's `support_status` keeps two failures apart. A coordinate with no supplied law, provider or declared domain is `missing_evidence`. An empty stratum or zero denominator in supplied evidence is `outside_empirical_support`. The surface `support.status` is the weakest label over the points, with `missing_evidence` weakest. The grid's support slot counts them separately (for example `1 unavailable (1 missing evidence, 0 support failure)`). The remedy is evidence at the missing coordinate or a narrower target.
+A grid retains unsupported coordinates rather than silently dropping them. `result.support` locates each empty cell, and each point's `support_status` distinguishes `missing_evidence`—no supplied law, provider or declared domain—from `outside_empirical_support`, such as an empty stratum or zero denominator in supplied evidence.
+
+The surface `support.status` is the weakest point label, with `missing_evidence` weakest. Its support slot counts the cases separately, for example `1 unavailable (1 missing evidence, 0 support failure)`. Depending on the case, the remedy is evidence at the missing coordinate or a narrower target.
 
 ## Uncalibrated or unavailable interval
 

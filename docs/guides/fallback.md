@@ -152,15 +152,9 @@ the block Bayesian bootstrap whatever the outcome. The conjugate prior is weakly
 and scaled to the outcome (`prior_scale` in standard deviations of the outcome per standard
 deviation of a predictor).
 
-A standard error is published so that the estimate plus or minus 1.96 standard errors is the 95%
-interval of its own reference distribution. The supported slope rows are that interval for a
-table and for a series, the studentized spread of at least 399 row-bootstrap replicates, the
-fixed-b spread of at least 399 circular-block replicates, the conjugate posterior interval of a
-table when the prior moves the slope by at most a hundredth of its posterior standard deviation,
-and the block Bayesian bootstrap interval of a series with at least 400 draws. Series coverage
-was measured at AR(1) persistence 0.5. Stronger dependence is not checked. Stratified laws,
-logistic and Poisson coefficients, correlations, predictive models, several predictors, weighted
-rows and the Bayesian bootstrap of a table have no row.
+The published standard error defines a 95% interval of its own reference distribution as the estimate ± 1.96 standard errors. Supported slope rows include that interval for a table or series; studentized spread from at least 399 row-bootstrap replicates; fixed-b spread from at least 399 circular-block replicates; a table's conjugate posterior interval when the prior moves the slope by at most one hundredth of its posterior standard deviation; and a series' block Bayesian bootstrap interval with at least 400 draws.
+
+Series coverage was measured at AR(1) persistence 0.5, not stronger dependence. There is no row here for stratified laws, logistic or Poisson coefficients, correlations, predictive models, several predictors, weighted rows or a table's Bayesian bootstrap.
 
 ### What it will not do
 

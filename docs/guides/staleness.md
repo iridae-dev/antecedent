@@ -132,13 +132,9 @@ test), so it costs far less than a refit.
 
 ### What the graph implies
 
-The other diagnostics compare the new data with the plan's data. This one compares the new data
-with the plan's graph. A graph over measured columns asserts that some pairs of columns are
-independent once a set of other columns is held fixed, and those statements can be tested on a
-table with no model fitted. The baseline records one statement for every pair of columns the
-graph separates, with the smallest conditioning set found for it, and its test on the plan's
-data. An assessment repeats the tests. A statement that held and now fails is a finding that
-forces `reidentify`: the data no longer agree with the structure the plan was identified under.
+Most diagnostics compare the new table with the plan's data. This one compares it with the plan's **graph**. A graph over measured columns can imply that two columns are independent after conditioning on others; those implications can be tested without fitting a model.
+
+The baseline stores a statement for each separated pair, the smallest conditioning set found and its test on the plan's data. Assessment repeats the tests. If a statement that held now fails, the diagnostic recommends `reidentify`: the new data no longer agree with a structural implication used by the plan.
 
 ```python
 report = require_success(drift.staleness(study, new_data))

@@ -41,13 +41,9 @@ most {{bound:design_based.matched_case_control.replay_max_rows}} reconstructed r
 
 ## Estimand and population
 
-Within matched set `i`, `logit P(case | x) = alpha_i + beta x` with an unrestricted
-`alpha_i`. The conditional odds ratio is `theta = exp(beta)`. Sampling on the outcome
-changes only the `alpha_i`. `theta` is the same in the sampled sets and in the population
-they were drawn from, **provided** the sets are matched on the declared stratum and the odds
-ratio is common to every set. The call checks neither assumption. It takes no graph. It
-makes no identification claim about confounders beyond the matching you declare. `theta` is
-a causal odds ratio only if exposure is unconfounded within matched sets.
+Within matched set `i`, the model is `logit P(case | x) = alpha_i + beta x`, with an unrestricted set intercept `alpha_i`. The conditional odds ratio is `theta = exp(beta)`. Sampling on the outcome changes the intercepts, not `theta`, provided that sets are matched on the declared stratum and the odds ratio is common across sets.
+
+The call checks neither assumption and takes no graph. It makes no identification claim about confounders beyond the matching you declare. Interpret `theta` as a causal odds ratio only if exposure is unconfounded within matched sets.
 
 ## Derivation
 

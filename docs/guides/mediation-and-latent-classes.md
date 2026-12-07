@@ -101,7 +101,9 @@ result.mixture_effect                            # -0.2
 result.responsibilities                          # (n, K) posterior class probabilities
 ```
 
-Labels carry no meaning. Classes are reported in a canonical order: ascending effect. `mixture_effect` is the weight-averaged class effect. `result.separation` and `result.min_effect_gap` say how well the classes are separated. `min_effect_gap == 0` means two classes are not separately identified in effect. The estimate also assumes that `K` is the true number of classes, that the Gaussian-linear class model holds and that the class weights do not vary with covariates. EM finds a local maximum from seeded restarts. It is not a certified global one. The result is a fit of the declared mixture. A class effect is an average effect within an unobserved group. It is not an individual effect. A class is not a subgroup you can observe. Read `responsibilities` as model probabilities. Bootstrap standard errors are seeded, label-aligned and `not_measured`. No interval is produced.
+Class labels have no intrinsic meaning, so the result reports classes in canonical order by ascending effect. `mixture_effect` is their weight-averaged effect; `result.separation` and `result.min_effect_gap` describe separation. A zero minimum effect gap means two classes are not separately identified by effect.
+
+The fit assumes `K` is the true number of classes, the Gaussian-linear class model holds and weights do not vary with covariates. Seeded EM restarts find a local maximum, not a certified global one. A class effect is an average within an unobserved group, not an individual effect, and a class is not an observed subgroup. Interpret `responsibilities` as model probabilities. Bootstrap standard errors are seeded, label-aligned and `not_measured`; no interval is produced.
 
 ### Latent-class refusals
 

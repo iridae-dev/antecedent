@@ -214,20 +214,11 @@ The randomized and panel analyses also carry it in a diagnostic.
 
 ## Weighted estimation on the analysis part of a split
 
-A sample split keeps each row's weight unnormalized, its original row index and the Kish size
-of the analysis part's weights. Read `SampleSplit.analysis_weights`, `analysis_row_ids` and
-`analysis_effective_sample_size`. In Rust, call `SplitDiscovery::estimate_analysis_effect`.
-It estimates a linear effect on the analysis part with those weights as sampling weights. It
-adjusts for a declared set, typically the treatment's parents in the discovered graph. Its
-estimand is the effect in the weighted population the analysis part represents, **conditional
-on the selected graph**. Discovery saw none of these rows. Weights are normalized to mean one
-over the rows used. The standard error defaults to the sampling-weighted HC3 sandwich. Call
-`estimate_analysis_effect_hc1` for HC1. You can also take the cluster sandwich over declared
-analysis-part clusters. Rows of weight zero are excluded and counted. The Kish size is
-reported. The result carries the binding that ties it to the split receipt and the discovery.
-Its interval method returns a computed Student interval. The calibration status is
-`not_measured`. Coverage records belong to the exact declared discovery, split and variance
-recipe. They do not extend to an arbitrary split.
+A sample split retains each row's unnormalized weight and original row index, plus the Kish size of the analysis weights. Read these through `SampleSplit.analysis_weights`, `analysis_row_ids` and `analysis_effective_sample_size`.
+
+In Rust, `SplitDiscovery::estimate_analysis_effect` fits a weighted linear effect on the analysis part, adjusting for a declared set—typically the treatment's parents in the discovered graph. Discovery did not see these rows. The estimand is the effect in the weighted population represented by the analysis part, **conditional on the selected graph**. Weights are normalized to mean one over used rows; zero-weight rows are excluded and counted.
+
+The default standard error is a sampling-weighted HC3 sandwich; `estimate_analysis_effect_hc1` requests HC1, and a cluster sandwich can use declared analysis-part clusters. The result reports Kish size and binds itself to the split receipt and discovery. Its interval method computes a Student interval, but its calibration is `not_measured`: coverage records for a particular discovery, split and variance recipe do not extend to an arbitrary split.
 
 In Python, estimate on the analysis part with `weights=split.analysis_weights`:
 
