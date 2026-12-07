@@ -147,6 +147,25 @@ operation needs streaming, wire its native events into the existing Python event
 types and declare the supported stages. The host supplies storage, retry policy and
 process termination.
 
+### Checkpoint one compiled operation
+
+Start with a pilot around an expensive, deterministic operation with independent
+work units, such as a fixed set of bootstrap replicates. Exercise the existing
+compiled selective discovery resume path across worker processes first to establish
+the artifact and replay pattern. Bind the checkpoint to the lowered program,
+input snapshot, implementation and assurance requirements, and random streams.
+Retain completed work by stable unit identity and reduce it in the original order
+before publishing a result. Expose inspection and verified resume through Python
+using the existing execution and artifact contracts.
+
+Verify a deliberately interrupted run against uninterrupted execution. Cover a worker
+restart, a duplicate delivery, incompatible or tampered state, and cancellation before
+publication. The checkpoint carries computation state and no claim standing. Use a
+formal check for exactly-once contribution and the publication rule where practical,
+and test the actual numerical route against its uninterrupted result. Expand to
+other operations after the pilot establishes a supported boundary.
+[Selective discovery](docs/selective-discovery.md) · [Artifact format](docs/artifacts.md)
+
 ## 3.2: Scientific state and contracts
 
 3.2 applies the tools to the parts of Antecedent that track what a result is allowed to claim over time: the evidence ledger, reuse of prepared studies, and exported artifacts. These behave as state machines, so the main techniques are transition specifications and model checking, with generated traces replayed against the Rust code.
@@ -170,25 +189,6 @@ Done when:
 4. Selected invariants are model-checked, and generated traces exercise the matching Rust operations.
 5. A deliberately introduced fault in identity checking, dependency tracking or authority transitions is caught by trace replay.
 6. Assurance records keep properties proved on the model apart from the finite set of traces run against the implementation.
-
-### Checkpoint one compiled operation
-
-Start with a pilot around an expensive, deterministic operation with independent
-work units, such as a fixed set of bootstrap replicates. Exercise the existing
-compiled selective discovery resume path across worker processes first to establish
-the artifact and replay pattern. Bind the checkpoint to the lowered program,
-input snapshot, implementation and assurance requirements, and random streams.
-Retain completed work by stable unit identity and reduce it in the original order
-before publishing a result. Expose inspection and verified resume through Python
-using the existing execution and artifact contracts.
-
-Verify a deliberately interrupted run against uninterrupted execution. Cover a worker
-restart, a duplicate delivery, incompatible or tampered state, and cancellation before
-publication. The checkpoint carries computation state and no claim standing. Use a
-formal check for exactly-once contribution and the publication rule where practical,
-and test the actual numerical route against its uninterrupted result. Expand to
-other operations after the pilot establishes a supported boundary.
-[Selective discovery](docs/selective-discovery.md) · [Artifact format](docs/artifacts.md)
 
 ### External models
 
