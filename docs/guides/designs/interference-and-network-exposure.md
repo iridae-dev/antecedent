@@ -4,7 +4,9 @@ A treatment can affect more than the person who receives it: a household's energ
 
 The guide covers independent Bernoulli assignment on a fixed network, two-stage randomization of treatment saturation within clusters, and observational networks. The first two use their declared randomization laws; an observational analysis also depends on the exposure model and no-confounding assumptions you supply.
 
-You supply the network as directed edges between row indexes. An edge is `(from, to)`, `(from, to, weight)`, or `NetworkEdge`. You supply the realized binary assignment in row order. An exposure is a function of a unit's own treatment and its neighbors' treatments. `NeighborCount` is the neighbor count. `NeighborFraction` is the neighbor fraction. `WeightedNeighborExposure` is a weighted neighbor exposure. An `ExposureLevel(own, neighbors)` names one value of that function. Every contrast compares two levels. The cluster calls also take a `PartialInterference(clusters)` partition. Units influence others only inside their cluster. Antecedent checks that every network edge stays inside it.
+Supply directed network edges between row indexes as `(from, to)`, `(from, to, weight)` or `NetworkEdge`, along with the realized binary assignment in row order. An exposure combines a unit's own treatment with its neighbors' treatments. `NeighborCount`, `NeighborFraction` and `WeightedNeighborExposure` define three such neighbor summaries. An `ExposureLevel(own, neighbors)` names one value; each contrast compares two levels.
+
+Cluster calls also take a `PartialInterference(clusters)` partition, declaring that units influence others only within their cluster. Antecedent checks that every supplied network edge stays inside the declared partition.
 
 The estimand of a contrast from level `e0` to level `e1` is `mu(e1) - mu(e0)`, where `mu(e)` is the average over units of the potential outcome `Y_i(e)` under exposure `e`. Horvitz-Thompson and Hajek estimators weight each unit observed at `e` by the inverse of its probability of being at `e` under the design.
 

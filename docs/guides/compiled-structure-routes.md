@@ -105,17 +105,9 @@ posterior is accepted only from a search over the schema's columns in order.
 
 ## Mechanisms
 
-An attribution or simulation study fits its mechanisms from a `MechanismProgram`. By
-default that is the standard registry, choosing for each node by best held-out score. In
-Rust, call `MechanismProgram::from_candidates` to declare the candidates. Call
-`with_options` to declare the splits. `with_wrapped_prefit` runs a model whose mechanisms
-you replaced with your own code. The wrapped variables enter the program label
-(`gcm.registry.wrapped.<digest>`). Such a model is never refitted. On other rows the call
-refuses. The program's label is part of the statistical program you run. Every result
-publishes the per-node selection record. In Rust, call `MechanismProgram::with_prefit` to
-reuse an existing fit when the call runs on the same rows. The match is by content digest.
-Uncertainty from the mechanism fit is not quantified (see
-[Mechanism selection](mechanism-selection.md)).
+An attribution or simulation study fits its mechanisms from a `MechanismProgram`. The default registry selects a family for each node by its held-out score. In Rust, `MechanismProgram::from_candidates` declares candidates and `with_options` declares splits; each result publishes the per-node selection record.
+
+To reuse an existing fit on the same rows, use `MechanismProgram::with_prefit`; matching uses a content digest. `with_wrapped_prefit` instead runs a model with mechanisms replaced by your own code. Wrapped variables are included in its program label, `gcm.registry.wrapped.<digest>`. A wrapped model is never refitted and refuses different rows. The label is part of the statistical program being run. Uncertainty from fitting mechanisms is not quantified; see [mechanism selection](mechanism-selection.md).
 
 ## Resources and cancellation
 

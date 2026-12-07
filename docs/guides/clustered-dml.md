@@ -331,15 +331,9 @@ caller's ownership declaration:
   on both sides. A single connected component leaves nothing to split and is refused
   (`invalid_argument`).
 
-Units are dealt to the halves by a seeded shuffle of the sorted distinct unit ids, so the
-split is a function of the set of units and the seed, not of row order. The returned
-`screen_id` is `"<id>;seed=<16 hex digits>;units=<digest>"`, where the digest is a blake3
-payload digest of the sorted distinct unit ids, so every recorded `CandidateSelection`
-names the seed and the unit set; the Rust `ScreenSplitReceipt` also carries the unit kind,
-the unit count and the number of units per half. The split is the existing
-`screen_rows`/`estimate_rows` pair, so the existing disjointness record applies unchanged.
-This is a data-ownership guarantee about the split only; it does not make the winning
-candidate's interval calibrated, and it carries no family-wise coverage claim.
+The split first sorts the distinct unit IDs, then uses a seeded shuffle to assign units to halves. It therefore depends on the unit set and seed, not row order. Every `CandidateSelection` records `screen_id` as `"<id>;seed=<16 hex digits>;units=<digest>"`, where the digest is a blake3 payload digest of the sorted unit IDs. The Rust `ScreenSplitReceipt` also records the unit kind, total count and count in each half.
+
+The existing `screen_rows` and `estimate_rows` pair carries the disjointness record. That is a guarantee about data ownership in this split—not a calibration claim for the selected candidate's interval or a family-wise coverage claim.
 
 ## Clusters for propensity weighting, stratification and the causal forest
 

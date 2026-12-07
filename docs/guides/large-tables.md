@@ -91,15 +91,9 @@ numeric ingest of an analysis, as they do for in-memory data.
 
 ## Memory: chunks, quotes and refusals
 
-Each chunk is 65,536 rows by default. Set `chunk_rows=` on `from_parquet` or
-`from_arrow_ipc`. The chunk is charged to the admission pool before it is decoded and again
-before its library-owned columns are built. Pass
-`execution=Execution(limits=ResourceLimits(memory_bytes=...))` to bound that pool. The
-execution's `cancel` token stops a read. When the pool cannot hold one chunk the read is
-refused with the bytes needed, the bytes available and the next attempt. The next attempt is
-a smaller chunk, or a larger pool. Nothing stays charged. Arrow IPC record batches keep the
-size their writer chose. A batch larger than the chunk quote is charged as soon as it is
-decoded. It is refused when the pool cannot hold it.
+Chunks default to 65,536 rows; set `chunk_rows=` on `from_parquet` or `from_arrow_ipc` to change the size. A chunk is charged to the admission pool before decoding and again before its library-owned columns are built. Bound that pool with `execution=Execution(limits=ResourceLimits(memory_bytes=...))`; the execution's `cancel` token can stop a read.
+
+If the pool cannot hold a chunk, the refusal reports bytes needed, bytes available and the next attempt: a smaller chunk or a larger pool. Nothing remains charged. Arrow IPC record batches retain the size selected by their writer. A batch larger than the chunk quote is charged as soon as it is decoded and refused if the pool cannot hold it.
 
 An analysis that needs the whole table resident is quoted first. Call `quote(columns)`. You
 get a `MemoryQuote`: `total_bytes`, `resident_bytes`, `chunk_bytes` and `chunk_rows`. The

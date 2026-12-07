@@ -88,15 +88,9 @@ normality test is implied.
 
 ## Cost and coverage
 
-Basic counts scan all rows. Shape, sample distinctness, missingness patterns and
-duplicate rows inspect at most 4,096 evenly spaced row indices by default. This
-selection is deterministic across seeds and threads. It makes no random-sampling
-or representativeness guarantee. Every relevant check and finding records whether
-it used a sample. Sample duplicate counts and cardinality are never extrapolated
-to the full table. Duplicate equality normalizes signed zero and uses one missing
-token for missing or non-finite cells. It preserves typed integer and categorical
-equality. It covers all retained inspected columns. It does not establish that two
-records represent the same real-world observation.
+Basic counts scan every row. Shape, sample distinctness, missingness patterns and duplicate checks inspect at most 4,096 evenly spaced row indices by default. That selection is deterministic across seeds and threads; it is not a random sample or a guarantee of representativeness. Each relevant check and finding records whether it used a sample, and sampled duplicate counts and cardinality are not extrapolated to the full table.
+
+Duplicate equality normalizes signed zero and uses one missing token for missing or non-finite cells. It preserves typed integer and categorical equality and covers all retained inspected columns. Equal rows do not establish that the records describe the same real-world observation.
 
 Preflight relationship checks run automatically only on complete designs with
 at most 4,096 rows and 64 adjustment-design columns. A wider or taller design is

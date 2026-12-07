@@ -40,17 +40,9 @@ result.statement                   # the wording that must accompany the range
 result.decision_source             # decide through antecedent.sensitivity_decision
 ```
 
-The violation family has one parameter. The transported quantity differs from
-the point value by a shift `s` with `0 <= s <= bound`, additive (in the
-quantity's units) or proportional (a fraction of the point value). At shift `s`
-the range is `[v - s, v + s]` or `[v - s|v|, v + s|v|]`, evaluated at the
-declared grid. It is built into the sensitivity artifact. Tipping
-and decision consumption apply to it directly. `reference_reached_at` reports the
-shift at which a reference value is reached. The range is built from a
-transported response's own point value, coordinate and receipt. The sealed
-artifact is bound to that target and quantity. A response whose value is a law
-has no single point to shift and is refused
-(`transport_sensitivity.law_response_not_scalar`).
+The violation family has one parameter: a shift `s` between zero and the declared bound. The shift can be additive, in the quantity's units, or proportional, as a fraction of the point value. At a grid value `s`, the corresponding range is `[v - s, v + s]` or `[v - s|v|, v + s|v|]`.
+
+The sensitivity artifact retains this range for tipping and decision analyses. `reference_reached_at` reports the shift at which the range reaches a reference value. The range is built from the transported response's point, coordinate and receipt, and the sealed artifact is bound to that target and quantity. A response that is a law has no single point to shift and is refused with `transport_sensitivity.law_response_not_scalar`.
 
 It is an assumption range. It is not a confidence or credible interval. No
 probability attaches to a shift. The `bound` is your declaration. The data do

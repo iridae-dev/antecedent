@@ -30,16 +30,9 @@ for example after a refusal), see [when the effect is not identified](fallback.m
 
 ## Raw versus adjusted
 
-The raw contrast is `mean(Y | T=1) - mean(Y | T=0)` over the complete rows, with the Welch
-standard error `sqrt(s1^2/n1 + s0^2/n0)`. It is set beside an adjusted estimate that was
-computed under **the same estimand coding**: a difference of means, active level 1 versus
-control level 0, on the all-observed population. Anything else is refused rather than
-compared. Another scale or level coding is `route_not_supported`
-(`descriptive_comparison.estimand_coding_mismatch`). A subpopulation, treated-only or
-reweighted target is `population_not_estimable`
-(`descriptive_comparison.population_not_all_observed`). A treatment arm with no rows is
-refused with `arm_not_populated` (`descriptive_comparison.arm_not_populated`). The codes are
-listed in the [refusal code reference](../reference/refusal-codes.md#other-registered-refusal-codes).
+The raw contrast is `mean(Y | T=1) - mean(Y | T=0)` over complete rows, with Welch standard error `sqrt(s1^2/n1 + s0^2/n0)`. It can be compared with an adjusted estimate only when both use **the same estimand coding**: active level 1 versus control level 0, as a difference of means for the all-observed population.
+
+Other scales or level codings are refused with `route_not_supported` and `descriptive_comparison.estimand_coding_mismatch`. A subpopulation, treated-only or reweighted target is refused with `population_not_estimable` and `descriptive_comparison.population_not_all_observed`. An empty treatment arm produces `arm_not_populated` and `descriptive_comparison.arm_not_populated`. See the [refusal code reference](../reference/refusal-codes.md#other-registered-refusal-codes).
 
 `gap = raw - adjusted`. Read it as "how far adjustment moved this number". Do not read it as
 bias, as confounding, or as a causal decomposition. It also contains the adjustment model's

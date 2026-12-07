@@ -113,20 +113,11 @@ In Python, `AdaptiveInferenceSession.derive_procedure(elements)` returns the `Ad
 
 ### Declaring the procedure
 
-A `ProcedureDeclaration` holds the assignment rule, enrolment schedule,
-outcome observation (lag and loss), exposure model, stopping rule and final
-selection. Nothing is defaulted. A missing element is refused with its own
-detail. The validated `ProcedureSpec` is the only input of these calls. The
-design is batched sequential with Bernoulli outcomes, at most 4 arms, 4
-contexts, 8 cells, 24 looks and 65,535 units. Declaration capacity is separate
-from the cost of deriving the uncertainty. The exact law is bounded by its live
-states (1,000,000) and unit expansions (60,000,000). A procedure of a few
-hundred units or more is refused there with `exact_law_states_exceeded` or
-`exact_law_work_exceeded`. It is derived by the whole-procedure simulation
-instead. That simulation is admitted against a work budget (replications x units x
-measurements, 4,000,000,000) and the memory budget of the execution context
-(`simulation_work_exceeded`, `simulation_memory_exceeded`). It returns a receipt of
-the work done. Only an empty or unordered schedule is `looks_not_ordered`.
+A `ProcedureDeclaration` names the assignment rule, enrollment schedule, outcome observation (lag and loss), exposure model, stopping rule and final selection. Nothing is defaulted; a missing element is refused with its own detail. These calls take the validated `ProcedureSpec`.
+
+The declaration supports a batched sequential design with Bernoulli outcomes, at most 4 arms, 4 contexts, 8 cells, 24 looks and 65,535 units. That capacity is separate from the cost of deriving uncertainty. The exact law is bounded by 1,000,000 live states and 60,000,000 unit expansions. Larger procedures can be refused with `exact_law_states_exceeded` or `exact_law_work_exceeded` and derived by whole-procedure simulation instead.
+
+Simulation is admitted against a work budget of 4,000,000,000 for the product of replications × units × measurements and the execution context's memory budget. It can refuse with `simulation_work_exceeded` or `simulation_memory_exceeded` and returns a receipt of completed work. Only an empty or unordered schedule produces `looks_not_ordered`.
 
 A Thompson rule may carry a minimum exploration probability
 (`AssignmentRule.thompson_beta_floored`). A stopping rule may stop for
