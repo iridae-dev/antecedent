@@ -11387,6 +11387,10 @@ def sequential_rollout_step(
     checkpoint: bytes | None = None,
     retained: str | None = None,
 ) -> tuple[str | None, bytes | None, str | None]: ...
+def sequential_action_setting(
+    family: str, parameter: str, units: str, bounds: tuple[float, float], value: float
+) -> tuple[str | None, str | None]: ...
+def sequential_action_setting_from_label(label: str) -> tuple[str | None, str | None]: ...
 def sequential_value_of_evidence(
     model_json: str,
     voi_request_json: str,

@@ -261,6 +261,48 @@ print(json.dumps(asdict(result)))
     )
 
 
+def test_named_and_parameterized_actions_share_the_compiled_policy_and_replay():
+    short = se.ActionSetting("inspect", "duration", "minute", (1.0, 10.0), 2.0)
+    long = replace(short, value=6.0)
+    base = actions()
+    lower = base[INSPECT].at(short)
+    higher = replace(base[INSPECT], utility_cost=0.5).at(long)
+    problem = model(actions=(*base[:INSPECT], lower, *base[INSPECT + 1 :], higher))
+    policies = []
+    for label in (short.label, long.label):
+        index = problem.action_index(label)
+        policies.append(
+            se.Policy.deterministic(
+                f"choose {index}",
+                {(): label, ((index, 0),): "ship", ((index, 1),): "repair"},
+                model=problem,
+            )
+        )
+    assert se.evaluate(problem, policies[0]).value == pytest.approx(1.5)
+    assert se.evaluate(problem, policies[1]).value == pytest.approx(1.25)
+    retained = se.seal(problem, policies[0])
+    replayed = se.consume_artifact(
+        bytes(retained.export()), evaluation=retained.identities["evaluation"]
+    )
+    assert replayed.model.actions[INSPECT].setting == short
+    assert replayed.model.actions[SHIP].setting is None
+    assert replayed.decision_at((), expected_model=retained.identities["model"]).actions == (
+        (INSPECT, 1.0),
+    )
+
+    with pytest.raises(se.SequentialEvaluationRefusal, match="invalid action setting"):
+        base[INSPECT].at(replace(short, value=20.0))
+    conflicting = replace(
+        problem,
+        actions=(
+            *problem.actions[:-1],
+            base[INSPECT].at(replace(long, units="second")),
+        ),
+    )
+    with pytest.raises(se.SequentialEvaluationRefusal, match="different parameter domains"):
+        se.evaluate(conflicting, policies[0])
+
+
 # --------------------------------------------------------------------------- the oracle
 
 ACTS = {

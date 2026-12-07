@@ -941,6 +941,7 @@ impl core::clone::Clone for antecedent_design::sensitivity_decision::Sensitivity
 impl core::clone::Clone for antecedent_design::sensitivity_decision::SensitivityDecisionResult
 impl core::clone::Clone for antecedent_design::sensitivity_decision::SensitivityDecisionSpec
 impl core::clone::Clone for antecedent_design::sequential_evaluation::ActionRole
+impl core::clone::Clone for antecedent_design::sequential_evaluation::ActionSetting
 impl core::clone::Clone for antecedent_design::sequential_evaluation::ActionSpec
 impl core::clone::Clone for antecedent_design::sequential_evaluation::ActionSupport
 impl core::clone::Clone for antecedent_design::sequential_evaluation::BeliefTracker
@@ -2098,6 +2099,7 @@ impl core::cmp::PartialEq for antecedent_design::sensitivity_decision::Sensitivi
 impl core::cmp::PartialEq for antecedent_design::sensitivity_decision::SensitivityDecisionResult
 impl core::cmp::PartialEq for antecedent_design::sensitivity_decision::SensitivityDecisionSpec
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::ActionRole
+impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::ActionSetting
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::ActionSpec
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::ActionSupport
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::CensoringRule
@@ -3170,6 +3172,7 @@ impl core::fmt::Debug for antecedent_design::sensitivity_decision::SensitivityDe
 impl core::fmt::Debug for antecedent_design::sensitivity_decision::SensitivityDecisionResult
 impl core::fmt::Debug for antecedent_design::sensitivity_decision::SensitivityDecisionSpec
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::ActionRole
+impl core::fmt::Debug for antecedent_design::sequential_evaluation::ActionSetting
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::ActionSpec
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::ActionSupport
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::BeliefTracker
@@ -4429,6 +4432,7 @@ impl core::marker::Freeze for antecedent_design::sensitivity_decision::Sensitivi
 impl core::marker::Freeze for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::marker::Freeze for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::marker::Freeze for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -5346,6 +5350,7 @@ impl core::marker::Send for antecedent_design::sensitivity_decision::Sensitivity
 impl core::marker::Send for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::marker::Send for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::marker::Send for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -6146,6 +6151,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::sensitivity_decisi
 impl core::marker::StructuralPartialEq for antecedent_design::sensitivity_decision::SensitivityDecisionResult
 impl core::marker::StructuralPartialEq for antecedent_design::sensitivity_decision::SensitivityDecisionSpec
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::ActionRole
+impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::ActionSetting
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::ActionSpec
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::ActionSupport
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::CensoringRule
@@ -7056,6 +7062,7 @@ impl core::marker::Sync for antecedent_design::sensitivity_decision::Sensitivity
 impl core::marker::Sync for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::marker::Sync for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::marker::Sync for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -7974,6 +7981,7 @@ impl core::marker::Unpin for antecedent_design::sensitivity_decision::Sensitivit
 impl core::marker::Unpin for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::marker::Unpin for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::marker::Unpin for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -8881,6 +8889,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sensitivity_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -9786,6 +9795,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sensitivity_dec
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sensitivity_decision::SensitivityDecisionResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sensitivity_decision::SensitivityDecisionSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::ActionRole [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::ActionSetting [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::ActionSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::ActionSupport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::BeliefTracker [auto]
@@ -10088,6 +10098,7 @@ impl serde_core::ser::Serialize for antecedent_design::rollout_artifact::Rollout
 impl serde_core::ser::Serialize for antecedent_design::rollout_artifact::RolloutExpectation
 impl serde_core::ser::Serialize for antecedent_design::rollout_artifact::RolloutSource
 impl serde_core::ser::Serialize for antecedent_design::rollout_artifact::StateInterpretation
+impl serde_core::ser::Serialize for antecedent_design::sequential_evaluation::ActionSetting
 impl serde_core::ser::Serialize for antecedent_design::sequential_evaluation_artifact::ActionProbabilityWire
 impl serde_core::ser::Serialize for antecedent_design::sequential_evaluation_artifact::ActionWire
 impl serde_core::ser::Serialize for antecedent_design::sequential_evaluation_artifact::BoundaryWire
@@ -10440,6 +10451,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::rollout_artifa
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::rollout_artifact::RolloutExpectation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::rollout_artifact::RolloutSource
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::rollout_artifact::StateInterpretation
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::sequential_evaluation::ActionSetting
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::sequential_evaluation_artifact::ActionProbabilityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::sequential_evaluation_artifact::ActionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::sequential_evaluation_artifact::BoundaryWire
@@ -13462,6 +13474,11 @@ pub field antecedent_design::sensitivity_decision::SensitivityDecisionResult::st
 pub field antecedent_design::sensitivity_decision::SensitivityDecisionSpec::range: core::option::Option<(f64, f64)>
 pub field antecedent_design::sensitivity_decision::SensitivityDecisionSpec::sampling_composition: core::option::Option<alloc::string::String>
 pub field antecedent_design::sensitivity_decision::SensitivityDecisionSpec::weights: core::option::Option<alloc::vec::Vec<f64>>
+pub field antecedent_design::sequential_evaluation::ActionSetting::bounds: (f64, f64)
+pub field antecedent_design::sequential_evaluation::ActionSetting::family: alloc::string::String
+pub field antecedent_design::sequential_evaluation::ActionSetting::parameter: alloc::string::String
+pub field antecedent_design::sequential_evaluation::ActionSetting::units: alloc::string::String
+pub field antecedent_design::sequential_evaluation::ActionSetting::value: f64
 pub field antecedent_design::sequential_evaluation::ActionSpec::channel: core::option::Option<antecedent_design::sequential_evaluation::ObservationChannel>
 pub field antecedent_design::sequential_evaluation::ActionSpec::delayed: core::option::Option<antecedent_design::sequential_evaluation::DelayedOutcome>
 pub field antecedent_design::sequential_evaluation::ActionSpec::immediate_utility: alloc::vec::Vec<f64>
@@ -14692,6 +14709,8 @@ pub fn <antecedent_design::sensitivity_decision::SensitivityDecisionError>::cons
 pub fn <antecedent_design::sensitivity_decision::SensitivityDecisionError>::const fn reason_code(&self) -> &'static str
 pub fn <antecedent_design::sequential_evaluation::ActionRole>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::sequential_evaluation::ActionRole>::fn from_name(name: &str) -> core::option::Option<Self>
+pub fn <antecedent_design::sequential_evaluation::ActionSetting>::fn from_label(label: &str) -> antecedent_design::sequential_evaluation::SequentialResult<core::option::Option<Self>>
+pub fn <antecedent_design::sequential_evaluation::ActionSetting>::fn to_label(&self) -> antecedent_design::sequential_evaluation::SequentialResult<alloc::string::String>
 pub fn <antecedent_design::sequential_evaluation::ActionSupport>::fn by_action(default_allowed: alloc::vec::Vec<bool>) -> Self
 pub fn <antecedent_design::sequential_evaluation::ActionSupport>::fn default_allowed(&self) -> &[bool]
 pub fn <antecedent_design::sequential_evaluation::ActionSupport>::fn everywhere(actions: usize) -> Self
@@ -15802,6 +15821,7 @@ pub struct antecedent_design::scientific_source::ScopedProgramSearchResult has p
 pub struct antecedent_design::sensitivity_decision::SensitivityDecisionError
 pub struct antecedent_design::sensitivity_decision::SensitivityDecisionResult
 pub struct antecedent_design::sensitivity_decision::SensitivityDecisionSpec
+pub struct antecedent_design::sequential_evaluation::ActionSetting
 pub struct antecedent_design::sequential_evaluation::ActionSpec
 pub struct antecedent_design::sequential_evaluation::ActionSupport
 pub struct antecedent_design::sequential_evaluation::ActionSupport has private fields

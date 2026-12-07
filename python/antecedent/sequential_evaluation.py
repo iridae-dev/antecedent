@@ -63,7 +63,7 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any
 
@@ -87,6 +87,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "Action",
+    "ActionSetting",
     "BeliefSession",
     "Comparison",
     "ComparisonReport",
@@ -216,6 +217,32 @@ class Delayed:
 
 
 @dataclass(frozen=True, slots=True)
+class ActionSetting:
+    """One declared numeric setting of a named intervention family."""
+
+    family: str
+    parameter: str
+    units: str
+    bounds: tuple[float, float]
+    value: float
+
+    @property
+    def label(self) -> str:
+        """The native canonical binding used by the compiled finite policy."""
+        return str(
+            _result(
+                _native.sequential_action_setting(
+                    self.family,
+                    self.parameter,
+                    self.units,
+                    self.bounds,
+                    self.value,
+                )
+            )["label"]
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Action:
     """One declared action: ``continue`` (state moves, an observation may be emitted) or ``commit``.
 
@@ -250,6 +277,23 @@ class Action:
             raise CausalTypeError("channel must be a measurement_models.MeasurementModel")
         if self.delayed is not None and not isinstance(self.delayed, Delayed):
             raise CausalTypeError("delayed must be a Delayed outcome")
+
+    def at(self, setting: ActionSetting) -> Action:
+        """Bind this action's supplied law and costs to a declared setting."""
+        if not isinstance(setting, ActionSetting) or self.label != setting.family:
+            raise CausalValueError("the setting family must match the declared action label")
+        return replace(self, label=setting.label)
+
+    @property
+    def setting(self) -> ActionSetting | None:
+        """Read the retained setting, or ``None`` for an ordinary named action."""
+        wire = _result(_native.sequential_action_setting_from_label(self.label))["setting"]
+        if wire is None:
+            return None
+        lower, upper = wire["bounds"]
+        return ActionSetting(
+            wire["family"], wire["parameter"], wire["units"], (lower, upper), wire["value"]
+        )
 
     def _wire(self, states: int) -> dict[str, Any]:
         immediate = self.immediate_utility

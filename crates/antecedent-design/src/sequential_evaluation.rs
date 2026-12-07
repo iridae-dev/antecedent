@@ -73,6 +73,7 @@ macro_rules! refusal {
     };
 }
 
+mod action_setting;
 mod belief;
 mod comparison;
 mod gformula;
@@ -86,6 +87,7 @@ use std::fmt;
 
 use antecedent_contract::ExternalRefusal;
 
+pub use action_setting::ActionSetting;
 pub use belief::{BeliefTracker, ObservationReceipt};
 pub use comparison::{
     ComparisonKind, ComparisonReport, ComparisonRow, ComparisonSpec, VoiCheck, VoiRequest,

@@ -48,6 +48,21 @@ print(evaluation.assumptions)     # the exchangeability, consistency and positiv
 
 A history is a tuple of `(action, observation)` pairs, actions by index (`Policy.deterministic` also accepts action labels when you pass `model=`). The value is `-0.25 + 0.5 * (-1.5) + 0.5 * 5 = 1.5`: the alarm fires with probability 0.5, after which `P(faulty) = 0.75` and repair is worth `-1.5`; with no alarm `P(faulty) = 0.25` and shipping is worth `5`. `evaluation.histories` and `evaluation.decisions` hold the receipts that add up to this value, and `evaluation.inference` names the claim (`point_only`). No interval is attached, because the value is exact given the declared model.
 
+### Mix named actions with parameter settings
+
+Use `action.at(se.ActionSetting(family, parameter, units, bounds, value))` to bind
+that action's supplied transition, observation law, utility, and resource use to
+a numeric setting. A policy can choose between ordinary named actions and settings
+of a named family in the same history table. For each family, Rust checks units and
+bounds for consistency and refuses out-of-range settings. Every supported setting
+has its own declared law and costs. The compiler evaluates the finite declared grid.
+
+For example, `inspect` can offer durations of 2 and 6 minutes with declared bounds
+of 1 to 10 minutes, alongside ordinary `ship` and `repair` actions. The native
+label binds the family, parameter, units, and exact value and bounds into the model
+identity. After artifact replay, `action.setting` returns those facts so a worker
+can apply the retained decision for a reachable history.
+
 ## Boundary
 
 | Item | Supported | Refused |

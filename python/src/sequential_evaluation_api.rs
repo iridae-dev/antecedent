@@ -36,6 +36,35 @@ const MAX_DECLARATION_BYTES: usize = 128 * 1024 * 1024;
 
 type Pair = (Option<String>, Option<String>);
 
+#[pyfunction]
+fn sequential_action_setting(
+    family: &str,
+    parameter: &str,
+    units: &str,
+    bounds: (f64, f64),
+    value: f64,
+) -> PyResult<Pair> {
+    let setting = seq::ActionSetting {
+        family: family.into(),
+        parameter: parameter.into(),
+        units: units.into(),
+        bounds,
+        value,
+    };
+    Ok(match setting.to_label() {
+        Ok(label) => ok_json(&json!({"label": label})),
+        Err(error) => refused_pair(refusal(&error)),
+    })
+}
+
+#[pyfunction]
+fn sequential_action_setting_from_label(label: &str) -> PyResult<Pair> {
+    Ok(match seq::ActionSetting::from_label(label) {
+        Ok(setting) => ok_json(&json!({"setting": setting})),
+        Err(error) => refused_pair(refusal(&error)),
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Declarations
 // ---------------------------------------------------------------------------
@@ -1220,6 +1249,8 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sequential_off_policy, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_rollout, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_rollout_step, m)?)?;
+    m.add_function(wrap_pyfunction!(sequential_action_setting, m)?)?;
+    m.add_function(wrap_pyfunction!(sequential_action_setting_from_label, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_value_of_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_compare, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_check_request, m)?)?;

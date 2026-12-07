@@ -414,6 +414,7 @@ impl FiniteSequentialModel {
 
     pub(crate) fn compile(&self) -> SequentialResult<Compiled> {
         self.check_header()?;
+        super::action_setting::check_domains(&self.actions)?;
         let states = self.states.len();
         let mut actions = Vec::with_capacity(self.actions.len());
         for action in &self.actions {
