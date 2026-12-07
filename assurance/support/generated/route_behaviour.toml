@@ -13911,3 +13911,70 @@ refusals = [
 routes = [
   { route = "antecedent.design.rank_designs", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
+
+[[record]]
+id = "structural.mechanism_revision_stacked_composition"
+lowered = true
+refusals = [
+  { code = "not_supported", detail = "mechanism_revision.publication_not_supported" },
+  { code = "invalid_argument", detail = "mechanism_revision.membership_validation_missing" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.membership_validation_overlaps_fit" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.membership_validation_overlaps_selection" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.membership_validation_overlaps_proposal" },
+  { code = "evidence_overlap_unknown", detail = "mechanism_revision.membership_validation_overlap_unknown" },
+  { code = "invalid_argument", detail = "mechanism_revision.stacking_candidates_invalid" },
+  { code = "invalid_argument", detail = "mechanism_revision.stacking_validation_invalid" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_weights_mismatch" },
+  { code = "decision_contract_unsatisfied", detail = "mechanism_revision.decision_unsatisfied" },
+  { code = "invalid_argument", detail = "mechanism_revision.decision_unsatisfied" },
+  { code = "route_not_supported", detail = "mechanism_revision.request_unsupported" },
+  { code = "invalid_argument", detail = "mechanism_revision.numerical_failure" },
+  { code = "cancelled_no_claim", detail = "mechanism_revision.cancelled" },
+  { code = "invalid_argument", detail = "mechanism_revision.version_unbound" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_kind_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_premises_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_result_mismatch" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_unreplayable" },
+]
+routes = [
+  { route = "antecedent_stats.stacking_weights", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_stats.bootstrap_stacking_weights", stage = "uncertainty", status = "supported", claim = "point_only" },
+  { route = "antecedent_model.stack_linear_gaussian", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_model.stack_finite_tables", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_contract.check_stacking_memberships", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.stack", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.mechanism_revision.StackedMechanismComposition.export", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "structural.mechanism_partial_pooling"
+lowered = true
+refusals = [
+  { code = "not_supported", detail = "mechanism_revision.publication_not_supported" },
+  { code = "mechanism_composition_incoherent", detail = "mechanism_revision.pooling_exchangeability_undeclared" },
+  { code = "quantity_semantics_mismatch", detail = "mechanism_revision.pooling_coordinate_mismatch" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.pooling_evidence_double_counted" },
+  { code = "evidence_overlap_unknown", detail = "mechanism_revision.pooling_evidence_overlap_unknown" },
+  { code = "evidence_source_withdrawn", detail = "mechanism_revision.pooling_source_retired" },
+  { code = "invalid_argument", detail = "mechanism_revision.pooling_inputs_invalid" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_pooling_mismatch" },
+  { code = "route_not_supported", detail = "mechanism_revision.request_unsupported" },
+  { code = "invalid_argument", detail = "mechanism_revision.numerical_failure" },
+  { code = "cancelled_no_claim", detail = "mechanism_revision.cancelled" },
+  { code = "invalid_argument", detail = "mechanism_revision.version_unbound" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_kind_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_premises_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_result_mismatch" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_unreplayable" },
+]
+routes = [
+  { route = "antecedent_model.pool_mechanism_parameters", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_contract.check_pooling_admission", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", status = "supported", claim = "point_only" },
+]

@@ -209,16 +209,23 @@ impl MechanismRevisionArtifactError {
                 m,
                 "supply a well formed artifact of the supported version",
             ),
-            Self::Search { stop, summary } => single(
+            Self::Search { stop, summary } => {
                 if *stop == antecedent_core::SearchStop::Cancelled.code() {
-                    antecedent_core::reason_code!("cancelled_no_claim")
+                    single(
+                        antecedent_core::reason_code!("cancelled_no_claim"),
+                        detail::CANCELLED,
+                        summary,
+                        "rerun the consumption to completion",
+                    )
                 } else {
-                    antecedent_core::reason_code!("execution_resource_limit")
-                },
-                *stop,
-                summary,
-                "raise the execution's memory limit or supply a smaller artifact",
-            ),
+                    single(
+                        antecedent_core::reason_code!("execution_resource_limit"),
+                        *stop,
+                        summary,
+                        "raise the execution's memory limit or supply a smaller artifact",
+                    )
+                }
+            }
             Self::UnsupportedVersion { version } => single(
                 antecedent_core::reason_code!("invalid_argument"),
                 detail::ARTIFACT_UNREPLAYABLE,

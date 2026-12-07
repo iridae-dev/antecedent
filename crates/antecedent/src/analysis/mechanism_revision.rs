@@ -125,8 +125,8 @@ use super::StudyBuilder;
 use super::evidence_ledger::EvidenceLedgerSession;
 use super::mechanism_composition::{
     DependenceInput, MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput,
-    MechanismRefit, MechanismSource, PreparedMechanismComposition, cancelled, check_cancelled,
-    declaration_of, model_refusal, publish_mechanism_in,
+    MechanismRefit, MechanismSource, PreparedMechanismComposition, declaration_of, model_refusal,
+    publish_mechanism_in,
 };
 
 type Refusal = MechanismCompositionRefusal;
@@ -216,14 +216,34 @@ fn stacked_refusal(error: StackedError) -> Refusal {
     }
 }
 
+/// The refusal of an execution cancelled before a revision result was formed.
+pub(super) fn cancelled() -> Refusal {
+    refusal_of(
+        antecedent_core::reason_code!("cancelled_no_claim"),
+        "revise",
+        antecedent_core::reason_details::mechanism_revision::CANCELLED,
+        "cancelled before a revision result was formed; this is not a verdict on the mechanisms",
+    )
+}
+
+pub(super) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), Refusal> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    Ok(())
+}
+
 /// A quote the execution cannot admit, under the stop code of its receipt.
 fn search_refusal(stop: &'static str, stage: &'static str, summary: String) -> Refusal {
-    let code = if stop == antecedent_core::SearchStop::Cancelled.code() {
-        antecedent_core::reason_code!("cancelled_no_claim")
-    } else {
-        antecedent_core::reason_code!("execution_resource_limit")
-    };
-    refusal_of(code, stage, stop, summary)
+    if stop == antecedent_core::SearchStop::Cancelled.code() {
+        return refusal_of(
+            antecedent_core::reason_code!("cancelled_no_claim"),
+            stage,
+            antecedent_core::reason_details::mechanism_revision::CANCELLED,
+            summary,
+        );
+    }
+    refusal_of(antecedent_core::reason_code!("execution_resource_limit"), stage, stop, summary)
 }
 
 fn pooling_refusal(error: &PoolingError) -> Refusal {
