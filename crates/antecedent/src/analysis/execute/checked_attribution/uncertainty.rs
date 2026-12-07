@@ -145,7 +145,7 @@ impl CheckedAttributionOperation {
             && ctx.progress.is_none();
         let compute = || {
             computed.set(true);
-            let bounds = (reuse_static || bound_temporal)
+            let bounds = ((reuse_static && fitted.model.n_nodes() <= 2) || bound_temporal)
                 .then(|| AnomalyScoreBounds::new(&fitted.model, data, query))
                 .flatten();
             self.anomaly_bootstrap_accounting(
