@@ -338,10 +338,31 @@ fn interval_artifact_roundtrip_retains_seed_and_rejects_resealed_numeric_edits()
     assert_eq!(consumed.artifact, wire);
     assert_eq!(consumed.artifact.seed, 7);
     assert_eq!(consumed.artifact.numerical.counts[0], 2);
-    assert_ne!(
-        consumed.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+    // The current annotation is set by supplied records alone: none calibrates nothing, and a
+    // record that measured this construction and row count calibrates it.
+    let consume_slot =
+        || JointSensitivityIntervalArtifact::consume(&encoded, &other).unwrap().calibration;
+    let basis = consumed.calibration.basis.clone().expect("the interval reports its construction");
+    let rows = basis.scope.row_count;
+    let record = antecedent_io_core::calibration_test_support::synthetic_record(
+        &basis,
+        "joint_interval",
+        (rows, rows),
     );
+    antecedent_io_core::calibration_test_support::with_calibration_records(Vec::new(), || {
+        assert_ne!(
+            consume_slot().status,
+            antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+        );
+    });
+    antecedent_io_core::calibration_test_support::with_calibration_records(vec![record], || {
+        let slot = consume_slot();
+        assert_eq!(
+            slot.status,
+            antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+        );
+        assert_eq!(slot.record_id.as_deref(), Some(record.id));
+    });
     assert!(JointSensitivityArtifactWire::consume(&encoded, &ctx).is_err());
     assert!(
         JointSensitivityIntervalArtifact::consume(&wire.range.export().unwrap(), &ctx).is_err()
@@ -367,7 +388,9 @@ fn interval_artifact_roundtrip_retains_seed_and_rejects_resealed_numeric_edits()
         antecedent_io_core::contract_section::CalibrationStatus::Calibrated;
     historical.digest = historical.computed_digest().unwrap();
     let read =
-        JointSensitivityIntervalArtifact::consume(&historical.export().unwrap(), &ctx).unwrap();
+        antecedent_io_core::calibration_test_support::with_calibration_records(Vec::new(), || {
+            JointSensitivityIntervalArtifact::consume(&historical.export().unwrap(), &ctx).unwrap()
+        });
     assert_ne!(
         read.calibration.status,
         antecedent_io_core::contract_section::CalibrationStatus::Calibrated,

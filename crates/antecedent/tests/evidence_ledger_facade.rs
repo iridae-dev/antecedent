@@ -29,7 +29,7 @@ use antecedent::{
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::calibration::{CalibrationBasisWire, calibration_slot_in};
 use antecedent_io_core::contract_section::CalibrationStatus;
-use antecedent_io_core::coverage_records_data::{CoverageRecord, RECORDS};
+use antecedent_io_core::coverage_records_data::CoverageRecord;
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
@@ -120,17 +120,6 @@ fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record() {
         let bound = calibration_slot_in(basis, &[fixture]);
         assert_eq!(bound.status, CalibrationStatus::Calibrated, "{method}: {bound:?}");
         assert_eq!(bound.record_id.as_deref(), Some(fixture.id));
-        // The shipped records govern the live slot: bound to the record that measured the
-        // construction, or not measured while measurement has earned none.
-        if RECORDS.iter().any(|record| {
-            record.estimator == basis.key.estimator && record.interval_method == method
-        }) {
-            assert_eq!(slot.status, "calibrated", "{method}: {slot:?}");
-            assert!(slot.record_id.is_some());
-        } else {
-            assert_eq!(slot.status, "not_measured", "{method}: {slot:?}");
-            assert!(slot.record_id.is_none());
-        }
     }
     // Three studies are outside the measured study counts: the interval is reported and its
     // calibration says no record measured the count.
@@ -144,8 +133,18 @@ fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record() {
         .result;
     let interval = session.pooled_interval(three).unwrap();
     assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
-    assert_eq!(interval.report.scalars[0].calibration.status, "not_measured");
-    assert_eq!(interval.report.calibration, "not_measured");
+    // A record measured over more studies than these three does not cover them. The shipped
+    // measurement records are not read, so refreshing measurement cannot change this.
+    let basis = interval.report.scalars[0]
+        .calibration
+        .basis
+        .as_ref()
+        .expect("a pooled interval reports its construction");
+    let mut narrow = fixture_record(basis);
+    narrow.n_min = basis.scope.row_count + 1;
+    narrow.n_max = basis.scope.row_count + 100;
+    let outside = calibration_slot_in(basis, &[narrow]);
+    assert_eq!(outside.status, CalibrationStatus::OutsideMeasuredScope, "{outside:?}");
 }
 
 /// Studies `i = 0..k` of 20 observations each (the last has 17), with scattered

@@ -135,28 +135,29 @@ fn mean_query(score: ScoreKind) -> ScoreIntervalQuery {
 #[test]
 fn a_design_no_record_measured_is_reported_not_calibrated() {
     // Below the measured number of cases, at another level, and for a different dependence
-    // declaration at the same cases.
-    let small = assess(&spec(Design::Iid, 100, FitDeclaration::NotFitted, true));
-    let reported = small.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap();
-    assert_ne!(
-        reported.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
-    );
+    // declaration at the same cases. A supplied record that measured the iid 800-case mean
+    // calibrates exactly that design; the status is never read from the shipped records.
+    let slot = |prepared: &PreparedPredictiveAssessment, query: &ScoreIntervalQuery| {
+        prepared.expected_score_interval(query).unwrap().calibration
+    };
     let measured = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, true));
+    let small = assess(&spec(Design::Iid, 100, FitDeclaration::NotFitted, true));
+    let serial_short = assess(&spec(Design::Serial, 800, FitDeclaration::NotFitted, true));
+    let crps = mean_query(ScoreKind::Crps);
     let mut ninety = mean_query(ScoreKind::Crps);
     ninety.level = 0.9;
-    assert_ne!(
-        measured.expected_score_interval(&ninety).unwrap().calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+    let log = mean_query(ScoreKind::Log);
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || slot(&measured, &crps),
+        || slot(&small, &crps),
     );
-    let serial_short = assess(&spec(Design::Serial, 800, FitDeclaration::NotFitted, true));
-    assert_ne!(
-        serial_short
-            .expected_score_interval(&mean_query(ScoreKind::Log))
-            .unwrap()
-            .calibration
-            .status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || slot(&measured, &crps),
+        || slot(&measured, &ninety),
+    );
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || slot(&measured, &log),
+        || slot(&serial_short, &log),
     );
 }
 

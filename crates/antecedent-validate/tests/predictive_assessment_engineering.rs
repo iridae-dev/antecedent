@@ -173,21 +173,29 @@ fn the_cluster_count_and_serial_bandwidth_set_the_degrees_of_freedom_at_any_case
 
 #[test]
 fn a_case_count_beyond_every_measured_record_is_reported_outside_the_measured_scope() {
-    // The iid construction is measured to a stated upper limit (102,400 cases); one past
-    // it is reported and the slot says it is outside the measured scope, never calibrated.
-    let n = 110_000;
-    let spec = large_iid_spec(n);
-    let report = assess_predictive_laws(&spec, &ctx()).unwrap();
+    // A construction is calibrated only by a supplied record that measured it. A record that
+    // measured 2,000 cases never reaches 110,000: the interval is reported and the slot is
+    // not calibrated there, while the measured size is calibrated by the same record.
     let query = ScoreIntervalQuery {
         predictor: "forecast_a".to_owned(),
         reference: None,
         score: ScoreKind::Crps,
         level: 0.95,
     };
-    let interval = expected_score_interval(&spec, &report, &query).unwrap();
-    assert!(interval.lower < interval.upper);
-    assert_ne!(
-        interval.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+    let assessed = |n: usize| {
+        let spec = large_iid_spec(n);
+        let report = assess_predictive_laws(&spec, &ctx()).unwrap();
+        (spec, report)
+    };
+    let (on_spec, on_report) = assessed(2_000);
+    let (off_spec, off_report) = assessed(110_000);
+    let slot_of = |spec, report| {
+        let interval = expected_score_interval(spec, report, &query).unwrap();
+        assert!(interval.lower < interval.upper);
+        interval.calibration
+    };
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || slot_of(&on_spec, &on_report),
+        || slot_of(&off_spec, &off_report),
     );
 }

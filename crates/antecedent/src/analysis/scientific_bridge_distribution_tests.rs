@@ -594,30 +594,49 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
     assert!((interval.upper - interval.lower - 2.0 * half).abs() < 1e-9);
     assert!((interval.source_standard_error - sd).abs() < 1e-12);
 
-    // Five validation trials are outside every measured design: reported, annotated.
-    let trials = [(0.0, 0.1), (1.0, 1.1), (2.0, 1.9), (3.0, 3.2), (4.0, 3.9)]
-        .iter()
-        .map(|(s, t)| TrialEffectPair { surrogate_effect: *s, terminal_effect: *t })
-        .collect();
-    let line = contract(
-        BridgeMapping::TrialLevelLinear(TrialLevelValidation {
-            trials,
-            min_trials: 5,
-            min_r_squared: 0.9,
-        }),
-        None,
-        Some(SourceMappingDependence::Independent { evidence: "disjoint".into() }),
-    );
+    // Five validation trials are outside a record that measured twenty: reported, annotated
+    // not calibrated, while the same supplied record calibrates the twenty-trial line.
+    // The five-trial line keeps its original trials; the twenty-trial line is a denser set on
+    // the same relation. Both are validated with the same requirements (five trials, R^2 0.9).
+    let pairs = |count: usize| -> Vec<TrialEffectPair> {
+        if count == 5 {
+            return [(0.0, 0.1), (1.0, 1.1), (2.0, 1.9), (3.0, 3.2), (4.0, 3.9)]
+                .iter()
+                .map(|(s, t)| TrialEffectPair { surrogate_effect: *s, terminal_effect: *t })
+                .collect();
+        }
+        (0..count)
+            .map(|i| {
+                let x = 0.5 + 1.5 * f64::from(u32::try_from(i).unwrap()) / (count as f64 - 1.0);
+                TrialEffectPair {
+                    surrogate_effect: x,
+                    terminal_effect: 0.1 + 0.9 * x + 0.1 * (i as f64).sin(),
+                }
+            })
+            .collect()
+    };
     let near_two =
         draws_table(20_000, 2.0, 0.05, DistributionMeaningWire::CausalFunctionalPosterior);
-    let bridged = PreparedScientificBridgeDistribution::prepare(line)
-        .unwrap()
-        .derive(&near_two, None, 3)
-        .unwrap();
-    let reported = bridged.bridged_interval(0.95).expect("reported without a measured design");
-    assert_ne!(
-        reported.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
+    let bridged_line = |count: usize| {
+        let line = contract(
+            BridgeMapping::TrialLevelLinear(TrialLevelValidation {
+                trials: pairs(count),
+                min_trials: 5,
+                min_r_squared: 0.9,
+            }),
+            None,
+            Some(SourceMappingDependence::Independent { evidence: "disjoint".into() }),
+        );
+        PreparedScientificBridgeDistribution::prepare(line)
+            .unwrap()
+            .derive(&near_two, None, 3)
+            .unwrap()
+    };
+    let few = bridged_line(5);
+    let many = bridged_line(20);
+    antecedent_io_core::calibration_test_support::assert_status_follows_records(
+        || many.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
+        || few.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
     );
 }
 

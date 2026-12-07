@@ -112,6 +112,8 @@ pub mod bayesian_posterior_row;
 pub mod binary_policy_constraints;
 mod builder;
 pub(crate) use builder::construction_keys;
+#[cfg(test)]
+mod calibration_fixture;
 mod candidate_screen_units;
 /// Scientifically closed categorical posterior compiler candidate.
 pub mod categorical_posterior_candidate;

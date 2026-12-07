@@ -29,6 +29,9 @@ pub mod bridge_posterior_interval;
 pub mod bridge_trial_interval;
 pub mod byte_cursor;
 pub mod calibration;
+#[cfg(any(test, feature = "test-util"))]
+#[doc(hidden)]
+pub mod calibration_test_support;
 pub mod callback_result_artifact;
 pub mod canonical_json;
 pub mod capacity_account;

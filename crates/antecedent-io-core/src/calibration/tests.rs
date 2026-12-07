@@ -524,11 +524,12 @@ fn exact_publication_excludes_a_fresh_boundary_from_its_sibling() {
     assert_eq!(calibration_slot_in(&b, &candidates).status, "measured_below_nominal");
 
     let allocated = [owner.id.to_owned()];
-    let fresh = calibration_slot_for_records(&b, &candidates, &allocated, |_| true);
+    let fresh = calibration_slot_from_owned_records(&b, &candidates, &allocated, |_| true);
     assert_eq!(fresh.status, "calibrated");
     assert_eq!(fresh.record_id.as_deref(), Some(owner.id));
 
-    let stale = calibration_slot_for_records(&b, &candidates, &allocated, |r| r.id == sibling.id);
+    let stale =
+        calibration_slot_from_owned_records(&b, &candidates, &allocated, |r| r.id == sibling.id);
     assert_eq!(stale.status, "not_measured");
     assert!(stale.record_id.is_none());
     assert!(calibration_slot(&b).record_id.is_none());
@@ -1358,4 +1359,68 @@ fn a_confirmed_range_binds_only_to_the_exact_construction_estimand_level_depende
     let stale = calibration_slot_with(&at(1600), &[record], |_| false);
     assert_eq!(stale.status, "outside_measured_scope");
     assert_eq!(stale.reason.as_deref(), Some(RECORD_NOT_ATTESTING));
+}
+
+fn measured_at_replicates(
+    id: &'static str,
+    replicates_min: u32,
+    observed: f64,
+    boundary: bool,
+) -> CoverageRecord {
+    let mut out = record(id);
+    out.replicates_min = replicates_min;
+    out.observed = observed;
+    out.boundary = boundary;
+    out
+}
+
+fn run_with_replicates(replicates: u32) -> CalibrationBasisWire {
+    let mut b = basis();
+    b.scope.replicates_ok = Some(replicates);
+    b
+}
+
+#[test]
+fn records_sharing_one_replicate_count_keep_the_single_stratum_rule() {
+    let mut low = measured_at_replicates("cov.low", 99, 0.94, false);
+    low.observed = 0.94;
+    let high = measured_at_replicates("cov.high", 99, 0.95, false);
+    let slot = calibration_slot_in(&run_with_replicates(150), &[high, low]);
+    assert_eq!(slot.status, "calibrated");
+    assert_eq!(slot.record_id.as_deref(), Some(low.id));
+    assert_eq!(slot.observed, Some(0.94));
+}
+
+#[test]
+fn a_run_is_governed_by_the_nearest_measured_replicate_stratum_at_or_below_it() {
+    let few = measured_at_replicates("cov.few", 99, 0.93, false);
+    let many = measured_at_replicates("cov.many", 199, 0.95, false);
+    let slot = calibration_slot_in(&run_with_replicates(150), &[many, few]);
+    assert_eq!(slot.status, "calibrated");
+    assert_eq!(slot.record_id.as_deref(), Some(few.id));
+    // At and above the larger stratum the larger record governs.
+    let slot = calibration_slot_in(&run_with_replicates(199), &[few, many]);
+    assert_eq!(slot.record_id.as_deref(), Some(many.id));
+}
+
+#[test]
+fn a_lower_replicate_boundary_does_not_govern_a_run_with_more_replicates() {
+    let tiny = measured_at_replicates("cov.tiny", 2, 0.80, true);
+    let many = measured_at_replicates("cov.many", 199, 0.95, false);
+    let slot = calibration_slot_in(&run_with_replicates(250), &[tiny, many]);
+    assert_eq!(slot.status, "calibrated");
+    assert_eq!(slot.record_id.as_deref(), Some(many.id));
+    // A run inside the boundary's own stratum is still reported as below nominal.
+    let slot = calibration_slot_in(&run_with_replicates(50), &[tiny, many]);
+    assert_eq!(slot.status, "measured_below_nominal");
+    assert_eq!(slot.record_id.as_deref(), Some(tiny.id));
+}
+
+#[test]
+fn a_run_with_fewer_replicates_than_every_covering_record_is_outside_scope() {
+    let two = measured_at_replicates("cov.two", 2, 0.95, false);
+    let many = measured_at_replicates("cov.many", 99, 0.95, false);
+    let slot = calibration_slot_in(&run_with_replicates(1), &[two, many]);
+    assert_eq!(slot.status, "outside_measured_scope");
+    assert_eq!(slot.reason.as_deref(), Some(REPLICATES_BELOW_MEASURED));
 }
