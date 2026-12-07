@@ -102,7 +102,7 @@ The AIPW record makes its own review boundary explicit. Its `method_review.statu
 
 ## Reconstruct the numerical answer independently
 
-The AIPW review links a [reference generator](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/oracle_data/aipw_reference.py), its [frozen numerical output](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/oracle_data/aipw_reference.json), and the [Rust assertions that consume it](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/aipw_reference.rs).
+The AIPW review links a [reference generator](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/oracle_data/aipw_reference.py), its [frozen numerical output](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/oracle_data/aipw_reference.json), and the [Rust assertions that consume it](https://github.com/iridae-dev/antecedent/blob/v3.1.0/crates/antecedent-estimate/tests/aipw_reference.rs). Together they let a reader inspect the reference calculation, the values retained from it and the comparisons actually executed.
 
 The reference uses 60-digit arithmetic through mpmath. It fits its own logistic propensity model and arm-specific least-squares outcome models without importing Antecedent. Higher precision helps distinguish rounding from a formula discrepancy. The separate calculation provides the comparison.
 

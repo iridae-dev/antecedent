@@ -66,9 +66,7 @@ order). It does not test that premise. It is not a tier-identification certifica
 result. The code is `invalid_argument` (`tier_diagnostics.not_a_tiered_average_result`) for a
 non-tiered or joint-cell result.
 
-A cancelled `ctx` is observed on entry, before each of the two tier reads and once per
-scenario. It stops the read with `cancelled_no_claim` (`tier_diagnostics.cancelled`) and no
-diagnostics. A cancelled read is never a partial set. It is never a verdict on the result.
+Cancellation of `ctx` is checked on entry, before each tier read and once per scenario. It stops the operation with `cancelled_no_claim` (`tier_diagnostics.cancelled`) and returns no diagnostics. A cancelled read is neither a partial set of diagnostics nor a verdict on the original result.
 
 Both codes, and `diagnostic_not_available`, are listed in the
 [refusal code reference](../reference/refusal-codes.md#other-registered-refusal-codes). In
