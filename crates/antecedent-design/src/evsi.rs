@@ -52,8 +52,9 @@ use crate::preposterior::{DecisionPrior, DecisionSignal, EvsiMonteCarlo, Prepost
 use crate::rank_rows::{AdjacentRank, evsi_bound_violation, rank_rows};
 use crate::ranker::DesignRankConfig;
 use crate::signal::{
-    ExternalDecisionValues, PreparedLaw, RefusalBuilder, SignalError, SignalProvider,
-    SignalReceipt, SignalTrustLabel, SignalUpdateMode, remember_prepared, state_key,
+    ExternalDecisionValues, ExternalPosteriorRows, PreparedLaw, RefusalBuilder, SignalError,
+    SignalProvider, SignalReceipt, SignalTrustLabel, SignalUpdateMode, remember_prepared,
+    state_key,
 };
 
 /// Positive linear map from the caller's cost unit to the decision's utility unit:
@@ -872,6 +873,65 @@ fn values_value<A>(
     })
 }
 
+/// Prior mass of every row, normalized.
+fn prior_masses(prior: &DecisionPrior<f64>) -> Option<Vec<f64>> {
+    match prior {
+        DecisionPrior::Draws(states) => Some(vec![1.0 / states.len() as f64; states.len()]),
+        DecisionPrior::WeightedDraws { weights, .. } => {
+            let total: f64 = weights.iter().sum();
+            Some(weights.iter().map(|w| w / total).collect())
+        }
+        DecisionPrior::Normal { .. } => None,
+    }
+}
+
+fn posterior_rows_value<A>(
+    problem: &DecisionProblem<A, f64>,
+    prior: &DecisionPrior<f64>,
+    rows: &ExternalPosteriorRows,
+    candidate: &EvsiCandidate,
+    request: &EvsiRequest,
+) -> Result<Valued, EvsiError> {
+    let id = &candidate.semantic_id;
+    // The provider updated these prior masses; a different belief is a different problem.
+    let masses = prior_masses(prior).ok_or_else(|| EvsiError::PriorStatesMismatch(id.clone()))?;
+    if masses.len() != rows.weights.len()
+        || masses.iter().zip(&rows.weights).any(|(a, b)| (a - b).abs() > 1e-9)
+    {
+        return Err(EvsiError::PriorStatesMismatch(id.clone()));
+    }
+    let analysis = PreposteriorAnalysis::for_supplied_posteriors(problem, prior)?;
+    let value =
+        analysis.supplied_posterior_value(rows.branch_masses.as_deref(), &rows.posterior)?;
+    let integration = if rows.branch_masses.is_some() {
+        IntegrationReport {
+            method: IntegrationMethod::Exact,
+            replicates: 0,
+            stderr: 0.0,
+            ess: None,
+            converged: true,
+            early_stopped: true,
+        }
+    } else {
+        IntegrationReport {
+            method: IntegrationMethod::MonteCarlo,
+            replicates: value.replicates,
+            stderr: value.stderr,
+            ess: Some(value.replicates as f64),
+            converged: value.stderr <= request.mc_error_tolerance,
+            early_stopped: true,
+        }
+    };
+    Ok(Valued {
+        evsi: value.mean,
+        integration,
+        evpi: analysis.expected_value_of_perfect_information(),
+        prior_expected_utility: analysis.prior_expected_utility(),
+        bayes_action: analysis.bayes_action(),
+        stream_digest: None,
+    })
+}
+
 fn evaluate_candidate<A: Clone>(
     problem: &DecisionProblem<A, f64>,
     prior: &DecisionPrior<f64>,
@@ -903,6 +963,7 @@ fn evaluate_candidate<A: Clone>(
     // masses. They cannot represent an update of an unequal-weight prior.
     if matches!(prior, DecisionPrior::WeightedDraws { .. })
         && prepared.receipt.update_mode == SignalUpdateMode::ExternalPosterior
+        && matches!(prepared.law, PreparedLaw::Likelihood(_))
     {
         return Err(EvsiError::Design(DesignError::Config(
             "external posterior tables require an equally weighted prior".into(),
@@ -917,6 +978,9 @@ fn evaluate_candidate<A: Clone>(
                 return Err(EvsiError::SampleSizeMismatch(id.clone()));
             }
             likelihood_value(problem, prior, signal, candidate, request, ctx)?
+        }
+        PreparedLaw::PosteriorRows(rows) => {
+            posterior_rows_value(problem, prior, rows, candidate, request)?
         }
         PreparedLaw::DecisionValues(values) => {
             if !problem.statewise_constraints.is_empty() {

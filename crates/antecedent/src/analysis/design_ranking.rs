@@ -39,8 +39,9 @@ use antecedent_design::evsi::{
 };
 use antecedent_design::ranking::{RankingError, StructuralCandidate};
 use antecedent_design::signal::{
-    ExternalDecisionValues, ExternalLaw, ExternalSignal, ExternalSignalBody, NativeBinomialSignal,
-    NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider, SignalRequest,
+    ExternalDecisionValues, ExternalLaw, ExternalPosteriorRows, ExternalSignal, ExternalSignalBody,
+    NativeBinomialSignal, NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider,
+    SignalRequest,
 };
 use antecedent_design::{
     AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
@@ -253,6 +254,23 @@ pub enum ExternalLawDeclWire {
         /// Predictive probability of each observation.
         predictive: Vec<f64>,
         /// `posterior[y][k] = P(state_k | statistic_y)`.
+        posterior: Vec<Vec<f64>>,
+    },
+    /// Externally computed posteriors over the original prior rows, one per enumerated or
+    /// simulated observation; the terminal decision is re-optimized on each one under the
+    /// decision's utilities and statewise constraints.
+    PosteriorRows {
+        /// Signal state of every prior row, in the prior's order.
+        states: Vec<f64>,
+        /// Prior mass of every row the provider updated.
+        weights: Vec<f64>,
+        /// The observation behind each posterior.
+        statistics: Vec<f64>,
+        /// Predictive mass of each observation of an exhaustive enumeration; absent for
+        /// equally weighted simulated draws of the predictive law.
+        #[serde(default)]
+        branch_masses: Option<Vec<f64>>,
+        /// `posterior[r][k] = P(row_k | observation_r)`.
         posterior: Vec<Vec<f64>>,
     },
     /// Externally computed per-branch decision values.
@@ -496,7 +514,7 @@ impl ExternalLawDeclWire {
                 ExternalCapability::Factor,
                 ExternalCapability::Update,
             ],
-            Self::Posterior { .. } | Self::DecisionValues { .. } => {
+            Self::Posterior { .. } | Self::PosteriorRows { .. } | Self::DecisionValues { .. } => {
                 vec![ExternalCapability::Sample, ExternalCapability::Update]
             }
         }
@@ -512,6 +530,19 @@ impl From<ExternalLawDeclWire> for ExternalLaw {
             ExternalLawDeclWire::Posterior { states, statistics, predictive, posterior } => {
                 Self::Posterior { states, statistics, predictive, posterior }
             }
+            ExternalLawDeclWire::PosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            } => Self::PosteriorRows(ExternalPosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            }),
             ExternalLawDeclWire::DecisionValues { branch_probabilities, action_ids, values } => {
                 Self::DecisionValues(ExternalDecisionValues {
                     branch_probabilities,

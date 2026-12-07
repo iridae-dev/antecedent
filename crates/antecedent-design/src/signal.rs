@@ -269,6 +269,28 @@ pub struct ExternalDecisionValues {
     pub values: Vec<Vec<f64>>,
 }
 
+/// Posterior over every prior row for each observation a provider enumerated or simulated.
+///
+/// The provider owns the observation model and the Bayesian update; Antecedent re-optimizes
+/// the terminal decision (nonlinear utilities, statewise constraints) on each supplied
+/// posterior. Rows are the original ordered prior rows, so rows that share a signal state
+/// keep their own posterior mass.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExternalPosteriorRows {
+    /// Signal state of every prior row, in the prior's order.
+    pub states: Vec<f64>,
+    /// Prior mass of every row the provider updated (normalized).
+    pub weights: Vec<f64>,
+    /// The observation behind each posterior (enumerated or simulated).
+    pub statistics: Vec<f64>,
+    /// Predictive mass of each enumerated observation. `Some` declares an exhaustive
+    /// finite enumeration, valued exactly; `None` declares equally weighted draws of the
+    /// predictive law, valued by Monte Carlo with a standard error.
+    pub branch_masses: Option<Vec<f64>>,
+    /// `posterior[r][k]`: posterior mass of prior row `k` given observation `r`.
+    pub posterior: Vec<Vec<f64>>,
+}
+
 /// The observation law a provider supplied.
 #[derive(Clone)]
 pub enum PreparedLaw {
@@ -276,6 +298,8 @@ pub enum PreparedLaw {
     Likelihood(Arc<dyn DecisionSignal<f64>>),
     /// Externally computed per-branch decision values.
     DecisionValues(ExternalDecisionValues),
+    /// Externally computed posteriors over the prior rows, updated by the provider.
+    PosteriorRows(ExternalPosteriorRows),
 }
 
 /// A provider's answer to one request.
@@ -294,6 +318,7 @@ impl std::fmt::Debug for PreparedLaw {
         match self {
             Self::Likelihood(signal) => write!(f, "Likelihood({})", signal.name()),
             Self::DecisionValues(values) => f.debug_tuple("DecisionValues").field(values).finish(),
+            Self::PosteriorRows(rows) => f.debug_tuple("PosteriorRows").field(rows).finish(),
         }
     }
 }
@@ -781,6 +806,10 @@ pub enum ExternalLaw {
     /// Externally computed decision-value distribution
     /// ([`SignalUpdateMode::ExternalDecisionValues`]).
     DecisionValues(ExternalDecisionValues),
+    /// Externally computed posteriors over the prior rows, one per enumerated or
+    /// simulated observation ([`SignalUpdateMode::ExternalPosterior`]); valid under any
+    /// prior masses, nonlinear utilities and statewise constraints.
+    PosteriorRows(ExternalPosteriorRows),
 }
 
 /// Supplied external signal payload with the coordinates it claims to answer.
@@ -935,6 +964,56 @@ fn validate_values(values: &ExternalDecisionValues) -> Result<(), SignalError> {
     Ok(())
 }
 
+fn validate_posterior_rows(rows: &ExternalPosteriorRows) -> Result<(), SignalError> {
+    let k = rows.states.len();
+    if k == 0 || rows.statistics.is_empty() {
+        return Err(SignalError::InvalidTable("empty states or statistics"));
+    }
+    if !rows.states.iter().all(|s| s.is_finite()) || !rows.statistics.iter().all(|s| s.is_finite())
+    {
+        return Err(SignalError::InvalidTable("non-finite state or statistic"));
+    }
+    if rows.weights.len() != k
+        || !all_probabilities(&rows.weights)
+        || !near(rows.weights.iter().sum::<f64>(), 1.0)
+    {
+        return Err(SignalError::InvalidTable("prior mass shape or range"));
+    }
+    if !rectangular(&rows.posterior, rows.statistics.len(), k)
+        || !rows.posterior.iter().all(|row| all_probabilities(row))
+    {
+        return Err(SignalError::InvalidTable("posterior table shape or range"));
+    }
+    if !rows.posterior.iter().all(|row| near(row.iter().sum::<f64>(), 1.0)) {
+        return Err(SignalError::PosteriorIncoherent);
+    }
+    // Bayes' rule never creates mass on a row the prior excludes.
+    if rows
+        .posterior
+        .iter()
+        .any(|row| row.iter().zip(&rows.weights).any(|(q, w)| *w <= 0.0 && *q > 0.0))
+    {
+        return Err(SignalError::PosteriorIncoherent);
+    }
+    if let Some(masses) = &rows.branch_masses {
+        if masses.len() != rows.statistics.len() || !all_probabilities(masses) {
+            return Err(SignalError::InvalidTable("branch mass shape or range"));
+        }
+        if !near(masses.iter().sum::<f64>(), 1.0) {
+            return Err(SignalError::LawIncoherent);
+        }
+        // An exhaustive enumeration must average back to the prior.
+        for (col, weight) in rows.weights.iter().enumerate() {
+            let recovered: f64 =
+                masses.iter().zip(&rows.posterior).map(|(p, row)| p * row[col]).sum();
+            if !near(recovered, *weight) {
+                return Err(SignalError::PosteriorIncoherent);
+            }
+        }
+    }
+    Ok(())
+}
+
 impl ExternalSignalBody {
     fn validate(&self) -> Result<(), SignalError> {
         if self.sample_size == 0 {
@@ -952,6 +1031,7 @@ impl ExternalSignalBody {
                 validate_posterior(states, statistics, predictive, posterior)
             }
             ExternalLaw::DecisionValues(values) => validate_values(values),
+            ExternalLaw::PosteriorRows(rows) => validate_posterior_rows(rows),
         }
     }
 
@@ -960,13 +1040,16 @@ impl ExternalSignalBody {
             ExternalLaw::Likelihood { statistics, .. }
             | ExternalLaw::Posterior { statistics, .. } => statistics.len(),
             ExternalLaw::DecisionValues(values) => values.branch_probabilities.len(),
+            ExternalLaw::PosteriorRows(rows) => rows.statistics.len(),
         }
     }
 
     fn mode(&self) -> SignalUpdateMode {
         match &self.law {
             ExternalLaw::Likelihood { .. } => SignalUpdateMode::NativeUpdate,
-            ExternalLaw::Posterior { .. } => SignalUpdateMode::ExternalPosterior,
+            ExternalLaw::Posterior { .. } | ExternalLaw::PosteriorRows(_) => {
+                SignalUpdateMode::ExternalPosterior
+            }
             ExternalLaw::DecisionValues(_) => SignalUpdateMode::ExternalDecisionValues,
         }
     }
@@ -988,6 +1071,14 @@ impl ExternalSignalBody {
             ExternalLaw::DecisionValues(values) => {
                 hasher.reals(&values.branch_probabilities).texts(&values.action_ids);
                 rows(&mut hasher, &values.values);
+            }
+            ExternalLaw::PosteriorRows(supplied) => {
+                hasher.reals(&supplied.states).reals(&supplied.weights).reals(&supplied.statistics);
+                match &supplied.branch_masses {
+                    Some(masses) => hasher.word(1).reals(masses),
+                    None => hasher.word(0),
+                };
+                rows(&mut hasher, &supplied.posterior);
             }
         }
         hasher.finish_hex()
@@ -1241,6 +1332,9 @@ impl SignalProvider for ExternalSignal {
             ExternalLaw::DecisionValues(values) => {
                 (PreparedLaw::DecisionValues(values.clone()), None)
             }
+            ExternalLaw::PosteriorRows(rows) => {
+                (PreparedLaw::PosteriorRows(rows.clone()), Some(rows.states.clone()))
+            }
         };
         let (trust, attestor) = self.trust_label();
         let mut lineage = request.evidence_lineage.clone();
@@ -1253,7 +1347,11 @@ impl SignalProvider for ExternalSignal {
                 prior_id: request.prior_id.clone(),
                 sample_size: request.sample_size,
                 rng_seed: request.rng_seed,
-                family: "external_finite_law".to_owned(),
+                family: match self.body.law {
+                    ExternalLaw::PosteriorRows(_) => "external_posterior_rows",
+                    _ => "external_finite_law",
+                }
+                .to_owned(),
                 update_mode: self.body.mode(),
                 trust,
                 attestor,

@@ -184,6 +184,12 @@ fn law_wire(
             prepared.bound_states.as_deref(),
             sample_size,
         ),
+        PreparedLaw::PosteriorRows(rows) => Ok(LawWire::PosteriorRows {
+            weights: rows.weights.clone(),
+            statistics: rows.statistics.clone(),
+            branch_masses: rows.branch_masses.clone(),
+            posterior: rows.posterior.clone(),
+        }),
         PreparedLaw::DecisionValues(values) => Ok(LawWire::DecisionValues {
             branch_probabilities: values.branch_probabilities.clone(),
             action_ids: values.action_ids.clone(),

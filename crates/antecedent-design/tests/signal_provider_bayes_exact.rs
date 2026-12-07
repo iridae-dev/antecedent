@@ -105,7 +105,9 @@ fn signal_over(
     let provider = ExternalSignal::new(object, trust, body).unwrap();
     match provider.prepare(&req).unwrap().law {
         PreparedLaw::Likelihood(signal) => signal,
-        PreparedLaw::DecisionValues(_) => panic!("expected a likelihood"),
+        PreparedLaw::DecisionValues(_) | PreparedLaw::PosteriorRows(_) => {
+            panic!("expected a likelihood")
+        }
     }
 }
 
