@@ -249,6 +249,7 @@ impl PublicationScope {
         Self
     }
 
+    #[allow(clippy::unused_self, reason = "Consuming the guard closes its publication scope.")]
     fn take(self) -> PublicationLines {
         PUBLICATION_SCOPES.with_borrow_mut(|scopes| {
             std::mem::take(scopes.last_mut().expect("active publication scope"))
@@ -290,7 +291,7 @@ fn write_unique_publication(path: &std::path::Path, line: &str) {
     // never suppress the same publication from a later successful batch.
     thread_local! {
         static PUBLISHED: std::cell::RefCell<std::collections::HashSet<(std::path::PathBuf, String)>> =
-            Default::default();
+            std::cell::RefCell::default();
     }
     let first = PUBLISHED.with_borrow_mut(|lines| lines.insert((path.to_owned(), line.to_owned())));
     if first {

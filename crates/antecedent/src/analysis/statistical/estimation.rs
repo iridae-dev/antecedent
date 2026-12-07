@@ -11,6 +11,7 @@ use super::{
 };
 
 #[derive(Default)]
+#[allow(clippy::struct_excessive_bools, reason = "Independent output kinds can each be published.")]
 pub(super) struct StatisticalEvidence {
     #[cfg(feature = "evidence-trace")]
     point: bool,

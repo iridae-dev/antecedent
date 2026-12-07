@@ -57,7 +57,7 @@ use antecedent_data::TabularData;
 use antecedent_kernels::{sigmoid, standard_normal};
 use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
-    map_replicates, n_sim,
+    map_replicates, n_sim, stream_seed,
 };
 use common::measurement_bind::{constructions, graphless_publisher};
 
@@ -331,13 +331,17 @@ fn rollout_imputation_multiplier_interval() {
 
 // ------------------------------------------------------ covariate-adjusted two-period
 
-fn adjusted_interval(
+#[allow(
+    clippy::float_cmp,
+    reason = "The support diagnostics encode exact integer counts and a binary panel flag."
+)]
+fn adjusted_attempt(
     nuisance: DidNuisanceMethod,
     n: usize,
     seed_base: u64,
     rep: u64,
-) -> Option<Scored> {
-    let seed = grid_seed(seed_base + rep);
+) -> Result<Option<Scored>, &'static str> {
+    let seed = grid_seed(seed_base.wrapping_add(rep));
     let mut rng = CausalRng::from_seed(seed);
     let assignment_slope =
         if nuisance == DidNuisanceMethod::InverseProbabilityWeighting { 0.75 } else { 1.0 };
@@ -358,7 +362,8 @@ fn adjusted_interval(
             units.push(Arc::clone(&label));
         }
     }
-    let data = TabularData::from_f64_columns([("y", y.as_slice()), ("x", x.as_slice())]).ok()?;
+    let data = TabularData::from_f64_columns([("y", y.as_slice()), ("x", x.as_slice())])
+        .map_err(|_| "invalid synthetic panel")?;
     let query = PanelDidQuery::covariate_adjusted_two_period(
         OUTCOME,
         treated,
@@ -369,11 +374,86 @@ fn adjusted_interval(
         nuisance,
     )
     .with_resampling(DidResamplingScheme::ClusterMultiplier, RESAMPLES);
-    let study = Study::tabular(data).query(query).build().ok()?;
-    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
-    let rollout = result.quasi_rollout()?;
-    let interval = rollout.overall()?.interval?;
-    resampled(&study, &result, interval, ADJUSTED_TRUTH, Some(rollout.replicates_ok))
+    let study = Study::tabular(data).query(query).build().map_err(|_| "study did not build")?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).map_err(|_| "study did not run")?;
+    let rollout = result.quasi_rollout().ok_or("missing rollout")?;
+    let overall = rollout.overall().ok_or("missing overall estimate")?;
+    let interval = overall.interval.ok_or("missing interval")?;
+    if let Some(scored) =
+        resampled(&study, &result, interval, ADJUSTED_TRUTH, Some(rollout.replicates_ok))
+    {
+        return Ok(Some(scored));
+    }
+    let largest =
+        rollout.diagnostic("comparison_propensity_max").ok_or("missing overlap diagnostic")?;
+    // Treat only the documented fitted-overlap boundary as a refusal. A missing
+    // publisher for any other reason is a broken study, not a retryable panel.
+    let units = rollout.diagnostic("units").ok_or("missing unit count")?;
+    let clusters = rollout.diagnostic("clusters").ok_or("missing cluster count")?;
+    let treated = rollout.diagnostic("treated_units").ok_or("missing treated count")?;
+    let control = rollout.diagnostic("never_treated_units").ok_or("missing comparison count")?;
+    let rows = rollout.diagnostic("rows_read").ok_or("missing read count")?;
+    let supplied = rollout.diagnostic("rows_supplied").ok_or("missing supplied count")?;
+    let otherwise_admitted = overall.standard_error.is_some()
+        && units >= 200.0
+        && clusters == units
+        && treated >= 85.0
+        && control >= 85.0
+        && rows == supplied
+        && rollout.diagnostic("balanced_panel") == Some(1.0)
+        && rollout.replicates_ok >= 199;
+    if largest.is_finite()
+        && largest > 0.9
+        && largest < 1.0
+        && otherwise_admitted
+        && graphless_publisher(&result).is_none()
+    {
+        return Ok(None);
+    }
+    Err("no published construction within declared overlap support")
+}
+
+// Keep the original all-attempt scoring for the inverse-probability study.
+fn adjusted_interval(
+    nuisance: DidNuisanceMethod,
+    n: usize,
+    seed_base: u64,
+    rep: u64,
+) -> Option<Scored> {
+    adjusted_attempt(nuisance, n, seed_base, rep).ok().flatten()
+}
+
+/// Coverage conditional on the fitted-overlap support that publishes the interval.
+/// Unsupported panels are counted separately, not treated as interval misses.
+fn measure_adjusted(test: &'static str, nuisance: DidNuisanceMethod, n: usize, seed_base: u64) {
+    let runs = map_replicates(n_sim(), |rep| {
+        for refused in 0..1024_u64 {
+            let candidate =
+                if refused == 0 { rep } else { stream_seed(seed_base.wrapping_add(rep), refused) };
+            match adjusted_attempt(nuisance, n, seed_base, candidate) {
+                Ok(Some(scored)) => return (refused, scored),
+                Ok(None) => {}
+                Err(reason) => panic!("{test}: unexpected panel failure: {reason}"),
+            }
+        }
+        panic!("{test}: no admitted panel after 1024 attempts in replicate {rep}");
+    });
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test,
+            dgp: "two_period_conditional_trends_logistic_assignment_known_effect_on_treated_given_fitted_overlap",
+            interval: RESAMPLED,
+        },
+        REPORTED_LEVEL,
+    );
+    let mut refusals = CoverageTally::new(format!("{test}_overlap_refusals"), REPORTED_LEVEL);
+    for (refused, scored) in runs {
+        tally.absorb(&refused);
+        refusals.record(Some((0.0, f64::from(u32::try_from(refused).expect("retry limit")))), 0.0);
+        tally.bind_validation(&scored.construction, scored.scope, scored.validation);
+        tally.record(Some(scored.interval), scored.truth);
+    }
+    tally.assert_with_overlap_refusals(&refusals);
 }
 
 /// Outcome regression of the untreated change on the covariate, multiplier refit of the
@@ -385,11 +465,11 @@ fn adjusted_interval(
 fn covariate_adjusted_outcome_regression_multiplier_interval() {
     // The returned interval requires 200 clusters and at least 85 units in each arm.
     let n = grid_n(400).max(300);
-    measure(
+    measure_adjusted(
         "covariate_adjusted_outcome_regression_multiplier_interval",
-        "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
-        RESAMPLED,
-        |rep| adjusted_interval(DidNuisanceMethod::OutcomeRegression, n, 850_000, rep),
+        DidNuisanceMethod::OutcomeRegression,
+        n,
+        850_000,
     );
 }
 
@@ -423,13 +503,11 @@ fn covariate_adjusted_inverse_probability_multiplier_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn covariate_adjusted_doubly_robust_multiplier_interval() {
-    measure(
+    measure_adjusted(
         "covariate_adjusted_doubly_robust_multiplier_interval",
-        "two_period_conditional_trends_logistic_assignment_known_effect_on_treated",
-        RESAMPLED,
-        |rep| {
-            adjusted_interval(DidNuisanceMethod::DoublyRobust, grid_n(400).max(300), 870_000, rep)
-        },
+        DidNuisanceMethod::DoublyRobust,
+        grid_n(400).max(300),
+        870_000,
     );
 }
 
