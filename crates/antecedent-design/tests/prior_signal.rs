@@ -82,7 +82,9 @@ fn two_sources() -> Vec<PriorSourceInput> {
 fn draws_of(prior: &DecisionPrior<f64>) -> Vec<f64> {
     match prior {
         DecisionPrior::Draws(d) => d.clone(),
-        DecisionPrior::Normal { .. } => panic!("expected draws"),
+        DecisionPrior::WeightedDraws { .. } | DecisionPrior::Normal { .. } => {
+            panic!("expected equally weighted draws")
+        }
     }
 }
 
