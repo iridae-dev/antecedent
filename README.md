@@ -4,9 +4,11 @@
 
 **Antecedent is a compiler and evidence-aware runtime for causal science**, for Rust and Python.
 
-You declare a causal question, a causal graph or study design, and the data. Antecedent checks whether those declarations identify the quantity you asked for, compiles an analysis you can inspect before anything is fitted, and executes it. The answer comes back with its identification, assumptions, uncertainty, calibration status and the published methods behind it. A question the declarations cannot answer returns a typed refusal that names what is missing, not a number.
+Scientific questions rarely end with a single answer. Understanding what happened leads to asking why, what we could change, what we should do, and what we should learn next. Antecedent brings these questions into one framework, where each answer becomes a foundation for further inquiry.
 
-It covers effect estimation from observational and experimental data, causal discovery, structural causal models and counterfactuals, study designs (panel, discontinuity, survival, sequential regimes, interference), transport to other populations, and decisions and study planning built on those answers. It is written for researchers who need to know what an analysis established, and for engineers and autonomous software that need the same information in machine-readable form.
+Declare your questions, evidence and assumptions. Antecedent compiles the scientific computation, executes it against independently verified methods, and returns results you can inspect, reproduce, compose and update as new evidence arrives.
+
+Scientific assurance is built into the runtime. Every result carries what it establishes and the limits of what can be concluded. When the evidence cannot support an answer, Antecedent tells you why.
 
 ## Install and use Antecedent
 
