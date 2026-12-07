@@ -273,6 +273,16 @@ structural samples, or an exact finite law, and exports one query as
 The call takes `&self` and returns a new value; a refusal leaves the prepared
 composition unchanged.
 
+`refresh_mechanisms` is the refit case of the [mechanism revision lifecycle](guides/mechanism-revision.md).
+A revision session records each refit as a new version of a lineage, classifies it
+(a statistical realization keeps an identification derivation; a change of
+population, regime, horizon, context or structure asks for re-identification) and
+reports which dependent claims to recompute or withdraw. The same guide covers
+specializing a mechanism to another context, adding alternative structures that are
+combined by predictive stacking on independently retained validation evidence,
+partial pooling under a declared exchangeability, and the `mechanism_revision_v1`
+replay artifact.
+
 ### Python surface
 
 `antecedent.mechanism_composition` exposes the same route with typed
@@ -288,7 +298,8 @@ is a `MechanismCompositionRefusal` listing every defect (`refusals`,
 `details`); the details and their remedies are listed under
 [mechanism composition refusals](reference/refusal-codes.md#mechanism-composition).
 `interval(contrast, level)` returns the first-order Wald interval with
-its calibration slot.
+its calibration slot. Revising, stacking and pooling mechanisms are in
+[revise mechanisms and carry structure uncertainty](guides/mechanism-revision.md).
 
 The `composed_model` producer is a row of
 [the producer and consumer matrix](producer-consumer-matrix.md): a composed model

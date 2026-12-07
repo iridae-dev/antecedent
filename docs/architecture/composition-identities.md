@@ -115,9 +115,44 @@ order and covariance, or each block, inside the premises, so they are covered
 by the premises digest. The plan holds an aligned law by id; the artifact
 carries its numbers.
 
+The program label of a `MechanismProgram` (for a wrapped prefit,
+`gcm.registry.wrapped.<digest>`) is part of the program identity of a study that
+runs it, so a different mechanism program is a different program.
+
 Replay: the consumer recomputes the premises digest, recompiles the premises
 under the coherence checker (a premises that cannot compose is refused even
 when resealed) and replays the query to identical result bits.
+
+## Mechanism revision
+
+Declared in `antecedent_contract::mechanism_revision` and
+`antecedent_io_core::mechanism_revision_artifact`.
+
+| Identity | Domain / tag | Binds |
+| --- | --- | --- |
+| mechanism version (`MechanismVersionId`) | canonical digest (`CanonicalWriter`) | the declaration's interface (output and parent coordinates without display labels, origin, fit artifact and evidence identities, conditioning variables, shared latent causes), the identities of the versions it descends from, and the operation that produced it. Sets are order- and repeat-insensitive |
+| lineage | canonical digest over every version identity and standing in identity order | the whole graph of versions with each standing (live, superseded by, retired), so two construction orders of one state agree |
+| mechanism premises | digest of the invariance and selection admissions, the target population and regime, and each mechanism's context, output coordinate, parent coordinates and shared latent causes | what an identification derivation rests on. The fit and its evidence are excluded, so a refit leaves it unchanged |
+| pooling admission | canonical digest | parent version, specialization versions, pooled sources and the declared exchangeability assumption |
+| premises and query | feature `mechanism_revision_v1`, artifact version 1 | lineage, memberships, the stacked candidates with the held-out log densities, options and seed, or the pooled units and admission, and the query. The stored result is excluded |
+
+A version identity is recomputed by the consumer from its stored declaration,
+parents and operation; a stored identity that differs is refused
+(`mechanism_revision.lineage_version_id_mismatch`).
+
+The lineage identity binds **model-conditional routes only**. A prepared
+composition carrying a lineage reports `bound_identity_hex`, a digest of its plan identity and the lineage binding, and a composition
+transported from it carries the same binding. A composition with no lineage
+reports its plan identity byte for byte, and a result identified from the graph
+alone has no lineage in any digest, so a revision never moves it.
+
+Replay: the consumer recomputes the premises digest, rebuilds the lineage,
+fits the stacking weights and the Bayesian-bootstrap replicates again from the
+stored log densities, options and seed (or pools again), and requires
+bit-identical weights, pooled mechanisms and query result. The ledger is not
+in the artifact: the stored memberships and admission identity name sources and
+do not re-run the ledger. A consumer that supplies a ledger gets the
+independence checks again.
 
 ## Evidence ledger
 
@@ -204,5 +239,7 @@ canonical, so permuting the request leaves every identity unchanged.
   representation digest.
 - The plan identity of a composition holds an aligned joint law by id; the
   numbers are in the artifact's premises.
+- A mechanism version's identity excludes the display labels of its
+  coordinates, and the lineage binding is not part of the plan identity.
 - The ledger's source identity includes the label, so a rename is a new
   source identity; overlap is decided by observation ids, not labels.

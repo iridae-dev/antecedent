@@ -244,7 +244,9 @@ combines the structures under the contract's `StructuralPolicy`:
   chooses the smallest worst-case expected loss; the two can differ.
 - `BayesOverStructures` weights by supplied structure probabilities and refuses
   without them (`ProbabilitiesRequired`): completion counts are not
-  probabilities.
+  probabilities. Stacking weights over alternative mechanism structures are a
+  predictive mixture and can be supplied as the structure probabilities; see
+  [mechanism revision](guides/mechanism-revision.md#decide-over-the-structures).
 - `ReportOnly` returns each structure's answer without choosing.
 
 An atom is `Evaluated`, `Unidentified` or `Unevaluated` (with the registered
