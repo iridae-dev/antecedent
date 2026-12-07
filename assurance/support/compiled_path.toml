@@ -6484,3 +6484,15 @@ path = "antecedent::analysis::joint_participant_inference::DecisionReceipt::cons
 source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
 disposition = "consumer"
 witness = "Self::produce(receipt.request.clone(), contract, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "forwarded"
+witness = "retained.update(&spec, &request.lineage, &request.observations)?"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::UpdateSession::check_against_batch"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "consumer"
+witness = "state.update(lineage, spec, &rows)"

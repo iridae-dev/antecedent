@@ -6772,3 +6772,15 @@ rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::cons
 kind = "method"
 status = "bound"
 python = "antecedent.scientific_bridge.consume_joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+kind = "fn"
+status = "bound"
+python = "native:python/src/recalc_update_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::UpdateSession"
+kind = "type"
+status = "bound"
+python = "antecedent.recalc_update.UpdateSession"

@@ -2479,6 +2479,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc.unknown_variable",
     "recalc.unsupported_aipw_score_configuration",
     "recalc.unsupported_request",
+    "recalc.update_invalid_model",
+    "recalc.update_invalid_observations",
+    "recalc.update_lineage_changed",
+    "recalc.update_no_retained_state",
+    "recalc.update_observations_reused",
+    "recalc.update_requires_refit",
+    "recalc.update_specification_changed",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -5707,6 +5714,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.unknown_variable", &["invalid_argument"]),
     ("recalc.unsupported_aipw_score_configuration", &["invalid_argument"]),
     ("recalc.unsupported_request", &["route_not_supported"]),
+    ("recalc.update_invalid_model", &["invalid_argument"]),
+    ("recalc.update_invalid_observations", &["invalid_argument"]),
+    ("recalc.update_lineage_changed", &["invalid_argument"]),
+    ("recalc.update_no_retained_state", &["invalid_argument"]),
+    ("recalc.update_observations_reused", &["invalid_argument"]),
+    ("recalc.update_requires_refit", &["invalid_argument"]),
+    ("recalc.update_specification_changed", &["invalid_argument"]),
     ("recalc.weighted_overlap_failed", &["invalid_argument"]),
     ("recalc_receipt.counts_inconsistent", &["route_not_supported"]),
     ("recalc_receipt.fresh_process_reuse", &["score_table_unavailable"]),
@@ -12101,6 +12115,20 @@ pub mod recalc {
     pub const UNSUPPORTED_AIPW_SCORE_CONFIGURATION: &str = "recalc.unsupported_aipw_score_configuration";
     /// Detail `recalc.unsupported_request`.
     pub const UNSUPPORTED_REQUEST: &str = "recalc.unsupported_request";
+    /// Detail `recalc.update_invalid_model`.
+    pub const UPDATE_INVALID_MODEL: &str = "recalc.update_invalid_model";
+    /// Detail `recalc.update_invalid_observations`.
+    pub const UPDATE_INVALID_OBSERVATIONS: &str = "recalc.update_invalid_observations";
+    /// Detail `recalc.update_lineage_changed`.
+    pub const UPDATE_LINEAGE_CHANGED: &str = "recalc.update_lineage_changed";
+    /// Detail `recalc.update_no_retained_state`.
+    pub const UPDATE_NO_RETAINED_STATE: &str = "recalc.update_no_retained_state";
+    /// Detail `recalc.update_observations_reused`.
+    pub const UPDATE_OBSERVATIONS_REUSED: &str = "recalc.update_observations_reused";
+    /// Detail `recalc.update_requires_refit`.
+    pub const UPDATE_REQUIRES_REFIT: &str = "recalc.update_requires_refit";
+    /// Detail `recalc.update_specification_changed`.
+    pub const UPDATE_SPECIFICATION_CHANGED: &str = "recalc.update_specification_changed";
     /// Detail `recalc.weighted_overlap_failed`.
     pub const WEIGHTED_OVERLAP_FAILED: &str = "recalc.weighted_overlap_failed";
 }

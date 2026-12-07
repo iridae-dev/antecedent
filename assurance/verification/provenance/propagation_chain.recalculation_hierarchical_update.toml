@@ -1,0 +1,35 @@
+feature_id = "propagation_chain.recalculation_hierarchical_update"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A hierarchical normal posterior is kept as per-group counts and sums and evaluated by the existing normal-normal borrowing over a declared finite prior on the between-group scale, so an update adds the new observations to the sums and reuses that evaluation. It equals the same evaluation over every observation absorbed, because the group means and their variances are the only data the posterior reads.",
+  "An update is accepted only for observation identities the state has not absorbed, under the model assumptions, prior and evidence lineage the state was built under. Each broken premise is a typed request refusal and leaves the session as it was. Starting again with changed inputs is the refit.",
+  "The receipt counts one retained-state solve for an update, and no identification. The law is the summary of the target posterior with not_measured calibration; the result makes no coverage claim.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/recalc_update_exact.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Additive sufficient statistics of a normal likelihood with known within-group variance and the existing normal-normal borrowing evaluation; the update path is checked against a closed-form hand posterior and against batch recomputation."
+no_independent_algorithm = "No new estimator or approximation is introduced. The route owns the observation-identity, specification and lineage premises of an update, the effective-sample-size refusal, and the binding of the update into the shared plan and receipt."
+covered_by = ["structural.synthesis_borrowing", "propagation_chain.recalculation_bayesian"]
+derivation = "For group g with n_g observations of mean ybar_g and known within-group variance s2, ybar_g given theta_g is normal with variance s2 / n_g, so the posterior of every group effect, of the grand mean and of the between-group scale depends on the data only through (n_g, ybar_g); adding disjoint observations adds to (n_g, sum_g), and the posterior over the union is the posterior of those sums. At a point-mass between-group scale tau with a flat grand mean, the grand-mean posterior is normal with precision the sum of 1 / (tau^2 + s2 / n_g) and mean the precision-weighted mean of ybar_g, and group g has weight b = tau^2 / (tau^2 + s2 / n_g) on ybar_g."
+record_sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/recalc_update.rs"
+items = ["fn execute_update_with_receipt", "fn law_of", "struct UpdateSession", "struct UpdateRequest"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/recalc_update_exact.rs"
+items = ["fn hierarchical_update_matches_the_hand_posterior_over_all_observations"]
+sha256 = "0"

@@ -1074,6 +1074,10 @@ macro_rules! program_families {
             FiniteJointObservationDecision => Structural;
             /// Exact joint posterior and decision over continuous, hierarchical and mixed-outcome supports from participants composed across sources.
             JointParticipantInferenceDecision => Structural;
+            /// A hierarchical normal posterior updated exactly with disjoint new observations.
+            RecalculationHierarchicalUpdate => PropagationChain;
+            /// A Bayesian regression posterior kept as reweighted draws and updated with disjoint new observations.
+            RecalculationReweightedUpdate => PropagationChain;
         }
     };
 }

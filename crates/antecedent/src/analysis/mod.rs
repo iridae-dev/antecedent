@@ -713,6 +713,8 @@ pub mod recalc_attempt;
 pub mod recalc_bayesian;
 pub mod recalc_external;
 pub mod recalc_joint_bayesian;
+/// Checked incremental update of a retained hierarchical or reweighted GLM likelihood state.
+pub mod recalc_update;
 /// Shared finite static response and multi-source transport recalculation.
 pub mod recalc_static;
 

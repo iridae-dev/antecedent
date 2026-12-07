@@ -6341,3 +6341,9 @@ id = "surface.finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"
 kind = "invalid"
 runner = "rust"
 test = "finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"
+
+[[cases]]
+id = "surface.compiled_retained_update_refuses_a_reused_observation_identity"
+kind = "invalid"
+runner = "rust"
+test = "compiled_retained_update_refuses_a_reused_observation_identity"

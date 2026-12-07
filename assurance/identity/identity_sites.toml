@@ -10481,3 +10481,18 @@ name = "parts (result, operation, synthesis, method, estimate, validity)"
 class = "ordered"
 canonical = "the evidence fields of the selection identity, under antecedent.ledger_pool_selection.evidence.v1, ending with the literal still_valid"
 concern = ""
+
+[[sites]]
+id = "design.recalc_update.UpdateObservations.bytes"
+file = "crates/antecedent/src/analysis/recalc_update.rs"
+item = "impl:UpdateObservations#0/fn:bytes#0"
+feeds = "the chained data-snapshot stage identity of the retained update state (incremental.snapshot.v1)"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/recalc_update.rs::observation_order_and_values_enter_the_snapshot_identity"]
+note = "The snapshot chains the previous snapshot with these bytes, so the identity depends on the absorbed observations and the order of the updates."
+[[sites.collections]]
+name = "observations (id, group or design row, value)"
+class = "ordered"
+canonical = "length, then each observation's identity, group label or design row, and value in supplied order"
+concern = "Two supplied orders of the same observations are different identities; an update is never reused across a different history."

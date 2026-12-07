@@ -34071,5 +34071,105 @@ truth_fixtures = ["crates/antecedent/tests/joint_participant_inference_exact.rs:
 acceptance_threshold = "Numerical equality with the hand values at 1e-12; no nominal error-rate threshold applies."
 role_allocation_note = "The receipt consumer replays the posterior and decision independently of the producer."
 truth_grid_allocation = "Hand enumeration on a support small enough to sum exactly."
+
+[[record]]
+id = "propagation_chain.recalculation_hierarchical_update"
+capability = "propagation_chain.recalculation_hierarchical_update"
+evidence_family = "Independent hand posterior: variance 1 within groups, tau fixed at 1, flat grand mean; group a values 2 and 4, group b value 0 give grand mean 12/7 and group a effect 18/7 with variance 3/7, reached by a start on two observations and an append of the third."
+provider = "Original shared recalculation plan and receipt with the retained likelihood state; exact conjugate update of per-group sufficient statistics."
+inference_claim = "point_only"
+owners = ["antecedent-state", "antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = ["recalculation.receipt"]
+prerequisite_reason = "The shared recalculation plan, stage identities and receipt are reused rather than reconstructed; an update changes only which stages recompute."
+identity_inputs = ["model specification digest", "evidence lineage", "chained snapshot of every absorbed observation identity and value", "seed of the retained draws or declared tau support", "posterior summary and utility specification"]
+wire_changes = ["Additive update request and outcome; the receipt counts one retained-state solve for an update and no identification. No change to existing wire formats."]
+compatibility = "An update requires the retained state, the same specification and lineage, and observation identities not yet absorbed; a start with changed inputs is the refit. Receipts resumed from history restore no retained state."
+search = false
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/recalc_update.rs"]
+surface_values = ["UpdateRequest", "UpdateOutcome", "UpdateSession", "UpdateModel", "UpdateObservations", "UpdateLaw", "UpdateWork"]
+surface_pyo3 = ["python/src/recalc_update_api.rs"]
+surface_exports = ["python/antecedent/recalc_update.py"]
+owned_exports = ["UpdateSession", "UpdateRequest", "UpdateResult"]
+routes = [{ name = "antecedent.recalc_update.UpdateSession.execute", stage = "evaluate", claim = "point_only", covers = ["execute_update_with_receipt", "UpdateSession.execute", "UpdateSession.check_against_batch"] }]
+fixtures = [{ id = "recalculation.update_hierarchical.closed_form_posterior.truth", role = "truth", intent = "A start on one value in each of two groups and an append of one further value in the first group give the grand-mean posterior 12/7 with variance 6/7 and the first group effect 18/7 with variance 3/7 under a point-mass between-group scale of 1, within variance 1 and a flat grand mean; one solve and no identification are counted for the append." }, { id = "recalculation.update_hierarchical.premise_breaks.negative", role = "negative", intent = "Reused observation identities, a changed specification, a changed lineage and an append without retained state are each refused with their typed code and leave the retained state unchanged." }]
+refusals = [
+  { detail = "recalc.update_invalid_model" },
+  { detail = "recalc.update_invalid_observations" },
+  { detail = "recalc.update_lineage_changed" },
+  { detail = "recalc.update_no_retained_state" },
+  { detail = "recalc.update_observations_reused" },
+  { detail = "recalc.update_requires_refit" },
+  { detail = "recalc.update_specification_changed" },
+]
+
+[[record.inference_outputs]]
+fields = ["posterior mean and standard deviation of the target", "observation counts and update work"]
+method = "hierarchical normal exact update"
+boundary = "Point-only posterior summaries under the declared model and prior. No interval, coverage or population guarantee is implied by an update or by agreement with batch recomputation."
+truth_design = "Hand algebra of the normal-normal posterior at a point-mass between-group scale, compared with the update path."
+method_source = "retained likelihood state and the shared recalculation plan"
+nominal_level = "not_applicable"
+id = "hierarchical_update.1"
+owner = "antecedent"
+operation_or_object = "hierarchical_update"
+public_producers = ["antecedent.recalc_update.UpdateSession.execute"]
+closed_producers = []
+independent_consumers = ["antecedent.recalc_update.UpdateSession.check_against_batch"]
+truth_fixtures = ["crates/antecedent/tests/recalc_update_exact.rs::hierarchical_update_matches_the_hand_posterior_over_all_observations", "python/tests/test_recalc_update.py::test_hierarchical_update_equals_batch_recomputation_and_the_grid_oracle"]
+acceptance_threshold = "Exact agreement with the closed form or enumerated posterior at the stated tolerance; no nominal error-rate threshold applies."
+role_allocation_note = "check_against_batch recomputes from the retained observations and consumes no stored posterior."
+truth_grid_allocation = "Hand algebra of the normal-normal posterior at a point-mass between-group scale, compared with the update path."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record]]
+id = "propagation_chain.recalculation_reweighted_update"
+capability = "propagation_chain.recalculation_reweighted_update"
+evidence_family = "Independent exact enumeration of the logistic posterior (intercept 0.4, slope 1.1, fixed covariate and outcome sequence, Gaussian prior variance 4) on a fine two-dimensional grid, plus batch recomputation of the weights over all observations at the same draws."
+provider = "Original shared recalculation plan and receipt with the retained likelihood state; importance reweighting of retained Laplace-proposal draws."
+inference_claim = "point_only"
+owners = ["antecedent-state", "antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = ["recalculation.receipt"]
+prerequisite_reason = "The shared recalculation plan, stage identities and receipt are reused rather than reconstructed; an update changes only which stages recompute."
+identity_inputs = ["model specification digest", "evidence lineage", "chained snapshot of every absorbed observation identity and value", "seed of the retained draws or declared tau support", "posterior summary and utility specification"]
+wire_changes = ["Additive update request and outcome; the receipt counts one retained-state solve for an update and no identification. No change to existing wire formats."]
+compatibility = "An update requires the retained state, the same specification and lineage, and observation identities not yet absorbed; a start with changed inputs is the refit. Receipts resumed from history restore no retained state."
+search = false
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/recalc_update.rs"]
+surface_values = ["UpdateRequest", "UpdateOutcome", "UpdateSession", "UpdateModel", "UpdateObservations", "UpdateLaw", "UpdateWork"]
+surface_pyo3 = ["python/src/recalc_update_api.rs"]
+surface_exports = ["python/antecedent/recalc_update.py"]
+owned_exports = ["UpdateSession", "UpdateRequest", "UpdateResult"]
+routes = [{ name = "antecedent.recalc_update.UpdateSession.execute", stage = "evaluate", claim = "point_only", covers = ["execute_update_with_receipt", "UpdateSession.execute", "UpdateSession.check_against_batch"] }]
+fixtures = [{ id = "recalculation.update_reweighted.exact_enumeration.truth", role = "truth", intent = "A start on forty logistic rows and an append of twenty more give a slope posterior mean within Monte Carlo error of the exact grid enumeration over all sixty rows, the weights equal the batch weights over all rows at the same draws, and one solve and the retained draws are counted with no identification." }, { id = "recalculation.update_reweighted.degenerate_weights.negative", role = "negative", intent = "An append that leaves fewer effective draws than the declared fraction is refused as requiring a refit and leaves the retained state unchanged; a start with the supplied observations refits." }]
+refusals = [
+  { detail = "recalc.update_invalid_model" },
+  { detail = "recalc.update_invalid_observations" },
+  { detail = "recalc.update_lineage_changed" },
+  { detail = "recalc.update_no_retained_state" },
+  { detail = "recalc.update_observations_reused" },
+  { detail = "recalc.update_requires_refit" },
+  { detail = "recalc.update_specification_changed" },
+]
+
+[[record.inference_outputs]]
+fields = ["posterior mean and standard deviation of the target", "observation counts and update work"]
+method = "reweighted regression draws update"
+boundary = "Point-only posterior summaries under the declared model and prior. No interval, coverage or population guarantee is implied by an update or by agreement with batch recomputation."
+truth_design = "Exact grid enumeration of the unnormalized posterior over both coefficients; agreement is to Monte Carlo error governed by the effective sample size."
+method_source = "retained likelihood state and the shared recalculation plan"
+nominal_level = "not_applicable"
+id = "reweighted_update.1"
+owner = "antecedent"
+operation_or_object = "reweighted_update"
+public_producers = ["antecedent.recalc_update.UpdateSession.execute"]
+closed_producers = []
+independent_consumers = ["antecedent.recalc_update.UpdateSession.check_against_batch"]
+truth_fixtures = ["crates/antecedent/tests/recalc_update_exact.rs::reweighted_update_matches_batch_weights_and_exact_enumeration", "python/tests/test_recalc_update.py::test_reweighted_logistic_update_matches_batch_weights_and_exact_enumeration"]
+acceptance_threshold = "Exact agreement with the closed form or enumerated posterior at the stated tolerance; no nominal error-rate threshold applies."
+role_allocation_note = "check_against_batch recomputes from the retained observations and consumes no stored posterior."
+truth_grid_allocation = "Exact grid enumeration of the unnormalized posterior over both coefficients; agreement is to Monte Carlo error governed by the effective sample size."
 allocated_coverage_records = []
 inherited_coverage_records = []

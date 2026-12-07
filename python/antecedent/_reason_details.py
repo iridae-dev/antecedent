@@ -3137,6 +3137,13 @@ class recalc:  # noqa: N801
     UNKNOWN_VARIABLE: Final = "recalc.unknown_variable"
     UNSUPPORTED_AIPW_SCORE_CONFIGURATION: Final = "recalc.unsupported_aipw_score_configuration"
     UNSUPPORTED_REQUEST: Final = "recalc.unsupported_request"
+    UPDATE_INVALID_MODEL: Final = "recalc.update_invalid_model"
+    UPDATE_INVALID_OBSERVATIONS: Final = "recalc.update_invalid_observations"
+    UPDATE_LINEAGE_CHANGED: Final = "recalc.update_lineage_changed"
+    UPDATE_NO_RETAINED_STATE: Final = "recalc.update_no_retained_state"
+    UPDATE_OBSERVATIONS_REUSED: Final = "recalc.update_observations_reused"
+    UPDATE_REQUIRES_REFIT: Final = "recalc.update_requires_refit"
+    UPDATE_SPECIFICATION_CHANGED: Final = "recalc.update_specification_changed"
     WEIGHTED_OVERLAP_FAILED: Final = "recalc.weighted_overlap_failed"
 
 
@@ -6605,6 +6612,13 @@ ALL: Final[tuple[str, ...]] = (
     "recalc.unknown_variable",
     "recalc.unsupported_aipw_score_configuration",
     "recalc.unsupported_request",
+    "recalc.update_invalid_model",
+    "recalc.update_invalid_observations",
+    "recalc.update_lineage_changed",
+    "recalc.update_no_retained_state",
+    "recalc.update_observations_reused",
+    "recalc.update_requires_refit",
+    "recalc.update_specification_changed",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -9931,6 +9945,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.unknown_variable": ("invalid_argument",),
     "recalc.unsupported_aipw_score_configuration": ("invalid_argument",),
     "recalc.unsupported_request": ("route_not_supported",),
+    "recalc.update_invalid_model": ("invalid_argument",),
+    "recalc.update_invalid_observations": ("invalid_argument",),
+    "recalc.update_lineage_changed": ("invalid_argument",),
+    "recalc.update_no_retained_state": ("invalid_argument",),
+    "recalc.update_observations_reused": ("invalid_argument",),
+    "recalc.update_requires_refit": ("invalid_argument",),
+    "recalc.update_specification_changed": ("invalid_argument",),
     "recalc.weighted_overlap_failed": ("invalid_argument",),
     "recalc_receipt.counts_inconsistent": ("route_not_supported",),
     "recalc_receipt.fresh_process_reuse": ("score_table_unavailable",),

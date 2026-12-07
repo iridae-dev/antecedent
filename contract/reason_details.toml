@@ -14220,6 +14220,48 @@ codes = ["invalid_argument"]
 meaning = "The retained AIPW request asks for a non-homoskedastic score-table standard error or propensity trimming."
 
 [[detail]]
+id = "recalc.update_invalid_model"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's declared likelihood, prior or lineage is malformed; state a finite, positive-variance model and a non-empty evidence lineage."
+
+[[detail]]
+id = "recalc.update_invalid_observations"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's new observations are empty or malformed (non-finite, outside the likelihood's support, or mismatched in shape); offer a non-empty batch of valid observations."
+
+[[detail]]
+id = "recalc.update_lineage_changed"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update names a different evidence lineage than the retained state; observations of another lineage are not new observations of this evidence, so refit under the new lineage."
+
+[[detail]]
+id = "recalc.update_no_retained_state"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update has no live retained state to extend in this session; start from the observations and the model."
+
+[[detail]]
+id = "recalc.update_observations_reused"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update offers observation identities the retained state already absorbed, or repeats an identity inside the batch; each observation enters the likelihood once, so offer only new identities."
+
+[[detail]]
+id = "recalc.update_requires_refit"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "Reweighting the retained draws leaves too few effective draws to describe the updated posterior; refit from the full data."
+
+[[detail]]
+id = "recalc.update_specification_changed"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update changes the model assumptions, prior or specification of the retained state; a different specification is a different posterior, so refit from the full data."
+
+[[detail]]
 id = "recalc.unsupported_request"
 family = "recalc"
 codes = ["route_not_supported"]
