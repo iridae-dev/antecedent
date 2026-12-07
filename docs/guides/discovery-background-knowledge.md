@@ -1,12 +1,8 @@
 # Give discovery background knowledge
 
-Use this page when you run a discovery search and already know part of the graph. You may
-know a link that must be there. You may know a link that cannot be. You may know an ordering
-of the variables (dose precedes response). You may know a limit on how many parents a
-variable may have. State it once as a `BackgroundKnowledge`. Pass it as `knowledge=`. The
-ordinary discovery classes and the
-[selective-discovery contracts](../selective-discovery.md) read the same statement. They use
-one parser. They give it one digest. The classes are:
+A discovery search need not start from a blank graph. You may know that a link is required or forbidden, that dose precedes response, or that a variable can have only a limited number of parents. Declare that knowledge once as `BackgroundKnowledge` and pass it as `knowledge=`.
+
+The ordinary discovery classes and [selective-discovery contracts](../selective-discovery.md) read the same declaration through one parser and give it one digest. The supported classes are:
 
 - `PC`
 - `FCI`

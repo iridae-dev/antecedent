@@ -1,11 +1,8 @@
 # Check a graph against data
 
-Use this page when you have drawn a DAG by hand, or accepted one from discovery, and want to
-know whether the data contradict the conditional independencies it asserts. Do this before
-fitting anything to it. Call `antecedent.gcm.evaluate_graph`. It compares the graph with random
-relabellings of its own nodes. A graph that explains the independencies in the data no better
-than a relabelled copy of itself is rejected. It needs only the graph and a table with one
-finite numeric column per node. **No mechanism is fitted. No likelihood is computed.**
+A graph can imply conditional independencies that the data can challenge. `antecedent.gcm.evaluate_graph` checks those implications before you fit mechanisms, comparing the declared DAG with random relabellings of its nodes. It needs the graph and one finite numeric column per node; it fits no mechanisms and computes no likelihood.
+
+A graph that explains the observed independencies no better than its relabelled alternatives is rejected. A graph that is not rejected is not thereby proved causal: the data may lack a testable implication, or a wrong graph may still pass the comparison.
 
 ```python
 from antecedent.gcm import evaluate_graph

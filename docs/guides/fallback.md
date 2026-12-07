@@ -1,11 +1,8 @@
 # Describe the data and plan evidence when the effect is not identified
 
-Use this page when `ant.analyze(...)` refuses a causal query because the declared graph does
-not identify it (`effect_not_identified`, `cross_world_not_identified`). You still need
-something to report or a way forward. The refusal is the answer to the causal question. It
-stays so. Two things are available beside it. One is a description of what the observed data
-show, labelled noncausal. The other is the evidence that would make the causal question
-answerable. Both are opt-in through `on_refusal="describe"`. Neither replaces the refusal.
+A causal question can be important even when the declared graph does not identify its answer. If `ant.analyze(...)` returns `effect_not_identified` or `cross_world_not_identified`, you can ask for two things alongside the refusal: a clearly noncausal description of the observed data, and a plan for evidence that could make the question answerable.
+
+Both are opt-in with `on_refusal="describe"`. Neither turns the description into a causal estimate or removes the original refusal.
 
 ```python
 import numpy as np

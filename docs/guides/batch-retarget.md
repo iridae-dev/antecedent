@@ -1,12 +1,8 @@
 # Answer many effects at once and retarget a family of claims
 
-Use a batch when several average-effect questions share one table and graph. The batch
-prepares them together. It shares the nuisance fits that are provably identical. It returns
-one result per question. A completed batch can then **retarget** a declared family of
-claims to populations you declare by row weights, without refitting. It reports their joint
-covariance and named contrasts. The points and plug-in covariance are `point_only`. The 95%
-max-t simultaneous band of a complete family is supported only at the coordinate its
-coverage record measures (see [The simultaneous interval](#the-simultaneous-interval)).
+When several average-effect questions use the same table and graph, a batch prepares them together and shares nuisance fits that are provably identical. It still returns a separate result for each question.
+
+Afterward, **retarget** a declared family of claims to populations specified by row weights, without refitting. The report includes points, their joint covariance and named contrasts. The points and plug-in covariance are `point_only`; the 95% max-t band for a complete family is supported only at the coordinate its coverage record measures. See [the simultaneous interval](#the-simultaneous-interval).
 
 | Step | Python | What you get |
 | --- | --- | --- |

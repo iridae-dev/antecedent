@@ -1,16 +1,10 @@
 # Inspect data quality before estimation
 
-Use this page to read what a table looks like before you fit anything: missing or
-non-finite cells, constant and near-constant columns, heavy tails, low numeric resolution,
-duplicate rows and a nearly empty treatment arm. `ant.prepare(...)` collects a bounded,
-fit-free `DataDiagnosticsReport` automatically. It keeps the report on
-`study.data_diagnostics`. Call `ant.diagnose_data(...)` for the same report on a table with
-no prepared study.
+Before fitting a model, inspect the table for problems that may affect the analysis: missing or non-finite values, constant columns, heavy tails, duplicate rows and nearly empty treatment arms. The report can also flag low numeric resolution and near-constant columns.
 
-The report describes suspicious measurements under the prepared question's roles
-(treatment, outcome, adjustment). It never drops rows. It never changes an adjustment set,
-chooses an estimator, or changes identification or support. A finding needs human
-interpretation. There is no p-value. There is no automatic rejection of a scientific model.
+`ant.prepare(...)` collects a bounded `DataDiagnosticsReport` without fitting and stores it on `study.data_diagnostics`. To inspect a table without preparing a study, call `ant.diagnose_data(...)`.
+
+The report describes findings in the context of the question's treatment, outcome and adjustment roles. It does not drop rows, choose an estimator, change the adjustment set, or decide identification or support. A finding invites investigation; it is not a p-value or an automatic rejection of the causal model.
 
 ```python
 import numpy as np

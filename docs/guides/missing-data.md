@@ -1,10 +1,8 @@
 # Decide what happens to missing values
 
-Use this guide when a column an analysis reads has missing cells (`NaN`, `None`, `NaT` or an
-invalid Arrow cell). The table below states what each analysis does with them. Declare a
-policy with `missing=`. In Rust, call `StudyBuilder::missing`. Every result records what
-happened to the rows. No analysis deletes, weights or restricts rows on its own where that
-would change the design.
+Missing values can change who remains in an analysis and what population its answer describes. This guide explains the available policies for missing cells (`NaN`, `None`, `NaT` or an invalid Arrow cell) and which analyses use them.
+
+Declare a policy with `missing=` in Python or `StudyBuilder::missing` in Rust. The result records what happened to the rows; an analysis does not silently delete, weight or restrict rows where that would change the design. The policy's assumptions still need to be justified for your data.
 
 ```python
 import antecedent as ant

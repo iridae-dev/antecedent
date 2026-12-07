@@ -1,10 +1,8 @@
 # Check a table before estimating: preflight, rank drops and cost counts
 
-Use this page when a table might make a nuisance fit refuse. That covers duplicate or linearly
-dependent adjustment columns, an empty treatment arm, or a propensity model that separates.
-You want to know what is wrong before you estimate, or how much work a prepared plan will
-do. You need either a prepared study (`ant.prepare(...)`) or, for a table that cannot be
-prepared, the treatment, outcome and adjustment column names of a binary contrast.
+A nuisance model may be unable to fit because adjustment columns are dependent, a treatment arm is empty, or the propensity model separates. Preflight helps you find those problems before estimation; it can also report the work a prepared plan expects to do.
+
+Start with a prepared study (`ant.prepare(...)`), or inspect a table that cannot be prepared by naming the treatment, outcome and adjustment columns of a binary contrast.
 
 ```python
 import antecedent as ant

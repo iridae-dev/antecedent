@@ -1,6 +1,6 @@
 # Program interventions
 
-Define an intervention whose value is computed, such as a price floor, a cap, or a rule that reads other variables. Evaluate it on a fitted structural model. Use a program when a constant `do(x = c)` does not describe the action. The new value may depend on the value the unit would have had. It may depend on other variables.
+A policy may set a price floor, cap a budget or respond to another variable rather than set everyone to the same value. An intervention program expresses that rule and evaluates it on a fitted structural model. It can read other variables or transform the value a mechanism would otherwise have generated.
 
 You need a fitted model ([fit and query a structural causal model](gcm-estimands.md)). Every result is a property of that model. You get the policy's value under the fitted mechanisms. Only its simulation error is quantified. For an end-to-end pricing and inventory investigation, see [write and replay your own causal policies](../tutorials/programmable-policies.md).
 

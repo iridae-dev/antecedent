@@ -1,10 +1,8 @@
 # Estimate with sampling weights
 
-Use this guide when your rows come from a survey or another sample with unequal inclusion
-probabilities. You want the effect in the population the sample represents. A sampling weight
-`s_i` says how many population units row `i` stands for. That weight is an inverse inclusion
-probability, possibly calibrated. You need a numeric weight column, or one weight per row.
-You also need an analysis that reads weights. The table below lists them.
+A survey or other sample may include some people with higher probability than others. Sampling weights let a supported analysis account for that design when estimating an effect in the represented population.
+
+A weight `s_i` says how many population units row `i` represents. It is an inverse inclusion probability, possibly calibrated. Supply a numeric weight column or one weight per row, and choose a route that reads weights; the table below lists the available routes.
 
 ```python
 import antecedent as ant

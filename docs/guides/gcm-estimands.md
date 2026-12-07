@@ -1,6 +1,8 @@
 # Fit and query a structural causal model
 
-Fit one structural mechanism per node of a directed acyclic graph you declare. Then ask what an intervention does. Ask what a unit's outcome would have been. Ask which noise produced a set of draws. Call `antecedent.model.fit_gcm(names, columns, edges)`. You get a `FittedGcm`. Each question is its own method with its own estimand.
+A structural causal model fits a mechanism for each node of a graph you declare. Once fitted, it can simulate an intervention, ask what a unit's outcome would have been, or recover the disturbances associated with draws. These are different questions, with different estimands.
+
+Call `antecedent.model.fit_gcm(names, columns, edges)` to obtain a `FittedGcm`, then choose the method for the question you want to ask.
 
 Use a fitted model to explore mechanisms, simulate interventions, and attribute change. Every number it returns is conditional on the declared graph and the fitted mechanisms. None is an identified nonparametric effect. No method on this page reports an interval with a coverage claim. When you need identification and inference, use the lifecycle (`antecedent.prepare` / `antecedent.estimate`) instead.
 

@@ -1,6 +1,6 @@
 # Inspect a plan and read a report
 
-Before anything is estimated, inspect the plan a study will run. Afterwards, render its records as a readable report. Use the plan view to check what a prepared study will do before paying for the fit: the estimand, the estimator, the uncertainty and the memory it plans. Use the report to hand a reviewer a document of what was run. In Python both start from a prepared study (`ant.prepare(...)`). The [example](#example) shows the calls.
+Before fitting, you can inspect what a prepared study intends to do: its estimand, estimator, uncertainty and planned memory. After execution, you can render its records as a report for a reviewer. Both start with `ant.prepare(...)`; the [example](#example) shows the calls.
 
 A plan view shows every layer of the plan. It covers one study: an average effect
 on a DAG, a temporal response, a randomized trial, a structure search, a
