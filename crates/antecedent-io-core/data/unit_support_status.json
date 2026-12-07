@@ -5826,6 +5826,10 @@
     "capability:design_based.descriptive_comparison": "calibrated",
     "capability:design_based.discovered_static_transport_estimate": "calibrated",
     "capability:design_based.dose_grid_bias_aware": "calibrated",
+    "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": "calibrated",
+    "capability:design_based.fixed_graph_outcome_kernel_sensitivity": "calibrated",
+    "capability:design_based.fixed_graph_root_mechanism_sensitivity": "calibrated",
+    "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": "calibrated",
     "capability:design_based.generalized_propensity_aipw": "calibrated",
     "capability:design_based.learned_continuous_trial_analytic": "calibrated",
     "capability:design_based.learned_continuous_trial_bootstrap": "calibrated",
@@ -5859,14 +5863,17 @@
     "capability:graph_imputation.graph_imputation_transport_cluster_bootstrap_decision": "calibrated",
     "capability:graph_imputation.graph_imputation_transport_decision": "calibrated",
     "capability:joint_panel.joint_design": "calibrated",
+    "capability:joint_panel.joint_panel_program_selection": "calibrated",
     "capability:planning.decision_margin_interval_candidates": "calibrated",
     "capability:propagation_chain.adaptive_participant_procedure": "calibrated",
     "capability:propagation_chain.binary_misclassification": "calibrated",
     "capability:propagation_chain.classical_measurement_error": "calibrated",
+    "capability:propagation_chain.cluster_sampling_assumption_union": "calibrated",
     "capability:propagation_chain.decision_reliability_ranking_probability_interval": "calibrated",
     "capability:propagation_chain.evidence_ledger_pooled_interval": "calibrated",
     "capability:propagation_chain.external_latent_posterior_measurement": "calibrated",
     "capability:propagation_chain.horizon_composition_functional": "calibrated",
+    "capability:propagation_chain.iid_sampling_assumption_union": "calibrated",
     "capability:propagation_chain.integrated_schedule_decision": "calibrated",
     "capability:propagation_chain.joint_law_composed_interval": "calibrated",
     "capability:propagation_chain.joint_law_composed_interval_check": "calibrated",
@@ -5890,12 +5897,13 @@
     "capability:structural.nested_markov_posterior": "calibrated",
     "capability:structural.nonlinear_mediation_estimate": "calibrated",
     "capability:structural.pooled_differential_transport": "calibrated",
-    "capability:structural.sample_split_effect": "calibrated",
+    "capability:structural.sample_split_effect": "measured_below_nominal",
     "capability:structural.sample_split_parent_set_effect": "measured_below_nominal",
     "capability:structural.statistical_empirical_support_posterior": "calibrated",
     "capability:structural.statistical_state_space_posterior": "calibrated",
     "capability:structural.trial_ipw_predictive_decision": "calibrated",
     "capability:structural.typed_transport_interval": "calibrated",
+    "capability:structural.z_transport_mechanism_sensitivity": "calibrated",
     "capability:temporal.continuous_chain_transport": "calibrated",
     "capability:temporal.discovered_temporal_class_envelope": "calibrated",
     "capability:temporal.sampled_temporal_path_transport": "calibrated",
@@ -5944,6 +5952,7 @@
     "graphless:difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles": "calibrated",
     "graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "calibrated",
     "graphless:difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "calibrated",
+    "graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "calibrated",
     "graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles": "calibrated",
     "graphless:history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval": "calibrated",
     "graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles": "calibrated",
@@ -5961,9 +5970,11 @@
     "graphless:longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set": "calibrated",
     "graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "calibrated",
     "graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "calibrated",
+    "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "calibrated",
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "calibrated",
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores_bayesian_bootstrap:incremental_pointwise_95_posterior_quantiles": "calibrated",
     "graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval": "calibrated",
+    "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "calibrated",
     "graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "calibrated",
     "graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals": "calibrated",
     "graphless:randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval": "calibrated",
@@ -5980,6 +5991,9 @@
     "graphless:randomized_effect:switchback:independent_sequence_ht_score:pointwise_95_student_interval": "calibrated",
     "graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles": "calibrated",
     "graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval": "calibrated",
+    "graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": "calibrated",
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "calibrated",
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "calibrated",
     "graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles": "calibrated",
     "graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles": "calibrated",
     "graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals": "calibrated",
@@ -6014,7 +6028,9 @@
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": "calibrated",
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "calibrated",
     "graphless:temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "calibrated",
+    "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": "calibrated",
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": "calibrated",
+    "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": "calibrated",
     "matrix:AnomalyAttribution/Dag/explicit/Bayesian/none": "calibrated",
     "matrix:AverageDerivative/Admg/accepted/Frequentist/cheap": "calibrated",
     "matrix:AverageDerivative/Admg/accepted/Frequentist/full": "calibrated",
@@ -7668,7 +7684,7 @@
     "capability:design_based.categorical_treatment_bayesian": "current",
     "capability:design_based.categorical_treatment_declared": "flagged",
     "capability:design_based.chain_observation_recovery_bayesian": "current",
-    "capability:design_based.choice_result_interval": "flagged",
+    "capability:design_based.choice_result_interval": "current",
     "capability:design_based.cluster_evidence": "current",
     "capability:design_based.clustered_dml_aipw": "current",
     "capability:design_based.clustered_dml_aipw_bayesian": "current",
@@ -7693,10 +7709,10 @@
     "capability:design_based.excursion_panel_bridge": "current",
     "capability:design_based.exposure_misclassification_draws": "owed",
     "capability:design_based.factorized_joint_cells": "flagged",
-    "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": "owed",
-    "capability:design_based.fixed_graph_outcome_kernel_sensitivity": "owed",
-    "capability:design_based.fixed_graph_root_mechanism_sensitivity": "owed",
-    "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": "owed",
+    "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": "current",
+    "capability:design_based.fixed_graph_outcome_kernel_sensitivity": "current",
+    "capability:design_based.fixed_graph_root_mechanism_sensitivity": "current",
+    "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": "current",
     "capability:design_based.generalized_propensity_aipw": "current",
     "capability:design_based.joint_cells_learner_fit": "current",
     "capability:design_based.joint_excursion_evidence": "current",
@@ -7714,7 +7730,7 @@
     "capability:design_based.matched_case_control": "current",
     "capability:design_based.matched_design_sensitivity": "current",
     "capability:design_based.matched_pair_evidence": "current",
-    "capability:design_based.measured_exposure_effect": "flagged",
+    "capability:design_based.measured_exposure_effect": "current",
     "capability:design_based.measured_exposure_structure_effect": "flagged",
     "capability:design_based.mechanism_discrepancy_bayesian": "current",
     "capability:design_based.missing_outcome_departure_sensitivity": "current",
@@ -7840,12 +7856,12 @@
     "capability:propagation_chain.adaptive_anytime_exclusion": "current",
     "capability:propagation_chain.adaptive_bayesian_martingale_gap": "current",
     "capability:propagation_chain.adaptive_decision_report": "current",
-    "capability:propagation_chain.adaptive_live_bayesian_posterior": "owed",
-    "capability:propagation_chain.adaptive_live_confidence_sequence": "owed",
-    "capability:propagation_chain.adaptive_live_group_sequential": "owed",
+    "capability:propagation_chain.adaptive_live_bayesian_posterior": "current",
+    "capability:propagation_chain.adaptive_live_confidence_sequence": "current",
+    "capability:propagation_chain.adaptive_live_group_sequential": "current",
     "capability:propagation_chain.adaptive_live_repeated_measures_weighting": "current",
-    "capability:propagation_chain.adaptive_live_stopping": "owed",
-    "capability:propagation_chain.adaptive_live_weighting": "owed",
+    "capability:propagation_chain.adaptive_live_stopping": "current",
+    "capability:propagation_chain.adaptive_live_weighting": "current",
     "capability:propagation_chain.adaptive_ordered_p_value": "current",
     "capability:propagation_chain.adaptive_participant_procedure": "current",
     "capability:propagation_chain.adaptive_procedure_law": "current",
@@ -7868,7 +7884,7 @@
     "capability:propagation_chain.choice_pooled_stopping": "owed",
     "capability:propagation_chain.choice_pooled_study_ranking": "owed",
     "capability:propagation_chain.classical_measurement_error": "current",
-    "capability:propagation_chain.cluster_sampling_assumption_union": "owed",
+    "capability:propagation_chain.cluster_sampling_assumption_union": "current",
     "capability:propagation_chain.cohort_source_inverse": "current",
     "capability:propagation_chain.composed_forward_source": "current",
     "capability:propagation_chain.composed_source_inverse": "current",
@@ -7907,7 +7923,7 @@
     "capability:propagation_chain.horizon_composition_functional": "current",
     "capability:propagation_chain.identified_set_bridge": "current",
     "capability:propagation_chain.identified_set_decision": "current",
-    "capability:propagation_chain.iid_sampling_assumption_union": "owed",
+    "capability:propagation_chain.iid_sampling_assumption_union": "current",
     "capability:propagation_chain.integrated_schedule_decision": "current",
     "capability:propagation_chain.interventional_probability_above": "flagged",
     "capability:propagation_chain.inverse_query_decision": "current",
@@ -8071,7 +8087,7 @@
     "capability:structural.observation_posterior_update": "current",
     "capability:structural.pooled_differential_transport": "current",
     "capability:structural.root_cause_ranking": "current",
-    "capability:structural.sample_split_effect": "flagged",
+    "capability:structural.sample_split_effect": "current",
     "capability:structural.sample_split_parent_set_effect": "flagged",
     "capability:structural.sampled_counterfactual_transport": "owed",
     "capability:structural.sampled_counterfactual_transport_interval": "owed",
@@ -8109,7 +8125,7 @@
     "capability:structural.unit_change_attribution": "current",
     "capability:structural.z_transport_factorized_components": "current",
     "capability:structural.z_transport_independent_components": "current",
-    "capability:structural.z_transport_mechanism_sensitivity": "owed",
+    "capability:structural.z_transport_mechanism_sensitivity": "current",
     "capability:temporal.continuous_chain_transport": "current",
     "capability:temporal.cross_world_finite_scm_resume": "current",
     "capability:temporal.cross_world_whole_path_spread": "current",
@@ -8392,7 +8408,7 @@
     "graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_never_treated_cluster_bootstrap_refit:simple_aggregate_pointwise_95_student_interval": "owed",
     "graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "flagged",
     "graphless:difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "flagged",
-    "graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "owed",
+    "graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": "flagged",
     "graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles": "current",
     "graphless:history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval": "current",
     "graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles": "flagged",
@@ -8425,11 +8441,11 @@
     "graphless:longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set": "current",
     "graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "current",
     "graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "current",
-    "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "owed",
+    "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "current",
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "current",
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores_bayesian_bootstrap:incremental_pointwise_95_posterior_quantiles": "current",
     "graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval": "current",
-    "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "owed",
+    "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": "current",
     "graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": "current",
     "graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals": "current",
     "graphless:randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval": "current",
@@ -8453,12 +8469,12 @@
     "graphless:randomized_effect:switchback:independent_sequence_ht_score:pointwise_95_student_interval": "current",
     "graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles": "flagged",
     "graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval": "current",
-    "graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": "owed",
-    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "owed",
+    "graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": "current",
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "current",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": "owed",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_cumulative_incidence_difference_band": "owed",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_survival_difference_band": "owed",
-    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "owed",
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": "current",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": "owed",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band": "owed",
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band": "owed",
@@ -8500,9 +8516,9 @@
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": "current",
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "current",
     "graphless:temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "current",
-    "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": "owed",
+    "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": "current",
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": "current",
-    "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": "owed",
+    "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": "current",
     "matrix:AnomalyAttribution/Admg/accepted/Bayesian/cheap": "owed",
     "matrix:AnomalyAttribution/Admg/accepted/Bayesian/full": "owed",
     "matrix:AnomalyAttribution/Admg/accepted/Bayesian/none": "owed",
@@ -9951,7 +9967,7 @@
     "matrix:InterventionalDistribution/Dag/accepted/Frequentist/none": "current",
     "matrix:InterventionalDistribution/Dag/explicit/Bayesian/cheap": "current",
     "matrix:InterventionalDistribution/Dag/explicit/Bayesian/full": "current",
-    "matrix:InterventionalDistribution/Dag/explicit/Bayesian/none": "flagged",
+    "matrix:InterventionalDistribution/Dag/explicit/Bayesian/none": "current",
     "matrix:InterventionalDistribution/Dag/explicit/Frequentist/cheap": "current",
     "matrix:InterventionalDistribution/Dag/explicit/Frequentist/full": "current",
     "matrix:InterventionalDistribution/Dag/explicit/Frequentist/none": "current",
@@ -11766,7 +11782,7 @@
       "cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated": "current"
     },
     "capability:design_based.choice_result_interval": {
-      "cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share": "owed",
+      "cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share": "current",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable": "current",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_3_l95.v2_validation_not_applicable": "current",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_5_l95.v2_validation_not_applicable": "current",
@@ -11869,16 +11885,16 @@
       "cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cells_match_the_counted_means.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": {
-      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism": "owed"
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism": "current"
     },
     "capability:design_based.fixed_graph_outcome_kernel_sensitivity": {
-      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel": "owed"
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel": "current"
     },
     "capability:design_based.fixed_graph_root_mechanism_sensitivity": {
-      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism": "owed"
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism": "current"
     },
     "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": {
-      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel": "owed"
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel": "current"
     },
     "capability:design_based.generalized_propensity_aipw": {
       "cov.multi_level_contrast.not_applicable.frequentist.analytic_se.l95.multilevel_generalized_propensity_interval.v2_validation_not_applicable": "current",
@@ -11941,7 +11957,7 @@
       "cov.matched_pairs.not_applicable.frequentist.none.l95.matched_pairs_match_the_rational_oracle.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:design_based.measured_exposure_effect": {
-      "cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point": "owed",
+      "cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point": "current",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.detection": "current",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.differential": "current",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.repeat": "current",
@@ -12388,9 +12404,9 @@
     },
     "capability:joint_panel.joint_panel_program_selection": {
       "cov.joint_panel_program_selection.not_applicable.frequentist.none.l95.joint_panel_program_selection_matches_the_balanced_hand_values.v2_validation_not_applicable.hand_value": "current",
-      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable": "owed",
-      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable": "owed",
-      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable": "owed",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable": "current",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable": "current",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable": "current",
       "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable": "owed"
     },
     "capability:joint_panel.joint_panel_response": {
@@ -12471,22 +12487,22 @@
       "cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision": "current"
     },
     "capability:propagation_chain.adaptive_live_bayesian_posterior": {
-      "cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian": "owed"
+      "cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian": "current"
     },
     "capability:propagation_chain.adaptive_live_confidence_sequence": {
-      "cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence": "owed"
+      "cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence": "current"
     },
     "capability:propagation_chain.adaptive_live_group_sequential": {
-      "cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries": "owed"
+      "cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries": "current"
     },
     "capability:propagation_chain.adaptive_live_repeated_measures_weighting": {
       "cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:propagation_chain.adaptive_live_stopping": {
-      "cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping": "owed"
+      "cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping": "current"
     },
     "capability:propagation_chain.adaptive_live_weighting": {
-      "cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting": "owed"
+      "cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting": "current"
     },
     "capability:propagation_chain.adaptive_ordered_p_value": {
       "cov.ordered_p_value.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.ordering": "current"
@@ -12590,7 +12606,7 @@
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.classical_error_wald_interval": "current"
     },
     "capability:propagation_chain.cluster_sampling_assumption_union": {
-      "cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none": "owed"
+      "cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none": "current"
     },
     "capability:propagation_chain.cohort_source_inverse": {
       "cov.cohort_source_inverse.not_applicable.frequentist.none.l95.cohort_source_inverse_matches_the_weighted_contrast.v2_validation_not_applicable.hand_value": "current"
@@ -12925,7 +12941,7 @@
       "cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:propagation_chain.iid_sampling_assumption_union": {
-      "cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none": "owed"
+      "cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none": "current"
     },
     "capability:propagation_chain.integrated_schedule_decision": {
       "cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable": "current",
@@ -13140,7 +13156,7 @@
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable": "owed",
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable": "current",
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable": "current",
-      "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable": "owed",
+      "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable": "current",
       "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable": "current"
     },
     "capability:propagation_chain.sensitivity_decision": {
@@ -13529,8 +13545,8 @@
     },
     "capability:structural.sample_split_effect": {
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable": "current",
-      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable": "owed",
-      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable": "owed"
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable": "current",
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable": "current"
     },
     "capability:structural.sample_split_parent_set_effect": {
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_cancelling_path_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure": "current",
@@ -13682,7 +13698,7 @@
       "cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value": "current"
     },
     "capability:structural.z_transport_mechanism_sensitivity": {
-      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism": "owed"
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism": "current"
     },
     "capability:temporal.continuous_chain_transport": {
       "cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none": "current"
@@ -14895,7 +14911,7 @@
       "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval_upper_units.v2_validation_not_applicable": "owed"
     },
     "graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": {
-      "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable": "owed",
+      "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable": "current",
       "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval_upper_units.v2_validation_not_applicable": "owed"
     },
     "graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles": {
@@ -15096,10 +15112,10 @@
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.policy": "current"
     },
     "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": {
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy": "owed"
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy": "current"
     },
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": {
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.incremental": "current",
@@ -15112,10 +15128,10 @@
       "cov.policy_value.randomized_trial.frequentist.simultaneous_band.l95.finite_class_regret_interval.v2_validation_not_applicable": "current"
     },
     "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": {
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental": "owed",
-      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy": "owed"
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental": "current",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy": "current"
     },
     "graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": {
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.incremental": "current",
@@ -15204,10 +15220,10 @@
       "cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_wide_probability_coverage.v2_validation_not_applicable": "current"
     },
     "graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": {
-      "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry": "owed"
+      "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known": "owed"
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_ipcw_horizon": "owed",
@@ -15220,7 +15236,7 @@
       "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_survival": "owed"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": {
-      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "owed"
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit": "current"
     },
     "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": {
       "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_horizon": "owed",
@@ -15459,8 +15475,8 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_lag_two_interval.v2_validation_not_applicable": "current"
     },
     "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": {
-      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable": "owed",
-      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable": "owed"
+      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable": "current"
     },
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.control_mean": "current",
@@ -15471,8 +15487,8 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_excursion_lag_two_interval.v2_validation_not_applicable": "current"
     },
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": {
-      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable": "owed"
+      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable": "current",
+      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable": "current"
     },
     "matrix:AnomalyAttribution/Admg/accepted/Bayesian/cheap": {
       "cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published": "owed",
@@ -21595,8 +21611,8 @@
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_full": "current"
     },
     "matrix:InterventionalDistribution/Dag/explicit/Bayesian/none": {
-      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none": "flagged",
-      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none": "flagged",
+      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none": "current",
+      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none": "current",
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95": "current",
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_zero_default_coverage.v2_validation_none.base_0_02": "current"
     },
