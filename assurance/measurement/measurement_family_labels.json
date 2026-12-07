@@ -797,16 +797,16 @@
     },
     {
       "path": "crates/antecedent/tests/association_iv_bounds_measurement.rs",
-      "sha256": "a3797074d42e8f0929196050e5b390a4fbfd804596609789e3e685bc3f5677e7",
+      "sha256": "5af748e9e3d8c49493d2b5899a472d4796cd0923ab361382d9e895024cec9e4c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 253,
+          "line": 297,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: design.interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 549,
+          "line": 593,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"response_type_mixture_population_law\", interval },\n        REPORTED_LEVEL,"
         }
@@ -1771,7 +1771,7 @@
     },
     {
       "path": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs",
-      "sha256": "35d034364a5e2da581d47cae394f68bbd5bb1929f4dae31d2d684482c6ce266e",
+      "sha256": "8e526878cb86c90b0a57fae8683dcf80673746dc30607eb6ae5c214ce9900d5c",
       "labelled_calls": [
         {
           "line": 223,
@@ -1794,7 +1794,7 @@
           "argument": "label"
         },
         {
-          "line": 674,
+          "line": 721,
           "call": ".labelled(",
           "argument": "label"
         }
@@ -1821,7 +1821,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 670,
+          "line": 717,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"simultaneous_band\" },\n        REPORTED_LEVEL,"
         }
