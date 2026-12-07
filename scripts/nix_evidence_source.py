@@ -73,9 +73,19 @@ def _committed(root: Path, commit: str, name: str) -> bytes:
     key = (str(root), commit)
     if key not in _COMMITTED:
         names = _self_verifying_paths()
-        out = subprocess.run(["git", "cat-file", "--batch"], cwd=root, check=True, capture_output=True,
-                             input="".join(f"{commit}:{n}\n" for n in names).encode(),
-                             env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"}).stdout
+        # Git streams hundreds of megabytes of blobs while it reads the requests.
+        # A file-backed input leaves only the output pipe for the parent to drain.
+        with tempfile.TemporaryFile() as batch:
+            batch.write("".join(f"{commit}:{n}\n" for n in names).encode())
+            batch.seek(0)
+            out = subprocess.run(
+                ["git", "cat-file", "--batch"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                stdin=batch,
+                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            ).stdout
         blobs: dict[str, bytes] = {}
         at = 0
         for n in names:
