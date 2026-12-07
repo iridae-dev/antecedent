@@ -632,6 +632,24 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/adaptive_choice_arrival_exact.rs"
+evidence_assertion = "a_stopping_rule_that_fires_at_the_first_look_is_honoured"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/adaptive_choice_arrival_exact.rs"
+evidence_assertion = "grid_posterior_matches_the_hand_enumeration"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/adaptive_choice_arrival_exact.rs"
+evidence_assertion = "randomized_selection_terms_cancel_in_the_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/adaptive_inference_facade.rs"
 evidence_assertion = "a_measured_interval_names_the_measured_cell_and_refuses_every_other_procedure"
 basis = ["returns"]
@@ -803,6 +821,18 @@ evidence_assertion = "admg_graph_posterior_response_curve_matches_identified_ato
 basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional"]
 why = "Independent check previously cited by the claim of matrix `ResponseCurve/Admg/graph_posterior/Bayesian/none`, matrix `ResponseCurve/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
+evidence_assertion = "correlated_arm_rates_match_the_grid_posterior_means"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
+evidence_assertion = "independent_arm_rates_match_the_beta_posterior_moments"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs"
@@ -2756,6 +2786,12 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/dependent_policy_exact.rs"
+evidence_assertion = "policy_values_equal_the_known_linear_response_and_the_enumerated_expectation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/derivative_refuter_known_truth.rs"
 evidence_assertion = "derivative_refuter_states_known_truth"
 basis = ["declares", "returns"]
@@ -2780,6 +2816,48 @@ why = "hedge fixture: unadjusted OLS terms by hand, the randomized trial is the 
 evidence_test = "crates/antecedent/tests/descriptive_fallback.rs"
 evidence_assertion = "an_unmeasured_confounder_returns_the_refusal_a_noncausal_description_and_the_evidence_needs"
 basis = ["returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_replay.rs"
+evidence_assertion = "a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_replay.rs"
+evidence_assertion = "enumerated_engine_posteriors_are_recomputed_from_the_retained_rows"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_replay.rs"
+evidence_assertion = "simulated_engine_posteriors_replay_to_the_same_mean_and_standard_error"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
+evidence_assertion = "a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
+evidence_assertion = "a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
+evidence_assertion = "engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
+evidence_assertion = "simulated_engine_posteriors_are_averaged_over_their_best_feasible_values"
+basis = ["declares"]
 fixtures = []
 
 [[test]]
@@ -3564,6 +3642,12 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/finite_joint_observation_exact.rs"
+evidence_assertion = "partially_observed_participants_match_the_hand_enumeration"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/flagship_shared_parameter.rs"
 evidence_assertion = "each_policy_reloads_the_decision_variance_its_posterior_correlation_implies"
 basis = ["declares", "returns"]
@@ -3855,6 +3939,13 @@ fixtures = ["crates/antecedent-estimate/tests/oracle_data/nested_markov_binary_r
 why = "The posterior route's embedded point receipt on the frozen reference tables with positive integer counts and an interior maximum at least 0.01 from the boundary (the posterior reads only positive integer tables, and its measured protocol is this sampler request): the receipt's log-likelihood reaches the SLSQP maximum and never exceeds it beyond rounding, its deviance is twice the gap to the saturated maximum, and its plug-in and model do-means are the reference's, at the kernel check's tolerances."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/identify_facade_truth.rs"
+evidence_assertion = "the_resumed_nested_markov_posterior_equals_the_uninterrupted_run_bit_for_bit"
+basis = ["declares"]
+fixtures = []
+why = "A posterior run stopped after two of its four independently seeded chains, with chain states delivered twice, publishes the posterior and the measured scalars of the uninterrupted run bit for bit."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/integrated_schedule_decision.rs"
 evidence_assertion = "empirical_schedule_scope_requires_verified_binary_endpoints"
 basis = ["returns"]
@@ -4127,6 +4218,18 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/joint_panel_workflow.rs"
 evidence_assertion = "temporal_frequentist_frame_decomposes_on_reference_worlds_and_translates_experiments"
 basis = ["returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_participant_inference_exact.rs"
+evidence_assertion = "hierarchy_integrates_group_parameters_to_the_hand_values"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_participant_inference_exact.rs"
+evidence_assertion = "shared_participant_contributes_once_and_mixed_fields_match_the_closed_form"
+basis = ["declares"]
 fixtures = []
 
 [[test]]
@@ -6519,6 +6622,32 @@ evidence_test = "crates/antecedent/tests/recalc_temporal.rs"
 evidence_assertion = "temporal_history_unchanged_utility_and_initial_law_reuse_actual_source_fits"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/recalculation/temporal_history"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recalc_update_exact.rs"
+evidence_assertion = "flat_prior_between_group_mixture_matches_raw_observation_quadrature"
+basis = ["declares"]
+fixtures = []
+why = "Under a flat grand-mean prior the between-group posterior weights come from the marginal likelihood of the group means; quadrature over the raw observations, with no group mean and no closed form in it, gives the same grand-mean posterior after a start and an append."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recalc_update_exact.rs"
+evidence_assertion = "hierarchical_update_matches_the_hand_posterior_over_all_observations"
+basis = ["declares"]
+fixtures = []
+why = "Group a (values 2 and 4) and group b (value 0) at tau 1, within variance 1 and a flat grand mean: precisions 2/3 and 1/2, grand mean 12/7 with variance 6/7, and group a effect 2/3 * 3 + 1/3 * 12/7 = 18/7 with variance 2/3 * 1/2 + (1/3)^2 * 6/7 = 3/7."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recalc_update_exact.rs"
+evidence_assertion = "poisson_reweighted_update_matches_batch_weights_and_exact_enumeration"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recalc_update_exact.rs"
+evidence_assertion = "reweighted_update_matches_batch_weights_and_exact_enumeration"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recovery_facade_truth.rs"
@@ -9824,6 +9953,25 @@ fixtures = ["assurance/verification/conformance/bayesian/known_truth_mixtures"]
 why = "The mediated contrast of the one identified atom is `0.8 * 0.55 = 0.44`; the autoregressive atom (weight 0.3) is unidentified and drops out of the mixture."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/temporal_history_binding_exact.rs"
+evidence_assertion = "exact_cell_retention_interval_equals_the_hand_subject_score_interval"
+basis = ["declares"]
+fixtures = []
+why = "At 200 units per cell (800 subjects, 240 regime-following observed) the route publishes its pointwise interval. The subject scores are 110/9 and 130/9 (90 each, L = 1), 50/3 and 70/3 (30 each, L = 0) and zero for the other 560 subjects, so the value is 3600 / 800 = 4.5, the sum of squared scores is 512000/9 and the score variance numerator is 512000/9 - 800 * 4.5^2 = 366200/9: the standard error is sqrt(366200 / (9 * 800 * 799)). The batch recomputation from the prepared histories gives the same standard error."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_history_binding_exact.rs"
+evidence_assertion = "exact_cell_retention_recovers_the_known_truth_where_complete_cases_are_biased"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_history_binding_exact.rs"
+evidence_assertion = "retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_observation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/temporal_linear_prediction_truth.rs"
 evidence_assertion = "a_noise_free_lag_law_is_recovered_with_its_conditional_predictions"
 basis = ["declares", "returns"]
@@ -10221,6 +10369,13 @@ evidence_assertion = "the_published_transport_reports_overlap_mass_and_ranges_by
 basis = ["declares", "returns"]
 fixtures = []
 why = "The kernel check assesses overlap directly; the published route issues the transported mean only for a cohort inside the fitted box and reports the same overlap record (rows outside, mass outside, per-feature target range) in its receipt, and refuses a partially covered cohort naming the rows outside."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
+evidence_assertion = "the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_for_bit"
+basis = ["declares"]
+fixtures = []
+why = "A bootstrap run stopped after 15 and again after 30 of its 40 replicates, with one replicate state delivered twice, publishes the covariance, replicate digest and means of the uninterrupted run bit for bit, and each stopped state holds exactly the replicates run."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
