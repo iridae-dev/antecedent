@@ -538,6 +538,7 @@ fn conformal_replicate(
     };
     let (mut construction, scope, _) =
         constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(&result)?);
     construction.query = SC_QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = CONFORMAL.into();
@@ -1002,6 +1003,7 @@ fn resampled(
 ) -> Option<Scored> {
     let (mut construction, mut scope, _) =
         constructions(&study.inspect().ok()?, result).into_iter().next()?;
+    construction.unit = Some(graphless_publisher(result)?);
     construction.query = PANEL_QUERY.into();
     construction.structure = "design".into();
     construction.interval_method = RESAMPLED.into();
@@ -1022,6 +1024,7 @@ fn posterior_scored(
     let (mut construction, scope, _) = constructions(&study.inspect().ok()?, result)
         .into_iter()
         .find(|(construction, _, _)| construction.interval_method == POSTERIOR_QUANTILE)?;
+    construction.unit = Some(graphless_publisher(result)?);
     construction.query = PANEL_QUERY.into();
     construction.structure = "design".into();
     Some(Scored { interval, truth, construction, scope })
