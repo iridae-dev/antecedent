@@ -53,8 +53,9 @@ use antecedent_contract::ExternalRefusal;
 use antecedent_contract::adaptive_design::{
     AdaptiveContractError, AdaptiveDesignContract, AdaptiveDesignDeclaration, AssignmentFamily,
     BoundarySidedness, DelayMechanism, InferenceParadigm, InterimAnalysis, MonitoringStrategy,
-    OutcomeAvailability, OutcomeStructure, PolicyEpoch, ProcedureCell, SpendingKind,
-    StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
+    OutcomeAvailability, OutcomeStructure, ParticipantAggregateSource, ParticipantSourceRow,
+    PolicyEpoch, ProcedureCell, SpendingKind, StoppingRuleDeclaration, StoppingRuleKind,
+    StoppingSpec,
 };
 use antecedent_contract::evidence_ledger::parse_digest_hex;
 use antecedent_core::CanonicalWriter;
@@ -390,6 +391,79 @@ pub struct ProcedureWire {
     pub looks: Vec<ReadingWire>,
 }
 
+/// A participant aggregate retained with its stable observation key.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParticipantSourceRowWire {
+    /// Stable participant key.
+    pub participant_id: String,
+    /// Enrolment position.
+    pub enrolment_index: u32,
+    /// Assigned arm.
+    pub arm: u32,
+    /// Success count when follow-up completed.
+    pub successes: Option<u32>,
+}
+
+/// The exact caller-attested participant aggregate source replayed with the contract.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParticipantSourceWire {
+    /// Stable observation namespace.
+    pub namespace: String,
+    /// Caller-attested external snapshot label.
+    pub snapshot: String,
+    /// Number of binary responses per completed unit.
+    pub responses: u32,
+    /// Enrolment-ordered sufficient-statistic rows.
+    pub rows: Vec<ParticipantSourceRowWire>,
+    /// Content identity of this source; retain independently.
+    pub identity: String,
+}
+
+fn participant_source_wire(source: &ParticipantAggregateSource) -> ParticipantSourceWire {
+    ParticipantSourceWire {
+        namespace: source.namespace.clone(),
+        snapshot: source.snapshot.clone(),
+        responses: source.responses,
+        rows: source
+            .rows
+            .iter()
+            .map(|r| ParticipantSourceRowWire {
+                participant_id: r.participant_id.clone(),
+                enrolment_index: r.enrolment_index,
+                arm: r.arm,
+                successes: r.successes,
+            })
+            .collect(),
+        identity: source.identity().to_hex(),
+    }
+}
+
+fn participant_source_from_wire(
+    wire: &ParticipantSourceWire,
+) -> Result<ParticipantAggregateSource, Error> {
+    let source = ParticipantAggregateSource {
+        namespace: wire.namespace.clone(),
+        snapshot: wire.snapshot.clone(),
+        responses: wire.responses,
+        rows: wire
+            .rows
+            .iter()
+            .map(|r| ParticipantSourceRow {
+                participant_id: r.participant_id.clone(),
+                enrolment_index: r.enrolment_index,
+                arm: r.arm,
+                successes: r.successes,
+            })
+            .collect(),
+    };
+    if source.identity().to_hex() != wire.identity {
+        return Err(Error::IdentityMismatch { field: "participant_source_identity" });
+    }
+    Ok(source)
+}
+
 /// Stored metadata of a monitoring contract artifact.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -415,6 +489,9 @@ pub struct MonitoringContractMeta {
     /// The declared participant-level procedure and its readings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub participant_procedure: Option<ProcedureWire>,
+    /// Independently retained aggregate source proof, absent on legacy artifacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub participant_source: Option<ParticipantSourceWire>,
     /// BLAKE3 identity (hex) of everything above.
     pub identity: String,
 }
@@ -754,6 +831,9 @@ fn compute_identity(meta: &MonitoringContractMeta) -> String {
             writer.text(&look.decision).opt_word(look.arm.map(u64::from));
         }
     }
+    if let Some(source) = &meta.participant_source {
+        writer.text("participant_source_v1").text(&source.identity);
+    }
     writer.finish_hex()
 }
 
@@ -1039,6 +1119,9 @@ fn replay_procedure(
         ));
     }
     let spec = spec_from_wire(wire, contract.arms())?;
+    if contract.participant_source().is_some_and(|source| source.responses != spec.responses()) {
+        return Err(Error::ReplayMismatch("participant source response count"));
+    }
     if spec.identity() != wire.procedure_identity {
         return Err(Error::ReplayMismatch("procedure identity"));
     }
@@ -1115,6 +1198,7 @@ fn within(stored: &[u64], recomputed: &[f64]) -> bool {
 fn check(
     meta: &MonitoringContractMeta,
     expected_identity: Option<&str>,
+    expected_source: Option<&str>,
 ) -> Result<AdaptiveMonitoringContractArtifact, Error> {
     if meta.version != ADAPTIVE_MONITORING_CONTRACT_VERSION {
         return Err(Error::UnsupportedVersion { version: meta.version });
@@ -1123,7 +1207,20 @@ fn check(
         meta.feature == ADAPTIVE_MONITORING_CONTRACT_FEATURE,
         "feature marker",
     )?;
-    let contract = AdaptiveDesignContract::new(declaration_from_wire(&meta.declaration)?)?;
+    let mut contract = AdaptiveDesignContract::new(declaration_from_wire(&meta.declaration)?)?;
+    if meta.participant_source.is_some() && meta.participant_procedure.is_none() {
+        return Err(Error::UnsupportedSemantics(
+            "bound participant source requires procedure replay",
+        ));
+    }
+    if let Some(wire) = &meta.participant_source {
+        if expected_source != Some(wire.identity.as_str()) {
+            return Err(Error::IdentityMismatch { field: "retained_participant_source" });
+        }
+        contract = contract.with_participant_source(participant_source_from_wire(wire)?)?;
+    } else if expected_source.is_some() {
+        return Err(Error::IdentityMismatch { field: "retained_participant_source" });
+    }
     if contract.identity().to_hex() != meta.contract_identity {
         return Err(Error::IdentityMismatch { field: "contract_identity" });
     }
@@ -1242,6 +1339,11 @@ impl AdaptiveMonitoringContractArtifact {
         contract: &AdaptiveDesignContract,
         paradigm: InferenceParadigm,
     ) -> Result<(Self, MonitoringContractMeta), Error> {
+        if contract.participant_source().is_some() {
+            return Err(Error::UnsupportedSemantics(
+                "bound participant source requires procedure replay",
+            ));
+        }
         Self::seal_with(contract, paradigm, None)
     }
 
@@ -1287,10 +1389,13 @@ impl AdaptiveMonitoringContractArtifact {
             boundaries: boundaries.as_ref().map(boundaries_to_wire),
             evidence: evidence_of(contract)?,
             participant_procedure: procedure_wire,
+            participant_source: contract.participant_source().map(participant_source_wire),
             identity: String::new(),
         };
         meta.identity = compute_identity(&meta);
-        let artifact = check(&meta, None)?;
+        let source_identity =
+            meta.participant_source.as_ref().map(|source| source.identity.as_str());
+        let artifact = check(&meta, None, source_identity)?;
         Ok((artifact, meta))
     }
 
@@ -1420,7 +1525,34 @@ impl AdaptiveMonitoringContractArtifact {
     /// element, a paradigm the cell is not supported for, a stored derived value
     /// that does not replay, or an identity that does not match.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Error> {
-        check(&decode_meta(bytes)?, expected_identity)
+        check(&decode_meta(bytes)?, expected_identity, None)
+    }
+
+    /// Consume a participant-bound artifact against an independently retained source identity.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], or when the retained source differs from the replayed rows.
+    pub fn from_bytes_with_source(
+        bytes: &[u8],
+        expected_identity: &str,
+        expected_source: &str,
+    ) -> Result<Self, Error> {
+        check(&decode_meta(bytes)?, Some(expected_identity), Some(expected_source))
+    }
+
+    /// Consume a participant-bound artifact after binding its retained bytes.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_with_source`], or a retained-byte identity mismatch.
+    pub fn from_bytes_with_source_expecting(
+        bytes: &[u8],
+        expected_identity: &str,
+        expected_source: &str,
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ) -> Result<Self, Error> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bound| {
+            Self::from_bytes_with_source(bound, expected_identity, expected_source)
+        })
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1451,7 +1583,7 @@ impl AdaptiveMonitoringContractArtifact {
         meta: &MonitoringContractMeta,
         expected_identity: Option<&str>,
     ) -> Result<Self, Error> {
-        check(meta, expected_identity)
+        check(meta, expected_identity, None)
     }
 
     /// Recompute the identity of `meta` after an edit, for tests that reseal.

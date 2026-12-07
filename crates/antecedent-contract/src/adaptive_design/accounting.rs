@@ -65,6 +65,12 @@ impl AdaptiveDesignContract {
         if unit >= self.units() {
             return Err(invalid_unit());
         }
+        if let Some(source) = self.participant_source() {
+            return Ok(ObservationId::from_key(
+                &source.namespace,
+                source.rows[unit].participant_id.as_bytes(),
+            ));
+        }
         let key = u32::try_from(unit).map_err(|_| invalid_unit())?;
         Ok(ObservationId::from_key(&self.identity().to_hex(), &key.to_le_bytes()))
     }

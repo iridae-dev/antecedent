@@ -1195,6 +1195,10 @@ impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidat
 impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::clone::Clone for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise
 impl core::clone::Clone for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
@@ -2231,6 +2235,7 @@ impl core::cmp::Eq for antecedent::analysis::JointLawPropagationRefusal
 impl core::cmp::Eq for antecedent::analysis::MissingCarrier
 impl core::cmp::Eq for antecedent::analysis::ResolvedLatencyBudget
 impl core::cmp::Eq for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
+impl core::cmp::Eq for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::cmp::Eq for antecedent::analysis::compiled_measurement_transport::PooledDifferentialTransportRequest
 impl core::cmp::Eq for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl core::cmp::Eq for antecedent::analysis::composition::ChainBundleRecomputationReceipt
@@ -2693,6 +2698,7 @@ impl core::cmp::PartialEq for antecedent::analysis::bridge_transport_premise_ass
 impl core::cmp::PartialEq for antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentResult
 impl core::cmp::PartialEq for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::cmp::PartialEq for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::cmp::PartialEq for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::cmp::PartialEq for antecedent::analysis::claim_decision_programs::ContractSource
 impl core::cmp::PartialEq for antecedent::analysis::claim_decision_programs::IdentifiedAction
 impl core::cmp::PartialEq for antecedent::analysis::claim_decision_programs::IdentifiedSetCarrier
@@ -3169,6 +3175,7 @@ impl core::convert::From<alloc::vec::Vec<(alloc::string::String, alloc::vec::Vec
 impl core::convert::From<antecedent::AcceptedGraph> for antecedent::analysis::structure_members::DeclaredStructure
 impl core::convert::From<antecedent::BatchRetargetError> for antecedent::MemberFailure
 impl core::convert::From<antecedent::CausalError> for antecedent::analysis::FlagshipError
+impl core::convert::From<antecedent::CausalError> for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
 impl core::convert::From<antecedent::CausalError> for antecedent::analysis::compiled_external_feedback::ExternalFeedbackFitError
 impl core::convert::From<antecedent::CausalError> for antecedent::analysis::events::EventError
 impl core::convert::From<antecedent::CausalError> for antecedent::analysis::graph_imputation::GraphImputationError
@@ -3515,6 +3522,7 @@ impl core::error::Error for antecedent::analysis::bridge_transport_decision::Ass
 impl core::error::Error for antecedent::analysis::bridge_transport_decision::AssessedBridgeTransportDecisionError
 impl core::error::Error for antecedent::analysis::bridge_transport_decision::BridgeTransportDecisionError
 impl core::error::Error for antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError
+impl core::error::Error for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
 impl core::error::Error for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError
 impl core::error::Error for antecedent::analysis::compiled_external_feedback::ExternalFeedbackFitError
 impl core::error::Error for antecedent::analysis::compiled_local_cyclic::LocalCyclicCompileError
@@ -4042,6 +4050,11 @@ impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate:
 impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::fmt::Debug for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise
 impl core::fmt::Debug for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
@@ -5098,6 +5111,7 @@ impl core::fmt::Display for antecedent::analysis::bridge_transport_decision::Ass
 impl core::fmt::Display for antecedent::analysis::bridge_transport_decision::AssessedBridgeTransportDecisionError
 impl core::fmt::Display for antecedent::analysis::bridge_transport_decision::BridgeTransportDecisionError
 impl core::fmt::Display for antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError
+impl core::fmt::Display for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
 impl core::fmt::Display for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError
 impl core::fmt::Display for antecedent::analysis::compiled_external_feedback::ExternalFeedbackFitError
 impl core::fmt::Display for antecedent::analysis::compiled_local_cyclic::LocalCyclicCompileError
@@ -5298,6 +5312,7 @@ impl core::marker::Copy for antecedent::analysis::Retention
 impl core::marker::Copy for antecedent::analysis::ScoredDecision
 impl core::marker::Copy for antecedent::analysis::UtilityReplay
 impl core::marker::Copy for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
+impl core::marker::Copy for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::marker::Copy for antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits
 impl core::marker::Copy for antecedent::analysis::cross_world_interval::IntervalScalar
 impl core::marker::Copy for antecedent::analysis::cross_world_interval::RouteClosure
@@ -5917,6 +5932,11 @@ impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candid
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -7433,6 +7453,11 @@ impl core::marker::Send for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Send for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -8794,6 +8819,7 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::bridge_transpor
 impl core::marker::StructuralPartialEq for antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentResult
 impl core::marker::StructuralPartialEq for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt
 impl core::marker::StructuralPartialEq for antecedent::analysis::categorical_treatment::CategoricalTreatment
+impl core::marker::StructuralPartialEq for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
 impl core::marker::StructuralPartialEq for antecedent::analysis::claim_decision_programs::ContractSource
 impl core::marker::StructuralPartialEq for antecedent::analysis::claim_decision_programs::IdentifiedAction
 impl core::marker::StructuralPartialEq for antecedent::analysis::claim_decision_programs::IdentifiedSetCarrier
@@ -9722,6 +9748,11 @@ impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -11288,6 +11319,11 @@ impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candida
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -12847,6 +12883,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categoric
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -14321,6 +14362,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::ArrivalCurrentness [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -15403,6 +15449,7 @@ impl serde_core::ser::Serialize for antecedent::Transformation
 impl serde_core::ser::Serialize for antecedent::ZTransportSensitivityArtifactWire
 impl serde_core::ser::Serialize for antecedent::analysis::DecisionAuthorityBinding
 impl serde_core::ser::Serialize for antecedent::analysis::bridge_transport_decision::BridgeTargetPosteriorPremises
+impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::ChainBundleRecomputationReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::CyclicPosteriorBundleReceipt
@@ -15766,6 +15813,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::Transformation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::ZTransportSensitivityArtifactWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::DecisionAuthorityBinding
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::bridge_transport_decision::BridgeTargetPosteriorPremises
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::ChainBundleRecomputationReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::CyclicPosteriorBundleReceipt
@@ -16238,6 +16286,8 @@ pub enum antecedent::analysis::bridge_transport_decision::AssessedBridgeRobustDe
 pub enum antecedent::analysis::bridge_transport_decision::AssessedBridgeTransportDecisionError
 pub enum antecedent::analysis::bridge_transport_decision::BridgeTransportDecisionError
 pub enum antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError
+pub enum antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
+pub enum antecedent::analysis::checked_arrival_decision::CheckedArrivalError
 pub enum antecedent::analysis::claim_decision_programs::ContractSource
 pub enum antecedent::analysis::claim_decision_programs::IdentifiedAction
 pub enum antecedent::analysis::claim_decision_programs::SuppliedClaimSet
@@ -20715,6 +20765,7 @@ pub fn <antecedent::AdaptiveInferenceSession>::fn interim_evidence(&self) -> cor
 pub fn <antecedent::AdaptiveInferenceSession>::fn interval(&self) -> core::result::Result<(), antecedent::AdaptiveInferenceRefusal>
 pub fn <antecedent::AdaptiveInferenceSession>::fn prepare(declaration: antecedent_contract::adaptive_design::declaration::AdaptiveDesignDeclaration) -> core::result::Result<Self, alloc::vec::Vec<antecedent::AdaptiveInferenceRefusal>>
 pub fn <antecedent::AdaptiveInferenceSession>::fn procedure(&self, elements: &antecedent::analysis::ProcedureElements, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::AdaptiveProcedure, alloc::vec::Vec<antecedent::AdaptiveInferenceRefusal>>
+pub fn <antecedent::AdaptiveInferenceSession>::fn with_participant_source(self, source: antecedent_contract::adaptive_design::declaration::ParticipantAggregateSource) -> core::result::Result<Self, alloc::vec::Vec<antecedent::AdaptiveInferenceRefusal>>
 pub fn <antecedent::AdmgConditionalResult>::fn distributions(&self) -> &[antecedent_expr::exact_plan::ExactDistribution]
 pub fn <antecedent::AdmgConditionalResult>::fn export_named(&self, prepared: &antecedent::PreparedAdmgConditionalTransport, variable_names: &[alloc::string::String]) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::AnalysisWithFallback>::const fn answers_causal_question(&self) -> bool
@@ -22419,6 +22470,16 @@ pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn r
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data_declared(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest, rows: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalRowsRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn with_posterior(self, declaration: &antecedent_io::categorical_treatment_artifact::posterior::CategoricalPosteriorDeclaration) -> core::result::Result<Self, antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_fixed_trial_expecting(active: &[u8], control: &[u8], expected_active: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_control: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn replayed_inputs(&self) -> core::result::Result<(antecedent_design::decision_contract::DecisionContract, [alloc::string::String; 2]), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence>::fn compile(self, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision>::const fn currentness(&self) -> antecedent::analysis::checked_arrival_decision::ArrivalCurrentness
+pub fn <antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision>::const fn program(&self) -> &antecedent::analysis::claim_decision_programs::CompiledContractDecision
+pub fn <antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision>::fn candidate_id(&self) -> &str
+pub fn <antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision>::fn proposal_identity(&self) -> &str
+pub fn <antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision>::fn snapshot(&self) -> &str
 pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::const fn contract(&self) -> &antecedent_design::decision_contract::DecisionContract
 pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::const fn source(&self) -> &antecedent::analysis::claim_decision_programs::ContractSource
 pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
@@ -24944,6 +25005,8 @@ pub fn antecedent::accept_discovered(result: &antecedent::StudyResult, claim: &a
 pub fn antecedent::accept_discovered_posterior(result: &antecedent::StudyResult, claim: &antecedent_contract::claim::ClaimEnvelope) -> core::result::Result<antecedent::AcceptedPosterior, antecedent::CausalError>
 pub fn antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact(bytes: &[u8], retained_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::ConsumedAdaptiveResult, antecedent::AdaptiveInferenceRefusal>
 pub fn antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact(bytes: &[u8], retained_identity: core::option::Option<&str>) -> core::result::Result<antecedent::ConsumedMonitoringContract, antecedent::AdaptiveInferenceRefusal>
+pub fn antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitoring_contract_artifact(bytes: &[u8], retained_identity: &str, retained_source_identity: &str) -> core::result::Result<antecedent::ConsumedMonitoringContract, antecedent::AdaptiveInferenceRefusal>
+pub fn antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitoring_contract_artifact_expecting(bytes: &[u8], retained_identity: &str, retained_source_identity: &str, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent::ConsumedMonitoringContract, antecedent::AdaptiveInferenceRefusal>
 pub fn antecedent::analysis::alignment_identity(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<alloc::string::String, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::api::check_derived_treatment(data: &antecedent_data::dataset::TabularData, declaration: &antecedent::DerivedTreatmentDeclaration, outcome: &str, adjustment: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::DerivedTreatmentPlan, antecedent::CausalError>
 pub fn antecedent::analysis::api::compose_checked_study_claims(target: &antecedent_core::scientific_target::identity::ScientificTarget, parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation, limits: &antecedent_contract::claim::world_point::CheckedWorldPointLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::CheckedStudyClaim, antecedent_contract::claim::world_point::CheckedWorldPointError>
@@ -25009,6 +25072,7 @@ pub fn antecedent::analysis::check_interface_composition(components: &[anteceden
 pub fn antecedent::analysis::check_interface_composition_with_cyclic(components: &[antecedent_contract::interface_contract::declaration::InterfaceContract], connections: &[antecedent_contract::interface_contract::composition::ComponentConnection], cyclic: &[antecedent_contract::interface_contract::composition::CyclicComponentDeclaration], ledger: core::option::Option<&antecedent_contract::evidence_ledger::ledger::EvidenceLedger>) -> core::result::Result<antecedent_contract::interface_contract::composition::ComposedInterfaces, alloc::vec::Vec<antecedent::analysis::InterfaceContractRefusal>>
 pub fn antecedent::analysis::check_interface_composition_with_ledger(components: &[antecedent_contract::interface_contract::declaration::InterfaceContract], connections: &[antecedent_contract::interface_contract::composition::ComponentConnection], ledger: &antecedent_contract::evidence_ledger::ledger::EvidenceLedger) -> core::result::Result<antecedent_contract::interface_contract::composition::ComposedInterfaces, alloc::vec::Vec<antecedent::analysis::InterfaceContractRefusal>>
 pub fn antecedent::analysis::check_interface_connection(producer: &antecedent_contract::interface_contract::declaration::InterfaceContract, produced_port: &str, consumer: &antecedent_contract::interface_contract::declaration::InterfaceContract, consumed_port: &str) -> core::result::Result<antecedent_contract::interface_contract::connection::Connection, alloc::vec::Vec<antecedent::analysis::InterfaceContractRefusal>>
+pub fn antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting(active_bytes: &[u8], control_bytes: &[u8], expected_active: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_control: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_contract_decision(contract: antecedent_design::decision_contract::DecisionContract, source: antecedent::analysis::claim_decision_programs::ContractSource, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledContractDecision, antecedent::CausalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_decision_functional(contract: antecedent_design::decision_contract::DecisionContract, action_id: &str, functional: antecedent_design::decision_contract::DecisionFunctional, law: antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional, antecedent::CausalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_identified_set_decision(contract: antecedent_design::decision_contract::admissibility::AdmissibleDecisionContract, carrier: antecedent::analysis::claim_decision_programs::IdentifiedSetCarrier, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision, antecedent::CausalError>
@@ -25495,6 +25559,8 @@ pub fn antecedent::analysis::target_validation::result_target_values(result: &an
 pub fn antecedent::analysis::temporal_counterfactual::execute_selective(executor: &mut antecedent_counterfactual::temporal_cross_world::staged::TemporalExecutor, request: &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::temporal_counterfactual_artifact::SelectiveTemporalReport, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn antecedent::analysis::temporal_counterfactual::transported_path_specific(prerequisites: &antecedent_counterfactual::transported_gate::TransportedCounterfactualPrerequisites, required_factors: &[antecedent_counterfactual::transported_gate::RegimeFactorKey], supplied: &alloc::collections::btree::map::BTreeMap<antecedent_counterfactual::transported_gate::RegimeFactorKey, alloc::string::String>) -> core::result::Result<core::convert::Infallible, antecedent_counterfactual::transported_gate::TransportedCounterfactualRefusal>
 pub fn antecedent::analysis::temporal_linear_prediction::compile_temporal_prediction(request: antecedent::analysis::temporal_linear_prediction::TemporalPredictionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction, antecedent::analysis::temporal_linear_prediction::TemporalPredictionError>
+pub fn antecedent::analysis::temporal_panel::bind_numeric_projection(raw: &serde_json::value::Value, period: i64, outcome: &str, covariates: &[alloc::string::String], data: &antecedent_data::dataset::TabularData) -> core::result::Result<antecedent_data::preparation_lineage::PreparationLineage, alloc::string::String>
+pub fn antecedent::analysis::temporal_panel::longitudinal_binding(prepared: &serde_json::value::Value, last_period: i64) -> core::result::Result<serde_json::value::Value, alloc::string::String>
 pub fn antecedent::analysis::temporal_panel::prepare(request: &serde_json::value::Value) -> core::result::Result<serde_json::value::Value, alloc::string::String>
 pub fn antecedent::analysis::temporal_path_transport::compile_continuous_chain_transport(request: antecedent::analysis::temporal_path_transport::ContinuousChainTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::temporal_path_transport::CompiledContinuousChainTransport, antecedent::analysis::temporal_path_transport::TemporalPathTransportError>
 pub fn antecedent::analysis::temporal_path_transport::compile_sampled_temporal_path_transport(problem: antecedent_identify::sid::counterfactual_transport::CounterfactualTransportProblem, target: alloc::sync::Arc<str>, sources: alloc::sync::Arc<[antecedent_identify::sid::counterfactual_transport::CounterfactualTransportSource]>, catalog: antecedent_core::query::transport_catalog::EvidenceCatalog, request: antecedent_estimate::counterfactual_transport_sampled::SampledTransportRequest, spec: antecedent::analysis::temporal_path_transport::TemporalPathSpec, options: antecedent::CounterfactualTransportOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::temporal_path_transport::CompiledSampledTemporalPathTransport, antecedent::analysis::temporal_path_transport::TemporalPathTransportError>
@@ -25728,6 +25794,7 @@ pub mod antecedent::analysis::bridge_transport_decision
 pub mod antecedent::analysis::bridge_transport_premise_assessment
 pub mod antecedent::analysis::categorical_posterior_candidate
 pub mod antecedent::analysis::categorical_treatment
+pub mod antecedent::analysis::checked_arrival_decision
 pub mod antecedent::analysis::checked_claim_composition
 pub mod antecedent::analysis::choice_inference
 pub mod antecedent::analysis::choice_ranking
@@ -26694,6 +26761,12 @@ pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCatego
 pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate has private fields
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment has private fields
+pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
+pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt has private fields
+pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
+pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence has private fields
+pub struct antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
+pub struct antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecision
 pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
@@ -30321,6 +30394,7 @@ pub use antecedent::analysis::sensitivity_decision::UncertaintyRelationship = an
 pub use antecedent::analysis::sensitivity_decision::UtilityTerm = antecedent_design::sensitivity_decision::UtilityTerm
 pub use antecedent::analysis::sensitivity_decision::contract_from_artifact = antecedent_design::sensitivity_decision::contract_from_artifact
 pub use antecedent::analysis::sequential_evaluation::ActionRole = super::design_exports::design_crate::sequential_evaluation::ActionRole
+pub use antecedent::analysis::sequential_evaluation::ActionSetting = super::design_exports::design_crate::sequential_evaluation::ActionSetting
 pub use antecedent::analysis::sequential_evaluation::ActionSpec = super::design_exports::design_crate::sequential_evaluation::ActionSpec
 pub use antecedent::analysis::sequential_evaluation::ActionSupport = super::design_exports::design_crate::sequential_evaluation::ActionSupport
 pub use antecedent::analysis::sequential_evaluation::BeliefTracker = super::design_exports::design_crate::sequential_evaluation::BeliefTracker
@@ -33691,6 +33765,12 @@ pub variant antecedent::analysis::bridge_transport_decision::BridgeTransportDeci
 pub variant antecedent::analysis::bridge_transport_decision::BridgeTransportDecisionError::Io(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError::Invalid(alloc::string::String)
 pub variant antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError::Io(antecedent_io_core::error::IoError)
+pub variant antecedent::analysis::checked_arrival_decision::ArrivalCurrentness::NotChecked
+pub variant antecedent::analysis::checked_arrival_decision::CheckedArrivalError::Artifact(alloc::string::String)
+pub variant antecedent::analysis::checked_arrival_decision::CheckedArrivalError::Cancelled
+pub variant antecedent::analysis::checked_arrival_decision::CheckedArrivalError::Compiler(antecedent::CausalError)
+pub variant antecedent::analysis::checked_arrival_decision::CheckedArrivalError::Decision(alloc::string::String)
+pub variant antecedent::analysis::checked_arrival_decision::CheckedArrivalError::Resource
 pub variant antecedent::analysis::claim_decision_programs::ContractSource::Law(antecedent_io_core::distribution_artifact::DistributionArtifact)
 pub variant antecedent::analysis::claim_decision_programs::ContractSource::Means(antecedent_design::decision_eval::MeanSource)
 pub variant antecedent::analysis::claim_decision_programs::IdentifiedAction::Inputs { action_id: alloc::string::String, inputs: alloc::vec::Vec<antecedent_core::response::IdentifiedSet<f64>>, hard_exclusions: alloc::vec::Vec<alloc::string::String>, support: antecedent_design::decision_robustness::AtomSupport }

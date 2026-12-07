@@ -29,7 +29,7 @@ pub use antecedent_io_core::{
     CompatibilityRejectReason, CompatibilityReport, CompressPolicy, ConsumeLimits,
     ContinuousDomainWire, ContractIdentitiesWire, ContractReason, ContrastBundleWire,
     CounterfactualContrastsWire, CpdagJson, CpdagWire, CrossProductMomentsWire, DagJson, DagWire,
-    DataPartitionIdentityWire, DataSnapshotIdentityWire, PreparationLineageWire, DerivationStepWire, DerivativeScaleWire,
+    DataPartitionIdentityWire, DataSnapshotIdentityWire, DerivationStepWire, DerivativeScaleWire,
     DerivativeWeightingWire, DesignVariableRole, DesignVariableSummary, DiagnosticWire,
     DiscoveryHeaderWire, DistributionAtomWire, DistributionFactorDomainWire,
     DistributionFactorKeyWire, DistributionFactorLawsWire, DistributionFactorRowWire,
@@ -222,7 +222,6 @@ pub use antecedent_io_core::compiled_study;
 pub use antecedent_io_core::composition_verification_artifact;
 pub use antecedent_io_core::cross_world_execution_artifact;
 pub use antecedent_io_core::joint_law_propagation_artifact;
-pub use antecedent_io_core::longitudinal_history_digest;
 pub use antecedent_io_core::method_provenance;
 pub use antecedent_io_core::observation_query_artifact;
 pub use antecedent_io_core::pag_identification;
@@ -232,6 +231,7 @@ pub use antecedent_io_core::propagation_chain_record;
 pub use antecedent_io_core::selective_discovery_artifact;
 pub use antecedent_io_core::transport_handoff_artifact;
 pub use antecedent_io_core::transport_revalidation_artifact;
+pub use antecedent_io_core::{PreparationLineageWire, longitudinal_history_digest};
 pub use antecedent_io_core::{
     bridge_artifact, bridge_distribution, evidence_ledger_artifact, interface_contract_artifact,
     measurement_model_wire, mechanism_composition_artifact,

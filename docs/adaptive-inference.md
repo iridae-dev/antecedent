@@ -342,6 +342,28 @@ holds participants without complete responses is refused with
 `retained_declaration` and when a contract with the procedure section is
 consumed; a recruitment cap between two batch boundaries waits for the next one.
 
+**Stable participant evidence.** Optionally pass `source=ParticipantAggregateSource(...)` to
+`ParticipantProcedure.prepare_session`. Give a stable namespace, a caller-attested snapshot
+label, the declared response count, and one `ParticipantSourceRow` per participant in enrolment
+order. The native producer replays the adaptive history and checks each row's index, assigned arm,
+completion status and success count. It rejects duplicate participant IDs and mismatched rows.
+The session exposes `participant_source_identity` for independent retention and
+`participant_observation_ids` for overlap checks; observation IDs use the namespace and stable
+participant ID, so the same participant has the same ID across sibling histories and amended
+enrolment order. The list identifies enrolled participants, including participants with pending
+follow-up. The native interim ledger includes only completed outcomes available at each look.
+The source content identity includes the order and snapshot
+label, so it changes when that source changes. The artifact retains the supplied participant
+IDs and aggregate counts; use identifiers appropriate for every recipient of the artifact.
+
+When consuming a source-bound monitoring contract, supply both its independently retained
+`expected_identity` and `expected_source_identity` to
+`consume_adaptive_monitoring_contract_artifact`; an unbound or mismatched consumption is refused.
+Replay verifies the participant-level aggregate rows the procedure reads. The caller attests
+the snapshot label. Legacy artifacts use their original identities and contract-local ordinal
+observation accounting. Use the export that includes the procedure section for a source-bound
+session so the consumer can replay the assignment and stopping rules.
+
 **Retention and replay.** `ParticipantProcedure.prepare_session` builds the
 retained analysis contract of a history (the allocation probabilities, outcome
 availability and the decision rule), and

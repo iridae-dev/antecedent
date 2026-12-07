@@ -516,12 +516,62 @@ fn check_rule(declaration: &AdaptiveDesignDeclaration, refusals: &mut Vec<Extern
     }
 }
 
+/// One caller-supplied participant-level sufficient-statistic row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParticipantSourceRow {
+    /// Stable nonempty identifier within the declared namespace.
+    pub participant_id: String,
+    /// Enrolment position, starting at zero.
+    pub enrolment_index: u32,
+    /// Assigned arm.
+    pub arm: u32,
+    /// Completed success count, or `None` when follow-up is pending.
+    pub successes: Option<u32>,
+}
+
+/// A caller-attested source snapshot of ordered participant aggregates.
+///
+/// These rows do not attest the order of the underlying individual responses or prove the
+/// external source itself is truthful. The producer compares their aggregates against the
+/// replayed adaptive contract, and their content identity is independently retainable.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParticipantAggregateSource {
+    /// Stable namespace for participant observation identities, shared across histories.
+    pub namespace: String,
+    /// Caller-attested source snapshot label.
+    pub snapshot: String,
+    /// Declared number of binary responses per completed participant.
+    pub responses: u32,
+    /// Participant rows in enrolment order.
+    pub rows: Vec<ParticipantSourceRow>,
+}
+
+impl ParticipantAggregateSource {
+    /// Canonical content identity to retain independently of the artifact.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut writer =
+            CanonicalWriter::new("antecedent.adaptive.participant_aggregate_source.v1");
+        writer.text(&self.namespace).text(&self.snapshot).word(u64::from(self.responses));
+        writer.word(self.rows.len() as u64);
+        for row in &self.rows {
+            writer
+                .text(&row.participant_id)
+                .word(u64::from(row.enrolment_index))
+                .word(u64::from(row.arm))
+                .opt_word(row.successes.map(u64::from));
+        }
+        SemanticDigest::from_bytes(writer.finish())
+    }
+}
+
 /// A validated contract: a declaration that is complete and consistent, with
 /// its canonical identity.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AdaptiveDesignContract {
     declaration: AdaptiveDesignDeclaration,
     identity: SemanticDigest,
+    participant_source: Option<ParticipantAggregateSource>,
 }
 
 /// Authorization to run one inferential paradigm on a contract.
@@ -552,7 +602,84 @@ impl AdaptiveDesignContract {
             return Err(AdaptiveContractError { refusals });
         }
         let identity = identity_of(&declaration);
-        Ok(Self { declaration, identity })
+        Ok(Self { declaration, identity, participant_source: None })
+    }
+
+    /// Attach and verify one caller-attested participant aggregate source.
+    ///
+    /// The ordered rows must match every assigned arm and completed success count in this
+    /// contract. Pending follow-up must have no aggregate. Participant IDs are unique in their
+    /// stable namespace, so the evidence ledger can detect reuse across different contracts.
+    /// This does not verify the external snapshot or raw response order.
+    ///
+    /// # Errors
+    /// The source is malformed, exceeds the bounded size or disagrees with the contract.
+    pub fn with_participant_source(
+        mut self,
+        source: ParticipantAggregateSource,
+    ) -> Result<Self, AdaptiveContractError> {
+        let invalid = || AdaptiveContractError {
+            refusals: vec![
+                ExternalRefusal::new(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    "bind",
+                    antecedent_core::reason_details::adaptive_inference::INPUT_INVALID,
+                )
+                .with_remedy(
+                    "supply unique participant aggregates matching the retained adaptive history",
+                ),
+            ],
+        };
+        if self.participant_source.is_some() {
+            return Err(invalid());
+        }
+        let d = &self.declaration;
+        if source.namespace.trim().is_empty()
+            || source.namespace.len() > 1024
+            || source.snapshot.trim().is_empty()
+            || source.snapshot.len() > 1024
+            || source.responses == 0
+            || source.responses > 4096
+            || source.rows.len() != d.assigned_arm.len()
+            || source.rows.len() > 1_000_000
+        {
+            return Err(invalid());
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        let mut bytes = 0_usize;
+        for (index, row) in source.rows.iter().enumerate() {
+            bytes = bytes.checked_add(row.participant_id.len()).ok_or_else(invalid)?;
+            if row.participant_id.trim().is_empty()
+                || row.participant_id.len() > 1024
+                || bytes > 16_000_000
+                || !ids.insert(row.participant_id.as_str())
+                || usize::try_from(row.enrolment_index).ok() != Some(index)
+                || row.arm != d.assigned_arm[index]
+            {
+                return Err(invalid());
+            }
+            let values = &d.outcomes[index];
+            match row.successes {
+                None if values.is_empty() => {}
+                Some(successes)
+                    if values.len() == source.responses as usize
+                        && values.iter().all(|v| *v == 0.0 || *v == 1.0)
+                        && values.iter().filter(|v| **v == 1.0).count() == successes as usize => {}
+                _ => return Err(invalid()),
+            }
+        }
+        let mut writer = CanonicalWriter::new("antecedent.adaptive_design.participant_bound.v1");
+        writer.bytes(self.identity.as_bytes()).bytes(source.identity().as_bytes());
+        self.identity = SemanticDigest::from_bytes(writer.finish());
+        self.participant_source = Some(source);
+        Ok(self)
+    }
+
+    /// The aggregate source checked against this contract, when explicitly bound.
+    /// A participant procedure must additionally replay before publication.
+    #[must_use]
+    pub const fn participant_source(&self) -> Option<&ParticipantAggregateSource> {
+        self.participant_source.as_ref()
     }
 
     /// The validated declaration.

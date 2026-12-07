@@ -337,6 +337,8 @@ impl core::clone::Clone for antecedent_contract::adaptive_design::InterimEvidenc
 impl core::clone::Clone for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::clone::Clone for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::clone::Clone for antecedent_contract::adaptive_design::OutcomeStructure
+impl core::clone::Clone for antecedent_contract::adaptive_design::ParticipantAggregateSource
+impl core::clone::Clone for antecedent_contract::adaptive_design::ParticipantSourceRow
 impl core::clone::Clone for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::clone::Clone for antecedent_contract::adaptive_design::ProcedureCell
 impl core::clone::Clone for antecedent_contract::adaptive_design::ProcedureComponent
@@ -715,6 +717,8 @@ impl core::cmp::Eq for antecedent_contract::adaptive_design::InferenceParadigm
 impl core::cmp::Eq for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::cmp::Eq for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::cmp::Eq for antecedent_contract::adaptive_design::OutcomeStructure
+impl core::cmp::Eq for antecedent_contract::adaptive_design::ParticipantAggregateSource
+impl core::cmp::Eq for antecedent_contract::adaptive_design::ParticipantSourceRow
 impl core::cmp::Eq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::cmp::Eq for antecedent_contract::adaptive_design::ProcedureCell
 impl core::cmp::Eq for antecedent_contract::adaptive_design::ProcedureComponent
@@ -1142,6 +1146,8 @@ impl core::cmp::PartialEq for antecedent_contract::adaptive_design::InterimAnaly
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::OutcomeStructure
+impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ParticipantAggregateSource
+impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ParticipantSourceRow
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ProcedureCell
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ProcedureComponent
@@ -1665,6 +1671,8 @@ impl core::fmt::Debug for antecedent_contract::adaptive_design::InterimEvidence
 impl core::fmt::Debug for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::fmt::Debug for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::fmt::Debug for antecedent_contract::adaptive_design::OutcomeStructure
+impl core::fmt::Debug for antecedent_contract::adaptive_design::ParticipantAggregateSource
+impl core::fmt::Debug for antecedent_contract::adaptive_design::ParticipantSourceRow
 impl core::fmt::Debug for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::fmt::Debug for antecedent_contract::adaptive_design::ProcedureCell
 impl core::fmt::Debug for antecedent_contract::adaptive_design::ProcedureComponent
@@ -2437,6 +2445,8 @@ impl core::marker::Freeze for antecedent_contract::adaptive_design::InterimEvide
 impl core::marker::Freeze for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::marker::Freeze for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::marker::Freeze for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -2869,6 +2879,8 @@ impl core::marker::Send for antecedent_contract::adaptive_design::InterimEvidenc
 impl core::marker::Send for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::marker::Send for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::marker::Send for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -3297,6 +3309,8 @@ impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design:
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::OutcomeStructure
+impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ParticipantAggregateSource
+impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ParticipantSourceRow
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ProcedureCell
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ProcedureComponent
@@ -3725,6 +3739,8 @@ impl core::marker::Sync for antecedent_contract::adaptive_design::InterimEvidenc
 impl core::marker::Sync for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::marker::Sync for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::marker::Sync for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -4157,6 +4173,8 @@ impl core::marker::Unpin for antecedent_contract::adaptive_design::InterimEviden
 impl core::marker::Unpin for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::marker::Unpin for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::marker::Unpin for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -4589,6 +4607,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_d
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -5021,6 +5041,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_desi
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::MonitoringStrategy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::OutcomeAvailability [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::OutcomeStructure [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ParticipantAggregateSource [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ParticipantSourceRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ProcedureCell [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ProcedureComponent [auto]
@@ -6178,6 +6200,14 @@ pub field antecedent_contract::adaptive_design::InterimEvidence::mass: anteceden
 pub field antecedent_contract::adaptive_design::InterimEvidence::reuse: antecedent_contract::evidence_ledger::ResultId
 pub field antecedent_contract::adaptive_design::OutcomeAvailability::available_at_look: alloc::vec::Vec<core::option::Option<u32>>
 pub field antecedent_contract::adaptive_design::OutcomeAvailability::delay: antecedent_contract::adaptive_design::DelayMechanism
+pub field antecedent_contract::adaptive_design::ParticipantAggregateSource::namespace: alloc::string::String
+pub field antecedent_contract::adaptive_design::ParticipantAggregateSource::responses: u32
+pub field antecedent_contract::adaptive_design::ParticipantAggregateSource::rows: alloc::vec::Vec<antecedent_contract::adaptive_design::ParticipantSourceRow>
+pub field antecedent_contract::adaptive_design::ParticipantAggregateSource::snapshot: alloc::string::String
+pub field antecedent_contract::adaptive_design::ParticipantSourceRow::arm: u32
+pub field antecedent_contract::adaptive_design::ParticipantSourceRow::enrolment_index: u32
+pub field antecedent_contract::adaptive_design::ParticipantSourceRow::participant_id: alloc::string::String
+pub field antecedent_contract::adaptive_design::ParticipantSourceRow::successes: core::option::Option<u32>
 pub field antecedent_contract::adaptive_design::PolicyEpoch::first_unit: u32
 pub field antecedent_contract::adaptive_design::PolicyEpoch::policy_identity: antecedent_core::identity::SemanticDigest
 pub field antecedent_contract::adaptive_design::ProcedureCell::assignment: antecedent_contract::adaptive_design::AssignmentFamily
@@ -7068,6 +7098,7 @@ pub fn <antecedent_contract::adaptive_design::AdaptiveContractError>::fn details
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn cell(&self) -> antecedent_contract::adaptive_design::ProcedureCell
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn declaration(&self) -> &antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn participant_source(&self) -> core::option::Option<&antecedent_contract::adaptive_design::ParticipantAggregateSource>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn admit_paradigm(&self, paradigm: antecedent_contract::adaptive_design::InferenceParadigm) -> core::result::Result<antecedent_contract::adaptive_design::RouteAuthorization, antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn analysis_units(&self, look: usize) -> core::result::Result<alloc::vec::Vec<usize>, antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn arms(&self) -> usize
@@ -7078,6 +7109,7 @@ pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn new(de
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn observation_id(&self, unit: usize) -> core::result::Result<antecedent_contract::evidence_ledger::ObservationId, antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn refuse_independent_pooling_of_looks(&self, evidence: &antecedent_contract::adaptive_design::InterimEvidence) -> core::result::Result<(), antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn units(&self) -> usize
+pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::fn with_participant_source(self, source: antecedent_contract::adaptive_design::ParticipantAggregateSource) -> core::result::Result<Self, antecedent_contract::adaptive_design::AdaptiveContractError>
 pub fn <antecedent_contract::adaptive_design::AssignmentFamily>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::adaptive_design::AssignmentFamily>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::adaptive_design::BoundarySidedness>::const fn as_str(self) -> &'static str
@@ -7104,6 +7136,7 @@ pub fn <antecedent_contract::adaptive_design::MonitoringStrategy>::const fn as_s
 pub fn <antecedent_contract::adaptive_design::MonitoringStrategy>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::adaptive_design::OutcomeStructure>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::adaptive_design::OutcomeStructure>::fn from_name(name: &str) -> core::option::Option<Self>
+pub fn <antecedent_contract::adaptive_design::ParticipantAggregateSource>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_contract::adaptive_design::ProcedureCell>::const fn is_adaptive(&self) -> bool
 pub fn <antecedent_contract::adaptive_design::ProcedureCell>::fn identifier(&self) -> alloc::string::String
 pub fn <antecedent_contract::adaptive_design::ProcedureComponent>::const fn of(cell: &antecedent_contract::adaptive_design::ProcedureCell) -> [Self; 4]
@@ -7919,6 +7952,8 @@ pub struct antecedent_contract::adaptive_design::ChoiceRespondent
 pub struct antecedent_contract::adaptive_design::InterimAnalysis
 pub struct antecedent_contract::adaptive_design::InterimEvidence
 pub struct antecedent_contract::adaptive_design::OutcomeAvailability
+pub struct antecedent_contract::adaptive_design::ParticipantAggregateSource
+pub struct antecedent_contract::adaptive_design::ParticipantSourceRow
 pub struct antecedent_contract::adaptive_design::PolicyEpoch
 pub struct antecedent_contract::adaptive_design::ProcedureCell
 pub struct antecedent_contract::adaptive_design::RetainedChoiceProof

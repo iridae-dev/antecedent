@@ -49,8 +49,8 @@ pub use choice::{
 pub use declaration::{
     ADAPTIVE_DESIGN_VERSION, AdaptiveContractError, AdaptiveDesignContract,
     AdaptiveDesignDeclaration, BoundarySidedness, DelayMechanism, InterimAnalysis,
-    MAX_CONTRACT_UNITS, OutcomeAvailability, PolicyEpoch, RouteAuthorization, SpendingKind,
-    StoppingRuleDeclaration, StoppingSpec,
+    MAX_CONTRACT_UNITS, OutcomeAvailability, ParticipantAggregateSource, ParticipantSourceRow,
+    PolicyEpoch, RouteAuthorization, SpendingKind, StoppingRuleDeclaration, StoppingSpec,
 };
 pub use matrix::{
     AssignmentFamily, CellStatus, InferenceParadigm, MonitoringStrategy, OutcomeStructure,

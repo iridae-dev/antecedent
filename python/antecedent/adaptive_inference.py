@@ -125,6 +125,8 @@ __all__ = [
     "ParticipantDeclaration",
     "ParticipantDecisions",
     "ParticipantHistory",
+    "ParticipantAggregateSource",
+    "ParticipantSourceRow",
     "ParticipantProcedure",
     "ParticipantReadings",
     "ParticipantSimulation",
@@ -795,6 +797,17 @@ class AdaptiveInferenceSession:
         return str(self._handle.contract_identity())
 
     @property
+    def participant_source_identity(self) -> str | None:
+        """Identity of the verified aggregate source, to retain independently."""
+        return self._handle.participant_source_identity()
+
+    @property
+    def participant_observation_ids(self) -> tuple[str, ...] | None:
+        """Stable participant IDs in enrolment order, including units with pending outcomes."""
+        ids = self._handle.participant_observation_ids()
+        return None if ids is None else tuple(ids)
+
+    @property
     def procedure(self) -> str:
         """The procedure cell identifier."""
         return str(self._summary["procedure"])
@@ -1100,6 +1113,8 @@ class ConsumedMonitoringContract(ScientificResult):
     declaration: dict[str, Any] = field(repr=False, default_factory=dict)
     #: The replayed participant-level procedure section (priors, readings), else ``None``.
     participant_procedure: dict[str, Any] | None = field(repr=False, default=None)
+    #: The independently bound participant aggregate source, when present.
+    participant_source: dict[str, Any] | None = field(repr=False, default=None)
 
 
 @dataclass(repr=False, frozen=True)
@@ -1122,12 +1137,17 @@ class ConsumedAdaptiveResult(ScientificResult):
     replayable=True,
 )
 def consume_adaptive_monitoring_contract_artifact(
-    artifact: bytes, expected_identity: str | None = None, *, retained_identity: str | None = None
+    artifact: bytes,
+    expected_identity: str | None = None,
+    *,
+    retained_identity: str | None = None,
+    expected_source_identity: str | None = None,
 ) -> ConsumedMonitoringContract:
     """Independently consume a monitoring contract by replay and recomputation.
 
     ``expected_identity`` is an identity the consumer retained independently of the bytes; with it
-    a consistently resealed contract of another experiment is refused.
+    a consistently resealed contract of another experiment is refused. A participant-bound
+    artifact also requires its independently retained ``expected_source_identity``.
 
     Raises:
         AdaptiveInferenceRefusal: ``adaptive_inference.wrong_contract`` for another identity,
@@ -1147,7 +1167,9 @@ def consume_adaptive_monitoring_contract_artifact(
     if not isinstance(artifact, (bytes, bytearray, memoryview)):
         raise CausalTypeError("artifact must be bytes")
     handle = _unwrap(
-        _native.adaptive_monitoring_contract_consume(bytes(artifact), expected_identity)
+        _native.adaptive_monitoring_contract_consume(
+            bytes(artifact), expected_identity, expected_source_identity
+        )
     )
     wire = json.loads(handle.summary_json())
     boundaries = wire.get("boundaries")
@@ -1165,6 +1187,7 @@ def consume_adaptive_monitoring_contract_artifact(
         else {k: tuple(float(x) for x in v) for k, v in boundaries.items()},
         declaration=wire.get("declaration") or {},
         participant_procedure=wire.get("participant_procedure"),
+        participant_source=wire.get("participant_source"),
     )
 
 
@@ -2722,6 +2745,56 @@ class ParticipantDeclaration:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class ParticipantSourceRow:
+    """A participant's ordered aggregate, not the underlying raw response sequence."""
+
+    participant_id: str
+    enrolment_index: int
+    arm: int
+    successes: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class ParticipantAggregateSource:
+    """Caller-attested snapshot of participant-level sufficient statistics.
+
+    The native producer checks each ordered row against the replayed history. The caller owns
+    the source snapshot assertion; individual raw response order is not represented. Keep the
+    source identity returned by the resulting session independently of the artifact.
+    """
+
+    namespace: str
+    snapshot: str
+    responses: int
+    rows: Sequence[ParticipantSourceRow]
+
+    def _wire(self) -> dict[str, Any]:
+        if len(self.rows) > 1_000_000:
+            raise CausalValueError("participant source exceeds its row limit")
+        rows = [self.rows[i] for i in range(len(self.rows))]
+        if any(not isinstance(row, ParticipantSourceRow) for row in rows):
+            raise CausalTypeError("source rows must be ParticipantSourceRow values")
+        if any(not isinstance(row.participant_id, str) for row in rows):
+            raise CausalTypeError("participant IDs must be strings")
+        if sum(len(row.participant_id) * 4 for row in rows) > 16_000_000:
+            raise CausalValueError("participant source identifiers exceed their byte limit")
+        return {
+            "namespace": self.namespace,
+            "snapshot": self.snapshot,
+            "responses": self.responses,
+            "rows": [
+                {
+                    "participant_id": row.participant_id,
+                    "enrolment_index": row.enrolment_index,
+                    "arm": row.arm,
+                    "successes": row.successes,
+                }
+                for row in rows
+            ],
+        }
+
+
 @dataclass(frozen=True)
 class ParticipantHistory:
     """What a participant-level procedure retained: batches, arms, outcomes and allocations.
@@ -2968,21 +3041,27 @@ class ParticipantProcedure:
         history: ParticipantHistory,
         *,
         execution: Execution | None = None,
+        source: ParticipantAggregateSource | None = None,
     ) -> AdaptiveInferenceSession:
         """The prepared analysis of the retained contract of a history.
 
         The history is read under the declared procedure first, so only a history that replays
-        can be retained. Responses are retained as their success count.
+        can be retained. Responses are retained as their success count. If ``source`` is
+        supplied, native code also checks each participant aggregate against that history;
+        the snapshot label is a caller assertion, not a verification of the external store.
         """
         execution = resolve_execution(execution)
         if not isinstance(history, ParticipantHistory):
             raise CausalTypeError("history must be a ParticipantHistory")
+        if source is not None and not isinstance(source, ParticipantAggregateSource):
+            raise CausalTypeError("source must be a ParticipantAggregateSource")
         handle = _unwrap(
             self._handle.prepare_session(
                 label,
                 [str(a) for a in arm_labels],
                 _procedure_json(history.to_wire()),
                 execution.cancel,
+                None if source is None else _procedure_json(source._wire()),
             )
         )
         return AdaptiveInferenceSession(handle)

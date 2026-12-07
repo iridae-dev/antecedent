@@ -147,6 +147,20 @@ impl AdaptiveInferenceSession {
             .map_err(|error| error.refusals.iter().map(from_external).collect())
     }
 
+    /// Bind an ordered, caller-attested participant aggregate source to this session.
+    ///
+    /// # Errors
+    /// The source fails its bounds or does not match the retained contract's arms and outcomes.
+    pub fn with_participant_source(
+        self,
+        source: antecedent_contract::adaptive_design::ParticipantAggregateSource,
+    ) -> Result<Self, Vec<AdaptiveInferenceRefusal>> {
+        self.contract
+            .with_participant_source(source)
+            .map(|contract| Self { contract })
+            .map_err(|error| error.refusals.iter().map(from_external).collect())
+    }
+
     /// The validated contract.
     #[must_use]
     pub const fn contract(&self) -> &AdaptiveDesignContract {
@@ -607,6 +621,43 @@ pub fn consume_adaptive_monitoring_contract_artifact(
     AdaptiveMonitoringContractArtifact::from_bytes(bytes, retained_identity)
         .map(|artifact| ConsumedMonitoringContract { artifact })
         .map_err(|error| artifact_refusal(&error.to_string(), error.refusal()))
+}
+
+/// Consume a participant-bound monitoring artifact against separately retained identities.
+///
+/// # Errors
+/// As [`consume_adaptive_monitoring_contract_artifact`], or a source identity mismatch.
+pub fn consume_bound_adaptive_monitoring_contract_artifact(
+    bytes: &[u8],
+    retained_identity: &str,
+    retained_source_identity: &str,
+) -> Result<ConsumedMonitoringContract, AdaptiveInferenceRefusal> {
+    AdaptiveMonitoringContractArtifact::from_bytes_with_source(
+        bytes,
+        retained_identity,
+        retained_source_identity,
+    )
+    .map(|artifact| ConsumedMonitoringContract { artifact })
+    .map_err(|error| artifact_refusal(&error.to_string(), error.refusal()))
+}
+
+/// Consume a participant-bound artifact after binding its independently retained bytes.
+///
+/// # Errors
+/// As [`consume_bound_adaptive_monitoring_contract_artifact`], or a retained-byte mismatch.
+pub fn consume_bound_adaptive_monitoring_contract_artifact_expecting(
+    bytes: &[u8],
+    retained_identity: &str,
+    retained_source_identity: &str,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<ConsumedMonitoringContract, AdaptiveInferenceRefusal> {
+    antecedent_io_core::bind_retained_artifact(bytes, retained)
+        .map_err(|error| artifact_refusal(&error.to_string(), None))?;
+    consume_bound_adaptive_monitoring_contract_artifact(
+        bytes,
+        retained_identity,
+        retained_source_identity,
+    )
 }
 
 /// A consumed adaptive inference result.

@@ -165,6 +165,46 @@ fn history_of(value: &Json) -> PyResult<ParticipantHistory> {
     })
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ParticipantSourceDecl {
+    namespace: String,
+    snapshot: String,
+    responses: u32,
+    rows: Vec<ParticipantSourceRowDecl>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ParticipantSourceRowDecl {
+    participant_id: String,
+    enrolment_index: u32,
+    arm: u32,
+    successes: Option<u32>,
+}
+
+fn source_of(
+    text: &str,
+) -> PyResult<antecedent_contract::adaptive_design::ParticipantAggregateSource> {
+    let source: ParticipantSourceDecl = serde_json::from_str(text)
+        .map_err(|error| crate::value_err(format!("invalid participant source: {error}")))?;
+    Ok(antecedent_contract::adaptive_design::ParticipantAggregateSource {
+        namespace: source.namespace,
+        snapshot: source.snapshot,
+        responses: source.responses,
+        rows: source
+            .rows
+            .into_iter()
+            .map(|row| antecedent_contract::adaptive_design::ParticipantSourceRow {
+                participant_id: row.participant_id,
+                enrolment_index: row.enrolment_index,
+                arm: row.arm,
+                successes: row.successes,
+            })
+            .collect(),
+    })
+}
+
 // -- rendering ------------------------------------------------------------------------------------
 
 fn history_json(history: &ParticipantHistory) -> Json {
@@ -448,7 +488,7 @@ impl ParticipantProcedureHandle {
     }
 
     /// Prepare the retained analysis contract of a history for analysis.
-    #[pyo3(signature = (label, arm_labels, history_json, cancel=None))]
+    #[pyo3(signature = (label, arm_labels, history_json, cancel=None, source_json=None))]
     fn prepare_session(
         &self,
         py: Python<'_>,
@@ -456,8 +496,18 @@ impl ParticipantProcedureHandle {
         arm_labels: Vec<String>,
         history_json: &str,
         cancel: Option<crate::PyCancellationToken>,
+        source_json: Option<&str>,
     ) -> PyResult<Refused<AdaptiveInferenceHandle>> {
         crate::catch_ffi(|| {
+            let source = source_json.map(source_of).transpose()?;
+            if source
+                .as_ref()
+                .is_some_and(|source| source.responses != self.inner.spec().responses())
+            {
+                return Err(crate::value_err(
+                    "participant source response count differs from the procedure",
+                ));
+            }
             let history = history_of(&parse(history_json, "participant history")?)?;
             let ctx = execution_context(0, None, cancel);
             let declaration = match py
@@ -466,10 +516,17 @@ impl ParticipantProcedureHandle {
                 Ok(declaration) => declaration,
                 Err(refusal) => return Ok(refused(&refusal)),
             };
-            Ok(match AdaptiveInferenceSession::prepare(declaration) {
-                Ok(inner) => (Some(AdaptiveInferenceHandle { inner }), None),
-                Err(refusals) => refused_all(&refusals),
-            })
+            Ok(
+                match AdaptiveInferenceSession::prepare(declaration).and_then(
+                    |inner| match source {
+                        Some(source) => inner.with_participant_source(source),
+                        None => Ok(inner),
+                    },
+                ) {
+                    Ok(inner) => (Some(AdaptiveInferenceHandle { inner }), None),
+                    Err(refusals) => refused_all(&refusals),
+                },
+            )
         })
     }
 }

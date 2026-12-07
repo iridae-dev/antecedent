@@ -2127,12 +2127,21 @@ fn temporal_preparation_matches(contract: &AnalysisResultContractWire) -> bool {
                 return false;
             };
             let baseline_safe = query.fitted_q.as_ref().is_none_or(|fit| {
-                usize::try_from(fit.baseline).ok()
+                usize::try_from(fit.baseline)
+                    .ok()
                     .and_then(|i| contract.target.schema.variables.get(i))
-                    .is_some_and(|variable| declaration["baseline_before_first_decision"].as_array()
-                        .is_some_and(|values| values.iter().any(|value| value.as_str() == Some(variable.name.as_str()))))
+                    .is_some_and(|variable| {
+                        declaration["baseline_before_first_decision"].as_array().is_some_and(
+                            |values| {
+                                values
+                                    .iter()
+                                    .any(|value| value.as_str() == Some(variable.name.as_str()))
+                            },
+                        )
+                    })
             });
-            baseline_safe && Some(name) == declaration["outcome"].as_str()
+            baseline_safe
+                && Some(name) == declaration["outcome"].as_str()
                 && binding["periods"].as_u64() == u64::try_from(query.periods).ok()
                 && binding["history_digest"].as_str() == Some(digest.as_str())
                 && query.outcome_observed.iter().all(|value| *value)

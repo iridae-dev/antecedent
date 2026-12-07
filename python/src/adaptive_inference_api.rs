@@ -14,7 +14,8 @@
 use antecedent::analysis::adaptive_inference::{
     AdaptiveInferenceRefusal, AdaptiveInferenceSession, AdaptiveRequest, CellStatus,
     InferenceParadigm, consume_adaptive_inference_result_artifact,
-    consume_adaptive_monitoring_contract_artifact, procedure_cells, procedure_status,
+    consume_adaptive_monitoring_contract_artifact,
+    consume_bound_adaptive_monitoring_contract_artifact, procedure_cells, procedure_status,
 };
 use antecedent::io::adaptive_monitoring_contract_artifact::{
     AdaptiveMonitoringContractArtifact, DeclarationWire, contract_boundaries,
@@ -185,6 +186,28 @@ impl AdaptiveInferenceHandle {
     /// Identity (hex) of the validated contract.
     fn contract_identity(&self) -> String {
         self.inner.contract_identity()
+    }
+
+    /// Identity of a verified participant aggregate source, when bound.
+    fn participant_source_identity(&self) -> Option<String> {
+        self.inner.contract().participant_source().map(|source| source.identity().to_hex())
+    }
+
+    /// Stable observation identities when a participant source is bound.
+    fn participant_observation_ids(&self) -> PyResult<Option<Vec<String>>> {
+        let contract = self.inner.contract();
+        if contract.participant_source().is_none() {
+            return Ok(None);
+        }
+        (0..contract.units())
+            .map(|index| {
+                contract
+                    .observation_id(index)
+                    .map(|id| id.to_hex())
+                    .map_err(|error| crate::value_err(format!("{error:?}")))
+            })
+            .collect::<PyResult<Vec<_>>>()
+            .map(Some)
     }
 
     /// Units, arms, looks, procedure cell and its matrix status, as JSON.
@@ -442,12 +465,24 @@ fn adaptive_inference_prepare(
 
 /// Consume a monitoring contract artifact by replay.
 #[pyfunction]
-#[pyo3(signature = (artifact, expected_identity=None))]
+#[pyo3(signature = (artifact, expected_identity=None, expected_source_identity=None))]
 fn adaptive_monitoring_contract_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
+    expected_source_identity: Option<&str>,
 ) -> Refused<ConsumedMonitoringContractHandle> {
-    match consume_adaptive_monitoring_contract_artifact(artifact, expected_identity) {
+    let consumed = match (expected_identity, expected_source_identity) {
+        (Some(identity), Some(source)) => {
+            consume_bound_adaptive_monitoring_contract_artifact(artifact, identity, source)
+        }
+        (_, None) => consume_adaptive_monitoring_contract_artifact(artifact, expected_identity),
+        (None, Some(_)) => Err(AdaptiveInferenceRefusal {
+            code: antecedent::reason::reason_code!("invalid_argument"),
+            detail: "adaptive_inference.input_invalid".into(),
+            message: "a bound source requires a separately retained artifact identity".into(),
+        }),
+    };
+    match consumed {
         Ok(consumed) => {
             let boundaries = contract_boundaries(consumed.contract()).ok().flatten().map(|b| {
                 json!({
@@ -470,6 +505,13 @@ fn adaptive_monitoring_contract_consume(
                     consumed.contract().declaration(),
                 ))
                 .unwrap_or(Json::Null),
+                "participant_source": consumed.contract().participant_source().map(|source| json!({
+                    "identity": source.identity().to_hex(),
+                    "namespace": source.namespace,
+                    "snapshot": source.snapshot,
+                    "responses": source.responses,
+                    "observation_ids": (0..consumed.contract().units()).filter_map(|index| consumed.contract().observation_id(index).ok().map(|id| id.to_hex())).collect::<Vec<_>>(),
+                })),
                 "participant_procedure": consumed.procedure_record().map(|record| json!({
                     "procedure_identity": record.spec().identity(),
                     "priors": crate::adaptive_participant_api::priors_json(record.spec().priors()),

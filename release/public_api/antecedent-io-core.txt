@@ -502,6 +502,8 @@ impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_art
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord
 impl core::clone::Clone for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
@@ -1258,6 +1260,8 @@ impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
 impl core::cmp::Eq for antecedent_io_core::adaptive_monitoring_contract_artifact::ReadingWire
@@ -1909,6 +1913,8 @@ impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_a
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
 impl core::cmp::PartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ReadingWire
@@ -2960,6 +2966,8 @@ impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artif
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord
 impl core::fmt::Debug for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
@@ -4111,6 +4119,8 @@ impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_a
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::marker::Freeze for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -5036,6 +5046,8 @@ impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_art
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::marker::Send for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -5959,6 +5971,8 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitori
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::adaptive_monitoring_contract_artifact::ReadingWire
@@ -6819,6 +6833,8 @@ impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_art
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::marker::Sync for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -7752,6 +7768,8 @@ impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_ar
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::marker::Unpin for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -8686,6 +8704,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_mo
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -9618,6 +9638,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monit
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire [auto]
@@ -10502,6 +10524,8 @@ impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_cont
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
 impl serde_core::ser::Serialize for antecedent_io_core::adaptive_monitoring_contract_artifact::ReadingWire
@@ -11311,6 +11335,8 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_moni
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::adaptive_monitoring_contract_artifact::ReadingWire
@@ -13888,8 +13914,18 @@ pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringC
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::identity: alloc::string::String
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::paradigm: alloc::string::String
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::participant_procedure: core::option::Option<antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire>
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::participant_source: core::option::Option<antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire>
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::procedure: alloc::string::String
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta::version: u16
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire::arm: u32
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire::enrolment_index: u32
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire::participant_id: alloc::string::String
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire::successes: core::option::Option<u32>
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire::identity: alloc::string::String
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire::namespace: alloc::string::String
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire::responses: u32
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire::rows: alloc::vec::Vec<antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire>
+pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire::snapshot: alloc::string::String
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire::first_unit: u32
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire::identity: alloc::string::String
 pub field antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureWire::anytime_alpha_bits: u64
@@ -16569,6 +16605,8 @@ pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonit
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::const fn procedure_record(&self) -> core::option::Option<&antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
+pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source(bytes: &[u8], expected_identity: &str, expected_source: &str) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
+pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source_expecting(bytes: &[u8], expected_identity: &str, expected_source: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn identity(&self) -> &str
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn seal(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract, paradigm: antecedent_contract::adaptive_design::matrix::InferenceParadigm) -> core::result::Result<(Self, antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta), antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn seal_with_procedure(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract, paradigm: antecedent_contract::adaptive_design::matrix::InferenceParadigm, procedure: &antecedent_stats::adaptive_inference::participant_procedure::ParticipantSpec) -> core::result::Result<(Self, antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta), antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
@@ -17627,6 +17665,7 @@ pub fn antecedent_io_core::identification_product_wire(result: &antecedent_ident
 pub fn antecedent_io_core::identity::decode_identification_product(bytes: &[u8]) -> core::result::Result<antecedent_io_core::IdentificationProductWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::identification_product_canonical_bytes(wire: &antecedent_io_core::IdentificationProductWire) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::inference_binding_digest(wire: &antecedent_io_core::InferenceBindingWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
+pub fn antecedent_io_core::identity::longitudinal_history_digest(periods: usize, subject_ids: &[alloc::string::String], actions: &[bool], probabilities: &[f64]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::nested_digest_bytes(domain: antecedent_core::identity::IdentityDomain, bytes: &[u8]) -> antecedent_io_core::identity::NestedDigestBytes
 pub fn antecedent_io_core::identity::observation_identity_wire(schema: &antecedent_core::schema::CausalSchema, observation: impl core::iter::traits::collect::IntoIterator<Item = impl core::convert::Into<alloc::string::String>>) -> antecedent_io_core::ObservationIdentityWire
 pub fn antecedent_io_core::identity::pag_identity(pag: &antecedent_graph::pag::Pag) -> core::result::Result<antecedent_io_core::GraphIdentityWire, antecedent_io_core::IoError>
@@ -18145,6 +18184,8 @@ pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::FutilityWi
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::HistoricalWire
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::LookWire
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta
+pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceRowWire
+pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::ParticipantSourceWire
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::PolicyEpochWire
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord
 pub struct antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord has private fields
@@ -19060,6 +19101,7 @@ pub use antecedent_io_core::joint_law_propagation_artifact::float_bits = anteced
 pub use antecedent_io_core::joint_law_propagation_identity = antecedent_io_core::joint_law_propagation_artifact::joint_law_propagation_identity
 pub use antecedent_io_core::load_analysis_result = antecedent_io_core::contract_section::load_analysis_result
 pub use antecedent_io_core::load_analysis_result_expecting = antecedent_io_core::contract_section::load_analysis_result_expecting
+pub use antecedent_io_core::longitudinal_history_digest = antecedent_io_core::identity::longitudinal_history_digest
 pub use antecedent_io_core::measurement_unit_section::MEASUREMENT_UNIT_SECTION = antecedent_io_core::MEASUREMENT_UNIT_SECTION
 pub use antecedent_io_core::measurement_unit_section::carried_measurement = antecedent_io_core::carried_measurement
 pub use antecedent_io_core::mechanism_composition_artifact::CompositionQueryWire = antecedent_io_core::CompositionQueryWire

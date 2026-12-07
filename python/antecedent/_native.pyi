@@ -10701,6 +10701,8 @@ def predictive_assessment_ledger_observations(
 
 class AdaptiveInferenceHandle:
     def contract_identity(self) -> str: ...
+    def participant_source_identity(self) -> str | None: ...
+    def participant_observation_ids(self) -> list[str] | None: ...
     def summary_json(self) -> str: ...
     def analyse(
         self, request_json: str, cancel: CancellationToken | None = None
@@ -10734,7 +10736,8 @@ def adaptive_inference_prepare(
     declaration_json: str,
 ) -> tuple[AdaptiveInferenceHandle | None, str | None]: ...
 def adaptive_monitoring_contract_consume(
-    artifact: bytes, expected_identity: str | None = None
+    artifact: bytes, expected_identity: str | None = None,
+    expected_source_identity: str | None = None,
 ) -> tuple[ConsumedMonitoringContractHandle | None, str | None]: ...
 def adaptive_inference_result_consume(
     artifact: bytes,
@@ -10861,6 +10864,7 @@ class ParticipantProcedureHandle:
         arm_labels: list[str],
         history_json: str,
         cancel: CancellationToken | None = None,
+        source_json: str | None = None,
     ) -> tuple[AdaptiveInferenceHandle | None, str | None]: ...
 
 def participant_procedure_declare(

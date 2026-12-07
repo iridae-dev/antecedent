@@ -11170,6 +11170,7 @@ pub use antecedent_io::load_analysis_result_expecting = antecedent_io_core::load
 pub use antecedent_io::load_expecting = antecedent_io_core::load_expecting
 pub use antecedent_io::logical_plan_from_wire = antecedent_io_core::logical_plan_from_wire
 pub use antecedent_io::logical_plan_to_wire = antecedent_io_core::logical_plan_to_wire
+pub use antecedent_io::longitudinal_history_digest = antecedent_io_core::longitudinal_history_digest
 pub use antecedent_io::map_artifact_check = antecedent_io_core::map_artifact_check
 pub use antecedent_io::measured_inference::count_fitted_interval::MAX_ENDPOINT_MCSE_FRACTION = antecedent_estimate::count_fitted_posterior::MAX_ENDPOINT_MCSE_FRACTION
 pub use antecedent_io::measurement_model_wire = antecedent_io_core::measurement_model_wire

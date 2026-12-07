@@ -323,7 +323,7 @@ pub(super) fn cross_product_moments_wire(
     Ok(None)
 }
 
-/// Recheck a temporal panel's input-history binding before a plan or click runs.
+/// Recheck a temporal panel's input-history binding before compiling or estimating.
 pub(crate) fn verify_temporal_panel_binding(
     study: &Study,
     data: &antecedent_data::TabularData,
