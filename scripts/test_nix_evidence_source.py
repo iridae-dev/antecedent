@@ -75,6 +75,7 @@ class BuildSourceExclusionTest(unittest.TestCase):
 
     def test_pipeline_python_is_excluded_but_conformance_scripts_stay(self):
         self.assertFalse(build_input("assurance/measurement/measurement_runner.py"))
+        self.assertFalse(build_input("assurance/measurement/checkpoints/earned-grid.tar.gz"))
         self.assertFalse(build_input("assurance/verification/verification_records.py"))
         self.assertTrue(build_input("assurance/verification/conformance/stats/ols_wls/reference.py"))
         self.assertTrue(build_input("assurance/measurement/records.toml"))

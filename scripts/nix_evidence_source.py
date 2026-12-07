@@ -213,7 +213,7 @@ def _safe_path(name: str) -> PurePosixPath:
 # derivation, unchanged. `test_nix_evidence_source` checks every exclusion against the
 # crates' sources. The conformance tree stays whole (its tests run its reference scripts),
 # and so do `measurement_groups.toml` and `records.toml`, which tests read and include.
-RUN_OUTPUT_DIRS = ("assurance/evidence_objects/", "scripts/")
+RUN_OUTPUT_DIRS = ("assurance/evidence_objects/", "assurance/measurement/checkpoints/", "scripts/")
 RUN_OUTPUT_FILES = (
     "assurance/verification/records.toml", "assurance/passes.json",
     "assurance/measurement/measurement_gates.toml",
