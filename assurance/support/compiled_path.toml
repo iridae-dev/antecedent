@@ -6515,12 +6515,6 @@ source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "consumer"
 witness = "let evidence = checked_adaptive_choice_arrival(request, expected_proposal, ctx)?;"
 
-[[rust_result]]
-path = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
-source = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
-disposition = "consumer"
-witness = "let authenticated = authenticate(plan, &parse_log(bytes)?)?;"
-
 [[row]]
 path = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
 disposition = "owner"

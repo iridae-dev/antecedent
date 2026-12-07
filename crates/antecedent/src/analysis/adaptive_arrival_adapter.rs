@@ -117,6 +117,13 @@ pub struct AdaptiveArrivalPosterior {
 pub enum AdaptiveReplayError {
     /// A source, protocol or numerical refusal.
     Artifact(String),
+    /// A refusal under a registered detail id.
+    Refused {
+        /// Registered refusal detail id.
+        detail: &'static str,
+        /// What was refused.
+        message: String,
+    },
     /// The memory limit was exceeded.
     Resource,
     /// Cancellation was requested.
@@ -189,17 +196,25 @@ pub fn aligned_arrival_posterior(
     publication.finish((|| -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
         let arm_count = spec.priors().len();
         if arms.active >= arm_count || arms.control >= arm_count || arms.active == arms.control {
-            return Err("the aligned arms must be two distinct declared arms".into());
+            return Err(AdaptiveReplayError::Refused {
+                detail: antecedent_core::reason_details::aligned_arrival::INVALID_ARMS,
+                message: "the aligned arms must be two distinct declared arms".into(),
+            });
         }
         let width = 2 * usize::from(arms.with_arm_rates) + usize::from(arms.with_contrast);
         if width == 0 || arms.coordinates != width {
-            return Err(
-                "the declared coordinates differ from the arm rates and contrast the rows carry"
-                    .into(),
-            );
+            return Err(AdaptiveReplayError::Refused {
+                detail: antecedent_core::reason_details::aligned_arrival::COORDINATE_MISMATCH,
+                message:
+                    "the declared coordinates differ from the arm rates and contrast the rows carry"
+                        .into(),
+            });
         }
         if outcomes.iter().any(|&(arm, n)| arm >= arm_count || n > spec.responses()) {
-            return Err("an outcome row names an undeclared arm or exceeds its responses".into());
+            return Err(AdaptiveReplayError::Refused {
+                detail: antecedent_core::reason_details::aligned_arrival::OUTCOME_OUT_OF_RANGE,
+                message: "an outcome row names an undeclared arm or exceeds its responses".into(),
+            });
         }
         let append_row = |rows: &mut Vec<f64>, a: f64, c: f64| {
             if arms.with_arm_rates {
@@ -268,7 +283,12 @@ pub fn aligned_arrival_posterior(
                 let count = counts
                     .get_mut(arm)
                     .and_then(|arm| arm.get_mut(successes as usize))
-                    .ok_or("replayed participant row is outside the procedure's count table")?;
+                    .ok_or_else(|| AdaptiveReplayError::Refused {
+                        detail:
+                            antecedent_core::reason_details::aligned_arrival::OUTCOME_OUT_OF_RANGE,
+                        message: "replayed participant row is outside the procedure's count table"
+                            .into(),
+                    })?;
                 *count += 1;
             }
             let support = spec

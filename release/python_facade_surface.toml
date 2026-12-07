@@ -6816,12 +6816,6 @@ status = "bound"
 python = "native:python/src/data_snapshot.rs"
 
 [[entry]]
-rust = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
-kind = "fn"
-status = "bound"
-python = "antecedent.arrival_ledger.register_arrival_decision"
-
-[[entry]]
 rust = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
 kind = "fn"
 status = "internal"

@@ -14,10 +14,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from . import _reason_details as reason_details
 from . import evidence_ledger as el
 from .artifacts import artifact_identity
 from .decision import Contract, Decision
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .evidence_generation import (
     EvidenceGenerationBinding,
     check_evidence_generation,
@@ -534,8 +535,6 @@ def _register_adaptive_choice_arrival_decision(
     presented task, in the plan's participant namespace. Rows and their snapshot remain host
     assertions; writes to the ledger must be serialized by the host.
     """
-    from . import _native
-
     if not isinstance(ledger, el.EvidenceLedger) or not isinstance(bundle, ProposalBundle):
         raise CausalTypeError("registration needs an EvidenceLedger and ProposalBundle")
     if bundle.identity != expected_proposal:
@@ -546,25 +545,6 @@ def _register_adaptive_choice_arrival_decision(
     ):
         raise CausalValueError("producer artifact differs from its retained identity")
     namespace = study.plan.participant_namespace
-    policy = resolve_execution(execution)
-    expected_ids = tuple(
-        policy._call(
-            _native.replay_adaptive_choice_observation_ids,
-            study.artifact,
-            study.retained_artifact,
-            json.dumps(study.plan._wire(), allow_nan=False),
-            policy.seed,
-        )
-    )
-    rows = tuple(observations)
-    ids = tuple(el.observation_id(domain, key) for domain, key in rows)
-    if (
-        len(set(expected_ids)) != len(expected_ids)
-        or len(ids) != len(expected_ids)
-        or len(set(ids)) != len(ids)
-        or set(ids) != set(expected_ids)
-    ):
-        raise CausalValueError("ledger observation identities differ from the replayed responses")
     arrived = bundle.recompute_decision(
         candidate_id,
         study,
@@ -574,6 +554,25 @@ def _register_adaptive_choice_arrival_decision(
         expected_proposal=expected_proposal,
         execution=execution,
     )
+    expected_ids = arrived.observation_ids
+    if expected_ids is None:
+        raise CausalValueError("the replayed decision has no authenticated response identities")
+    rows = tuple(observations)
+    ids = tuple(el.observation_id(domain, key) for domain, key in rows)
+    if (
+        len(set(expected_ids)) != len(expected_ids)
+        or len(ids) != len(expected_ids)
+        or len(set(ids)) != len(ids)
+        or set(ids) != set(expected_ids)
+    ):
+        raise StructuredRefusal(
+            {
+                "code": "invalid_argument",
+                "stage": "registration",
+                "detail": reason_details.adaptive_choice.LEDGER_IDENTITY_MISMATCH,
+                "message": "ledger observation identities differ from the replayed responses",
+            }
+        )
     receipt = artifact_identity(bytes(arrived.export()))
     declaration = {
         "proposal": expected_proposal,

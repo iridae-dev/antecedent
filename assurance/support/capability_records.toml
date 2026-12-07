@@ -34292,7 +34292,7 @@ search = false
 bounds = { cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/adaptive_choice_arrival.rs"]
 surface_values = []
-refusals = [{ detail = "adaptive_choice.cancelled" }, { detail = "adaptive_choice.duplicate_or_misordered_rows" }, { detail = "adaptive_choice.early_stop" }, { detail = "adaptive_choice.inadmissible_response" }, { detail = "adaptive_choice.inadmissible_task" }, { detail = "adaptive_choice.invalid_log" }, { detail = "adaptive_choice.invalid_plan" }, { detail = "adaptive_choice.late_stop" }, { detail = "adaptive_choice.log_too_large" }, { detail = "adaptive_choice.participants" }, { detail = "adaptive_choice.resource" }, { detail = "adaptive_choice.route_not_supported" }, { detail = "adaptive_choice.selection_differs_from_rule" }, { detail = "adaptive_choice.selection_not_normalized" }, { detail = "adaptive_choice.selection_record_missing" }, { detail = "adaptive_choice.stop_not_at_look" }, { detail = "adaptive_choice.unmatched_rows" }]
+refusals = [{ detail = "adaptive_choice.cancelled" }, { detail = "adaptive_choice.duplicate_or_misordered_rows" }, { detail = "adaptive_choice.early_stop" }, { detail = "adaptive_choice.identity_mismatch" }, { detail = "adaptive_choice.inadmissible_response" }, { detail = "adaptive_choice.inadmissible_task" }, { detail = "adaptive_choice.invalid_log" }, { detail = "adaptive_choice.invalid_plan" }, { detail = "adaptive_choice.late_stop" }, { detail = "adaptive_choice.ledger_identity_mismatch" }, { detail = "adaptive_choice.log_too_large" }, { detail = "adaptive_choice.no_posterior_mass" }, { detail = "adaptive_choice.participants" }, { detail = "adaptive_choice.plan_mismatch" }, { detail = "adaptive_choice.resource" }, { detail = "adaptive_choice.route_not_supported" }, { detail = "adaptive_choice.selection_differs_from_rule" }, { detail = "adaptive_choice.selection_not_normalized" }, { detail = "adaptive_choice.selection_record_missing" }, { detail = "adaptive_choice.stop_not_at_look" }, { detail = "adaptive_choice.unmatched_rows" }]
 routes = [{ name = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", claim = "point_only", covers = ["design_based.adaptive_choice_arrival"] }]
 fixtures = [{ id = "design.adaptive_choice_arrival.hand_enumeration.truth", role = "truth", intent = "Two profiles, one task and responses first, first, second on the grid 1/4, 2/4, 3/4 give posterior masses 0.15, 0.4, 0.45 and mean weights 0.575, 0.425." }]
 surface_pyo3 = ["python/src/proposal_arrival_api.rs"]
@@ -34303,7 +34303,7 @@ owned_exports = []
 fields = ["posterior mean values", "aligned posterior rows and masses"]
 method = "exact finite enumeration or fixed quantile quadrature"
 boundary = "Model-conditional point values. No standard error, interval or calibration is claimed."
-truth_design = "A hand enumeration in the source fixture."
+truth_design = "A hand enumeration in the source fixture, and weights of three profiles drawn from the flat grid prior under a randomized contested-first experiment of four participants, scored for coverage of the generating first-profile weight by the equal-tail 0.95 interval of the published posterior."
 method_source = "registry positive numerical fixture"
 nominal_level = "not_applicable"
 id = "adaptive_choice_arrival.1"
@@ -34313,9 +34313,9 @@ public_producers = ["antecedent.proposals.ProposalBundle.recompute_decision"]
 closed_producers = []
 independent_consumers = ["antecedent.proposal_arrival.consume_arrival_decision"]
 truth_fixtures = ["crates/antecedent/tests/adaptive_choice_arrival_exact.rs::grid_posterior_matches_the_hand_enumeration", "crates/antecedent/tests/adaptive_choice_arrival_exact.rs::randomized_selection_terms_cancel_in_the_posterior", "crates/antecedent/tests/adaptive_choice_arrival_exact.rs::a_stopping_rule_that_fires_at_the_first_look_is_honoured"]
-acceptance_threshold = "Numerical verification at the fixture tolerance; no nominal error-rate threshold applies."
-role_allocation_note = "The producer is the checked arrival route; the consumer replays the retained receipt. The retained-log identity replay that registers response observation identities in the evidence ledger is a consumer of the same authentication, not a second producer: it returns identities only, publishes no posterior or decision, and its identities are compared with the identities the producing route replays."
-truth_grid_allocation = "A single hand-enumerated fixture."
+acceptance_threshold = "Numerical verification at the fixture tolerance; empirical coverage of the generating weight by the equal-tail 0.95 interval of the published posterior over independent seeds, recorded as a measurement."
+role_allocation_note = "The producer is the checked arrival route; the consumer replays the retained receipt. The observation identities the ledger registration compares against are returned by the same compiled replay."
+truth_grid_allocation = "A single hand-enumerated fixture and one randomized design scored over independent seeds, no grid of sample sizes."
 allocated_coverage_records = []
 
 [[record]]
@@ -34333,7 +34333,7 @@ search = false
 bounds = { cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"]
 surface_values = []
-refusals = []
+refusals = [{ detail = "aligned_arrival.coordinate_mismatch" }, { detail = "aligned_arrival.invalid_arms" }, { detail = "aligned_arrival.outcome_out_of_range" }]
 routes = [{ name = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", claim = "point_only", covers = ["design_based.aligned_arrival_posterior"] }]
 fixtures = [{ id = "design.aligned_arrival_posterior.hand_enumeration.truth", role = "truth", intent = "Independent arms with Beta(5, 5) and Beta(8, 2) posteriors have mean rates 0.5 and 0.8, contrast 0.3 and mean product 0.4." }]
 surface_pyo3 = ["python/src/proposal_arrival_api.rs"]

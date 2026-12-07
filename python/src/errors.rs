@@ -252,6 +252,27 @@ fn structured_estimate_refusal(
     })
 }
 
+/// A refusal under a registered detail id, as `antecedent.errors.StructuredRefusal`: its
+/// `detail` is the id, its `code` the first reason code the registry lists for the id, and its
+/// text `<detail>: <message>`.
+pub(crate) fn detail_refusal(detail: &str, message: &str) -> PyErr {
+    let code = antecedent::reason::reason_details::codes_of(detail)
+        .and_then(|codes| codes.first().copied())
+        .unwrap_or(antecedent::reason::reason_code!("invalid_argument"));
+    Python::attach(|py| {
+        let build = || -> PyResult<PyErr> {
+            let refusal = pyo3::types::PyDict::new(py);
+            refusal.set_item("code", code)?;
+            refusal.set_item("detail", detail)?;
+            refusal.set_item("message", message)?;
+            let class = pyo3::types::PyModule::import(py, "antecedent.errors")?
+                .getattr("StructuredRefusal")?;
+            Ok(PyErr::from_value(class.call1((refusal,))?))
+        };
+        build().unwrap_or_else(|_| value_err_code(code, format!("{detail}: {message}")))
+    })
+}
+
 /// Attach a registered runtime-refusal reason code to a raised exception.
 ///
 /// Callers pass a code checked by `antecedent::reason::reason_code!`, or one read

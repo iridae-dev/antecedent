@@ -288,6 +288,7 @@ fn checked_failure(
         CheckedArrivalError::Resource => crate::CausalResourceError::new_err(error.to_string()),
         CheckedArrivalError::Cancelled => crate::CausalCancelledError::new_err(error.to_string()),
         CheckedArrivalError::Compiler(error) => crate::py_err(error),
+        CheckedArrivalError::Refused { detail, message } => crate::detail_refusal(detail, &message),
         other => value_err_code(reason_code!("invalid_argument"), other.to_string()),
     }
 }
@@ -455,7 +456,7 @@ fn checked_longitudinal_proposal_arrival_decision(
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
-            replay_metadata(&source, evidence)?,
+            replay_metadata(&source, evidence, None)?,
         ))
     })
 }
@@ -463,6 +464,7 @@ fn checked_longitudinal_proposal_arrival_decision(
 fn replay_metadata(
     source: &antecedent::analysis::claim_decision_programs::ContractSource,
     evidence: [String; 2],
+    observations: Option<&[String]>,
 ) -> PyResult<String> {
     let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = source else {
         let antecedent::analysis::claim_decision_programs::ContractSource::Law(law) = source else {
@@ -471,7 +473,7 @@ fn replay_metadata(
         let bytes = law
             .to_bytes("checked-longitudinal-arrival")
             .map_err(|e| crate::serialization_err(e.to_string()))?;
-        return Ok(serde_json::json!({"law_bytes": bytes, "identity": law.metadata().identity, "evidence": evidence}).to_string());
+        return Ok(serde_json::json!({"law_bytes": bytes, "identity": law.metadata().identity, "evidence": evidence, "observations": observations}).to_string());
     };
     let coordinates: Vec<_> = means
         .coordinates
@@ -481,7 +483,7 @@ fn replay_metadata(
     Ok(serde_json::json!({"coordinates": coordinates, "means": means.means,
         "provider_id": means.provider_id, "snapshot_id": means.snapshot_id,
         "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id,
-        "evidence": evidence})
+        "evidence": evidence, "observations": observations})
     .to_string())
 }
 
@@ -547,7 +549,7 @@ fn checked_adaptive_proposal_arrival_decision(
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
-            replay_metadata(&source, evidence)?,
+            replay_metadata(&source, evidence, None)?,
         ))
     })
 }
@@ -556,32 +558,12 @@ fn checked_adaptive_proposal_arrival_decision(
 fn adaptive_choice_plan_identity(plan_json: &str) -> PyResult<String> {
     let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
         serde_json::from_str(plan_json).map_err(invalid)?;
-    plan.identity().map_err(value_err)
-}
-
-#[pyfunction]
-fn replay_adaptive_choice_observation_ids(
-    py: Python<'_>,
-    artifact: &[u8],
-    retained_id: &str,
-    plan_json: &str,
-    seed: u64,
-) -> PyResult<Vec<String>> {
-    let ctx = crate::execution_api::context(seed);
-    let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
-        serde_json::from_str(plan_json).map_err(invalid)?;
-    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_id)
-        .map_err(|e| value_err(e.to_string()))?;
-    let copy_hold = ctx
-        .acquire_admission(0, artifact.len() as u64)
-        .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
-    let bytes = artifact.to_vec();
-    drop(copy_hold);
-    detach_catch(py, move || {
-        antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting(
-            &bytes, &retained, &plan, &ctx,
-        )
-        .map_err(value_err)
+    plan.identity().map_err(|error| {
+        use antecedent::analysis::adaptive_choice_arrival::AdaptiveChoiceReplayError as Replay;
+        match error {
+            Replay::Refused { detail, message } => crate::detail_refusal(detail, &message),
+            other => crate::detail_refusal(other.detail(), &other.to_string()),
+        }
     })
 }
 
@@ -646,7 +628,7 @@ fn checked_adaptive_choice_proposal_arrival_decision(
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
-            replay_metadata(&source, evidence)?,
+            replay_metadata(&source, evidence, receipt.observation_ids())?,
         ))
     })
 }
@@ -674,7 +656,7 @@ fn consume_checked_proposal_arrival_decision(
             CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &id, &proposal, &ctx)
                 .map_err(checked_failure)?;
         let (contract, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
-        let metadata = replay_metadata(&source, evidence)?;
+        let metadata = replay_metadata(&source, evidence, receipt.observation_ids())?;
         let contract = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         Ok((checked_result(&result, &source)?, contract, metadata))
@@ -687,7 +669,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(adaptive_arrival_plan_identity, m)?)?;
     m.add_function(wrap_pyfunction!(checked_adaptive_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(adaptive_choice_plan_identity, m)?)?;
-    m.add_function(wrap_pyfunction!(replay_adaptive_choice_observation_ids, m)?)?;
     m.add_function(wrap_pyfunction!(checked_adaptive_choice_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(consume_checked_proposal_arrival_decision, m)?)?;

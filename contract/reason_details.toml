@@ -114,6 +114,12 @@ codes = ["invalid_argument"]
 meaning = "Enrolment stopped before the declared stopping rule was met or the cap was reached; deliver the participants the declared design requires."
 
 [[detail]]
+id = "adaptive_choice.identity_mismatch"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered log bytes differ from their independently retained identity; deliver the retained bytes."
+
+[[detail]]
 id = "adaptive_choice.inadmissible_response"
 family = "adaptive_choice"
 codes = ["invalid_argument"]
@@ -144,16 +150,34 @@ codes = ["invalid_argument"]
 meaning = "Enrolment continued after the declared stopping rule was met; deliver only the participants enrolled until the rule fired."
 
 [[detail]]
+id = "adaptive_choice.ledger_identity_mismatch"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The ledger observation identities offered for registration are not exactly the response identities of the authenticated log; register one identity per authenticated response row."
+
+[[detail]]
 id = "adaptive_choice.log_too_large"
 family = "adaptive_choice"
 codes = ["invalid_argument"]
 meaning = "The delivered log exceeds its byte bound; no posterior is produced from a truncated log."
 
 [[detail]]
+id = "adaptive_choice.no_posterior_mass"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The declared prior and the delivered responses leave no finite posterior mass on the weight grid; declare a prior that gives the observed responses finite density."
+
+[[detail]]
 id = "adaptive_choice.participants"
 family = "adaptive_choice"
 codes = ["invalid_argument"]
 meaning = "Participant identities are missing, repeated or empty; enrol each participant once under a nonempty identity."
+
+[[detail]]
+id = "adaptive_choice.plan_mismatch"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The adaptive choice plan differs from the proposal's declared protocol, arrival requirement or planned sample count; use the plan the proposal was built with."
 
 [[detail]]
 id = "adaptive_choice.resource"
@@ -1054,6 +1078,24 @@ id = "admg_transport.support_failure"
 family = "admg_transport"
 codes = ["transport_support_failure"]
 meaning = "The conditioning event w'' has zero mass under the evaluated joint at the requested treatment level."
+
+[[detail]]
+id = "aligned_arrival.coordinate_mismatch"
+family = "aligned_arrival"
+codes = ["invalid_argument"]
+meaning = "The declared coordinates differ from the arm rates and contrast the aligned rows carry, or none are declared; declare one coordinate per requested arm rate and contrast."
+
+[[detail]]
+id = "aligned_arrival.invalid_arms"
+family = "aligned_arrival"
+codes = ["invalid_argument"]
+meaning = "The aligned arms are not two distinct arms of the declared procedure; name two different declared arms."
+
+[[detail]]
+id = "aligned_arrival.outcome_out_of_range"
+family = "aligned_arrival"
+codes = ["invalid_argument"]
+meaning = "An outcome row names an undeclared arm or reports more responses than the procedure's responses per participant; deliver rows inside the procedure's count table."
 
 [[detail]]
 id = "aligned_joint_draws.identity_expected"
@@ -5620,6 +5662,12 @@ id = "evsi.invalid_request"
 family = "evsi"
 codes = ["invalid_argument"]
 meaning = "A request field is invalid (identities, units, actions, tolerances or catalog bound)."
+
+[[detail]]
+id = "evsi.no_feasible_action"
+family = "evsi"
+codes = ["design_signal_invalid"]
+meaning = "No action is feasible on a supplied posterior: every action violates a declared constraint, so the decision value is undefined; relax the constraint or supply a posterior with a feasible action."
 
 [[detail]]
 id = "evsi.prior_states_mismatch"

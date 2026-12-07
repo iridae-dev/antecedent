@@ -32,6 +32,14 @@ pub enum CheckedArrivalError {
     /// A replayed artifact or retained identity failed.
     #[error("checked arrival artifact: {0}")]
     Artifact(String),
+    /// A replayed artifact refused under a registered detail id.
+    #[error("checked arrival artifact: {detail}: {message}")]
+    Refused {
+        /// Registered refusal detail id.
+        detail: &'static str,
+        /// What was refused.
+        message: String,
+    },
     /// The original decision cannot read the offered carrier.
     #[error("checked arrival decision: {0}")]
     Decision(String),
@@ -96,6 +104,7 @@ enum CheckedProducer {
         request: AdaptiveChoiceArrivalRequest,
         mean: MeanSource,
         law: Option<antecedent_io::distribution_artifact::DistributionArtifact>,
+        observation_ids: Vec<String>,
         _law_lease: Option<Arc<AdmissionLease>>,
     },
 }
@@ -271,6 +280,29 @@ impl CompiledCheckedArrivalDecision {
     #[must_use]
     pub fn snapshot(&self) -> &str {
         &self.evidence.snapshot
+    }
+}
+
+impl From<super::adaptive_choice_arrival::AdaptiveChoiceReplayError> for CheckedArrivalError {
+    fn from(error: super::adaptive_choice_arrival::AdaptiveChoiceReplayError) -> Self {
+        use super::adaptive_choice_arrival::AdaptiveChoiceReplayError as Replay;
+        match error {
+            Replay::Refused { detail, message } => Self::Refused { detail, message },
+            Replay::Resource => Self::Resource,
+            Replay::Cancelled => Self::Cancelled,
+        }
+    }
+}
+
+impl From<super::adaptive_arrival_adapter::AdaptiveReplayError> for CheckedArrivalError {
+    fn from(error: super::adaptive_arrival_adapter::AdaptiveReplayError) -> Self {
+        use super::adaptive_arrival_adapter::AdaptiveReplayError as Replay;
+        match error {
+            Replay::Artifact(error) => artifact_error(error),
+            Replay::Refused { detail, message } => Self::Refused { detail, message },
+            Replay::Resource => Self::Resource,
+            Replay::Cancelled => Self::Cancelled,
+        }
     }
 }
 
@@ -554,17 +586,7 @@ fn checked_adaptive_arrival(
         proposal.cost.sample_size,
         ctx,
     )
-    .map_err(|error| match error {
-        super::adaptive_arrival_adapter::AdaptiveReplayError::Artifact(error) => {
-            artifact_error(error)
-        }
-        super::adaptive_arrival_adapter::AdaptiveReplayError::Resource => {
-            CheckedArrivalError::Resource
-        }
-        super::adaptive_arrival_adapter::AdaptiveReplayError::Cancelled => {
-            CheckedArrivalError::Cancelled
-        }
-    })?;
+    .map_err(CheckedArrivalError::from)?;
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedArrivalError::Cancelled);
     }
@@ -691,22 +713,12 @@ fn checked_adaptive_choice_arrival(
         &proposal.base_failure.contract,
         ctx,
     )
-    .map_err(|error| match error {
-        super::adaptive_choice_arrival::AdaptiveChoiceReplayError::Artifact(error) => {
-            artifact_error(error)
-        }
-        super::adaptive_choice_arrival::AdaptiveChoiceReplayError::Resource => {
-            CheckedArrivalError::Resource
-        }
-        super::adaptive_choice_arrival::AdaptiveChoiceReplayError::Cancelled => {
-            CheckedArrivalError::Cancelled
-        }
-    })?;
+    .map_err(CheckedArrivalError::from)?;
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedArrivalError::Cancelled);
     }
     let provider_id = CanonicalWriter::new("antecedent.checked_arrival.adaptive_choice_mean.v1")
-        .text(&request.plan.identity().map_err(artifact_error)?)
+        .text(&request.plan.identity()?)
         .text(&request.retained_artifact_identity)
         .word(u64::from(replayed.participants))
         .finish_hex();
@@ -731,6 +743,7 @@ fn checked_adaptive_choice_arrival(
             request,
             mean,
             law: replayed.law,
+            observation_ids: replayed.observation_ids,
             _law_lease: replayed.lease,
         },
     })
@@ -1016,6 +1029,8 @@ pub struct CheckedArrivalDecisionReceipt {
     lease: Option<Arc<AdmissionLease>>,
     #[serde(skip)]
     evidence_ids: Option<[String; 2]>,
+    #[serde(skip)]
+    observation_ids: Option<Vec<String>>,
 }
 
 type ReplayedDecision = (
@@ -1141,6 +1156,7 @@ impl CheckedArrivalDecisionReceipt {
             digest: String::new(),
             lease: Some(Arc::clone(&compiled.evidence.lease)),
             evidence_ids: None,
+            observation_ids: None,
         };
         match compiled.evidence.producer {
             CheckedProducer::FixedTrialContrast {
@@ -1163,11 +1179,10 @@ impl CheckedArrivalDecisionReceipt {
                     Some([request.monitoring_identity.clone(), request.source_identity.clone()]);
                 receipt.adaptive = Some(request);
             }
-            CheckedProducer::AdaptiveChoice { request, .. } => {
-                receipt.evidence_ids = Some([
-                    request.plan.identity().map_err(artifact_error)?,
-                    request.retained_artifact_identity.clone(),
-                ]);
+            CheckedProducer::AdaptiveChoice { request, observation_ids, .. } => {
+                receipt.evidence_ids =
+                    Some([request.plan.identity()?, request.retained_artifact_identity.clone()]);
+                receipt.observation_ids = Some(observation_ids);
                 receipt.adaptive_choice = Some(request);
             }
             CheckedProducer::Longitudinal { request, .. } => {
@@ -1200,6 +1215,14 @@ impl CheckedArrivalDecisionReceipt {
         .contract()
         .clone();
         Ok((contract, ids))
+    }
+
+    /// Ledger observation identities of the replayed response rows of an adaptive choice
+    /// experiment, in log order; `None` for every other producer or an unreplayed receipt.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn observation_ids(&self) -> Option<&[String]> {
+        self.observation_ids.as_deref()
     }
 
     /// Encode the bounded receipt. Retain the identity of these bytes separately.
@@ -1309,6 +1332,7 @@ impl CheckedArrivalDecisionReceipt {
         }
         receipt.lease.clone_from(&again.lease);
         receipt.evidence_ids.clone_from(&again.evidence_ids);
+        receipt.observation_ids.clone_from(&again.observation_ids);
         drop(decode_lease);
         Ok((receipt, result, source))
     }
