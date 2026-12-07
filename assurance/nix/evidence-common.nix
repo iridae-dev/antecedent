@@ -46,11 +46,6 @@ in
     # reorders coverage records); evidence builds are never incremental.
     export RUSTFLAGS="-C instrument-coverage" CARGO_PROFILE_TEST_OPT_LEVEL=2 CARGO_PROFILE_TEST_DEBUG=line-tables-only
     export CARGO_INCREMENTAL=0
-    # Nix's per-build core limit is not automatically honored by Cargo.
-    # A value of zero asks Nix to leave the build unconstrained.
-    if [ "''${NIX_BUILD_CORES:-0}" -gt 0 ]; then
-      export CARGO_BUILD_JOBS="$NIX_BUILD_CORES"
-    fi
     mkdir -m 700 "$HOME" "$CARGO_HOME"
     mkdir -p -m 700 "$CARGO_TARGET_DIR"
     # The private parents protect scratch; outputs must remain readable after
