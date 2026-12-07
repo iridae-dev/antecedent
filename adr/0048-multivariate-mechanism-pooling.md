@@ -441,8 +441,7 @@ refusal counts as a miss and no band is chosen.
   `mechanism_revision.joint_partial_pooling.decision.1`. Design: two contexts whose planted
   coefficient vectors are fixed (`theta = (a, b)` with `a b` of a known sign), estimates simulated as
   above, pooled at the declared `T`; the contract (hold: 0, act: `x_a x_b`) is evaluated over the
-  moment-matched joint law of the pooled context and the design-ranking value of a study of `b` is
-  ranked. Truth: the planted optimal action (the sign of `a b`). Score: the chosen action attains
+  moment-matched joint law of the pooled context. Truth: the planted optimal action (the sign of `a b`). Score: the chosen action attains
   the planted optimum. The score is a rate of attaining the optimum over the replicates, not a band.
 - `joint_pooled_point_matches_the_hand_posterior`: product
   `mechanism_revision.joint_partial_pooling.point.1`, an exact assay of the pooled means and joint

@@ -34789,12 +34789,12 @@ closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent-stats/src/synthesis.rs"
 truth_design = "Three contexts with parameter vectors theta_j ~ N(mu, T), mu = (0, 0.5), T = [[0.04, 0.02], [0.02, 0.04]]; each context simulates n rows Y = theta_j0 + theta_j1 X + N(0, 1), X ~ N(0, 1), and its estimate and covariance are fitted by least squares from them; pooled at the true T with the parent exchangeable with the specializations; the truth is the first specialization's realized parameter vector."
-truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_region_covers_the_context_coefficient_vector"]
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_region_covers_the_context_coefficient_vector", "crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_slope_interval_covers_the_context_slope"]
 nominal_level = "0.95"
 boundary = "Posterior coverage of a context's parameter vector at 0.95 at a declared fixed between-context covariance, with a flat prior on the common mean, exchangeable contexts and independent estimates. The fitted covariances are estimates, which is the plug-in approximation. An estimated diagonal between-context covariance is plugged in and understates its own uncertainty: no coverage is claimed for it."
 acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
 truth_grid_allocation = "One hierarchy with three contexts; n = 100, 200, 400 rows per context (grid points around 200); n_sim datasets."
-allocated_coverage_records = ["cov.mechanism_joint_pooled_vector.dag.bayesian.posterior_normal_ellipsoid.l95.joint_pooled_region_covers_the_context_coefficient_vector.v2_validation_not_applicable"]
+allocated_coverage_records = ["cov.mechanism_joint_pooled_vector.dag.bayesian.posterior_normal_ellipsoid.l95.joint_pooled_region_covers_the_context_coefficient_vector.v2_validation_not_applicable", "cov.mechanism_joint_pooled_slope.dag.bayesian.posterior_normal_wald.l95.joint_pooled_slope_interval_covers_the_context_slope.v2_validation_not_applicable"]
 inherited_coverage_records = []
 
 [[record.inference_outputs]]
