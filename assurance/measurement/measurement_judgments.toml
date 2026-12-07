@@ -17229,6 +17229,198 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "1ed3d53b339805e3503770a08334767e9f2d9c2d871ba03ffd552614e9af1557"
+measurement_receipt = "a4db34fea9a4df4bec5a90082d8a556eca8e26fbc90fcebde9171927931c6816"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "3cd204bb5d61a9996999211b05759ff85f0be6220aec19b004e1c62124c6b86e", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "7ada6b9102b42fc27def1921266b9ea3f1ba3bd8037aa92ec3f595bdec6f669f"
+measurement_receipt = "723a69478425fa058cce912d8723f8c08f883dbd31da267ad5592fa48249d6bc"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "d5b89f398d9dca61a27e2cd3c5806beb6e1a1292880a41b993955390f4615a4d", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "253cae5ae5263c545d70f90b9a0b9efe8844255bd7e1ac8ec7b060e01c29ea67"
+measurement_receipt = "fd5513e7b63695260dd996444cd4756b0d4a7c141b19cf7109f4c3036a111509"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "261c2ce97099fea1c76249deeffb394bf8b5c708362a20d642f79a0c09a69533", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "4999b39a8c2d240df3184deae5eb1a1c83704848914145a822e719b39c974096"
+measurement_receipt = "be8205c57669d6862a23c6c842d4fcd87968a269e1f783c2fcc1559922978fbc"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "1e0fcdd825e6191340e089eef7f4de67b31b6e4c074f81d53f977966db2d378a", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "0fb111953b4656146bf63505c7b600e34bf2ca2d565044dd64f3a2d7fd086123"
+measurement_receipt = "4d4c8c44d5a471e5fc24ff83c42501c470da32c593fa1cd357248e6a968b493e"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "14ff3c35bccaf47da891509ecc1e811e64badd0f162d4a5a0eb5614b19949744", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "2f0505625428ca5086ccd8f0795e74f5f3494e603c20e374bdbeb388e2d5565a"
+measurement_receipt = "9ace5fea14f8b553c6989949b64ea90c2417869ad62ee78e35d4bbaa3942c341"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "e19e9d3ca9ca7292218f56f1e2214dce264045209b01e67a124d824557ed3f70", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "ccbca8a0add6715b8341677e593800cf2f8fed734f3d7138a64e155b13c4bb59"
+measurement_receipt = "4928a827e20d838749a4783423a849799cfd622a211e3d024219d686773ed62f"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "314ce0ef331df73e83a142450d475718643e25992dc62c93cdf1454c603ae070", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "faa87d8a24de68c560207e0414e4179b18f72556026b920db66fba60e7241218"
+measurement_receipt = "1fc1d1eff5cb8493ff1d0c046f782b0920fb09b0465a1737e32299bc2e322997"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "e2977dfb9c6fa050cabb527d7a9e6a271fd55e3668904c802731deb1d287b9eb", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "2becd9a320ad23436b9632b7e536db31d3ddbe778a7f70f1d486d2796406c4a3"
+measurement_receipt = "1cef8a03d1b48677288c237b2c344a5de2b3457f3666dbf08ecb576e75187cae"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "3aa9958872eb68ec3bd23c48b54ef31a5d0ef7a66433ade4fca34a73328eb159", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "7b1569f87161757d8fd93395cbd3a81002a7f8d3ff9b433361706a7f1f451ba4"
+measurement_receipt = "e898016fe1494d620f1310c8f4cd8305bca59210e4a22b984e6f1994a0360d61"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "95b4111b2657498217250fe5d0a064532fe31a21f4d88ccf84ca60366c6622c1", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "7a65c2f0831a6fc3059bc38f7544ff227bda550e06737fe8a314d580f06634a7"
+measurement_receipt = "dde136870bdf626646d56b81d5dfe9f16c1ab6d71d46aa01fc80750008867cd9"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "c783912bdd3c314510cea4678e77cd5f4704815db107309df0c1de995d15dfc7", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "f7726c2e5195dab19e85b9225ca9612ce490ee78316cd37def430d6e85ae7b8a"
+measurement_receipt = "8cff835b45a11b841ee095d5e3ad53e1ae4905efb0ede22c8968ccdbef93e2ee"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "df9348b936c7324e24142255e666875a7665bd9471d978cdb1ac1e0c81598b8b", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "06116196eebc1c05079fdc292acab9fb4fc7cc00b0264e490698fc030eb618ea"
+measurement_receipt = "b1511e56d4d7154ea5d669589e8b62d0a55b143af06a9bd5379a82d792c21043"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "5c098a01b33c7778215e6d7ea180e2fa06b98667230892a64defa6b640f628d9", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "7c6e0c3e746ad3e61a8af653b3d5c8489b3b8c128f9d6c0dd22169eebb246c8e"
+measurement_receipt = "ee2f8ef39f5e009134385f7c6bc892b0450c03457c636356b8c9d0b246572c72"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "0951b3f661aadc17e83dd87240667df1b14b6c1ba95385f25369a2b770ae9f9f", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "efb25225a78baf56c8c1a3578fc8bce3977340fac1444ec56ca56df5450d9fb9"
+measurement_receipt = "25066e378270f88f397d7d264b3f4d16495a93cdc5a95df59b02d1b3c1118581"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "7abad270c121f32316187f8b78e8d784bf4c65974fe67e6893e58051b4661793", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "64a87ef2e26a741e14e54bdbc621ae3b308272640775df99674747d4070e9178"
+measurement_receipt = "7a167761acde79ed51ce9f295deac992392991c812b592346e83d9c18a4fd874"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "962a9f5c96c27f397a58e319a55479b912023d36591eac1b052b8bbbccc8a270", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "8f7ec67652a970c50cd6dfec3b42d864042aa8f179a80b304baeb29067c1eec2"
+measurement_receipt = "20e6cebf07fbbeed72f29f64b57a3358b79fd3f0d23b2c9bda389caf3118589e"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "dc3fb7ddfb9e09fd3841a3eb30fcf94719b3349f472f00d9c94f173b7e4f956e", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "994c0bf01d4484187fb8806c50f899bec4cd4554be44167777dc004fd92c4877"
+measurement_receipt = "a948af39f9879fef411ced9419dd9e28334fb40123878c4067110a6555aaa46a"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "4876de7b74e34e86ebf17e4c3418218d5021c57fca154c4fe7fc45fbb0462a3b", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "961ad658e1d0eafc24caba33fa60de92d014b33f01cb25dfbbf4b0f1119748db"
+measurement_receipt = "a748f0ee5901b1f7e2174c666d118294645ce38a65d7ab2c01161d4ac18ab04a"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "eba0cae2381ed637261419343ba544d0a71a7bd9768d24b9f68a8d138faee00e", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "eeb8aeb5e07cafdfca2d41cb1894076ac5fa1134621839d8af303dcb0a895d45"
+measurement_receipt = "e50770a7d9748b85391715f6bc2113c2767ba9ef747259b428eae50723dd5ed6"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "a7c09c25a539e64b22db7000fc3149ff4293c11e3185ba86026e80771c639999", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "27b92d8025c270a70e11cf9f3950696e3ef4ca05888edb790642e851572f85bf"
+measurement_receipt = "14ece24c6512412f1a9d6c99749d250eda2f8e0c47b1350688948efdc7b6e922"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "ff2ae4126345e6984f7ba4963e3015c86c8c5c8d03a7021253a74a42f0ff7c2d", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "3fc43f2ea293b6e60242456ce22f399ec1247511ac62ae1c056b980c1e90d73e"
+measurement_receipt = "4489224d4ea6438e1cee641f14230797e9b797cabb6f11257ecaf6e80c637f16"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "39181d204f7d1781a63b4ab256b8d75558e41802f364e68d74bd21e0c324aed9", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"
+measurement_digest = "9c57ada907582b22777fd8c531f5a26367bbb0f19de338ee777e27b8601028cf"
+measurement_receipt = "22d2e11a3a641376332ac62129d4cd9023c30c43438a146f4a9e5982eedbedf9"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "48bdccccf1472edadf273f6d4bc45ace05bd171bf63f537e26546ef2d03a2d94", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"
+measurement_digest = "a3dee47fb08956d781bf8fdc516d7180f7e560c64730efd9470f0e62d842ec68"
+measurement_receipt = "36949029b3e0b2844830d853819dfc295af89116434e77d8bde738ce4356734f"
+chain = [
+  { from_fingerprint = "0dd80e6876db7cb43a04c66caeb44b140867fef726c00d2e3e5ba3a3b8b75ef8", to_fingerprint = "4c097e755eaa1489fad07198786a2e7f2d897433598ccfa06c0d1b2ae7a9c92d", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The ranking assay keeps the same owner, product, sample coordinates, generator, probability interval and scoring. The ownership correction applies to the other decision outputs and the separately recorded boundaries.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"
 measurement_digest = "700ebc81b72f822c53882b0058fdff1a7786704b9dfd0426b81a3fe6c94c924a"
 measurement_receipt = "d6310148c729e35db84ffd94b5d7f2ef6b266160f39991356cdabbbe54c6ab20"
@@ -71746,12 +71938,28 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"
+measurement_digest = "1faf7e1f1c66765df925e08bd6cf1cf9b9d7c0133965a27831c31378482dd6e2"
+measurement_receipt = "07e35d541695ddb47fa9457309046fb4c5c3aa3f33a8ec06b6b965e3555130d3"
+chain = [
+  { from_fingerprint = "9bfd0a953bc870f5200454e635203201a87f75813b94b81d9bffb1ed2c46f638", to_fingerprint = "b1ee93f397d236cd18ac806ab0966fc0ec43a0b7a0e091ade9bfe843532c66a4", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The two trial-bridge assays retain the same executed interval; the changed boundary-assay declaration is outside their scoped dependencies.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"
 measurement_digest = "6c09d9040c884e026af870541c357eff910aa159e1d3c59d2a26bfe5dffff119"
 measurement_receipt = "96e4a5069b2adb83163b751cea6cea8f6415e9b83a03aaee5382b6f8390ae4e8"
 chain = [
   { from_fingerprint = "9bfd0a953bc870f5200454e635203201a87f75813b94b81d9bffb1ed2c46f638", to_fingerprint = "155a880da047f69d34dc31b9efa25e228f632039be633254ddfc40b1b569b4e2", reason = "The added synthetic-control attempt field stays unset in this assay, leaving the original owner calculation and refusal count unchanged. The signed execution, seeded observations and statistical verdict are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "155a880da047f69d34dc31b9efa25e228f632039be633254ddfc40b1b569b4e2", to_fingerprint = "5fc91378ea765361154f84ea7f6482c3690f59d8f341d1e35d2eac1ec7aaf108", reason = "The scoring subprocess projects the same returned compiled units and exactly owned tallies. The original source, seeded datasets, intervals, records and decisions are preserved. Full trace mode stays in verification and dependency capture.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"
+measurement_digest = "696bde1b01596cc14132a29f05956fe81c521270c84ef4fdf6a2e164496e221d"
+measurement_receipt = "f5ac02d87931ffc5009e076f4760a8eb8c7dd46d9a0a927360591e04d30a4b0c"
+chain = [
+  { from_fingerprint = "9bfd0a953bc870f5200454e635203201a87f75813b94b81d9bffb1ed2c46f638", to_fingerprint = "0c27bf95acacc727b0dae1e0f47c7211115b0fa6cf4cc30edfaea235f78cf2c6", reason = "The compact scoring trace retains the same publication and tally owner. The conditional panel count is unset for this assay, so the tally passes the same counts, ownership and recorded fields. The two trial-bridge assays retain the same executed interval; the changed boundary-assay declaration is outside their scoped dependencies.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
