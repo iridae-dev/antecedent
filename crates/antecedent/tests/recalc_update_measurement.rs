@@ -102,7 +102,7 @@ fn hierarchical(
     }
 }
 
-#[doc = "antecedent-measurement-group 2792 once"]
+#[doc = "antecedent-measurement-group 2697 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_hierarchical_update hierarchical_update.1 cov.recalculation_point.not_applicable.bayesian.none.l95.hierarchical_update_matches_the_hand_posterior.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -227,7 +227,7 @@ fn slope_interval(seed: u64) -> Option<(f64, f64)> {
     Some((mean - half, mean + half))
 }
 
-#[doc = "antecedent-measurement-group 2793 once"]
+#[doc = "antecedent-measurement-group 2698 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.bayesian.monte_carlo_wald_normal.l95.reweighted_update_interval_covers_the_enumerated_posterior_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

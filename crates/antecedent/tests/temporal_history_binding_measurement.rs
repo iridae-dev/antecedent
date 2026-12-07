@@ -159,7 +159,7 @@ fn section_construction(
     Some(construction)
 }
 
-#[doc = "antecedent-measurement-group 2799 grid"]
+#[doc = "antecedent-measurement-group 2704 grid"]
 #[doc = "antecedent-measurement-assay graphless:longitudinal_regime:known_sequential_randomized_declared_retention:retention_weighted_sequential_ipw_scores:pointwise_95_normal_interval ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.retention_weighted_ipw_coverage.v2_validation_not_applicable.declared_retention"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

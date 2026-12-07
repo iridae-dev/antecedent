@@ -119,7 +119,7 @@ fn construction() -> Construction {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[doc = "antecedent-measurement-group 2791 grid"]
+#[doc = "antecedent-measurement-group 2696 grid"]
 #[doc = "antecedent-measurement-assay capability:design_based.dependent_policy_evaluation policy_value.mean cov.policy_value.none.frequentist.cluster_bootstrap_percentile.l95.dependent_policy_cluster_bootstrap_interval.v2_validation_not_applicable"]
 fn dependent_policy_cluster_bootstrap_interval() {
     let clusters = grid_n(40);

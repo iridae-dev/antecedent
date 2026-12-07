@@ -85,7 +85,7 @@ fn score(
     tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }
 
-#[doc = "antecedent-measurement-group 2796 once"]
+#[doc = "antecedent-measurement-group 2701 once"]
 #[doc = "antecedent-measurement-assay capability:planning.aligned_posterior_decisions aligned_posterior_decisions.1 cov.aligned_posterior_decisions.not_applicable.frequentist.none.l95.signal_on_one_coordinate_keeps_the_joint_row_utilities.v2_validation_not_applicable.decision_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -131,7 +131,7 @@ fn gaussian_signal_interval(seed: u64) -> Option<(f64, f64)> {
     Some((row.evsi - half, row.evsi + half))
 }
 
-#[doc = "antecedent-measurement-group 2797 once"]
+#[doc = "antecedent-measurement-group 2702 once"]
 #[doc = "antecedent-measurement-assay capability:planning.design_constrained_continuous_signal design_constrained_continuous_signal.1 cov.design_constrained_continuous_signal.not_applicable.frequentist.monte_carlo_wald_normal.l95.gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior.v2_validation_not_applicable.constrained_evsi"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -186,7 +186,7 @@ fn gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_poste
     tally.assert();
 }
 
-#[doc = "antecedent-measurement-group 2798 once"]
+#[doc = "antecedent-measurement-group 2703 once"]
 #[doc = "antecedent-measurement-assay capability:planning.design_external_posterior_rows design_external_posterior_rows.1 cov.design_external_posterior_rows.not_applicable.frequentist.none.l95.engine_posterior_rows_are_valued_by_enumeration.v2_validation_not_applicable.decision_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

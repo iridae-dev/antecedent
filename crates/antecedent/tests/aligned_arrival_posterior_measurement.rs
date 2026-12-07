@@ -84,7 +84,7 @@ fn replicate(seed: u64) -> Option<((f64, f64), f64)> {
     Some(((at(0.025), at(0.975)), rates[1]))
 }
 
-#[doc = "antecedent-measurement-group 2795 once"]
+#[doc = "antecedent-measurement-group 2700 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.aligned_arrival_posterior aligned_arrival_posterior.1 cov.aligned_arrival_posterior.not_applicable.bayesian.posterior_equal_tail.l95.arm_rate_interval_covers_the_generating_rate.v2_validation_not_applicable.arm_rate_means"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

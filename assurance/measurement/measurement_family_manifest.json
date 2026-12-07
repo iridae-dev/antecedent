@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "ba4ba06fbf15def2722f25455342d5f46a674f386a32cfb086569741e597d08f",
+  "label_audit_sha256": "26b48a21c63159e9b25ae421b51705d53624d8d970d7a4fec2c486978a011ffa",
   "groups": [
     {
       "index": 1,
@@ -13487,8 +13487,63 @@
       "index": 2693,
       "label": "grid_functional_effect_measurement: counterfactual_dag_given_validation_frequentist_point",
       "grid": true
+    },
+    {
+      "index": 2694,
+      "label": "joint_participant_inference_measurement: shared_participant_posterior_matches_the_hand_weights",
+      "grid": false
+    },
+    {
+      "index": 2695,
+      "label": "finite_joint_observation_measurement: partial_observations_match_the_hand_weights",
+      "grid": false
+    },
+    {
+      "index": 2696,
+      "label": "dependent_policy_measurement: dependent_policy_cluster_bootstrap_interval",
+      "grid": true
+    },
+    {
+      "index": 2697,
+      "label": "recalc_update_measurement: hierarchical_update_matches_the_hand_posterior",
+      "grid": false
+    },
+    {
+      "index": 2698,
+      "label": "recalc_update_measurement: reweighted_update_interval_covers_the_enumerated_posterior_mean",
+      "grid": false
+    },
+    {
+      "index": 2699,
+      "label": "adaptive_choice_arrival_measurement: posterior_matches_hand_enumeration",
+      "grid": false
+    },
+    {
+      "index": 2700,
+      "label": "aligned_arrival_posterior_measurement: arm_rate_interval_covers_the_generating_rate",
+      "grid": false
+    },
+    {
+      "index": 2701,
+      "label": "design_composition_measurement: signal_on_one_coordinate_keeps_the_joint_row_utilities",
+      "grid": false
+    },
+    {
+      "index": 2702,
+      "label": "design_composition_measurement: gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior",
+      "grid": false
+    },
+    {
+      "index": 2703,
+      "label": "design_composition_measurement: engine_posterior_rows_are_valued_by_enumeration",
+      "grid": false
+    },
+    {
+      "index": 2704,
+      "label": "temporal_history_binding_measurement: retention_weighted_ipw_coverage",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "2180a383cd34c3d55cc0ef0c24a1edfbf15eaaab2750eb3ec1319de45674366e",
+  "source_groups_sha256": "6c966426174fd5a0e3751342926e597941d12f0cc524fbad74a2e44ac7df4a7d",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

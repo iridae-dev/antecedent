@@ -81,7 +81,7 @@ fn returned() -> Vec<f64> {
     values
 }
 
-#[doc = "antecedent-measurement-group 2691 once"]
+#[doc = "antecedent-measurement-group 2694 once"]
 #[doc = "antecedent-measurement-assay capability:structural.joint_participant_inference_decision joint_participant_inference.1 cov.joint_participant_inference_decision.not_applicable.bayesian.none.l95.shared_participant_posterior_matches_the_hand_weights.v2_validation_not_applicable.shared_participant_weights"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
