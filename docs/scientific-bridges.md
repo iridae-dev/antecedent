@@ -465,13 +465,19 @@ declaration to correct the target survey. Its artifact replays the correction. T
 example passes the resulting point and measurement identities into a *declared*
 source claim, rather than claiming an automatic artifact-to-claim identity link.
 The scientific bridge maps the corrected preference mean to a behavior mean
-under a separate, unresolved cross-population behavioral premise. Its replayed
-point goes into an affine decision. In this fixed fixture the corrected preference
+under a separate, unresolved cross-population behavioral premise. It carries the
+measurement estimate's delta-method standard error and fitted conditional-rate
+uncertainty, including the negative covariance between the fitted intercept and
+slope. Independence of the source and mapping estimators is explicitly declared
+from the disjoint row sets. The replayed bridge reports their propagated spread;
+the affine decision uses the bridged point. In this fixed fixture the corrected preference
 and bridged behavior means are both 1/2, so an offer with utility `behavior - 0.45`
 beats a zero-utility hold by 0.05.
 
 A held-out score is a check on the supplied cases, not proof of invariance or
-causality. The result is a point decision; it does not propagate uncertainty from
-the measurement or fitted bridge, and it does not validate the assumptions.
-An overlapping fit, incompatible target scope, absent measurement invariance or
-mismatched bridge transport premise receives its existing typed refusal.
+causality. The propagated spread is uncalibrated and is not a posterior or an interval. The
+decision remains point-based and does not use this variance; the measurement-to-bridge
+source is a declaration rather than an artifact-bound law. This example does not validate
+the assumptions. An overlapping fit, incompatible target scope, absent measurement
+invariance, missing dependence declaration or mismatched transport premise receives its
+existing typed refusal.

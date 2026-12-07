@@ -1,4 +1,4 @@
-"""Held-out behavioral calibration, declared transport, and a point decision.
+"""Held-out behavioral calibration, declared transport, and uncertainty propagation.
 
 Training and target hold-out rows are distinct. Their conditional behavior rates
 are 1/4 and 3/4; a target preference mean of 1/2 maps to 1/2. Their Brier score
@@ -124,6 +124,9 @@ def bridge_contract(assessment_identity, *, include_transport=True):
         regime="observational",
         functional="mean",
     )
+    groups = tuple([y for x, y in TRAIN if x == group] for group in (0, 1))
+    rates = tuple(sum(group) / len(group) for group in groups)
+    variances = tuple(rate * (1 - rate) / len(group) for rate, group in zip(rates, groups, strict=True))
     fit_scope = sb.Scope("training-population", "observational")
     target_scope = sb.Scope("target-population", "observational")
     premise = sb.TransportabilityPremise(
@@ -140,10 +143,15 @@ def bridge_contract(assessment_identity, *, include_transport=True):
         target=target,
         target_class="realized_behavior",
         evidence_scope=fit_scope,
-        mapping=sb.AffineMapping(
-            sum(y for x, y in TRAIN if x == 0) / sum(x == 0 for x, _ in TRAIN),
-            sum(y for x, y in TRAIN if x == 1) / sum(x == 1 for x, _ in TRAIN)
-            - sum(y for x, y in TRAIN if x == 0) / sum(x == 0 for x, _ in TRAIN),
+        mapping=sb.AffineMapping(rates[0], rates[1] - rates[0]),
+        mapping_uncertainty=sb.MappingUncertainty(
+            "training-rows-0-7",
+            intercept_variance=variances[0],
+            slope_variance=sum(variances),
+            intercept_slope_covariance=-variances[0],
+        ),
+        source_dependence=sb.SourceDependence.independent(
+            "disjoint-training-measurement-and-survey-rows"
         ),
         assumptions=(
             sb.Assumption(
@@ -171,11 +179,14 @@ def run():
                 "target-survey",
                 measurement.point,
                 source,
+                standard_error=measurement.estimate.standard_error,
                 data_snapshot="target-survey-24-31",
                 evidence=(measurement.identity, measurement.estimate.model_identity),
             )
         )
     )
+    # This is uncalibrated propagated spread, not a posterior or an interval.
+    claim.propagated_uncertainty()
     bridge_artifact = claim.export()
     consumed = require_success(
         sb.consume_scientific_bridge_artifact(
@@ -199,4 +210,5 @@ if __name__ == "__main__":
     assessment, _, _, _, claim, _, verdict = run()
     print("held-out:", assessment.report.predictor("behavioral-link").overlap.label)
     print("bridged mean:", claim.value, "transported:", claim.transported)
+    print("propagated variance:", claim.propagated_variance)
     print("selected:", verdict.selected)

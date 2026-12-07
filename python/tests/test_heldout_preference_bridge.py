@@ -31,10 +31,24 @@ def test_heldout_bridge_measurement_transport_and_decision_replay():
     assert replay.report == assessment.report
     assert measurement.point == pytest.approx(0.5)
     assert measurement_replay.point == pytest.approx(measurement.point)
+    # Independent delta method: survey binomial variation plus two independently
+    # validated error rates; all gradients have magnitude one at this fixture.
+    source_variance = (1 / 4 / 8) / (1 / 2) ** 2 + 2 * (3 / 4 * 1 / 4 / 4)
+    assert measurement.estimate.standard_error**2 == pytest.approx(source_variance)
     assert measurement.receipt.carried and measurement.receipt.support == "extrapolative"
     assert claim.value == pytest.approx(0.5)
     assert claim.transported
     assert bridge_replay.claim.value == pytest.approx(claim.value)
+    # For A + B X, the fitted A and B have covariance -3/64; X is
+    # independent of the fit. Include Var(B) Var(X), not only delta terms.
+    expected_variance = (
+        3 / 64 + (1 / 2) ** 2 * 6 / 64 + 2 * (1 / 2) * (-3 / 64)
+        + (1 / 2) ** 2 * source_variance + (6 / 64) * source_variance
+    )
+    assert claim.propagated_variance == pytest.approx(expected_variance)
+    assert bridge_replay.claim.propagated_variance == pytest.approx(expected_variance)
+    assert claim.propagation.reading == "uncalibrated_spread"
+    assert claim.propagation.calibration == "not_measured"
     assert verdict.selected == ("offer",)
     assert {a.id: a.expected_utility for a in verdict.actions} == pytest.approx(
         {"hold": 0.0, "offer": 0.05}
@@ -69,3 +83,15 @@ def test_transport_premise_must_bind_the_target_scope():
         require_success(sb.prepare_scientific_bridge(replace(contract, transport=wrong)))
     assert caught.value.reason_code == "bridge_binding_mismatch"
     assert caught.value.detail == "scientific_bridge.transport_premise_mismatch"
+
+
+def test_uncertain_bridge_requires_declared_dependence():
+    contract, source, _ = EXAMPLE["bridge_contract"]("assessment")
+    with pytest.raises(CausalUnsupportedError) as caught:
+        require_success(
+            sb.prepare_scientific_bridge(replace(contract, source_dependence=None)).derive(
+                sb.SourceClaim.declared("survey", 0.5, source, standard_error=0.1)
+            )
+        )
+    assert caught.value.reason_code == "sampling_dependence_unknown"
+    assert caught.value.detail == "scientific_bridge.source_dependence_missing"
