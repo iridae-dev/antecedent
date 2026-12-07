@@ -19,20 +19,34 @@ from test_adaptive_participant_source import proof
 from test_proposals import experiment, semantic_ids
 
 
-def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision():
+@pytest.mark.parametrize(
+    ("early_stop", "sample_count", "representation", "refusal"),
+    [
+        pytest.param(False, "exact", "mean", None, id="exact-cap"),
+        pytest.param(True, "up_to_planned", "mean", None, id="replayed-early-stop"),
+        pytest.param(True, "exact", "mean", "planned enrollment", id="exact-requires-cap"),
+        pytest.param(False, "exact", "joint_draws", "proposal protocol", id="refuses-joint-draws"),
+    ],
+)
+def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision(
+    early_stop, sample_count, representation, refusal
+):
     # Zero delay makes every participant's follow-up available at the final look.
-    # No futility stop means this particular realized run reaches the planned cap.
-    cap = 200
+    cap = 300 if early_stop else 200
     procedure = ai.ParticipantProcedure.declare(
         declaration(
             lag_looks=0,
-            decisions=ai.ParticipantDecisions(loss_threshold=1e-12, participant_cap=cap),
+            **({"enrolment": (150, 150)} if early_stop else {}),
+            decisions=ai.ParticipantDecisions(
+                loss_threshold=0.01 if early_stop else 1e-12, participant_cap=cap
+            ),
         )
     )
-    history = procedure.simulate_history(TRUTH, seed=12)
-    assert len(history.arms) == cap
+    history = procedure.simulate_history((0.1, 0.9, 0.1) if early_stop else TRUTH, seed=12)
+    enrolled = 150 if early_stop else cap
+    assert len(history.arms) == enrolled
     assert all(value is not None for value in history.successes)
-    source = proof(history, [f"participant-{i}" for i in range(cap)])
+    source = proof(history, [f"participant-{i}" for i in range(enrolled)])
     session = procedure.prepare_session("trial", ("control", "low", "high"), history, source=source)
     artifact = session.export(paradigm="bayesian_posterior", procedure=procedure)
     final = procedure.read_history(history).looks[-1]
@@ -56,9 +70,10 @@ def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision():
         active_arm=1,
         quantity=quantity,
     )
-    candidate = replace(
-        experiment(), sample_size=cap, arrival_requirement=plan.requirement(sample_count="exact")
+    requirement = replace(
+        plan.requirement(sample_count=sample_count), representation=representation
     )
+    candidate = replace(experiment(), sample_size=cap, arrival_requirement=requirement)
     repaired = repair.repair(failure, [candidate])
     assert repaired.classification(candidate.label) == "verified_sufficient"
     identifier = semantic_ids(repaired)[candidate.label]
@@ -91,7 +106,7 @@ def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision():
     repair_bytes = bytes(repaired.export())
     ranking_bytes = bytes(ranked.export())
     bundle = proposals.ProposalBundle.build(repair_bytes, ranking_bytes, contract=failure)
-    assert bundle.proposal(identifier).arrival_requirement == plan.requirement()
+    assert bundle.proposal(identifier).arrival_requirement == requirement
     arrived = proposal_arrival.AdaptiveArrivedStudy(
         plan=plan,
         artifact=bytes(artifact.data),
@@ -99,6 +114,10 @@ def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision():
         source_identity=session.participant_source_identity,
         retained_artifact=artifact_identity(artifact.data),
     )
+    if refusal is not None:
+        with pytest.raises(CausalError, match=refusal):
+            bundle.recompute_decision(identifier, arrived, terminal)
+        return
     updated = bundle.recompute_decision(identifier, arrived, terminal)
     assert updated.decision.choice == ("act" if contrast > 0 else "hold")
     values = {row.id: row.expected_utility for row in updated.decision.actions}
@@ -108,7 +127,9 @@ def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision():
 
     receipt = bytes(updated.export())
     replay = proposal_arrival.consume_arrival_decision(
-        receipt, expected_proposal=bundle.identity, retained_identity=artifact_identity(receipt)
+        receipt,
+        expected_proposal=bundle.identity,
+        retained_identity=artifact_identity(receipt),
     )
     assert replay.verdict == updated.decision.verdict
     assert replay.source == updated.decision.source
