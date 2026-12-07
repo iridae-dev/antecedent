@@ -5810,6 +5810,12 @@ disposition = "computed"
 witness = "attach_prepared_batch_joint_inference("
 
 [[rust_result]]
+path = "antecedent::PreparedBatch::execute_retained"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "computed"
+witness = "let result = ready.estimate_with_shared(data, shared.clone(), inner)?;"
+
+[[rust_result]]
 path = "antecedent::BatchStudy::estimate_many"
 source = "crates/antecedent/src/analysis/batch.rs"
 disposition = "computed"
@@ -5867,7 +5873,7 @@ witness = "let result = replay_adaptive_result(contract, spec, ctx).map_err(|err
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
 source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 disposition = "computed"
-witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?; encode_meta(&meta, artifact_id)"
+witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result)?; Ok((artifact, encode_meta(&meta, artifact_id)?))"
 
 [[rust_result]]
 path = "antecedent::PreparedPredictiveAssessment::expected_score_interval_with_context"
