@@ -3,6 +3,11 @@ through the compiled structure-discovery route with the same outcome and the sam
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from antecedent import selective_discovery as sd
@@ -47,3 +52,71 @@ def test_the_compiled_resume_refuses_an_unusable_artifact():
     contract = sd.StaticContract(NAMES, algorithm="pc", alpha=0.01, seed=0)
     with pytest.raises(sd.SelectiveDiscoveryRefusal):
         sd.resume_compiled(contract, data, b"not an artifact")
+
+
+def test_compiled_resume_across_processes_refuses_mismatches(tmp_path):
+    data = _data(400, 23)
+    contract = sd.StaticContract(NAMES, algorithm="pc", alpha=0.01, seed=0)
+    original = sd.SelectiveDiscovery("static")
+    original.run(contract, data)
+    expected = original.outcome
+    assert expected is not None
+    exported = original.export_state("portable-resume")
+    artifact_path = tmp_path / "state.bin"
+    data_path = tmp_path / "data.npz"
+    artifact_path.write_bytes(exported.artifact)
+    np.savez(data_path, **data)
+
+    script = r"""
+import json, os, sys
+import numpy as np
+from antecedent import selective_discovery as sd
+from antecedent.errors import CausalCompileError
+names = ("a", "b", "c", "d")
+with np.load(sys.argv[2], allow_pickle=False) as source:
+    data = {name: source[name] for name in names}
+artifact = open(sys.argv[1], "rb").read()
+contract = sd.StaticContract(names, algorithm="pc", alpha=0.01, seed=0)
+resumed = sd.resume_compiled(contract, data, artifact, sys.argv[3])
+normal = sd.SelectiveDiscovery("static")
+normal.run(contract, data)
+def rejected(contract, data, identity):
+    try:
+        sd.resume_compiled(contract, data, artifact, identity)
+    except (sd.SelectiveDiscoveryRefusal, CausalCompileError) as exc:
+        return str(exc)
+    raise AssertionError("mismatched resume was accepted")
+changed = dict(data)
+changed["a"] = data["a"].copy()
+changed["a"][0] += 1.0
+other = sd.StaticContract(names, algorithm="pc", alpha=0.05, seed=0)
+print(json.dumps({
+    "pid": os.getpid(),
+    "result": resumed.outcome.result_identity,
+    "structure": resumed.outcome.structure_identity,
+    "normal_result": normal.outcome.result_identity,
+    "normal_structure": normal.outcome.structure_identity,
+    "attempted": resumed.report.work.ci_tests_attempted,
+    "program": resumed.program,
+    "data_refusal": rejected(contract, changed, sys.argv[3]),
+    "contract_refusal": rejected(other, data, sys.argv[3]),
+    "identity_refusal": rejected(contract, data, "0" * 64),
+}))
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", script, str(artifact_path), str(data_path), exported.identity],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
+    observed = json.loads(completed.stdout)
+    assert observed["pid"] != os.getpid()
+    assert observed["result"] == observed["normal_result"] == expected.result_identity
+    assert observed["structure"] == observed["normal_structure"] == expected.structure_identity
+    assert observed["attempted"] == 0
+    assert len(observed["program"]) == 64
+    assert "selective_discovery.data_mismatch" in observed["data_refusal"]
+    assert "discovery_statistics_invalid" in observed["contract_refusal"]
+    assert "selective_discovery.identity_mismatch" in observed["identity_refusal"]

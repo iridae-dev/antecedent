@@ -226,7 +226,11 @@ the replayed result must have the recorded identity. Missing raw data, other dat
 different contract, an unusable receipt (non-finite, a p-value outside `[0, 1]`, a
 repeated coordinate) and a replay that reaches another result are each refused with
 `discovery_statistics_invalid`. A receipt the replay never consumes is retained but is
-not re-derived.
+not re-derived. `resume_compiled` accepts the artifact bytes and retained identity in a fresh
+process, together with the original data and contract; it runs the compiled discovery route.
+The artifact does not carry the data or authenticate the source of the supplied identity. A
+normal discovery run remains available independently and can be compared with the resumed
+result. The compiled route refuses changed data, contract, and retained identity.
 
 Limits: Portable receipts: 250000. Structure items: 65536.
 
