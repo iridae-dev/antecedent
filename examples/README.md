@@ -10,7 +10,7 @@ python -m pip install "antecedent>=3.1.0,<3.2" pandas matplotlib ipykernel jupyt
 ```
 <!-- generated:release:python-pin:end -->
 
-To run examples introduced in 3.1.0, follow [installation](../docs/start/installation.md#build-from-source). Select the notebook kernel for your installed environment and restart after upgrading an imported native extension.
+For a source build, follow [installation](../docs/start/installation.md#build-from-source). Select the notebook kernel for your installed environment and restart after upgrading an imported native extension.
 
 ## Run an example
 
@@ -20,7 +20,7 @@ cargo run -p antecedent --example feedback_three_questions
 jupyter lab examples/notebooks
 ```
 
-The tutorials are the front door. Each follows one scientific task and pairs with an example in the Tutorials table below; the [documentation home](../docs/index.md#tutorials) lists them by task. Start with [an observational study](../docs/tutorials/observational-study.md) or [one feedback system and three questions](../docs/tutorials/feedback-three-questions.md).
+The tutorials are the front door. Each follows one verification task and pairs with an example in the Tutorials table below; the [documentation home](../docs/index.md#tutorials) lists them by task. Start with [an observational study](../docs/tutorials/observational-study.md) or [one feedback system and three questions](../docs/tutorials/feedback-three-questions.md).
 
 ## Datasets
 
@@ -191,6 +191,7 @@ Runtimes assume a warm installed environment and exclude installation and Rust's
 | **Refute an adjusted estimate and bound a hidden confounder** — Run placebo and random-common-cause refuters on a study with a hidden confounder, then bound it with omitted-variable-bias and Rosenbaum sensitivity. <details><summary>Claim scope</summary>Refuters pass, and the bias bound at the confounder&#x27;s simulated true strength brackets the full-adjustment coefficient and the simulated truth; Rosenbaum bounds are checked at the simulated odds ratio. Passing refuters is not evidence of no unmeasured confounding.</details> | advanced / under 10 seconds | none | [python](python/refute_and_bound.py) · [notebook](notebooks/refute_and_bound.ipynb) · [Colab](https://colab.research.google.com/github/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/refute_and_bound.ipynb) |
 | **Keep whole groups together when resampling** — Resample paired rows within their strata and replay the final uncertainty endpoints. <details><summary>Claim scope</summary>The original and replayed candidate endpoints agree, with calibration reported as not_measured.</details> | intermediate / small synthetic example | none | [rust](rust/whole_cluster_uncertainty.rs) |
 | **Use two measurements that can be wrong together** — Fit joint error tables from labelled test pairs and propagate their uncertainty into an outcome query. <details><summary>Claim scope</summary>The conditional point value matches the hand calculation and the fitted result replays. The posterior interval is unmeasured.</details> | intermediate / small synthetic example | none | [rust](rust/shared_measurement_errors.rs) |
+| **Check a preference-to-behavior bridge out of sample** — Assess separate held-out behavior rows, transport a survey measurement, and decide on the bridged point. <details><summary>Claim scope</summary>The synthetic held-out Brier score is 3/16 and the mapped mean is 1/2. Measurement and behavior transport are declared assumptions; the point decision does not propagate their uncertainty.</details> | intermediate / under 10 seconds | none | [python](python/heldout_preference_bridge.py) |
 
 ## Prepare, branch and reuse
 

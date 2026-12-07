@@ -1297,3 +1297,14 @@ level = "advanced"
 dependencies = ["pandas"]
 runtime = "under 10 seconds"
 claim = "The incidence difference is 0.25. Both cohorts produce a pointwise bootstrap interval. With twenty treated subjects at risk at day three, the interval falls outside the supported row."
+
+[[example]]
+id = "heldout_preference_bridge"
+title = "Check a preference-to-behavior bridge out of sample"
+summary = "Assess separate held-out behavior rows, transport a survey measurement, and decide on the bridged point."
+python = "examples/python/heldout_preference_bridge.py"
+topic = "Evidence and composition"
+level = "intermediate"
+dependencies = []
+runtime = "under 10 seconds"
+claim = "The synthetic held-out Brier score is 3/16 and the mapped mean is 1/2. Measurement and behavior transport are declared assumptions; the point decision does not propagate their uncertainty."

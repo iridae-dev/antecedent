@@ -448,3 +448,30 @@ interval = require_success(plan.execute())
 ```
 
 The release-design argument declares the independently sampled validation-pair law, with a uniform surrogate effect on [−1, 1] and a terminal effect equal to 0.1 plus 0.9 times the surrogate plus Gaussian noise with standard deviation 0.35. For separate source evidence, `independent_shifted_uniform_v1` also declares an equally sized independent uniform source sample on [−0.25, 0.75]. Publication requires a current record for that declaration, the refit settings and the exact measured sample size. The calibration counts a refused replicate as a miss. The interval carries the record and its digest. A three-way threshold decision reports `above` or `below` when the entire interval is strictly on that side, and `unresolved` otherwise. Its calibration field describes the decision procedure separately. Both programs export retained artifacts for fresh-process replay with the expected program and result identities. If a historical artifact replays numerically and its coverage record is no longer current, the interval and threshold decision report `sampling_nominal`.
+
+## Held-out preference-to-behavior example
+
+The [held-out preference bridge example](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/heldout_preference_bridge.py)
+uses four distinct sets of synthetic row identities: paired observations to fit a
+preference-to-behavior relation, target-population held-out behavior for its
+predictive check, paired survey-measurement validation, and the target survey.
+The conditional behavior rates in the fit rows are 1/4 and 3/4. The held-out Brier
+score is 3/16, calculated from actual distinct rows; the predictive assessment
+checks the fit identities for overlap and its artifact replays the score.
+
+The measurement model estimates sensitivity and specificity from its separate
+paired validation rows, then transports those rates under an explicit invariance
+declaration to correct the target survey. Its artifact replays the correction. The
+example passes the resulting point and measurement identities into a *declared*
+source claim, rather than claiming an automatic artifact-to-claim identity link.
+The scientific bridge maps the corrected preference mean to a behavior mean
+under a separate, unresolved cross-population behavioral premise. Its replayed
+point goes into an affine decision. In this fixed fixture the corrected preference
+and bridged behavior means are both 1/2, so an offer with utility `behavior - 0.45`
+beats a zero-utility hold by 0.05.
+
+A held-out score is a check on the supplied cases, not proof of invariance or
+causality. The result is a point decision; it does not propagate uncertainty from
+the measurement or fitted bridge, and it does not validate the assumptions.
+An overlapping fit, incompatible target scope, absent measurement invariance or
+mismatched bridge transport premise receives its existing typed refusal.
