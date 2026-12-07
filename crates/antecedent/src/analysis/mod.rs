@@ -528,7 +528,7 @@ pub use mechanism_composition::{
     MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
 };
 pub use mechanism_revision::{
-    MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
     MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
     RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
     StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,

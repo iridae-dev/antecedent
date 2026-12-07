@@ -617,6 +617,12 @@ impl PooledMechanismSet {
         self.joint.as_ref().map(|j| &j.admission)
     }
 
+    /// The number of contexts (parent first) of the pooling.
+    #[must_use]
+    pub fn member_count(&self) -> usize {
+        self.children.len() + 1
+    }
+
     /// The ordered coordinates of a joint pooling.
     #[must_use]
     pub fn joint_coordinates(&self) -> Option<&[ParameterId]> {
