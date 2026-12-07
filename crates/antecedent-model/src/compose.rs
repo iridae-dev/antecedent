@@ -41,6 +41,8 @@
 pub mod coherence;
 pub mod descriptor;
 pub mod gaussian;
+pub mod pooling;
+pub mod stacked;
 pub mod tabular;
 pub mod uncertainty;
 

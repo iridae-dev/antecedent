@@ -49,6 +49,7 @@ pub mod response;
 #[path = "ci/sparse_discrete.rs"]
 mod sparse_discrete;
 pub mod special;
+pub mod stacking;
 pub use sparse_discrete::SparseDiscreteCi;
 pub mod survival;
 pub mod synthesis;
