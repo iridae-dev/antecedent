@@ -1343,7 +1343,9 @@ pub mod design_ranking_artifact {
 }
 /// Per-candidate expected value of sample information with declared integration.
 pub mod evsi {
-    pub use antecedent_design::evsi::{CostToUtilityMap, EvsiError, StudyCostSpec};
+    pub use antecedent_design::evsi::{
+        CostToUtilityMap, EvsiCandidate, EvsiError, EvsiRequest, RankingBasis, StudyCostSpec,
+    };
 }
 /// Original finite-law functional replay with complete source rows and scientific identity.
 pub mod functional_source {

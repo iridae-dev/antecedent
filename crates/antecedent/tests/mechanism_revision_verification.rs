@@ -318,3 +318,202 @@ fn a_fixed_tau_pools_the_coefficients_to_the_hand_computed_posterior() {
     };
     near(coefficients[0].1, 0.5 * 0.9 + 0.5 * mu);
 }
+
+/// Value of information over the stacked structures against closed forms.
+mod value_of_information {
+    use std::sync::Arc;
+
+    use antecedent::analysis::mechanism_revision::{
+        StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StateUncertainty,
+    };
+    use antecedent_design::evsi::{
+        EvsiCandidate, EvsiRequest, StudyCostSpec, evaluate_evsi_with_context,
+    };
+    use antecedent_design::signal::{
+        NativeBinomialSignal, NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest,
+    };
+    use antecedent_design::{
+        AffineUtility, CandidateDesign, DecisionProblem, DesignCost, DesignRankConfig, SamplingPlan,
+    };
+
+    use super::*;
+
+    fn state_quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            role: QuantityRole::Outcome,
+            units: "dimensionless".into(),
+            functional_id: "state".into(),
+            ..quantity(variable, "target")
+        }
+    }
+
+    fn study_request(provider: Arc<dyn SignalProvider>, n: u64) -> EvsiRequest {
+        let signal_request = SignalRequest {
+            candidate_id: "study".into(),
+            prior_id: "stack".into(),
+            state_quantity: state_quantity("theta"),
+            observation_quantity: state_quantity("signal"),
+            sample_size: n,
+            rng_seed: 11,
+            evidence_lineage: vec!["snapshot:a".into()],
+            conditional_independence: "iid_given_state".into(),
+            limits: SignalLimits::default(),
+        };
+        EvsiRequest {
+            decision_contract_identity: "contract-1".into(),
+            utility_unit: "utility".into(),
+            action_ids: vec!["stay".into(), "treat".into()],
+            candidates: vec![EvsiCandidate {
+                semantic_id: "study".into(),
+                design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+                    additional_samples: n,
+                    cost: DesignCost::zero(),
+                    tag: 0,
+                }),
+                signal_request,
+                provider,
+                cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
+                reused_observation_ids: vec!["obs-future".into()],
+            }],
+            cost_map: None,
+            require_net_value: false,
+            prior_observation_ids: vec!["obs-prior".into()],
+            rank_config: DesignRankConfig {
+                min_batches: 4,
+                max_batches: 4,
+                batch_size: 4,
+                rank_uncertainty_threshold: 0.0,
+            },
+            rng_seed: 5,
+            mc_error_tolerance: 1e-3,
+            tie_tolerance: 1e-12,
+            max_candidates: 4,
+        }
+    }
+
+    fn treat_problem(threshold: f64) -> DecisionProblem<usize, f64> {
+        let utility = AffineUtility::new(vec![0.0, -threshold], vec![0.0, 1.0]).unwrap();
+        DecisionProblem::new(vec![0, 1], Arc::new(utility), vec![])
+    }
+
+    #[test]
+    fn one_binomial_trial_over_two_structures_has_the_closed_form_value() {
+        antecedent::evidence_unit!(
+            "capability",
+            "structural.mechanism_revision_stacked_composition"
+        );
+        // Structures put the success probability at p = (0.8, 0.2); treating pays p - 1/2.
+        // With one trial y: V_y(treat) = sum_k w_k P(y | p_k) (p_k - 1/2), the value of staying
+        // is 0, and EVSI = sum_y max(V_y, 0) - max(sum_k w_k (p_k - 1/2), 0).
+        let p = [0.8, 0.2];
+        for w in [0.3, 0.5, 0.7] {
+            let weights = [w, 1.0 - w];
+            let value = |y: usize| -> f64 {
+                (0..2)
+                    .map(|k| {
+                        let like = if y == 1 { p[k] } else { 1.0 - p[k] };
+                        weights[k] * like * (p[k] - 0.5)
+                    })
+                    .sum()
+            };
+            let prior_value: f64 = (0..2).map(|k| weights[k] * (p[k] - 0.5)).sum();
+            let expected = value(0).max(0.0) + value(1).max(0.0) - prior_value.max(0.0);
+            let evpi = (0..2).map(|k| weights[k] * (p[k] - 0.5).max(0.0)).sum::<f64>()
+                - prior_value.max(0.0);
+
+            let prior = StackedDecisionPrior::from_structures(
+                vec!["high".into(), "low".into()],
+                weights.to_vec(),
+                vec![vec![p[0]], vec![p[1]]],
+            )
+            .unwrap();
+            let report = evaluate_evsi_with_context(
+                &treat_problem(0.5),
+                &prior.prior(),
+                &study_request(Arc::new(NativeBinomialSignal), 1),
+                &ctx(),
+            )
+            .unwrap()
+            .into_report();
+            assert!(
+                (report.candidates[0].evsi - expected).abs() < 1e-12,
+                "{} vs {expected} at w = {w}",
+                report.candidates[0].evsi
+            );
+            assert!((report.evpi - evpi).abs() < 1e-12, "{} vs {evpi}", report.evpi);
+        }
+    }
+
+    #[test]
+    fn perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights() {
+        antecedent::evidence_unit!(
+            "capability",
+            "structural.mechanism_revision_stacked_composition"
+        );
+        let fx = fixture();
+        let mut session = MechanismRevisionSession::introduce(prepared(1.0, fx.fit0)).unwrap();
+        let alternative =
+            linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
+        let alt = session
+            .add_alternative("Y", alternative, &RevisionOptions::default())
+            .unwrap()
+            .versions()[0];
+        let current = session.version_of("Y").unwrap();
+        let positive = session.composition().unwrap().clone();
+        let negative = session.composition_with(&[alt], &ctx()).unwrap();
+        let stacked = session
+            .stack(
+                vec![
+                    StackCandidate {
+                        label: "positive".into(),
+                        composition: positive,
+                        version: Some(current),
+                    },
+                    StackCandidate {
+                        label: "negative".into(),
+                        composition: negative,
+                        version: Some(alt),
+                    },
+                ],
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![1.0; 3], vec![1.0, -1.0, 1.0]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 3),
+                &ctx(),
+            )
+            .unwrap();
+        // The fitted weight, as in the stacking oracle, and the structures' contrasts +1 / -1
+        // with a payoff equal to the contrast (stay pays 0): perfect information is worth
+        // E[max(theta, 0)] - max(E[theta], 0) = w - max(2w - 1, 0).
+        let (u, v) = (phi(0.0), phi(2.0));
+        let w = (2.0 * u - v) / (3.0 * (u - v));
+        let expected = w - (2.0 * w - 1.0).max(0.0);
+        let state = StackedDecisionState::MeanContrast {
+            contrast: at_one(),
+            uncertainty: StateUncertainty::PointOnly,
+        };
+        let value = stacked
+            .value_of_information(
+                &state,
+                StackedPriorConfig::new(1),
+                &treat_problem(0.0),
+                &study_request(Arc::new(NativeGaussianMeanSignal::new(0.01).unwrap()), 1),
+                None,
+                &ctx(),
+            )
+            .unwrap();
+        assert!(
+            (value.report().evpi - expected).abs() < 1e-5,
+            "{} vs {expected}",
+            value.report().evpi
+        );
+        let evsi = value.evsi("study").unwrap();
+        assert!(evsi >= 0.0 && evsi <= value.report().evpi + 1e-6, "{evsi}");
+    }
+}

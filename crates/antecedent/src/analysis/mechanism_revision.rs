@@ -39,6 +39,14 @@
 //! [`StackedMechanismComposition::decide`] evaluates a decision contract over the structures with
 //! `evaluate_structural` under `BayesOverStructures`.
 //!
+//! # Value of information
+//!
+//! [`StackedMechanismComposition::decision_prior`] expresses the stacked structures as the
+//! weighted belief the existing expected-value-of-information engine takes (structure labels
+//! retained), and [`StackedMechanismComposition::value_of_information`] runs that engine
+//! unchanged on it. The value is conditional on the stack, not a posterior over structures, and
+//! carries no coverage claim; see [`StackedDecisionPrior`].
+//!
 //! # Heterogeneity
 //!
 //! [`MechanismRevisionSession::pool`] partially pools a parent mechanism and its contextual
@@ -58,13 +66,16 @@ use std::collections::BTreeMap;
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_contract::evidence_ledger::SourceId;
+pub use antecedent_contract::mechanism_revision::{
+    EvidenceMembership, EvidenceRole, MechanismVersionId, RevisionContext,
+};
 use antecedent_contract::mechanism_revision::{
-    EvidenceMembership, Exchangeability as DeclaredExchangeability, IdentificationBasis,
+    Exchangeability as DeclaredExchangeability, IdentificationBasis,
     IdentificationObligation, IdentificationReuse, MechanismLineage, MechanismPremises,
     MechanismRevision, MechanismRevisionRefusal, MechanismRevisionRevalidation,
-    MechanismRevisionScene, MechanismVersionId, MembershipReport, PoolingAdmission, PoolingMember,
+    MechanismRevisionScene, MembershipReport, PoolingAdmission, PoolingMember,
     RevisionClaim, RevisionClaimKind, RevisionClaimRevalidation, RevisionClassification,
-    RevisionContext, RevisionOutcome, RevisionRoute, UnresolvedRevisionIssue, assess_revision,
+    RevisionOutcome, RevisionRoute, UnresolvedRevisionIssue, assess_revision,
     check_memberships, check_pooling_admission, check_stacking_memberships, classify_retirement,
     classify_revision, revalidate_mechanism_revision, revision_graph_refusal,
 };
@@ -79,21 +90,32 @@ use antecedent_io_core::mechanism_revision_artifact::{
     MechanismRevisionArtifactWire, PoolingPremisesWire, PoolingUnitWire, RevisionPayloadWire,
     StackedCandidateInput, StackedPremisesWire,
 };
-use antecedent_model::compose::pooling::{
-    ContinuityHandling, Exchangeability as ModelExchangeability, FiniteUnit, LinearGaussianUnit,
-    PooledMechanism, PooledMechanisms, PoolingError, PoolingOptions, PoolingUnit, TauTreatment,
-    pool_mechanism_parameters,
+pub use antecedent_model::compose::pooling::{
+    ContinuityHandling, Exchangeability as ModelExchangeability, PoolingTarget, TauTreatment,
 };
+use antecedent_model::compose::pooling::{
+    FiniteUnit, LinearGaussianUnit, PooledMechanism, PooledMechanisms, PoolingError,
+    PoolingOptions, PoolingUnit, pool_mechanism_parameters,
+};
+pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::stacked::{
-    Candidate, CandidateDependence, FiniteValidationRows, NormalMixture, StackedDistribution,
+    Candidate, NormalMixture, StackedDistribution,
     StackedError, StackedFinite, StackedFitOptions, StackedFunctionalUncertainty,
     StackedLinearGaussian, StackedProbability, StackedWeights, finite_log_probability_matrix,
     linear_gaussian_log_density_matrix,
 };
+pub use antecedent_model::compose::SampleTable;
 use antecedent_model::compose::{
-    ComposedFinite, ComposedLinearGaussian, MeanContrast, MechanismForm, SampleTable,
+    ComposedFinite, ComposedLinearGaussian, MeanContrast, MechanismForm,
 };
+pub use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, RankingBasis};
 use antecedent_stats::stacking::{StackingInput, StackingOptions};
+
+mod voi;
+pub use voi::{
+    StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedValueOfInformation,
+    StackedWeightBasis, StateUncertainty,
+};
 
 pub use antecedent_io_core::mechanism_revision_artifact::{
     ConsumedMechanismRevision, ConsumedRevisionPayload, PoolingResultWire, StackedQueryWire,
@@ -1040,9 +1062,13 @@ impl MechanismRevisionSession {
                 .map_err(|e| pooling_refusal(&e))?;
                 let child_versions: Vec<MechanismVersionId> =
                     request.children.iter().map(|c| c.version).collect();
+                let child_evidence: Vec<Vec<SourceId>> =
+                    request.children.iter().map(|c| c.evidence.clone()).collect();
                 let premises = PoolingPremisesWire::new(
                     &admission,
                     &child_versions,
+                    &request.parent.evidence,
+                    &child_evidence,
                     parent_wire,
                     wires,
                     request.exchangeability,
@@ -1700,25 +1726,24 @@ pub fn consume_mechanism_revision_artifact(
                         .and_then(|id| consumed.lineage.version(id).map(|v| (id, v)))
                         .ok_or_else(|| unbound(hex))
                 };
-                let evidence: Vec<SourceId> =
-                    premises.evidence.iter().filter_map(|hex| SourceId::from_hex(hex)).collect();
+                // The artifact keeps who owns which source, so the ledger is asked about the
+                // members as the pooling was admitted, not about their union.
+                let (parent_evidence, child_evidence) =
+                    premises.member_evidence().map_err(|e| artifact_refusal(&e))?;
                 let (parent_id, parent) = version(&premises.parent_version)?;
                 let mut children = Vec::new();
-                for hex in &premises.child_versions {
+                for (hex, evidence) in premises.child_versions.iter().zip(child_evidence) {
                     let (id, child) = version(hex)?;
                     children.push(PoolingMember {
                         version: id,
                         output: child.declaration.output.clone(),
-                        evidence: Vec::new(),
+                        evidence,
                     });
                 }
-                // The artifact keeps the union of the pooled sources, not who owns which, so
-                // the whole union is asked as the parent's evidence: the ledger decides on the
-                // sources pooled together either way.
                 let parent = PoolingMember {
                     version: parent_id,
                     output: parent.declaration.output.clone(),
-                    evidence,
+                    evidence: parent_evidence,
                 };
                 check_pooling_admission(
                     ledger.ledger(),

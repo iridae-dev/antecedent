@@ -1343,8 +1343,12 @@ pub struct PoolingPremisesWire {
     pub parent_version: String,
     /// Hex identities of the specializations, aligned with `children`.
     pub child_versions: Vec<String>,
-    /// Hex identities of every pooled ledger source, sorted.
-    pub evidence: Vec<String>,
+    /// Hex identities of the ledger sources the parent's fit rests on, sorted.
+    pub parent_evidence: Vec<String>,
+    /// Hex identities of the ledger sources each specialization's fit rests on, aligned with
+    /// `child_versions`, each sorted. Who owns which source is a premise: a replay asks the
+    /// ledger about the members, not about their union.
+    pub child_evidence: Vec<Vec<String>>,
     /// The declared exchangeability assumption.
     pub assumption_id: String,
     /// Hex identity of the admission the gate granted.
@@ -1364,13 +1368,19 @@ pub struct PoolingPremisesWire {
 impl PoolingPremisesWire {
     /// Keep the premises of a pooling the admission gate granted.
     ///
-    /// `child_versions` are the specializations in the order of `children`.
+    /// `child_versions` are the specializations in the order of `children`, and
+    /// `child_evidence` the sources of each, in the same order. The members' sources together
+    /// are the admission's.
     ///
     /// # Errors
-    /// Children and versions that disagree in number or in identity with the admission.
+    /// Children and versions that disagree in number or in identity with the admission, or
+    /// member sources whose union is not the admission's.
+    #[allow(clippy::too_many_arguments)] // the premises are exactly these independent parts
     pub fn new(
         admission: &PoolingAdmission,
         child_versions: &[MechanismVersionId],
+        parent_evidence: &[SourceId],
+        child_evidence: &[Vec<SourceId>],
         parent: PoolingUnitWire,
         children: Vec<PoolingUnitWire>,
         exchangeability: ModelExchangeability,
@@ -1382,12 +1392,27 @@ impl PoolingPremisesWire {
         if child_versions.len() != children.len() || sorted != admission.children {
             return Err(malformed("children and versions do not match the admission"));
         }
-        let mut evidence = admission.evidence.clone();
-        evidence.sort();
+        if child_evidence.len() != children.len() {
+            return Err(malformed("one evidence list per specialization is required"));
+        }
+        let mut union: Vec<SourceId> =
+            parent_evidence.iter().chain(child_evidence.iter().flatten()).copied().collect();
+        union.sort();
+        let mut expected = admission.evidence.clone();
+        expected.sort();
+        if union != expected {
+            return Err(malformed("member evidence does not make up the admission's evidence"));
+        }
+        let sorted_hex = |ids: &[SourceId]| {
+            let mut ids = ids.to_vec();
+            ids.sort();
+            ids.iter().map(SourceId::to_hex).collect::<Vec<_>>()
+        };
         Ok(Self {
             parent_version: admission.parent.to_hex(),
             child_versions: child_versions.iter().map(MechanismVersionId::to_hex).collect(),
-            evidence: evidence.iter().map(SourceId::to_hex).collect(),
+            parent_evidence: sorted_hex(parent_evidence),
+            child_evidence: child_evidence.iter().map(|ids| sorted_hex(ids)).collect(),
             assumption_id: admission.assumption_id.clone(),
             admission_identity: admission.identity().to_hex(),
             exchangeability: exchangeability_tag(exchangeability).to_owned(),
@@ -1404,22 +1429,48 @@ impl PoolingPremisesWire {
         {
             return Err(Failure::LimitsExceeded("pooled children"));
         }
-        if self.evidence.len() > MAX_MEMBERSHIP_SOURCES {
+        if self.child_evidence.len() != self.children.len() {
+            return Err(Failure::LimitsExceeded("pooled children"));
+        }
+        let sources =
+            self.parent_evidence.len() + self.child_evidence.iter().map(Vec::len).sum::<usize>();
+        if sources > MAX_MEMBERSHIP_SOURCES {
             return Err(Failure::LimitsExceeded("pooled sources"));
         }
         self.parent.bounds()?;
         self.children.iter().try_for_each(PoolingUnitWire::bounds)
     }
 
+    /// The ledger sources of the parent and of each specialization (in `child_versions`
+    /// order), decoded.
+    ///
+    /// # Errors
+    /// A source identity that is not hex.
+    pub fn member_evidence(
+        &self,
+    ) -> Result<(Vec<SourceId>, Vec<Vec<SourceId>>), MechanismRevisionArtifactError> {
+        let decode = |hexes: &[String]| {
+            hexes
+                .iter()
+                .map(|s| {
+                    SourceId::from_hex(s).ok_or_else(|| malformed("source identity is not hex"))
+                })
+                .collect::<Result<Vec<_>, _>>()
+        };
+        let parent = decode(&self.parent_evidence)?;
+        let children =
+            self.child_evidence.iter().map(|ids| decode(ids)).collect::<Result<Vec<_>, _>>()?;
+        Ok((parent, children))
+    }
+
     /// The admission this premises wire stands on, rebuilt from its parts.
     fn admission(&self) -> Result<PoolingAdmission, Failure> {
         let mut children = ids_of(&self.child_versions)?;
         children.sort();
-        let evidence = self
-            .evidence
-            .iter()
-            .map(|s| SourceId::from_hex(s).ok_or_else(|| malformed("source identity is not hex")))
-            .collect::<Result<Vec<_>, _>>()?;
+        let (parent_evidence, child_evidence) = self.member_evidence()?;
+        let mut evidence: Vec<SourceId> =
+            parent_evidence.into_iter().chain(child_evidence.into_iter().flatten()).collect();
+        evidence.sort();
         Ok(PoolingAdmission {
             parent: version_id_of(&self.parent_version)?,
             children,
@@ -2261,6 +2312,8 @@ mod tests {
         let premises = PoolingPremisesWire::new(
             &admission,
             &children,
+            &[source('1')],
+            &[vec![source('2')], vec![source('3')]],
             unit(1.0, 0.04),
             vec![unit(1.2, 0.05), unit(0.8, 0.05)],
             ModelExchangeability::ParentAndChildren,
@@ -2280,6 +2333,11 @@ mod tests {
         let ConsumedRevisionPayload::Pooling { result } = &consumed.payload else { panic!() };
         assert_eq!(result.children.len(), 2);
         assert_eq!(result.terms.len(), 1);
+        // Who owns which source survives the round trip.
+        let RevisionPayloadWire::Pooling { premises, .. } = &decoded.payload else { panic!() };
+        let (parent, children) = premises.member_evidence().unwrap();
+        assert_eq!(parent, vec![source('1')]);
+        assert_eq!(children, vec![vec![source('2')], vec![source('3')]]);
     }
 
     #[test]
@@ -2302,6 +2360,19 @@ mod tests {
         let mut wire = pooling_fixture();
         let RevisionPayloadWire::Pooling { premises, .. } = &mut wire.payload else { panic!() };
         premises.assumption_id = "other-assumption".into();
+        reseal(&mut wire);
+        assert_eq!(wire.consume(None, &ctx()), Err(Failure::PoolingMismatch));
+
+        // Per-member evidence is a premise: moving a source between members changes the
+        // digest, dropping one changes the admission's evidence and no longer replays.
+        let mut wire = pooling_fixture();
+        let RevisionPayloadWire::Pooling { premises, .. } = &mut wire.payload else { panic!() };
+        let moved = premises.child_evidence[0].remove(0);
+        premises.parent_evidence.push(moved);
+        assert_eq!(wire.consume(None, &ctx()), Err(Failure::PremisesMismatch));
+        let mut wire = pooling_fixture();
+        let RevisionPayloadWire::Pooling { premises, .. } = &mut wire.payload else { panic!() };
+        premises.child_evidence[1].clear();
         reseal(&mut wire);
         assert_eq!(wire.consume(None, &ctx()), Err(Failure::PoolingMismatch));
 

@@ -657,3 +657,364 @@ fn only_a_model_conditional_identity_carries_the_lineage() {
     assert_ne!(second.plan_identity_hex(), plain.plan_identity_hex());
     assert_ne!(second.bound_identity_hex(), second.plan_identity_hex());
 }
+
+/// Value of information over the stacked structures, through the existing engine.
+mod value_of_information {
+    use std::sync::Arc;
+
+    use antecedent::analysis::mechanism_revision::{
+        StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
+        StateUncertainty,
+    };
+    use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, StudyCostSpec};
+    use antecedent_design::signal::{
+        NativeBinomialSignal, NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest,
+    };
+    use antecedent_design::{
+        AffineUtility, CandidateDesign, DecisionProblem, DesignCost, DesignRankConfig,
+        GaussianMeanSignal, SamplingPlan,
+    };
+
+    use super::*;
+
+    fn state_quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            role: QuantityRole::Outcome,
+            units: "dimensionless".into(),
+            functional_id: "state".into(),
+            ..quantity(variable, "target")
+        }
+    }
+
+    fn study_request(provider: Arc<dyn SignalProvider>, n: u64) -> EvsiRequest {
+        let signal_request = SignalRequest {
+            candidate_id: "study".into(),
+            prior_id: "stack".into(),
+            state_quantity: state_quantity("theta"),
+            observation_quantity: state_quantity("signal"),
+            sample_size: n,
+            rng_seed: 11,
+            evidence_lineage: vec!["snapshot:a".into()],
+            conditional_independence: "iid_given_state".into(),
+            limits: SignalLimits::default(),
+        };
+        EvsiRequest {
+            decision_contract_identity: "contract-1".into(),
+            utility_unit: "utility".into(),
+            action_ids: vec!["stay".into(), "treat".into()],
+            candidates: vec![EvsiCandidate {
+                semantic_id: "study".into(),
+                design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+                    additional_samples: n,
+                    cost: DesignCost::zero(),
+                    tag: 0,
+                }),
+                signal_request,
+                provider,
+                cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
+                reused_observation_ids: vec!["obs-future".into()],
+            }],
+            cost_map: None,
+            require_net_value: false,
+            prior_observation_ids: vec!["obs-prior".into()],
+            rank_config: DesignRankConfig {
+                min_batches: 4,
+                max_batches: 4,
+                batch_size: 4,
+                rank_uncertainty_threshold: 0.0,
+            },
+            rng_seed: 5,
+            mc_error_tolerance: 1e-3,
+            tie_tolerance: 1e-12,
+            max_candidates: 4,
+        }
+    }
+
+    /// Stay (`U = 0`) or treat (`U = theta - threshold`).
+    fn treat_problem(threshold: f64) -> DecisionProblem<usize, f64> {
+        let utility = AffineUtility::new(vec![0.0, -threshold], vec![0.0, 1.0]).unwrap();
+        DecisionProblem::new(vec![0, 1], Arc::new(utility), vec![])
+    }
+
+    fn gaussian_study() -> EvsiRequest {
+        study_request(Arc::new(NativeGaussianMeanSignal::new(0.25).unwrap()), 4)
+    }
+
+    fn slope_state() -> StackedDecisionState {
+        StackedDecisionState::MeanContrast {
+            contrast: at_one(),
+            uncertainty: StateUncertainty::PointOnly,
+        }
+    }
+
+    /// A stack of two alternative slopes of `Y` on `X`, validated on rows at `X = 1`.
+    fn stack_slopes(
+        fx: &Fixture,
+        slopes: (f64, f64),
+        uncertainty: Option<f64>,
+        ys: Vec<f64>,
+    ) -> antecedent::StackedMechanismComposition {
+        let build = |slope: f64, artifact: &str, evidence: SourceId| match uncertainty {
+            Some(variance) => with_uncertainty(slope, 0.0, variance, "pop", artifact, evidence),
+            None => linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
+        };
+        let composition = StudyBuilder::mechanism_composition(
+            request(
+                vec![
+                    linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None),
+                    build(slopes.0, "fit:Y", fx.fit0),
+                ],
+                "pop",
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+        let alt = session
+            .add_alternative(
+                "Y",
+                build(slopes.1, "fit:Y:alt", fx.fit1),
+                &RevisionOptions::default(),
+            )
+            .unwrap()
+            .versions()[0];
+        let current = session.version_of("Y").unwrap();
+        let first = session.composition().unwrap().clone();
+        let second = session.composition_with(&[alt], &ctx()).unwrap();
+        let n = ys.len();
+        session
+            .stack(
+                vec![
+                    StackCandidate {
+                        label: "first".into(),
+                        composition: first,
+                        version: Some(current),
+                    },
+                    StackCandidate {
+                        label: "second".into(),
+                        composition: second,
+                        version: Some(alt),
+                    },
+                ],
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![1.0; n], ys],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(60, 3),
+                &ctx(),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn structures_that_agree_on_the_best_action_have_no_value_to_discriminate() {
+        let fx = fixture();
+        // Slopes 1 and 2: treating wins under both structures at every draw.
+        let stacked = stack_slopes(&fx, (1.0, 2.0), None, vec![1.0, 2.0]);
+        let value = stacked
+            .value_of_information(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &treat_problem(0.0),
+                &gaussian_study(),
+                None,
+                &ctx(),
+            )
+            .unwrap();
+        assert!(value.evsi("study").unwrap().abs() < 1e-12);
+        assert!(value.report().evpi.abs() < 1e-12);
+        assert_eq!(value.prior().labels(), vec!["first", "second"]);
+        assert_eq!(value.prior().structure_of_row(1), Some("second"));
+    }
+
+    #[test]
+    fn a_study_that_measures_another_state_than_the_decision_is_refused() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        let study = gaussian_study();
+        let value = |declared: &ScientificQuantity| {
+            stacked.value_of_information(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &treat_problem(0.0),
+                &study,
+                Some(declared),
+                &ctx(),
+            )
+        };
+        // The study's signal measures `theta`: declaring that state is accepted.
+        value(&state_quantity("theta")).unwrap();
+        // Declaring any other state quantity is refused before any value is formed.
+        let refusal = value(&state_quantity("other")).unwrap_err();
+        assert!(
+            format!("{refusal:?}").contains("does not match the decision state quantity"),
+            "{refusal:?}"
+        );
+    }
+
+    #[test]
+    fn structures_that_disagree_on_the_best_action_have_positive_value() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        let value = stacked
+            .value_of_information(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &treat_problem(0.0),
+                &gaussian_study(),
+                None,
+                &ctx(),
+            )
+            .unwrap();
+        // Symmetric rows give weights 1/2; treat on +1 and stay on -1: EVPI = 1/2 * 1.
+        near(value.prior().structure_weights()[0], 0.5);
+        near(value.report().evpi, 0.5);
+        let evsi = value.evsi("study").unwrap();
+        assert!(evsi > 0.0, "{evsi}");
+    }
+
+    #[test]
+    fn the_value_follows_the_weights_and_replicates_move_them() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0, 1.0]);
+        let mut distinct = std::collections::BTreeSet::new();
+        for replicate in 0..12 {
+            let config =
+                StackedPriorConfig::new(1).with_weights(StackedWeightBasis::Replicate(replicate));
+            let value = stacked
+                .value_of_information(
+                    &slope_state(),
+                    config,
+                    &treat_problem(0.0),
+                    &gaussian_study(),
+                    None,
+                    &ctx(),
+                )
+                .unwrap();
+            let w = value.prior().structure_weights()[0];
+            near(w + value.prior().structure_weights()[1], 1.0);
+            // Perfect information is worth min(w, 1 - w) when the structures split the actions.
+            near(value.report().evpi, w.min(1.0 - w));
+            distinct.insert(w.to_bits());
+        }
+        assert!(distinct.len() > 1, "replicates carry weight uncertainty");
+        let mean = stacked
+            .decision_prior(
+                &slope_state(),
+                StackedPriorConfig::new(1).with_weights(StackedWeightBasis::ReplicateMean),
+                &ctx(),
+            )
+            .unwrap();
+        near(mean.structure_weights().iter().sum::<f64>(), 1.0);
+        assert!(
+            stacked
+                .decision_prior(
+                    &slope_state(),
+                    StackedPriorConfig::new(1).with_weights(StackedWeightBasis::Replicate(10_000)),
+                    &ctx(),
+                )
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn exact_value_is_monotone_in_the_balance_of_the_weights() {
+        // Two structures that put the success probability at 0.8 and 0.2; betting pays
+        // `theta - 1/2`. The value of one trial rises as the weights approach one half.
+        let mut previous = 0.0;
+        for w in [0.3, 0.4, 0.5] {
+            let prior = StackedDecisionPrior::from_structures(
+                vec!["high".into(), "low".into()],
+                vec![w, 1.0 - w],
+                vec![vec![0.8], vec![0.2]],
+            )
+            .unwrap();
+            let request = study_request(Arc::new(NativeBinomialSignal), 1);
+            let report = antecedent_design::evsi::evaluate_evsi_with_context(
+                &treat_problem(0.5),
+                &prior.prior(),
+                &request,
+                &ctx(),
+            )
+            .unwrap()
+            .into_report();
+            let evsi = report.candidates[0].evsi;
+            assert!(evsi > previous, "{evsi} should exceed {previous} at w = {w}");
+            previous = evsi;
+        }
+    }
+
+    #[test]
+    fn draws_are_deterministic_under_the_seed_and_keyed_by_the_context() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), Some(0.04), vec![1.0, -1.0]);
+        let state = StackedDecisionState::MeanContrast {
+            contrast: at_one(),
+            uncertainty: StateUncertainty::DeclaredParameterLaw,
+        };
+        let config = StackedPriorConfig::new(32);
+        let a = stacked.decision_prior(&state, config, &ctx()).unwrap();
+        let b = stacked.decision_prior(&state, config, &ctx()).unwrap();
+        assert_eq!(a.identity(), b.identity());
+        assert_eq!(a.draws_per_structure(), 32);
+        let other =
+            stacked.decision_prior(&state, config, &ExecutionContext::for_tests(6)).unwrap();
+        assert_ne!(a.identity(), other.identity());
+        // The draws spread around the contrast with the declared first-order variance.
+        let draws = a.states_of(0).unwrap();
+        assert!(draws.iter().any(|d| (d - 1.0).abs() > 1e-6));
+        let value = |ctx: &ExecutionContext| {
+            stacked
+                .value_of_information(
+                    &state,
+                    config,
+                    &treat_problem(0.0),
+                    &gaussian_study(),
+                    None,
+                    ctx,
+                )
+                .unwrap()
+                .evsi("study")
+                .unwrap()
+        };
+        assert_eq!(value(&ctx()).to_bits(), value(&ctx()).to_bits());
+        // Without a declared law the request refuses instead of treating the state as exact.
+        let undeclared = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        assert!(undeclared.decision_prior(&state, config, &ctx()).is_err());
+        // A finite event of a Gaussian stack is not a state of this family.
+        let wrong = StackedDecisionState::EventProbability {
+            interventions: Vec::new(),
+            event: vec![("Y".into(), "1".into())],
+        };
+        assert!(stacked.decision_prior(&wrong, config, &ctx()).is_err());
+    }
+
+    #[test]
+    fn a_proposed_observation_is_scored_under_every_structure() {
+        let prior = StackedDecisionPrior::from_structures(
+            vec!["up".into(), "down".into()],
+            vec![0.5, 0.5],
+            vec![vec![1.0, 1.2], vec![-1.0, -1.2]],
+        )
+        .unwrap();
+        let signal = GaussianMeanSignal::new(1.0).unwrap();
+        let table = prior.model_loglik(&signal, 1.0, 1).unwrap();
+        assert_eq!(table.models.len(), 2);
+        assert_eq!(table.n_draws, 2);
+        assert_eq!(table.loglik.len(), 4);
+        // Under N(theta, 1) the observation 1.0 is likelier under the structure near +1.
+        assert!(table.loglik[0] > table.loglik[2]);
+        let after = prior.structure_probabilities_after(&signal, 1.0, 1).unwrap();
+        near(after.iter().sum::<f64>(), 1.0);
+        assert!(after[0] > 0.85);
+        // The first structure's predictive likelihood is the mean of its two draws.
+        let predictive = prior.predictive_log_likelihood(&signal, 1.0, 1).unwrap();
+        let direct = (table.loglik[0].exp() + table.loglik[1].exp()) / 2.0;
+        near(predictive[0], direct.ln());
+    }
+}

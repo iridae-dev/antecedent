@@ -47,7 +47,7 @@ A `MechanismLineage` is a directed acyclic graph of versions with a standing eac
 | Operation | Effect on the lineage |
 |-----------|-----------------------|
 | `Introduce` | first version of a variable and context |
-| `Refit` | new version of a live version under the same variable and context; the refitted version is superseded. The existing `refresh_mechanisms` is this case |
+| `Refit` | new version of a live version under the same variable and context; the refitted version is superseded. `refresh_mechanisms` keeps its signature and behaviour; the classification of the revision is reported by `MechanismRevisionSession::refit`, which routes the same numbers through the same path |
 | `Specialize { context }` | new version for another population or regime, derived from a live version; the parent stays live |
 | `AddAlternative` | a second live version of the same variable and context, declared as an alternative |
 | `Merge { parents }` | one version replacing two or more live versions of one output coordinate; the parents are superseded |
@@ -126,6 +126,36 @@ optimum recomputed per draw); the stacked composition reports the point weights 
 draws. This is a stacked predictive mixture, not a posterior model probability; it makes no
 claim about which structure is true.
 
+### Value of information over stacked structures
+
+The stacked structures are a belief over a decision state, and the existing expected value of
+sample information of `antecedent_design::evsi` values evidence about it; there is no second
+EVSI. `StackedMechanismComposition::decision_prior` reads one scalar functional per
+structure (a mean contrast of a Gaussian stack, optionally with draws from each candidate's
+declared first-order parameter law, or the probability of an event of a finite stack) and
+expresses the joint `(structure, state)` belief as `DecisionPrior::WeightedDraws`: each
+structure contributes `m` draws, each with mass `w_k / m`, and the structure of every row is
+retained. The weights are the point stacking weights, the mean of the Bayesian-bootstrap
+replicates, or the weights of one replicate. Drawing a replicate first and then a structure
+from it has the replicate mean as its marginal structure probability; the stratified
+construction is that law without the sampling noise of the structure label, and evaluating at
+one replicate gives the sensitivity of the value to the weights (the value depends on the
+weights' spread only through the mean in the marginal belief). Draws are keyed by the candidate
+label and the draw ordinal under the context's seed, so they do not depend on the weights,
+the other structures or the order of the candidates.
+
+`StackedMechanismComposition::value_of_information` runs `evaluate_evsi_with_context`
+unchanged on that belief and the caller's decision problem and request, so a decision that all
+structures answer alike has value zero and a decision on which they disagree has a positive
+value bounded by perfect information. A prior built this way is also what a compiled EVSI
+program (`CompiledEvsiProgram::execute`) takes. For the design ranker's
+`DistinguishModels` objective the belief produces the model log-likelihood table the ranker
+already reads (`ModelLoglikDraws`: model `k` is `ModelId::from_raw(k)`, draw `j` is the `j`-th
+draw of each structure) and the per-structure predictive log-likelihood of a proposed
+observation; no hook was added to the ranker. The value is conditional on the stack, which is
+a predictive mixture and not a posterior over structures; the estimator carries no coverage
+claim and is only as good as the signal law of the caller's provider.
+
 ### Partial pooling between a parent and its specializations
 
 A parent mechanism and its contextual specializations are partially pooled by a hierarchical
@@ -136,7 +166,11 @@ exchangeability of the specializations around the parent under a named assumptio
 specialization is the parent's quantity in another population or regime, and (3) the evidence
 ledger admits a combination (`Combine`) of the parent's and the specializations' evidence as
 pairwise independent: disjoint known observations and active sources. The ledger is asked on a
-copy, so the check never changes it. An undeclared exchangeability, a coordinate that differs
+copy, so the check never changes it. The replay artifact stores the sources of each member (the
+parent and every specialization), not only their union, because who owns which source is a
+premise of the admission; a consumer that holds the ledger asks `check_pooling_admission`
+about the members as they were admitted, so a source moved from one member to another is
+refused and not absorbed into a union. An undeclared exchangeability, a coordinate that differs
 in more than the context, overlapping or undecidable evidence and a retired source are each a
 typed refusal.
 
@@ -160,10 +194,15 @@ changed. A claim is:
 
 ### The lineage binds model-conditional routes only
 
-The lineage identity enters the digest of a result identified conditional on fitted mechanisms
-(`RevisionRoute::ModelConditional`) and nowhere else. A result identified from the graph alone
-(`RevisionRoute::GraphIdentified`) has no lineage in its digest, so a revision never moves it,
-and every digest of a graph-identified result stays as it was.
+The lineage identity enters the identity of a result identified conditional on fitted
+mechanisms (`RevisionRoute::ModelConditional`) and nowhere else. Concretely it enters
+`PreparedMechanismComposition::bound_identity_hex`, the identities of transported
+compositions, and the `retention_key` of model-conditional layers. It does not enter the plan
+identity: a composition without a lineage has a bound identity equal to its plan identity, byte
+for byte, and the plan identity moves only when the plan's own content (mechanisms, artifacts,
+evidence) moves. A result identified from the graph alone (`RevisionRoute::GraphIdentified`)
+has no lineage in any digest, so a revision never moves it, and every digest of a
+graph-identified result stays as it was.
 
 ### Unresolved issues stay visible
 
@@ -190,9 +229,9 @@ not part of this decision.
 ## Consequences
 
 - A refit, a specialization, an alternative, a merge, a supersession and a retirement are
-  distinct, inspectable operations. `refresh_mechanisms` is the refit case and gains the
-  classification, so a refit that moves a coordinate is no longer silently treated as a
-  re-estimation.
+  distinct, inspectable operations. `refresh_mechanisms` is unchanged; the session's refit
+  is the refit case with the classification, so a refit that moves a coordinate is no longer
+  silently treated as a re-estimation.
 - An identification derivation is never reused across a change of regime, context,
   population, horizon, structure, target or admission; the refusal names which.
 - Validation evidence that was seen by the fit, the selection or the proposal is refused
@@ -205,5 +244,13 @@ not part of this decision.
   tests that enumerate every variant are extended.
 - Reason details of a new family, `mechanism_revision`, are registered in
   `contract/reason_details.toml` under existing reason codes; no new reason code is added.
+  Two of them name conditions outside the rules above: `version_unbound` (a revision, a
+  pooling member or a stack candidate names a variable or version the session's lineage does
+  not hold as a live version) and `decision_unsatisfied` (a decision contract could not be
+  evaluated over the stacked structures: an invalid contract, malformed structures, or Bayes
+  weighting without genuine structure probabilities).
+- The value of information of a proposed study over the stacked structures is the existing
+  engine's value on a weighted belief built from the stack; it is conditional on the stack and
+  makes no coverage claim.
 - The statistics of stacking and pooling live in the stats and model crates; this decision
   fixes the rules and the gates the numerical routes must pass before they run.
