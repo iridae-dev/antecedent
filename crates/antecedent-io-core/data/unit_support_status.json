@@ -5952,9 +5952,27 @@
     "construction:InterventionResponse/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag": "calibrated",
     "construction:InterventionResponse/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag": "calibrated",
     "construction:InterventionResponse/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": "calibrated",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class": "calibrated",
@@ -5986,9 +6004,15 @@
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag": "calibrated",
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect": "calibrated",
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag": "calibrated",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class": "calibrated",
@@ -5998,14 +6022,20 @@
     "construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class": "calibrated",
     "construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class": "calibrated",
     "construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class": "calibrated",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior": "calibrated",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior": "calibrated",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag": "calibrated",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior": "calibrated",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior": "calibrated",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior": "calibrated",
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag": "calibrated",
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag": "calibrated",
@@ -6016,9 +6046,15 @@
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": "calibrated",
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": "calibrated",
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class": "calibrated",
@@ -6052,9 +6088,15 @@
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag": "calibrated",
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect": "calibrated",
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag": "calibrated",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "calibrated",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class": "calibrated",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class": "calibrated",
@@ -8044,7 +8086,7 @@
     "capability:propagation_chain.evidence_ledger_dependence_range": "current",
     "capability:propagation_chain.evidence_ledger_equal_study_gaussian": "current",
     "capability:propagation_chain.evidence_ledger_hierarchical_borrowing": "current",
-    "capability:propagation_chain.evidence_ledger_pooled_interval": "flagged",
+    "capability:propagation_chain.evidence_ledger_pooled_interval": "current",
     "capability:propagation_chain.evidence_ledger_random_effects": "current",
     "capability:propagation_chain.evidence_ledger_statistical_pooling": "current",
     "capability:propagation_chain.evsi_attached_decision": "current",
@@ -8351,27 +8393,27 @@
     "construction:InterventionResponse/TemporalDag/graph_posterior/Bayesian/cheap#joint_horizon_block_weight_posterior": "owed",
     "construction:InterventionResponse/TemporalDag/graph_posterior/Bayesian/full#joint_horizon_block_weight_posterior": "owed",
     "construction:InterventionResponse/TemporalDag/graph_posterior/Bayesian/none#joint_horizon_block_weight_posterior": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": "owed",
-    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": "owed",
-    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": "current",
+    "construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": "current",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class": "current",
-    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class": "current",
@@ -8405,15 +8447,15 @@
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag": "current",
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect": "current",
     "construction:PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag": "current",
-    "construction:PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class": "current",
-    "construction:PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class": "current",
@@ -8430,25 +8472,25 @@
     "construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class": "current",
     "construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior": "owed",
-    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag": "owed",
+    "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag": "current",
     "construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag": "current",
@@ -8468,15 +8510,15 @@
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": "current",
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": "current",
     "construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": "current",
-    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class": "current",
-    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class": "current",
@@ -8510,15 +8552,15 @@
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag": "current",
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect": "current",
     "construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag": "current",
-    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class": "current",
-    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "owed",
-    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "owed",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": "current",
+    "construction:SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class": "current",
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class": "current",
@@ -11133,7 +11175,7 @@
     "matrix:SemiElasticity/Dag/explicit/Bayesian/none": "current",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/cheap": "current",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/full": "current",
-    "matrix:SemiElasticity/Dag/explicit/Frequentist/none": "flagged",
+    "matrix:SemiElasticity/Dag/explicit/Frequentist/none": "current",
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": "current",
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/full": "current",
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/none": "current",
@@ -13005,8 +13047,8 @@
       "cov.hierarchical_borrowing.not_applicable.frequentist.none.l95.hierarchical_borrowing_matches_the_fixture.v2_validation_not_applicable.single_tau": "current"
     },
     "capability:propagation_chain.evidence_ledger_pooled_interval": {
-      "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies": "owed",
-      "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies": "owed",
+      "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies": "current",
+      "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies": "current",
       "cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable": "current",
       "cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_five_studies.v2_validation_not_applicable": "current",
       "cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_fifteen_studies.v2_validation_not_applicable": "current",
@@ -14151,64 +14193,64 @@
       "cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_graph_posterior_none.v2_validation_none.v2_structure_graph_posterior.simultaneous": "owed"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none": "owed",
-      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none": "owed"
+      "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none": "current",
+      "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full": "current"
     },
     "construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class": {
-      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none": "owed",
-      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none": "owed"
+      "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none": "current",
+      "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none": "current"
     },
     "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted": "current",
@@ -14223,16 +14265,16 @@
       "cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap": "current"
     },
     "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full": "current"
     },
     "construction:PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none": "owed",
-      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none": "owed"
+      "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none": "current",
+      "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none": "current"
     },
     "construction:PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap": "current",
@@ -14369,16 +14411,16 @@
       "cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_none": "current"
     },
     "construction:PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "current",
@@ -14393,16 +14435,16 @@
       "cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap": "current"
     },
     "construction:PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full": "current"
     },
     "construction:PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": {
-      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none": "owed",
-      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none": "owed"
+      "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none": "current",
+      "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none": "current"
     },
     "construction:PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap": "current",
@@ -14498,10 +14540,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a_0_h_1": "current",
@@ -14519,10 +14561,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a_0_h_1": "current",
@@ -14540,10 +14582,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a_0_h_1": "current",
@@ -14579,10 +14621,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_explicit_cheap.v2_validation_cheap.a_0_h_1": "current",
@@ -14600,10 +14642,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_explicit_full.v2_validation_full.a_0_h_1": "current",
@@ -14621,10 +14663,10 @@
       "cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.simultaneous": "owed"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag": {
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0": "owed",
-      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1": "owed"
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0": "current",
+      "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1": "current"
     },
     "construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior": {
       "cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.white_innovation_response_curve_explicit_none.v2_validation_none.a_0_h_1": "current",
@@ -14750,16 +14792,16 @@
       "cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_1": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted": "current",
@@ -14774,16 +14816,16 @@
       "cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none": "owed",
-      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none": "owed"
+      "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none": "current",
+      "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none": "current"
     },
     "construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap": "current",
@@ -14918,16 +14960,16 @@
       "cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none": "current"
     },
     "construction:SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted": "current",
@@ -14942,16 +14984,16 @@
       "cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_none.v2_structure_accepted": "current"
     },
     "construction:SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap": "current"
     },
     "construction:SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full": "current"
     },
     "construction:SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class": {
-      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none": "owed",
-      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none": "owed"
+      "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none": "current",
+      "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none": "current"
     },
     "construction:SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class": {
       "cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap": "current",
@@ -26794,9 +26836,9 @@
       "cov.semi_elasticity.dag.frequentist.none.l95.semi_elasticity_dag_given_frequentist_coverage.v2_validation_full": "current"
     },
     "matrix:SemiElasticity/Dag/explicit/Frequentist/none": {
-      "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "owed",
+      "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "current",
       "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none": "current",
-      "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "owed",
+      "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none": "current",
       "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none": "current"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": {
