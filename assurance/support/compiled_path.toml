@@ -6460,3 +6460,21 @@ path = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 source = "crates/antecedent/src/analysis/longitudinal_arrival_adapter.rs"
 disposition = "consumer"
 witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_participant_inference::evaluate"
+source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+disposition = "forwarded"
+witness = "let (people, composition) = compose(request)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_participant_inference::DecisionReceipt::produce"
+source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+disposition = "forwarded"
+witness = "compile_contract_decision(contract, ContractSource::Law(source.law.clone()), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting"
+source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+disposition = "consumer"
+witness = "Self::produce(receipt.request.clone(), contract, ctx)?;"

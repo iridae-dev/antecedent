@@ -543,3 +543,47 @@ Retain the returned binding identity separately and call
 when a required source is withdrawn or superseded. The host serializes the
 current-use check and publication with ledger writes. Historical consumption of
 the retained receipt remains available after withdrawal.
+
+## Continuous, hierarchical and mixed-outcome joint inference
+
+Use `joint_participant_decision` when the model has continuous parameters, group-level
+parameters, or fields that mix categorical behavior with Gaussian measurements. Declare a
+`support` of retained prior draws or an exactly weighted deterministic grid. Each support point
+gives its continuous `parameters`, one joint `cells` law over the categorical fields and, for
+each Gaussian field, a `[mean, sd]` pair in every categorical cell. A participant contributes
+one joint likelihood term at each point: the cell probabilities compatible with its observed
+categorical fields, each multiplied by the Gaussian densities of its observed measurements.
+Absent fields are marginalized under the declared missingness assumption.
+
+A `hierarchy` names exchangeable `groups`, states why they are exchangeable, and gives each
+hyperparameter point a population law over the support. Every group has its own parameter, which
+is integrated out exactly; `prior` then weights the hyperparameter points. Delivered rows pair a
+hyperparameter point with a support point for `target_group`, or for a new group drawn from the
+population when no target group is named. A hierarchy without an exchangeability assumption and
+a row whose group is not declared are refused.
+
+Projections read categorical event probabilities (`level`), Gaussian means (`mean`) or declared
+continuous `parameter` values. Every posterior row projects the same support point, so the
+compiled decision evaluates a nonlinear utility on each aligned row and weights it by the exact
+posterior mass. The result is conditional on the declared model and makes no identification or
+calibration claim.
+
+Evidence comes from one or more `sources`: a measurement survey, behavioral log, trial arm,
+choice responses or validation sample. Each source names its identity `namespace`, the model
+fields it records and its participant rows. The evidence ledger decides which sources share
+participants by stable identity before any number is formed. With
+`composition="joint_participants"` a participant seen by several sources is merged into one row,
+shared fields must agree, and the participant contributes a single likelihood term. Pooling the
+sources as independent would count that participant once per source, so `"independent_sources"`
+is refused whenever any participant is shared. Sources in different namespaces cannot be
+compared by identity and are refused unless a `disjoint_assumption` states why they cannot share
+people. A participant row that disagrees across sources and an unsupported field kind are also
+refused. The returned `composition` reports the number of participants, source rows and the
+shared-participant count for each source pair.
+
+Retain the returned receipt bytes and their identity separately.
+`consume_joint_participant_decision` replays the sources, composition, posterior and compiled
+decision in a fresh worker. The
+[conformance case](../python/tests/test_joint_participant_inference.py) checks the posterior
+against brute-force enumeration over support points and group parameters, shows that naive
+per-source pooling double counts a shared participant, and exercises the refusals above.

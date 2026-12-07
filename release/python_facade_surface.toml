@@ -6736,3 +6736,21 @@ rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.consume_joint_participant_decision"

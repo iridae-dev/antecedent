@@ -1007,6 +1007,95 @@ fn finite_joint_decision_consume(
     })
 }
 
+#[pyfunction]
+#[pyo3(signature = (request_json, contract_json, seed))]
+fn joint_participant_decision_produce(
+    py: Python<'_>,
+    request_json: &str,
+    contract_json: &str,
+    seed: u64,
+) -> PyResult<(String, String, PyJointDistributionArtifact, Vec<u8>, String)> {
+    if request_json.len() > 16 * 1024 * 1024 || contract_json.len() > 4 * 1024 * 1024 {
+        return Err(crate::CausalResourceError::new_err(
+            "joint participant declaration exceeds bounds",
+        ));
+    }
+    let ctx = crate::execution_api::context(seed);
+    if ctx.cancellation.is_cancelled() {
+        return Err(crate::CausalCancelledError::new_err("joint participant decision cancelled"));
+    }
+    let quote = ((request_json.len() + contract_json.len()) as u64)
+        .saturating_mul(3)
+        .saturating_add(64 * 1024);
+    if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
+        return Err(crate::CausalResourceError::new_err(
+            "joint participant declaration exceeds memory limit",
+        ));
+    }
+    let preflight = ctx.acquire_admission(0, quote).map_err(|error| {
+        finite_joint_error(format!("joint participant input admission: {error}"), &ctx)
+    })?;
+    let request: antecedent::analysis::joint_participant_inference::Request =
+        serde_json::from_str(request_json).map_err(|e| {
+            crate::value_err(format!("invalid joint participant declaration: {e}"))
+        })?;
+    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
+        .map_err(|e| crate::serialization_err(e.to_string()))?;
+    crate::detach_catch(py, move || {
+        let _preflight = preflight;
+        let (receipt, result, law, composition) =
+            antecedent::analysis::joint_participant_inference::DecisionReceipt::produce(
+                request,
+                contract.clone(),
+                &ctx,
+            )
+            .map_err(|error| finite_joint_error(error, &ctx))?;
+        let bytes = receipt.to_bytes().map_err(crate::value_err)?;
+        let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        let composition = serde_json::to_string(&composition)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        let source = PyJointDistributionArtifact { artifact: law, source_claim: None };
+        let (result, contract, law) = finite_joint_output(&result, contract_json, source)?;
+        Ok((result, contract, law, bytes, composition))
+    })
+}
+
+#[pyfunction]
+fn joint_participant_decision_consume(
+    py: Python<'_>,
+    bytes: &[u8],
+    retained_text: &str,
+    seed: u64,
+) -> PyResult<(String, String, PyJointDistributionArtifact, String)> {
+    if bytes.len() > 16 * 1024 * 1024 {
+        return Err(crate::CausalResourceError::new_err(
+            "joint participant receipt exceeds bounds",
+        ));
+    }
+    let ctx = crate::execution_api::context(seed);
+    if ctx.cancellation.is_cancelled() {
+        return Err(crate::CausalCancelledError::new_err("joint participant replay cancelled"));
+    }
+    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_text)
+        .map_err(|e| crate::value_err(e.to_string()))?;
+    crate::detach_catch(py, move || {
+        let (receipt, result, law, composition) =
+            antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting(
+                bytes, &retained, &ctx,
+            )
+            .map_err(|error| finite_joint_error(error, &ctx))?;
+        let contract = receipt.contract().map_err(crate::value_err)?;
+        let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        let composition = serde_json::to_string(&composition)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        let source = PyJointDistributionArtifact { artifact: law, source_claim: None };
+        let (result, contract, law) = finite_joint_output(&result, contract_json, source)?;
+        Ok((result, contract, law, composition))
+    })
+}
+
 /// A checked bridge contract with its support verdict. Every method that
 /// changes it returns a new handle and leaves this one untouched.
 #[pyclass(name = "PreparedBridgeHandle", skip_from_py_object)]
@@ -1765,6 +1854,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     image_api::register(module)?;
     module.add_function(wrap_pyfunction!(finite_joint_decision_produce, module)?)?;
     module.add_function(wrap_pyfunction!(finite_joint_decision_consume, module)?)?;
+    module.add_function(wrap_pyfunction!(joint_participant_decision_produce, module)?)?;
+    module.add_function(wrap_pyfunction!(joint_participant_decision_consume, module)?)?;
     module.add_class::<PreparedBridgeHandle>()?;
     module.add_class::<BridgedClaimHandle>()?;
     module.add_class::<ConsumedBridgeHandle>()?;
