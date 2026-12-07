@@ -10071,8 +10071,12 @@ def joint_participant_decision_produce(
     request_json: str, contract_json: str, seed: int,
 ) -> tuple[str, str, JointDistributionArtifact, bytes, str]: ...
 def joint_participant_decision_consume(
-    receipt: bytes, retained_identity: str, seed: int,
-) -> tuple[str, str, JointDistributionArtifact, str]: ...
+    receipt: bytes,
+    retained_identity: str,
+    seed: int,
+    *,
+    with_evidence: bool = False,
+) -> tuple[str, str, JointDistributionArtifact, str, str | None]: ...
 
 class PreparedBridgeHandle:
     def contract_json(self) -> str: ...

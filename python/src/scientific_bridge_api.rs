@@ -815,22 +815,42 @@ fn joint_evidence_membership(
     Ok(json!({"membership": membership, "transport_identity": transport_identity}).to_string())
 }
 
-fn finite_joint_error(error: impl ToString, ctx: &antecedent::prelude::ExecutionContext) -> PyErr {
+/// Observation membership of every source of a joint participant declaration, keyed by source id.
+fn joint_participant_membership(
+    request: &antecedent::analysis::joint_participant_inference::Request,
+) -> String {
+    use antecedent::analysis::evidence_ledger::ObservationId;
+    use std::collections::BTreeMap;
+
+    let membership = request
+        .sources
+        .iter()
+        .map(|source| {
+            let ids = source
+                .rows
+                .iter()
+                .map(|row| ObservationId::from_key(&source.namespace, row.key.as_bytes()).to_hex())
+                .collect::<Vec<_>>();
+            (source.id.as_str(), ids)
+        })
+        .collect::<BTreeMap<_, _>>();
+    json!({"membership": membership, "transport_identity": Json::Null}).to_string()
+}
+
+/// A refused admission is always a resource refusal, or a cancellation when the context was
+/// cancelled while waiting; no message text decides which.
+fn finite_joint_admission_error(
+    error: impl ToString,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyErr {
     let error = error.to_string();
     if ctx.cancellation.is_cancelled() {
         crate::CausalCancelledError::new_err(error)
-    } else if error.contains("memory limit")
-        || error.contains("admission")
-        || error.contains("exceeds bounds")
-    {
-        crate::CausalResourceError::new_err(error)
     } else {
-        crate::value_err(error)
+        crate::CausalResourceError::new_err(error)
     }
 }
 
-/// The Python exception of a typed refusal: its registered code decides the class, and the
-/// reason code stays readable as an attribute.
 fn finite_joint_refusal(
     code: &str,
     detail: &str,
@@ -894,7 +914,7 @@ fn finite_joint_decision_produce(
         ));
     }
     let preflight = ctx.acquire_admission(0, quote).map_err(|error| {
-        finite_joint_error(format!("finite joint input admission: {error}"), &ctx)
+        finite_joint_admission_error(format!("finite joint input admission: {error}"), &ctx)
     })?;
     let mut request: antecedent::analysis::finite_joint_observation::Request =
         serde_json::from_str(request_json)
@@ -954,7 +974,7 @@ fn finite_joint_decision_produce(
             ));
         }
         let _admission = ctx.acquire_admission(0, quote).map_err(|error| {
-            finite_joint_error(format!("finite joint receipt admission: {error}"), &ctx)
+            finite_joint_admission_error(format!("finite joint receipt admission: {error}"), &ctx)
         })?;
         let bytes = antecedent::io::to_cbor(&envelope)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
@@ -992,7 +1012,7 @@ fn finite_joint_decision_consume(
         ));
     }
     let admission = ctx.acquire_admission(0, quote).map_err(|error| {
-        finite_joint_error(format!("finite joint receipt admission: {error}"), &ctx)
+        finite_joint_admission_error(format!("finite joint receipt admission: {error}"), &ctx)
     })?;
     let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_text)
         .map_err(|e| crate::value_err(e.to_string()))?;
@@ -1059,7 +1079,7 @@ fn joint_participant_decision_produce(
         ));
     }
     let preflight = ctx.acquire_admission(0, quote).map_err(|error| {
-        finite_joint_error(format!("joint participant input admission: {error}"), &ctx)
+        finite_joint_admission_error(format!("joint participant input admission: {error}"), &ctx)
     })?;
     let request: antecedent::analysis::joint_participant_inference::Request =
         serde_json::from_str(request_json)
@@ -1091,12 +1111,14 @@ fn joint_participant_decision_produce(
 }
 
 #[pyfunction]
+#[pyo3(signature = (bytes, retained_text, seed, *, with_evidence=false))]
 fn joint_participant_decision_consume(
     py: Python<'_>,
     bytes: &[u8],
     retained_text: &str,
     seed: u64,
-) -> PyResult<(String, String, PyJointDistributionArtifact, String)> {
+    with_evidence: bool,
+) -> PyResult<(String, String, PyJointDistributionArtifact, String, Option<String>)> {
     let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("joint participant replay cancelled"));
@@ -1116,9 +1138,10 @@ fn joint_participant_decision_consume(
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         let composition = serde_json::to_string(&composition)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
+        let evidence = with_evidence.then(|| joint_participant_membership(receipt.request()));
         let source = PyJointDistributionArtifact { artifact: law, source_claim: None };
         let (result, contract, law) = finite_joint_output(&result, contract_json, source)?;
-        Ok((result, contract, law, composition))
+        Ok((result, contract, law, composition, evidence))
     })
 }
 
