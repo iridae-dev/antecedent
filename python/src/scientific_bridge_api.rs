@@ -815,7 +815,11 @@ fn joint_evidence_membership(
     Ok(json!({"membership": membership, "transport_identity": transport_identity}).to_string())
 }
 
-fn finite_joint_error(error: String, ctx: &antecedent::prelude::ExecutionContext) -> PyErr {
+fn finite_joint_error(
+    error: impl ToString,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyErr {
+    let error = error.to_string();
     if ctx.cancellation.is_cancelled() {
         crate::CausalCancelledError::new_err(error)
     } else if error.contains("memory limit")

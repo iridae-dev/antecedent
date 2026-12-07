@@ -6305,3 +6305,33 @@ id = "surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies
 kind = "invalid"
 runner = "rust"
 test = "compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
+
+[[cases]]
+id = "surface.joint_participant_produce_refuses_independent_pooling_of_a_shared_participant"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_produce_refuses_independent_pooling_of_a_shared_participant"
+
+[[cases]]
+id = "surface.joint_participant_receipt_refuses_changed_bytes_and_a_foreign_identity"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_receipt_refuses_changed_bytes_and_a_foreign_identity"
+
+[[cases]]
+id = "surface.joint_participant_evaluate_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_evaluate_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.finite_joint_produce_refuses_a_duplicate_participant"
+kind = "invalid"
+runner = "rust"
+test = "finite_joint_produce_refuses_a_duplicate_participant"
+
+[[cases]]
+id = "surface.finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"
+kind = "invalid"
+runner = "rust"
+test = "finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"

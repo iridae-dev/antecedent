@@ -115,7 +115,10 @@ fn shared_participant_contributes_once_and_mixed_fields_match_the_closed_form() 
     assert!((got.law.draws()[0] - 0.5).abs() < 1e-12 && (got.law.draws()[1] - 0.75).abs() < 1e-12);
     // Counting the person once per source would give (0.5 + 0.5e) (0.5) : (0.25 + 0.75e) (0.75).
     let independent = request(true, shared.sources.clone(), "independent_sources");
-    assert!(evaluate(&independent, &ctx).unwrap_err().contains("independent pooling refused"));
+    assert_eq!(
+        evaluate(&independent, &ctx).unwrap_err().detail,
+        antecedent_core::reason_details::joint_participant::INDEPENDENT_POOLING
+    );
     // One participant with only the score: L = 1/2 + e/2 and 1/4 + 3e/4, normalised.
     let e = (-std::f64::consts::PI).exp();
     let scored = request(

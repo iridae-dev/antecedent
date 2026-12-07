@@ -226,6 +226,53 @@ pub struct ResultLaw {
     pub composition: Composition,
 }
 
+/// A typed refusal: a registered reason code, a namespaced `joint_participant.*` detail and the message.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Refusal {
+    /// Registered runtime reason code.
+    pub code: &'static str,
+    /// Namespaced detail, `joint_participant.<rule>`.
+    pub detail: &'static str,
+    /// What was refused.
+    pub message: String,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.detail, self.message)
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+fn refuse(detail: &'static str, message: impl Into<String>) -> Refusal {
+    use antecedent_core::reason_details::joint_participant as details;
+    let code = if detail == details::CANCELLED {
+        antecedent_core::reason_code!("cancelled_no_claim")
+    } else if detail == details::BOUNDS_EXCEEDED {
+        antecedent_core::reason_code!("route_not_supported")
+    } else {
+        antecedent_core::reason_code!("invalid_argument")
+    };
+    Refusal { code, detail, message: message.into() }
+}
+
+impl From<&str> for Refusal {
+    fn from(message: &str) -> Self {
+        refuse(antecedent_core::reason_details::joint_participant::INVALID_DECLARATION, message)
+    }
+}
+
+impl From<String> for Refusal {
+    fn from(message: String) -> Self {
+        refuse(antecedent_core::reason_details::joint_participant::INVALID_DECLARATION, message)
+    }
+}
+
+fn family_refusal(refusal: antecedent_core::NotSupported) -> Refusal {
+    Refusal { code: refusal.code(), detail: refusal.detail, message: refusal.message().to_string() }
+}
+
 struct Participant {
     group: Option<usize>,
     values: Vec<Option<Observed>>,
@@ -269,7 +316,7 @@ struct Layout {
     digits: Vec<Vec<usize>>,
 }
 
-fn layout(request: &Request) -> Result<Layout, String> {
+fn layout(request: &Request) -> Result<Layout, Refusal> {
     let mut ids = BTreeSet::new();
     let mut categorical = Vec::new();
     let mut gaussian = Vec::new();
@@ -310,11 +357,19 @@ fn layout(request: &Request) -> Result<Layout, String> {
                 }
                 gaussian.push(index);
             }
-            _ => return Err("unsupported outcome kind: fields are categorical or gaussian".into()),
+            _ => {
+                return Err(refuse(
+                    antecedent_core::reason_details::joint_participant::UNSUPPORTED_FIELD_KIND,
+                    "unsupported outcome kind: fields are categorical or gaussian",
+                ));
+            }
         }
     }
     if categorical.len() > 6 || gaussian.len() > 8 {
-        return Err("joint variables exceed bounds".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint variables exceed bounds",
+        ));
     }
     let digits = (0..cells)
         .map(|cell| {
@@ -331,7 +386,7 @@ fn layout(request: &Request) -> Result<Layout, String> {
     Ok(Layout { categorical, gaussian, cells, digits })
 }
 
-fn check_support(request: &Request, shape: &Layout) -> Result<(), String> {
+fn check_support(request: &Request, shape: &Layout) -> Result<(), Refusal> {
     if request.parameters.len() > 16
         || request.parameters.iter().any(|p| !text_ok(&p.id, 256) || !text_ok(&p.units, 256))
         || request.parameters.iter().map(|p| &p.id).collect::<BTreeSet<_>>().len()
@@ -364,10 +419,13 @@ fn check_support(request: &Request, shape: &Layout) -> Result<(), String> {
 fn check_coordinates(
     request: &Request,
     shape: &Layout,
-) -> Result<Vec<antecedent_contract::ScientificQuantity>, String> {
+) -> Result<Vec<antecedent_contract::ScientificQuantity>, Refusal> {
     use antecedent_contract::QuantityRole;
     if request.projections.is_empty() || request.projections.len() > 16 {
-        return Err("joint source declaration is incomplete or exceeds bounds".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint source declaration is incomplete or exceeds bounds",
+        ));
     }
     let mut out = Vec::new();
     for projection in &request.projections {
@@ -427,7 +485,10 @@ fn check_coordinates(
             || !quantity.conditioning.is_empty()
             || quantity.transform_id != "identity"
         {
-            return Err("projection quantity does not bind the declared event and target".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::PROJECTION_MISMATCH,
+                "projection quantity does not bind the declared event and target",
+            ));
         }
         out.push(quantity);
     }
@@ -435,9 +496,12 @@ fn check_coordinates(
 }
 
 /// Decide source overlap in the evidence ledger and merge sources into participant rows.
-fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String> {
+fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal> {
     if request.sources.is_empty() || request.sources.len() > 8 {
-        return Err("sources must number between 1 and 8".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "sources must number between 1 and 8",
+        ));
     }
     if !matches!(request.composition.as_str(), "joint_participants" | "independent_sources") {
         return Err("composition must be joint_participants or independent_sources".into());
@@ -446,7 +510,10 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String>
     if namespaces.len() > 1
         && !request.disjoint_assumption.as_deref().is_some_and(|t| text_ok(t, 4096))
     {
-        return Err("sources use different identity namespaces, so overlap cannot be decided without a shared stable participant identity or a declared disjoint assumption".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::NAMESPACE_UNDECIDABLE,
+            "sources use different identity namespaces, so overlap cannot be decided without a shared stable participant identity or a declared disjoint assumption",
+        ));
     }
     let groups: Option<Vec<&String>> =
         request.hierarchy.as_ref().map(|h| h.groups.iter().collect());
@@ -476,7 +543,10 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String>
         }
         total += source.rows.len();
         if total > MAX_ROWS {
-            return Err("source rows exceed bounds".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "source rows exceed bounds",
+            ));
         }
         let mut keys = BTreeSet::new();
         for row in &source.rows {
@@ -485,12 +555,20 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String>
                 || row.values.len() != source.fields.len()
                 || row.values.iter().all(Option::is_none)
             {
-                return Err("participant identity, uniqueness or observation shape invalid".into());
+                return Err(refuse(
+                    antecedent_core::reason_details::joint_participant::DUPLICATE_PARTICIPANT,
+                    "participant identity, uniqueness or observation shape invalid",
+                ));
             }
             match (&groups, &row.group) {
                 (None, None) => {}
                 (Some(declared), Some(name)) if declared.contains(&name) => {}
-                _ => return Err("participant group is missing, undeclared or unexpected".into()),
+                _ => {
+                    return Err(refuse(
+                        antecedent_core::reason_details::joint_participant::GROUP_UNDECLARED,
+                        "participant group is missing, undeclared or unexpected",
+                    ));
+                }
             }
             for (value, &index) in row.values.iter().zip(&source.fields) {
                 let field = &request.fields[index];
@@ -531,7 +609,10 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String>
         }
     }
     if request.composition == "independent_sources" && !overlaps.is_empty() {
-        return Err("independent pooling refused: sources share participants and would count them more than once; compose them as joint_participants".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::INDEPENDENT_POOLING,
+            "independent pooling refused: sources share participants and would count them more than once; compose them as joint_participants",
+        ));
     }
     let mut index: BTreeMap<ObservationId, usize> = BTreeMap::new();
     let mut merged: Vec<Participant> = Vec::new();
@@ -548,14 +629,17 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), String>
             });
             let person = &mut merged[slot];
             if person.group != group {
-                return Err("participant group differs across sources".into());
+                return Err(refuse(
+                    antecedent_core::reason_details::joint_participant::INCONSISTENT_PARTICIPANT,
+                    "participant group differs across sources",
+                ));
             }
             for (value, &field) in row.values.iter().zip(&source.fields) {
                 match (&person.values[field], value) {
                     (_, None) => {}
                     (None, Some(v)) => person.values[field] = Some(*v),
                     (Some(old), Some(new)) if same(*old, *new) => {}
-                    _ => return Err("participant row differs across sources".into()),
+                    _ => return Err(refuse(antecedent_core::reason_details::joint_participant::INCONSISTENT_PARTICIPANT, "participant row differs across sources")),
                 }
             }
         }
@@ -570,13 +654,16 @@ fn participant_terms(
     shape: &Layout,
     people: &[Participant],
     ctx: &ExecutionContext,
-) -> Result<Vec<Vec<f64>>, String> {
+) -> Result<Vec<Vec<f64>>, Refusal> {
     let ln_norm = 0.5 * (2.0 * std::f64::consts::PI).ln();
     let mut out = Vec::with_capacity(people.len());
     let mut buffer = Vec::with_capacity(shape.cells);
     for person in people {
         if ctx.cancellation.is_cancelled() {
-            return Err("joint source cancelled".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::CANCELLED,
+                "joint source cancelled",
+            ));
         }
         let consistent: Vec<usize> = (0..shape.cells)
             .filter(|&cell| {
@@ -650,10 +737,13 @@ fn projected(request: &Request, shape: &Layout) -> Vec<Vec<f64>> {
         .collect()
 }
 
-fn normalize_log(log_weights: &[f64]) -> Result<Vec<f64>, String> {
+fn normalize_log(log_weights: &[f64]) -> Result<Vec<f64>, Refusal> {
     let top = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if top == f64::NEG_INFINITY {
-        return Err("the observed data are impossible under every support point".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::IMPOSSIBLE_DATA,
+            "the observed data are impossible under every support point",
+        ));
     }
     let raw: Vec<f64> = log_weights.iter().map(|w| (w - top).exp()).collect();
     let sum: f64 = raw.iter().sum();
@@ -664,31 +754,37 @@ fn normalize_log(log_weights: &[f64]) -> Result<Vec<f64>, String> {
 /// # Errors
 /// Invalid model, overlap without stable identity, inconsistent participants, impossible data,
 /// resource bound or cancellation.
-pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
+pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
     let (ctx, publication) = enter_family(
         ctx,
         ProgramCell::JointParticipantInferenceDecision,
         "antecedent.analysis.joint_participant_inference.evaluate",
         rendered_question("antecedent.joint_participant_inference.evaluate.v1", &[request]),
     )
-    .map_err(|refusal| refusal.message().to_string())?;
+    .map_err(family_refusal)?;
     publication.finish(evaluate_declared(request, &ctx))
 }
 
-fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
+fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
     if !text_ok(&request.target_population, 256)
         || !text_ok(&request.iid_assumption, 4096)
         || !text_ok(&request.missingness_assumption, 4096)
         || request.disjoint_assumption.as_ref().is_some_and(|t| t.len() > 4096)
     {
-        return Err("joint source declaration is incomplete or exceeds bounds".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint source declaration is incomplete or exceeds bounds",
+        ));
     }
     let shape = layout(request)?;
     check_support(request, &shape)?;
     let mut draws_count = request.support.len();
     if let Some(h) = &request.hierarchy {
         if !text_ok(&h.exchangeability_assumption, 4096) {
-            return Err("hierarchical groups require a declared exchangeability assumption".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::EXCHANGEABILITY_MISSING,
+                "hierarchical groups require a declared exchangeability assumption",
+            ));
         }
         if h.groups.len() < 2
             || h.groups.len() > 64
@@ -707,7 +803,10 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         return Err("prior must give one weight per support point".into());
     }
     if draws_count > MAX_DRAWS || !normalized(&request.prior) {
-        return Err("joint posterior exceeds bounds or prior is not normalized".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint posterior exceeds bounds or prior is not normalized",
+        ));
     }
     let coordinates = check_coordinates(request, &shape)?;
     let rows: usize = request.sources.iter().map(|s| s.rows.len()).sum();
@@ -715,7 +814,10 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         .saturating_mul(request.support.len() as u64)
         .saturating_mul(shape.cells as u64);
     if work > MAX_WORK {
-        return Err("joint likelihood work exceeds bounds".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint likelihood work exceeds bounds",
+        ));
     }
     let quote = (draws_count as u64)
         .saturating_mul((request.projections.len() as u64).saturating_add(2))
@@ -730,11 +832,22 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         )
         .saturating_add(64 * 1024);
     if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
-        return Err("joint source exceeds memory limit".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            "joint source exceeds memory limit",
+        ));
     }
-    let _admission = ctx.acquire_admission(0, quote).map_err(|error| error.to_string())?;
+    let _admission = ctx.acquire_admission(0, quote).map_err(|error| {
+        refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            error.to_string(),
+        )
+    })?;
     if ctx.cancellation.is_cancelled() {
-        return Err("joint source cancelled".into());
+        return Err(refuse(
+            antecedent_core::reason_details::joint_participant::CANCELLED,
+            "joint source cancelled",
+        ));
     }
     let (people, composition) = compose(request)?;
     let terms = participant_terms(request, &shape, &people, ctx)?;
@@ -894,7 +1007,7 @@ impl DecisionReceipt {
         ctx: &ExecutionContext,
     ) -> Result<
         (Self, antecedent_design::decision_eval::DecisionResult, DistributionArtifact, Composition),
-        String,
+        Refusal,
     > {
         use super::claim_decision_programs::{ContractSource, compile_contract_decision};
         use super::program_handle::CompiledProgramHandle;
@@ -903,11 +1016,17 @@ impl DecisionReceipt {
         };
         let quote = Self::quote(&request);
         if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
-            return Err("joint participant receipt exceeds memory limit".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "joint participant receipt exceeds memory limit",
+            ));
         }
-        let _receipt_admission = ctx
-            .acquire_admission(0, quote)
-            .map_err(|error| format!("joint participant receipt admission: {error}"))?;
+        let _receipt_admission = ctx.acquire_admission(0, quote).map_err(|error| {
+            refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                format!("joint participant receipt admission: {error}"),
+            )
+        })?;
         let artifact =
             DecisionContractArtifact::new(contract.clone()).map_err(|error| error.to_string())?;
         let contract_identity = artifact.identity().to_owned();
@@ -942,7 +1061,10 @@ impl DecisionReceipt {
     pub fn to_bytes(&self) -> Result<Vec<u8>, String> {
         let bytes = antecedent_io::to_cbor(self).map_err(|error| error.to_string())?;
         if bytes.len() > 16 * 1024 * 1024 {
-            return Err("joint participant receipt exceeds bounds".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "joint participant receipt exceeds bounds",
+            ));
         }
         Ok(bytes)
     }
@@ -957,24 +1079,36 @@ impl DecisionReceipt {
         ctx: &ExecutionContext,
     ) -> Result<
         (Self, antecedent_design::decision_eval::DecisionResult, DistributionArtifact, Composition),
-        String,
+        Refusal,
     > {
         use antecedent_design::decision_artifact::DecisionContractArtifact;
         if bytes.len() > 16 * 1024 * 1024 {
-            return Err("joint participant receipt exceeds bounds".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "joint participant receipt exceeds bounds",
+            ));
         }
         antecedent_io::bind_retained_artifact(bytes, retained)
             .map_err(|error| error.to_string())?;
         let quote = (bytes.len() as u64).saturating_mul(4).saturating_add(64 * 1024);
         if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
-            return Err("joint participant receipt exceeds memory limit".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                "joint participant receipt exceeds memory limit",
+            ));
         }
-        let _decode_admission = ctx
-            .acquire_admission(0, quote)
-            .map_err(|error| format!("joint participant receipt admission: {error}"))?;
+        let _decode_admission = ctx.acquire_admission(0, quote).map_err(|error| {
+            refuse(
+                antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+                format!("joint participant receipt admission: {error}"),
+            )
+        })?;
         let receipt: Self = antecedent_io::from_cbor(bytes).map_err(|error| error.to_string())?;
         if receipt.version != 1 || receipt.digest != receipt.identity()? {
-            return Err("joint participant receipt identity differs".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::RECEIPT_MISMATCH,
+                "joint participant receipt identity differs",
+            ));
         }
         let contract =
             DecisionContractArtifact::from_bytes(&receipt.contract, &receipt.contract_identity)
@@ -988,7 +1122,10 @@ impl DecisionReceipt {
             || again.program_identity != receipt.program_identity
             || again.result_identity != receipt.result_identity
         {
-            return Err("joint participant decision replay differs".into());
+            return Err(refuse(
+                antecedent_core::reason_details::joint_participant::RECEIPT_MISMATCH,
+                "joint participant decision replay differs",
+            ));
         }
         Ok((receipt, result, law, composition))
     }
@@ -1175,7 +1312,7 @@ mod tests {
         let naive = posterior(&naive);
         assert!(weights.iter().zip(&naive).any(|(w, n)| (w - n).abs() > 1e-3));
         let refused = evaluate(&request(vec![survey(), log()], "independent_sources"), &ctx);
-        assert!(refused.err().unwrap().contains("independent pooling refused"));
+        assert!(refused.err().unwrap().to_string().contains("independent pooling refused"));
         // Draw rows keep the parameter, behaviour probability and score mean aligned.
         let draws = composed.law.draws();
         assert!((draws[0] - 0.2).abs() < 1e-12);
@@ -1236,7 +1373,7 @@ mod tests {
         }
         assert!((weights.iter().sum::<f64>() - 1.0).abs() < 1e-12);
         base.hierarchy.as_mut().unwrap().exchangeability_assumption = " ".into();
-        assert!(evaluate(&base, &ctx).err().unwrap().contains("exchangeability"));
+        assert!(evaluate(&base, &ctx).err().unwrap().to_string().contains("exchangeability"));
     }
 
     #[test]
@@ -1245,7 +1382,7 @@ mod tests {
         let mut other = log();
         other.namespace = "panel".into();
         let err = evaluate(&request(vec![survey(), other.clone()], "joint_participants"), &ctx);
-        assert!(err.err().unwrap().contains("different identity namespaces"));
+        assert!(err.err().unwrap().to_string().contains("different identity namespaces"));
         let mut declared = request(vec![survey(), other], "joint_participants");
         declared.disjoint_assumption = Some("separate recruitment frames".into());
         assert!(evaluate(&declared, &ctx).is_ok());
@@ -1253,9 +1390,11 @@ mod tests {
         clash.fields = vec![2];
         clash.rows[0].values = vec![Some(Observed::Measure(2.0))];
         let err = evaluate(&request(vec![survey(), clash], "joint_participants"), &ctx);
-        assert!(err.err().unwrap().contains("differs across sources"));
+        assert!(err.err().unwrap().to_string().contains("differs across sources"));
         let mut odd = request(vec![survey()], "joint_participants");
         odd.fields[2].kind = "ordinal".into();
-        assert!(evaluate(&odd, &ctx).err().unwrap().contains("unsupported outcome kind"));
+        assert!(
+            evaluate(&odd, &ctx).err().unwrap().to_string().contains("unsupported outcome kind")
+        );
     }
 }

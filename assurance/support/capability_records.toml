@@ -33932,7 +33932,16 @@ search = false
 bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
 surface_rust = ["crates/antecedent/src/analysis/finite_joint_observation.rs"]
 surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
-refusals = []
+refusals = [
+  { detail = "finite_joint_observation.invalid_declaration" },
+  { detail = "finite_joint_observation.duplicate_participant" },
+  { detail = "finite_joint_observation.measurement_mismatch" },
+  { detail = "finite_joint_observation.transport_invariance" },
+  { detail = "finite_joint_observation.projection_mismatch" },
+  { detail = "finite_joint_observation.bounds_exceeded" },
+  { detail = "finite_joint_observation.cancelled" },
+  { detail = "finite_joint_observation.receipt_mismatch" },
+]
 routes = [{ name = "antecedent.scientific_bridge.finite_joint_decision", stage = "evaluate", claim = "point_only", covers = ["evaluate", "DecisionReceipt.produce"] }, { name = "antecedent.scientific_bridge.consume_finite_joint_decision", stage = "consume", claim = "point_only", covers = ["DecisionReceipt.consume_expecting"] }]
 fixtures = [{ id = "structural.finite_joint_observation_decision.hand_enumeration.truth", role = "truth", intent = "Two hypotheses with one fully observed and one behaviour-only participant give weights 4/11 and 7/11 and projected probabilities 0.5 and 0.7." }, { id = "structural.finite_joint_observation_decision.python_oracle.positive", role = "positive", intent = "Independent enumeration in the Python conformance test matches the weights, the aligned rows and the decision value." }, { id = "structural.finite_joint_observation_decision.refusals.negative", role = "negative", intent = "A duplicate participant, a changed measurement value and a violated transport invariance are refused." }, { id = "structural.finite_joint_observation_decision.receipt_replay.artifact", role = "artifact", intent = "A retained receipt replays in a fresh process, and a changed byte or retained identity is refused." }]
 surface_pyo3 = ["python/src/scientific_bridge_api.rs"]
@@ -33976,7 +33985,21 @@ search = false
 bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
 surface_rust = ["crates/antecedent/src/analysis/joint_participant_inference.rs"]
 surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
-refusals = []
+refusals = [
+  { detail = "joint_participant.invalid_declaration" },
+  { detail = "joint_participant.independent_pooling" },
+  { detail = "joint_participant.namespace_undecidable" },
+  { detail = "joint_participant.inconsistent_participant" },
+  { detail = "joint_participant.group_undeclared" },
+  { detail = "joint_participant.exchangeability_missing" },
+  { detail = "joint_participant.unsupported_field_kind" },
+  { detail = "joint_participant.duplicate_participant" },
+  { detail = "joint_participant.impossible_data" },
+  { detail = "joint_participant.projection_mismatch" },
+  { detail = "joint_participant.bounds_exceeded" },
+  { detail = "joint_participant.cancelled" },
+  { detail = "joint_participant.receipt_mismatch" },
+]
 routes = [{ name = "antecedent.scientific_bridge.joint_participant_decision", stage = "evaluate", claim = "point_only", covers = ["evaluate", "DecisionReceipt.produce"] }, { name = "antecedent.scientific_bridge.consume_joint_participant_decision", stage = "consume", claim = "point_only", covers = ["DecisionReceipt.consume_expecting"] }]
 fixtures = [{ id = "structural.joint_participant_inference_decision.hand_enumeration.truth", role = "truth", intent = "A participant seen by two sources contributes one term, giving weights 0.4 and 0.6; a two-group hierarchy gives 2/9, 1/3, 0 and 4/9 for the east group." }, { id = "structural.joint_participant_inference_decision.python_oracle.positive", role = "positive", intent = "Independent enumeration in the Python conformance test matches the weights, the aligned rows and the decision value." }, { id = "structural.joint_participant_inference_decision.refusals.negative", role = "negative", intent = "Independent pooling of shared participants, undeclared namespaces, inconsistent rows, undeclared groups and missing exchangeability are refused." }, { id = "structural.joint_participant_inference_decision.receipt_replay.artifact", role = "artifact", intent = "A retained receipt replays in a fresh process, and a changed byte or retained identity is refused." }]
 surface_pyo3 = ["python/src/scientific_bridge_api.rs"]
