@@ -102,6 +102,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
+    from .decision import Contract, Decision
     from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 
 from . import _native, _retained
@@ -125,6 +126,8 @@ from .measurement_models import MeasurementModel
 from .outcomes import Answer, Outcome, outcome_operation
 
 __all__ = [
+    "finite_joint_decision",
+    "consume_finite_joint_decision",
     "ASSUMPTION_KINDS",
     "BRIDGE_KINDS",
     "QUANTITY_CLASSES",
@@ -313,6 +316,75 @@ DomainStatusesName = Literal[
     "limited",
     "not_claimed",
 ]
+
+
+def finite_joint_decision(
+    request: Mapping[str, Any],
+    contract: Contract,
+    *,
+    bridge_receipt: bytes | None = None,
+    bridge_retained: str | None = None,
+    measurement_mapping: Mapping[str, Any] | None = None,
+    execution: Execution | None = None,
+) -> tuple[Decision, bytes]:
+    """Evaluate an original decision on a declared finite joint posterior.
+
+    ``request`` names ``populations``, ``target_population``, explicit
+    ``iid_assumption``, ``missingness_assumption`` and, for multiple populations,
+    ``transport_assumption``. Each ``variables`` item has ``id``, ``role`` and ordered
+    ``levels``. Each ``rows`` item has ``population``, ``namespace``, ``key`` and a
+    ``values`` list of level indices or None; a participant appears only once.
+    ``hypotheses`` contains one complete joint table per hypothesis and population,
+    in the variables' lexicographic level order; ``prior`` weights those hypotheses.
+    Each projection gives ``variable``, ``level`` and the matching probability
+    ``quantity`` wire, with functional ``probability=<level>``. At most five variables,
+    4096 rows, 128 hypotheses and 4096 observation patterns are accepted; further
+    shape and memory bounds apply.
+
+    Missing values are marginalized under the stated assumptions. When a measurement
+    bridge receipt is supplied, its transport is replayed and its survey and calibration
+    rows must match the joint source. The transport's binary error-rate invariance is
+    checked in every hypothesis. Returned finite support rows are aligned hypotheses,
+    not Monte Carlo draws, and the observational law is conditional on the declared model.
+    Retain the identity of the returned bytes independently for fresh-process replay.
+    """
+    from .decision import Contract, Decision
+    from .joint_distribution import JointDistributionArtifact
+
+    if not isinstance(request, Mapping) or not isinstance(contract, Contract):
+        raise CausalTypeError("finite joint decision requires a request mapping and decision.Contract")
+    policy = resolve_execution(execution)
+    ordinary = contract._ordinary()
+    supplied = None if bridge_receipt is None else container_bytes(bridge_receipt)
+    mapping_json = None if measurement_mapping is None else _dumps(measurement_mapping)
+    report, original, source, receipt = policy._call(
+        _native.finite_joint_decision_produce, _dumps(request), _dumps(ordinary._wire()), policy.seed,
+        supplied, bridge_retained, mapping_json,
+    )
+    law = JointDistributionArtifact._from_native(source)
+    result = Decision(ordinary, law, json.loads(report), declared=None if ordinary is contract else contract)
+    return result, bytes(receipt)
+
+
+def consume_finite_joint_decision(
+    receipt: bytes, *, retained_identity: str, execution: Execution | None = None,
+) -> Decision:
+    """Replay the original finite model, retained measurement chain and decision."""
+    from .decision import Contract, Decision
+    from .joint_distribution import JointDistributionArtifact
+
+    data = container_bytes(receipt)
+    if len(data) > 40 * 1024 * 1024:
+        raise CausalValueError("finite joint receipt exceeds bounds")
+    policy = resolve_execution(execution)
+    report, contract_json, source = policy._call(
+        _native.finite_joint_decision_consume, data, retained_identity, policy.seed
+    )
+    return Decision(
+        Contract._from_wire(json.loads(contract_json)),
+        JointDistributionArtifact._from_native(source),
+        json.loads(report),
+    )
 
 
 class ScientificBridgeRefusal(StructuredRefusal):

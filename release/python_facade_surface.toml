@@ -6670,3 +6670,63 @@ rust = "antecedent::cross_world::compile_cross_world_effect"
 kind = "fn"
 status = "bound"
 python = "native:python/src/cross_world_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitoring_contract_artifact"
+kind = "fn"
+status = "bound"
+python = "antecedent.adaptive_inference.consume_adaptive_monitoring_contract_artifact"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_inference::consume_bound_adaptive_monitoring_contract_artifact_expecting"
+kind = "fn"
+status = "internal"
+reason = "The adaptive proposal arrival path invokes this replay with the proposal-derived source binding."
+
+[[entry]]
+rust = "antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting"
+kind = "fn"
+status = "internal"
+reason = "The Python proposal API exposes retained evidence through the compiled fixed-trial and generalized arrival routes."
+
+[[entry]]
+rust = "antecedent::analysis::finite_joint_observation::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.scientific_bridge.finite_joint_decision"
+
+[[entry]]
+rust = "antecedent::analysis::finite_joint_observation::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.finite_joint_decision"
+
+[[entry]]
+rust = "antecedent::analysis::finite_joint_observation::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.consume_finite_joint_decision"
+
+[[entry]]
+rust = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.scientific_bridge.PreparedBridge.derive_measurement"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::bind_numeric_projection"
+kind = "fn"
+status = "bound"
+python = "native:python/src/data_snapshot.rs"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::longitudinal_binding"
+kind = "fn"
+status = "internal"
+reason = "Native temporal panel preparation binds the longitudinal frame before Python exposes the prepared panel."
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::prepare"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_panel.prepare_panel"

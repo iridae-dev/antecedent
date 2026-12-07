@@ -16,7 +16,7 @@ use antecedent::analysis::evidence_ledger::{
     SourceStatus, TransportIdentity,
 };
 use antecedent::analysis::sequential_evaluation::EvidenceLedger;
-use antecedent::contract::evidence_ledger::EffectiveObservations;
+use antecedent::contract::evidence_ledger::{EffectiveObservations, SynthesisOperation};
 use antecedent::inference::synthesis::{BetweenStudyMethod, MeanPrior, TauPrior};
 use antecedent::{
     BetweenStudy, BorrowingRequest, ConsumedEvidenceLedger, DependenceRangeRequest,
@@ -647,7 +647,7 @@ impl EvidenceLedgerHandle {
         Ok(record.label == label
             && matches!(
                 &record.operation,
-                antecedent_contract::evidence_ledger::SynthesisOperation::RepeatedObservationUse { sources, stage }
+                SynthesisOperation::RepeatedObservationUse { sources, stage }
                     if sources.as_slice() == [source] && stage == "decision"
             ))
     }

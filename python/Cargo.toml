@@ -33,8 +33,6 @@ accelerator-wgpu = ["ml-neural", "antecedent/ml-neural-wgpu"]
 [dependencies]
 blake3.workspace = true
 antecedent = { workspace = true }
-antecedent-data = { workspace = true }
-antecedent-contract = { workspace = true }
 # `extension-module` is also set on the workspace pyo3 dependency: this cdylib
 # must not link libpython. `build.rs` links libpython only into the test harness.
 # `multiple-pymethods` is the second impl on Dag, Cpdag, Pag, and Admg.

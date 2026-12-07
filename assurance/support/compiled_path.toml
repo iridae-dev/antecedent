@@ -6431,3 +6431,26 @@ path = "antecedent::analysis::scientific_bridge_measurement::derive_measurement_
 source = "crates/antecedent/src/analysis/scientific_bridge_measurement.rs"
 disposition = "forwarded"
 witness = ".derive_with_standard_error("
+
+[[rust_result]]
+path = "antecedent::analysis::finite_joint_observation::evaluate"
+source = "crates/antecedent/src/analysis/finite_joint_observation.rs"
+disposition = "forwarded"
+witness = "let claim = finite_posterior("
+
+[[rust_result]]
+path = "antecedent::analysis::finite_joint_observation::DecisionReceipt::produce"
+source = "crates/antecedent/src/analysis/finite_joint_observation.rs"
+disposition = "forwarded"
+witness = "compile_contract_decision(contract, ContractSource::Law(source.law.clone()), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::finite_joint_observation::DecisionReceipt::consume_expecting"
+source = "crates/antecedent/src/analysis/finite_joint_observation.rs"
+disposition = "consumer"
+witness = "let (again, result, law) = Self::produce(receipt.request.clone(), contract, ctx)?;"
+
+[[row]]
+path = "antecedent_data::recurrent::prepare_recurrent"
+disposition = "not_scientific"
+reason = "Checks declared follow-up and deterministically materializes each unit's outcome and preparation identity for an ordinary compiled study."

@@ -82,7 +82,7 @@ pub mod claim {
 /// The runtime evidence ledger.
 pub mod evidence_ledger {
     pub use antecedent_contract::evidence_ledger::{
-        EffectiveObservations, ResultId, parse_digest_hex,
+        EffectiveObservations, ResultId, SynthesisOperation, parse_digest_hex,
     };
 }
 /// Semantic contract for measurement models.

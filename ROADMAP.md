@@ -165,9 +165,11 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
 
   The binary-prevalence bridge can replay originating survey rows, paired calibration
   rows, the transport derivation, and its propagated spread. It checks the paired
-  rates and detects overlapping survey and calibration membership. Producer-bound
-  behavior-fit membership and aligned uncertainty through the downstream decision
-  remain open.
+  rates and detects overlapping survey and calibration membership. The native
+  finite joint observation model binds those retained sources and behavior rows to
+  the original decision. Within the declared hypotheses, a participant observed
+  across sources contributes one joint likelihood term. Replay preserves aligned
+  measurement and behavioral uncertainty through the compiled utility.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
   Extend prospective valuation beyond the scalar-affine route only when a concrete

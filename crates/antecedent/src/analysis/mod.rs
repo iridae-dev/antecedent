@@ -256,8 +256,8 @@ mod joint_sensitivity_uncertainty;
 pub mod joint_transport_effect_decision;
 pub mod joint_transport_predictive_decision;
 pub mod kernel_programs;
-pub mod longitudinal_joint_sensitivity;
 pub mod longitudinal_arrival_adapter;
+pub mod longitudinal_joint_sensitivity;
 pub mod model_operation;
 pub mod tradeoff_decision_programs;
 pub mod trial_ipw_predictive_decision;
@@ -267,6 +267,7 @@ pub use joint_interval_artifact::{
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
 pub mod events;
+pub mod finite_joint_observation;
 pub mod fitted_dependent_measurement;
 pub mod latent_class_effects;
 pub mod latent_soft_intervention;
