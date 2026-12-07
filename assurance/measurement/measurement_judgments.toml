@@ -62389,6 +62389,7 @@ measurement_digest = "cf4461c7e736f70d43d1f77037adad2c141be691b472681689f72ef85c
 measurement_receipt = "3659999196fab28934851f9e189248100c9b3ccf0210fb2d2fe445969d6f1d3f"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "a83d90fe895275f0a80dfc27bf60294140b61a6c88f51627599a91a378aaf943", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "a83d90fe895275f0a80dfc27bf60294140b61a6c88f51627599a91a378aaf943", to_fingerprint = "1c2df8c14aad9e48d34e079971167ff17ea400edf63c33f5aaf3ca6334705e1c", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62397,6 +62398,7 @@ measurement_digest = "efbd771d454957c4f82c8794fb4d5c0de60420a4ad960873b5bbee57f9
 measurement_receipt = "0293a63c12b34ca14a8d95b8b044488be39f9ae65f911420d6fc670b36870964"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "dc83124bfab065635b39334967ea2919942ab569a6f0e00c644d1435b2083bc3", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "dc83124bfab065635b39334967ea2919942ab569a6f0e00c644d1435b2083bc3", to_fingerprint = "e49a067165cf853c3ed243d96904f12550b8bf83ba31c3162e551983e6c04d9c", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62405,6 +62407,7 @@ measurement_digest = "f3f9e8f8a8e24142bb3b549ffece55bd76a15415b7985fa6648289ad0d
 measurement_receipt = "52236051f5865f8e4412bc99f2fde6a326faebee2d38388eaa2febffbdedea0f"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "d39af608c6a400a9b046798747ea059bfb7e1750be6e251af199b51873561d24", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "d39af608c6a400a9b046798747ea059bfb7e1750be6e251af199b51873561d24", to_fingerprint = "f3f5b33d417069bf9cab91990331ad5d7bff37a5a186c5b771fbcd181aa3f375", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62413,6 +62416,7 @@ measurement_digest = "b3c926864e8674184ce893fad44b0c4224e96847d934b5ae6175bf75f7
 measurement_receipt = "c0a802ddb2b3dc67c25a89460f2aab8a797cb0eba6e6818f409c127446a66d34"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "d8b3c5a09badfcc31758c169d9ede6d7c0f1bb34339ecb615136a9e9495464a6", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "d8b3c5a09badfcc31758c169d9ede6d7c0f1bb34339ecb615136a9e9495464a6", to_fingerprint = "98fe31818954e9a9c1b743493fe34d12b683b7717fa0825b23ea7f407bd3160d", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62421,6 +62425,7 @@ measurement_digest = "bbff581d2c9591739ae3d32f9ffdc51c9d30b0bf4462635a2cca481e28
 measurement_receipt = "7f4e9de01572727c3351283c961fdecb532769871e590967fc8a3ed0edaad637"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "106c0cb4c449c1e79de098d1ba5b7ef74bba93ac53c70848dfc8696bd1f7e370", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "106c0cb4c449c1e79de098d1ba5b7ef74bba93ac53c70848dfc8696bd1f7e370", to_fingerprint = "a9648a3ce6a0417f0f35d7160770225d5391b0d143acd43f9bc70657db8fee69", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62429,6 +62434,7 @@ measurement_digest = "0de60fb1a3957dd88c9541f596bd60b35c8675b394a88f2a9c6c6a3843
 measurement_receipt = "cdb11a0df63bb7832f39086a40c05b4807353bed8f07bba7b3d9fb75690e356e"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "bb665988dc43ffbd0dc71e2b65cc998d98715ff8d3f066eebc934c21a95d87b9", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "bb665988dc43ffbd0dc71e2b65cc998d98715ff8d3f066eebc934c21a95d87b9", to_fingerprint = "02192842c5a743f3f89c8ac3ee3ccece5b5605f382265999e2831dd94fbdbf52", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62437,6 +62443,7 @@ measurement_digest = "c421b7e256b16b92228d8d7e41d790ac54968a7cc82b724ad86feb6550
 measurement_receipt = "21a6da138a333ddf93fcb24ed1c2078590da6d8d4dea28e40f2af7f4ca9ae284"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "7497bab1a514826019ea596775e4ce0cd610f7bb35ed6a649e37fdac2a38c87a", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "7497bab1a514826019ea596775e4ce0cd610f7bb35ed6a649e37fdac2a38c87a", to_fingerprint = "be844efd802e7c24d97c862bf31d571a239d8448eb3cf9a94b60130ec1b97eb2", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62445,6 +62452,7 @@ measurement_digest = "c001527e5717c4cefcc6eb1e606fe3c99d40eb0436e4cf589f235034b7
 measurement_receipt = "e99caa3119d8aab8b01e52a0cf3428ef7ee7856b7ade317b403a14890e9a0859"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "7a7130ce3baf0c9b2ded23c58c7b2611aca154057ca54a3aec06df8291e88df2", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "7a7130ce3baf0c9b2ded23c58c7b2611aca154057ca54a3aec06df8291e88df2", to_fingerprint = "e5f7fdab79932f7d9e57a1579583320df35aa5a81ddf3c08c623aeb5bab33469", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62481,6 +62489,7 @@ measurement_digest = "1a6314ccc04c4f3de1ddab1b92146b141cc174f0757f20e9d6c1da566c
 measurement_receipt = "7e73e7812ef838d8dfecd5fca726f6ce74557ab4e30d6a901aa67848d1dc2ae0"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "aa6d7b8adede24e5f7ee228dc6fdd2e53c58bdfd6e71c1bba13b1ef97749b68b", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "aa6d7b8adede24e5f7ee228dc6fdd2e53c58bdfd6e71c1bba13b1ef97749b68b", to_fingerprint = "14bd1e9b871617829f2a1670ae8d2f0834ded9e1c1bf77af810e827732fd7285", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62489,6 +62498,7 @@ measurement_digest = "a97af5ccdca2ce1e8a38ee9335122ec4b48967b68b4462197f94bd124c
 measurement_receipt = "b0ccae97965058d4ea6dc91e6fa773e64fa0781cf7b1b5efe40c2ed81c393591"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "e214a5557701c5030217bbf72d12d2e2157b3602b9c710de15968c9e57982dc2", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "e214a5557701c5030217bbf72d12d2e2157b3602b9c710de15968c9e57982dc2", to_fingerprint = "5ea8322b89a4e2fb1140f9bb5ce366e1e94dc0909f74db2ea09b2d47077249be", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62497,6 +62507,7 @@ measurement_digest = "ba6eda6047b3a83c0785a44eb61a775f889ba5a66be9182e45b750ffbc
 measurement_receipt = "1986a04307daefafa49f2e63b9f7c69b4610b2b478d20bdc7998633ac8714d50"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "763c79930ea8cc4676a8b5e8329127a7d91edcdbe8426d200b6298de71ad52f1", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "763c79930ea8cc4676a8b5e8329127a7d91edcdbe8426d200b6298de71ad52f1", to_fingerprint = "ef6378f51c48f9550ee1e61cd3563b57a0561fee5904ac3b312e87530abe5beb", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62505,6 +62516,7 @@ measurement_digest = "027039ba1b59cb34f2723dc16a66cda75ab76b051663daed9fff271e19
 measurement_receipt = "b00c301dd87c248a8af18575aee092f930df0970f38c7444bb4b06874577f758"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "587ce89498ed45ed8738c5815908b598ed2bdf1c690bf7188af8e5a61a3a227e", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "587ce89498ed45ed8738c5815908b598ed2bdf1c690bf7188af8e5a61a3a227e", to_fingerprint = "1a32a8ba62e897b5d8557ac8cbf765444a7b3b6db6c75dcae3d0b8fada9fd314", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62513,6 +62525,7 @@ measurement_digest = "0f9250302e721df16b53b26d1e6f9e74e3ee6036f21324113f2df299be
 measurement_receipt = "15e62a399eb65abf4254b817afdaf55310d0e2df78e638c8a3df17a6d9f29a81"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "1bbecbd11c85d4e1fab356e4a48a7b06f31bbb393713a011c046c70ae24866fc", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "1bbecbd11c85d4e1fab356e4a48a7b06f31bbb393713a011c046c70ae24866fc", to_fingerprint = "0173d8bae85879af458595fe05d98d359ad8b31239951355d1f336762cebdc28", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62521,6 +62534,7 @@ measurement_digest = "8a72eb7caf636a742f50475ddeb83c7708abafe6dd77fa7ca7722c77c2
 measurement_receipt = "80968bd294298cfd9562515c36eb8eb541fac20a081290305435570eb2dcdd05"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "1f84baacd2fc794b0d505cd534821eb5521dc65ac046f371cc141bed655c4d8a", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "1f84baacd2fc794b0d505cd534821eb5521dc65ac046f371cc141bed655c4d8a", to_fingerprint = "10781ef6fa1755bfcd7b60cebda874bec52ffb36f7bbaa366ac205fe01ca05ac", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62529,6 +62543,7 @@ measurement_digest = "74869d2d1a288939974714e0ab7afc90e8be732d7a4af42ca18d89e836
 measurement_receipt = "13649a956abd39cea37f4bf0bfcc919568dd5b01ed70a0a88133ab72d9fd317e"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "bd9b8fe86bf06fdd93faf5d75ea03258caa888aa6c3abe9b156f4f1b6c5d8a11", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "bd9b8fe86bf06fdd93faf5d75ea03258caa888aa6c3abe9b156f4f1b6c5d8a11", to_fingerprint = "fbdee376fd5874f2cba88f139eace9ad7a9f0ee27862b720b2b70d1966c65209", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -62537,6 +62552,7 @@ measurement_digest = "3447266c344d11d4c429f9dc73d1cd7f45fb5c76f96522baa4d8add373
 measurement_receipt = "5daa47a976b91a6be85018159b7b43311c149732e57926d630c59421d207a736"
 chain = [
   { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "e18c3f520675597190b5de4135c245fafccb1f1ab1dde6fc33f41256d6a630fb", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+  { from_fingerprint = "e18c3f520675597190b5de4135c245fafccb1f1ab1dde6fc33f41256d6a630fb", to_fingerprint = "4eb78ef21a2e8d6634a8ae2104e5025c89ccd1040a087f6ef2c9e61d6ce23fe3", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -68113,6 +68129,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_twenty_donors.v2_validation_not_applicable"
+measurement_digest = "2f9cb66003a1d2e59e7eaf39b26880980a75377ce78c35075f417a8efa30c42e"
+measurement_receipt = "118dbd7d60cac1fa516995ad66cdabc8fe58a0c4afc564e233e815e9a1fdd1a4"
+chain = [
+  { from_fingerprint = "8cad7acb74a9688123aa32d536d92f003e3954b14b8ede0ca9659a677be000f9", to_fingerprint = "9f5f8fc9246150696cda6e175a6db1cdf0da7b4d974dcc13fa4745130e5ab286", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable"
 measurement_digest = "99a8cfba14fa35009650e7d963964d3007aec00628bdedc43875afc64180355b"
 measurement_receipt = "fdfee879468bbffd0897922cb473bc3a81def56306ff4e751987ee093e6752e6"
@@ -68156,6 +68180,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_twenty_donors.v2_validation_not_applicable"
+measurement_digest = "60cb3e8681e02da85be6f18af043fba43e24f54a4f12bf625543a597b83f4c2a"
+measurement_receipt = "84486d6bbc1ab0f08c58090175d49b77ffe4d34186a433c71a360e486c8eeaab"
+chain = [
+  { from_fingerprint = "8cad7acb74a9688123aa32d536d92f003e3954b14b8ede0ca9659a677be000f9", to_fingerprint = "82a86c893121064c4c38d7f2f7e29056bacb762728216842c7155cb89d3807ca", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable"
 measurement_digest = "07fc309fed923f68a780c32484372f80f805f112abf31cac52a04709ad3d6340"
 measurement_receipt = "cec3a4499fa6b6e811b848fce4a5765d07caac340e45adaa7d326f90e1937e16"
@@ -68181,6 +68213,14 @@ chain = [
   { from_fingerprint = "508f19666103fcff453f32df863c53e8e44fb2b4fefb70eddd10d61578c6c6e1", to_fingerprint = "0850134884e8df7aec96dd7d6e9f91938812f3dcb76b8c811fedb9216061d8c0", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "0850134884e8df7aec96dd7d6e9f91938812f3dcb76b8c811fedb9216061d8c0", to_fingerprint = "69a5ea0ea8d5e5ab555f89b6dda64bb006f6a512d0b1f5c3d4a7b26dd27841c5", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "69a5ea0ea8d5e5ab555f89b6dda64bb006f6a512d0b1f5c3d4a7b26dd27841c5", to_fingerprint = "5f4d1455aa5222984e6031b7c30a33b270fda992ba9c91f386271b2ed78c8678", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors.v2_validation_not_applicable"
+measurement_digest = "591b84739d05de234448c938a84b73e0dd6208179d0d26983c4b9c2e190becd7"
+measurement_receipt = "8152a79437277aabff37fc71a3af2e6cda057317b17d5c8f76708ba5f1ff046e"
+chain = [
+  { from_fingerprint = "8cad7acb74a9688123aa32d536d92f003e3954b14b8ede0ca9659a677be000f9", to_fingerprint = "c817bf6a2a9c0805e9a0f59bedbf6809e9d75f65cce7da34acdae322660e68e8", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -68224,6 +68264,14 @@ chain = [
   { from_fingerprint = "42913387b99b4a64e75fcdad728e9385c7f1e0c1d5eb56746935fd747802732d", to_fingerprint = "4b8c31d5cfc07ef5cb51c6ec034673ebe0430ce8baf02389b4ad940af9b03624", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "4b8c31d5cfc07ef5cb51c6ec034673ebe0430ce8baf02389b4ad940af9b03624", to_fingerprint = "03f1abd7c37bb1dee270ab85c88f582a8048b65ebbc839344c8011cb6202016d", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "03f1abd7c37bb1dee270ab85c88f582a8048b65ebbc839344c8011cb6202016d", to_fingerprint = "e7be9283efa96abfa03d6aa3b43bc27fb8c31cccc289e11ef6b182e4526d1eb2", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors.v2_validation_not_applicable"
+measurement_digest = "3f1db250544860c1cd5a20081daa7597e384e0349ca26579f91e7547fc9ad457"
+measurement_receipt = "3b659b757e25f521877d7d29fb432239ea26aa475c0f9089d41b94951fe39d65"
+chain = [
+  { from_fingerprint = "8cad7acb74a9688123aa32d536d92f003e3954b14b8ede0ca9659a677be000f9", to_fingerprint = "d1487d166ee45273b929fd2d5b0f941e614da7ffed44999a52652cc648489d60", reason = "The only scientific source change since this record was current is the static prepared frequency-weighted change-refit noise reuse. It preserves seeded draws and output bits under its guarded cache and otherwise uses the original path; this semi-elasticity or synthetic-control study does not change its generator, scoring, output or scientific claim. The original measurement receipt and earlier reviews are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
