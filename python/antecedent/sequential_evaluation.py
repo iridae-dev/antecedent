@@ -79,11 +79,14 @@ from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
+from .evidence_generation import check_evidence_generation
 from .execution import Execution, resolve_execution
 from .measurement_models import MeasurementModel
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
+    from .evidence_generation import EvidenceGenerationBinding
+    from .evidence_ledger import EvidenceLedger
 
 __all__ = [
     "Action",
@@ -1221,32 +1224,67 @@ class EvaluationArtifact(ScientificResult):
         return _decisions(self.summary["decisions"])
 
     @cached_property
-    def _decision_index(self) -> tuple[str, dict[_History, DecisionReceipt]]:
-        return str(self.identities["model"]), {row.history: row for row in self.decisions}
+    def _decision_index(self) -> tuple[str, str, dict[_History, DecisionReceipt]]:
+        identities = self.identities
+        return (
+            str(identities["model"]),
+            str(identities["evaluation"]),
+            {row.history: row for row in self.decisions},
+        )
 
     def decision_at(
-        self, history: Sequence[tuple[int, int]], *, expected_model: str
+        self,
+        history: Sequence[tuple[int, int]],
+        *,
+        expected_model: str,
+        ledger: EvidenceLedger | None = None,
+        evidence_binding: EvidenceGenerationBinding | None = None,
+        retained_binding: str | None = None,
+        expected_head: str | None = None,
     ) -> DecisionReceipt:
         """Read the retained decision for a reachable history of the expected model.
 
         Histories use the model's action and observation indices. The receipt includes
         any forced decision. Consuming the artifact checks its execution once; this
-        method reads the retained plan without fitting or searching. Check current
-        evidence standing independently before deployment.
+        method reads the retained plan without fitting or searching. For current
+        deployment, supply the ledger, the generation binding for the evaluation
+        identity, its independently retained identity and the trusted ledger head.
+        Serialize the check and publication with ledger writes.
         """
         if not isinstance(self._handle, _native.SequentialEvaluationArtifact):
             raise CausalTypeError("policy lookup requires a checked native evaluation artifact")
-        model, decisions = self._decision_index
+        model, evaluation, decisions = self._decision_index
         if model != expected_model:
             raise CausalValueError("retained policy model differs from the expected model")
         key = _history(history, "history")
         try:
-            return decisions[key]
+            receipt = decisions[key]
         except KeyError:
             raise CausalUnsupportedError(
                 "the history has no reachable decision in the retained policy",
                 reason_code="history_support_violated",
             ) from None
+        if any(
+            value is not None
+            for value in (ledger, evidence_binding, retained_binding, expected_head)
+        ):
+            if (
+                ledger is None
+                or evidence_binding is None
+                or retained_binding is None
+                or expected_head is None
+            ):
+                raise CausalValueError(
+                    "current policy use requires a ledger, binding, retained binding and head"
+                )
+            check_evidence_generation(
+                ledger,
+                evidence_binding,
+                retained_binding=retained_binding,
+                expected_authority=evaluation,
+                expected_head=expected_head,
+            )
+        return receipt
 
     @property
     def model(self) -> FiniteModel:

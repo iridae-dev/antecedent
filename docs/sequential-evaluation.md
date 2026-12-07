@@ -235,8 +235,17 @@ looks up the checked action probabilities and any forced decision for that
 history. Keep the expected model and evaluation identities independently of the
 stored bytes. The lookup indexes the retained receipts once. It refuses an
 unreachable history or a different expected model. The lookup uses the original
-verified execution and does no fitting or policy search. A separate evidence
-standing check is required when using an artifact as a current policy.
+verified execution without fitting or policy search.
+
+For current deployment, register the evaluation's evidence with
+`evidence_generation.register_evidence_generation` using the independently
+retained evaluation identity as `authority_identity`. Pass `ledger`,
+`evidence_binding`, `retained_binding` and the trusted `expected_head` to
+`artifact.decision_at(...)`. The lookup checks native ledger standing for that
+exact evaluation. A policy evaluated on the same model has its own evaluation
+identity. The caller attests the registered observations' relationship to the
+evaluation and serializes the check and publication with ledger writes.
+Withdrawal blocks the checked current path. Historical lookups remain available.
 
 ## Decision notes
 

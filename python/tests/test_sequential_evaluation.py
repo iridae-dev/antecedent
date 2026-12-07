@@ -37,6 +37,8 @@ from pathlib import Path
 import pytest
 from antecedent import CancellationToken, Execution, _native
 from antecedent import _reason_details as reason_details
+from antecedent import evidence_generation as eg
+from antecedent import evidence_ledger as el
 from antecedent import measurement_models as mm
 from antecedent import sequential_evaluation as se
 from antecedent.errors import CausalTypeError, CausalValueError
@@ -953,6 +955,47 @@ def sealed():
             rollouts=(9, 300),
         )
     )
+
+
+def test_current_policy_requires_the_evaluation_bound_to_the_current_ledger_head():
+    problem, artifact = sealed()
+    model = artifact.identities["model"]
+    evaluation = artifact.identities["evaluation"]
+    ledger = el.EvidenceLedger()
+    binding = eg.register_evidence_generation(
+        ledger,
+        authority_identity=evaluation,
+        source_kind="observation_set",
+        observations=el.rows("policy-evidence", [1, 2]),
+        expected_count=2,
+    )
+    saved_head = ledger.head
+    binding_identity = binding.identity
+    retained = {
+        "expected_model": model,
+        "ledger": ledger,
+        "evidence_binding": binding,
+        "retained_binding": binding_identity,
+        "expected_head": saved_head,
+    }
+    history = ((INSPECT, ALARM),)
+    historical = artifact.decision_at(history, expected_model=model)
+    assert artifact.decision_at(history, **retained) == historical
+    assert historical.actions == ((REPAIR, 1.0),)
+
+    sibling = se.seal(problem, det("ship_now", {(): SHIP}))
+    assert sibling.identities["model"] == model
+    with pytest.raises(CausalValueError, match="retained authority"):
+        sibling.decision_at((), **retained)
+    with pytest.raises(CausalValueError, match="requires a ledger"):
+        artifact.decision_at(history, expected_model=model, ledger=ledger)
+
+    require_success(ledger.revise_source(el.SourceRevision.withdraw(binding.source, "withdrawn")))
+    with pytest.raises(CausalValueError, match="trusted current revision"):
+        artifact.decision_at(history, **retained)
+    with pytest.raises(CausalValueError, match="no longer current"):
+        artifact.decision_at(history, **{**retained, "expected_head": ledger.head})
+    assert artifact.decision_at(history, expected_model=model) == historical
 
 
 def test_the_artifact_replays_bit_for_bit_and_carries_receipts():
