@@ -687,7 +687,6 @@ mod checkpoint_tests {
 
     #[test]
     fn chains_interrupted_and_resumed_equal_the_uninterrupted_posterior() {
-        crate::evidence_unit!("capability", "structural.nested_markov_posterior");
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let direct = compiled.fit(&ctx).unwrap();
@@ -712,7 +711,6 @@ mod checkpoint_tests {
 
     #[test]
     fn resumed_measured_scalars_equal_the_uninterrupted_measured_scalars() {
-        crate::evidence_unit!("capability", "structural.nested_markov_posterior");
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let (_, direct) = compiled.measure(&ctx).unwrap();

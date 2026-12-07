@@ -3022,3 +3022,70 @@ mod discovered_envelope {
         assert!(!envelope.formulas_agree());
     }
 }
+
+/// A bootstrap run stopped after 15 and again after 30 of its 40 replicates, with one replicate
+/// state delivered twice, publishes the covariance, replicate digest and means of the
+/// uninterrupted run bit for bit, and each stopped state holds exactly the replicates run.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_for_bit() {
+    use antecedent::analysis::kernel_programs::scenario_covariance::CovarianceStep;
+    antecedent::evidence_unit!("capability", "structural.shared_scenario_covariance");
+    const UNIT: &str = "structural.shared_scenario_covariance";
+    const IMPLEMENTATION: [u8; 32] = [5; 32];
+    let spec = CovarianceSpec {
+        table: RowTableWire {
+            columns: vec!["z".into(), "x".into(), "y".into()],
+            unit_ids: (0..COVARIANCE_ROWS.len()).map(|i| format!("u{i}")).collect(),
+            rows: COVARIANCE_ROWS.iter().map(|&(z, x, y)| vec![z, x, y]).collect(),
+        },
+        scenarios: vec![
+            linear_scenario(
+                "a",
+                "snapshot:rows-v1",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 0), ("y", 1)])],
+            ),
+            linear_scenario(
+                "b",
+                "snapshot:rows-v1",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 1), ("y", 0)])],
+            ),
+        ],
+        method: CovarianceMethodWire::SharedRowBootstrap {
+            replicates: 40,
+            seed: 7,
+            max_failure_fraction: 0.0,
+        },
+    };
+    let ctx = ctx();
+    let compiled = Study::compile_scenario_covariance(spec, &ctx).unwrap();
+    assert_unit(&compiled.plan_view(), UNIT);
+    let Some(direct) = published(UNIT, compiled.covariance(&ctx)) else {
+        return;
+    };
+    let step = |work: u64, held: &[(&[u8], &str)]| {
+        published(UNIT, compiled.advance(work, &IMPLEMENTATION, held, &ctx))
+    };
+    let Some(CovarianceStep::Pending(first)) = step(15, &[]) else {
+        return;
+    };
+    assert_eq!((first.completed, first.total), (15, 40));
+    let held = [(first.bytes.as_slice(), first.identity.as_str())];
+    let Some(CovarianceStep::Pending(second)) = step(15, &held) else {
+        panic!("30 of 40 replicates are held");
+    };
+    assert_eq!(second.completed, 30);
+    let held = [
+        (second.bytes.as_slice(), second.identity.as_str()),
+        (first.bytes.as_slice(), first.identity.as_str()),
+        (second.bytes.as_slice(), second.identity.as_str()),
+    ];
+    let Some(CovarianceStep::Complete(resumed)) = step(15, &held) else {
+        panic!("every replicate is held");
+    };
+    let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&resumed.covariance), bits(&direct.covariance));
+    assert_eq!(bits(&resumed.means), bits(&direct.means));
+    assert_eq!(resumed.replicate_digest, direct.replicate_digest);
+    assert_eq!(resumed.replicates_total, direct.replicates_total);
+}
