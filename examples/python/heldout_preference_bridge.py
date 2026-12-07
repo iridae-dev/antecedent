@@ -98,7 +98,11 @@ def measurement_transport(*, include_invariance=True, include_inputs=False):
             [model],
             analysis,
             mm.BinaryPrevalenceRows(
-                "people", [(str(24 + i), bool(value)) for i, value in enumerate(SURVEY)]
+                "people", [(str(24 + i), bool(value)) for i, value in enumerate(SURVEY)],
+                validation=mm.BinaryValidationRows(
+                    "people", [(str(16 + i), bool(reference), bool(recorded))
+                               for i, (reference, recorded) in enumerate(MEASUREMENT_VALIDATION)]
+                ),
             ),
             structure=structure,
         )

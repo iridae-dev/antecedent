@@ -124,6 +124,7 @@ __all__ = [
     "BinaryParameters",
     "BinaryPrevalenceData",
     "BinaryPrevalenceRows",
+    "BinaryValidationRows",
     "BinaryRates",
     "CategoricalData",
     "CategoricalParameters",
@@ -794,14 +795,27 @@ class BinaryPrevalenceData:
 
 
 @dataclass(frozen=True, slots=True)
+class BinaryValidationRows:
+    """Original calibration participant keys and paired reference/recorded binary values."""
+
+    namespace: str
+    rows: Sequence[tuple[str, bool, bool]]
+
+    def to_wire(self) -> dict[str, Any]:
+        return {"namespace": self.namespace, "rows": list(self.rows)}
+
+
+@dataclass(frozen=True, slots=True)
 class BinaryPrevalenceRows:
     """Original binary observations and stable participant keys in one namespace."""
 
     namespace: str
     rows: Sequence[tuple[str, bool]]
+    validation: BinaryValidationRows | None = None
 
     def to_wire(self) -> dict[str, Any]:
-        return {"kind": "binary_prevalence_rows", "namespace": self.namespace, "rows": list(self.rows)}
+        return {"kind": "binary_prevalence_rows", "namespace": self.namespace, "rows": list(self.rows),
+                "validation": None if self.validation is None else self.validation.to_wire()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -1633,6 +1647,12 @@ class ConsumedMeasurement(ScientificResult):
     def observation_ids(self) -> tuple[str, ...] | None:
         """Native producer-bound participant identities, or None for aggregate-only artifacts."""
         ids = self._handle.observation_ids()
+        return None if ids is None else tuple(ids)
+
+    @property
+    def validation_observation_ids(self) -> tuple[str, ...] | None:
+        """Producer-bound paired calibration participant IDs, or None when absent."""
+        ids = self._handle.validation_observation_ids()
         return None if ids is None else tuple(ids)
 
     def covers_data_identity(self, identity: str) -> bool:

@@ -293,6 +293,15 @@ fn input_digest(input: &MeasurementInput) -> [u8; 32] {
             for (key, value) in &source.rows {
                 writer.text(key).word(u64::from(*value));
             }
+            if let Some(validation) = &source.validation {
+                writer
+                    .text("paired_validation_v1")
+                    .text(&validation.namespace)
+                    .word(validation.rows.len() as u64);
+                for (key, reference, observed) in &validation.rows {
+                    writer.text(key).word(u64::from(*reference)).word(u64::from(*observed));
+                }
+            }
         }
         MeasurementInput::BinaryPrevalence { events, total } => {
             variant(&mut writer, "binary_prevalence").word(*events).word(*total);

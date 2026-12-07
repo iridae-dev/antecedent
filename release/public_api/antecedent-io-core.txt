@@ -810,6 +810,7 @@ impl core::clone::Clone for antecedent_io_core::interface_contract_artifact::Sup
 impl core::clone::Clone for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl core::clone::Clone for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::clone::Clone for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl core::clone::Clone for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl core::clone::Clone for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional
 impl core::clone::Clone for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl core::clone::Clone for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact
@@ -1445,6 +1446,7 @@ impl core::cmp::Eq for antecedent_io_core::interface_contract_artifact::SupportW
 impl core::cmp::Eq for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl core::cmp::Eq for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::cmp::Eq for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl core::cmp::Eq for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl core::cmp::Eq for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional
 impl core::cmp::Eq for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl core::cmp::Eq for antecedent_io_core::measurement_model_wire::MeasurementModelMetadata
@@ -2179,6 +2181,7 @@ impl core::cmp::PartialEq for antecedent_io_core::interface_contract_artifact::S
 impl core::cmp::PartialEq for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl core::cmp::PartialEq for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::cmp::PartialEq for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl core::cmp::PartialEq for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl core::cmp::PartialEq for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional
 impl core::cmp::PartialEq for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl core::cmp::PartialEq for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact
@@ -3287,6 +3290,7 @@ impl core::fmt::Debug for antecedent_io_core::interface_contract_artifact::Suppo
 impl core::fmt::Debug for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl core::fmt::Debug for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::fmt::Debug for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl core::fmt::Debug for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl core::fmt::Debug for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional
 impl core::fmt::Debug for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl core::fmt::Debug for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact
@@ -4436,6 +4440,7 @@ impl core::marker::Freeze for antecedent_io_core::interface_contract_artifact::S
 impl core::marker::Freeze for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::marker::Freeze for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::marker::Freeze for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::marker::Freeze for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::marker::Freeze for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::marker::Freeze for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::marker::Freeze for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -5371,6 +5376,7 @@ impl core::marker::Send for antecedent_io_core::interface_contract_artifact::Sup
 impl core::marker::Send for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::marker::Send for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::marker::Send for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::marker::Send for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::marker::Send for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::marker::Send for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::marker::Send for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -6240,6 +6246,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::interface_contrac
 impl core::marker::StructuralPartialEq for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::marker::StructuralPartialEq for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl core::marker::StructuralPartialEq for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl core::marker::StructuralPartialEq for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional
 impl core::marker::StructuralPartialEq for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact
@@ -7160,6 +7167,7 @@ impl core::marker::Sync for antecedent_io_core::interface_contract_artifact::Sup
 impl core::marker::Sync for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::marker::Sync for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::marker::Sync for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::marker::Sync for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::marker::Sync for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::marker::Sync for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::marker::Sync for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -8096,6 +8104,7 @@ impl core::marker::Unpin for antecedent_io_core::interface_contract_artifact::Su
 impl core::marker::Unpin for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::marker::Unpin for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::marker::Unpin for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::marker::Unpin for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::marker::Unpin for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::marker::Unpin for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::marker::Unpin for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -9032,6 +9041,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::interface_c
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -9967,6 +9977,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::interface_cont
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::interface_contract_artifact::UncertaintyWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::measurement_model_wire::BinaryObservationRows [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::measurement_model_wire::BinaryValidationRows [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::measurement_model_wire::CategoricalReplayFunctional [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::measurement_model_wire::MeasurementModelArtifact [auto]
@@ -10713,6 +10724,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::interface_contract_artif
 impl serde_core::ser::Serialize for antecedent_io_core::interface_contract_artifact::SupportWire
 impl serde_core::ser::Serialize for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl serde_core::ser::Serialize for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl serde_core::ser::Serialize for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl serde_core::ser::Serialize for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl serde_core::ser::Serialize for antecedent_io_core::measurement_model_wire::MeasurementModelMetadata
 impl serde_core::ser::Serialize for antecedent_io_core::measurement_model_wire::MeasurementModelWire
@@ -11530,6 +11542,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::interface_con
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::interface_contract_artifact::SupportWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::interface_contract_artifact::UncertaintyWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::measurement_model_wire::BinaryObservationRows
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::measurement_model_wire::BinaryValidationRows
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::measurement_model_wire::MeasurementModelMetadata
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::measurement_model_wire::MeasurementModelWire
@@ -15242,6 +15255,9 @@ pub field antecedent_io_core::joint_law_propagation_artifact::JointLawPropagatio
 pub field antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits::max_text_bytes: usize
 pub field antecedent_io_core::measurement_model_wire::BinaryObservationRows::namespace: alloc::string::String
 pub field antecedent_io_core::measurement_model_wire::BinaryObservationRows::rows: alloc::vec::Vec<(alloc::string::String, bool)>
+pub field antecedent_io_core::measurement_model_wire::BinaryObservationRows::validation: core::option::Option<antecedent_io_core::measurement_model_wire::BinaryValidationRows>
+pub field antecedent_io_core::measurement_model_wire::BinaryValidationRows::namespace: alloc::string::String
+pub field antecedent_io_core::measurement_model_wire::BinaryValidationRows::rows: alloc::vec::Vec<(alloc::string::String, bool, bool)>
 pub field antecedent_io_core::measurement_model_wire::MeasurementIdentityWire::arm: alloc::string::String
 pub field antecedent_io_core::measurement_model_wire::MeasurementIdentityWire::evidence: alloc::string::String
 pub field antecedent_io_core::measurement_model_wire::MeasurementIdentityWire::measurement: alloc::string::String
@@ -17060,6 +17076,7 @@ pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifa
 pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn to_bytes(contract: &antecedent_contract::interface_contract::declaration::InterfaceContract, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>::fn refusal(&self) -> core::option::Option<(&'static str, alloc::string::String, alloc::string::String)>
 pub fn <antecedent_io_core::measurement_model_wire::BinaryObservationRows>::fn identity(&self) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::measurement_model_wire::BinaryObservationRows>::fn validate_calibration(&self, model: &antecedent_core::measurement_model::MeasurementModel) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn covers_data_identity(&self, identity: &antecedent_core::identity::SemanticDigest) -> bool
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes(bytes: &[u8], expected_model_identity: &str) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_model_identity: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
@@ -18502,6 +18519,7 @@ pub struct antecedent_io_core::interface_contract_artifact::SupportWire
 pub struct antecedent_io_core::interface_contract_artifact::UncertaintyWire
 pub struct antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 pub struct antecedent_io_core::measurement_model_wire::BinaryObservationRows
+pub struct antecedent_io_core::measurement_model_wire::BinaryValidationRows
 pub struct antecedent_io_core::measurement_model_wire::MeasurementIdentityWire
 pub struct antecedent_io_core::measurement_model_wire::MeasurementModelArtifact
 pub struct antecedent_io_core::measurement_model_wire::MeasurementModelArtifact has private fields

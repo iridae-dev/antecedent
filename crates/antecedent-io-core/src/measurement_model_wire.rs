@@ -311,6 +311,16 @@ pub enum CategoricalReplayFunctional {
     },
 }
 
+/// Paired reference and recorded values from the original calibration participants.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BinaryValidationRows {
+    /// Namespace shared with other observation-bearing sources.
+    pub namespace: String,
+    /// Ordered participant keys, reference values, and recorded values.
+    pub rows: Vec<(String, bool, bool)>,
+}
+
 /// Actual binary observations and stable participant keys retained by the producer.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -319,6 +329,9 @@ pub struct BinaryObservationRows {
     pub namespace: String,
     /// Ordered participant keys and their actual recorded binary responses.
     pub rows: Vec<(String, bool)>,
+    /// Optional original calibration observations. Absent in older artifacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub validation: Option<BinaryValidationRows>,
 }
 
 impl BinaryObservationRows {
@@ -348,7 +361,106 @@ impl BinaryObservationRows {
             );
             writer.text(&id.to_hex()).word(u64::from(*value));
         }
+        if let Some(validation) = &self.validation {
+            if validation.namespace.trim().is_empty()
+                || validation.namespace.len() > 256
+                || validation.rows.is_empty()
+                || validation.rows.len() > 100_000
+            {
+                return Err(convert("invalid binary validation source"));
+            }
+            let survey: std::collections::BTreeSet<_> = self
+                .rows
+                .iter()
+                .map(|(key, _)| {
+                    antecedent_contract::evidence_ledger::ObservationId::from_key(
+                        &self.namespace,
+                        key.as_bytes(),
+                    )
+                })
+                .collect();
+            let mut ids = std::collections::BTreeSet::new();
+            writer
+                .text("paired_validation_v1")
+                .text(&validation.namespace)
+                .word(validation.rows.len() as u64);
+            for (key, reference, observed) in &validation.rows {
+                if key.trim().is_empty() || key.len() > 256 {
+                    return Err(convert("invalid binary validation participant key"));
+                }
+                let id = antecedent_contract::evidence_ledger::ObservationId::from_key(
+                    &validation.namespace,
+                    key.as_bytes(),
+                );
+                if !ids.insert(id) {
+                    return Err(convert("duplicate binary validation participant key"));
+                }
+                if survey.contains(&id) {
+                    return Err(refused(
+                        "measurement survey and validation share observations; their independent variance is unsupported",
+                    ));
+                }
+                writer.text(&id.to_hex()).word(u64::from(*reference)).word(u64::from(*observed));
+            }
+        }
         Ok(SemanticDigest::from_bytes(writer.finish()))
+    }
+
+    /// Check that retained paired rows reproduce the model's rates and variances.
+    ///
+    /// # Errors
+    /// The reference groups, sample declaration, or model parameters do not match.
+    pub fn validate_calibration(&self, model: &MeasurementModel) -> Result<(), IoError> {
+        self.identity()?;
+        let Some(validation) = &self.validation else {
+            return Ok(());
+        };
+        let ParameterEvidence::ValidationSample { units, .. } = &model.evidence else {
+            return Err(refused("paired validation rows require validation-sample model evidence"));
+        };
+        if *units != validation.rows.len() as u64 {
+            return Err(refused("validation unit count differs"));
+        }
+        let MeasurementParameters::Binary { rates, .. } = &model.parameters else {
+            return Err(refused("paired binary validation needs binary rates"));
+        };
+        if !matches!(model.structure, ErrorStructure::NonDifferential)
+            || rates.len() != 1
+            || rates[0].arm_id.is_some()
+        {
+            return Err(refused("paired validation supports shared non-differential rates"));
+        }
+        let n1 = validation.rows.iter().filter(|(_, reference, _)| *reference).count();
+        let n0 = validation.rows.len() - n1;
+        if n1 == 0 || n0 == 0 {
+            return Err(refused("both reference levels need validation rows"));
+        }
+        let sensitivity =
+            validation.rows.iter().filter(|(_, r, o)| *r && *o).count() as f64 / n1 as f64;
+        let specificity =
+            validation.rows.iter().filter(|(_, r, o)| !*r && !*o).count() as f64 / n0 as f64;
+        let expected = [
+            sensitivity,
+            specificity,
+            sensitivity * (1.0 - sensitivity) / n1 as f64,
+            specificity * (1.0 - specificity) / n0 as f64,
+        ];
+        let actual = [
+            rates[0].sensitivity,
+            rates[0].specificity,
+            rates[0].sensitivity_variance,
+            rates[0].specificity_variance,
+        ];
+        if expected
+            .iter()
+            .zip(actual)
+            .any(|(a, b)| (a - b).abs() > 1e-10 * (1.0 + a.abs().max(b.abs())))
+        {
+            return Err(refused(
+                "paired validation rows do not reproduce the model rates and variances",
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -1067,7 +1179,7 @@ pub fn replay_values(
             MeasurementReplay::BinaryPrevalenceRows { source, arm_id },
             parameters @ MeasurementParameters::Binary { .. },
         ) => {
-            source.identity()?;
+            source.validate_calibration(model)?;
             let events = source.rows.iter().filter(|(_, value)| *value).count() as u64;
             let ordinary = MeasurementReplay::BinaryPrevalence {
                 events,

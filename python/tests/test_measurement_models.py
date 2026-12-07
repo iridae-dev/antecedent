@@ -137,6 +137,7 @@ def test_binary_prevalence_rows_replay_exact_producer_observations():
         )
     )
     assert replay.point == pytest.approx((0.5 + 0.8 - 1) / 0.7)
+    assert replay.validation_observation_ids is None
     assert replay.observation_ids == tuple(observation_id("participants", key) for key in ("a", "b", "c", "d"))
     ledger = EvidenceLedger()
     survey = ledger.add_source(
@@ -164,6 +165,59 @@ def test_binary_prevalence_rows_replay_exact_producer_observations():
     duplicate = mm.BinaryPrevalenceRows("participants", [("a", False), ("a", True)])
     with pytest.raises(CausalValueError):
         mm.prepare_measurement_model(binary_model([rates(0.9, 0.8)]), analysis(), duplicate)
+
+
+def test_binary_prevalence_retains_and_checks_paired_validation(tmp_path):
+    from antecedent.artifacts import artifact_identity
+    from antecedent.errors import CausalError
+    from antecedent.evidence_ledger import observation_id
+
+    validation_rows = [(f"v{i}", reference, observed) for i, (reference, observed) in enumerate(
+        [(False, False), (False, True), (False, False), (False, False),
+         (True, True), (True, False), (True, True), (True, True)]
+    )]
+    survey = [("s0", False), ("s1", True), ("s2", False), ("s3", True)]
+    validation = mm.BinaryValidationRows("people", validation_rows)
+    model = binary_model([rates(0.75, 0.75, 3 / 64, 3 / 64)],
+        evidence=mm.ParameterEvidence.validation_sample("calibration", units=8))
+    def estimate(data):
+        return require_success(mm.prepare_measurement_model(model, analysis(), data).estimate())
+    data = mm.BinaryPrevalenceRows("people", survey, validation)
+    result = estimate(data)
+    artifact = bytes(result.export())
+    retained = artifact_identity(artifact)
+    replay = require_success(mm.consume_measurement_model_artifact(
+        artifact, result.model_identity, retained_identity=retained))
+    assert replay.point == pytest.approx(0.5)
+    assert replay.validation_observation_ids == tuple(observation_id("people", row[0]) for row in validation_rows)
+    path = tmp_path / "measurement.bin"
+    path.write_bytes(artifact)
+    worker = """
+import sys
+from pathlib import Path
+from antecedent import measurement_models as mm
+from antecedent.outcomes import require_success
+r = require_success(mm.consume_measurement_model_artifact(Path(sys.argv[1]).read_bytes(), sys.argv[2], retained_identity=sys.argv[3]))
+print(" ".join(r.validation_observation_ids))
+"""
+    loaded = subprocess.run([sys.executable, "-c", worker, str(path), result.model_identity, retained],
+        check=True, capture_output=True, text=True, timeout=30)
+    assert loaded.stdout.strip().split() == list(replay.validation_observation_ids)
+    renamed = mm.BinaryValidationRows("people", [("changed", *validation_rows[0][1:]), *validation_rows[1:]])
+    changed = estimate(mm.BinaryPrevalenceRows("people", survey, renamed))
+    assert changed.point == pytest.approx(result.point)
+    assert changed.data_identity != result.data_identity
+    with pytest.raises(CausalError):
+        require_success(mm.consume_measurement_model_artifact(bytes(changed.export()), result.model_identity, retained_identity=retained))
+    mismatched = mm.BinaryValidationRows("people", [(validation_rows[0][0], False, True), *validation_rows[1:]])
+    with pytest.raises(CausalError):
+        estimate(mm.BinaryPrevalenceRows("people", survey, mismatched))
+    duplicate = mm.BinaryValidationRows("people", [validation_rows[0], validation_rows[0], *validation_rows[2:]])
+    with pytest.raises(CausalError):
+        estimate(mm.BinaryPrevalenceRows("people", survey, duplicate))
+    overlapping = mm.BinaryValidationRows("people", [("s0", *validation_rows[0][1:]), *validation_rows[1:]])
+    with pytest.raises(CausalError):
+        estimate(mm.BinaryPrevalenceRows("people", survey, overlapping))
 
 
 def test_binary_prevalence_inverts_the_misclassification_algebra():

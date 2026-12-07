@@ -469,9 +469,11 @@ standard error to the bridge source. A separate retained receipt preserves those
 producer inputs for replay; the ordinary bridge export alone does not. The survey is supplied
 as `BinaryPrevalenceRows`, so the measurement producer binds each participant key and response
 into its artifact and exposes canonical observation IDs on replay. The example compares those
-IDs with the behavior-fit declaration. Aggregate-only measurement artifacts retain unknown
-row provenance, and the behavior-fit identities are still a declaration: this comparison does
-not authenticate the fitted mapping or establish currentness.
+IDs with the behavior-fit declaration. The producer also retains the paired calibration
+participants and checks that their reference/recorded values reproduce the fitted error rates
+and variances, refusing shared survey/calibration rows. Aggregate-only measurement artifacts
+retain unknown row provenance, and behavior-fit identities remain a declaration: this comparison
+does not authenticate the fitted mapping or establish currentness.
 The scientific bridge maps the corrected preference mean to a behavior mean
 under a separate, unresolved cross-population behavioral premise. It carries the
 measurement estimate's delta-method standard error and fitted conditional-rate

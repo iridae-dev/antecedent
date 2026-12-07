@@ -163,10 +163,11 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
   and outcomes. Preserve uncertainty and dependence when combining overlapping sources.
   Treat export privacy and scientific overlap as independent checks. [Scientific bridges](docs/scientific-bridges.md)
 
-  The binary-prevalence bridge can now replay the originating survey rows and the
-  transport derivation with its propagated spread. Its participant IDs can be
-  compared through the existing ledger. Producer-bound validation and behavior-fit
-  membership and their aligned uncertainty through the downstream decision remain open.
+  The binary-prevalence bridge can replay originating survey rows, paired calibration
+  rows, the transport derivation, and its propagated spread. It checks the paired
+  rates and detects overlapping survey and calibration membership. Producer-bound
+  behavior-fit membership and aligned uncertainty through the downstream decision
+  remain open.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
   Extend prospective valuation beyond the scalar-affine route only when a concrete

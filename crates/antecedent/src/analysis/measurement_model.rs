@@ -808,6 +808,9 @@ impl PreparedMeasurementModel {
                 linear_measurement_parts(effect)
             }
             MeasurementInput::BinaryPrevalenceRows { source } => {
+                source
+                    .validate_calibration(&self.model)
+                    .map_err(|error| MeasurementModelRefusal::from_io(&error))?;
                 let identity =
                     source.identity().map_err(|error| MeasurementModelRefusal::from_io(&error))?;
                 let events = source.rows.iter().filter(|(_, value)| *value).count() as u64;

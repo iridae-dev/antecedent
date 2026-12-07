@@ -36,8 +36,8 @@ def test_heldout_bridge_measurement_transport_and_decision_replay():
     assert measurement_replay.point == pytest.approx(measurement.point)
     assert set(measurement_replay.observation_ids) == set(EXAMPLE["SURVEY_IDS"])
     assert set(measurement_replay.observation_ids).isdisjoint(EXAMPLE["TRAIN_IDS"])
-    # Validation IDs are still a separate attestation, not retained in the model artifact.
-    assert set(measurement_replay.observation_ids).isdisjoint(EXAMPLE["MEASUREMENT_IDS"])
+    assert set(measurement_replay.validation_observation_ids) == set(EXAMPLE["MEASUREMENT_IDS"])
+    assert set(measurement_replay.observation_ids).isdisjoint(measurement_replay.validation_observation_ids)
     # Independent delta method: survey binomial variation plus two independently
     # validated error rates; all gradients have magnitude one at this fixture.
     source_variance = (1 / 4 / 8) / (1 / 2) ** 2 + 2 * (3 / 4 * 1 / 4 / 4)

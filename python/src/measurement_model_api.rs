@@ -539,9 +539,25 @@ fn parse_input(value: &Json) -> PyResult<MeasurementInput> {
             }
             let rows: Vec<(String, bool)> = serde_json::from_value(rows_value.clone())
                 .map_err(|error| crate::value_err(format!("invalid binary rows: {error}")))?;
+            let validation = match present(map, "validation") {
+                None => None,
+                Some(value) => {
+                    let validation_rows = value
+                        .get("rows")
+                        .and_then(Json::as_array)
+                        .ok_or_else(|| crate::value_err("validation rows must be a list"))?;
+                    if validation_rows.len() > 100_000 {
+                        return Err(crate::value_err("validation rows exceed bound"));
+                    }
+                    Some(serde_json::from_value(value.clone()).map_err(|error| {
+                        crate::value_err(format!("invalid validation rows: {error}"))
+                    })?)
+                }
+            };
             let source = antecedent::io::measurement_model_wire::BinaryObservationRows {
                 namespace: text(map, "namespace")?,
                 rows,
+                validation,
             };
             source.identity().map_err(|error| crate::value_err(error.to_string()))?;
             Ok(MeasurementInput::BinaryPrevalenceRows { source })
@@ -615,7 +631,9 @@ fn parse_continuous_input(value: &Json) -> PyResult<ContinuousErrorInput> {
             ErrorLocation::Covariate { treatment_column: index(map, "treatment_column")? }
         }
         "outcome" => ErrorLocation::Outcome,
-        other => return Err(crate::value_err(format!("unknown error location `{other}`"))),
+        other => {
+            return Err(crate::value_err(format!("unknown error location `{other}`")));
+        }
     };
     let link = match text(map, "link")?.as_str() {
         "identity" => OutcomeLink::Identity,
@@ -691,7 +709,9 @@ fn parse_provider(value: &Json) -> PyResult<ProviderDeclaration> {
         "functional" => ExternalPosteriorKind::Functional,
         "causal_functional" => ExternalPosteriorKind::CausalFunctional,
         "structural_model" => ExternalPosteriorKind::StructuralModel,
-        other => return Err(crate::value_err(format!("unknown posterior kind `{other}`"))),
+        other => {
+            return Err(crate::value_err(format!("unknown posterior kind `{other}`")));
+        }
     };
     let object = ExternalScientificObject::Posterior(PosteriorProviderContract {
         identity: ProviderObjectIdentity {
@@ -1170,6 +1190,25 @@ impl ConsumedMeasurementHandle {
                 })
                 .collect()
         })
+    }
+
+    /// Canonical participant identities of the retained paired calibration source.
+    fn validation_observation_ids(&self) -> Option<Vec<String>> {
+        self.inner.binary_observation_rows().and_then(|source| source.validation.as_ref()).map(
+            |validation| {
+                validation
+                    .rows
+                    .iter()
+                    .map(|(key, _, _)| {
+                        antecedent::analysis::evidence_ledger::ObservationId::from_key(
+                            &validation.namespace,
+                            key.as_bytes(),
+                        )
+                        .to_hex()
+                    })
+                    .collect()
+            },
+        )
     }
 
     /// Whether the stored result was computed from data with this identity.

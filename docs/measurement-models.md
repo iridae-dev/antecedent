@@ -39,9 +39,14 @@ When participant-level binary observations are available, use
 `BinaryPrevalenceRows(namespace, [(participant_key, observed_binary), ...])` instead.
 The producer binds the ordered keys and values into the measurement data identity;
 a consumed artifact exposes `observation_ids` in the same canonical namespace used
-by the evidence ledger. Aggregate-only artifacts expose `None`. These identities
-support overlap accounting; disjoint IDs do not by themselves establish statistical
-independence or validate a separately fitted measurement model.
+by the evidence ledger. Aggregate-only artifacts expose `None`. Optionally pass
+`validation=BinaryValidationRows(namespace, [(key, reference, recorded), ...])` to
+retain the paired calibration participants too. The native producer checks both reference
+groups, recomputes sensitivity, specificity and their binomial variances against the model,
+and refuses survey/validation overlap because this route's variance assumes separate samples.
+A consumed artifact exposes `validation_observation_ids`; absent rows remain `None`.
+The reference labels and sampling design remain declarations. These identities support
+overlap accounting; disjoint IDs do not by themselves establish statistical independence.
 
 `prepare_measurement_model` raises `MeasurementModelRefusal` for the first
 failed check; `estimate` returns an `Outcome` whose refusal (for example a
