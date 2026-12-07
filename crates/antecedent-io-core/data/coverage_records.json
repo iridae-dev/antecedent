@@ -191100,6 +191100,132 @@
       "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
     },
     {
+      "id": "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_doubly_robust_multiplier_interval.v2_validation_not_applicable",
+      "query": "PanelDid",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "quasi.covariate_adjusted_two_period",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 1600,
+      "replicates_min": 199,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.93",
+      "mcse": "0.01275735082217307",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "overlap_refusals": 14,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 800,
+          "n_max": 800,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "overlap_refusals": 9,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 1600,
+          "n_max": 1600,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "overlap_refusals": 2,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/panel_did_measurement.rs::two_period_conditional_trends_logistic_assignment_known_effect_on_treated_given_fitted_overlap",
+      "test": "crates/antecedent/tests/panel_did_measurement.rs::covariate_adjusted_doubly_robust_multiplier_interval",
+      "measurement_sha": "d6b357f8aa54e359654cd70af9d9d85f447945ee"
+    },
+    {
+      "id": "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_outcome_regression_multiplier_interval.v2_validation_not_applicable",
+      "query": "PanelDid",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "quasi.covariate_adjusted_two_period",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 1600,
+      "replicates_min": 199,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9475",
+      "mcse": "0.01115165346484547",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "overlap_refusals": 16,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 800,
+          "n_max": 800,
+          "observed": "0.9475",
+          "mcse": "0.01115165346484547",
+          "replicates": 400,
+          "overlap_refusals": 4,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 1600,
+          "n_max": 1600,
+          "observed": "0.9475",
+          "mcse": "0.01115165346484547",
+          "replicates": 400,
+          "overlap_refusals": 3,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/panel_did_measurement.rs::two_period_conditional_trends_logistic_assignment_known_effect_on_treated_given_fitted_overlap",
+      "test": "crates/antecedent/tests/panel_did_measurement.rs::covariate_adjusted_outcome_regression_multiplier_interval",
+      "measurement_sha": "d6b357f8aa54e359654cd70af9d9d85f447945ee"
+    },
+    {
       "id": "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_not_yet_treated_multiplier_interval.v2_validation_not_applicable",
       "query": "PanelDid",
       "graph_class": "RandomizedTrial",
@@ -373906,6 +374032,8 @@
     "cov.panel_did.randomized_trial.frequentist.analytic_se.l95.panel_2x2_cluster_change_score_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.analytic_se.l95.repeated_cross_section_cluster_score_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.analytic_se.l95.staggered_event_study_cluster_score_interval.v2_validation_not_applicable",
+    "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_doubly_robust_multiplier_interval.v2_validation_not_applicable",
+    "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_outcome_regression_multiplier_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_not_yet_treated_multiplier_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable",
@@ -379472,6 +379600,12 @@
     "graphless:continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles": [
       "cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_incremental_value_credible_interval.v2_validation_not_applicable",
       "cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_value_credible_interval.v2_validation_not_applicable"
+    ],
+    "graphless:difference_in_differences:covariate_adjusted_two_period:doubly_robust_cluster_multiplier_refit:pointwise_95_student_interval": [
+      "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_doubly_robust_multiplier_interval.v2_validation_not_applicable"
+    ],
+    "graphless:difference_in_differences:covariate_adjusted_two_period:outcome_regression_cluster_multiplier_refit:pointwise_95_student_interval": [
+      "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_outcome_regression_multiplier_interval.v2_validation_not_applicable"
     ],
     "graphless:difference_in_differences:panel_2x2:cluster_change_scores_cr1:pointwise_95_normal_interval": [
       "cov.panel_did.randomized_trial.frequentist.analytic_se.l95.panel_2x2_cluster_change_score_interval.v2_validation_not_applicable"
