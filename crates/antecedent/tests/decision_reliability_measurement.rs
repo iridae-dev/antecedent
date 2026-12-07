@@ -484,7 +484,7 @@ mod decision_reliability_known_optimum {
 
     /// Leader's true probability of being best per draw: composite Simpson quadrature of
     /// `phi(z) Phi(z + lead)^(k - 1)` over `[-9, 9]`.
-    fn leader_best_probability(k: usize, lead: f64) -> f64 {
+    pub(super) fn leader_best_probability(k: usize, lead: f64) -> f64 {
         let steps = 4000_usize;
         let (lo, hi) = (-9.0_f64, 9.0_f64);
         let h = (hi - lo) / steps as f64;
@@ -584,12 +584,11 @@ mod decision_reliability_known_optimum {
     pub(super) fn score(
         route: PublishedRoute,
         design: &KnownOptimumDesign,
-        lead_in_noise_units: f64,
+        ranking_truth: Option<f64>,
         run_seed: u64,
         replicate: u64,
         suffix: &str,
     ) -> Option<Scored> {
-        let k = design.true_means.len();
         let ranking = route == PublishedRoute::RankingProbability;
         let derived = derive(design, run_seed, replicate, ranking)?;
         let (construction, scope, validation) = bind_basis(route, &derived, suffix)?;
@@ -599,10 +598,7 @@ mod decision_reliability_known_optimum {
                     derived.numerical.probabilities.iter().find(|p| {
                         p.id == LEADER && matches!(p.quantity, ProbabilityQuantity::Best)
                     })?;
-                (
-                    (entry.interval.lower, entry.interval.upper),
-                    leader_best_probability(k, lead_in_noise_units),
-                )
+                ((entry.interval.lower, entry.interval.upper), ranking_truth?)
             }
             PublishedRoute::UtilityInterval => {
                 let entry = derived.numerical.utilities.iter().find(|u| u.id == LEADER)?;
@@ -679,6 +675,10 @@ fn measure_decision_reliability_at(
     let Design { k, lead, base_budget, offset } = design;
     let budget = grid_n(base_budget);
     let (_, interval_method) = route.record_construction();
+    // The true ranking probability depends only on the fixed design, not on
+    // a synthetic replicate or its random stream.
+    let ranking_truth = (route == PublishedRoute::RankingProbability)
+        .then(|| known::leader_best_probability(k, lead));
     for (cell, &(label, coupling)) in couplings.iter().enumerate() {
         let mut design = known::leader_design(k, lead, budget, coupling);
         design.true_means.iter_mut().for_each(|mean| *mean += offset);
@@ -696,7 +696,7 @@ fn measure_decision_reliability_at(
         .labelled(label);
         let scored =
             common::measurement::map_replicates(common::measurement::n_sim(), |replicate| {
-                known::score(route, &design, lead, run_seed, replicate, "")
+                known::score(route, &design, ranking_truth, run_seed, replicate, "")
             });
         for outcome in scored {
             match outcome {
@@ -737,6 +737,8 @@ fn measure_decision_reliability_boundary(
     let (_, interval_method) = route.record_construction();
     let coupling = NoiseCoupling::SharedStream { correlation: 0.5 };
     let design = known::leader_design(k, lead, budget, coupling);
+    let ranking_truth = (route == PublishedRoute::RankingProbability)
+        .then(|| known::leader_best_probability(k, lead));
     let run_seed = common::measurement::grid_seed(0x4e00_0000 + k as u64);
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, known::LEVEL)
@@ -748,7 +750,7 @@ fn measure_decision_reliability_boundary(
             })
             .labelled("shared_rho_0.5");
     let scored = common::measurement::map_replicates(common::measurement::n_sim(), |replicate| {
-        known::score(route, &design, lead, run_seed, replicate, suffix)
+        known::score(route, &design, ranking_truth, run_seed, replicate, suffix)
     });
     for outcome in scored {
         match outcome {
