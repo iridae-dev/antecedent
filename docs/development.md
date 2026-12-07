@@ -12,7 +12,7 @@ crates.io.
 | Understand what CI runs and in what order | [CI vs local gates](#ci-vs-local-gates) |
 | Run one gate for a focused change | [Gates (local)](#gates-local), [Public API snapshots](#public-api-snapshots), [Python lint / types](#python-lint-types), [Native extension builds](#native-extension-builds) |
 | Choose the kind of test, or check the performance, feature and dependency rules | [Tests that matter](#tests-that-matter), [Performance rules](#performance-rules-merge-blockers), [Feature flags](#feature-flags), [Unsafe / deps](#unsafe-deps) |
-| Earn or check a verification record | [Recorded verification tests](#recorded-scientific-tests), [Earning platforms](#earning-platforms) |
+| Earn or check a verification record | [Recorded verification tests](#recorded-verification-tests), [Earning platforms](#earning-platforms) |
 | Measure, probe or check a coverage record | [Coverage records](#coverage-records) |
 | Bump the version, cut and publish a release | [Versions](#versions), [Release candidates](#release-candidates), [Releases](#releases), [crates.io (Rust)](#cratesio-rust) |
 

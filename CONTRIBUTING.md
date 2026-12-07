@@ -45,7 +45,7 @@ git config core.hooksPath scripts/githooks
 | Rust **1.97**, edition **2024** | Everything. `rust-toolchain.toml` pins the channel with `rustfmt` and `clippy`, so `rustup` installs it on first use. |
 | [`cargo-nextest`](https://nexte.st/docs/installation/) | Every Rust test lane of `scripts/test.sh`. |
 | [`uv`](https://docs.astral.sh/uv/) and CPython 3.11 to 3.14 | The Python package, its tests and lint, and the script tests. |
-| [Nix](https://nixos.org/download/) | Only for earning verification and measurement records (see [below](#verification-and-calibration-records)). |
+| [Nix](https://nixos.org/download/) | Only for earning verification and measurement records (see [below](#verification-and-measurement-records)). |
 
 ## Build and test
 
@@ -79,7 +79,7 @@ would otherwise fail on.
 | A script under `scripts/` | `bash scripts/test.sh scripts` |
 | A registry under `contract/`, `release/`, `assurance/` or a generated page | `python3 scripts/gates.py run --section static` (source reading only, no build) |
 | Documentation or examples | The commands in [Documentation and examples](#documentation-and-examples) |
-| Anything a verification or measurement record depends on | `bash scripts/test.sh` (see [Verification and measurement records](#verification-and-calibration-records)) |
+| Anything a verification or measurement record depends on | `bash scripts/test.sh` (see [Verification and measurement records](#verification-and-measurement-records)) |
 
 `bash scripts/gate_release.sh` runs the whole pull-request gate in the order CI does: static
 checks, builds, engineering tests, then record currency. A local full run is optional; CI runs
@@ -134,7 +134,7 @@ CI and the release gate only check that every record is current
 `python3 assurance/measurement/measurement_status.py --check`) and never re-run either lane. Records are earned
 in audited Nix builds on a reviewed platform; `python3 scripts/evidence_platforms.py status`
 reports whether your machine can earn. See
-[Recorded verification tests](docs/development.md#recorded-scientific-tests),
+[Recorded verification tests](docs/development.md#recorded-verification-tests),
 [Earning platforms](docs/development.md#earning-platforms) and
 [Coverage records](docs/development.md#coverage-records) for the procedures.
 
