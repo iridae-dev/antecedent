@@ -792,6 +792,10 @@ name = "recalc_update_measurement"
 path = "tests/recalc_update_measurement.rs"
 
 [[test]]
+name = "recalc_update_exact"
+path = "tests/recalc_update_exact.rs"
+
+[[test]]
 name = "evidence_synthesis_measurement"
 path = "tests/evidence_synthesis_measurement.rs"
 

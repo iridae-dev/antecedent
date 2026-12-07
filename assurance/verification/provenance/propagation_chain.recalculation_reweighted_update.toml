@@ -11,7 +11,7 @@ implementation_deviations = [
   "The receipt counts one retained-state solve for an update, the reweighted rows for draws, and no identification. The law is the summary of the target posterior with not_measured calibration; the result makes no coverage claim.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent/src/analysis/recalc_update.rs"]
+test_sources = ["crates/antecedent/tests/recalc_update_exact.rs"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -30,6 +30,6 @@ sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/src/analysis/recalc_update.rs"
+path = "crates/antecedent/tests/recalc_update_exact.rs"
 items = ["fn reweighted_update_matches_batch_weights_and_exact_enumeration"]
 sha256 = "0"

@@ -911,7 +911,6 @@ mod tests {
     /// 2/3 * 3 + 1/3 * 12/7 = 18/7 with variance 2/3 * 1/2 + (1/3)^2 * 6/7 = 3/7.
     #[test]
     fn hierarchical_update_matches_the_hand_posterior_over_all_observations() {
-        crate::evidence_unit!("capability", "propagation_chain.recalculation_hierarchical_update");
         let ctx = antecedent_core::ExecutionContext::for_tests(3);
         let point_mass = |step, ids: Vec<u64>, groups: &[&str], values: Vec<f64>, target| {
             let mut request = hierarchical(step, ids, groups, values);
@@ -1092,7 +1091,6 @@ mod glm_tests {
 
     #[test]
     fn reweighted_update_matches_batch_weights_and_exact_enumeration() {
-        crate::evidence_unit!("capability", "propagation_chain.recalculation_reweighted_update");
         let ctx = antecedent_core::ExecutionContext::for_tests(11);
         let mut session = UpdateSession::new();
         let started = execute_update_with_receipt(
