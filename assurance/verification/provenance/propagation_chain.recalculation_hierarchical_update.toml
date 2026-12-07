@@ -20,16 +20,16 @@ rationale = "Additive sufficient statistics of a normal likelihood with known wi
 no_independent_algorithm = "No new estimator or approximation is introduced. The route owns the observation-identity, specification and lineage premises of an update, the effective-sample-size refusal, and the binding of the update into the shared plan and receipt."
 covered_by = ["structural.synthesis_borrowing", "propagation_chain.recalculation_bayesian"]
 derivation = "For group g with n_g observations of mean ybar_g and known within-group variance s2, ybar_g given theta_g is normal with variance s2 / n_g, so the posterior of every group effect, of the grand mean and of the between-group scale depends on the data only through (n_g, ybar_g); adding disjoint observations adds to (n_g, sum_g), and the posterior over the union is the posterior of those sums. At a point-mass between-group scale tau with a flat grand mean, the grand-mean posterior is normal with precision the sum of 1 / (tau^2 + s2 / n_g) and mean the precision-weighted mean of ybar_g, and group g has weight b = tau^2 / (tau^2 + s2 / n_g) on ybar_g."
-record_sha256 = "0"
+record_sha256 = "609c00e2f3a0edf80ff48a17a4051bf3d4d1455fa5304a85cce2adc151a64ef5"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_update.rs"
 items = ["fn execute_update_with_receipt", "fn law_of", "struct UpdateSession", "struct UpdateRequest"]
-sha256 = "0"
+sha256 = "4bbfde06760632dffec393bf0e598cf9687d5194fa155a18dfd996956cbd9854"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/recalc_update_exact.rs"
 items = ["fn hierarchical_update_matches_the_hand_posterior_over_all_observations", "fn flat_prior_between_group_mixture_matches_raw_observation_quadrature"]
-sha256 = "0"
+sha256 = "03e60a5ed48ea4c52b3630e5e13ab614c63bf511bc109e494c64f01fd57ea7ab"

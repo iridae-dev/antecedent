@@ -20,28 +20,28 @@ rationale = "Finite Bayesian reweighting and posterior expected utility with the
 no_independent_algorithm = "Finite summation of provided signal probabilities and compiled terminal utilities."
 covered_by = ["planning.design_ranking", "structural.observation_posterior_update"]
 derivation = "For row i and signal y, the joint mass is w_i p(y|i). Sum over i to obtain p(y) and normalize the row masses for each p(y)>0. Compute each action's constraint probabilities from the same posterior rows. The preposterior score is the sum of p(y) times the best feasible utility at y, minus the best feasible utility under the prior. Perfect information uses a point mass at each supported prior row."
-record_sha256 = "0"
+record_sha256 = "50e179832e7c6b7fc3835c29c08867ae897514d756bd3f9fe5eeab94fc91b210"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions"]
-sha256 = "0"
+sha256 = "ccadd38adbba3e36dc413c03ddbfb9b183d34246447e741e860e6e55a7ccf699"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn value_after"]
-sha256 = "0"
+sha256 = "2fa95406e3f006156f1a4db9936882f8a6aefd113e3f5aba49ae7ad423a1e9b7"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"]
-sha256 = "0"
+sha256 = "0986060ca7786e8e3d38877936156d572b77562bfea169d564f5d81e2b95c500"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn test_weighted_finite_joint_decision_can_rank_follow_up"]
-sha256 = "0"
+sha256 = "761885d8400b1bffb417f9ad76d2252e91158fda38e66abd70324c83643375cf"

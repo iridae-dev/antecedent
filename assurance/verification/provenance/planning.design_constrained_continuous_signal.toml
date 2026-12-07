@@ -20,34 +20,34 @@ rationale = "Importance-weighted reweighting of the retained prior rows at each 
 no_independent_algorithm = "Sampling of a prior row and a Gaussian statistic, a log-space reweighting, and the existing constrained posterior value."
 covered_by = ["planning.aligned_posterior_decisions", "planning.design_ranking"]
 derivation = "For a continuous signal the posterior is evaluated at simulated statistics: draw row i from the prior masses, draw y from p(y|state_i), set the posterior mass of row j proportional to w_j p(y|state_j), and take the best feasible utility under it. The joint mass of row i and signal y is w_i p(y|i); summing over i gives p(y) and the normalized row masses at each p(y)>0. The preposterior score is the integral of p(y) times the best feasible utility at y, minus the best feasible utility under the prior; the mean over replicates is an unbiased estimator of it and the quadrature of the integral is the independent oracle."
-record_sha256 = "0"
+record_sha256 = "90a8b9058662ea31c5538f1b7414a1f06e37a487499b4fb0cb3395319b32b8e6"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn constrained_monte_carlo_value", "fn constrained_replicate", "fn draw_evsi_replicate", "fn evaluation", "fn exact_evsi", "struct ConstrainedBelief"]
-sha256 = "0"
+sha256 = "d425f0d7649f55ee8dcaa8dbc614b02e9c82ea3d0903a13628ab1d3c75ca997b"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn recompute", "fn resimulate_constrained"]
-sha256 = "0"
+sha256 = "0f1f338d1999359ae48a771ddc916feb482c0b9479d928110a6c109571db3bba"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"]
-sha256 = "0"
+sha256 = "ca0c8a8f6a5af43a1abb857e6ce08a215ec9a4d341e127220b07bcee480c4c0a"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_replay.rs"
 items = ["fn a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"]
-sha256 = "0"
+sha256 = "30cd77f9ecf518d94578fb2b48e35c088eda2e5f852d25f5aedf62030ee5e85d"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/common/design_composition.rs"
 items = ["fn best_value", "fn quadrature_evsi"]
-sha256 = "0"
+sha256 = "ab6be121ac765f5df880998b1c1b5c336ec74a11cd52347c80fb12a57aaae6c1"

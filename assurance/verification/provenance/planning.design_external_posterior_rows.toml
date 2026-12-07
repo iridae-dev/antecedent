@@ -21,46 +21,46 @@ rationale = "Re-evaluation of the terminal decision on supplied posteriors: norm
 no_independent_algorithm = "Validation of supplied tables and a finite or sample-mean sum of terminal posterior values; the posterior update itself is the provider's."
 covered_by = ["planning.aligned_posterior_decisions", "planning.design_external_signal"]
 derivation = "Let q_r be the supplied posterior over prior rows for observation r and V(q) the best feasible posterior expected utility. For an enumeration with predictive masses m_r the preposterior value is sum_r m_r V(q_r) minus V(w) for prior masses w, and the posteriors must satisfy sum_r m_r q_r = w. For R equally weighted draws of the predictive law the same value is estimated by the mean of V(q_r) minus V(w), with standard error s/sqrt(R)."
-record_sha256 = "0"
+record_sha256 = "97dc8792bdc737369e8132c5d2e49ac899980f8190f450d478ea6fdc220d9357"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/signal.rs"
 items = ["fn validate_posterior_rows", "struct ExternalPosteriorRows"]
-sha256 = "0"
+sha256 = "ac4de139cb629d76ae32410ee6109bb0639b369a2aa6d9d6a8e2112547cda1f0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn for_supplied_posteriors", "fn supplied_posterior_row", "fn supplied_posterior_value", "struct SuppliedPosteriorValue", "struct SuppliedPosteriors"]
-sha256 = "0"
+sha256 = "d92409b790bb9fc43c745e4db34b1bbc4c6604ea887bbac9a92c6a7735a37b90"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/evsi.rs"
 items = ["fn posterior_rows_value", "fn prior_masses"]
-sha256 = "0"
+sha256 = "6d62820849e76d9a976c768f9bc4ab0178435780f428537d2f26aab25c4207c2"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn posterior_rows_value"]
-sha256 = "0"
+sha256 = "1bfd2f110a076dd0d662d8928f65d4b031d24c9364da66482277176f0a982ad3"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_constrained_design_composition.py"
 items = ["fn _engine", "fn _engine_posteriors", "fn test_engine_enumeration_is_exact", "fn test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact", "fn test_engine_posteriors_that_do_not_match_the_decision_refuse"]
-sha256 = "0"
+sha256 = "7658a40664e1ecab9aa97f810d76008733c37da0b874a214a5747291e28befa0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly", "fn simulated_engine_posteriors_are_averaged_over_their_best_feasible_values"]
-sha256 = "0"
+sha256 = "882adde51f7060a5546ead702e5849c5c28aa32945b7cf50d2a00565ae1e48fc"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_replay.rs"
 items = ["fn enumerated_engine_posteriors_are_recomputed_from_the_retained_rows", "fn simulated_engine_posteriors_replay_to_the_same_mean_and_standard_error"]
-sha256 = "0"
+sha256 = "e3dfad336661171ac2b12819d88a27d770ada233d029f95aebaa345b718c60b2"

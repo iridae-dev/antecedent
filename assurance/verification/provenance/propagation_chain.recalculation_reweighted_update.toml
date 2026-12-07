@@ -20,16 +20,16 @@ rationale = "Self-normalized importance weights over retained draws of the Lapla
 no_independent_algorithm = "No new estimator or approximation is introduced. The route owns the observation-identity, specification and lineage premises of an update, the effective-sample-size refusal, and the binding of the update into the shared plan and receipt."
 covered_by = ["propagation_chain.recalculation_bayesian"]
 derivation = "For draws theta_s from a proposal q with weight w_s proportional to prior(theta_s) times the likelihood of the absorbed observations at theta_s divided by q(theta_s), the likelihood of disjoint observations factorizes, so the weight over the union is w_s times the likelihood of the new observations at theta_s; the weighted draws estimate the posterior expectation of any integrable function by self-normalization, and the effective sample size (sum w)^2 / sum w^2 bounds the Monte Carlo error."
-record_sha256 = "0"
+record_sha256 = "7091200d31e0d27a0864b201224bb67025142e02168beea1e2a83fe9f12c02c4"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_update.rs"
 items = ["fn execute_update_with_receipt", "fn start_glm", "fn law_of", "struct UpdateSession", "struct UpdateRequest"]
-sha256 = "0"
+sha256 = "4e9430b1667da6ffd1e0f05b147d0539de0e43f4b8b9df7e69c1d4d6b12f84cb"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/recalc_update_exact.rs"
 items = ["fn reweighted_update_matches_batch_weights_and_exact_enumeration", "fn poisson_reweighted_update_matches_batch_weights_and_exact_enumeration"]
-sha256 = "0"
+sha256 = "cd4798d4bcfe40679acee827a630395645d91ed94042b2a2d5b98216ad21341e"

@@ -22,22 +22,22 @@ rationale = "Exact finite Bayesian summation over a declared support with a clos
 no_independent_algorithm = "No new estimator or approximation is introduced. This route owns participant identity composition and a finite change of representation of mixed observations."
 covered_by = ["structural.observation_posterior_update", "structural.finite_joint_observation_decision"]
 derivation = "For support point j and participant row r, let L_j(r) equal the sum over categorical cells c agreeing with r of p_j(c) times the product over observed Gaussian fields of N(x; mean_j(c), sd_j(c)). With one term per distinct participant the flat posterior weight of j is proportional to prior_j times the product of L_j(r). Under a hierarchy with hyperparameter m and population law pi_m, group g contributes the sum over j of pi_m(j) times the product of L_j(r) over its participants, the weights of m are proportional to the hyper prior times the product over groups, and the delivered row (m, j) for target group g has weight post(m) times pi_m(j) times its group product divided by that group's sum. A participant present in several sources is merged before these products, so its factor appears once. Read every decision coordinate and its utility at that same support point before taking the weighted expectation."
-record_sha256 = "0"
+record_sha256 = "9ba1da0824bd1aa864980fff849307a8ddcab8ad16340e14eae5e22a04adf8cc"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/joint_participant_inference.rs"
 items = ["module"]
-sha256 = "0"
+sha256 = "ea5d8ab0635444528653ab41246700d223b63b4ac826c665c7d1fd3579c8d111"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_participant_inference.py"
 items = ["fn test_overlapping_sources_compose_through_one_joint_term_per_participant", "fn test_hierarchical_groups_integrate_group_parameters_exactly", "fn test_unidentified_inconsistent_and_unsupported_evidence_is_refused"]
-sha256 = "0"
+sha256 = "da8def267e44828c6a38ccb2014985dbd43b623c337c02383e131dfe24ff5b8e"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/joint_participant_inference_exact.rs"
 items = ["fn shared_participant_contributes_once_and_mixed_fields_match_the_closed_form", "fn hierarchy_integrates_group_parameters_to_the_hand_values"]
-sha256 = "0"
+sha256 = "2b56b26b985522782388168beed02381e3a186ffe91a3742156030ed258ca0af"

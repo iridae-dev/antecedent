@@ -20,13 +20,13 @@ rationale = "Use the existing participant posterior quadrature for both fixed an
 no_independent_algorithm = "Reuses retained monitoring replay, the native correlation and arm density integrals, and the ordinary decision evaluator. Conditional grid compression is an explicitly approximate representation of the posterior for general functionals."
 covered_by = ["adaptive_inference.analysis_contract", "propagation_chain.adaptive_participant_procedure", "structural.observation_posterior_update"]
 derivation = "At a native correlation node r, the posterior node weight is proportional to the prior quadrature mass for r times the product of all arms' marginal likelihoods. Normalize each chosen arm's conditional quadrature at r. Compute conditional bin means by allocating the original quadrature masses to equal-mass bins. Each Cartesian pair of these bins at r carries the posterior node weight divided by the product of the bin counts. This preserves first moments and the mixed first moment within each component because the two rates are independent conditional on r. The mixture pairs the rates within each r and the contrast is evaluated on each aligned row."
-record_sha256 = "4acca650c34a2d7249fb52dfdcee695ea109fd994c9fcf72cb0c609a9bafbeb1"
+record_sha256 = "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe9"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
 items = ["fn replay_adaptive_arrival", "fn aligned_arrival_posterior"]
-sha256 = "2de16791dd8b936775fce68643fcdceadcc479ff0f8ecacf5fb239230ba83f5d"
+sha256 = "9d643aa613ef4cc070e38e44ad78586d267cf7b9f97d27159201298d7c792e37"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -44,4 +44,4 @@ sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"
 role = "assertion"
 path = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
 items = ["fn independent_arm_rates_match_the_beta_posterior_moments", "fn correlated_arm_rates_match_the_grid_posterior_means"]
-sha256 = "0"
+sha256 = "b882926aafa3946d805993d4f9375c10997174d111da5648d95ca692a86e348d"

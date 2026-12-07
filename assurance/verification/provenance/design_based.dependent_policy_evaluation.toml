@@ -23,22 +23,22 @@ rationale = "Exact finite expectation of a fitted exposure-response over an inde
 no_independent_algorithm = "No new estimator family: the cell-mean and line fits are least squares on declared exposure cells, and the decision is the existing compiled contract decision on the aligned law."
 covered_by = ["stats.randomized_interference"]
 derivation = "For unit i with neighbours N_i and policy probabilities p, own treatment A_i is Bernoulli(p_i) independent of the treated count K_i = sum over j in N_i of A_j, which is Poisson-binomial. With exposure level e(K_i, |N_i|) and fitted response m(a, e), the policy value is the mean over units of the sum over a and k of P(A_i = a) P(K_i = k) m(a, e(k, |N_i|)). Enumerating all assignments of a cluster gives the same sum, because assignments of different clusters are independent and the response of a unit depends only on its own cluster. Resampling whole clusters with replacement, refitting m and recomputing the value on the same resample gives aligned draws whose spread reflects between-cluster variation."
-record_sha256 = "0"
+record_sha256 = "8534142645a176f24e2954f770161a5a11015f75d412398e3d1a36476368b944"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/dependent_policy.rs"
 items = ["module"]
-sha256 = "0"
+sha256 = "788f4bd48a0589c344f866eb6fd03d9e13e08b446e950bf4eb96dbb5a99ca9ff"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_dependent_policy_evaluation.py"
 items = ["fn _enumerated_value", "fn test_policy_values_match_exact_enumeration_of_assignments", "fn test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_network_responses", "fn test_uncertainty_resamples_clusters_not_units"]
-sha256 = "0"
+sha256 = "aff8cff62e608913ac0a4664669b59b2cf45f0c4458af21e54931fa4029be033"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/dependent_policy_exact.rs"
 items = ["fn cell_means", "fn enumerated", "fn policy_values_equal_the_known_linear_response_and_the_enumerated_expectation"]
-sha256 = "0"
+sha256 = "ec7beb9001675bf9f65d3431ce5440ef39322cd9055eaea62bd96f91b2c47df5"
