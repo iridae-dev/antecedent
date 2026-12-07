@@ -1,6 +1,6 @@
 # Decide from mixed evidence
 
-Combine separately fitted results into one decision. Change one input without refitting the rest. See decision authority follow the evidence. The tutorial [Replay and current decisions](../tutorials/replay-and-current-decisions.md) tells the same workflow as a story.
+Combine separately fitted results in a single decision, update one input without refitting the rest, and track whether the decision remains usable as evidence changes. The companion tutorial [Replay and current decisions](../tutorials/replay-and-current-decisions.md) follows the workflow through a concrete story.
 
 `antecedent.mixed_decision` combines three separately fitted results into one expected-utility
 decision. The three are a cluster-randomized trial (the margin), a checked two-step temporal history (the period

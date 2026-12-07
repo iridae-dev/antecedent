@@ -1,6 +1,6 @@
 # Work with other causal libraries
 
-You can use Antecedent's identification beside another library's estimators, or bring a graph or a fitted estimate from another library into an Antecedent result. Both directions are handoffs. Antecedent does not import, call or wrap the other library. Each side keeps its own scientific claim.
+Use Antecedent's identification alongside another library's estimator, or bring an external graph or fitted estimate into an Antecedent result. These are explicit handoffs: Antecedent does not import, call or wrap the other library, and each side retains responsibility for its own scientific claim.
 
 The rule that keeps a handoff honest: whatever crosses the boundary keeps the status it had where it was produced. An adjustment set Antecedent identified stays an identification under the graph you declared. An estimate another library computed enters Antecedent as an attested, uncalibrated external result. Antecedent does not give it native support or a calibration it did not measure.
 

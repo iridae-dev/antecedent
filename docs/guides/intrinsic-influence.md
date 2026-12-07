@@ -1,11 +1,6 @@
 # Attribute a target's variance to its noise terms
 
-Split the variance of a target among the mechanisms that produce it. Intrinsic causal influence
-attributes `Var(Y)` to the exogenous noise terms of the target's ancestors and its own. Use it to
-answer how much of the spread in `y` is produced at each mechanism, as opposed to how much is
-passed through from upstream. It needs a directed acyclic graph you declare. It needs data for
-every node. It needs your declaration that the noise terms are independent. The answer is a
-property of the fitted structural model, not an identified effect.
+How much of a target's variation originates in each mechanism, rather than passing through from upstream? Intrinsic causal influence attributes `Var(Y)` to the exogenous noise of the target and its ancestors. You need a declared DAG, data for every node and an assumption of independent noise terms. The answer describes the fitted structural model; it is not an identified effect.
 
 ## Run it on a chain
 

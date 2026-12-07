@@ -1,6 +1,6 @@
 # Split an effect into direct and indirect parts, or into latent classes
 
-Use this page to ask how an effect is built. Two outcome-model routes answer that question:
+How is an effect built, and might it differ across unobserved groups? The two outcome-model routes below answer different questions: one separates direct and mediated effects; the other estimates effects within latent classes:
 
 | You want | Use | You declare |
 |---|---|---|

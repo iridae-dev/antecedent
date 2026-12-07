@@ -1,11 +1,6 @@
 # Estimate a conditional odds ratio from matched case-control sets
 
-Use this call when your rows are matched sets sampled on the outcome. Each case is matched
-to one or more controls. You want the association of a binary exposure with case status
-within sets. Call `antecedent.matched.matched_case_control_odds_ratio`. In Rust, call
-`antecedent_estimate::conditional_odds_ratio`. You get one quantity: the **conditional odds
-ratio**, by exact conditional likelihood (conditional logistic regression). This call is
-separate from an AIPW result. It takes no graph. The claim is `point_only`.
+In a matched case-control study, cases are sampled on the outcome and matched to one or more controls. Use `antecedent.matched.matched_case_control_odds_ratio` to estimate the association of a binary exposure with case status within sets; Rust provides `antecedent_estimate::conditional_odds_ratio`. The result is a conditional odds ratio from exact conditional likelihood (conditional logistic regression). It is `point_only`, takes no graph and is separate from an AIPW result.
 
 You need three parallel row sequences: the matched-set label, the case indicator and the
 exposure indicator. You also declare the sampling design.

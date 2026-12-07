@@ -1,6 +1,6 @@
 # Transport mechanisms and synthesize evidence
 
-You can carry a fitted mechanism from a source population into a target population's composed model, pool transported summaries with native evidence, or carry a surrogate relation to another population. Three calls decide what a source-population fit may contribute. Each states which estimates may be used and under which selection premise. None turns that statement into a calibrated claim about the target.
+Carry a fitted mechanism from a source population into a target model, pool transported summaries with native evidence, or transport a surrogate relation. Each route states what the source fit may contribute and the selection premise it requires. None of those declarations alone establishes a calibrated claim about the target.
 
 | Route | Rust entry point | Result |
 | --- | --- | --- |

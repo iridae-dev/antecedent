@@ -1,6 +1,6 @@
 # Choose and inspect mechanisms
 
-Control which mechanism families a structural causal model may use for each node. Control how candidates are scored. Then read back why each was chosen. Use this when the default linear and categorical families do not fit a node, such as a curved response or an interaction. Use this when a node must use a particular family. Use this when rows are serially dependent or clustered and the default validation folds would leak.
+Choose which mechanism families a structural causal model may use at each node, control how candidates are scored, and inspect why a family was selected. This matters when a node needs a nonlinear response or interaction, a particular family is required, or serial dependence and clustering make default validation folds inappropriate.
 
 A structural causal model ([fit and query one](gcm-estimands.md)) fits one mechanism per node. That mechanism is the conditional law of the node given its parents. For each node the registry scores every candidate family on the same held-out folds. It keeps the best. The fit records the score of every candidate. It records the candidates that failed. It records the rule that selected.
 

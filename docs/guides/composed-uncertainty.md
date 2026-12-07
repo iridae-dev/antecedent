@@ -1,15 +1,8 @@
 # Carry uncertainty through a composed analysis
 
-A quantity computed from several uncertain inputs (a product of two effects, a
-margin built from three outcomes, a counterfactual read along a whole path) has
-the spread of the composition, not of its components. Use this guide when you
-combine uncertain quantities and need to know what spread the combination has,
-what dependence information that requires, and when an interval at the composed
-quantity is available. It assumes inputs that already carry uncertainty: aligned
-draws from a `JointDistributionArtifact`, a covariance, or a cross-world
-execution. Two calls read the spread at the composed coordinate. The
-composed-spread call (`antecedent.joint_law_propagation`) reports an interval
-with its calibration status. The whole-path call reports a spread only.
+What uncertainty belongs to a result made from several uncertain quantities—a product of effects, a margin or a whole counterfactual path? The answer depends on the composition and on how its inputs vary together. This guide starts with inputs that already carry uncertainty: aligned draws from a `JointDistributionArtifact`, a covariance or a cross-world execution.
+
+`antecedent.joint_law_propagation` reports a composed interval with its calibration status; the whole-path call reports a spread only. Neither lets you infer dependence from marginal uncertainty alone.
 
 ## Run a small example
 

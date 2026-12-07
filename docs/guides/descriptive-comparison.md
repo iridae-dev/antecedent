@@ -1,11 +1,6 @@
 # Compare raw and adjusted estimates and re-express a pair of means
 
-Use this page when you already hold an adjusted estimate and want to report how far
-adjustment moved it from the unadjusted difference of arm means, or a pair of arm means on
-another reporting scale (risk difference, log risk ratio, log odds ratio). Call
-`antecedent.descriptive`. In Rust, call `antecedent_estimate::compare_raw_adjusted` or
-`antecedent_estimate::transform_mean_pair`. Both are `point_only` and **descriptive**. They
-report a gap and re-express a pair of means. Neither identifies or decomposes a causal effect.
+How far did adjustment move an estimate from the raw difference between arms? How do two arm means look on a risk-difference, log-risk-ratio or log-odds-ratio scale? `antecedent.descriptive` answers these descriptive questions; Rust provides `antecedent_estimate::compare_raw_adjusted` and `antecedent_estimate::transform_mean_pair`. Both are `point_only`. Neither identifies or decomposes a causal effect.
 
 You need the outcome and a 0/1 treatment column as numeric sequences, plus the adjusted
 estimate. For transformed standard errors, you also need the joint covariance of the two arm

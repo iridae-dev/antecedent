@@ -1,6 +1,6 @@
 # Save, hand off and accept results
 
-A result you export can be stored, sent to another service and read there without access to the data, the study or the process that produced it. The consumer gets the recorded claim with its identification, support and uncertainty statements. It does not get a live study. Loading restores what was recorded and recomputes nothing. A replay recomputes the published numbers only when asked for. A different answer means preparing a new study.
+Export a result when another service or reviewer needs to read its recorded claim without the original data or running study. The artifact carries identification, support and uncertainty statements, but not a live study. Loading reads what was recorded; replay recomputes published numbers only when requested. To answer a different question, prepare a new study.
 
 This guide follows one result through four steps: produce, store, consume and accept.
 

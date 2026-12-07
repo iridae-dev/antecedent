@@ -1,10 +1,6 @@
 # Account for clusters in estimation and inference
 
-Use this guide when rows are not independent because they share a unit: patients within a
-site, students within a school, repeated rows of one person, or dyads that share an endpoint.
-Declaring the unit changes the standard error and, for cross-fitted estimators, which rows may
-train the nuisance models that score a given row. It does not change the estimand or its
-identifying assumptions, and it adds one: rows in different declared clusters are independent.
+Rows may share information because patients belong to the same site, students to the same school, or observations to the same person. Declare those units when using clustered inference. The declaration changes the standard error and, for cross-fitted estimators, which rows can train the nuisance models that score a given row. It does not change the estimand or its existing identifying assumptions, and it adds an assumption that rows in different declared clusters are independent.
 
 Choose the declaration by estimator:
 

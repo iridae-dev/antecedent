@@ -1,6 +1,6 @@
 # Plan power, sample size and minimum detectable effect
 
-Plan a randomized experiment before any data exist. You can ask how many units you need for a target power. You can ask how much power a given size gives. You can ask for the smallest effect a given size can detect. You declare the design. You declare the assumptions its operating characteristics rest on. You declare a criterion and a goal. Antecedent solves the plan analytically. When you ask, it simulates the plan end to end with the estimator you will analyse the data with.
+Before a randomized experiment starts, you can ask how many units a target power requires, how much power a given sample offers, or what effect size it can detect. Declare the design, its assumptions, a criterion and a goal; Antecedent solves the plan analytically. You can also simulate the full plan with the estimator intended for the eventual analysis.
 
 The planner is `antecedent.design.planning`. In Rust, the planner is `antecedent::analysis::planning`. The plan's identity includes every assumption. Changing an assumption changes the plan's identity.
 

@@ -1,12 +1,6 @@
 # Discover, attribute and simulate as compiled queries
 
-Use this page when you write Rust against the `antecedent` crate and want a structural
-answer in the same form as any other study. The answer can be the graph a search returns.
-It can be the node that explains a change. It can be the draws a fitted model generates.
-You get a program with a stable identity. You get a prepared handle. You get a result whose
-contract and claim you can read. The result carries that identity. The review gate is the
-only way a discovered structure reaches a downstream study. Python users reach the same calls
-through the bindings listed under [Python](#python).
+Rust applications can prepare structural questions through the same study lifecycle as other analyses: a search can return a graph, an attribution can explain a change, and a fitted model can generate draws. The program and its result carry a stable identity, contract and claim. A discovered structure reaches a downstream study through the review gate. Python bindings for the same calls are listed under [Python](#python).
 
 These calls run and report what they ran. They are not cells of the
 [support matrix](../support-matrix.md). They make no coverage claim. A result states the

@@ -1,6 +1,6 @@
 # Connect scientific components and bring in outside results
 
-Two components can agree on array shape, dtype and a variable name and still disagree on units, population, intervention regime, support, whether a value is a mean or a law, or what its interval means. This guide covers the declarations that make those things explicit. A connection is accepted or refused before anything runs. It also covers how a number computed outside Antecedent can reach a result.
+Two components can agree on a variable name, array shape and dtype while disagreeing about the population, units, intervention, support or meaning of uncertainty. Scientific interfaces make those distinctions explicit so a connection can be accepted or refused before execution. This guide also shows how an externally computed number enters a result.
 
 Antecedent checks declarations against each other. It does not check that a declared population is the one the data came from, that a declared calibration record exists, or that a declared evidence set is complete. Those are claims of the artifacts the declarations describe.
 

@@ -1,12 +1,6 @@
 # Reuse cross-fitted DML scores to retarget with joint covariance
 
-Use this page when you have fitted an average effect with `DmlAte` (the AIPW score),
-`DrLearner` or `CausalForest`. You want the effect in other declared populations without
-refitting. Each of these estimators keeps a row-identified, per-arm cross-fitted AIPW
-**score table** of the average effect it reports. A prepared retarget reweights those scores.
-A batch retarget does the same (see [the batch guide](batch-retarget.md)). You get the
-joint plug-in score covariance of the retargeted claims. The claim is `point_only`: values
-and a plug-in score covariance. A standard error is not an interval.
+After fitting an average effect, you may want to describe other declared populations without refitting. `DmlAte`, `DrLearner` and `CausalForest` retain row-identified, per-arm cross-fitted AIPW score tables. A prepared retarget reweights those scores; [batch retargeting](batch-retarget.md) can do the same for a family of claims. The result gives points and joint plug-in score covariance as a `point_only` claim. A standard error alone is not an interval.
 
 ```rust
 let prepared = BatchStudy::new(data.clone(), graph)

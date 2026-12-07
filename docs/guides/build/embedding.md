@@ -1,6 +1,6 @@
 # Embed Antecedent in an application or agent
 
-Your application can submit a causal question. It can read the plan before anything runs. It receives either a claim with its limits or a typed refusal. This guide is the contract between your code and the library. It covers the schema your requests and records follow, the status and refusal codes your branches switch on, and the rules for resources, cancellation and callbacks.
+Your application can submit a causal question, inspect the plan before execution, and receive either a bounded claim or a typed refusal. This guide describes that interface: request and record schemas, status and refusal codes, and the resource, cancellation and callback rules your application needs to handle.
 
 Antecedent supplies the causal computation and its contracts. Your host supplies planning, tool use, permissions and the policy for acting on an answer. Antecedent ships no planner, tool loop, prompt or memory. The same interface serves a service, a notebook tool or an LLM tool layer. For a worked host, read [use a causal analysis as a component in your application](../../tutorials/application-component.md).
 

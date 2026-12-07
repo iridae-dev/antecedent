@@ -1,12 +1,6 @@
 # Analyze Parquet, Arrow IPC and tables larger than memory
 
-Use this guide when your data are in a file rather than an in-memory table, or when the
-table does not fit in memory. Antecedent reads Apache Parquet files and directories of
-Parquet files that share one schema. It also reads Arrow IPC files (Feather version 2) and
-Arrow IPC streams. Opening a file reads its schema and footer only. The rows are read later,
-in bounded chunks, and only for the columns an analysis needs. The estimate from a file is
-the estimate from the same rows in memory. The file changes how rows are read. It does not
-change what is estimated or assumed.
+A file-backed table lets you analyze data without first loading the entire table into memory. Antecedent reads Parquet files or same-schema directories, Arrow IPC files (Feather version 2) and Arrow IPC streams. Opening reads the schema and footer; execution reads only needed columns later, in bounded chunks. This changes how the rows are read, not the estimand or assumptions: the estimate is the same as for the same rows in memory.
 
 Runnable example: [`examples/python/parquet_e2e.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/parquet_e2e.py)
 analyzes a Parquet file, compares the result with the in-memory one, and streams a

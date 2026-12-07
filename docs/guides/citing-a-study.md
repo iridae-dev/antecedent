@@ -1,6 +1,6 @@
 # Cite the methods behind a study
 
-When you write up a study, cite the methods that produced each number. Say where the implementation departs from the published method. The records follow the identification strategy, the estimator and the capability of the result you ran. Each record gives the published sources, the documented deviations, the review limits, and the record id and digest. Call `citations()` to read a bibliography; `antecedent.citations.provenance_of(result)` gives the records themselves. Before you run the study, the plan shows its own method records.
+A study may combine an identification strategy, estimator and other capabilities, each with its own sources and implementation choices. Antecedent records the methods behind the route you ran, including documented deviations and review limits. Use `citations()` for a bibliography, or `antecedent.citations.provenance_of(result)` for the records, IDs and digests. A prepared plan exposes its method records before execution.
 
 This page shows how to read that information from a result, how to build one de-duplicated bibliography for a whole study, and what to put in your methods section. The digests shown are those of the records at this release; read your own from the result.
 
