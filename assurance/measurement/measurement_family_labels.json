@@ -4934,7 +4934,7 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_measurement.rs",
-      "sha256": "d05f764d3faa1bf0bd45af770af97b8a3f218fbd7c5d9730ec37bc847bb7e5c3",
+      "sha256": "12359d360a3ad7532b7a69c88ab60fd565bf9b3ca900eed1f532aa219bf834f6",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -4943,7 +4943,17 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 796,
+          "line": 441,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"two_period_conditional_trends_logistic_assignment_known_effect_on_treated_given_fitted_overlap\",\n            interval: RESAMPLED,\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 449,
+          "call": "CoverageTally::new(",
+          "argument": "format!(\"{test}_overlap_refusals\"), REPORTED_LEVEL"
+        },
+        {
+          "line": 874,
           "call": "CoverageTally::new(",
           "argument": "\"rollout_two_way_fixed_effects_bias_exceeds_two::l99_gate\", 0.99"
         }
