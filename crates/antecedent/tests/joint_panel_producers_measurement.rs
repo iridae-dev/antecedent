@@ -57,7 +57,7 @@ use antecedent::analysis::joint_panel::selection::{
 use antecedent::analysis::joint_panel::*;
 use antecedent_contract::bridge::*;
 use antecedent_contract::evidence_ledger::*;
-use antecedent_core::{ExecutionContext, TargetForm, VariableId};
+use antecedent_core::{ExecutionContext, InferenceSelection, TargetForm, VariableId};
 use antecedent_data::{ImputationDomain, ImputationSpec, PanelData, PanelUnit, TimeSeriesData};
 use antecedent_design::decision_contract::{
     ProgramObjective, ProgramSearchContract, ProgramSearchSpace, UtilityExpr,
@@ -315,9 +315,45 @@ fn score_contrast_draw_coverage(
         let data = lag_zero_panel(g, seed);
         let mut request =
             fixture::request_lag_zero(&data, PanelInference::Frequentist { draws: DRAW_COUNT });
+        if temporal.is_some() {
+            // The time-varying compiler requires two observed lags. The
+            // synthetic law has no lag effects, so its planted interaction is
+            // unchanged when those lag terms are fitted.
+            request.lag_order = 2;
+            request.target = joint_panel_target(
+                data.schema(),
+                &request.columns,
+                request.lag_order,
+                &request.worlds,
+                JointPanelFunctional::Interaction {
+                    reference: request.worlds[0].world,
+                    a_at_reference: request.worlds[1].world,
+                    b_at_reference: request.worlds[2].world,
+                    joint: request.worlds[3].world,
+                },
+                InferenceSelection::Frequentist,
+            )
+            .unwrap_or_else(|error| {
+                panic!("{test}: replicate {rep} has an invalid target: {error:?}")
+            });
+        }
         request.temporal.clone_from(&temporal);
-        let result = Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
-        draw_interval(&result, contrast)
+        if temporal.is_some() {
+            let prepared =
+                Study::prepare_joint_panel(data, request, &ctx).unwrap_or_else(|error| {
+                    panic!("{test}: replicate {rep} did not prepare: {error:?}")
+                });
+            let result = prepared.estimate(&ctx).unwrap_or_else(|error| {
+                panic!("{test}: replicate {rep} did not execute: {error:?}")
+            });
+            Some(draw_interval(&result, contrast).unwrap_or_else(|| {
+                panic!("{test}: replicate {rep} returned no interaction interval")
+            }))
+        } else {
+            let result =
+                Study::prepare_joint_panel(data, request, &ctx).ok()?.estimate(&ctx).ok()?;
+            draw_interval(&result, contrast)
+        }
     });
     for interval in runs {
         tally.bind_validation(&construction, scope(g * 48), "not_applicable");
@@ -381,7 +417,8 @@ fn joint_panel_time_varying_draw_interval_covers_the_planted_interaction() {
             change_points: vec![12, 24, 36],
             minimum_segment: 4,
             weak_change_gap: 4.0,
-            smooth_knots: vec![0, 16, 32, 47],
+            // Two prehistory rows leave 46 fitted follow-up periods.
+            smooth_knots: vec![0, 15, 30, 45],
             smoothing: vec![1.0],
             path_prior_sd: 1.0,
         }),
@@ -443,15 +480,16 @@ fn joint_panel_imputation_rubin_interval_covers_the_planted_interaction() {
         let ctx = context(seed);
         let complete = lag_zero_panel(g, seed);
         let request =
-            fixture::request_lag_zero(&complete, PanelInference::Frequentist { draws: 0 });
+            fixture::request_lag_zero(&complete, PanelInference::Frequentist { draws: DRAW_COUNT });
         let incomplete = with_missing_confounder(&complete);
         let spec = ImputationSpec::new().with_imputations(3).with_iterations(2).with_seed(seed);
-        let result = Study::prepare_joint_panel_imputed_with_domains(
+        let prepared = Study::prepare_joint_panel_imputed_with_domains(
             incomplete, request, spec, &domains, &ctx,
         )
-        .ok()?
-        .estimate(&ctx)
-        .ok()?;
+        .unwrap_or_else(|error| panic!("{test}: replicate {rep} did not prepare: {error:?}"));
+        let result = prepared
+            .estimate(&ctx)
+            .unwrap_or_else(|error| panic!("{test}: replicate {rep} did not execute: {error:?}"));
         let PooledVectorEstimate::Rubin(pooled) = &result.pooled else { return None };
         // Coefficients of the interaction contrast on the pooled coordinates: the terminal
         // period of each world, +1 joint, -1 a, -1 b, +1 reference.
