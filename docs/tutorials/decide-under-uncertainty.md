@@ -2,7 +2,7 @@
 
 A retailer runs a geographic experiment with an advertising platform to measure incremental orders. The result suggests 1,000 additional orders per region per day, a 200% return on advertising spend and positive profit. The p-value is 0.07.
 
-Should the retailer keep advertising, stop, or buy more evidence? At the estimated effect, the campaign makes money. To choose among those options, the retailer also needs to know how much it could lose and what another experiment would cost.
+Should the retailer keep advertising, stop, or buy more evidence? The campaign makes money at the estimated effect, but that estimate alone does not say how much it could lose. You will make the decision at the estimated mean, state a belief about uncertainty to examine downside risk, and compare the value of further studies with their costs.
 
 Run `python examples/python/decide_under_uncertainty.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/decide_under_uncertainty.ipynb). See the [complete example](#the-complete-example).
 
@@ -95,7 +95,7 @@ except decision.DecisionRefusal as refusal:
 refused: decision_contract_unsatisfied
 ```
 
-The refusal identifies the missing input. To calculate the tenth percentile of profit, the contract needs a distribution over possible profits.
+The refusal identifies the missing input: a tenth percentile requires a distribution over possible profits. The point estimate and its standard error do not, on their own, declare that distribution.
 
 The study compiler asks the same question earlier, before anything is fitted, and makes the next option concrete. `study_ranking.compile_decision_for_study` takes the study, the decision and the carrier the decision demands, and checks what the study's inference realization can publish. The example declares the same study twice, once with `posterior=False` (sampling) and once with `posterior=True` (conjugate Bayesian):
 
@@ -109,7 +109,7 @@ The sampling refusal for `parameter_posterior` has reason code `distribution_mea
 
 ## Downside risk under a belief you declare
 
-To ask how likely a loss is, you need a distribution over the effect, and you must say where it comes from. The example declares a normal belief with the estimate as its mean and the standard error as its standard deviation. This is what a flat prior and approximately normal sampling error imply. The example represents it as a `JointDistributionArtifact` of 4,001 equally weighted atoms at the belief's quantiles, so its mean is the estimate. It is your judgment, stated in the example's code, and Antecedent labels the source as caller-built (`unverified`) with calibration `not_measured`. If you fit the study under a Bayesian realization instead, its posterior takes the place of this declaration.
+To ask how likely a loss is, declare a distribution over the effect and say where it comes from. Here the example uses a normal belief centered on the estimate, with the standard error as its standard deviation. This corresponds to a flat prior and approximately normal sampling error. The example represents it as a `JointDistributionArtifact` of 4,001 equally weighted atoms at the belief's quantiles, so its mean is the estimate. It is your judgment, stated in the example's code, and Antecedent labels the source as caller-built (`unverified`) with calibration `not_measured`. If you fit the study under a Bayesian realization instead, its posterior takes the place of this declaration.
 
 Under that belief the contract can ask three things.
 

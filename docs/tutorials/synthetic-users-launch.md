@@ -2,7 +2,7 @@
 
 A team has redesigned a website and wants as few people as possible to see it before launch. Thousands of software agents have tried both versions. Customers have used only the old one. How many people should try the redesign before the team decides whether to launch?
 
-The team requires at least 82% of human users to complete checkout on the new site. You’ll use the agents’ results to predict how people will do, then update that prediction as the first human checkout results arrive.
+The team requires at least 82% of human users to complete checkout on the new site. You will use the agent results and historical human data to form a prediction, then update it as human pilot results arrive. The decision depends on how well that evidence transfers to the redesigned site.
 
 The script simulates two pilots. In one, 32 people provide enough evidence to launch under the team’s rule. In the other, just seven of the first 16 people complete checkout. The team holds the launch and considers a smaller experiment to find out whether changing authentication would help.
 
@@ -142,7 +142,7 @@ Now make the comparison that motivates the tutorial:
 
 The larger comparator is a separate, predeclared reference study. It shares the first 32 observations and adds independent humans from the same synthetic population. It is not a universal sample-size recommendation. The human-only grid calculation is independently checked against the exact Beta-posterior tail, using its binomial-CDF identity.
 
-With the historical and agent evidence, the team reaches the same launch decision after exposing 32 people to the redesign as the human-only comparison reaches after 128. The two analyses still give different estimates of uncertainty.
+In this simulated scenario, the guided analysis reaches the same launch decision after 32 people as the human-only comparison reaches after 128. They use different evidence and give different uncertainty estimates; the comparison is not a general promise that agents reduce the necessary sample size by that amount.
 
 ### Test how much that conclusion relies on transfer
 

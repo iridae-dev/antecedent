@@ -1,8 +1,8 @@
 # Use a causal analysis as a component in your application
 
-Does a reminder bring users back more often? A retention service estimates how many extra sessions a reminder produces each week. Your application needs to decide what to send the caller when it gets an estimate, when the data cannot answer the question, and when the job fails.
+Does a reminder bring users back more often? A retention service needs an estimate of the extra weekly sessions it causes—but it also needs a useful response when the question cannot be answered or a job fails.
 
-You’ll build the part of the service that makes those decisions. Antecedent computes the estimate and reports the assumptions behind it. Your code decides whether to use it, send it for review, or ask the caller for different evidence.
+You will build the application component around that analysis: inspect the plan, run it, apply an acceptance policy and hand the result to another service. Antecedent computes the estimate and reports its limits; your application decides what those limits permit it to do.
 
 In the simulated data, users receive reminders at random. A reminder adds two weekly sessions on average. Prior activity helps predict weekly sessions, so the analysis uses it to improve precision.
 
@@ -136,7 +136,7 @@ def decide(response, policy):
     return "act"
 ```
 
-This service acts only on a supported claim from a supported route, relays a partial claim with its limit and rejects the rest. A stricter service would change `accepted_support`, and the same answer would go to review instead. The example asserts both decisions. The policy is your code because it encodes what your service is willing to do on a claim, which depends on stakes Antecedent cannot see.
+This service acts only on a supported claim from a supported route, relays a partial claim with its limit, and rejects a refusal. A stricter policy can send the same answer for review instead; the example checks both choices. The policy belongs to your application because it expresses the risks and decisions your service is willing to accept.
 
 ## Handle a refusal
 

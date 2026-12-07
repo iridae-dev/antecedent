@@ -2,7 +2,7 @@
 
 A retailer orders stock a week before it arrives. A discount might sell surplus inventory today and leave the store empty tomorrow. How would sales, stockouts and profit change if the retailer adjusted prices and orders together?
 
-You’ll compare three rules over the same 12 weeks in 24 simulated stores. One fixes the price at 10, one discounts when stock is high, and one uses stock and recent sales to set both price and the next order.
+You will compare three rules over the same 12 weeks in 24 simulated stores: a fixed price, a discount when stock is high, and an adaptive rule that uses stock and recent sales to set both price and the next order. The example follows each rule through sales and replenishment, then compares business outcomes and replays the same stores under each policy.
 
 Run `python examples/python/programmable_policies.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/programmable_policies.ipynb). See the [complete example](#run-the-complete-example).
 
@@ -112,7 +112,7 @@ Pass a one-week history window and each store’s starting values to `sample_tem
 
 ## 4. Forecast new worlds and replay the same stores
 
-A forecast draws fresh price and demand disturbances. A counterfactual replay asks what would have happened in these particular stores. It infers their disturbances from the recorded weeks and uses them again under the new policy.
+A forecast draws fresh price and demand disturbances to simulate possible stores. A counterfactual replay instead asks what would have happened in these particular stores under another policy: it infers their disturbances from the recorded weeks and carries them into the new policy.
 
 ```python
 replayed = counterfactual_temporal_policy(

@@ -5,9 +5,7 @@ orders and more returns. Finance knows the margin on an order and the cost of ea
 Nobody can agree on what a returned order costs: estimates run from 10 to 60 dollars once
 handling, resale loss and customer service are counted.
 
-You will estimate the effect of each discount on orders and on returns, decide with the cost
-of a return declared as a range, find the cost at which the choice changes, and then,
-optionally, narrow the range from a handful of past decisions.
+You will estimate how each discount changes orders and returns, then compare the options across the declared range of return costs. The result identifies where the preferred discount changes; an optional final step uses past decisions to narrow the range.
 
 Run `python examples/python/decide_across_trade_offs.py`. See the
 [complete example](#the-complete-example).
@@ -174,10 +172,7 @@ declared.choice      # None
 print(declared.statement)
 ```
 
-Every action is best somewhere in the range, so no action is preferred everywhere and the
-invariant-best policy chooses nothing. That is the answer: the evidence does not settle the
-decision until you settle what a return costs. The statement says so in one sentence and names
-the admissible range of `return_cost`.
+Every action is best somewhere in the range. No single action wins throughout it, so the invariant-best policy makes no selection. That is an informative result: choosing among these actions depends on how the team values a return. The statement names the admissible range of `return_cost`.
 
 `declared.actions` holds each action's `value_range` and `worst_case_regret`. The value ranges are
 ranges over your declared assumption, not confidence intervals. The worst-case regret of an

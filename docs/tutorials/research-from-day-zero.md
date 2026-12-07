@@ -2,9 +2,7 @@
 
 When an AI gives bad advice, can an explanation help people catch the mistake? A researcher designs an interface that shows an explanation and prompts people to review the recommendation. If people make better decisions, either change might deserve the credit.
 
-You’ll plan two experiments. The first compares the redesigned interface with the original. The follow-up varies the explanation and the prompt independently, so you can estimate how much the explanation contributes.
-
-Both experiments use simulated participants. At the end you’ll write up three results from their task records, including how much longer people took and how uncertain the explanation’s effect remains.
+You will plan two experiments. The first compares the redesigned interface with the original; the follow-up varies the explanation and prompt independently, so their contributions can be separated. Then you will use the task records to write up three results, including the time people took and the uncertainty around the explanation's effect. Both studies use simulated participants.
 
 Run `python examples/python/research_from_day_zero.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/research_from_day_zero.ipynb). See the [complete example](#run-the-complete-example).
 
@@ -128,7 +126,7 @@ For the component question, the researcher declares a projected graph with `cont
 
 The factorial study randomizes participants to four interfaces. They see the original interface, the explanation alone, the prompt alone, or both. These comparisons can isolate the contribution of each change.
 
-“Verified sufficient” means the declared evidence would identify the specified contrast under the graph and design assumptions. It does not promise a narrow interval, a positive effect or a valid psychological explanation. The study must still implement its declared assignment, recruitment, measurement, consistency and no-interference assumptions.
+“Verified sufficient” means the proposed evidence would identify this contrast under the declared graph and design assumptions. It does not guarantee a precise estimate, a positive effect or a psychological explanation. The study still has to satisfy its assignment, recruitment, measurement, consistency and no-interference assumptions in practice.
 
 ### Rank useful follow-ups by what they would inform
 
