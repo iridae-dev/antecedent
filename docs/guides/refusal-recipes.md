@@ -1,8 +1,8 @@
 # Refusal, repair, and a usable answer
 
-A refusal identifies an unmet scientific or execution requirement. Repair the declaration or supply the missing evidence. Do not catch the error and substitute a more convenient number.
+A refusal tells you which scientific or execution requirement was not met. The useful next step depends on the reason: you might need a different declaration, additional evidence, or a more limited question. Substituting a convenient number would hide the missing premise.
 
-This executable recipe shows a retained randomized design that refuses changed assignments. It preserves the preceding result. It then accepts explicit repreparation. It also demonstrates a declared mixture whose spread cannot be read as a supported interval.
+This recipe follows a retained randomized design that refuses changed assignments, preserves its previous result, and accepts an explicit new preparation. It also shows why the spread of a declared mixture is not automatically a supported interval.
 
 <!-- example: examples/python/refusal_recipes.py -->
 

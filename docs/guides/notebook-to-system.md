@@ -2,7 +2,9 @@
 
 ![A prepared study creates separate immutable results; exported bytes and a separately retained expectation reach an independent consumer.](../assets/retained-executions.svg)
 
-Start with one reviewed question, then preserve its meaning as observations, design and consumers change. This tutorial uses synthetic data and the same public API as the runnable script. No bootstrap interval is requested here. Inspect the actual standing of every result before using uncertainty downstream.
+A notebook is often the beginning of a scientific workflow, not its final destination. This guide follows one reviewed question as data change, the design changes, and a result moves to another process. You will see what can be reused, when a new preparation is required, and how the consumer checks what it received.
+
+The example uses synthetic data and the public API. It does not request a bootstrap interval; inspect a result’s actual standing before using its uncertainty downstream.
 
 ```bash
 python examples/python/notebook_to_system.py
@@ -20,7 +22,7 @@ The script declares a graph, an average effect and a synthetic table. `ant.prepa
 
 ## 3. Rebind observations without rewriting history
 
-`ant.rebind(study, data=...)` returns a new branch on the new observations. The updated outcome adds one treatment unit. Its estimated effect increases by exactly one. The preceding `result` still describes its original snapshot. Refuting it afterwards checks that original execution, not the latest table.
+`ant.rebind(study, data=...)` returns a new branch with the changed observations. In this example the updated outcome adds one unit for treated rows, so its estimated effect increases by exactly one. The earlier `result` still describes its original snapshot: refuting it afterward checks the original execution, not the new table.
 
 ## 4. Prepare again when the scientific design changes
 
