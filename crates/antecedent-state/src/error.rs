@@ -48,7 +48,9 @@ pub enum StateError {
 pub enum UpdateRefusal {
     /// Observation identities the state already absorbed (or that repeat inside the batch).
     /// Each observation enters the likelihood once; offer only new observation identities.
-    #[error("{count} observation identities were already used by this state or repeat in the batch")]
+    #[error(
+        "{count} observation identities were already used by this state or repeat in the batch"
+    )]
     ObservationsReused {
         /// How many identities repeat.
         count: usize,
@@ -78,5 +80,26 @@ pub enum UpdateRefusal {
         effective_milli: u64,
         /// Required effective sample size, in thousandths.
         required_milli: u64,
+    },
+    /// The caller's cancellation token fired while the retained draws were being weighted.
+    #[error("the update was cancelled before it finished")]
+    Cancelled,
+    /// A likelihood term is not finite at a retained draw: a new observation lies so far from
+    /// the retained draws that its likelihood overflows. The retained draws cannot weight it;
+    /// refit from the full data.
+    #[error("a likelihood term is not finite at a retained draw; refit from the full data")]
+    LikelihoodNotFinite,
+    /// A hierarchical posterior needs observations in at least two groups; the state keeps a
+    /// single group's statistics and the posterior is refused until a second group arrives.
+    #[error("a hierarchical posterior needs at least two groups; the state holds {groups}")]
+    TooFewGroups {
+        /// Groups the state holds.
+        groups: usize,
+    },
+    /// The observations name more groups than the state admits.
+    #[error("the observations name more than {limit} groups")]
+    TooManyGroups {
+        /// Largest number of groups a state keeps.
+        limit: usize,
     },
 }

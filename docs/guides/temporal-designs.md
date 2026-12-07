@@ -342,7 +342,8 @@ outcome event, to a recorded censor event, or, with neither, to the earlier of t
 window end and the cutoff; `event` is the outcome's positive integer cause code, zero
 when censored. A `SurvivalOutcome` or `CompetingRisksOutcome` on that table must name
 exactly those columns, use no delayed entry or conditional-censoring column, and keep
-`tau` inside the follow-up the cutoff allows; otherwise compilation refuses. Follow-up
+`tau` no later than the longest follow-up any unit actually records; otherwise compilation
+refuses. Follow-up
 never extends past the cutoff, and events after it are refused at preparation.
 `panel.sequential_table(outcome, baseline=..., intermediate=...)` projects exactly two
 decisions per unit to `first_assignment`, `second_assignment`, the terminal outcome,

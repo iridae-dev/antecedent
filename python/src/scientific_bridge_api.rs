@@ -815,10 +815,7 @@ fn joint_evidence_membership(
     Ok(json!({"membership": membership, "transport_identity": transport_identity}).to_string())
 }
 
-fn finite_joint_error(
-    error: impl ToString,
-    ctx: &antecedent::prelude::ExecutionContext,
-) -> PyErr {
+fn finite_joint_error(error: impl ToString, ctx: &antecedent::prelude::ExecutionContext) -> PyErr {
     let error = error.to_string();
     if ctx.cancellation.is_cancelled() {
         crate::CausalCancelledError::new_err(error)
@@ -829,6 +826,30 @@ fn finite_joint_error(
         crate::CausalResourceError::new_err(error)
     } else {
         crate::value_err(error)
+    }
+}
+
+/// The Python exception of a typed refusal: its registered code decides the class, and the
+/// reason code stays readable as an attribute.
+fn finite_joint_refusal(
+    code: &str,
+    detail: &str,
+    message: &str,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyErr {
+    let text = format!("{detail}: {message}");
+    if code == antecedent::reason::reason_code!("cancelled_no_claim")
+        || ctx.cancellation.is_cancelled()
+    {
+        crate::CausalCancelledError::new_err(text)
+    } else if code == antecedent::reason::reason_code!("route_not_supported") {
+        if detail.ends_with(".bounds_exceeded") {
+            crate::CausalResourceError::new_err(text)
+        } else {
+            crate::refusal(code, text)
+        }
+    } else {
+        crate::value_err_code(code, text)
     }
 }
 
@@ -907,8 +928,12 @@ fn finite_joint_decision_produce(
                 contract.clone(),
                 &ctx,
             )
-            .map_err(|error| finite_joint_error(error, &ctx))?;
-        let decision = receipt.to_bytes().map_err(crate::value_err)?;
+            .map_err(|error| {
+                finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+            })?;
+        let decision = receipt.to_bytes().map_err(|error| {
+            finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+        })?;
         let decision_retained =
             antecedent::io::RetainedArtifactIdentity::of_bytes(&decision).to_hex();
         let envelope = FiniteJointEnvelope {
@@ -998,7 +1023,9 @@ fn finite_joint_decision_consume(
                 expected.as_ref(),
                 &ctx,
             )
-            .map_err(|error| finite_joint_error(error, &ctx))?;
+            .map_err(|error| {
+                finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+            })?;
         let contract = receipt.contract().map_err(crate::value_err)?;
         let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
@@ -1040,9 +1067,8 @@ fn joint_participant_decision_produce(
         finite_joint_error(format!("joint participant input admission: {error}"), &ctx)
     })?;
     let request: antecedent::analysis::joint_participant_inference::Request =
-        serde_json::from_str(request_json).map_err(|e| {
-            crate::value_err(format!("invalid joint participant declaration: {e}"))
-        })?;
+        serde_json::from_str(request_json)
+            .map_err(|e| crate::value_err(format!("invalid joint participant declaration: {e}")))?;
     let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
         .map_err(|e| crate::serialization_err(e.to_string()))?;
     crate::detach_catch(py, move || {
@@ -1053,8 +1079,12 @@ fn joint_participant_decision_produce(
                 contract.clone(),
                 &ctx,
             )
-            .map_err(|error| finite_joint_error(error, &ctx))?;
-        let bytes = receipt.to_bytes().map_err(crate::value_err)?;
+            .map_err(|error| {
+                finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+            })?;
+        let bytes = receipt.to_bytes().map_err(|error| {
+            finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+        })?;
         let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         let composition = serde_json::to_string(&composition)
@@ -1088,7 +1118,9 @@ fn joint_participant_decision_consume(
             antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting(
                 bytes, &retained, &ctx,
             )
-            .map_err(|error| finite_joint_error(error, &ctx))?;
+            .map_err(|error| {
+                finite_joint_refusal(error.code, error.detail, &error.message, &ctx)
+            })?;
         let contract = receipt.contract().map_err(crate::value_err)?;
         let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;

@@ -20,9 +20,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from . import _checkpoint
-from .errors import CausalTypeError
 from ._checkpoint import Checkpoint
 from ._native import open_compiled_study, write_compiled_study
+from .errors import CausalTypeError
 
 
 @dataclass(frozen=True)

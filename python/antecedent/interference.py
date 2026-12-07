@@ -1045,7 +1045,9 @@ def evaluate_dependent_policies(
     an edge may not leave its cluster. ``exposure`` summarises a unit's neighbours' treatment
     as a count or fraction. ``response_model`` maps own treatment and exposure to the
     expected outcome: ``exposure_cells`` is the mean in every observed cell,
-    ``linear_exposure`` a line in exposure within each own-treatment arm. Under
+    ``linear_exposure`` a line in exposure within each own-treatment arm (an arm
+    with fewer than ``min_cell_units`` weighted units supports no line). A cell
+    needs at least ``min_cell_units`` weighted units to be supported. Under
     ``dependence="network_dependent"`` a ``no_interference`` model is refused.
 
     Each policy's exposure law is exact (the Poisson-binomial count of treated neighbours),

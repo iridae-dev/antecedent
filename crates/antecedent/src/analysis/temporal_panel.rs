@@ -355,7 +355,7 @@ pub fn longitudinal_binding(prepared: &Value, last_period: i64) -> Result<Value,
 /// the realized actions and probabilities and of the declared observation process.
 /// # Errors
 /// Unbalanced, irregular, undeclared-censoring or nonbinary histories.
-pub fn longitudinal_binding_for(
+pub(crate) fn longitudinal_binding_for(
     prepared: &Value,
     last_period: i64,
     outcome: &str,

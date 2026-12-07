@@ -125,7 +125,8 @@ Declare, for every evaluation:
 * `dependence`: `"network_dependent"` or `"no_interference"`, and a `response_model`
   consistent with it: `"exposure_cells"` (mean outcome in each observed own-treatment and
   exposure cell), `"linear_exposure"` (a line in exposure within each own-treatment arm), or
-  `"no_interference"` (own treatment only).
+  `"no_interference"` (own treatment only). `min_cell_units` is the smallest weighted number
+  of units a cell (or, for the line, an own-treatment arm) needs to be supported.
 * `policies`: for each name, the probability each unit is treated (zero and one are
   deterministic), and an `ignorability_assumption` stating why observed exposures are
   independent of potential outcomes given the cell.

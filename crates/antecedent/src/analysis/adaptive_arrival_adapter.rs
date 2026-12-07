@@ -143,7 +143,8 @@ pub struct AlignedArms {
     pub active: usize,
     /// Control arm index.
     pub control: usize,
-    /// Declared coordinates in each row.
+    /// Declared coordinates in each row; two for the arm rates when requested plus one for the
+    /// contrast when requested, and at least one.
     pub coordinates: usize,
     /// Whether each row starts with the active and control rates.
     pub with_arm_rates: bool,
@@ -189,6 +190,13 @@ pub fn aligned_arrival_posterior(
         let arm_count = spec.priors().len();
         if arms.active >= arm_count || arms.control >= arm_count || arms.active == arms.control {
             return Err("the aligned arms must be two distinct declared arms".into());
+        }
+        let width = 2 * usize::from(arms.with_arm_rates) + usize::from(arms.with_contrast);
+        if width == 0 || arms.coordinates != width {
+            return Err(
+                "the declared coordinates differ from the arm rates and contrast the rows carry"
+                    .into(),
+            );
         }
         if outcomes.iter().any(|&(arm, n)| arm >= arm_count || n > spec.responses()) {
             return Err("an outcome row names an undeclared arm or exceeds its responses".into());

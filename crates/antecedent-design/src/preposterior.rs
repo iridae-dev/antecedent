@@ -1098,6 +1098,12 @@ pub(crate) fn constrained_monte_carlo_value<O>(
     seed: u64,
     replicates: u64,
 ) -> Result<(f64, f64), DesignError> {
+    // A standard error needs two replicates; a single one has none to retain or replay.
+    if replicates < 2 {
+        return Err(DesignError::Config(
+            "a constrained Monte Carlo value needs at least two replicates".into(),
+        ));
+    }
     let prior_value =
         posterior_constrained_value(belief.utilities, belief.constraints, belief.weights)?.1;
     let factory = RngFactory::from_seed(seed);

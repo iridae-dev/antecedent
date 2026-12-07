@@ -1116,6 +1116,7 @@ recalc_request_codes! {
     IvDiagnosticsUnavailable => "recalc.iv_diagnostics_unavailable",
     JointBayesianGraphUnsupported => "recalc.joint_bayesian_graph_unsupported",
     JointBayesianInvalidData => "recalc.joint_bayesian_invalid_data",
+    LimitsExceeded => "recalc.limits_exceeded",
     MemoryBudgetExceeded => "recalc.memory_budget_exceeded",
     MzInvalidRequest => "recalc.mz_invalid_request",
     PrimaryResultIsNotAnEffect => "recalc.primary_result_is_not_an_effect",
@@ -1135,11 +1136,14 @@ recalc_request_codes! {
     UnsupportedAipwScoreConfiguration => "recalc.unsupported_aipw_score_configuration",
     UpdateInvalidModel => "recalc.update_invalid_model",
     UpdateInvalidObservations => "recalc.update_invalid_observations",
+    UpdateLikelihoodNotFinite => "recalc.update_likelihood_not_finite",
     UpdateLineageChanged => "recalc.update_lineage_changed",
     UpdateNoRetainedState => "recalc.update_no_retained_state",
     UpdateObservationsReused => "recalc.update_observations_reused",
     UpdateRequiresRefit => "recalc.update_requires_refit",
     UpdateSpecificationChanged => "recalc.update_specification_changed",
+    UpdateTooFewGroups => "recalc.update_too_few_groups",
+    UpdateTooManyGroups => "recalc.update_too_many_groups",
     WeightedOverlapFailed => "recalc.weighted_overlap_failed",
 }
 

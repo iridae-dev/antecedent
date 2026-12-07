@@ -427,9 +427,13 @@ fn survival(raw: &Value, prepared: &Value, spec: &Value) -> Result<Projection, S
                 "every unit needs follow-up after its decision and before the cutoff".into()
             );
         }
-        duration.push(exact(stop - decision)?);
+        let follow_up =
+            stop.checked_sub(decision).ok_or("follow-up time cannot be represented exactly")?;
+        duration.push(exact(follow_up)?);
         cause.push(code);
-        limit = limit.max(cutoff - decision);
+        // The longest follow-up actually recorded, never the distance to the cutoff: a
+        // horizon past every unit's stop time has no observed risk set.
+        limit = limit.max(follow_up);
     }
     if treatment.is_empty() {
         return Err("no eligible units at the requested period".into());

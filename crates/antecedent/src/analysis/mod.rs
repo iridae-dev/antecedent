@@ -97,6 +97,7 @@ pub mod api;
 
 #[doc(hidden)]
 pub mod adaptive_arrival_adapter;
+#[doc(hidden)]
 pub mod adaptive_choice_arrival;
 pub mod adaptive_inference;
 pub mod adaptive_participant_procedure;

@@ -31,5 +31,5 @@ sha256 = "0"
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/recalc_update_exact.rs"
-items = ["fn hierarchical_update_matches_the_hand_posterior_over_all_observations"]
+items = ["fn hierarchical_update_matches_the_hand_posterior_over_all_observations", "fn flat_prior_between_group_mixture_matches_raw_observation_quadrature"]
 sha256 = "0"

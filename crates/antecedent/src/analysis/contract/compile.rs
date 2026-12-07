@@ -323,6 +323,20 @@ pub(super) fn cross_product_moments_wire(
     Ok(None)
 }
 
+/// A query on a prepared temporal panel table that does not bind to the panel's projection,
+/// with the registered detail naming why, so a caller reads the cause rather than the text.
+fn temporal_panel_refusal(code: &'static str, detail: &str, message: &str) -> CausalError {
+    CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail_with_fields(
+        code,
+        detail,
+        message,
+        antecedent_estimate::RefusalFields {
+            reason: Some(message.to_owned()),
+            ..antecedent_estimate::RefusalFields::default()
+        },
+    ))
+}
+
 /// Recheck a temporal panel's input-history binding before compiling or estimating.
 #[allow(
     clippy::too_many_lines,
@@ -393,11 +407,15 @@ pub(crate) fn verify_temporal_panel_binding(
                 }
             }
             antecedent_core::CausalQuery::Survival(query) => {
+                use antecedent_core::reason_details::temporal_panel as detail;
                 let name = |id: antecedent_core::VariableId| {
                     data.schema().get(id).ok().map(|variable| &*variable.name)
                 };
-                let matches = match (name(query.duration), name(query.event), name(query.treatment))
-                {
+                let observation_model = query.delayed_entry.is_some()
+                    || query.known_censoring.is_some()
+                    || query.stratified_censoring.is_some();
+                let columns = (name(query.duration), name(query.event), name(query.treatment));
+                let matches = match columns {
                     (Some(duration), Some(event), Some(treatment)) => {
                         antecedent_io::temporal_survival_binding_matches(
                             &declaration,
@@ -405,18 +423,41 @@ pub(crate) fn verify_temporal_panel_binding(
                             event,
                             treatment,
                             query.tau,
-                            query.delayed_entry.is_some()
-                                || query.known_censoring.is_some()
-                                || query.stratified_censoring.is_some(),
+                            observation_model,
                         )
                     }
                     _ => false,
                 };
                 if !matches {
-                    return Err(CausalError::Compile {
-                        message: "survival columns do not match temporal panel preparation or \
-                                  its declared follow-up cutoff"
-                            .into(),
+                    // The shared predicate decides; the cause it refused for names the detail.
+                    let binding = &declaration["survival"];
+                    let columns_match = matches!(
+                        columns,
+                        (Some(duration), Some(event), Some(treatment))
+                            if binding["duration_column"].as_str() == Some(duration)
+                                && binding["event_column"].as_str() == Some(event)
+                                && binding["treatment_column"].as_str() == Some(treatment)
+                    );
+                    return Err(if observation_model {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("route_not_supported"),
+                            detail::SURVIVAL_OBSERVATION_MODEL_DECLARED,
+                            "delayed entry and supplied censoring models do not bind to a \
+                             temporal panel survival projection",
+                        )
+                    } else if columns_match {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("invalid_argument"),
+                            detail::SURVIVAL_HORIZON_PAST_FOLLOW_UP,
+                            "survival horizon lies past the longest follow-up the temporal \
+                             panel preparation records",
+                        )
+                    } else {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("invalid_argument"),
+                            detail::SURVIVAL_COLUMNS_MISMATCH,
+                            "survival columns do not match temporal panel preparation",
+                        )
                     });
                 }
             }
@@ -451,11 +492,11 @@ pub(crate) fn verify_temporal_panel_binding(
                     _ => false,
                 };
                 if !matches {
-                    return Err(CausalError::Compile {
-                        message: "sequential contrast columns do not match temporal panel \
-                                  preparation"
-                            .into(),
-                    });
+                    return Err(temporal_panel_refusal(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        antecedent_core::reason_details::temporal_panel::SEQUENTIAL_COLUMNS_MISMATCH,
+                        "sequential contrast columns do not match temporal panel preparation",
+                    ));
                 }
             }
             antecedent_core::CausalQuery::HistoryMatch(_)

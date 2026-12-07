@@ -850,6 +850,7 @@ fn s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_sc
 /// A design engine's posterior rows for the equally weighted two-state guess, with the given
 /// prior masses, observations, branch masses and posteriors.
 fn engine_rows_request(
+    states: [f64; 2],
     weights: [f64; 2],
     branch_masses: Option<Vec<f64>>,
     posterior: Vec<Vec<f64>>,
@@ -891,7 +892,7 @@ fn engine_rows_request(
                 "attestor": "lab",
                 "law": {
                     "mode": "posterior_rows",
-                    "states": [0.0, 1.0],
+                    "states": states,
                     "weights": weights,
                     "statistics": statistics,
                     "branch_masses": branch_masses,
@@ -908,27 +909,174 @@ fn engine_rows_request(
 
 #[test]
 fn s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent_masses() {
-    use antecedent::analysis::design_ranking::evaluate;
+    use antecedent::analysis::design_ranking::{DesignRankingError, evaluate};
+    use antecedent_design::design_ranking_artifact::{
+        ConsumeExpectation, DesignRankingArtifactError, LawWire, consume_wire,
+    };
+    use antecedent_design::evsi::EvsiError;
+    use antecedent_design::signal::SignalError;
+
     let context = ctx();
     let valid = vec![vec![0.75, 0.25], vec![0.25, 0.75]];
-    let control =
-        evaluate(engine_rows_request([0.5, 0.5], Some(vec![0.5, 0.5]), valid.clone()), &context)
-            .expect("the valid control is ranked");
+    let rows = [0.0, 1.0];
+    let control = evaluate(
+        engine_rows_request(rows, [0.5, 0.5], Some(vec![0.5, 0.5]), valid.clone()),
+        &context,
+    )
+    .expect("the valid control is ranked");
     assert!((control.report().candidates[0].evsi - 0.25).abs() < 1e-12);
 
-    // A posterior that does not sum to one, branch masses that do not average the posteriors
-    // back to the prior, prior masses that do not sum to one, and a table whose row count
-    // differs from its observations each refuse.
-    for (weights, masses, posterior) in [
-        ([0.5, 0.5], Some(vec![0.5, 0.5]), vec![vec![0.75, 0.5], vec![0.25, 0.75]]),
-        ([0.5, 0.5], Some(vec![0.9, 0.1]), valid.clone()),
-        ([0.9, 0.5], Some(vec![0.5, 0.5]), valid.clone()),
-        ([0.5, 0.5], Some(vec![0.5, 0.5]), vec![vec![0.75, 0.25, 0.0], vec![0.25, 0.75, 0.0]]),
-        ([0.5, 0.5], Some(vec![0.5]), valid.clone()),
+    // Each hostile table is refused for its own reason, not by whichever check runs first.
+    let reason = |error: &DesignRankingError| match error {
+        DesignRankingError::Evsi(EvsiError::Signal(SignalError::PosteriorIncoherent)) => {
+            "incoherent"
+        }
+        DesignRankingError::Evsi(EvsiError::Signal(SignalError::InvalidTable(_))) => {
+            "invalid_table"
+        }
+        DesignRankingError::Evsi(EvsiError::PriorStatesMismatch(_)) => "mismatch",
+        _ => "other",
+    };
+    let nan = vec![vec![f64::NAN, 0.25], vec![0.25, 0.75]];
+    let negative = vec![vec![1.25, -0.25], vec![0.25, 0.75]];
+    let cases: Vec<(&str, &str, [f64; 2], [f64; 2], Option<Vec<f64>>, Vec<Vec<f64>>)> = vec![
+        (
+            "a posterior that does not sum to one",
+            "incoherent",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.5, 0.5]),
+            vec![vec![0.75, 0.5], vec![0.25, 0.75]],
+        ),
+        (
+            "branch masses that do not average the posteriors back to the prior",
+            "incoherent",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.9, 0.1]),
+            valid.clone(),
+        ),
+        (
+            "prior masses that do not sum to one",
+            "invalid_table",
+            rows,
+            [0.9, 0.5],
+            Some(vec![0.5, 0.5]),
+            valid.clone(),
+        ),
+        (
+            "a table whose columns differ from the prior rows",
+            "invalid_table",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.5, 0.5]),
+            vec![vec![0.75, 0.25, 0.0], vec![0.25, 0.75, 0.0]],
+        ),
+        (
+            "branch masses that differ in count from the observations",
+            "invalid_table",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.5]),
+            valid.clone(),
+        ),
+        (
+            "a non-finite posterior mass",
+            "invalid_table",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.5, 0.5]),
+            nan,
+        ),
+        (
+            "a negative posterior mass",
+            "invalid_table",
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.5, 0.5]),
+            negative,
+        ),
+        (
+            "posterior mass on a row the prior excludes",
+            "incoherent",
+            rows,
+            [1.0, 0.0],
+            Some(vec![0.5, 0.5]),
+            valid.clone(),
+        ),
+        (
+            "one simulated draw, which has no standard error",
+            "invalid_table",
+            rows,
+            [0.5, 0.5],
+            None,
+            vec![vec![0.75, 0.25]],
+        ),
+        (
+            "rows that are not the decision's prior rows",
+            "mismatch",
+            [0.0, 2.0],
+            [0.5, 0.5],
+            Some(vec![0.5, 0.5]),
+            valid.clone(),
+        ),
+        (
+            "prior masses that are not the decision's weights",
+            "mismatch",
+            rows,
+            [0.6, 0.4],
+            None,
+            valid.clone(),
+        ),
+    ];
+    for (what, expected, states, weights, masses, posterior) in cases {
+        let error = evaluate(engine_rows_request(states, weights, masses, posterior), &context)
+            .err()
+            .unwrap_or_else(|| panic!("{what} must be refused"));
+        assert_eq!(reason(&error), expected, "{what}: {error:?}");
+    }
+
+    // A resealed artifact whose retained rows, posteriors or recomputed error were altered no
+    // longer reproduces the ranked value.
+    let simulated = evaluate(engine_rows_request(rows, [0.5, 0.5], None, valid.clone()), &context)
+        .expect("two simulated draws are ranked");
+    for (what, wire) in
+        [("the exact enumeration", control.artifact()), ("the simulation", simulated.artifact())]
+    {
+        consume_wire(wire, &ConsumeExpectation::default())
+            .unwrap_or_else(|error| panic!("the honest artifact of {what} replays: {error:?}"));
+    }
+    let mut permuted = control.artifact().clone();
+    let LawWire::PosteriorRows { states, .. } = &mut permuted.candidates[0].law else {
+        panic!("the engine rows are retained");
+    };
+    states.swap(0, 1);
+    let mut swapped = control.artifact().clone();
+    let LawWire::PosteriorRows { posterior, .. } = &mut swapped.candidates[0].law else {
+        panic!("the engine rows are retained");
+    };
+    posterior.swap(0, 1);
+    let mut replicated = simulated.artifact().clone();
+    replicated.candidates[0].replicates = 1 << 40;
+    let mut restated = simulated.artifact().clone();
+    restated.candidates[0].stderr = 0.5;
+    for (what, mut wire) in [
+        ("permuted retained rows", permuted),
+        ("swapped retained posteriors", swapped),
+        ("a replicate count far above the retained draws", replicated),
+        ("a standard error that is not the recomputed one", restated),
     ] {
+        wire.reseal().expect("the altered artifact reseals");
+        let error = consume_wire(&wire, &ConsumeExpectation::default())
+            .err()
+            .unwrap_or_else(|| panic!("{what} must be refused"));
         assert!(
-            evaluate(engine_rows_request(weights, masses, posterior), &context).is_err(),
-            "an inconsistent engine table is refused"
+            matches!(
+                error,
+                DesignRankingArtifactError::ReplayMismatch { .. }
+                    | DesignRankingArtifactError::SignalInconsistent { .. }
+            ),
+            "{what}: refused for another reason: {error:?}"
         );
     }
 }

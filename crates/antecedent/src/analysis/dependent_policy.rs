@@ -314,12 +314,18 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
     match neighborhood {
         Neighborhood::WithinCluster => {
             for group in &members {
+                if group.len() > MAX_DEGREE + 1 {
+                    return Err(invalid("a unit has more neighbours than the supported bound"));
+                }
                 for &unit in group {
                     neighbors[unit] = group.iter().copied().filter(|j| *j != unit).collect();
                 }
             }
         }
         Neighborhood::Edges(edges) => {
+            if edges.len() > MAX_UNITS.saturating_mul(MAX_DEGREE) {
+                return Err(invalid("a unit has more neighbours than the supported bound"));
+            }
             let mut seen = BTreeSet::new();
             for &[source, target] in edges {
                 if source >= n || target >= n || source == target {
@@ -338,6 +344,9 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
                     return Err(invalid("duplicate edge"));
                 }
                 neighbors[target].push(source);
+                if neighbors[target].len() > MAX_DEGREE {
+                    return Err(invalid("a unit has more neighbours than the supported bound"));
+                }
             }
             for list in &mut neighbors {
                 list.sort_unstable();
@@ -429,10 +438,21 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
         induced.push(per_unit);
         probability.push(policy.treatment_probability.clone());
     }
+    // Identity site antecedent.dependent_policy.validate.structure_identity
+    // (assurance/identity/identity_sites.toml): the edges are a set, so the identity must not
+    // depend on the order they were declared in.
+    let canonical_neighborhood = match neighborhood {
+        Neighborhood::WithinCluster => Neighborhood::WithinCluster,
+        Neighborhood::Edges(edges) => {
+            let mut sorted = edges.clone();
+            sorted.sort_unstable();
+            Neighborhood::Edges(sorted)
+        }
+    };
     let structure = Structure {
         exposure: request.exposure,
         clusters,
-        neighborhood,
+        neighborhood: &canonical_neighborhood,
         dependence: request.dependence,
         response_model: request.response_model,
         ignorability_assumption: &request.ignorability_assumption,
@@ -498,7 +518,7 @@ impl Fit {
                     .map(|((_, bits), (sw, swy))| (f64::from_bits(*bits), *sw, *swy))
                     .collect();
                 let total: f64 = points.iter().map(|p| p.1).sum();
-                if points.len() < 2 || total <= 0.0 {
+                if points.len() < 2 || total <= 0.0 || total < f64::from(request.min_cell_units) {
                     continue;
                 }
                 let mean_e = points.iter().map(|p| p.0 * p.1).sum::<f64>() / total;
@@ -1105,5 +1125,17 @@ mod tests {
         let mut changed = bytes.clone();
         changed.push(0);
         assert!(DecisionReceipt::consume_expecting(&changed, &retained, None, &ctx).is_err());
+    }
+
+    #[test]
+    fn site_structure_identity_edges_are_a_set() {
+        let identity = |edges: Vec<[usize; 2]>| {
+            let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
+            r.neighborhood = Some(Neighborhood::Edges(edges));
+            validate(&r).ok().map(|frame| frame.structure_identity)
+        };
+        let forward = identity(vec![[0, 1], [1, 2], [4, 5]]).expect("valid edges");
+        assert_eq!(Some(forward.clone()), identity(vec![[4, 5], [0, 1], [1, 2]]));
+        assert_ne!(Some(forward), identity(vec![[0, 1], [1, 2], [5, 4]]));
     }
 }

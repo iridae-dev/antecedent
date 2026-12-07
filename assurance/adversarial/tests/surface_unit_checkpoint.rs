@@ -10,7 +10,10 @@ use antecedent_core::execution::{
     CheckpointBinding, DETAIL_BINDING_MISMATCH, DETAIL_CONFLICTING_DELIVERY, DETAIL_MALFORMED,
     UNIT_CHECKPOINT_TAG, UnitCheckpoint,
 };
-use antecedent_core::CanonicalWriter;
+use antecedent_core::{CanonicalWriter, ExecutionContext};
+use antecedent_learn::nested_markov_bayesian::{
+    BayesianRefusal, ChainDraws, OUTPUTS, Options, assemble,
+};
 
 fn binding(total: u64) -> CheckpointBinding {
     CheckpointBinding::new("adversarial", &[1; 32], &[2; 32], &[3; 32], "per-unit", total)
@@ -42,12 +45,17 @@ fn s9_unit_checkpoint_refuses_state_that_is_not_the_retained_state() {
 #[test]
 fn s9_unit_checkpoint_refuses_truncated_and_oversized_state() {
     let (bytes, _) = held().encode();
-    for length in [0, 8, 47, bytes.len() - 1] {
+    for (length, detail) in [
+        (0, DETAIL_BINDING_MISMATCH),
+        (8, DETAIL_BINDING_MISMATCH),
+        (47, DETAIL_MALFORMED),
+        (bytes.len() - 1, DETAIL_MALFORMED),
+    ] {
         let cut = &bytes[..length];
         let identity = CanonicalWriter::digest_bytes_hex(UNIT_CHECKPOINT_TAG, cut);
         assert_eq!(
             UnitCheckpoint::decode(cut, &identity, binding(4), 64).unwrap_err().detail,
-            DETAIL_MALFORMED
+            detail
         );
     }
     let (bytes, identity) = held().encode();
@@ -63,4 +71,19 @@ fn s9_unit_checkpoint_refuses_two_payloads_for_one_unit() {
     assert!(checkpoint.record(0, vec![7; 3]).is_ok());
     assert_eq!(checkpoint.record(0, vec![8; 3]).unwrap_err().detail, DETAIL_CONFLICTING_DELIVERY);
     assert_eq!(checkpoint.record(4, vec![1]).unwrap_err().detail, DETAIL_MALFORMED);
+}
+
+#[test]
+fn s9_posterior_assembly_refuses_proposal_counts_that_overflow_or_exceed_the_limit() {
+    let options = Options::default();
+    let ctx = ExecutionContext::production(1, 1);
+    for proposals in [usize::MAX, options.max_proposals + 1] {
+        let chains = (0..options.chains)
+            .map(|_| ChainDraws { rows: vec![[0.5; OUTPUTS]; options.draws], proposals })
+            .collect();
+        assert_eq!(
+            assemble(chains, &options, &ctx).unwrap_err(),
+            BayesianRefusal::Budget("proposal limit")
+        );
+    }
 }

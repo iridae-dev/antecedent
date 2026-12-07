@@ -888,9 +888,9 @@ class ExternalLaw:
         observation ``statistics[r]``. Pass ``branch_masses`` (the predictive mass of each
         observation) for an exhaustive enumeration, valued exactly. Omit it for observations
         the engine simulated from its predictive law: they are weighted equally and valued by
-        Monte Carlo with a standard error. The terminal decision, with its nonlinear utilities
-        and statewise constraints, is re-optimized on every posterior; a posterior with no
-        feasible action refuses.
+        Monte Carlo with a standard error, which needs at least two of them. The terminal
+        decision, with its nonlinear utilities and statewise constraints, is re-optimized on
+        every posterior; a posterior with no feasible action refuses.
         """
         return cls(
             "posterior_rows",

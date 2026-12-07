@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import decision, design
 from antecedent.artifacts import artifact_identity
 from antecedent.errors import CausalError
@@ -250,8 +251,9 @@ def test_a_continuous_posterior_with_no_feasible_action_refuses():
     candidate = design.Candidate(
         "gauss", 1, design.GaussianMeanSignal(1.0), cost=0, cost_unit="utility"
     )
-    with pytest.raises(CausalError):
+    with pytest.raises(CausalError) as caught:
         _ranked(candidate, valuation, signal, batch_size=200)
+    assert caught.value.detail == reason_details.evsi.DESIGN_ERROR
 
 
 def _engine_posteriors(replicates, seed=17):
@@ -341,14 +343,37 @@ def test_engine_posteriors_that_do_not_match_the_decision_refuse():
             signal=signal,
         )
 
-    with pytest.raises(CausalError):  # not normalized
-        rank(_engine(y, posterior * 0.9))
-    with pytest.raises(CausalError):  # non-finite
-        rank(_engine(y, np.where(posterior > 0.5, np.nan, posterior)))
-    with pytest.raises(CausalError):  # updated from other prior masses
-        rank(_engine(y, posterior, weights=(0.5, 0.3, 0.2)))
-    with pytest.raises(CausalError):  # an enumeration that does not average back to the prior
-        rank(_engine(y[:2], posterior[:2], branch_masses=(0.5, 0.5)))
+    cases = [
+        (
+            "not normalized",
+            _engine(y, posterior * 0.9),
+            reason_details.signal_provider.POSTERIOR_INCOHERENT,
+        ),
+        (
+            "non-finite",
+            _engine(y, np.where(posterior > 0.5, np.nan, posterior)),
+            reason_details.signal_provider.INVALID_TABLE,
+        ),
+        (
+            "updated from other prior masses",
+            _engine(y, posterior, weights=(0.5, 0.3, 0.2)),
+            reason_details.evsi.PRIOR_STATES_MISMATCH,
+        ),
+        (
+            "an enumeration that does not average back to the prior",
+            _engine(y[:2], posterior[:2], branch_masses=(0.5, 0.5)),
+            reason_details.signal_provider.POSTERIOR_INCOHERENT,
+        ),
+        (
+            "one simulated draw has no standard error",
+            _engine(y[:1], posterior[:1]),
+            reason_details.signal_provider.INVALID_TABLE,
+        ),
+    ]
+    for case, provider, detail in cases:
+        with pytest.raises(CausalError) as caught:
+            rank(provider)
+        assert caught.value.detail == detail, case
 
     fork, fork_signal = _fork_decision()
     balanced = design.ExternalSignal(
@@ -357,11 +382,14 @@ def test_engine_posteriors_that_do_not_match_the_decision_refuse():
         "v1",
         "snapshot",
         "lab-qa",
-        design.ExternalLaw.posterior_rows([0.0, 1.0], (0.8, 0.2), [0.0], [[0.5, 0.5]]),
+        design.ExternalLaw.posterior_rows(
+            [0.0, 1.0], (0.8, 0.2), [0.0, 1.0], [[0.5, 0.5], [0.5, 0.5]]
+        ),
     )
-    with pytest.raises(CausalError):  # a supplied posterior with no feasible action
+    with pytest.raises(CausalError) as caught:  # a supplied posterior with no feasible action
         design.rank_designs(
             [design.Candidate("engine", 1, balanced, cost=0, cost_unit="utility")],
             decision=fork,
             signal=fork_signal,
         )
+    assert caught.value.detail == reason_details.evsi.DESIGN_ERROR

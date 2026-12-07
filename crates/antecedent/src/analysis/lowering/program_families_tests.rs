@@ -2325,7 +2325,8 @@ const PINNED: &[(C, R, &str, F)] = &[
         R::CyclicEvidenceJointLaw,
         "CyclicEvidenceJointLaw",
         F::PropagationChain,
-    ),    (
+    ),
+    (
         C::RecalculationHierarchicalUpdate,
         R::RecalculationHierarchicalUpdate,
         "RecalculationHierarchicalUpdate",

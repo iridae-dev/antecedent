@@ -144,7 +144,8 @@ pub struct Fixture {
 pub fn constrained_fixture() -> Fixture {
     let contract = constrained_contract();
     let risk = quantity("risk", "points");
-    let wire = aligned(&contract, std::slice::from_ref(&risk), STATES.to_vec(), 3, Some(MASSES.to_vec()));
+    let wire =
+        aligned(&contract, std::slice::from_ref(&risk), STATES.to_vec(), 3, Some(MASSES.to_vec()));
     let state = serde_json::to_value(ScientificQuantityWire::from(&risk)).unwrap();
     Fixture {
         decision: json!({

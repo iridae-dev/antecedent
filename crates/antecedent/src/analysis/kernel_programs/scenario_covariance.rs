@@ -553,4 +553,51 @@ mod checkpoint_tests {
         let error = compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.not_eligible"), "{error:?}");
     }
+
+    /// A checkpoint of every unit under the genuine binding of `header` (the first 40 bytes of a
+    /// state this program produced) holding the forged `payloads`, resealed under its own
+    /// identity, so the seal verifies and only the payload decoder can refuse it.
+    fn resealed(header: &[u8], payloads: &[Vec<u8>]) -> (Vec<u8>, String) {
+        let mut bytes = header[..40].to_vec();
+        bytes.extend_from_slice(&(payloads.len() as u64).to_le_bytes());
+        for (unit, payload) in payloads.iter().enumerate() {
+            bytes.extend_from_slice(&(unit as u64).to_le_bytes());
+            bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            bytes.extend_from_slice(payload);
+        }
+        let identity = antecedent_core::CanonicalWriter::digest_bytes_hex(
+            antecedent_core::execution::UNIT_CHECKPOINT_TAG,
+            &bytes,
+        );
+        (bytes, identity)
+    }
+
+    #[test]
+    fn adversarial_resealed_forged_replicate_payloads_are_refused_typed() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let row = |tag: u8, values: &[f64]| {
+            let mut payload = vec![tag];
+            for value in values {
+                payload.extend_from_slice(&value.to_bits().to_le_bytes());
+            }
+            payload
+        };
+        let forged = [
+            row(1, &[f64::NAN, 1.0]),
+            row(1, &[1.0, f64::INFINITY]),
+            row(1, &[1.0]),
+            row(1, &[1.0, 2.0, 3.0]),
+            row(2, &[1.0, 2.0]),
+            row(0, &[1.0]),
+            Vec::new(),
+        ];
+        for payload in forged {
+            let (bytes, identity) = resealed(&first.bytes, &vec![payload; 40]);
+            let held = [(bytes.as_slice(), identity.as_str())];
+            let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
+        }
+    }
 }

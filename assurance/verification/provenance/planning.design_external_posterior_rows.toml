@@ -6,13 +6,13 @@ copied_comments = false
 copied_tests = false
 papers = []
 implementation_deviations = [
-  "A design engine supplies the posterior over every original prior row for each observation it enumerated or simulated. Antecedent does not run, verify or re-derive the engine's observation model or update; it checks that each posterior is a normalized, finite probability vector on the prior's support and, for an exhaustive enumeration, that the posteriors average back to the prior masses.",
+  "A design engine supplies the posterior over every original prior row for each observation it enumerated or simulated. Antecedent does not run, verify or re-derive the engine's observation model or update; it checks that each posterior is a normalized, finite probability vector on the prior's support and, for an exhaustive enumeration, that the posteriors average back to the prior masses. Simulated posteriors are not checked for agreement with the prior; at least two are required so that a standard error exists.",
   "The terminal decision is re-optimized on every supplied posterior under the original nonlinear utilities and statewise constraints, using the same feasibility semantics as a native signal. A posterior with no feasible action refuses the valuation.",
   "An enumeration with predictive masses is valued exactly. Simulated observations are equally weighted draws of the predictive law and are valued by their sample mean with a standard error; the estimate is as good as the engine's draws and no coverage is claimed.",
-  "The provider identity, attestor and externally attested trust are retained on the receipt and the sealed artifact and are never upgraded. The artifact retains the posteriors and the consumer recomputes the value from them under the retained decision; the engine is not run again.",
+  "The provider identity, attestor and externally attested trust are retained on the receipt and the sealed artifact and are never upgraded. The artifact retains the rows, masses, observations and posteriors and the consumer recomputes the value from them under the retained decision; the engine is not run again.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_replay.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -49,12 +49,6 @@ sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent-design/tests/evsi_engineering.rs"
-items = ["fn provider_posteriors_are_revalued_under_the_constraint_exactly_and_by_simulation", "fn provider_posteriors_replay_from_the_sealed_artifact", "fn provider_posteriors_that_are_unnormalized_mismatched_or_infeasible_refuse"]
-sha256 = "0"
-
-[[non_algorithm_review.artifacts]]
-role = "assertion"
 path = "python/tests/test_constrained_design_composition.py"
 items = ["fn _engine", "fn _engine_posteriors", "fn test_engine_enumeration_is_exact", "fn test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact", "fn test_engine_posteriors_that_do_not_match_the_decision_refuse"]
 sha256 = "0"
@@ -63,4 +57,10 @@ sha256 = "0"
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly", "fn simulated_engine_posteriors_are_averaged_over_their_best_feasible_values"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_composition_replay.rs"
+items = ["fn enumerated_engine_posteriors_are_recomputed_from_the_retained_rows", "fn simulated_engine_posteriors_replay_to_the_same_mean_and_standard_error"]
 sha256 = "0"

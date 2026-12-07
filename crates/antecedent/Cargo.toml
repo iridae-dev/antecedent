@@ -1852,6 +1852,10 @@ name = "design_facade_truth"
 path = "tests/design_facade_truth.rs"
 
 [[test]]
+name = "design_composition_replay"
+path = "tests/design_composition_replay.rs"
+
+[[test]]
 name = "design_composition_truth"
 path = "tests/design_composition_truth.rs"
 
@@ -2282,6 +2286,10 @@ path = "tests/finite_joint_observation_measurement.rs"
 [[test]]
 name = "temporal_history_binding_exact"
 path = "tests/temporal_history_binding_exact.rs"
+
+[[test]]
+name = "temporal_history_binding_measurement"
+path = "tests/temporal_history_binding_measurement.rs"
 
 [[test]]
 name = "adaptive_choice_arrival_exact"

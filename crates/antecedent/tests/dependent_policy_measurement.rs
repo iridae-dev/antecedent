@@ -1,7 +1,7 @@
 //! Coverage of the cluster-bootstrap interval of a policy value against known truth.
 //!
-//! Clusters of four with a random number of treated members and a cluster-level random effect;
-//! the response is linear in own treatment and the fraction of treated cluster mates, so the
+//! Clusters of four with a balanced, shuffled number of treated members and a cluster-level
+//! random effect; the response is linear in own treatment and the fraction of treated cluster mates, so the
 //! population value of the policy that treats every unit with probability one half is
 //! `BASE + (OWN + SPILL) / 2`. The sample grid varies the number of clusters.
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -19,7 +19,7 @@ use antecedent::analysis::dependent_policy::{
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{ExecutionContext, StreamDomain};
 use antecedent_io::quantity_wire::ScientificQuantityWire;
-use antecedent_kernels::standard_normal;
+use antecedent_kernels::{shuffle, standard_normal};
 use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
@@ -51,14 +51,12 @@ fn wire() -> ScientificQuantityWire {
 /// with the row count.
 fn replicate(clusters: usize, seed: u64) -> Option<((f64, f64), u64)> {
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xD9);
+    // Positivity by construction: the five saturation levels are dealt round-robin and shuffled,
+    // so every level appears in every sample (cell means do not depend on the level mix).
+    let mut saturation: Vec<usize> = (0..clusters).map(|c| c % 5).collect();
+    shuffle(&mut rng, &mut saturation);
     let (mut labels, mut treatment, mut outcome) = (Vec::new(), Vec::new(), Vec::new());
-    for c in 0..clusters {
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "A uniform draw in [0, 1) scaled by five is a non-negative bucket index, clamped to four."
-        )]
-        let k = ((rng.next_f64() * 5.0) as usize).min(4);
+    for (c, &k) in saturation.iter().enumerate() {
         let shift = standard_normal(&mut rng);
         for member in 0..SIZE {
             labels.push(u32::try_from(c).unwrap());
@@ -89,7 +87,7 @@ fn replicate(clusters: usize, seed: u64) -> Option<((f64, f64), u64)> {
         resampling: Resampling::Cluster,
         min_cell_units: 1,
         resamples: 200,
-        seed: grid_seed(seed),
+        seed,
         policies: vec![Policy {
             id: "half".into(),
             treatment_probability: vec![0.5; n],

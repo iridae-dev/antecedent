@@ -800,6 +800,10 @@ records = ["estimate.longitudinal.ipw_regime"]
 unit = "longitudinal_regime:learned_h2_four_schedules_tied_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set"
 records = ["estimate.longitudinal.ipw_regime"]
 
+[[method_provenance]]
+unit = "longitudinal_regime:known_sequential_randomized_declared_retention:retention_weighted_sequential_ipw_scores:pointwise_95_normal_interval"
+records = ["estimate.longitudinal.ipw_regime", "composition.temporal_history_binding"]
+
 # direct_status: the support verdict a direct (uncompiled) Python result reports. A direct result
 # runs no support decision, so its verdict is a fixed label; this table owns every such label and
 # generates python/antecedent/_direct_status.py, so no Python module carries a verdict literal.

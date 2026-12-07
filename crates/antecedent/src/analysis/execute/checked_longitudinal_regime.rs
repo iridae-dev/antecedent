@@ -700,7 +700,32 @@ impl CheckedLongitudinalRegimeOperation {
                 },
             )
         });
-        graphless_dr_supported.or(graphless_g_formula_supported).or(graphless_msm_supported)
+        // The inverse-probability value under declared action and retention probabilities
+        // publishes its pointwise interval only after its subject, matched-trajectory and
+        // effective-weight floors hold, so its support is a function of that published
+        // interval plus the declared-retention row. The row is decided whether or not the
+        // interval published, so a point-only value still records the route it ran under.
+        let graphless_ipw_supported = (self.query.method == LongitudinalRegimeMethod::Ipw)
+            .then(|| route("retention_weighted_sequential_ipw_scores"))
+            .flatten()
+            .and_then(|route| {
+                crate::support::graphless_supported_unit(
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        rows: self.rows,
+                        interval_95_published: intervals.ipw.is_some(),
+                        reported_intervals: usize::from(intervals.ipw.is_some()),
+                        min_probability: summary.minimum_action_probability,
+                        min_effective_sample_size: summary.effective_sample_size,
+                        ..Default::default()
+                    },
+                )
+            });
+        graphless_dr_supported
+            .or(graphless_g_formula_supported)
+            .or(graphless_msm_supported)
+            .or(graphless_ipw_supported)
     }
 
     /// Assembles the retained regime estimate from the estimation and interval phases.

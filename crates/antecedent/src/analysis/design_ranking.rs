@@ -50,7 +50,7 @@ use antecedent_design::{
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::Deserialize;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
@@ -598,16 +598,6 @@ fn external_provider(
         None,
         crate::planner::lowered::ProgramCell::DesignExternalSignal,
     )?;
-    // Posterior rows are valued under the decision's own utilities and constraints, which is
-    // the valuation of its own unit.
-    let rows_valuation = if matches!(law, ExternalLawDeclWire::PosteriorRows { .. }) {
-        Some(crate::analysis::supplied_terminal::nested_family(
-            None,
-            crate::planner::lowered::ProgramCell::DesignExternalPosteriorRows,
-        )?)
-    } else {
-        None
-    };
     let capabilities = law.capabilities();
     // The attested payload is bound to the exact request it is evaluated for: the request
     // fingerprint is computed here, never supplied by the provider.
@@ -634,9 +624,6 @@ fn external_provider(
     };
     let signal = ExternalSignal::new(object, trust, body)?;
     publication.returned();
-    if let Some(valuation) = rows_valuation {
-        valuation.returned();
-    }
     Ok(Arc::new(signal))
 }
 
@@ -812,6 +799,28 @@ struct Prepared {
     source_digests: Vec<String>,
     state_quantity: Option<ScientificQuantity>,
     aligned_prior: Option<AlignedDecisionPriorWire>,
+    /// The routes whose valuation the ranking performs, published once it returns.
+    valuations: Vec<ProgramCell>,
+}
+
+impl Prepared {
+    /// Pass the support gate of every valuation route the ranking performs.
+    fn enter_valuations(&self) -> Result<Vec<FamilyPublication>, DesignRankingError> {
+        self.valuations
+            .iter()
+            .map(|cell| crate::analysis::supplied_terminal::nested_family(None, *cell))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DesignRankingError::from)
+    }
+}
+
+/// Publish the valuation routes when the ranking they belong to returned a value.
+fn publish_valuations<T, E>(valuations: Vec<FamilyPublication>, result: &Result<T, E>) {
+    if result.is_ok() {
+        for publication in valuations {
+            publication.returned();
+        }
+    }
 }
 
 impl TryFrom<DesignRankingRequestWire> for Prepared {
@@ -842,6 +851,13 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
         } = Decision::try_from(decision)?;
         let continuous_signal =
             candidates.iter().any(|c| matches!(c.provider, ProviderDeclWire::GaussianMean { .. }));
+        let posterior_rows = candidates.iter().any(|c| {
+            matches!(
+                &c.provider,
+                ProviderDeclWire::External(external)
+                    if matches!(external.law, ExternalLawDeclWire::PosteriorRows { .. })
+            )
+        });
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
         if let Some(state) = &state_quantity {
@@ -888,22 +904,28 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             max_candidates,
         };
         // A signal over a retained joint prior is the aligned posterior decision; a continuous
-        // signal under the retained decision's constraints is valued by its own route.
+        // signal under the retained decision's constraints and posterior rows valued under the
+        // decision's own utilities are valued by their own routes. Each route is published only
+        // once its valuation has returned.
+        let mut valuations = Vec::new();
         if aligned_prior.is_some() {
-            crate::analysis::supplied_terminal::nested_family(
-                None,
-                ProgramCell::AlignedPosteriorDecisions,
-            )?
-            .returned();
+            valuations.push(ProgramCell::AlignedPosteriorDecisions);
             if continuous_signal && !problem.statewise_constraints.is_empty() {
-                crate::analysis::supplied_terminal::nested_family(
-                    None,
-                    ProgramCell::DesignConstrainedContinuousSignal,
-                )?
-                .returned();
+                valuations.push(ProgramCell::DesignConstrainedContinuousSignal);
             }
         }
-        Ok(Self { problem, prior, request, source_digests, state_quantity, aligned_prior })
+        if posterior_rows {
+            valuations.push(ProgramCell::DesignExternalPosteriorRows);
+        }
+        Ok(Self {
+            problem,
+            prior,
+            request,
+            source_digests,
+            state_quantity,
+            aligned_prior,
+            valuations,
+        })
     }
 }
 
@@ -981,7 +1003,10 @@ pub fn evaluate(
         rendered_question("antecedent.design_ranking_evaluation.v1", &[&wire]),
     )?;
     let prepared = Prepared::try_from(wire)?;
-    publication.finish(evaluate_prepared(&prepared, ctx, None))
+    let valuations = prepared.enter_valuations()?;
+    let result = evaluate_prepared(&prepared, ctx, None);
+    publish_valuations(valuations, &result);
+    publication.finish(result)
 }
 
 pub(super) fn evaluate_for_evidence_plan(
@@ -993,7 +1018,11 @@ pub(super) fn evaluate_for_evidence_plan(
         &SupportKey::Unit(UnitId::new("planning.design_ranking_evaluation")),
         "evidence_plan ranking dependency",
     )?;
-    evaluate_prepared(&Prepared::try_from(wire)?, ctx, None)
+    let prepared = Prepared::try_from(wire)?;
+    let valuations = prepared.enter_valuations()?;
+    let result = evaluate_prepared(&prepared, ctx, None);
+    publish_valuations(valuations, &result);
+    result
 }
 
 /// Compile `study` as the state belief of the declared EVSI evaluation.
@@ -1058,6 +1087,7 @@ pub fn evaluate_for_study(
             ))
         })?;
     let identity = lowered.identity();
+    let valuations = prepared.enter_valuations()?;
     let (evaluation, _) =
         DeferredPublications::capture(|| compiled.execute(&prepared.problem, &prepared.prior, ctx));
     let evaluation = evaluation.map_err(|error| match error {
@@ -1068,7 +1098,9 @@ pub fn evaluate_for_study(
             DesignRankingError::from(error)
         }
     })?;
-    publication.finish(seal_prepared(&prepared, evaluation, ctx, Some(identity)))
+    let result = seal_prepared(&prepared, evaluation, ctx, Some(identity));
+    publish_valuations(valuations, &result);
+    publication.finish(result)
 }
 
 fn evaluate_prepared(

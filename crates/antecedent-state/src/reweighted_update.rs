@@ -57,21 +57,23 @@ pub struct ReweightedGlmSpec {
     family: GlmFamily,
     prior_mean: Vec<f64>,
     prior_variance: Vec<f64>,
+    n_draws: usize,
     min_ess_fraction: f64,
 }
 
 impl ReweightedGlmSpec {
     /// A GLM with independent normal priors `N(prior_mean[j], prior_variance[j])` on the
-    /// coefficients, refusing an update whose effective sample size falls below
-    /// `min_ess_fraction` of the retained draws.
+    /// coefficients, `n_draws` retained draws, refusing an update whose effective sample size
+    /// falls below `min_ess_fraction` of the retained draws.
     ///
     /// # Errors
-    /// Empty or unequal prior vectors, non-finite entries, non-positive variances, or a
-    /// fraction outside `(0, 1]`.
+    /// Empty or unequal prior vectors, non-finite entries, non-positive variances, a draw
+    /// count outside `2..=1_000_000`, or a fraction outside `(0, 1]`.
     pub fn new(
         family: GlmFamily,
         prior_mean: Vec<f64>,
         prior_variance: Vec<f64>,
+        n_draws: usize,
         min_ess_fraction: f64,
     ) -> Result<Self, StateError> {
         let invalid = |message: &str| StateError::InvalidEvent(message.to_owned());
@@ -83,10 +85,13 @@ impl ReweightedGlmSpec {
         {
             return Err(invalid("prior needs finite means and positive finite variances"));
         }
+        if !(2..=MAX_DRAWS).contains(&n_draws) {
+            return Err(invalid("retained draws must number at least two and within the bound"));
+        }
         if !(min_ess_fraction.is_finite() && min_ess_fraction > 0.0 && min_ess_fraction <= 1.0) {
             return Err(invalid("the minimum effective sample fraction must lie in (0, 1]"));
         }
-        Ok(Self { family, prior_mean, prior_variance, min_ess_fraction })
+        Ok(Self { family, prior_mean, prior_variance, n_draws, min_ess_fraction })
     }
 
     /// Likelihood family.
@@ -113,12 +118,19 @@ impl ReweightedGlmSpec {
         &self.prior_variance
     }
 
+    /// Draws the state retains.
+    #[must_use]
+    pub const fn n_draws(&self) -> usize {
+        self.n_draws
+    }
+
     /// Content digest of the specification.
     #[must_use]
     pub fn digest(&self) -> String {
         let mut writer = CanonicalWriter::new(SPEC_TAG);
         writer.text(self.family.tag());
-        writer.reals(&self.prior_mean).reals(&self.prior_variance).real(self.min_ess_fraction);
+        writer.reals(&self.prior_mean).reals(&self.prior_variance);
+        writer.word(u64::try_from(self.n_draws).unwrap_or(u64::MAX)).real(self.min_ess_fraction);
         writer.finish_hex()
     }
 
@@ -223,11 +235,7 @@ fn row_log_likelihood(
         GlmFamily::Logistic => -(y * softplus(-eta) + (1.0 - y) * softplus(eta)),
         GlmFamily::Poisson => y * eta - eta.exp(),
     };
-    if value.is_finite() {
-        Ok(value)
-    } else {
-        Err(StateError::Numerical("a likelihood term is not finite at a retained draw".into()))
-    }
+    if value.is_finite() { Ok(value) } else { Err(refused(UpdateRefusal::LikelihoodNotFinite)) }
 }
 
 fn check_rows(
@@ -294,21 +302,31 @@ impl ReweightedGlmState {
     /// A state over `rows`, weighting `draws` (row-major `n_draws × width`) taken from
     /// `proposal` against the exact posterior of the declared prior and likelihood.
     ///
+    /// `cancelled` is polled once per draw.
+    ///
     /// # Errors
-    /// Malformed rows or draws, a non-finite likelihood at a draw, or an effective sample
-    /// size already below the declared fraction ([`UpdateRefusal::RequiresRefit`]).
+    /// Malformed rows or draws, a draw count other than the specification's,
+    /// [`UpdateRefusal::LikelihoodNotFinite`] at a draw, [`UpdateRefusal::Cancelled`], or an
+    /// effective sample size already below the declared fraction
+    /// ([`UpdateRefusal::RequiresRefit`]).
     pub fn start(
         spec: ReweightedGlmSpec,
         lineage: &str,
         draws: Arc<[f64]>,
         proposal: &GaussianProposal,
         rows: &[GlmObservation],
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<Self, StateError> {
         let p = spec.width();
         if proposal.mean.len() != p || draws.is_empty() || !draws.len().is_multiple_of(p) {
             return Err(StateError::Shape("draws, proposal and prior disagree".into()));
         }
         let n_draws = draws.len() / p;
+        if n_draws != spec.n_draws {
+            return Err(StateError::Shape(
+                "the draws do not number the specification's draws".into(),
+            ));
+        }
         if !(2..=MAX_DRAWS).contains(&n_draws) || draws.iter().any(|v| !v.is_finite()) {
             return Err(StateError::InvalidEvent(
                 "retained draws must be finite, at least two and within the bound".into(),
@@ -318,6 +336,9 @@ impl ReweightedGlmState {
         let mut log_base = Vec::with_capacity(n_draws);
         let mut log_weights = Vec::with_capacity(n_draws);
         for s in 0..n_draws {
+            if cancelled() {
+                return Err(refused(UpdateRefusal::Cancelled));
+            }
             let theta = &draws[s * p..(s + 1) * p];
             let base = spec.log_prior(theta) - proposal.log_density(theta);
             let mut total = base;
@@ -389,16 +410,20 @@ impl ReweightedGlmState {
     }
 
     /// Multiply every weight by the likelihood of `rows`. The state is unchanged on an error.
+    /// `cancelled` is polled once per draw.
     ///
     /// # Errors
-    /// [`UpdateRefusal::LineageChanged`], [`UpdateRefusal::SpecificationChanged`],
-    /// [`UpdateRefusal::InvalidObservations`], [`UpdateRefusal::ObservationsReused`], or
-    /// [`UpdateRefusal::RequiresRefit`] when the reweighted draws are degenerate.
+    /// [`UpdateRefusal::LineageChanged`], [`UpdateRefusal::SpecificationChanged`] (including a
+    /// different draw count), [`UpdateRefusal::InvalidObservations`],
+    /// [`UpdateRefusal::ObservationsReused`], [`UpdateRefusal::LikelihoodNotFinite`],
+    /// [`UpdateRefusal::Cancelled`], or [`UpdateRefusal::RequiresRefit`] when the reweighted
+    /// draws are degenerate.
     pub fn update(
         &mut self,
         lineage: &str,
         spec: &ReweightedGlmSpec,
         rows: &[GlmObservation],
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<(), StateError> {
         if lineage != self.lineage.as_ref() {
             return Err(refused(UpdateRefusal::LineageChanged));
@@ -410,6 +435,9 @@ impl ReweightedGlmState {
         let p = self.spec.width();
         let mut log_weights = self.log_weights.clone();
         for (s, lw) in log_weights.iter_mut().enumerate() {
+            if cancelled() {
+                return Err(refused(UpdateRefusal::Cancelled));
+            }
             let theta = &self.draws[s * p..(s + 1) * p];
             for row in rows {
                 *lw += row_log_likelihood(self.spec.family, &row.x, row.y, theta)?;
@@ -577,11 +605,16 @@ mod tests {
     }
 
     fn spec() -> ReweightedGlmSpec {
-        ReweightedGlmSpec::new(GlmFamily::Logistic, vec![0.0, 0.0], vec![4.0, 4.0], 0.05).unwrap()
+        ReweightedGlmSpec::new(GlmFamily::Logistic, vec![0.0, 0.0], vec![4.0, 4.0], 400, 0.05)
+            .unwrap()
     }
 
     fn obs(id: u64, x: f64, y: f64) -> GlmObservation {
         GlmObservation { id, x: vec![1.0, x], y }
+    }
+
+    fn never() -> bool {
+        false
     }
 
     #[test]
@@ -590,12 +623,14 @@ mod tests {
         let old = vec![obs(0, 0.2, 1.0), obs(1, -0.4, 0.0), obs(2, 1.0, 1.0)];
         let new = vec![obs(10, 0.5, 1.0), obs(11, -1.0, 0.0)];
         let mut state =
-            ReweightedGlmState::start(spec(), "cohort", draws(400), &proposal, &old).unwrap();
-        state.update("cohort", &spec(), &new).unwrap();
+            ReweightedGlmState::start(spec(), "cohort", draws(400), &proposal, &old, &never)
+                .unwrap();
+        state.update("cohort", &spec(), &new, &never).unwrap();
         state.check_against_fresh().unwrap();
         let all: Vec<_> = old.iter().chain(&new).cloned().collect();
         let batch =
-            ReweightedGlmState::start(spec(), "cohort", draws(400), &proposal, &all).unwrap();
+            ReweightedGlmState::start(spec(), "cohort", draws(400), &proposal, &all, &never)
+                .unwrap();
         for (a, b) in state.weights().iter().zip(batch.weights()) {
             assert!((a - b).abs() < 1e-12);
         }
@@ -610,23 +645,73 @@ mod tests {
             draws(400),
             &proposal,
             &[obs(0, 0.2, 1.0), obs(1, -0.4, 0.0)],
+            &never,
         )
         .unwrap();
         let before = state.weights();
         assert!(matches!(
-            state.update("cohort", &spec(), &[obs(1, 0.0, 1.0)]),
+            state.update("cohort", &spec(), &[obs(1, 0.0, 1.0)], &never),
             Err(StateError::UpdateRefused(UpdateRefusal::ObservationsReused { count: 1 }))
         ));
         assert!(matches!(
-            state.update("other", &spec(), &[obs(5, 0.0, 1.0)]),
+            state.update("other", &spec(), &[obs(5, 0.0, 1.0)], &never),
             Err(StateError::UpdateRefused(UpdateRefusal::LineageChanged))
         ));
         // A large, decisive batch moves the posterior far from every retained draw.
         let decisive: Vec<_> = (100..400).map(|i| obs(i, 3.0, 1.0)).collect();
         assert!(matches!(
-            state.update("cohort", &spec(), &decisive),
+            state.update("cohort", &spec(), &decisive, &never),
             Err(StateError::UpdateRefused(UpdateRefusal::RequiresRefit { .. }))
         ));
         assert_eq!(state.weights(), before);
+    }
+
+    #[test]
+    fn a_different_draw_count_is_a_different_specification() {
+        let proposal = GaussianProposal::new(vec![0.0, 0.0], &[4.0, 0.0, 0.0, 4.0]).unwrap();
+        let mut state = ReweightedGlmState::start(
+            spec(),
+            "cohort",
+            draws(400),
+            &proposal,
+            &[obs(0, 0.2, 1.0), obs(1, -0.4, 0.0)],
+            &never,
+        )
+        .unwrap();
+        let more =
+            ReweightedGlmSpec::new(GlmFamily::Logistic, vec![0.0, 0.0], vec![4.0, 4.0], 800, 0.05)
+                .unwrap();
+        assert_ne!(more.digest(), spec().digest());
+        assert!(matches!(
+            state.update("cohort", &more, &[obs(5, 0.0, 1.0)], &never),
+            Err(StateError::UpdateRefused(UpdateRefusal::SpecificationChanged))
+        ));
+    }
+
+    #[test]
+    fn an_overflowing_likelihood_and_a_fired_token_are_typed_refusals() {
+        let proposal = GaussianProposal::new(vec![0.0, 0.0], &[4.0, 0.0, 0.0, 4.0]).unwrap();
+        let poisson =
+            ReweightedGlmSpec::new(GlmFamily::Poisson, vec![0.0, 0.0], vec![4.0, 4.0], 400, 0.05)
+                .unwrap();
+        let mut state = ReweightedGlmState::start(
+            poisson.clone(),
+            "counts",
+            draws(400),
+            &proposal,
+            &[obs(0, 0.2, 1.0), obs(1, -0.4, 0.0)],
+            &never,
+        )
+        .unwrap();
+        // exp(eta) overflows at a retained draw for a covariate this large.
+        assert!(matches!(
+            state.update("counts", &poisson, &[obs(9, 1.0e6, 1.0)], &never),
+            Err(StateError::UpdateRefused(UpdateRefusal::LikelihoodNotFinite))
+        ));
+        assert!(matches!(
+            state.update("counts", &poisson, &[obs(9, 0.1, 1.0)], &|| true),
+            Err(StateError::UpdateRefused(UpdateRefusal::Cancelled))
+        ));
+        assert_eq!(state.observations(), 2);
     }
 }

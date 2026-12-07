@@ -82,7 +82,7 @@ fn returned() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2691 once"]
-#[doc = "antecedent-measurement-assay capability:structural.joint_participant_inference_decision joint_participant_inference.1 cov.joint_participant_inference_decision.not_applicable.frequentist.none.l95.shared_participant_posterior_matches_the_hand_weights.v2_validation_not_applicable.shared_participant_weights"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_participant_inference_decision joint_participant_inference.1 cov.joint_participant_inference_decision.not_applicable.bayesian.none.l95.shared_participant_posterior_matches_the_hand_weights.v2_validation_not_applicable.shared_participant_weights"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shared_participant_posterior_matches_the_hand_weights() {
@@ -100,12 +100,12 @@ fn shared_participant_posterior_matches_the_hand_weights() {
         graph_class: "NotApplicable".into(),
         structure: "fixed".into(),
         modality: "tabular".into(),
-        inference: "Frequentist".into(),
+        inference: "Bayesian".into(),
         estimator: String::new(),
         interval_method: "none".into(),
         se_kind: String::new(),
         dependence: "iid".into(),
-        posterior: String::new(),
+        posterior: "exact_finite_summation_v1".into(),
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,

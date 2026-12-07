@@ -375,7 +375,7 @@ fn malformed(message: &str) -> IoError {
     })
 }
 
-fn decode_chain(payload: &[u8], draws: usize) -> Result<ChainDraws, IoError> {
+fn decode_chain(payload: &[u8], draws: usize, max_proposals: usize) -> Result<ChainDraws, IoError> {
     let wrong = || malformed("a chain payload has the wrong shape");
     if payload.len() != 8 + draws * OUTPUTS * 8 {
         return Err(wrong());
@@ -383,6 +383,9 @@ fn decode_chain(payload: &[u8], draws: usize) -> Result<ChainDraws, IoError> {
     let (head, body) = payload.split_at(8);
     let proposals = usize::try_from(u64::from_le_bytes(head.try_into().map_err(|_| wrong())?))
         .map_err(|_| wrong())?;
+    if proposals > max_proposals {
+        return Err(malformed("a chain reports more proposals than the declared limit"));
+    }
     let mut values = body
         .chunks_exact(8)
         .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("8 bytes"))));
@@ -394,6 +397,12 @@ fn decode_chain(payload: &[u8], draws: usize) -> Result<ChainDraws, IoError> {
         }
         if row.iter().any(|value| !value.is_finite()) {
             return Err(malformed("a chain holds a non-finite draw"));
+        }
+        let (probabilities, contrast) = row.split_at(OUTPUTS - 1);
+        if probabilities.iter().any(|value| !(0.0..=1.0).contains(value))
+            || contrast[0].to_bits() != (row[OUTPUTS - 2] - row[OUTPUTS - 3]).to_bits()
+        {
+            return Err(malformed("a chain holds a draw outside the posterior's range"));
         }
         rows.push(row);
     }
@@ -448,15 +457,14 @@ impl CompiledNestedMarkovPosterior {
         ctx: &ExecutionContext,
     ) -> Result<MeasuredPosteriorStep, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
-        let step = self.advance_units(work, implementation, deliveries, ctx).and_then(|step| {
-            match step {
+        let step =
+            self.advance_units(work, implementation, deliveries, ctx).and_then(|step| match step {
                 PosteriorStep::Pending(pending) => Ok(MeasuredPosteriorStep::Pending(pending)),
                 PosteriorStep::Complete(artifact) => {
                     let measured = artifact.authorize_measured()?;
                     Ok(MeasuredPosteriorStep::Complete(artifact, measured))
                 }
-            }
-        });
+            });
         if matches!(step, Ok(MeasuredPosteriorStep::Pending(_))) {
             publication.finish_without_product(step)
         } else {
@@ -529,7 +537,7 @@ impl CompiledNestedMarkovPosterior {
         };
         let chains = payloads
             .into_iter()
-            .map(|payload| decode_chain(payload, sampler.draws))
+            .map(|payload| decode_chain(payload, sampler.draws, sampler.max_proposals))
             .collect::<Result<Vec<_>, _>>()?;
         let posterior = nested_markov_bayesian::assemble(chains, sampler, ctx)
             .map_err(|refused| sampler_refusal(&refused))?;
@@ -722,7 +730,8 @@ mod checkpoint_tests {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let (_, direct) = compiled.measure(&ctx).unwrap();
-        let first = pending_measured(compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first =
+            pending_measured(compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx).unwrap());
         assert_eq!((first.completed, first.total), (2, 4));
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
         let MeasuredPosteriorStep::Complete(_, resumed) =
@@ -757,5 +766,60 @@ mod checkpoint_tests {
         cancelled.cancellation.cancel();
         let error = compiled.advance(3, &IMPLEMENTATION, &held, &cancelled).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
+    }
+
+    /// A checkpoint of every unit under the genuine binding of `header` (the first 40 bytes of a
+    /// state this program produced) holding the forged `payloads`, resealed under its own
+    /// identity, so the seal verifies and only the payload decoder can refuse it.
+    fn resealed(header: &[u8], payloads: &[Vec<u8>]) -> (Vec<u8>, String) {
+        let mut bytes = header[..40].to_vec();
+        bytes.extend_from_slice(&(payloads.len() as u64).to_le_bytes());
+        for (unit, payload) in payloads.iter().enumerate() {
+            bytes.extend_from_slice(&(unit as u64).to_le_bytes());
+            bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            bytes.extend_from_slice(payload);
+        }
+        let identity = antecedent_core::CanonicalWriter::digest_bytes_hex(
+            antecedent_core::execution::UNIT_CHECKPOINT_TAG,
+            &bytes,
+        );
+        (bytes, identity)
+    }
+
+    #[test]
+    fn adversarial_resealed_forged_chain_payloads_are_refused_typed() {
+        let ctx = ExecutionContext::for_tests(0);
+        let compiled = compiled(&ctx);
+        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let draws = Options::default().draws;
+        let mut base = 0_u64.to_le_bytes().to_vec();
+        for _ in 0..draws {
+            for column in 0..OUTPUTS {
+                let value = if column == OUTPUTS - 1 { 0.0_f64 } else { 0.5_f64 };
+                base.extend_from_slice(&value.to_bits().to_le_bytes());
+            }
+        }
+        let with = |at: usize, bytes: [u8; 8]| {
+            let mut forged = base.clone();
+            forged[at..at + 8].copy_from_slice(&bytes);
+            forged
+        };
+        let max_proposals = u64::try_from(Options::default().max_proposals).unwrap();
+        let forged = [
+            with(0, u64::MAX.to_le_bytes()),
+            with(0, (max_proposals + 1).to_le_bytes()),
+            with(8, f64::NAN.to_bits().to_le_bytes()),
+            with(8, 2.0_f64.to_bits().to_le_bytes()),
+            with(8 + (OUTPUTS - 1) * 8, 0.25_f64.to_bits().to_le_bytes()),
+            base[..base.len() - 8].to_vec(),
+        ];
+        for payload in forged {
+            let (bytes, identity) = resealed(&first.bytes, &vec![payload; 4]);
+            let held = [(bytes.as_slice(), identity.as_str())];
+            let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
+            let error = compiled.advance_measured(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
+        }
     }
 }

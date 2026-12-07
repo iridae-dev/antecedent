@@ -20,6 +20,7 @@ implementation_deviations = [
   "A replicate or count vector on which any scenario estimator fails is dropped for every scenario jointly, its mass is reported, the surviving mass is renormalized, and a failure above the declared bound refuses; the matrix must be finite and positive semidefinite or the call refuses.",
   "Replicates are independent units: replicate r draws its rows from the stream (seed, r) alone and the covariance reduces the replicates in index order, so an interrupted run resumed from retained replicates publishes the uninterrupted covariance bit for bit; the retained state carries computation and no claim.",
   "Estimators are limited to plug-in functionals of the resampled table: a linear score of per-row terms and a stratified adjusted contrast of conditional outcome proportions. Influence-function variance is not implemented, rows are assumed iid, and scenarios with a different snapshot, a different or reordered unit list, duplicate unit ids or an undeclared or independent dependence are refused.",
+  "The resume tests compare an interrupted and resumed run with the uninterrupted route of the same compiled program, not with a second implementation of the covariance: the property claimed is that resuming equals the uninterrupted run, and the uninterrupted route carries its own independent verification against its own reference covariance. Those resume tests cannot detect an error that both routes share.",
 ]
 upstream_implementations_observed = []
 test_sources = [

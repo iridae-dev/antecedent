@@ -1750,3 +1750,140 @@ fn s4_dependent_policy_refuses_a_network_that_leaves_its_cluster() {
         .expect("an edge that leaves its cluster must refuse");
     assert_eq!(refused.code(), "dependent_policy.edge_crosses_clusters");
 }
+
+/// A valid dependent-policy receipt with its bytes, retained identity and structure identity.
+fn dependent_policy_receipt_fixture() -> (Vec<u8>, String) {
+    use antecedent::analysis::dependent_policy::{
+        DecisionReceipt, Dependence, Exposure, Neighborhood, Policy, Request, Resampling,
+        ResponseModel,
+    };
+    use antecedent_design::decision_contract::{
+        ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
+        UtilityExpr,
+    };
+    let quantity = antecedent_contract::ScientificQuantity {
+        variable_id: "all".into(),
+        variable_name: "all".into(),
+        role: antecedent_contract::QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let request = Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: vec![1.0, 2.0, 1.5, 2.5, 1.0, 2.0, 1.5, 2.5],
+        treatment: vec![true, false, true, false, true, false, true, false],
+        clusters: Some(vec![0, 0, 1, 1, 2, 2, 3, 3]),
+        neighborhood: Some(Neighborhood::Edges(vec![[0, 1], [1, 0]])),
+        exposure: Exposure::NeighborCount,
+        dependence: Dependence::NetworkDependent,
+        response_model: ResponseModel::ExposureCells,
+        ignorability_assumption: "declared".into(),
+        resampling: Resampling::Cluster,
+        min_cell_units: 1,
+        resamples: 20,
+        seed: 1,
+        policies: vec![Policy {
+            id: "all".into(),
+            treatment_probability: vec![0.0; 8],
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let contract = DecisionContract {
+        actions: vec![DecisionAction {
+            id: "all".into(),
+            kind: ActionKind::External,
+            inputs: vec![quantity],
+            utility: UtilityExpr::Input(0),
+        }],
+        utility_units: "u".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "p".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::Maximin,
+    };
+    let ctx = ExecutionContext::for_tests(0);
+    let (receipt, _, _) =
+        DecisionReceipt::produce(request, contract, &ctx).expect("a supported receipt");
+    (receipt.to_bytes().expect("receipt bytes"), receipt.structure_identity().to_owned())
+}
+
+#[test]
+fn s4_dependent_policy_receipt_refuses_altered_and_mismatched_bytes() {
+    use antecedent::analysis::dependent_policy::DecisionReceipt;
+    let ctx = ExecutionContext::for_tests(0);
+    let (bytes, structure) = dependent_policy_receipt_fixture();
+    let retained = antecedent_io::RetainedArtifactIdentity::of_bytes(&bytes);
+    DecisionReceipt::consume_expecting(&bytes, &retained, Some(&structure), &ctx)
+        .expect("the untouched receipt replays");
+    // A flipped byte no longer matches the independently retained identity.
+    let mut flipped = bytes.clone();
+    let middle = flipped.len() / 2;
+    flipped[middle] ^= 0x01;
+    assert!(DecisionReceipt::consume_expecting(&flipped, &retained, None, &ctx).is_err());
+    // A different retained identity refuses the genuine bytes.
+    let other = antecedent_io::RetainedArtifactIdentity::of_bytes(b"another artifact");
+    assert!(DecisionReceipt::consume_expecting(&bytes, &other, None, &ctx).is_err());
+    // A declaration that changed since the structure was retained.
+    assert!(DecisionReceipt::consume_expecting(&bytes, &retained, Some("other"), &ctx).is_err());
+    // Truncated bytes, even with their own retained identity, do not decode.
+    let truncated = &bytes[..bytes.len() / 2];
+    let truncated_identity = antecedent_io::RetainedArtifactIdentity::of_bytes(truncated);
+    assert!(
+        DecisionReceipt::consume_expecting(truncated, &truncated_identity, None, &ctx).is_err()
+    );
+}
+
+#[test]
+fn s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound() {
+    use antecedent::analysis::dependent_policy::{
+        Dependence, Exposure, Neighborhood, Policy, Request, Resampling, ResponseModel, evaluate,
+    };
+    let quantity = antecedent_contract::ScientificQuantity {
+        variable_id: "all".into(),
+        variable_name: "all".into(),
+        role: antecedent_contract::QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    // One cluster far past the neighbour bound and a second tiny one: refused before any
+    // neighbour list is built.
+    let big = 300_usize;
+    let n = big + 2;
+    let request = Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: vec![1.0; n],
+        treatment: (0..n).map(|i| i % 2 == 0).collect(),
+        clusters: Some((0..n).map(|i| u32::from(i >= big)).collect()),
+        neighborhood: Some(Neighborhood::WithinCluster),
+        exposure: Exposure::NeighborCount,
+        dependence: Dependence::NetworkDependent,
+        response_model: ResponseModel::ExposureCells,
+        ignorability_assumption: "declared".into(),
+        resampling: Resampling::Cluster,
+        min_cell_units: 1,
+        resamples: 20,
+        seed: 1,
+        policies: vec![Policy {
+            id: "all".into(),
+            treatment_probability: vec![0.5; n],
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let refused = evaluate(&request, &ExecutionContext::for_tests(0))
+        .err()
+        .expect("a cluster past the neighbour bound must refuse");
+    assert_eq!(refused.code(), "dependent_policy.invalid_declaration");
+}

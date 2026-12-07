@@ -43,5 +43,5 @@ sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
-items = ["fn independent_arm_rates_match_the_beta_posterior_moments"]
+items = ["fn independent_arm_rates_match_the_beta_posterior_moments", "fn correlated_arm_rates_match_the_grid_posterior_means"]
 sha256 = "0"

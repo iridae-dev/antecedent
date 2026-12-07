@@ -10511,3 +10511,22 @@ name = "held units (index, payload)"
 class = "set"
 canonical = "a BTreeMap keyed by unit index iterates in ascending order; record() holds one payload per index and refuses a second differing payload, so ascending order is the whole canonicalization"
 concern = ""
+
+[[sites]]
+id = "antecedent.dependent_policy.validate.structure_identity"
+file = "crates/antecedent/src/analysis/dependent_policy.rs"
+item = "fn:validate#0"
+feeds = "dependent-policy structure identity -> evaluation source identity, bootstrap law provenance and the decision receipt's declared structure"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/dependent_policy.rs::site_structure_identity_edges_are_a_set"]
+[[sites.collections]]
+name = "directed edges of the declared neighbourhood"
+class = "set"
+canonical = "sorted ascending as [source, target] pairs before encoding; a duplicate edge is refused, so sorting is the whole canonicalization"
+concern = ""
+[[sites.collections]]
+name = "cluster labels"
+class = "ordered"
+canonical = "as declared: the i-th label is the i-th unit's cluster"
+concern = ""

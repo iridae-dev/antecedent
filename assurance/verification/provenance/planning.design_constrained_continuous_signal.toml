@@ -8,10 +8,10 @@ papers = []
 implementation_deviations = [
   "A continuous signal over the joint prior is valued by Monte Carlo: each replicate draws a prior row by its mass, simulates the statistic from that row's state, reweights every prior row by the signal likelihood in log space, and re-optimizes the feasible action under that posterior. The mean over replicates estimates the constrained value and reports a standard error; it is not an exact value. A replicate whose posterior has no feasible action refuses the valuation.",
   "The value can be negative and is not bounded by perfect information, because a signal can move the belief to where the action that pays is infeasible.",
-  "Consumption re-simulates the retained constrained table with the retained signal parameters, seed and replicate count, so the Monte Carlo value is recomputed rather than only bounded. Tables above the consumer's replicate bound are bound and bounds-checked without re-simulation.",
+  "Consumption re-simulates the retained constrained table with the retained signal parameters, seed and replicate count, so the Monte Carlo value is recomputed rather than only bounded. A replay whose work (replicates times table cells and constraints) exceeds a fixed multiple of the consumer's table bound is bound and bounds-checked without re-simulation. A constrained Monte Carlo value needs at least two replicates, since one has no standard error to retain or replay; fewer refuse.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_replay.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -38,6 +38,12 @@ sha256 = "0"
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
 items = ["fn a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_composition_replay.rs"
+items = ["fn a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"]
 sha256 = "0"
 
 [[non_algorithm_review.artifacts]]

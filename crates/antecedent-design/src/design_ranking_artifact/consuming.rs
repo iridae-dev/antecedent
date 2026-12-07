@@ -321,7 +321,7 @@ fn verify_candidate(
     wire: &DesignRankingArtifactWire,
     candidate: &EvsiCandidateWire,
     base: &Baseline,
-    max_states: usize,
+    limits: &DesignRankingReadLimits,
 ) -> Result<ConsumedCandidate> {
     let id = &candidate.semantic_id;
     let mismatch = |quantity: &'static str| DesignRankingArtifactError::ReplayMismatch {
@@ -355,10 +355,19 @@ fn verify_candidate(
     }
     let method = parse_method(&candidate.integration)
         .ok_or(DesignRankingArtifactError::InvalidWire("integration method"))?;
-    let recomputed =
-        recompute(candidate, &wire.decision, base, method, max_states, wire.rng_seed).map_err(
-            |slot| DesignRankingArtifactError::SignalInconsistent { candidate: id.clone(), slot },
-        )?;
+    let recomputed = recompute(
+        candidate,
+        &wire.decision,
+        base,
+        method,
+        limits.max_states,
+        limits.max_cells,
+        wire.rng_seed,
+    )
+    .map_err(|slot| DesignRankingArtifactError::SignalInconsistent {
+        candidate: id.clone(),
+        slot,
+    })?;
     if !close(candidate.evpi, recomputed.evpi) {
         return Err(mismatch("evpi"));
     }
@@ -638,7 +647,7 @@ pub fn consume_wire_with_limits(
     }
     let mut consumed = Vec::with_capacity(wire.candidates.len());
     for candidate in &wire.candidates {
-        let mut one = verify_candidate(wire, candidate, &base, limits.max_states)?;
+        let mut one = verify_candidate(wire, candidate, &base, limits)?;
         if one.trust == SignalTrustLabel::ExactRequestVerified
             && !verified_candidates.contains(&candidate.semantic_id)
         {

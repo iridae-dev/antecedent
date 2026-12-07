@@ -632,6 +632,11 @@ def joint_participant_decision(
     row that disagrees across sources, a group that is not declared, a hierarchy without an
     exchangeability assumption and an unsupported field kind are refused.
 
+    Gaussian fields are conditionally independent given the categorical cell: a participant's
+    observed measurements multiply their per-cell densities. Categorical levels are JSON
+    integers; a value written ``1.0`` is read as a measurement and refused as an observed level
+    outside the declared variable.
+
     Projections read ``level`` probabilities of categorical fields, ``mean`` of Gaussian
     fields or declared ``parameter`` values; every aligned row carries the values of one
     support point, so nonlinear utilities use their joint uncertainty. The posterior is exact

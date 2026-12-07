@@ -9881,7 +9881,7 @@ guarantee = "replayed_posterior_is_exact_or_fixed_quadrature_conditional_on_the_
 limits = "Model-conditional posterior with calibration not_measured and no interval; participant rows and snapshot are caller-attested."
 
 [[routes]]
-route = "antecedent.design.aligned_posterior_decisions"
+route = "antecedent.design.rank_designs"
 graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
 evidence = "four_row_response_and_benefit_joint_prior_with_a_binomial_signal_on_the_response"
 functional = "preposterior_evsi_and_evpi_with_the_terminal_utilities_replayed_on_every_posterior_row"
@@ -9890,7 +9890,7 @@ limits = "Point-only: prior value 1/4, EVSI 3/16 and EVPI 1/2; a signal naming a
 notes = "A study signal updates the retained joint prior rows while the terminal utilities and constraints stay on the original rows."
 
 [[routes]]
-route = "antecedent.design.constrained_continuous_signal"
+route = "antecedent.design.rank_designs"
 graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
 evidence = "three_row_joint_prior_with_a_chance_constraint_and_a_gaussian_mean_signal"
 functional = "preposterior_constrained_evsi_by_importance_weighted_reweighting_with_a_standard_error"
@@ -9899,7 +9899,7 @@ limits = "Point-only: the estimate agrees with trapezoid quadrature within 4.5 r
 notes = "A continuous signal valued under the original constraint on each simulated posterior and replayed by re-simulation from the retained seed."
 
 [[routes]]
-route = "antecedent.design.external_posterior_rows"
+route = "antecedent.design.rank_designs"
 graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
 evidence = "two_state_guess_and_three_row_constrained_decision_with_a_design_engine_supplying_posterior_rows"
 functional = "expected_value_of_sample_information_of_supplied_posterior_rows_under_the_decisions_own_utilities_and_constraints"

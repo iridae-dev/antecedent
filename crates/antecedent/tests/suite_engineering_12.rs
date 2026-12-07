@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "temporal_history_binding_engineering.rs"]
+mod temporal_history_binding_engineering;
 #[cfg(feature = "measurement-internal")]
 #[path = "temporal_recalc_measurement_engineering.rs"]
 mod temporal_recalc_measurement_engineering;

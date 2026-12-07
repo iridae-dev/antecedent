@@ -762,6 +762,15 @@ fn likelihood_value<A>(
         (exact, exact_report, None)
     } else {
         let batches = request.rank_config.min_batches.max(1);
+        // A constrained value is retained with its standard error and replayed from the
+        // replicate count, so it needs two replicates to have one.
+        if !problem.statewise_constraints.is_empty()
+            && u64::from(batches) * u64::from(request.rank_config.batch_size) < 2
+        {
+            return Err(EvsiError::InvalidRequest(
+                "a constrained Monte Carlo value needs at least two replicates",
+            ));
+        }
         let EvsiMonteCarlo { mean, stderr, replicates, stream_digest } =
             analysis.monte_carlo_evsi(n, batches, request.rank_config.batch_size, ctx)?;
         let report = IntegrationReport {

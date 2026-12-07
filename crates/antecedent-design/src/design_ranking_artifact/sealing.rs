@@ -185,6 +185,7 @@ fn law_wire(
             sample_size,
         ),
         PreparedLaw::PosteriorRows(rows) => Ok(LawWire::PosteriorRows {
+            states: rows.states.clone(),
             weights: rows.weights.clone(),
             statistics: rows.statistics.clone(),
             branch_masses: rows.branch_masses.clone(),

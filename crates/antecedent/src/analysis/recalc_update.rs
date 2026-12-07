@@ -11,7 +11,8 @@
 //!   Laplace approximation of the first fit; an update multiplies each weight by the
 //!   likelihood of the new observations, equal to batch recomputation at the same draws and to
 //!   a refit within Monte Carlo error, and it is refused when the effective sample size falls
-//!   below the declared fraction.
+//!   below the declared fraction. A start emits the draws; an append only reweights them, so
+//!   the receipt counts the emitted draws at the start and none at an append.
 //!
 //! An update is a transformation with premises: new observation identities disjoint from
 //! those absorbed, the specification the state was built under, and its evidence lineage.
@@ -268,8 +269,9 @@ pub struct UpdateWork {
 pub struct UpdateOutcome {
     /// Shared dependency plan.
     pub plan: RecalcPlan,
-    /// Actual work of the call. An update counts one retained-state solve and, for draws, the
-    /// reweighted rows; it counts no identification and no refit.
+    /// Actual work of the call. An update counts one retained-state solve; it counts no
+    /// identification, no refit and no emitted draw. A start counts the posterior draws the
+    /// numerical engine emitted.
     pub receipt: RecalcReceipt,
     /// Target posterior.
     pub law: UpdateLaw,
@@ -328,6 +330,7 @@ impl Retained {
         spec: &Spec,
         lineage: &str,
         observations: &UpdateObservations,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<(), RecalcRunError> {
         match (self, spec, observations) {
             (
@@ -340,7 +343,7 @@ impl Retained {
             }
             (Self::Glm(state), Spec::Glm(spec), UpdateObservations::Glm { .. }) => {
                 let rows = observations.glm().unwrap_or_default();
-                state.update(lineage, spec, &rows).map_err(state_error)
+                state.update(lineage, spec, &rows, cancelled).map_err(state_error)
             }
             (_, _, UpdateObservations::Grouped { .. } | UpdateObservations::Glm { .. }) => {
                 Err(RecalcRunError::Request(RecalcRequestCode::UpdateSpecificationChanged))
@@ -356,6 +359,10 @@ fn state_error(error: StateError) -> RecalcRunError {
             UpdateRefusal::SpecificationChanged => RecalcRequestCode::UpdateSpecificationChanged,
             UpdateRefusal::LineageChanged => RecalcRequestCode::UpdateLineageChanged,
             UpdateRefusal::RequiresRefit { .. } => RecalcRequestCode::UpdateRequiresRefit,
+            UpdateRefusal::LikelihoodNotFinite => RecalcRequestCode::UpdateLikelihoodNotFinite,
+            UpdateRefusal::TooFewGroups { .. } => RecalcRequestCode::UpdateTooFewGroups,
+            UpdateRefusal::TooManyGroups { .. } => RecalcRequestCode::UpdateTooManyGroups,
+            UpdateRefusal::Cancelled => RecalcRequestCode::Cancelled,
             _ => RecalcRequestCode::UpdateInvalidObservations,
         }),
         StateError::InvalidEvent(_) => {
@@ -370,6 +377,33 @@ fn invalid_model() -> RecalcRunError {
 }
 
 const MAX_DRAWS: usize = 100_000;
+
+/// Largest `rows × (draws + width) × width` product one call may evaluate: the likelihood terms
+/// of the reweighting plus the Laplace fit of a start.
+const MAX_REWEIGHT_WORK: u128 = 2_000_000_000;
+
+fn within_reweight_work(rows: usize, draws: usize, width: usize) -> bool {
+    let work = u128::try_from(rows).ok().and_then(|rows| {
+        let terms = u128::try_from(draws).ok()?.checked_add(u128::try_from(width).ok()?)?;
+        rows.checked_mul(terms)?.checked_mul(u128::try_from(width).ok()?)
+    });
+    work.is_some_and(|work| work <= MAX_REWEIGHT_WORK)
+}
+
+/// Whether the workspace of a reweighted state over `rows` rows exceeds the context's budget.
+fn glm_workspace_exceeds(
+    ctx: &antecedent_core::ExecutionContext,
+    rows: usize,
+    width: usize,
+    n_draws: usize,
+) -> bool {
+    let cells = rows
+        .saturating_mul(width)
+        .saturating_add(n_draws.saturating_mul(width).saturating_mul(3))
+        .saturating_add(width.saturating_mul(width).saturating_mul(12));
+    let bytes = u64::try_from(cells).unwrap_or(u64::MAX).saturating_mul(16);
+    ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit)
+}
 
 impl UpdateRequest {
     fn validate(&self) -> Result<(), RecalcRunError> {
@@ -427,6 +461,7 @@ impl UpdateRequest {
                     family,
                     prior_mean.clone(),
                     prior_variance.clone(),
+                    *n_draws,
                     *min_ess_fraction,
                 )
                 .map(Spec::Glm)
@@ -626,12 +661,7 @@ fn start_glm(
 ) -> Result<ReweightedGlmState, RecalcRunError> {
     let p = spec.width();
     let n = rows.len();
-    let cells = n
-        .saturating_mul(p)
-        .saturating_add(n_draws.saturating_mul(p).saturating_mul(3))
-        .saturating_add(p.saturating_mul(p).saturating_mul(12));
-    let bytes = u64::try_from(cells).unwrap_or(u64::MAX).saturating_mul(16);
-    if ctx.memory_limit_bytes().into_iter().any(|limit| bytes > limit) {
+    if glm_workspace_exceeds(ctx, n, p, n_draws) {
         return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
     }
     if rows.iter().any(|row| row.x.len() != p) {
@@ -677,7 +707,8 @@ fn start_glm(
         }
     }
     let proposal = GaussianProposal::new(fit.map.clone(), covariance).map_err(state_error)?;
-    ReweightedGlmState::start(spec.clone(), lineage, Arc::from(draws), &proposal, rows)
+    let cancelled = || ctx.cancellation.is_cancelled();
+    ReweightedGlmState::start(spec.clone(), lineage, Arc::from(draws), &proposal, rows, &cancelled)
         .map_err(state_error)
 }
 
@@ -706,9 +737,6 @@ fn start_state(
 fn law_of(retained: &Retained, request: &UpdateRequest) -> Result<UpdateLaw, RecalcRunError> {
     match (retained, &request.model) {
         (Retained::Hierarchical(state), UpdateModel::HierarchicalNormal { target, .. }) => {
-            if state.group_count() < 2 {
-                return Err(RecalcRunError::Request(RecalcRequestCode::UpdateInvalidObservations));
-            }
             let summary = state.summary().map_err(state_error)?;
             let (mean, variance) = match target {
                 None => (summary.grand_mean, summary.grand_mean_variance),
@@ -782,6 +810,11 @@ pub fn execute_update_with_receipt(
     }
     request.validate()?;
     let spec = request.spec()?;
+    if let UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } = &request.model
+        && !within_reweight_work(request.observations.len(), *n_draws, prior_mean.len())
+    {
+        return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+    }
     let digest = spec.digest();
     let (prior_snapshot, seed) = match request.step {
         UpdateStep::Start => (Vec::new(), ctx.rng.master_seed()),
@@ -820,14 +853,28 @@ pub fn execute_update_with_receipt(
             UpdateStep::Append => {
                 let live =
                     old.ok_or(RecalcRunError::Request(RecalcRequestCode::UpdateNoRetainedState))?;
+                if let UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } = &request.model
+                    && glm_workspace_exceeds(
+                        ctx,
+                        live.retained.observations().saturating_add(request.observations.len()),
+                        prior_mean.len(),
+                        *n_draws,
+                    )
+                {
+                    return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
+                }
                 let mut retained = live.retained.clone();
-                retained.update(&spec, &request.lineage, &request.observations)?;
+                let cancelled = || ctx.cancellation.is_cancelled();
+                retained.update(&spec, &request.lineage, &request.observations, &cancelled)?;
                 absorbed = request.observations.len();
                 retained
             }
         };
         recorder.record(Counter::ModelFit, 1);
-        recorder.record(Counter::PosteriorDraw, retained.draw_rows());
+        if request.step == UpdateStep::Start {
+            // Only a start draws; an append reweights the draws it retains and emits none.
+            recorder.record(Counter::PosteriorDraw, retained.draw_rows());
+        }
         retained
     } else {
         old.ok_or(RecalcRunError::NoLiveState(Stage::ScoreArtifact))?.retained.clone()
@@ -970,6 +1017,27 @@ mod tests {
             group.law.standard_deviation()
         );
         session.check_against_batch().unwrap();
+    }
+
+    #[test]
+    fn one_group_is_refused_with_its_own_code_until_a_second_group_arrives() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let mut session = UpdateSession::new();
+        let single = hierarchical(UpdateStep::Start, vec![0, 1], &["a", "a"], vec![1.0, 1.2]);
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &single, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateTooFewGroups))
+        ));
+        assert!(!session.is_live());
+        let two = hierarchical(UpdateStep::Start, vec![0, 1], &["a", "b"], vec![1.0, 1.2]);
+        execute_update_with_receipt(&mut session, &two, &ctx).unwrap();
+    }
+
+    #[test]
+    fn the_reweighting_work_bound_uses_checked_arithmetic() {
+        assert!(within_reweight_work(1_000, 4_000, 2));
+        assert!(!within_reweight_work(1_000_000, 100_000, 64));
+        assert!(!within_reweight_work(usize::MAX, usize::MAX, usize::MAX));
     }
 
     #[test]
@@ -1131,6 +1199,59 @@ mod glm_tests {
             Err(RecalcRunError::Request(RecalcRequestCode::UpdateRequiresRefit))
         ));
         assert_eq!(session.observation_ids().unwrap(), before);
+    }
+
+    #[test]
+    fn only_a_start_counts_emitted_draws_and_a_changed_draw_count_is_a_new_specification() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(11);
+        let mut session = UpdateSession::new();
+        let started = execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Start, 0, 40, 0.05),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(started.receipt.totals().posterior_draws, 4000);
+        let mut redrawn = glm_request(UpdateStep::Append, 40, 50, 0.05);
+        if let UpdateModel::ReweightedGlm { n_draws, .. } = &mut redrawn.model {
+            *n_draws = 2000;
+        }
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &redrawn, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateSpecificationChanged))
+        ));
+        let appended = execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Append, 40, 50, 0.05),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(appended.receipt.totals().posterior_draws, 0);
+        assert_eq!(appended.receipt.totals().model_fits, 1);
+    }
+
+    #[test]
+    fn excess_reweighting_work_is_refused_before_any_draw() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(11);
+        let mut request = glm_request(UpdateStep::Start, 0, 40, 0.05);
+        if let UpdateModel::ReweightedGlm { n_draws, .. } = &mut request.model {
+            *n_draws = MAX_DRAWS;
+        }
+        let UpdateObservations::Glm { ids, design, outcomes } = &mut request.observations else {
+            unreachable!("a GLM request carries GLM observations");
+        };
+        let rows = 40;
+        for k in 0..(12_000 / rows) {
+            for i in 0..rows {
+                ids.push(1_000 + (k * rows + i) as u64);
+                design.push(design[i].clone());
+                outcomes.push(outcomes[i]);
+            }
+        }
+        assert!(matches!(
+            execute_update_with_receipt(&mut UpdateSession::new(), &request, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded))
+        ));
     }
 
     #[test]

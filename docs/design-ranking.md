@@ -278,19 +278,26 @@ law = design.ExternalLaw.posterior_rows(
 external = design.ExternalSignal("engine", "design-object", "v3", "snap", "lab-qa", law)
 ```
 
+Prefer `posterior_rows` to `ExternalLaw.posterior` when the prior masses are unequal,
+the utility is nonlinear, the decision has statewise constraints, rows repeat a signal
+state, or the engine simulated its observations; `ExternalLaw.posterior` is the compact form
+for an equally weighted prior over distinct states with an enumerated signal.
+
 Antecedent re-optimizes the terminal decision on every supplied posterior, rechecking
 each constraint, so the engine never has to know the utility or the constraints.
 With `branch_masses` (the predictive mass of each enumerated observation) the sum is
 exact and the posteriors must average back to the prior; without it the observations
 are equally weighted draws of the predictive law and the value is a Monte Carlo mean
-with its standard error and replicate count. The provider identity, attestor and
+with its standard error and replicate count (at least two draws, since one has no
+standard error). Simulated posteriors are not checked for agreement with the prior: the
+estimate is as good as the engine's draws. The provider identity, attestor and
 `externally_attested` trust are retained on the row and the artifact and are never
 upgraded to native. The declaration is refused when a posterior is not normalized,
 non-finite, puts mass on a prior row the prior excludes, or does not average back to
 the prior; when its states or prior masses differ from the decision's prior rows
 (`evsi.prior_states_mismatch`); when the provider did not declare the update
 operation; and when any posterior leaves no feasible action. The artifact retains
-the posteriors and the consumer re-optimizes the original decision on them
+the rows, masses and posteriors and the consumer re-optimizes the original decision on them
 (`attested_law_arithmetic`): the engine is never run again and its claim is not
 verified.
 

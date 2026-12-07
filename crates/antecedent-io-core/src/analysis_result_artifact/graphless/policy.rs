@@ -327,11 +327,27 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                 ..regime_support
             },
         );
+    // Inverse-probability value under declared action and retention probabilities: io
+    // establishes support through `eligible_ipw` and the published pointwise interval,
+    // matched to the declared-retention row.
+    let graphless_ipw_supported = query.method == "ipw"
+        && eligible_ipw
+        && regime.value_interval_95.is_some()
+        && has_support(
+            "known_sequential_randomized_declared_retention",
+            "retention_weighted_sequential_ipw_scores",
+            "pointwise_95_normal_interval",
+            GraphlessAssignmentSupport {
+                min_effective_sample_size: regime.effective_sample_size,
+                ..regime_support
+            },
+        );
     let graphless_supported = graphless_dr_supported
         || graphless_g_formula_supported
         || graphless_fitted_q_supported
         || graphless_schedule_supported
-        || graphless_msm_supported;
+        || graphless_msm_supported
+        || graphless_ipw_supported;
     if !graphless_status_ok(
         regime.graphless_support_status.as_deref(),
         graphless_supported,

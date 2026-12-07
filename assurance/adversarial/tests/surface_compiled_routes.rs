@@ -14,7 +14,7 @@ use antecedent::analysis::recalc_bayesian::PosteriorSummarySpec;
 use antecedent::analysis::recalc_joint_bayesian::{JointBayesianRequest, JointBayesianSession};
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::recalc_update::{
-    UpdateModel, UpdateObservations, UpdateRequest, UpdateSession, UpdateStep,
+    UpdateGlmFamily, UpdateModel, UpdateObservations, UpdateRequest, UpdateSession, UpdateStep,
     execute_update_with_receipt,
 };
 use antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest;
@@ -294,7 +294,52 @@ fn update_request(step: UpdateStep, ids: Vec<u64>, values: Vec<f64>, tau: f64) -
     }
 }
 
+fn glm_update_request(step: UpdateStep, ids: Vec<u64>, outcomes: Vec<f64>) -> UpdateRequest {
+    let design = ids
+        .iter()
+        .map(|id| vec![1.0, f64::from(u32::try_from(*id).unwrap_or(0)) * 0.3 - 0.6])
+        .collect();
+    UpdateRequest {
+        model: UpdateModel::ReweightedGlm {
+            family: UpdateGlmFamily::Logistic,
+            prior_mean: vec![0.0, 0.0],
+            prior_variance: vec![4.0, 4.0],
+            n_draws: 500,
+            min_ess_fraction: 0.01,
+            target: 1,
+        },
+        lineage: "trial".into(),
+        step,
+        observations: UpdateObservations::Glm { ids, design, outcomes },
+        summary: PosteriorSummarySpec::default(),
+        utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.0 },
+    }
+}
+
+/// A reweighted regression state refuses an outcome outside the likelihood's support and a
+/// reused identity, and keeps its observations.
+fn retained_glm_update(malformed: bool, seed: u64) {
+    let context = ExecutionContext::production(seed, 1);
+    let mut session = UpdateSession::new();
+    let start = glm_update_request(
+        UpdateStep::Start,
+        vec![0, 1, 2, 3, 4, 5],
+        vec![0.0, 1.0, 0.0, 1.0, 1.0, 0.0],
+    );
+    execute_update_with_receipt(&mut session, &start, &context).expect("a valid start");
+    let outcome = if malformed { 2.0 } else { 1.0 };
+    let append = glm_update_request(UpdateStep::Append, vec![6], vec![outcome]);
+    let result = execute_update_with_receipt(&mut session, &append, &context);
+    assert_eq!(result.is_err(), malformed);
+    if malformed {
+        assert_eq!(session.observation_ids().expect("the state is kept"), vec![0, 1, 2, 3, 4, 5]);
+        let reused = glm_update_request(UpdateStep::Append, vec![5], vec![1.0]);
+        assert!(execute_update_with_receipt(&mut session, &reused, &context).is_err());
+    }
+}
+
 fn retained_update(malformed: bool, seed: u64) {
+    retained_glm_update(malformed, seed);
     let context = ExecutionContext::production(seed, 1);
     let mut session = UpdateSession::new();
     let start = update_request(UpdateStep::Start, vec![0, 1], vec![2.0, 0.0], 1.0);

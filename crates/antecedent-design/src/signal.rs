@@ -995,6 +995,10 @@ fn validate_posterior_rows(rows: &ExternalPosteriorRows) -> Result<(), SignalErr
     {
         return Err(SignalError::PosteriorIncoherent);
     }
+    // A simulated value is a mean over draws, and a standard error needs two of them.
+    if rows.branch_masses.is_none() && rows.statistics.len() < 2 {
+        return Err(SignalError::InvalidTable("simulated posteriors need at least two draws"));
+    }
     if let Some(masses) = &rows.branch_masses {
         if masses.len() != rows.statistics.len() || !all_probabilities(masses) {
             return Err(SignalError::InvalidTable("branch mass shape or range"));

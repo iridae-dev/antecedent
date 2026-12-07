@@ -30,6 +30,7 @@ fn score(
     unit: &'static str,
     product: &'static str,
     test: &'static str,
+    posterior: &'static str,
     rows: u64,
     tolerance: &'static str,
     check: impl Fn() -> (Vec<f64>, bool) + Sync,
@@ -46,12 +47,12 @@ fn score(
         graph_class: "NotApplicable".into(),
         structure: "fixed".into(),
         modality: "tabular".into(),
-        inference: "Frequentist".into(),
+        inference: "Bayesian".into(),
         estimator: String::new(),
         interval_method: "none".into(),
         se_kind: String::new(),
         dependence: "iid".into(),
-        posterior: String::new(),
+        posterior: posterior.into(),
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
@@ -98,7 +99,7 @@ fn hierarchical(
 }
 
 #[doc = "antecedent-measurement-group 2792 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_hierarchical_update hierarchical_update.1 cov.recalculation_point.not_applicable.frequentist.none.l95.hierarchical_update_matches_the_hand_posterior.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_hierarchical_update hierarchical_update.1 cov.recalculation_point.not_applicable.bayesian.none.l95.hierarchical_update_matches_the_hand_posterior.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hierarchical_update_matches_the_hand_posterior() {
@@ -106,6 +107,7 @@ fn hierarchical_update_matches_the_hand_posterior() {
         "propagation_chain.recalculation_hierarchical_update",
         "hierarchical_update.1",
         "hierarchical_update_matches_the_hand_posterior",
+        "hierarchical_normal_exact_mixture_v1",
         3,
         "within_1e-12_of_the_hand_posterior",
         || {
@@ -198,7 +200,7 @@ fn grid_slope(n: u64) -> (f64, f64) {
 }
 
 #[doc = "antecedent-measurement-group 2793 once"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.frequentist.none.l95.reweighted_update_matches_the_enumerated_posterior.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.bayesian.none.l95.reweighted_update_matches_the_enumerated_posterior.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn reweighted_update_matches_the_enumerated_posterior() {
@@ -206,6 +208,7 @@ fn reweighted_update_matches_the_enumerated_posterior() {
         "propagation_chain.recalculation_reweighted_update",
         "reweighted_update.1",
         "reweighted_update_matches_the_enumerated_posterior",
+        "laplace_importance_reweighted_draws_v1",
         60,
         "within_4_monte_carlo_standard_errors_of_the_enumerated_posterior",
         || {

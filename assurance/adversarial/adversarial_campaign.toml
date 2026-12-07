@@ -5874,6 +5874,18 @@ runner = "rust"
 test = "s4_dependent_policy_refuses_a_network_that_leaves_its_cluster"
 
 [[cases]]
+id = "surface.s4_dependent_policy_receipt_refuses_altered_and_mismatched_bytes"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_receipt_refuses_altered_and_mismatched_bytes"
+
+[[cases]]
+id = "surface.s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound"
+
+[[cases]]
 id = "surface.s5_admg_conditional_transport_refuses_an_empty_conditioning_set"
 kind = "invalid"
 runner = "rust"
@@ -6371,6 +6383,24 @@ id = "surface.s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
 kind = "invalid"
 runner = "rust"
 test = "s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
+
+[[cases]]
+id = "surface.s9_posterior_assembly_refuses_proposal_counts_that_overflow_or_exceed_the_limit"
+kind = "invalid"
+runner = "rust"
+test = "s9_posterior_assembly_refuses_proposal_counts_that_overflow_or_exceed_the_limit"
+
+[[cases]]
+id = "surface.nested_markov_chain_decoder_refuses_resealed_forged_payloads"
+kind = "invalid"
+runner = "facade"
+test = "adversarial_resealed_forged_chain_payloads_are_refused_typed"
+
+[[cases]]
+id = "surface.scenario_covariance_replicate_decoder_refuses_resealed_forged_payloads"
+kind = "invalid"
+runner = "facade"
+test = "adversarial_resealed_forged_replicate_payloads_are_refused_typed"
 
 [[cases]]
 id = "surface.compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"

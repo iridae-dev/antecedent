@@ -553,7 +553,10 @@ gives its continuous `parameters`, one joint `cells` law over the categorical fi
 each Gaussian field, a `[mean, sd]` pair in every categorical cell. A participant contributes
 one joint likelihood term at each point: the cell probabilities compatible with its observed
 categorical fields, each multiplied by the Gaussian densities of its observed measurements.
-Absent fields are marginalized under the declared missingness assumption.
+Absent fields are marginalized under the declared missingness assumption. The Gaussian fields
+are conditionally independent given the categorical cell, so a participant's measurements
+multiply their per-cell densities. Categorical levels are JSON integers; a value written `1.0` is
+read as a measurement and refused as an observed level outside the declared variable.
 
 A `hierarchy` names exchangeable `groups`, states why they are exchangeable, and gives each
 hyperparameter point a population law over the support. Every group has its own parameter, which

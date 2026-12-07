@@ -300,6 +300,8 @@ pub enum LawWire {
     /// Attested posteriors over every original prior row, computed externally for each
     /// enumerated (`branch_masses`) or simulated observation.
     PosteriorRows {
+        /// Signal state of every prior row, in the decision prior's order.
+        states: Vec<f64>,
         /// Prior mass of every row the provider updated.
         weights: Vec<f64>,
         /// The observation behind each posterior.

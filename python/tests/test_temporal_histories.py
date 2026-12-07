@@ -13,6 +13,7 @@ import antecedent as ant
 import numpy as np
 import pandas as pd
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalError, CausalValueError
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
@@ -108,11 +109,14 @@ def test_survival_follow_up_is_censored_at_the_cutoff_and_never_beyond_it():
     unbound = require_success(ant.analyze(plain, query=survival_query()))
     assert bound.survival.treated_survival == pytest.approx(unbound.survival.treated_survival)
     assert bound.survival.rmst_difference == pytest.approx(unbound.survival.rmst_difference)
-    # A horizon past the declared follow-up (cutoff minus decision time) refuses.
-    with pytest.raises(CausalError, match="follow-up cutoff"):
+    # A horizon past the longest recorded follow-up (here the cutoff minus the decision time,
+    # reached by the event-free treated units) refuses.
+    with pytest.raises(CausalError, match="longest follow-up") as raised:
         require_success(
             ant.analyze(panel.survival_table(0, "death"), query=survival_query(tau=5))
         )
+    assert raised.value.detail == reason_details.temporal_panel.SURVIVAL_HORIZON_PAST_FOLLOW_UP
+    assert raised.value.reason_code == "invalid_argument"
 
 
 def test_survival_columns_and_entry_are_bound_to_the_preparation():
@@ -125,8 +129,10 @@ def test_survival_columns_and_entry_are_bound_to_the_preparation():
         randomized=True,
         observation_assumption=IndependentGiven(()),
     )
-    with pytest.raises(CausalError, match="survival columns do not match"):
+    with pytest.raises(CausalError, match="survival columns do not match") as raised:
         require_success(ant.analyze(table, query=swapped))
+    assert raised.value.detail == reason_details.temporal_panel.SURVIVAL_COLUMNS_MISMATCH
+    assert raised.value.reason_code == "invalid_argument"
 
 
 def test_competing_risks_table_matches_the_same_columns_unbound():
@@ -250,8 +256,10 @@ def test_sequential_covariates_must_respect_decision_times():
         panel.sequential_table("y", baseline=("l1",))
     table = panel.sequential_table("y", baseline=("l0",), intermediate=("l1",))
     swapped = replace(contrast_query(), baseline=("l1",), intermediate=("l0",), folds=2)
-    with pytest.raises(CausalError, match="sequential contrast columns do not match"):
+    with pytest.raises(CausalError, match="sequential contrast columns do not match") as raised:
         require_success(ant.analyze(table, query=swapped, refute="none"))
+    assert raised.value.detail == reason_details.temporal_panel.SEQUENTIAL_COLUMNS_MISMATCH
+    assert raised.value.reason_code == "invalid_argument"
     # A covariate observed before the first decision is not an intermediate one.
     early = sequential_panel(rows, covariate_time=8)
     with pytest.raises(CausalValueError, match="after the first decision"):

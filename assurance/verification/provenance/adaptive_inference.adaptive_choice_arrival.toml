@@ -31,11 +31,11 @@ sha256 = "0"
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_adaptive_choice_arrival.py"
-items = ["fn oracle", "fn test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing", "fn test_selection_records_and_proposal_bindings_are_enforced", "fn test_deterministic_rule_refuses_selection_that_uses_unrecorded_information", "fn test_declared_stopping_is_honoured_early_and_refused_when_violated"]
+items = ["fn oracle", "fn test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing", "fn test_selection_records_and_proposal_bindings_are_enforced", "fn test_deterministic_rule_refuses_selection_that_uses_unrecorded_information", "fn test_declared_stopping_is_honoured_early_and_refused_when_violated", "fn test_mean_representation_delivers_the_exact_posterior_means"]
 sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/adaptive_choice_arrival_exact.rs"
-items = ["fn grid_posterior_matches_the_hand_enumeration"]
+items = ["fn grid_posterior_matches_the_hand_enumeration", "fn randomized_selection_terms_cancel_in_the_posterior", "fn a_stopping_rule_that_fires_at_the_first_look_is_honoured"]
 sha256 = "0"

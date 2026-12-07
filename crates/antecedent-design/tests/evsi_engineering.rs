@@ -1326,6 +1326,15 @@ mod constrained_posteriors {
         ragged.posterior[1].pop();
         assert!(matches!(refuses(ragged), SignalError::InvalidTable(_)));
 
+        // One simulated draw has no standard error to retain or replay.
+        let single = ExternalPosteriorRows {
+            statistics: vec![0.0],
+            branch_masses: None,
+            posterior: vec![good.posterior[0].clone()],
+            ..good.clone()
+        };
+        assert!(matches!(refuses(single), SignalError::InvalidTable(_)));
+
         // An undeclared operation: a posterior needs the update capability.
         let undeclared = provider("engine", 1, good.clone(), vec![ExternalCapability::Sample]);
         assert!(matches!(undeclared, Err(SignalError::CapabilityMissing(_))));
@@ -1334,8 +1343,8 @@ mod constrained_posteriors {
         let mut other_masses = good.clone();
         other_masses.weights = vec![0.2, 0.4, 0.4];
         other_masses.branch_masses = None;
-        other_masses.posterior = vec![vec![0.2, 0.4, 0.4]];
-        other_masses.statistics = vec![0.0];
+        other_masses.posterior = vec![vec![0.2, 0.4, 0.4]; 2];
+        other_masses.statistics = vec![0.0, 1.0];
         assert_eq!(
             ranked(&constrained_problem, other_masses).unwrap_err(),
             EvsiError::PriorStatesMismatch("engine".into())
@@ -1352,9 +1361,9 @@ mod constrained_posteriors {
         let balanced = ExternalPosteriorRows {
             states: vec![0.0, 1.0],
             weights: vec![0.8, 0.2],
-            statistics: vec![0.0],
+            statistics: vec![0.0, 1.0],
             branch_masses: None,
-            posterior: vec![vec![0.5, 0.5]],
+            posterior: vec![vec![0.5, 0.5]; 2],
         };
         let error = ranked_under(&fork_problem, &fork_prior, balanced).unwrap_err();
         assert!(
@@ -1404,5 +1413,16 @@ mod constrained_posteriors {
         posterior.swap(0, 1);
         tampered.reseal().unwrap();
         assert!(consume_wire(&tampered, &ConsumeExpectation::default()).is_err());
+
+        // So does one whose retained rows no longer sit in the decision prior's order.
+        let mut permuted = wire.clone();
+        let antecedent_design::design_ranking_artifact::LawWire::PosteriorRows { states, .. } =
+            &mut permuted.candidates[0].law
+        else {
+            panic!("retained posterior rows");
+        };
+        states.swap(0, 1);
+        permuted.reseal().unwrap();
+        assert!(consume_wire(&permuted, &ConsumeExpectation::default()).is_err());
     }
 }

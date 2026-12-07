@@ -233,7 +233,7 @@ impl HierarchicalNormalState {
         let mut groups = BTreeMap::new();
         accumulate(&mut groups, rows);
         if groups.len() > MAX_GROUPS {
-            return Err(StateError::Shape(format!("more than {MAX_GROUPS} groups")));
+            return Err(refused(UpdateRefusal::TooManyGroups { limit: MAX_GROUPS }));
         }
         let spec_digest = spec.digest();
         Ok(Self {
@@ -279,7 +279,8 @@ impl HierarchicalNormalState {
     ///
     /// # Errors
     /// [`UpdateRefusal::LineageChanged`], [`UpdateRefusal::SpecificationChanged`],
-    /// [`UpdateRefusal::InvalidObservations`] or [`UpdateRefusal::ObservationsReused`].
+    /// [`UpdateRefusal::InvalidObservations`], [`UpdateRefusal::ObservationsReused`] or
+    /// [`UpdateRefusal::TooManyGroups`].
     pub fn update(
         &mut self,
         lineage: &str,
@@ -296,7 +297,7 @@ impl HierarchicalNormalState {
         let mut groups = self.groups.clone();
         accumulate(&mut groups, rows);
         if groups.len() > MAX_GROUPS {
-            return Err(StateError::Shape(format!("more than {MAX_GROUPS} groups")));
+            return Err(refused(UpdateRefusal::TooManyGroups { limit: MAX_GROUPS }));
         }
         self.groups = groups;
         self.ids.extend(rows.iter().map(|row| row.id));
@@ -308,6 +309,9 @@ impl HierarchicalNormalState {
         &self,
         groups: &BTreeMap<Arc<str>, GroupStats>,
     ) -> Result<HierarchicalSummary, StateError> {
+        if groups.len() < 2 {
+            return Err(refused(UpdateRefusal::TooFewGroups { groups: groups.len() }));
+        }
         let mut labels = Vec::with_capacity(groups.len());
         let mut estimates = Vec::with_capacity(groups.len());
         let mut variances = Vec::with_capacity(groups.len());
@@ -349,7 +353,7 @@ impl HierarchicalNormalState {
     /// The posterior from the retained group statistics.
     ///
     /// # Errors
-    /// Fewer than two groups, or a non-finite marginal likelihood.
+    /// [`UpdateRefusal::TooFewGroups`] below two groups, or a non-finite marginal likelihood.
     pub fn summary(&self) -> Result<HierarchicalSummary, StateError> {
         self.summarize(&self.groups)
     }
@@ -430,6 +434,21 @@ mod tests {
         let all: Vec<_> = old.iter().chain(&new).cloned().collect();
         let batch = HierarchicalNormalState::start(spec(), "cohort", &all).unwrap();
         assert_eq!(state.summary().unwrap(), batch.summary().unwrap());
+        state.check_against_fresh().unwrap();
+    }
+
+    #[test]
+    fn a_single_group_starts_and_the_posterior_waits_for_a_second_group() {
+        let mut state =
+            HierarchicalNormalState::start(spec(), "cohort", &rows(0, &[("a", 1.0), ("a", 1.2)]))
+                .unwrap();
+        assert!(matches!(
+            state.summary(),
+            Err(StateError::UpdateRefused(UpdateRefusal::TooFewGroups { groups: 1 }))
+        ));
+        state.update("cohort", &spec(), &rows(10, &[("b", -0.3)])).unwrap();
+        assert_eq!(state.group_count(), 2);
+        state.summary().unwrap();
         state.check_against_fresh().unwrap();
     }
 

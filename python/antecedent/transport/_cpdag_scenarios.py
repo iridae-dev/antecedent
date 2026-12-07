@@ -48,7 +48,6 @@ from typing import Any, Final
 from antecedent import _reason_details
 
 from .. import _checkpoint, _retained
-from .._checkpoint import Checkpoint
 from .._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -56,6 +55,7 @@ from .._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from .._checkpoint import Checkpoint
 from .._columns import coerce_fields
 from .._digest import canonical_digest
 from .._native import (

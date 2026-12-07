@@ -319,13 +319,22 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
         bridge.joint_participant_decision(ordinal, contract)
 
     unknown = _request([_source("s", "wearable_stream", [2], [("a", [1.0], {})])], quantities)
-    with pytest.raises(CausalError, match="joint_participant.invalid_declaration"):
+    with pytest.raises(CausalError, match="joint_participant.invalid_declaration") as invalid:
         bridge.joint_participant_decision(unknown, contract)
+    assert invalid.value.reason_code == "invalid_argument"
 
     wrong_mean = _request([survey], quantities)
     wrong_mean["projections"][1]["quantity"] = quantities[0]._wire()
-    with pytest.raises(CausalError, match="joint_participant.projection_mismatch"):
+    with pytest.raises(CausalError, match="joint_participant.projection_mismatch") as mismatch:
         bridge.joint_participant_decision(wrong_mean, contract)
+    assert mismatch.value.reason_code == "quantity_semantics_mismatch"
+
+    # A bound is a resource refusal, not an invalid declaration.
+    crowded = _request([deepcopy(survey) for _ in range(9)], quantities)
+    for index, source in enumerate(crowded["sources"]):
+        source["id"] = f"survey-{index}"
+    with pytest.raises(CausalResourceError, match="joint_participant.bounds_exceeded"):
+        bridge.joint_participant_decision(crowded, contract)
 
     cancel = CancellationToken()
     cancel.cancel()

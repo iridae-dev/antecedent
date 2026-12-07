@@ -96,6 +96,108 @@ codes = ["invalid_argument"]
 meaning = "The accepted version is below one; supply a version of at least one."
 
 [[detail]]
+id = "adaptive_choice.cancelled"
+family = "adaptive_choice"
+codes = ["execution_cancelled"]
+meaning = "The caller cancelled the replay of a delivered adaptive choice log before a posterior was available; no result is produced."
+
+[[detail]]
+id = "adaptive_choice.duplicate_or_misordered_rows"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Rows do not follow enrolment order with consecutive positions and no repeats, or observation identities repeat; deliver one row per participant position in enrolment order."
+
+[[detail]]
+id = "adaptive_choice.early_stop"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Enrolment stopped before the declared stopping rule was met or the cap was reached; deliver the participants the declared design requires."
+
+[[detail]]
+id = "adaptive_choice.inadmissible_response"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The chosen profile was not in the presented task; every response must be one of the shown profiles."
+
+[[detail]]
+id = "adaptive_choice.inadmissible_task"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The presented task is outside the declared design space or repeats a task the participant already answered."
+
+[[detail]]
+id = "adaptive_choice.invalid_log"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered log does not parse as an adaptive choice log; deliver the declared log shape."
+
+[[detail]]
+id = "adaptive_choice.invalid_plan"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The adaptive choice declaration is invalid; correct the named field of the plan."
+
+[[detail]]
+id = "adaptive_choice.late_stop"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Enrolment continued after the declared stopping rule was met; deliver only the participants enrolled until the rule fired."
+
+[[detail]]
+id = "adaptive_choice.log_too_large"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered log exceeds its byte bound; no posterior is produced from a truncated log."
+
+[[detail]]
+id = "adaptive_choice.participants"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Participant identities are missing, repeated or empty; enrol each participant once under a nonempty identity."
+
+[[detail]]
+id = "adaptive_choice.resource"
+family = "adaptive_choice"
+codes = ["execution_resource_limit"]
+meaning = "The grid posterior exceeds the shared memory limit; reduce the grid resolution or profile count."
+
+[[detail]]
+id = "adaptive_choice.route_not_supported"
+family = "adaptive_choice"
+codes = ["route_not_supported"]
+meaning = "The compiled adaptive choice program is not available to this execution; no result is produced."
+
+[[detail]]
+id = "adaptive_choice.selection_differs_from_rule"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The presented task or its recorded selection probabilities differ from what the declared rule selects on the recorded history; selection depended on information that is not recorded."
+
+[[detail]]
+id = "adaptive_choice.selection_not_normalized"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Recorded selection probabilities are not positive and summing to one; record the rule's own selection distribution."
+
+[[detail]]
+id = "adaptive_choice.selection_record_missing"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "A randomized selection rule needs the recorded selection probabilities of every row; record them."
+
+[[detail]]
+id = "adaptive_choice.stop_not_at_look"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered participant count is not one of the declared looks; deliver the participants of a declared look."
+
+[[detail]]
+id = "adaptive_choice.unmatched_rows"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Rows do not match the enrolled participants and the declared tasks per participant; deliver exactly the declared number of rows for each enrolled participant."
+
+[[detail]]
 id = "adaptive_inference.analysis_invalid"
 family = "adaptive_inference"
 codes = ["invalid_argument"]
@@ -13923,7 +14025,7 @@ meaning = "The joint Bayesian recalculation fails outside the specifically named
 id = "recalc.limits_exceeded"
 family = "recalc"
 codes = ["invalid_argument"]
-meaning = "A request or artifact exceeds the bounded size of the Python bridge."
+meaning = "A request or artifact exceeds the bounded size of the Python bridge, or an incremental update asks for more reweighting work than one call admits."
 
 [[detail]]
 id = "recalc.memory_budget_exceeded"
@@ -14232,6 +14334,12 @@ codes = ["invalid_argument"]
 meaning = "The incremental update's new observations are empty or malformed (non-finite, outside the likelihood's support, or mismatched in shape); offer a non-empty batch of valid observations."
 
 [[detail]]
+id = "recalc.update_likelihood_not_finite"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "A likelihood term of the incremental update is not finite at a retained draw: a new observation lies so far outside the retained posterior that its likelihood overflows. The retained draws cannot weight it; refit from the full data."
+
+[[detail]]
 id = "recalc.update_lineage_changed"
 family = "recalc"
 codes = ["invalid_argument"]
@@ -14266,6 +14374,18 @@ id = "recalc.unsupported_request"
 family = "recalc"
 codes = ["route_not_supported"]
 meaning = "The requested operation is outside the declared route; the refusal names a separately supported route when one exists."
+
+[[detail]]
+id = "recalc.update_too_few_groups"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The hierarchical posterior needs observations in at least two groups; the update holds fewer, so no group or grand-mean posterior exists yet. Offer observations of a second group."
+
+[[detail]]
+id = "recalc.update_too_many_groups"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's observations name more groups than the retained hierarchical state admits; merge or drop groups, or fit the model another way."
 
 [[detail]]
 id = "recalc.weighted_overlap_failed"
@@ -19310,7 +19430,7 @@ meaning = "A field is neither categorical nor gaussian."
 id = "joint_participant.duplicate_participant"
 family = "joint_participant"
 codes = ["invalid_argument"]
-meaning = "A participant key repeats within a source or its observation shape is invalid."
+meaning = "A participant key repeats within a source."
 
 [[detail]]
 id = "joint_participant.impossible_data"
@@ -19431,3 +19551,27 @@ id = "unit_checkpoint.resource_limit"
 family = "unit_checkpoint"
 codes = ["execution_resource_limit"]
 meaning = "The retained units of an operation do not fit the execution's memory limit."
+
+[[detail]]
+id = "temporal_panel.survival_columns_mismatch"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A survival query on a prepared temporal panel table names other duration, event or treatment columns than the panel's survival projection; name the projected assignment, duration and event columns."
+
+[[detail]]
+id = "temporal_panel.survival_horizon_past_follow_up"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A survival query on a prepared temporal panel table asks for a horizon later than the longest follow-up any prepared unit records; choose a horizon inside the recorded follow-up."
+
+[[detail]]
+id = "temporal_panel.survival_observation_model_declared"
+family = "temporal_panel"
+codes = ["route_not_supported"]
+meaning = "A survival query on a prepared temporal panel table declares delayed entry or a supplied censoring model; the panel's survival projection starts follow-up at the decision and records its own censor events, so neither binds to it."
+
+[[detail]]
+id = "temporal_panel.sequential_columns_mismatch"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A sequential contrast on a prepared temporal panel table names other assignment or outcome columns than the panel's two-decision projection, or a covariate in a role the preparation did not observe it in (baseline before the first decision, intermediate between the decisions)."

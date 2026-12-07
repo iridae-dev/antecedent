@@ -125,6 +125,8 @@ fn refuse(detail: &'static str, message: impl Into<String>) -> Refusal {
         antecedent_core::reason_code!("cancelled_no_claim")
     } else if detail == details::BOUNDS_EXCEEDED {
         antecedent_core::reason_code!("route_not_supported")
+    } else if detail == details::PROJECTION_MISMATCH {
+        antecedent_core::reason_code!("quantity_semantics_mismatch")
     } else {
         antecedent_core::reason_code!("invalid_argument")
     };
@@ -169,6 +171,39 @@ pub struct ResultLaw {
 /// # Errors
 /// Invalid model, duplicate participant, incompatible coordinates, impossible data or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
+    // The program question renders the declaration, so bound its size first.
+    let table_values = request
+        .hypotheses
+        .iter()
+        .flatten()
+        .fold(0_usize, |total, table| total.saturating_add(table.len()));
+    if request.rows.len() > 4096
+        || request.hypotheses.len() > 128
+        || table_values > (1 << 20)
+        || request.populations.len() > 8
+        || request.variables.len() > 5
+        || request.projections.len() > 16
+        || request.iid_assumption.len() > 4096
+        || request.missingness_assumption.len() > 4096
+        || request.transport_assumption.as_ref().is_some_and(|text| text.len() > 4096)
+    {
+        return Err(refuse(
+            antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
+            "finite joint source declaration is incomplete or exceeds bounds",
+        ));
+    }
+    // The measurement artifact bytes are identified by their retained and model identities.
+    let measurement = request.measurement.as_ref().map(|binding| {
+        (
+            &binding.retained_identity,
+            &binding.model_identity,
+            binding.reference_variable,
+            binding.recorded_variable,
+            binding.reference_levels,
+            binding.recorded_levels,
+            &binding.validation_population,
+        )
+    });
     let (ctx, publication) = enter_family(
         ctx,
         ProgramCell::FiniteJointObservationDecision,
@@ -176,10 +211,17 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
         rendered_question(
             "antecedent.finite_joint_observation.evaluate.v1",
             &[
+                &request.populations,
                 &request.target_population,
-                &request.rows.len(),
-                &request.hypotheses.len(),
-                &request.measurement.as_ref().map(|binding| &binding.retained_identity),
+                &request.iid_assumption,
+                &request.missingness_assumption,
+                &request.transport_assumption,
+                &request.variables,
+                &request.rows,
+                &request.hypotheses,
+                &request.prior,
+                &request.projections,
+                &measurement,
             ],
         ),
     )
@@ -722,14 +764,14 @@ impl DecisionReceipt {
     /// Encode a bounded receipt; retain the identity of its bytes independently.
     /// # Errors
     /// Encoding or size refusal.
-    pub fn to_bytes(&self) -> Result<Vec<u8>, String> {
-        let bytes = antecedent_io::to_cbor(self).map_err(|error| error.to_string())?;
+    pub fn to_bytes(&self) -> Result<Vec<u8>, Refusal> {
+        let bytes =
+            antecedent_io::to_cbor(self).map_err(|error| Refusal::from(error.to_string()))?;
         if bytes.len() > 16 * 1024 * 1024 {
             return Err(refuse(
                 antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
                 "finite joint receipt exceeds bounds",
-            )
-            .message);
+            ));
         }
         Ok(bytes)
     }
@@ -756,8 +798,12 @@ impl DecisionReceipt {
                 "finite joint receipt exceeds bounds",
             ));
         }
-        antecedent_io::bind_retained_artifact(bytes, retained)
-            .map_err(|error| error.to_string())?;
+        antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
+            refuse(
+                antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH,
+                error.to_string(),
+            )
+        })?;
         let quote = (bytes.len() as u64).saturating_mul(4).saturating_add(64 * 1024);
         if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
             return Err(refuse(
@@ -771,7 +817,12 @@ impl DecisionReceipt {
                 format!("finite joint receipt admission: {error}"),
             )
         })?;
-        let receipt: Self = antecedent_io::from_cbor(bytes).map_err(|error| error.to_string())?;
+        let receipt: Self = antecedent_io::from_cbor(bytes).map_err(|error| {
+            refuse(
+                antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH,
+                error.to_string(),
+            )
+        })?;
         if receipt.version != 1 || receipt.digest != receipt.identity()? {
             return Err(refuse(
                 antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH,
@@ -786,7 +837,12 @@ impl DecisionReceipt {
         }
         let contract =
             DecisionContractArtifact::from_bytes(&receipt.contract, &receipt.contract_identity)
-                .map_err(|error| error.to_string())?
+                .map_err(|error| {
+                    refuse(
+                        antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH,
+                        error.to_string(),
+                    )
+                })?
                 .contract()
                 .clone();
         let (again, result, law) = Self::produce(receipt.request.clone(), contract, ctx)?;

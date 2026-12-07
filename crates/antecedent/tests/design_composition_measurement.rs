@@ -32,10 +32,6 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
 }
 
-fn flag(matched: bool) -> f64 {
-    if matched { 1.0 } else { 0.0 }
-}
-
 #[allow(
     clippy::too_many_arguments,
     reason = "The fixture names each input of its independent reference calculation."
@@ -126,8 +122,9 @@ fn signal_on_one_coordinate_keeps_the_joint_row_utilities() {
 fn gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior() {
     // The estimate must lie within 4.5 of its own reported standard errors of the trapezoid
     // quadrature of the predictive density times the best feasible posterior value, from 8000
-    // replicates under the fixed seed.
-    let truth = [(1.0, 0.0), (8_000.0, 0.0)];
+    // replicates under the fixed seed. The scored number is the distance in standard errors
+    // itself, so a missing or degenerate standard error is not a pass.
+    let truth = [(0.0, 4.5), (8_000.0, 0.0)];
     score(
         "gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior",
         "constrained_evsi",
@@ -147,7 +144,7 @@ fn gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior() {
             let row = &evaluated.report().candidates[0];
             let oracle = quadrature_evsi(true);
             vec![
-                flag((row.evsi - oracle).abs() <= 4.5 * row.integration.stderr),
+                (row.evsi - oracle).abs() / row.integration.stderr,
                 row.integration.replicates as f64,
             ]
         },

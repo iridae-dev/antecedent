@@ -66,7 +66,7 @@ fn returned() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2692 once"]
-#[doc = "antecedent-measurement-assay capability:structural.finite_joint_observation_decision finite_joint_observation.1 cov.finite_joint_observation_decision.not_applicable.frequentist.none.l95.partial_observations_match_the_hand_weights.v2_validation_not_applicable.hand_enumerated_weights"]
+#[doc = "antecedent-measurement-assay capability:structural.finite_joint_observation_decision finite_joint_observation.1 cov.finite_joint_observation_decision.not_applicable.bayesian.none.l95.partial_observations_match_the_hand_weights.v2_validation_not_applicable.hand_enumerated_weights"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn partial_observations_match_the_hand_weights() {
@@ -84,12 +84,12 @@ fn partial_observations_match_the_hand_weights() {
         graph_class: "NotApplicable".into(),
         structure: "fixed".into(),
         modality: "tabular".into(),
-        inference: "Frequentist".into(),
+        inference: "Bayesian".into(),
         estimator: String::new(),
         interval_method: "none".into(),
         se_kind: String::new(),
         dependence: "iid".into(),
-        posterior: String::new(),
+        posterior: "exact_finite_summation_v1".into(),
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,

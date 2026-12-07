@@ -75,7 +75,9 @@ def oracle_hierarchical(observations, target):
         covariance = np.diag(v) + V0 * np.ones((len(v), len(v)))
         resid = ybar - M0
         _, logdet = np.linalg.slogdet(covariance)
-        log_post.append(np.log(prob) - 0.5 * logdet - 0.5 * resid @ np.linalg.solve(covariance, resid))
+        log_post.append(
+            np.log(prob) - 0.5 * logdet - 0.5 * resid @ np.linalg.solve(covariance, resid)
+        )
         w = 1.0 / v
         precision = 1.0 / V0 + w.sum()
         mu_mean.append(M0 + (w * resid).sum() / precision)
@@ -222,7 +224,12 @@ def exact_slope_posterior(observations):
 
 def glm_model(min_ess_fraction=0.05):
     return ReweightedGlm(
-        "logistic", [0.0, 0.0], [4.0, 4.0], n_draws=4000, min_ess_fraction=min_ess_fraction, target=1
+        "logistic",
+        [0.0, 0.0],
+        [4.0, 4.0],
+        n_draws=4000,
+        min_ess_fraction=min_ess_fraction,
+        target=1,
     )
 
 
@@ -238,11 +245,13 @@ def test_reweighted_logistic_update_matches_batch_weights_and_exact_enumeration(
     first, second = logistic_data(0, 40), logistic_data(40, 20)
     utility = Utility(1.0, 0.0)
     session = UpdateSession()
-    require_success(
+    started = require_success(
         session.execute(
             UpdateRequest(glm_model(), "trial", first, utility), execution=Execution(seed=11)
         )
     )
+    # Only the start emits draws; an append reweights the retained draws and emits none.
+    assert started.receipt.totals.posterior_draws == 4000
     updated = require_success(
         session.execute(
             UpdateRequest(glm_model(), "trial", second, utility, step="append"),
@@ -250,7 +259,7 @@ def test_reweighted_logistic_update_matches_batch_weights_and_exact_enumeration(
         )
     )
     assert updated.receipt.totals.identifications == 0
-    assert updated.receipt.totals.posterior_draws == 4000
+    assert updated.receipt.totals.posterior_draws == 0
     assert updated.work.refit is False
     assert updated.law.kind == "weighted_draws" and updated.law.draws == 4000
     # Exact at the retained draws: the weights equal the batch weights over every observation.
@@ -319,6 +328,122 @@ def test_glm_update_premises_are_typed():
             )
         )
     assert error.value.detail == reason_details.recalc.UPDATE_SPECIFICATION_CHANGED
+    # The retained draw count is part of the specification.
+    redrawn = ReweightedGlm(
+        "logistic", [0.0, 0.0], [4.0, 4.0], n_draws=2000, min_ess_fraction=0.05, target=1
+    )
+    with pytest.raises(RecalcRefusal) as error:
+        require_success(
+            session.execute(
+                UpdateRequest(redrawn, "t", logistic_data(30, 5), utility, "append"),
+                execution=run,
+            )
+        )
+    assert error.value.detail == reason_details.recalc.UPDATE_SPECIFICATION_CHANGED
+
+
+def poisson_data(first_id, count):
+    ids = list(range(first_id, first_id + count))
+    x = [((i * 37) % 101) / 50.0 - 1.0 for i in ids]
+    u = [((i * 7919 + 13) % 1000) / 1000.0 for i in ids]
+    rate = [np.exp(0.3 + 0.5 * v) for v in x]
+    design = [[1.0, v] for v in x]
+    outcomes = [float(np.round(r * (0.5 + draw))) for r, draw in zip(rate, u, strict=True)]
+    return GlmObservations(ids, design, outcomes)
+
+
+def exact_poisson_slope_posterior(observations):
+    """Posterior mean and sd of the Poisson slope by enumeration over a fine grid."""
+    grid = np.linspace(-3.0, 3.0, 481)
+    b0, b1 = np.meshgrid(grid, grid, indexing="ij")
+    log_density = -0.5 * (b0**2 + b1**2) / 4.0
+    for row, y in zip(observations.design, observations.outcomes, strict=True):
+        eta = b0 * row[0] + b1 * row[1]
+        log_density += y * eta - np.exp(eta)
+    weights = np.exp(log_density - log_density.max())
+    weights /= weights.sum()
+    mean = float((weights * b1).sum())
+    return mean, float(np.sqrt((weights * (b1 - mean) ** 2).sum()))
+
+
+def test_reweighted_poisson_update_matches_batch_weights_and_exact_enumeration():
+    first, second = poisson_data(0, 40), poisson_data(40, 20)
+    utility = Utility(1.0, 0.0)
+    model = ReweightedGlm(
+        "poisson", [0.0, 0.0], [4.0, 4.0], n_draws=4000, min_ess_fraction=0.05, target=1
+    )
+    session = UpdateSession()
+    started = require_success(
+        session.execute(
+            UpdateRequest(model, "counts", first, utility), execution=Execution(seed=11)
+        )
+    )
+    assert started.receipt.totals.posterior_draws == 4000
+    updated = require_success(
+        session.execute(
+            UpdateRequest(model, "counts", second, utility, step="append"),
+            execution=Execution(seed=11),
+        )
+    )
+    assert updated.receipt.totals.identifications == 0
+    assert updated.receipt.totals.posterior_draws == 0
+    assert updated.work.refit is False and updated.work.observations_total == 60
+    session.check_against_batch()
+    mean, sd = exact_poisson_slope_posterior(merge_glm(first, second))
+    assert abs(updated.law.mean - mean) < 0.05
+    assert abs(updated.law.standard_deviation - sd) < 0.05
+    assert updated.law.effective_sample_size > 200
+
+
+def test_poisson_update_refuses_an_overflowing_likelihood_and_an_unsupported_outcome():
+    utility = Utility(1.0, 0.0)
+    run = Execution(seed=3)
+    model = ReweightedGlm(
+        "poisson", [0.0, 0.0], [4.0, 4.0], n_draws=500, min_ess_fraction=0.05, target=1
+    )
+    session = UpdateSession()
+    require_success(
+        session.execute(UpdateRequest(model, "counts", poisson_data(0, 30), utility), execution=run)
+    )
+    before = session.observation_ids
+    extreme = GlmObservations([100], [[1.0, 1.0e6]], [1.0])
+    with pytest.raises(RecalcRefusal) as error:
+        require_success(
+            session.execute(
+                UpdateRequest(model, "counts", extreme, utility, "append"), execution=run
+            )
+        )
+    assert error.value.detail == reason_details.recalc.UPDATE_LIKELIHOOD_NOT_FINITE
+    negative = GlmObservations([101], [[1.0, 0.5]], [-1.0])
+    with pytest.raises(RecalcRefusal) as error:
+        require_success(
+            session.execute(
+                UpdateRequest(model, "counts", negative, utility, "append"), execution=run
+            )
+        )
+    assert error.value.detail == reason_details.recalc.UPDATE_INVALID_OBSERVATIONS
+    assert session.observation_ids == before
+
+
+def test_a_single_group_is_refused_with_its_own_detail_and_the_work_bound_is_typed():
+    utility = Utility(1.0, 0.0)
+    run = Execution(seed=5)
+    single = GroupedObservations([0, 1], ["g0", "g0"], [0.1, 0.4])
+    session = UpdateSession()
+    with pytest.raises(RecalcRefusal) as error:
+        require_success(
+            session.execute(
+                UpdateRequest(hierarchical_model(), "c", single, utility), execution=run
+            )
+        )
+    assert error.value.detail == reason_details.recalc.UPDATE_TOO_FEW_GROUPS
+    big = ReweightedGlm(
+        "logistic", [0.0, 0.0], [4.0, 4.0], n_draws=100_000, min_ess_fraction=0.05, target=1
+    )
+    rows = logistic_data(0, 12_000)
+    with pytest.raises(RecalcRefusal) as error:
+        require_success(session.execute(UpdateRequest(big, "trial", rows, utility), execution=run))
+    assert error.value.detail == reason_details.recalc.LIMITS_EXCEEDED
 
 
 def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():
@@ -329,7 +454,9 @@ def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():
     run = Execution(seed=4)
     session = UpdateSession()
     started = require_success(
-        session.execute(UpdateRequest(hierarchical_model(), "cohort", first, utility), execution=run)
+        session.execute(
+            UpdateRequest(hierarchical_model(), "cohort", first, utility), execution=run
+        )
     )
     updated = require_success(
         session.execute(
@@ -344,7 +471,9 @@ def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():
     evidence = session.identities[Stage.EVIDENCE]
     other = UpdateSession()
     require_success(
-        other.execute(UpdateRequest(hierarchical_model(), "elsewhere", first, utility), execution=run)
+        other.execute(
+            UpdateRequest(hierarchical_model(), "elsewhere", first, utility), execution=run
+        )
     )
     assert other.identities[Stage.EVIDENCE] != evidence
 
@@ -362,7 +491,9 @@ def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():
     )
     reentered = ledger.add_source(
         el.SourceDeclaration(
-            "reentered", "observation_set", observations=el.rows("cohort", [*second.ids, first.ids[0]])
+            "reentered",
+            "observation_set",
+            observations=el.rows("cohort", [*second.ids, first.ids[0]]),
         )
     )
     assert set(updated.observation_ids) == set(first.ids) | set(second.ids)

@@ -125,14 +125,36 @@ fn joint_participant_receipt_refuses_changed_bytes_and_a_foreign_identity() {
     let bytes = receipt.to_bytes().unwrap();
     let retained = RetainedArtifactIdentity::of_bytes(&bytes);
     assert!(joint::DecisionReceipt::consume_expecting(&bytes, &retained, &ctx).is_ok());
+    let mismatch = antecedent_core::reason_details::joint_participant::RECEIPT_MISMATCH;
     let mut changed = bytes.clone();
     changed.push(0);
-    assert!(joint::DecisionReceipt::consume_expecting(&changed, &retained, &ctx).is_err());
+    assert_eq!(
+        joint::DecisionReceipt::consume_expecting(&changed, &retained, &ctx)
+            .map(|_| ())
+            .unwrap_err()
+            .detail,
+        mismatch
+    );
     let foreign = RetainedArtifactIdentity::of_bytes(b"another artifact");
-    assert!(joint::DecisionReceipt::consume_expecting(&bytes, &foreign, &ctx).is_err());
-    assert!(
+    assert_eq!(
+        joint::DecisionReceipt::consume_expecting(&bytes, &foreign, &ctx)
+            .map(|_| ())
+            .unwrap_err()
+            .detail,
+        mismatch
+    );
+    assert_eq!(
         joint::DecisionReceipt::consume_expecting(&bytes[..bytes.len() / 2], &retained, &ctx)
-            .is_err()
+            .map(|_| ())
+            .unwrap_err()
+            .detail,
+        mismatch
+    );
+    let refusal =
+        joint::DecisionReceipt::consume_expecting(&bytes, &foreign, &ctx).map(|_| ()).unwrap_err();
+    assert!(
+        antecedent_core::reason_details::codes_of(refusal.detail)
+            .is_some_and(|codes| codes.contains(&refusal.code))
     );
 }
 
@@ -141,7 +163,8 @@ fn joint_participant_evaluate_refuses_a_cancelled_context() {
     let ctx = ExecutionContext::for_tests(0);
     assert!(joint::evaluate(&joint_request("b"), &ctx).is_ok());
     ctx.cancellation.cancel();
-    assert!(joint::evaluate(&joint_request("b"), &ctx).is_err());
+    let refused = joint::evaluate(&joint_request("b"), &ctx).map(|_| ()).unwrap_err();
+    assert_eq!(refused.detail, antecedent_core::reason_details::joint_participant::CANCELLED);
 }
 
 fn finite_request(second_key: &str) -> finite::Request {
@@ -198,18 +221,70 @@ fn finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity() {
     let bytes = receipt.to_bytes().unwrap();
     let retained = RetainedArtifactIdentity::of_bytes(&bytes);
     assert!(finite::DecisionReceipt::consume_expecting(&bytes, &retained, None, &ctx).is_ok());
+    let mismatch = antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH;
     let mut changed = bytes.clone();
     changed.push(0);
-    assert!(finite::DecisionReceipt::consume_expecting(&changed, &retained, None, &ctx).is_err());
+    assert_eq!(
+        finite::DecisionReceipt::consume_expecting(&changed, &retained, None, &ctx)
+            .map(|_| ())
+            .unwrap_err()
+            .detail,
+        mismatch
+    );
     let foreign = RetainedArtifactIdentity::of_bytes(b"another artifact");
-    assert!(finite::DecisionReceipt::consume_expecting(&bytes, &foreign, None, &ctx).is_err());
-    assert!(
+    assert_eq!(
+        finite::DecisionReceipt::consume_expecting(&bytes, &foreign, None, &ctx)
+            .map(|_| ())
+            .unwrap_err()
+            .detail,
+        mismatch
+    );
+    assert_eq!(
         finite::DecisionReceipt::consume_expecting(
             &bytes[..bytes.len() / 2],
             &retained,
             None,
             &ctx
         )
-        .is_err()
+        .map(|_| ())
+        .unwrap_err()
+        .detail,
+        mismatch
     );
+    let refusal = finite::DecisionReceipt::consume_expecting(&bytes, &foreign, None, &ctx)
+        .map(|_| ())
+        .unwrap_err();
+    assert!(
+        antecedent_core::reason_details::codes_of(refusal.detail)
+            .is_some_and(|codes| codes.contains(&refusal.code))
+    );
+}
+
+#[test]
+fn projection_mismatch_carries_its_registered_code() {
+    let ctx = ExecutionContext::for_tests(0);
+    let mut request = joint_request("b");
+    request.projections = vec![joint::Projection::Level {
+        field: 0,
+        level: 1,
+        quantity: ScientificQuantityWire::from(&quantity("another_variable")),
+    }];
+    let refused = joint::evaluate(&request, &ctx).map(|_| ()).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::joint_participant::PROJECTION_MISMATCH
+    );
+    assert!(
+        antecedent_core::reason_details::codes_of(refused.detail)
+            .is_some_and(|codes| codes.contains(&refused.code))
+    );
+    assert_eq!(refused.code, antecedent_core::reason_code!("quantity_semantics_mismatch"));
+    let mut request = finite_request("b");
+    request.projections[0].quantity = ScientificQuantityWire::from(&quantity("another_variable"));
+    let refused = finite::evaluate(&request, &ctx).map(|_| ()).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::finite_joint_observation::PROJECTION_MISMATCH
+    );
+    assert_eq!(refused.code, antecedent_core::reason_code!("quantity_semantics_mismatch"));
 }

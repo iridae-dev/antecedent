@@ -357,6 +357,11 @@ def _checkpointed_posterior(
             "nested_markov.bayesian_invalid_options: max_iterations must lie in 1..=200000",
             reason_code="invalid_argument",
         )
+    _non_negative("seed", execution.seed)
+    if execution.seed > (1 << 64) - 1:
+        raise CausalValueError(
+            "seed must fit an unsigned 64-bit integer", reason_code="invalid_argument"
+        )
     alpha, beta = prior._wire()
     declaration = _checkpoint.canonical(
         {

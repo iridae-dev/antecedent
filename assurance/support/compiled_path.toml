@@ -6489,13 +6489,13 @@ witness = "Self::produce(receipt.request.clone(), contract, ctx)?;"
 path = "antecedent::analysis::recalc_update::execute_update_with_receipt"
 source = "crates/antecedent/src/analysis/recalc_update.rs"
 disposition = "forwarded"
-witness = "retained.update(&spec, &request.lineage, &request.observations)?"
+witness = "retained.update(&spec, &request.lineage, &request.observations, &cancelled)?"
 
 [[rust_result]]
 path = "antecedent::analysis::recalc_update::UpdateSession::check_against_batch"
 source = "crates/antecedent/src/analysis/recalc_update.rs"
 disposition = "consumer"
-witness = "state.update(lineage, spec, &rows)"
+witness = "state.check_against_fresh()"
 
 [[rust_result]]
 path = "antecedent::analysis::kernel_programs::scenario_covariance::CompiledScenarioCovariance::advance"
@@ -6532,3 +6532,9 @@ path = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterio
 disposition = "owner"
 unit = "AlignedArrivalPosterior"
 route = "AlignedArrivalPosterior"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance_measured"
+source = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
+disposition = "forwarded"
+witness = "self.advance_units(work, implementation, deliveries, ctx).and_then(|step| match step {"

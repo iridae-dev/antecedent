@@ -7,6 +7,7 @@ from itertools import product
 import numpy as np
 import pytest
 from antecedent import Dag, decision, design, proposal_arrival, proposals, repair
+from antecedent import _reason_details as reason_details
 from antecedent import evidence_ledger as el
 from antecedent.arrival_ledger import (
     ArrivalLedgerBinding,
@@ -29,6 +30,8 @@ from antecedent.proposal_arrival import (
 )
 
 from test_proposals import observation, semantic_ids
+
+choice_detail = reason_details.adaptive_choice
 
 PROFILES = {"a": ("low",), "b": ("mid",), "c": ("high",)}
 TASKS = ((0, 1), (1, 2), (0, 2))
@@ -133,7 +136,7 @@ def simulate(plan, *, seed=11, honour_stop=True):
             members = TASKS[task]
             pool = TRUTH[list(members)]
             chosen = members[int(rng.choice(len(members), p=pool / pool.sum()))]
-            selection = dict(zip(admissible, probs)) if plan.exploration > 0 else None
+            selection = dict(zip(admissible, probs, strict=True)) if plan.exploration > 0 else None
             responses.append(ChoiceResponse(name, position, task, chosen, selection))
             rule.record(task, chosen)
             seen.add(task)
@@ -161,7 +164,7 @@ def oracle(log):
             log_selection += math.log(response.selection[response.task])
     points, log_joint = [], []
     for w in grid():
-        log_prior = sum((a - 1.0) * math.log(x) for a, x in zip(CONCENTRATION, w))
+        log_prior = sum((a - 1.0) * math.log(x) for a, x in zip(CONCENTRATION, w, strict=True))
         log_likelihood = 0.0
         for response in log.responses:
             members = TASKS[response.task]
@@ -179,12 +182,20 @@ def expected_act_utility(log):
     return float(mass @ (points[:, 0] * points[:, 1] - UTILITY_OFFSET))
 
 
-def build(plan, log, *, sample_count="exact"):
+def build(plan, log, *, sample_count="exact", representation="joint_draws"):
     qs = plan.quantities
     candidate = replace(
         observation("cohort", ["x", "y", "z"], 3, population="source"),
         sample_size=plan.looks[-1],
-        arrival_requirement=plan.requirement(sample_count=sample_count, representation=representation),
+        arrival_requirement=plan.requirement(
+            sample_count=sample_count, representation=representation
+        ),
+    )
+    # A mean carrier supports only a utility that is linear in the profile means.
+    act_utility = (
+        decision.x(0) - UTILITY_OFFSET
+        if representation == "mean"
+        else decision.x(0) * decision.x(1) - UTILITY_OFFSET
     )
     graph = Dag.from_edges(["x", "y", "z", "w"], [("z", "x"), ("z", "y"), ("x", "y")])
     failure = repair.BackdoorContract(
@@ -196,7 +207,7 @@ def build(plan, log, *, sample_count="exact"):
     contract = decision.Contract(
         actions=(
             decision.Action("hold", qs, decision.x(0) * 0.0),
-            decision.Action("act", qs, decision.x(0) * decision.x(1) - UTILITY_OFFSET),
+            decision.Action("act", qs, act_utility),
         ),
         target_population="source",
         utility_units="utility",
@@ -325,7 +336,7 @@ def test_selection_records_and_proposal_bindings_are_enforced():
 
     rows = list(log.responses)
     missing = rows[:1] + [replace(rows[1], selection=None)] + rows[2:]
-    refused(bundle, identifier, contract, altered(missing), "selection_record_missing")
+    refused(bundle, identifier, contract, altered(missing), choice_detail.SELECTION_RECORD_MISSING)
 
     unnormalized = dict(rows[0].selection)
     unnormalized[rows[0].task] += 0.1
@@ -334,7 +345,7 @@ def test_selection_records_and_proposal_bindings_are_enforced():
         identifier,
         contract,
         altered([replace(rows[0], selection=unnormalized)] + rows[1:]),
-        "selection_not_normalized",
+        choice_detail.SELECTION_NOT_NORMALIZED,
     )
 
     skewed = dict(rows[0].selection)
@@ -345,33 +356,49 @@ def test_selection_records_and_proposal_bindings_are_enforced():
         identifier,
         contract,
         altered([replace(rows[0], selection=skewed)] + rows[1:]),
-        "selection_differs_from_rule",
+        choice_detail.SELECTION_DIFFERS_FROM_RULE,
     )
 
     refused(
-        bundle, identifier, contract, altered([replace(rows[0], task=9)] + rows[1:]),
-        "inadmissible_task",
+        bundle,
+        identifier,
+        contract,
+        altered([replace(rows[0], task=9)] + rows[1:]),
+        choice_detail.INADMISSIBLE_TASK,
     )
     refused(
-        bundle, identifier, contract, altered([rows[0], replace(rows[1], task=rows[0].task)] + rows[2:]),
-        "inadmissible_task",
+        bundle,
+        identifier,
+        contract,
+        altered([rows[0], replace(rows[1], task=rows[0].task)] + rows[2:]),
+        choice_detail.INADMISSIBLE_TASK,
     )
     refused(
-        bundle, identifier, contract, altered([rows[0], replace(rows[1], position=0)] + rows[2:]),
-        "duplicate_or_misordered_rows",
+        bundle,
+        identifier,
+        contract,
+        altered([rows[0], replace(rows[1], position=0)] + rows[2:]),
+        choice_detail.DUPLICATE_OR_MISORDERED_ROWS,
     )
     refused(
-        bundle, identifier, contract, altered(rows + [replace(rows[0], participant="ghost")]),
-        "unmatched_rows",
+        bundle,
+        identifier,
+        contract,
+        altered(rows + [replace(rows[0], participant="ghost")]),
+        choice_detail.UNMATCHED_ROWS,
     )
-    refused(bundle, identifier, contract, altered(rows[:-1]), "unmatched_rows")
+    refused(bundle, identifier, contract, altered(rows[:-1]), choice_detail.UNMATCHED_ROWS)
 
     # Identities and declaration are bound to the proposal.
     refused(bundle, identifier, contract, replace(study, retained_artifact="0" * 64))
     refused(bundle, identifier, contract, replace(study, artifact=study.artifact + b" "))
     other = replace(plan, label="other")
     refused(
-        bundle, identifier, contract, replace(study, plan=other), "differs from the proposal protocol"
+        bundle,
+        identifier,
+        contract,
+        replace(study, plan=other),
+        "differs from the proposal protocol",
     )
     with pytest.raises(CausalError, match="retained proposal identity"):
         proposals.ProposalBundle.from_dict(bundle.to_dict()).recompute_decision(
@@ -391,8 +418,10 @@ def test_deterministic_rule_refuses_selection_that_uses_unrecorded_information()
     rows = list(log.responses)
     other = next(t for t in range(len(TASKS)) if t not in (rows[0].task, rows[1].task))
     swapped = replace(rows[1], task=other, chosen=TASKS[other][0])
-    tampered = AdaptiveChoiceArrivedStudy.from_log(plan, replace(log, responses=[rows[0], swapped, *rows[2:]]))
-    refused(bundle, identifier, contract, tampered, "selection_differs_from_rule")
+    tampered = AdaptiveChoiceArrivedStudy.from_log(
+        plan, replace(log, responses=[rows[0], swapped, *rows[2:]])
+    )
+    refused(bundle, identifier, contract, tampered, choice_detail.SELECTION_DIFFERS_FROM_RULE)
 
 
 def test_declared_stopping_is_honoured_early_and_refused_when_violated():
@@ -410,8 +439,11 @@ def test_declared_stopping_is_honoured_early_and_refused_when_violated():
     late = simulate(stopping, honour_stop=False)
     assert len(late.participants) == stopping.looks[-1]
     refused(
-        bundle, identifier, contract, AdaptiveChoiceArrivedStudy.from_log(stopping, late),
-        "late_stop",
+        bundle,
+        identifier,
+        contract,
+        AdaptiveChoiceArrivedStudy.from_log(stopping, late),
+        choice_detail.LATE_STOP,
     )
 
     # Stopping before the rule fires or the cap is reached is an early stop.
@@ -420,12 +452,33 @@ def test_declared_stopping_is_honoured_early_and_refused_when_violated():
     short = AdaptiveChoiceLog(full.participants[:2], full.responses[:4])
     bundle, identifier, contract, _, _, _ = build(fixed, full)
     refused(
-        bundle, identifier, contract, AdaptiveChoiceArrivedStudy.from_log(fixed, short),
-        "early_stop",
+        bundle,
+        identifier,
+        contract,
+        AdaptiveChoiceArrivedStudy.from_log(fixed, short),
+        choice_detail.EARLY_STOP,
     )
     # An exact-count requirement does not admit even a rule-satisfying early stop.
     bundle, identifier, contract, _, _, _ = build(stopping, early, sample_count="exact")
     refused(
-        bundle, identifier, contract, AdaptiveChoiceArrivedStudy.from_log(stopping, early),
+        bundle,
+        identifier,
+        contract,
+        AdaptiveChoiceArrivedStudy.from_log(stopping, early),
         "planned enrollment",
     )
+
+
+def test_mean_representation_delivers_the_exact_posterior_means():
+    plan = make_plan(selection="contested_first", exploration=0.25, looks=(2, 4))
+    log = simulate(plan)
+    bundle, identifier, contract, study, _, _ = build(plan, log, representation="mean")
+    assert bundle.proposal(identifier).arrival_requirement == plan.requirement(
+        representation="mean"
+    )
+    updated = bundle.recompute_decision(identifier, study, contract)
+    points, mass = oracle(log)
+    values = {row.id: row.expected_utility for row in updated.decision.actions}
+    assert values["act"] == pytest.approx(float(mass @ points[:, 0]) - UTILITY_OFFSET, abs=1e-12)
+    assert values["hold"] == pytest.approx(0.0, abs=1e-12)
+    assert updated.currentness == "not_checked"

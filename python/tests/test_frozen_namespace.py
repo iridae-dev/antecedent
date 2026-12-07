@@ -626,6 +626,7 @@ _EXPECTED_STAGE_ALL = {
         "LongitudinalInputs",
         "Opportunity",
         "PanelRow",
+        "PeriodGrid",
         "PreparedPanel",
         "prepare_panel",
     },

@@ -443,10 +443,13 @@ pub fn assemble(
     {
         return Err(BayesianRefusal::Invalid("every declared chain with its declared draws"));
     }
-    let proposals: usize = chains.iter().map(|chain| chain.proposals).sum();
-    if proposals > options.max_proposals {
+    let proposals = chains
+        .iter()
+        .try_fold(0_usize, |total, chain| total.checked_add(chain.proposals))
+        .filter(|total| *total <= options.max_proposals);
+    let Some(proposals) = proposals else {
         return Err(BayesianRefusal::Budget("proposal limit"));
-    }
+    };
     let samples: Vec<[f64; OUTPUTS]> = chains.into_iter().flat_map(|chain| chain.rows).collect();
     summarize(samples, options, proposals, ctx)
 }
