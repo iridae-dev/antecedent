@@ -1,10 +1,12 @@
 # Use your own outcome and treatment models
 
-You have a model that predicts the outcome, and one that predicts who is treated. You want the average effect of the treatment, with those models making the predictions. Antecedent still decides the question, the adjustment set, and which rows each fit may see. A slope the trial itself estimates is declared on the query; see [Migrate from 3.0 to 3.1](../migration-3.1.md).
+You already have models for the outcome and for treatment assignment. Can you use them to estimate a causal effect without losing track of the question or the data each model sees?
 
-The example uses a simulated table of 200 people. Each row has a covariate `z`. Treatment is assigned independently of `z`, to half the rows. The outcome is `1 + 2 * treatment`, so the average effect in the table is 2.
+This tutorial supplies both models to Antecedent. You declare the causal question and graph; Antecedent chooses the adjustment set and coordinates the fits. The example uses simulated data with a known effect, so you can check the answer while seeing where your models enter the analysis.
 
-You declare that `z` may affect both treatment and the outcome, and that treatment may affect the outcome. Given `z`, that is the assumption of no unmeasured confounding. The simulation gives `z` neither role, and nothing below tests the assumption. Both pairs of models still recover 2: under this graph the adjustment is valid, and in this table `z` does not confound treatment.
+The simulated table has 200 people and one covariate, `z`. Half receive treatment, independently of `z`. Their outcome is `1 + 2 * treatment`, so the planted average treatment effect is 2.
+
+You declare that `z` may affect treatment and outcome, and that treatment may affect outcome. The analysis assumes there is no unmeasured confounding after adjusting for `z`; the example does not test that assumption. In this simulation `z` affects neither variable, so both model pairs recover the planted effect without facing a confounding problem.
 
 Run `python examples/python/external_learner.py`. See the [complete example](#complete-runnable-source).
 
@@ -24,7 +26,7 @@ models = Learners(
 
 `LinearRegression` and `LogisticRegression` are the scikit-learn names. The same call accepts any class with those methods, including `lambda: NoriRegressor(...)` or `lambda: KumoClassifier(...)`. The example imports none of those packages. It defines a small least-squares class and a small logistic class, then repeats the analysis with an in-context mean.
 
-Antecedent calls your function once while reading the declaration, and again for every fold. Each fold therefore trains a model that has not seen another fold. Put the model's settings inside the function. Leave the outcome column out of it. The rows of a fold arrive later, as the arguments of `fit`.
+Antecedent calls the factory while reading the declaration and creates a fresh model for each fold. Put model settings in the factory, but do not close over the outcome column: each `fit` receives its own training rows later. A fresh object keeps a fold from retaining data seen by an earlier fit.
 
 Define the class where Python can import it by name. Antecedent keeps the fitted model and loads that same object back when it needs a prediction.
 
@@ -64,7 +66,7 @@ This class keeps the mean of its own fit. A row from another fold is not there t
 
 The example prints `2.000000` for the least-squares and logistic pair, and again for the in-context mean. Each figure is the average effect of treatment on the outcome under the graph above: the outcome if everyone were treated, minus the outcome if no one were.
 
-The result names your factory, the configuration, and the request each fit received. Training that the model did inside `fit` stays on your side of that record. Agreement with 2 checks the calculation against the equation that generated the outcome. `z` does not influence treatment in this table, so the adjustment has nothing to remove, and the match does not test the graph.
+The result records your factory, configuration and each fit request. What the model does internally during `fit` remains your responsibility. Agreement with 2 checks the calculation against the equation that generated the outcome. `z` does not influence treatment in this table, so the adjustment has nothing to remove, and the match does not test the graph.
 
 Prediction uses the fitted object. A route that has to predict from saved bytes alone, with no live model, refuses the pair. Smoothed dose, trial AIPW, and joint-cell scores are that kind of route. This average-effect fit trains and predicts in one process, so it runs.
 

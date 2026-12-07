@@ -2,7 +2,7 @@
 
 Last quarter your team decided to run a programme. Now the trial behind that decision has been withdrawn. An auditor needs to reproduce the original calculation, and your service needs to decide whether it can still recommend the programme.
 
-You’ll use `antecedent.mixed_decision` to answer both questions. It combines a trial, a change over time and a cost estimate, and records which conclusions depend on each source.
+This tutorial uses `antecedent.mixed_decision` to answer both questions. The decision combines a trial, a change over time and a cost estimate; its evidence ledger records which conclusions depend on each source. You will change the decision's utility without refitting, then withdraw the trial and see what remains usable.
 
 Run `python examples/python/replay_and_current_decisions.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/replay_and_current_decisions.ipynb). See the [complete example](#the-complete-example).
 
@@ -43,7 +43,7 @@ receipt = workflow.utility_only(2.0)
 assert receipt == md.UtilityReplay(0, 0, 0, 0, 0)
 ```
 
-Double the weight on the margin. The new combined mean is `2.0 * margin + temporal effect - cost`. Check `md.UtilityReplay` to see what ran again. All five fit and identification counters are zero, and the estimates of margin, temporal effect and cost match their earlier values. Changing the cost prior with `prior_change` would refit the cost posterior. Changing the period with `period_change` would refit the temporal mechanisms.
+Doubling the weight on the margin changes the combined mean to `2.0 * margin + temporal effect - cost`. The `md.UtilityReplay` receipt shows that none of the five fit or identification stages ran again; the three underlying estimates are unchanged. By contrast, `prior_change` refits the cost posterior, and `period_change` refits the temporal mechanisms.
 
 ## Export, then withdraw a source
 
@@ -75,7 +75,7 @@ The auditor can therefore reproduce the figure in last quarter’s report. A fre
 
 ## Where this stops
 
-The behaviour is specific to this workflow. The refusal follows from how this workflow records its sources and what depends on what; it was tested for withdrawing the trial. Withdrawing the temporal or cost source, or using a different composition, is a different question for you to ask of that composition's own claims; [composition verification](../composition-verification.md) classifies claims for any graph you build.
+This example tests withdrawal of the trial in this particular workflow. Withdrawing the temporal or cost source, or changing the composition, can affect different claims. Inspect that composition's own dependencies; [composition verification](../composition-verification.md) explains how claims are classified for a graph you build.
 
 To revisit the original decision, record a successor trial in the ledger. If you only need a result about temporal drift or cost, check its standing separately.
 

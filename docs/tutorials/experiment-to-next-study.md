@@ -1,6 +1,8 @@
 # From a new experiment to the next study
 
-A programme needs to improve its outcome by 1.1 units to pay for itself. Your first trial puts the gain just below that threshold. A second experiment reports a larger gain. How should you combine the two results, and does the programme now look worth running?
+A programme needs to improve its outcome by 1.1 units to pay for itself. An initial trial puts the gain just below that threshold; a later experiment suggests a larger gain. Should you run the programme now, and would another study be worth its cost?
+
+You will update a retained model with the new result, revisit the decision, and compare two possible follow-up studies. Along the way, you will make explicit the assumption that lets evidence from the two experiments speak to the same question.
 
 Run `python examples/python/experiment_to_next_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/experiment_to_next_study.ipynb). See the [complete example](#the-complete-example).
 
@@ -22,7 +24,7 @@ The example uses the following inputs at each step.
 
 ## The retained response law
 
-Each draw from the fit contains a possible mean for each arm. Subtract the two means within each draw. The spread of those differences measures uncertainty about the programme’s gain.
+The fitted response keeps 512 paired draws: each pair contains a possible mean for the programme and reference arms. Subtracting the reference from the programme within each pair gives a draw of the gain. The spread of those differences describes uncertainty about the gain under the fitted model and declared prior.
 
 ```python
 result = require_success(prepared.execute({"inference": "randomized_gaussian", "prior": {...}}))
@@ -51,7 +53,7 @@ updated = result.condition_experiment(
 report = updated.report(ledger)
 ```
 
-Keep each draw’s pair of means and change its weight. A draw gets more weight if its predicted contrast is close to the new measurement. The Gaussian likelihood uses variance `0.2 / 4` to determine how close is close enough. The script checks the normalized weights against a separate calculation to `1e-12`.
+The update keeps the existing pairs of means and changes their weights: draws whose predicted contrast is closer to the new measurement receive more weight. The Gaussian likelihood uses a variance of `0.2 / 4` for the observed sample mean. The script checks the normalized weights against an independent calculation to `1e-12`.
 
 The example sets the new measurement 0.3 units above the old mean. After reweighting, the estimated gain rises from about 0.96 to 1.17. Both experiments still contribute to that estimate.
 
@@ -71,7 +73,7 @@ ranking = updated.rank_next_samples(actions=actions, candidates=candidates, ledg
 
 The candidates are `cheap` (cost 0.01 in utility units) and `costly` (cost 0.1). Each is valued through the update it would cause, on the decision above. Its `gross_evsi` is the expected improvement in expected utility from deciding after the study rather than now, and `net_value` is that minus its cost. The two studies have equal gross value, so the cheaper ranks first, and the example checks `net_value = gross_evsi − cost`.
 
-The example also checks the gross value against independent numerical integration. It computes the one-dimensional integral of the best action's advantage over the predicted observation, with a bound on the quadrature error, and requires the Monte Carlo value to agree within that bound plus six Monte Carlo standard errors. That check is what makes the ranking more than a list: a study's value is a number that two different computations produce.
+The script checks gross value a second way: numerical integration calculates the expected advantage of choosing after the predicted observation. The Monte Carlo estimate must agree within the integration error bound plus six Monte Carlo standard errors. This check supports the calculation in this example; it does not establish that the study's assumptions hold in another setting.
 
 For studies in another regime, the companion method `rank_next_studies` takes `PanelFutureStudy` declarations, each with its own supported bridge. A study whose bridge is unsupported, or whose mapping evidence was withdrawn, is refused.
 
