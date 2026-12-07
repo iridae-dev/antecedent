@@ -7321,13 +7321,21 @@
     "matrix:SemiElasticity/Cpdag/explicit/Frequentist/cheap": "calibrated",
     "matrix:SemiElasticity/Cpdag/explicit/Frequentist/full": "calibrated",
     "matrix:SemiElasticity/Cpdag/explicit/Frequentist/none": "calibrated",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/cheap": "calibrated",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/full": "calibrated",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/none": "calibrated",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/cheap": "calibrated",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/full": "calibrated",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/none": "calibrated",
+    "matrix:SemiElasticity/Dag/explicit/Bayesian/cheap": "calibrated",
+    "matrix:SemiElasticity/Dag/explicit/Bayesian/full": "calibrated",
     "matrix:SemiElasticity/Dag/explicit/Bayesian/none": "calibrated",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/cheap": "calibrated",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/full": "calibrated",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/none": "calibrated",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": "calibrated",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/full": "calibrated",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/none": "calibrated",
     "matrix:SemiElasticity/Pag/accepted/Frequentist/cheap": "calibrated",
     "matrix:SemiElasticity/Pag/accepted/Frequentist/full": "calibrated",
     "matrix:SemiElasticity/Pag/accepted/Frequentist/none": "calibrated",
@@ -10985,21 +10993,21 @@
     "matrix:SemiElasticity/Cpdag/graph_posterior/Frequentist/cheap": "owed",
     "matrix:SemiElasticity/Cpdag/graph_posterior/Frequentist/full": "owed",
     "matrix:SemiElasticity/Cpdag/graph_posterior/Frequentist/none": "owed",
-    "matrix:SemiElasticity/Dag/accepted/Bayesian/cheap": "owed",
-    "matrix:SemiElasticity/Dag/accepted/Bayesian/full": "owed",
-    "matrix:SemiElasticity/Dag/accepted/Bayesian/none": "owed",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/cheap": "current",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/full": "current",
+    "matrix:SemiElasticity/Dag/accepted/Bayesian/none": "current",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/cheap": "current",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/full": "current",
     "matrix:SemiElasticity/Dag/accepted/Frequentist/none": "current",
-    "matrix:SemiElasticity/Dag/explicit/Bayesian/cheap": "owed",
-    "matrix:SemiElasticity/Dag/explicit/Bayesian/full": "owed",
+    "matrix:SemiElasticity/Dag/explicit/Bayesian/cheap": "current",
+    "matrix:SemiElasticity/Dag/explicit/Bayesian/full": "current",
     "matrix:SemiElasticity/Dag/explicit/Bayesian/none": "current",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/cheap": "current",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/full": "current",
     "matrix:SemiElasticity/Dag/explicit/Frequentist/none": "flagged",
-    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": "owed",
-    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/full": "owed",
-    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/none": "owed",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": "current",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/full": "current",
+    "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/none": "current",
     "matrix:SemiElasticity/Dag/graph_posterior/Frequentist/cheap": "owed",
     "matrix:SemiElasticity/Dag/graph_posterior/Frequentist/full": "owed",
     "matrix:SemiElasticity/Dag/graph_posterior/Frequentist/none": "owed",
@@ -26609,16 +26617,16 @@
       "cov.semi_elasticity.cpdag.frequentist.none.l95.semi_elasticity_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
     "matrix:SemiElasticity/Dag/accepted/Bayesian/cheap": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted": "current"
     },
     "matrix:SemiElasticity/Dag/accepted/Bayesian/full": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted": "current"
     },
     "matrix:SemiElasticity/Dag/accepted/Bayesian/none": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted": "current"
     },
     "matrix:SemiElasticity/Dag/accepted/Frequentist/cheap": {
       "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted": "current",
@@ -26633,12 +26641,12 @@
       "cov.semi_elasticity.dag.frequentist.none.l95.semi_elasticity_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted": "current"
     },
     "matrix:SemiElasticity/Dag/explicit/Bayesian/cheap": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap": "current"
     },
     "matrix:SemiElasticity/Dag/explicit/Bayesian/full": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full": "current"
     },
     "matrix:SemiElasticity/Dag/explicit/Bayesian/none": {
       "cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none": "current",
@@ -26663,16 +26671,16 @@
       "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none": "current"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/cheap": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior": "current"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/full": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior": "current"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Bayesian/none": {
-      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "owed",
-      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
+      "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "current",
+      "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "matrix:SemiElasticity/Dag/graph_posterior/Frequentist/cheap": {
       "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_dag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed",
