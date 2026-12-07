@@ -318,13 +318,32 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
     )
 }
 
-/// Derive the subject-major history binding of a checked prepared panel: the
-/// digests of the realized actions and assignment probabilities, and of the
-/// declared observation process (probability of remaining observed and whether
-/// each terminal outcome was observed).
+/// Derive the subject-major history binding of a checked prepared panel, inferring
+/// the terminal outcome name from the last period's single recorded outcome.
 /// # Errors
 /// Unbalanced, irregular, undeclared-censoring or nonbinary histories.
-pub fn longitudinal_binding(
+pub fn longitudinal_binding(prepared: &Value, last_period: i64) -> Result<Value, String> {
+    let mut names = BTreeSet::new();
+    for row in prepared["rows"].as_array().ok_or("invalid prepared rows")? {
+        if row["opportunity"]["period"].as_i64() == Some(last_period) {
+            for value in row["outcomes"].as_array().into_iter().flatten() {
+                if let Some(name) = value[0].as_str() {
+                    names.insert(name.to_owned());
+                }
+            }
+        }
+    }
+    match names.iter().collect::<Vec<_>>().as_slice() {
+        [name] => longitudinal_binding_for(prepared, last_period, name),
+        _ => Err("longitudinal binding needs exactly one terminal outcome".into()),
+    }
+}
+
+/// Derive the subject-major history binding for a named terminal outcome: digests of
+/// the realized actions and probabilities and of the declared observation process.
+/// # Errors
+/// Unbalanced, irregular, undeclared-censoring or nonbinary histories.
+pub fn longitudinal_binding_for(
     prepared: &Value,
     last_period: i64,
     outcome: &str,
@@ -439,7 +458,7 @@ pub fn bind_numeric_projection(
             }
         }
     }
-    let longitudinal = longitudinal_binding(&prepared, period, outcome).ok();
+    let longitudinal = longitudinal_binding_for(&prepared, period, outcome).ok();
     // Baselines must precede the first decision of each subject, not just the
     // decision for the projected period.
     let baseline_safe = baseline_before_first_decision(&prepared, &selected, covariates, period)?;

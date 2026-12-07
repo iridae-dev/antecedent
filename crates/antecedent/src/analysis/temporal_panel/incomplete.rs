@@ -70,6 +70,7 @@ pub(super) fn histories(
         action_status: Vec::new(),
         excluded: Vec::new(),
     };
+    let mut irregular = false;
     let mut nominal: Vec<Option<(i64, i64)>> = vec![None; periods];
     for (unit, unit_rows) in &by_unit {
         let eligible = |row: &&Value| row["opportunity"]["eligible"] == true;
@@ -114,9 +115,7 @@ pub(super) fn histories(
             );
             match nominal[t] {
                 None => nominal[t] = Some(times),
-                Some(first) if first != times && !grid => {
-                    return Err("irregular observation times require a declared period_grid".into());
-                }
+                Some(first) if first != times => irregular = true,
                 Some(_) => {}
             }
         }
@@ -209,6 +208,14 @@ pub(super) fn histories(
     }
     if out.subjects.is_empty() {
         return Err("no eligible units".into());
+    }
+    // Complete histories never depend on timing. A grid is required only where censoring,
+    // retention, unobserved outcomes or changing eligibility make the timing matter.
+    let incomplete = declared
+        || !out.excluded.is_empty()
+        || out.outcome_status.iter().any(|status| *status != "observed");
+    if irregular && incomplete && !grid {
+        return Err("irregular observation times require a declared period_grid".into());
     }
     Ok(out)
 }

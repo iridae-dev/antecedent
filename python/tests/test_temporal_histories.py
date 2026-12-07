@@ -495,8 +495,8 @@ def test_irregular_times_need_a_declared_period_grid():
             period_grid=grid,
         )
 
-    with pytest.raises(CausalValueError, match="period_grid"):
-        build().longitudinal_inputs("y")
+    # Complete histories keep working without a grid; only incomplete ones need it.
+    assert build().longitudinal_inputs("y").outcome_observed == (True, True)
     grid = PeriodGrid((10,), (20,), tolerance=2)
     panel = build(grid)
     result = require_success(

@@ -374,8 +374,9 @@ probabilities and observed flags, so a query that changes them refuses.
 
 Refused without a declaration: censored or unobserved outcomes with no retention
 events (informative censoring needs a declared model); retention missing at any
-at-risk decision; irregular decision times or window ends without a `PeriodGrid`
-declaring nominal times and a tolerance; and eligibility that changes across a
+at-risk decision; irregular decision times or window ends, in an incomplete or
+censored panel, without a `PeriodGrid` declaring nominal times and a tolerance
+(complete histories need no grid); and eligibility that changes across a
 unit's periods unless every ineligible opportunity declares
 `eligibility_determined_at` no later than the unit's first decision. Such a unit
 leaves the target population, listed in `excluded_units`, and the restriction is not
