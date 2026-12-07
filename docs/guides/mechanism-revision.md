@@ -239,6 +239,7 @@ Unresolved issues are never dropped, defaulted or turned into a point value: a r
 - Pooling is per parameter: coefficient covariance within a unit and covariance between pooled quantities are not carried, and finite rows are pooled on the log-ratio scale ignoring the sampling covariance of one row's log-ratios. A row with probability exactly zero or one is refused unless a continuity handling is declared.
 - Revalidation reads declared dependence: a claim that is not declared to rest on a version is not reached by its revision.
 - Replay shows that stored numbers follow from stored premises. It does not show that the producer chose coherent premises or that the evidence was independent without the ledger.
+- The number of candidates, validation units, bootstrap replicates and belief draws is limited by the execution's memory budget, not by a constant: the bytes a fit, a bootstrap, a density matrix or a belief needs are admitted from the execution context before they are allocated, and a quote the budget cannot admit is refused as `execution_resource_limit` with nothing allocated. Stored lineages, memberships and poolings carry no count cap; their size is the artifact's own.
 - Observation acquisition, the proposal of candidate structures and deployment stay with the host.
 
 ## Related

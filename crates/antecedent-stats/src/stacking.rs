@@ -40,21 +40,18 @@
 //!   count or evaluation order.
 //!
 //! Refusals: non-finite or empty input, fewer than two candidates, malformed
-//! unit weights, and a degenerate objective. Nothing in this module returns
-//! `NaN`.
+//! unit weights, a degenerate objective, and a quote the execution cannot
+//! admit. The size of a problem and the replicate count are limited by the
+//! memory of the [`ExecutionContext`] alone: the bytes a fit or a bootstrap
+//! needs are admitted from its pool before anything is allocated. Nothing in
+//! this module returns `NaN`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::{RngFactory, StreamDomain};
+use antecedent_core::execution::AdmissionLease;
+use antecedent_core::{ExecutionContext, RngFactory, SearchReceipt, StreamDomain};
 use antecedent_kernels::{bayesian_bootstrap_weights, quantile_type7_sorted};
 use thiserror::Error;
-
-/// Most candidates one stacking problem accepts.
-pub const MAX_STACKING_CANDIDATES: usize = 256;
-/// Most Bayesian-bootstrap replicates one call accepts.
-pub const MAX_STACKING_REPLICATES: usize = 100_000;
-/// Most cells (units times candidates) one stacking problem accepts.
-pub const MAX_STACKING_CELLS: usize = 1 << 28;
 
 const BOOTSTRAP_STREAM: u64 = 0x5354_4B42_0000_0000;
 
@@ -65,14 +62,13 @@ pub enum StackingError {
     /// No validation unit was supplied.
     #[error("stacking needs at least one validation unit")]
     EmptyValidation,
-    /// Fewer than two candidates, or more than [`MAX_STACKING_CANDIDATES`].
-    #[error("stacking needs between 2 and {MAX_STACKING_CANDIDATES} candidates, got {got}")]
+    /// Fewer than two candidates.
+    #[error("stacking needs at least 2 candidates, got {got}")]
     CandidateCount {
         /// Count supplied.
         got: usize,
     },
-    /// Buffer lengths disagree with the declared shape, or the problem exceeds
-    /// [`MAX_STACKING_CELLS`].
+    /// Buffer lengths disagree with the declared shape, or the shape overflows.
     #[error("stacking shape error: {0}")]
     Shape(&'static str),
     /// A held-out log density is NaN or infinite.
@@ -89,8 +85,8 @@ pub enum StackingError {
     /// An option is outside its domain.
     #[error("invalid stacking option: {0}")]
     InvalidOption(&'static str),
-    /// A replicate count of zero or above [`MAX_STACKING_REPLICATES`].
-    #[error("replicate count must be in 1..={MAX_STACKING_REPLICATES}, got {got}")]
+    /// A replicate count of zero.
+    #[error("replicate count must be at least 1, got {got}")]
     ReplicateCount {
         /// Count supplied.
         got: usize,
@@ -98,6 +94,81 @@ pub enum StackingError {
     /// The objective or a weight became non-finite.
     #[error("stacking objective is degenerate: {0}")]
     Degenerate(&'static str),
+    /// The quoted bytes or work do not fit the execution. Nothing was allocated.
+    #[error("{summary}")]
+    Search {
+        /// Stop code (`search.operations`, `search.depth`, `search.memory`, `search.cancelled`).
+        stop: &'static str,
+        /// Receipt summary: the bound, the consumed work, and what was not entered.
+        summary: String,
+        /// The receipt.
+        receipt: Box<SearchReceipt>,
+    },
+    /// The execution's cancellation token fired before the computation finished.
+    #[error("stacking cancelled")]
+    Cancelled,
+}
+
+fn stacking_search(receipt: SearchReceipt) -> StackingError {
+    let stop = receipt.stop.code();
+    let summary = receipt.summary();
+    StackingError::Search { stop, summary, receipt: Box::new(receipt) }
+}
+
+/// Admit `bytes` of live state and `operations` of work from the execution's pool, before
+/// anything is allocated. The lease is held for the computation.
+fn admit_stacking(
+    ctx: &ExecutionContext,
+    operations: Option<u64>,
+    bytes: Option<u64>,
+    unevaluated: &'static str,
+) -> Result<AdmissionLease, StackingError> {
+    let (Some(operations), Some(bytes)) = (operations, bytes) else {
+        return Err(stacking_search(crate::execution_quote::unrepresentable_quote(unevaluated)));
+    };
+    crate::execution_quote::admit_execution_quote(
+        ctx,
+        operations.max(1),
+        operations,
+        bytes,
+        unevaluated,
+    )
+    .map_err(stacking_search)
+}
+
+/// Admit the bytes of building an `n x k` held-out log density matrix from per-candidate
+/// columns: the columns and the interleaved copy [`StackingInput::new`] takes. Hold the lease
+/// while the matrix is built.
+///
+/// # Errors
+/// [`StackingError::Search`] when the pool cannot admit the quote (or it does not fit in
+/// `u64`); nothing is allocated.
+pub fn admit_density_matrix(
+    ctx: &ExecutionContext,
+    units: usize,
+    candidates: usize,
+) -> Result<AdmissionLease, StackingError> {
+    let cells = units.checked_mul(candidates);
+    admit_stacking(
+        ctx,
+        cells.and_then(|c| u64::try_from(c).ok()),
+        cells.and_then(words).and_then(|bytes| bytes.checked_mul(2)),
+        "stacking density matrix",
+    )
+}
+
+fn words(count: usize) -> Option<u64> {
+    u64::try_from(count).ok()?.checked_mul(8)
+}
+
+/// Bytes one weighted fit holds beyond the input: the normalized unit weights, the weights,
+/// their logarithms, the responsibilities, the shifted row and the candidate scores.
+fn fit_bytes(n: usize, k: usize) -> Option<u64> {
+    words(n)?.checked_add(words(k.checked_mul(6)?)?)
+}
+
+fn fit_operations(input: &StackingInput) -> Option<u64> {
+    u64::try_from(input.n.checked_mul(input.k)?).ok()
 }
 
 /// A validated `n x K` matrix of held-out log predictive densities.
@@ -113,20 +184,16 @@ impl StackingInput {
     /// held-out log density of unit `i` under candidate `j`.
     ///
     /// # Errors
-    /// Empty validation, `k < 2`, a length that is not `n * k`, a problem above
-    /// the cell bound, or any non-finite entry (a zero held-out density must be
+    /// Empty validation, `k < 2`, a length that is not `n * k`, or any non-finite entry (a zero held-out density must be
     /// resolved by the caller, never passed as negative infinity).
     pub fn new(log_density: Vec<f64>, n: usize, k: usize) -> Result<Self, StackingError> {
         if n == 0 {
             return Err(StackingError::EmptyValidation);
         }
-        if !(2..=MAX_STACKING_CANDIDATES).contains(&k) {
+        if k < 2 {
             return Err(StackingError::CandidateCount { got: k });
         }
         let cells = n.checked_mul(k).ok_or(StackingError::Shape("n * k overflows"))?;
-        if cells > MAX_STACKING_CELLS {
-            return Err(StackingError::Shape("problem exceeds the cell bound"));
-        }
         if log_density.len() != cells {
             return Err(StackingError::Shape("buffer length is not n * k"));
         }
@@ -359,12 +426,24 @@ fn fit_normalized(
 /// simplex; when the maximizer is not unique the limit from the uniform start
 /// is returned.
 ///
+/// The fit holds `8 * (n + 6k)` bytes beyond the input; they are admitted from `ctx` before
+/// they are allocated and released when the fit returns.
+///
 /// # Errors
-/// [`StackingError::Degenerate`] when an intermediate quantity is not finite.
+/// [`StackingError::Degenerate`] when an intermediate quantity is not finite,
+/// [`StackingError::Search`] when the pool cannot admit the fit,
+/// [`StackingError::Cancelled`] when the context is cancelled.
 pub fn stacking_weights(
     input: &StackingInput,
     options: &StackingOptions,
+    ctx: &ExecutionContext,
 ) -> Result<StackingFit, StackingError> {
+    let _lease = admit_stacking(
+        ctx,
+        fit_operations(input),
+        fit_bytes(input.n, input.k),
+        "stacking weights",
+    )?;
     let units = normalized_units(input.n, None)?;
     fit_normalized(input, &units, options)
 }
@@ -379,7 +458,14 @@ pub fn stacking_weights_weighted(
     input: &StackingInput,
     unit_weights: &[f64],
     options: &StackingOptions,
+    ctx: &ExecutionContext,
 ) -> Result<StackingFit, StackingError> {
+    let _lease = admit_stacking(
+        ctx,
+        fit_operations(input),
+        fit_bytes(input.n, input.k),
+        "stacking weights",
+    )?;
     let units = normalized_units(input.n, Some(unit_weights))?;
     fit_normalized(input, &units, options)
 }
@@ -411,13 +497,13 @@ impl StackingBootstrap {
         k: usize,
         seed: u64,
     ) -> Result<Self, StackingError> {
-        if replicates == 0 || replicates > MAX_STACKING_REPLICATES {
+        if replicates == 0 {
             return Err(StackingError::ReplicateCount { got: replicates });
         }
-        if !(2..=MAX_STACKING_CANDIDATES).contains(&k) {
+        if k < 2 {
             return Err(StackingError::CandidateCount { got: k });
         }
-        if weights.len() != replicates * k {
+        if replicates.checked_mul(k) != Some(weights.len()) {
             return Err(StackingError::Shape("buffer length is not replicates * k"));
         }
         for row in weights.chunks_exact(k) {
@@ -570,25 +656,49 @@ impl StackingBootstrapSummary {
 /// result is deterministic in `(input, replicates, seed, options)` and does not
 /// depend on thread count.
 ///
+/// The replicate weights (`8 * replicates * k` bytes), one draw of unit weights and one
+/// fit's scratch are admitted from `ctx` before they are allocated, so the replicate count
+/// is limited by the execution's memory alone.
+///
 /// # Errors
-/// A replicate count of zero or above [`MAX_STACKING_REPLICATES`], or an error of
-/// the weighted fit.
+/// A replicate count of zero, [`StackingError::Search`] when the pool cannot admit the
+/// quote, [`StackingError::Cancelled`] when the context is cancelled, or an error of the
+/// weighted fit.
 pub fn bootstrap_stacking_weights(
     input: &StackingInput,
     replicates: usize,
     seed: u64,
     options: &StackingOptions,
+    ctx: &ExecutionContext,
 ) -> Result<StackingBootstrap, StackingError> {
-    if replicates == 0 || replicates > MAX_STACKING_REPLICATES {
+    if replicates == 0 {
         return Err(StackingError::ReplicateCount { got: replicates });
     }
+    let quoted_bytes = replicates
+        .checked_mul(input.k)
+        .and_then(words)
+        .zip(words(input.n))
+        .and_then(|(held, draw)| held.checked_add(draw))
+        .zip(fit_bytes(input.n, input.k))
+        .and_then(|(held, fit)| held.checked_add(fit));
+    let quoted_operations = fit_operations(input)
+        .zip(u64::try_from(replicates).ok())
+        .and_then(|(fit, replicates)| fit.checked_mul(replicates));
+    let _lease = admit_stacking(ctx, quoted_operations, quoted_bytes, "stacking bootstrap")?;
     let factory = RngFactory::from_seed(seed);
     let mut weights = Vec::with_capacity(replicates * input.k);
     let mut non_converged = 0;
     for b in 0..replicates {
-        let mut rng = factory.stream_for(StreamDomain::Resample, BOOTSTRAP_STREAM | b as u64);
+        if ctx.cancellation.is_cancelled() {
+            return Err(StackingError::Cancelled);
+        }
+        // The replicate index is added to the tag, which agrees with OR-ing it in for every
+        // index below 2^32 and stays injective above it.
+        let mut rng =
+            factory.stream_for(StreamDomain::Resample, BOOTSTRAP_STREAM.wrapping_add(b as u64));
         let unit = bayesian_bootstrap_weights(&mut rng, input.n, true);
-        let fit = stacking_weights_weighted(input, &unit, options)?;
+        let units = normalized_units(input.n, Some(&unit))?;
+        let fit = fit_normalized(input, &units, options)?;
         if !fit.converged {
             non_converged += 1;
         }
@@ -609,7 +719,7 @@ mod tests {
     #[test]
     fn dominated_candidate_gets_negligible_weight() {
         let input = input_from_densities(&[[0.9, 0.1], [0.8, 0.2], [0.7, 0.1], [0.9, 0.3]]);
-        let fit = stacking_weights(&input, &StackingOptions::default()).unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!(fit.converged());
         assert!(fit.weights()[0] > 1.0 - 1e-6);
         assert!(fit.weights()[1] < 1e-6);
@@ -619,7 +729,7 @@ mod tests {
     #[test]
     fn identical_candidates_split_evenly() {
         let input = input_from_densities(&[[0.3, 0.3], [0.5, 0.5], [0.1, 0.1]]);
-        let fit = stacking_weights(&input, &StackingOptions::default()).unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!((fit.weights()[0] - 0.5).abs() < 1e-12);
         assert!((fit.weights()[1] - 0.5).abs() < 1e-12);
     }
@@ -627,7 +737,7 @@ mod tests {
     #[test]
     fn symmetric_two_unit_case_is_one_half() {
         let input = input_from_densities(&[[4.0, 1.0], [1.0, 4.0]]);
-        let fit = stacking_weights(&input, &StackingOptions::default()).unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!((fit.weights()[0] - 0.5).abs() < 1e-9);
         assert!((fit.objective() - 2.5_f64.ln()).abs() < 1e-12);
     }
@@ -637,7 +747,7 @@ mod tests {
         // Stationarity: 1/(1+w) - 2/(3-2w) = 0, so w = 1/4 and
         // S = (ln 1.25 + ln 2.5) / 2.
         let input = input_from_densities(&[[2.0, 1.0], [1.0, 3.0]]);
-        let fit = stacking_weights(&input, &StackingOptions::default()).unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!((fit.weights()[0] - 0.25).abs() < 1e-5);
         assert!((fit.objective() - 0.5 * 3.125_f64.ln()).abs() < 1e-12);
     }
@@ -645,13 +755,14 @@ mod tests {
     #[test]
     fn row_permutation_does_not_change_the_weights() {
         let rows = [[2.0, 1.0], [1.0, 3.0], [0.5, 0.7], [1.2, 0.4], [0.9, 2.0]];
-        let a =
-            stacking_weights(&input_from_densities(&rows), &StackingOptions::default()).unwrap();
+        let a = stacking_weights(&input_from_densities(&rows), &StackingOptions::default(), &ctx())
+            .unwrap();
         let mut permuted = rows;
         permuted.reverse();
         permuted.swap(1, 3);
-        let b = stacking_weights(&input_from_densities(&permuted), &StackingOptions::default())
-            .unwrap();
+        let b =
+            stacking_weights(&input_from_densities(&permuted), &StackingOptions::default(), &ctx())
+                .unwrap();
         for (x, y) in a.weights().iter().zip(b.weights()) {
             assert!((x - y).abs() < 1e-6);
         }
@@ -664,11 +775,13 @@ mod tests {
             &input_from_densities(&base),
             &[2.0, 1.0],
             &StackingOptions::default(),
+            &ctx(),
         )
         .unwrap();
         let duplicated = stacking_weights(
             &input_from_densities(&[base[0], base[0], base[1]]),
             &StackingOptions::default(),
+            &ctx(),
         )
         .unwrap();
         assert!((weighted.weights()[0] - duplicated.weights()[0]).abs() < 1e-6);
@@ -678,7 +791,7 @@ mod tests {
     fn far_apart_log_densities_stay_finite() {
         let input =
             StackingInput::from_rows(&[vec![-1000.0, -5000.0], vec![-1000.0, -4000.0]]).unwrap();
-        let fit = stacking_weights(&input, &StackingOptions::default()).unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!(fit.weights().iter().all(|w| w.is_finite()));
         assert!(fit.weights()[0] > 1.0 - 1e-9);
         assert!((fit.objective() + 1000.0).abs() < 1e-6);
@@ -688,9 +801,9 @@ mod tests {
     fn bootstrap_is_deterministic_in_the_seed() {
         let input = input_from_densities(&[[2.0, 1.0], [1.0, 3.0], [0.5, 0.7], [1.2, 0.4]]);
         let options = StackingOptions::default();
-        let a = bootstrap_stacking_weights(&input, 20, 7, &options).unwrap();
-        let b = bootstrap_stacking_weights(&input, 20, 7, &options).unwrap();
-        let c = bootstrap_stacking_weights(&input, 20, 8, &options).unwrap();
+        let a = bootstrap_stacking_weights(&input, 20, 7, &options, &ctx()).unwrap();
+        let b = bootstrap_stacking_weights(&input, 20, 7, &options, &ctx()).unwrap();
+        let c = bootstrap_stacking_weights(&input, 20, 8, &options, &ctx()).unwrap();
         assert_eq!(a, b);
         assert_ne!(a.weights_matrix(), c.weights_matrix());
         assert_eq!(a.weights_matrix().len(), 40);
@@ -701,6 +814,10 @@ mod tests {
         assert!((summary.mean().iter().sum::<f64>() - 1.0).abs() < 1e-12);
         assert!(summary.quantiles()[0].1[0] <= summary.quantiles()[2].1[0]);
         assert!(summary.std_dev().iter().all(|s| s.is_finite() && *s >= 0.0));
+    }
+
+    fn ctx() -> ExecutionContext {
+        ExecutionContext::for_tests(1)
     }
 
     #[test]
@@ -721,14 +838,45 @@ mod tests {
         ));
         let input = input_from_densities(&[[1.0, 2.0], [2.0, 1.0]]);
         let options = StackingOptions::default();
-        assert!(stacking_weights_weighted(&input, &[1.0], &options).is_err());
-        assert!(stacking_weights_weighted(&input, &[1.0, -1.0], &options).is_err());
-        assert!(stacking_weights_weighted(&input, &[0.0, 0.0], &options).is_err());
+        assert!(stacking_weights_weighted(&input, &[1.0], &options, &ctx()).is_err());
+        assert!(stacking_weights_weighted(&input, &[1.0, -1.0], &options, &ctx()).is_err());
+        assert!(stacking_weights_weighted(&input, &[0.0, 0.0], &options, &ctx()).is_err());
         assert!(matches!(
-            bootstrap_stacking_weights(&input, 0, 1, &options),
+            bootstrap_stacking_weights(&input, 0, 1, &options, &ctx()),
             Err(StackingError::ReplicateCount { got: 0 })
         ));
         assert!(StackingOptions::new(0.0, 10).is_err());
         assert!(StackingOptions::new(1e-9, 0).is_err());
+    }
+
+    #[test]
+    fn problem_and_replicate_sizes_are_bounded_by_the_execution_memory_budget_not_a_constant() {
+        use antecedent_core::execution::AdmissionPool;
+
+        let input = input_from_densities(&[[2.0, 1.0], [1.0, 3.0], [0.5, 0.7], [1.2, 0.4]]);
+        let options = StackingOptions::default();
+        let tight = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 64));
+        assert!(matches!(
+            stacking_weights(&input, &options, &tight),
+            Err(StackingError::Search { stop: "search.memory", .. })
+        ));
+        assert!(matches!(
+            bootstrap_stacking_weights(&input, 1_000, 3, &options, &tight),
+            Err(StackingError::Search { stop: "search.memory", .. })
+        ));
+        assert_eq!(tight.admission().available().bytes(), 64, "a refusal holds nothing");
+
+        // 1 000 replicates were beyond the pool that refused them; a roomier pool admits
+        // them and releases the lease afterwards. The count is not capped by a constant.
+        let roomy = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1 << 20));
+        let boot = bootstrap_stacking_weights(&input, 1_000, 3, &options, &roomy).unwrap();
+        assert_eq!(boot.replicates(), 1_000);
+        assert!(stacking_weights(&input, &options, &roomy).is_ok());
+        assert_eq!(roomy.admission().available().bytes(), 1 << 20, "the lease is released");
+
+        assert!(matches!(
+            bootstrap_stacking_weights(&input, usize::MAX, 3, &options, &roomy),
+            Err(StackingError::Search { .. })
+        ));
     }
 }

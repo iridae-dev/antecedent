@@ -63,8 +63,8 @@ use antecedent_model::compose::{
     MeanContrast, MechanismForm, MechanismUncertainty, TabularRow,
 };
 use antecedent_stats::stacking::{
-    MAX_STACKING_CANDIDATES, MAX_STACKING_CELLS, MAX_STACKING_REPLICATES, StackingBootstrap,
-    StackingFit, StackingInput, StackingOptions, bootstrap_stacking_weights, stacking_weights,
+    StackingBootstrap, StackingError, StackingFit, StackingInput, StackingOptions,
+    bootstrap_stacking_weights, stacking_weights,
 };
 use antecedent_stats::synthesis::TauPrior;
 use serde::{Deserialize, Serialize};
@@ -81,15 +81,6 @@ use crate::quantity_wire::ScientificQuantityWire;
 pub const MECHANISM_REVISION_ARTIFACT_VERSION: u32 = 1;
 /// The feature marker (and artifact kind) of the accepted format.
 pub const MECHANISM_REVISION_ARTIFACT_FEATURE: &str = "mechanism_revision_v1";
-
-/// Most versions a stored lineage may hold.
-const MAX_LINEAGE_VERSIONS: usize = 65_536;
-/// Most memberships a stored artifact may list.
-const MAX_MEMBERSHIPS: usize = 64;
-/// Most sources one stored membership may list.
-const MAX_MEMBERSHIP_SOURCES: usize = 65_536;
-/// Most specializations one stored pooling may hold.
-const MAX_POOLED_CHILDREN: usize = 1_024;
 
 const FAMILY_LINEAR_GAUSSIAN: &str = "linear_gaussian";
 const FAMILY_FINITE: &str = "finite";
@@ -110,7 +101,8 @@ pub enum MechanismRevisionArtifactError {
         /// The stored version.
         version: u32,
     },
-    /// A stored collection exceeds the consumer's bound.
+    /// A stored shape is inconsistent with its buffers or with the structural bounds of the
+    /// composition format. Collection sizes carry no count cap: they are data of the artifact.
     #[error("consumer limit exceeded: {0}")]
     LimitsExceeded(&'static str),
     /// The identity does not match the stored lineage, memberships, premises and query,
@@ -148,6 +140,15 @@ pub enum MechanismRevisionArtifactError {
     /// The fit, pooling or query itself failed.
     #[error("replay failed: {0}")]
     Replay(String),
+    /// The quoted replay does not fit the execution, or the execution was cancelled. Nothing
+    /// was allocated for it.
+    #[error("{summary}")]
+    Search {
+        /// Stop code (`search.operations`, `search.depth`, `search.memory`, `search.cancelled`).
+        stop: &'static str,
+        /// Receipt summary.
+        summary: String,
+    },
 }
 
 impl From<IoError> for MechanismRevisionArtifactError {
@@ -208,6 +209,16 @@ impl MechanismRevisionArtifactError {
                 m,
                 "supply a well formed artifact of the supported version",
             ),
+            Self::Search { stop, summary } => single(
+                if *stop == antecedent_core::SearchStop::Cancelled.code() {
+                    antecedent_core::reason_code!("cancelled_no_claim")
+                } else {
+                    antecedent_core::reason_code!("execution_resource_limit")
+                },
+                *stop,
+                summary,
+                "raise the execution's memory limit or supply a smaller artifact",
+            ),
             Self::UnsupportedVersion { version } => single(
                 antecedent_core::reason_code!("invalid_argument"),
                 detail::ARTIFACT_UNREPLAYABLE,
@@ -241,9 +252,21 @@ fn composition_failure(error: CompositionError) -> Failure {
     }
 }
 
+fn stacking_failure(error: StackingError) -> Failure {
+    match error {
+        StackingError::Search { stop, summary, .. } => Failure::Search { stop, summary },
+        StackingError::Cancelled => Failure::Search {
+            stop: antecedent_core::SearchStop::Cancelled.code(),
+            summary: error.to_string(),
+        },
+        other => Failure::Replay(other.to_string()),
+    }
+}
+
 fn stacked_failure(error: StackedError) -> Failure {
     match error {
         StackedError::Composition(c) => composition_failure(c),
+        StackedError::Stacking(s) => stacking_failure(s),
         other => Failure::Replay(other.to_string()),
     }
 }
@@ -570,16 +593,10 @@ fn membership_refusal(slot: &'static str, subject: &str, remedy: &'static str) -
 }
 
 fn memberships_of(wire: &[EvidenceMembershipWire]) -> Result<Vec<EvidenceMembership>, Failure> {
-    if wire.len() > MAX_MEMBERSHIPS {
-        return Err(Failure::LimitsExceeded("memberships"));
-    }
     let mut refusals = Vec::new();
     let mut seen = BTreeSet::new();
     let mut out = Vec::with_capacity(wire.len());
     for w in wire {
-        if w.sources.len() > MAX_MEMBERSHIP_SOURCES {
-            return Err(Failure::LimitsExceeded("membership sources"));
-        }
         let role = role_of(&w.role)?;
         if !seen.insert(role) {
             refusals.push(membership_refusal(
@@ -689,14 +706,15 @@ fn compute_fit(
     options: &StackingOptions,
     replicates: usize,
     seed: u64,
+    ctx: &ExecutionContext,
 ) -> Result<(StackingFit, Option<StackingBootstrap>), Failure> {
-    let fit = stacking_weights(input, options).map_err(|e| Failure::Replay(e.to_string()))?;
+    let fit = stacking_weights(input, options, ctx).map_err(stacking_failure)?;
     let bootstrap = if replicates == 0 {
         None
     } else {
         Some(
-            bootstrap_stacking_weights(input, replicates, seed, options)
-                .map_err(|e| Failure::Replay(e.to_string()))?,
+            bootstrap_stacking_weights(input, replicates, seed, options, ctx)
+                .map_err(stacking_failure)?,
         )
     };
     Ok((fit, bootstrap))
@@ -713,7 +731,8 @@ impl StackedPremisesWire {
     ///
     /// # Errors
     /// A family other than the two, a density matrix over another number of
-    /// candidates, a candidate count or size above the bounds, or a failed fit.
+    /// candidates, a malformed shape, a fit the execution's memory cannot admit, or a failed
+    /// fit.
     pub fn fit(
         family: &str,
         candidates: &[StackedCandidateInput<'_>],
@@ -721,6 +740,7 @@ impl StackedPremisesWire {
         options: StackingOptions,
         replicates: usize,
         seed: u64,
+        ctx: &ExecutionContext,
     ) -> Result<Self, MechanismRevisionArtifactError> {
         if family != FAMILY_LINEAR_GAUSSIAN && family != FAMILY_FINITE {
             return Err(malformed("stack family"));
@@ -740,7 +760,7 @@ impl StackedPremisesWire {
                 );
             }
         }
-        let (fit, bootstrap) = compute_fit(input, &options, replicates, seed)?;
+        let (fit, bootstrap) = compute_fit(input, &options, replicates, seed, ctx)?;
         let wire = Self {
             family: family.to_owned(),
             candidates: candidates
@@ -772,7 +792,7 @@ impl StackedPremisesWire {
     /// from them; returns `(units, candidates)`.
     fn bounds(&self) -> Result<(usize, usize), Failure> {
         let k = self.candidates.len();
-        if !(2..=MAX_STACKING_CANDIDATES).contains(&k) {
+        if k < 2 {
             return Err(Failure::LimitsExceeded("candidates"));
         }
         for c in &self.candidates {
@@ -786,13 +806,10 @@ impl StackedPremisesWire {
         }
         let n = to_usize(self.units, "units")?;
         let cells = n.checked_mul(k).ok_or(Failure::LimitsExceeded("density cells"))?;
-        if n == 0 || cells > MAX_STACKING_CELLS || self.log_density_bits.len() != cells {
+        if n == 0 || self.log_density_bits.len() != cells {
             return Err(Failure::LimitsExceeded("density cells"));
         }
         let replicates = to_usize(self.replicates, "replicates")?;
-        if replicates > MAX_STACKING_REPLICATES {
-            return Err(Failure::LimitsExceeded("replicates"));
-        }
         let replicate_cells =
             replicates.checked_mul(k).ok_or(Failure::LimitsExceeded("replicate cells"))?;
         if self.replicate_weight_bits.len() != replicate_cells {
@@ -806,7 +823,7 @@ impl StackedPremisesWire {
 
     /// Fit the weights again from the stored matrix, options and seed and require them
     /// bit for bit.
-    fn replay_weights(&self) -> Result<StackedWeights, Failure> {
+    fn replay_weights(&self, ctx: &ExecutionContext) -> Result<StackedWeights, Failure> {
         let (n, k) = self.bounds()?;
         let input = StackingInput::new(floats_of(&self.log_density_bits), n, k)
             .map_err(|e| malformed(e.to_string()))?;
@@ -816,7 +833,7 @@ impl StackedPremisesWire {
         )
         .map_err(|e| malformed(e.to_string()))?;
         let replicates = to_usize(self.replicates, "replicates")?;
-        let (fit, bootstrap) = compute_fit(&input, &options, replicates, self.seed)?;
+        let (fit, bootstrap) = compute_fit(&input, &options, replicates, self.seed, ctx)?;
         if bits_of(fit.weights()) != self.weight_bits {
             return Err(Failure::WeightsMismatch);
         }
@@ -1047,7 +1064,7 @@ fn replay_stacked(
     query: &StackedQueryWire,
     ctx: &ExecutionContext,
 ) -> Result<StackedResultWire, Failure> {
-    let weights = premises.replay_weights()?;
+    let weights = premises.replay_weights(ctx)?;
     match premises.family.as_str() {
         FAMILY_LINEAR_GAUSSIAN => {
             let stack = linear_gaussian_stack(premises, weights)?;
@@ -1424,18 +1441,11 @@ impl PoolingPremisesWire {
     }
 
     fn bounds(&self) -> Result<(), Failure> {
-        if self.children.len() > MAX_POOLED_CHILDREN
-            || self.child_versions.len() != self.children.len()
-        {
+        if self.child_versions.len() != self.children.len() {
             return Err(Failure::LimitsExceeded("pooled children"));
         }
         if self.child_evidence.len() != self.children.len() {
             return Err(Failure::LimitsExceeded("pooled children"));
-        }
-        let sources =
-            self.parent_evidence.len() + self.child_evidence.iter().map(Vec::len).sum::<usize>();
-        if sources > MAX_MEMBERSHIP_SOURCES {
-            return Err(Failure::LimitsExceeded("pooled sources"));
         }
         self.parent.bounds()?;
         self.children.iter().try_for_each(PoolingUnitWire::bounds)
@@ -1864,12 +1874,6 @@ impl MechanismRevisionArtifactWire {
     }
 
     fn check_bounds(&self) -> Result<(), Failure> {
-        if self.lineage.len() > MAX_LINEAGE_VERSIONS {
-            return Err(Failure::LimitsExceeded("lineage versions"));
-        }
-        if self.memberships.len() > MAX_MEMBERSHIPS {
-            return Err(Failure::LimitsExceeded("memberships"));
-        }
         match &self.payload {
             RevisionPayloadWire::Stacked { premises, .. } => premises.bounds().map(|_| ()),
             RevisionPayloadWire::Pooling { premises, .. } => premises.bounds(),
@@ -2120,6 +2124,7 @@ mod tests {
             StackingOptions::default(),
             6,
             17,
+            &ctx(),
         )
         .unwrap();
         let query = StackedQueryWire::MeanContrastUncertainty {

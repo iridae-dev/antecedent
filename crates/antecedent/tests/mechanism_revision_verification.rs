@@ -425,6 +425,7 @@ mod value_of_information {
                 vec!["high".into(), "low".into()],
                 weights.to_vec(),
                 vec![vec![p[0]], vec![p[1]]],
+                &ctx(),
             )
             .unwrap();
             let report = evaluate_evsi_with_context(

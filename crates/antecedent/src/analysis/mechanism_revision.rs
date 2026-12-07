@@ -70,19 +70,20 @@ pub use antecedent_contract::mechanism_revision::{
     EvidenceMembership, EvidenceRole, MechanismVersionId, RevisionContext,
 };
 use antecedent_contract::mechanism_revision::{
-    Exchangeability as DeclaredExchangeability, IdentificationBasis,
-    IdentificationObligation, IdentificationReuse, MechanismLineage, MechanismPremises,
-    MechanismRevision, MechanismRevisionRefusal, MechanismRevisionRevalidation,
-    MechanismRevisionScene, MembershipReport, PoolingAdmission, PoolingMember,
-    RevisionClaim, RevisionClaimKind, RevisionClaimRevalidation, RevisionClassification,
-    RevisionOutcome, RevisionRoute, UnresolvedRevisionIssue, assess_revision,
-    check_memberships, check_pooling_admission, check_stacking_memberships, classify_retirement,
-    classify_revision, revalidate_mechanism_revision, revision_graph_refusal,
+    Exchangeability as DeclaredExchangeability, IdentificationBasis, IdentificationObligation,
+    IdentificationReuse, MechanismLineage, MechanismPremises, MechanismRevision,
+    MechanismRevisionRefusal, MechanismRevisionRevalidation, MechanismRevisionScene,
+    MembershipReport, PoolingAdmission, PoolingMember, RevisionClaim, RevisionClaimKind,
+    RevisionClaimRevalidation, RevisionClassification, RevisionOutcome, RevisionRoute,
+    UnresolvedRevisionIssue, assess_revision, check_memberships, check_pooling_admission,
+    check_stacking_memberships, classify_retirement, classify_revision,
+    revalidate_mechanism_revision, revision_graph_refusal,
 };
 use antecedent_core::{CanonicalWriter, ExecutionContext, ScientificTarget, SemanticDigest};
 use antecedent_design::decision_structural::{
     AtomEvidence, StructuralAtom, StructuralDecisionResult, StructuralError, evaluate_structural,
 };
+pub use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, RankingBasis};
 use antecedent_design::{DecisionContract, StructuralPolicy};
 use antecedent_identify::CompiledIdentificationProduct;
 use antecedent_io_core::mechanism_revision_artifact::{
@@ -90,6 +91,7 @@ use antecedent_io_core::mechanism_revision_artifact::{
     MechanismRevisionArtifactWire, PoolingPremisesWire, PoolingUnitWire, RevisionPayloadWire,
     StackedCandidateInput, StackedPremisesWire,
 };
+pub use antecedent_model::compose::SampleTable;
 pub use antecedent_model::compose::pooling::{
     ContinuityHandling, Exchangeability as ModelExchangeability, PoolingTarget, TauTreatment,
 };
@@ -97,19 +99,16 @@ use antecedent_model::compose::pooling::{
     FiniteUnit, LinearGaussianUnit, PooledMechanism, PooledMechanisms, PoolingError,
     PoolingOptions, PoolingUnit, pool_mechanism_parameters,
 };
-pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::stacked::{
-    Candidate, NormalMixture, StackedDistribution,
-    StackedError, StackedFinite, StackedFitOptions, StackedFunctionalUncertainty,
-    StackedLinearGaussian, StackedProbability, StackedWeights, finite_log_probability_matrix,
-    linear_gaussian_log_density_matrix,
+    Candidate, NormalMixture, StackedDistribution, StackedError, StackedFinite, StackedFitOptions,
+    StackedFunctionalUncertainty, StackedLinearGaussian, StackedProbability, StackedWeights,
+    finite_log_probability_matrix, linear_gaussian_log_density_matrix,
 };
-pub use antecedent_model::compose::SampleTable;
+pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, MeanContrast, MechanismForm,
 };
-pub use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, RankingBasis};
-use antecedent_stats::stacking::{StackingInput, StackingOptions};
+use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
 mod voi;
 pub use voi::{
@@ -126,8 +125,8 @@ use super::StudyBuilder;
 use super::evidence_ledger::EvidenceLedgerSession;
 use super::mechanism_composition::{
     DependenceInput, MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput,
-    MechanismRefit, MechanismSource, PreparedMechanismComposition, check_cancelled, declaration_of,
-    model_refusal, publish_mechanism_in,
+    MechanismRefit, MechanismSource, PreparedMechanismComposition, cancelled, check_cancelled,
+    declaration_of, model_refusal, publish_mechanism_in,
 };
 
 type Refusal = MechanismCompositionRefusal;
@@ -192,6 +191,10 @@ fn stacked_refusal(error: StackedError) -> Refusal {
     let invalid = antecedent_core::reason_code!("invalid_argument");
     match error {
         StackedError::Composition(inner) => model_refusal(inner),
+        StackedError::Stacking(StackingError::Cancelled) => cancelled(),
+        StackedError::Stacking(StackingError::Search { stop, summary, .. }) => {
+            search_refusal(stop, "stack", summary)
+        }
         StackedError::TooFewCandidates { .. }
         | StackedError::DuplicateLabel(_)
         | StackedError::IncompatibleCandidate { .. } => {
@@ -211,6 +214,16 @@ fn stacked_refusal(error: StackedError) -> Refusal {
         }
         other => refusal_of(invalid, "stack", detail::NUMERICAL_FAILURE, other.to_string()),
     }
+}
+
+/// A quote the execution cannot admit, under the stop code of its receipt.
+fn search_refusal(stop: &'static str, stage: &'static str, summary: String) -> Refusal {
+    let code = if stop == antecedent_core::SearchStop::Cancelled.code() {
+        antecedent_core::reason_code!("cancelled_no_claim")
+    } else {
+        antecedent_core::reason_code!("execution_resource_limit")
+    };
+    refusal_of(code, stage, stop, summary)
 }
 
 fn pooling_refusal(error: &PoolingError) -> Refusal {
@@ -951,10 +964,10 @@ impl MechanismRevisionSession {
                                 ))
                             })
                             .collect::<Result<_, Refusal>>()?;
-                        let density = linear_gaussian_log_density_matrix(&models, table)
+                        let density = linear_gaussian_log_density_matrix(&models, table, ctx)
                             .map_err(stacked_refusal)?;
                         let stack = StackedLinearGaussian::fit_from_log_densities(
-                            models, &density, &options,
+                            models, &density, &options, ctx,
                         )
                         .map_err(stacked_refusal)?;
                         (Stack::Gaussian(stack), density)
@@ -969,7 +982,7 @@ impl MechanismRevisionSession {
                         let density = finite_log_probability_matrix(&models, rows, ctx)
                             .map_err(stacked_refusal)?;
                         let stack =
-                            StackedFinite::fit_from_log_densities(models, &density, &options)
+                            StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
                                 .map_err(stacked_refusal)?;
                         (Stack::Finite(stack), density)
                     }
@@ -1511,6 +1524,7 @@ impl StackedMechanismComposition {
                     self.config.stacking,
                     self.config.replicates,
                     self.config.seed,
+                    ctx,
                 )
                 .map_err(|e| artifact_refusal(&e))?;
                 let wire = MechanismRevisionArtifactWire::seal_stacked(

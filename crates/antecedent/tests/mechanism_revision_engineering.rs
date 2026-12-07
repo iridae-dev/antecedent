@@ -932,6 +932,7 @@ mod value_of_information {
                 vec!["high".into(), "low".into()],
                 vec![w, 1.0 - w],
                 vec![vec![0.8], vec![0.2]],
+                &ctx(),
             )
             .unwrap();
             let request = study_request(Arc::new(NativeBinomialSignal), 1);
@@ -1000,20 +1001,21 @@ mod value_of_information {
             vec!["up".into(), "down".into()],
             vec![0.5, 0.5],
             vec![vec![1.0, 1.2], vec![-1.0, -1.2]],
+            &ctx(),
         )
         .unwrap();
         let signal = GaussianMeanSignal::new(1.0).unwrap();
-        let table = prior.model_loglik(&signal, 1.0, 1).unwrap();
+        let table = prior.model_loglik(&signal, 1.0, 1, &ctx()).unwrap();
         assert_eq!(table.models.len(), 2);
         assert_eq!(table.n_draws, 2);
         assert_eq!(table.loglik.len(), 4);
         // Under N(theta, 1) the observation 1.0 is likelier under the structure near +1.
         assert!(table.loglik[0] > table.loglik[2]);
-        let after = prior.structure_probabilities_after(&signal, 1.0, 1).unwrap();
+        let after = prior.structure_probabilities_after(&signal, 1.0, 1, &ctx()).unwrap();
         near(after.iter().sum::<f64>(), 1.0);
         assert!(after[0] > 0.85);
         // The first structure's predictive likelihood is the mean of its two draws.
-        let predictive = prior.predictive_log_likelihood(&signal, 1.0, 1).unwrap();
+        let predictive = prior.predictive_log_likelihood(&signal, 1.0, 1, &ctx()).unwrap();
         let direct = (table.loglik[0].exp() + table.loglik[1].exp()) / 2.0;
         near(predictive[0], direct.ln());
     }

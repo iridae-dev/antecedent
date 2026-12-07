@@ -60,7 +60,7 @@ use antecedent_core::ExecutionContext;
 use antecedent_kernels::{categorical_from_u, norm_cdf};
 use antecedent_stats::stacking::{
     StackingBootstrap, StackingError, StackingFit, StackingInput, StackingOptions,
-    bootstrap_stacking_weights, stacking_weights,
+    admit_density_matrix, bootstrap_stacking_weights, stacking_weights,
 };
 use thiserror::Error;
 
@@ -294,8 +294,9 @@ impl StackedFitOptions {
 fn fit_weights(
     input: &StackingInput,
     options: &StackedFitOptions,
+    ctx: &ExecutionContext,
 ) -> Result<StackedWeights, StackedError> {
-    let fit = stacking_weights(input, &options.stacking)?;
+    let fit = stacking_weights(input, &options.stacking, ctx)?;
     let bootstrap = if options.replicates == 0 {
         None
     } else {
@@ -304,6 +305,7 @@ fn fit_weights(
             options.replicates,
             options.seed,
             &options.stacking,
+            ctx,
         )?)
     };
     StackedWeights::from_fit(fit, bootstrap)
@@ -707,14 +709,17 @@ pub fn linear_gaussian_held_out_log_density(
 /// validation rows, ready for [`antecedent_stats::stacking`].
 ///
 /// # Errors
-/// Fewer than two or incompatible candidates, or any error of
-/// [`linear_gaussian_held_out_log_density`].
+/// Fewer than two or incompatible candidates, a matrix the context's memory cannot admit,
+/// or any error of [`linear_gaussian_held_out_log_density`].
 pub fn linear_gaussian_log_density_matrix(
     candidates: &[Candidate<ComposedLinearGaussian>],
     rows: &SampleTable,
+    ctx: &ExecutionContext,
 ) -> Result<StackingInput, StackedError> {
     check_labels(candidates)?;
     check_linear_gaussian_compatible(candidates)?;
+    let units = rows.columns.first().map_or(0, Vec::len);
+    let _matrix = admit_density_matrix(ctx, units, candidates.len())?;
     let columns: Vec<Vec<f64>> = candidates
         .iter()
         .map(|c| linear_gaussian_held_out_log_density(&c.model, rows, &c.label))
@@ -798,9 +803,10 @@ impl StackedLinearGaussian {
         candidates: Vec<Candidate<ComposedLinearGaussian>>,
         validation: &SampleTable,
         options: &StackedFitOptions,
+        ctx: &ExecutionContext,
     ) -> Result<Self, StackedError> {
-        let input = linear_gaussian_log_density_matrix(&candidates, validation)?;
-        Self::fit_from_log_densities(candidates, &input, options)
+        let input = linear_gaussian_log_density_matrix(&candidates, validation, ctx)?;
+        Self::fit_from_log_densities(candidates, &input, options, ctx)
     }
 
     /// As [`Self::fit`] from a precomputed held-out log density matrix whose
@@ -812,11 +818,12 @@ impl StackedLinearGaussian {
         candidates: Vec<Candidate<ComposedLinearGaussian>>,
         input: &StackingInput,
         options: &StackedFitOptions,
+        ctx: &ExecutionContext,
     ) -> Result<Self, StackedError> {
         if input.candidates() != candidates.len() {
             return Err(StackedError::InvalidWeights("density matrix and candidates disagree"));
         }
-        let weights = fit_weights(input, options)?;
+        let weights = fit_weights(input, options, ctx)?;
         Self::new(candidates, weights)
     }
 
@@ -1060,8 +1067,8 @@ pub fn finite_held_out_log_probability(
 /// The `n x K` held-out log probability matrix of finite candidates.
 ///
 /// # Errors
-/// Fewer than two or incompatible candidates, or any error of
-/// [`finite_held_out_log_probability`].
+/// Fewer than two or incompatible candidates, a matrix the context's memory cannot admit,
+/// or any error of [`finite_held_out_log_probability`].
 pub fn finite_log_probability_matrix(
     candidates: &[Candidate<ComposedFinite>],
     rows: &FiniteValidationRows,
@@ -1069,6 +1076,7 @@ pub fn finite_log_probability_matrix(
 ) -> Result<StackingInput, StackedError> {
     check_labels(candidates)?;
     check_finite_compatible(candidates)?;
+    let _matrix = admit_density_matrix(ctx, rows.len(), candidates.len())?;
     let columns: Vec<Vec<f64>> = candidates
         .iter()
         .map(|c| finite_held_out_log_probability(&c.model, rows, &c.label, ctx))
@@ -1216,7 +1224,7 @@ impl StackedFinite {
         ctx: &ExecutionContext,
     ) -> Result<Self, StackedError> {
         let input = finite_log_probability_matrix(&candidates, validation, ctx)?;
-        Self::fit_from_log_densities(candidates, &input, options)
+        Self::fit_from_log_densities(candidates, &input, options, ctx)
     }
 
     /// As [`Self::fit`] from a precomputed held-out log probability matrix whose
@@ -1228,11 +1236,12 @@ impl StackedFinite {
         candidates: Vec<Candidate<ComposedFinite>>,
         input: &StackingInput,
         options: &StackedFitOptions,
+        ctx: &ExecutionContext,
     ) -> Result<Self, StackedError> {
         if input.candidates() != candidates.len() {
             return Err(StackedError::InvalidWeights("density matrix and candidates disagree"));
         }
-        let weights = fit_weights(input, options)?;
+        let weights = fit_weights(input, options, ctx)?;
         Self::new(candidates, weights)
     }
 
@@ -1473,8 +1482,13 @@ mod tests {
             Candidate::new("far", x_model(5.0, 1.0, None)),
         ];
         let rows = rows_x(&[-0.5, 0.2, 0.1, -0.3, 0.6]);
-        let stack =
-            StackedLinearGaussian::fit(candidates, &rows, &StackedFitOptions::new(8, 11)).unwrap();
+        let stack = StackedLinearGaussian::fit(
+            candidates,
+            &rows,
+            &StackedFitOptions::new(8, 11),
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap();
         assert!(stack.weights().weights()[0] > 1.0 - 1e-6);
         assert_eq!(stack.weights().bootstrap().unwrap().replicates(), 8);
         assert!(stack.weights().fit().unwrap().converged());

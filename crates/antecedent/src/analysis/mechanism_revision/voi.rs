@@ -54,6 +54,7 @@
 
 use std::sync::Arc;
 
+use antecedent_core::execution::AdmissionLease;
 use antecedent_core::{CanonicalWriter, ExecutionContext, ModelId, derive_stream, mix64};
 use antecedent_design::evsi::{EvsiError, EvsiReport, EvsiRequest, evaluate_evsi_with_context};
 use antecedent_design::{DecisionPrior, DecisionProblem, DecisionSignal, ModelLoglikDraws};
@@ -62,11 +63,37 @@ use antecedent_model::compose::{COMPOSITION_STREAM_DOMAIN, MeanContrast, noise_s
 
 use super::{
     Refusal, STACKED_CELL, Stack, StackedMechanismComposition, check_cancelled, model_refusal,
-    publish_revision, unsupported,
+    publish_revision, search_refusal, unsupported,
 };
 
-/// Largest number of rows of one stacked belief.
-const MAX_BELIEF_ROWS: usize = 1 << 22;
+/// Admit `words` eight-byte values per belief row (`rows` is the structure count times the draws
+/// per structure) from the execution's pool, before anything is allocated. The size of a belief
+/// is limited by the memory the execution has, not by a constant. Hold the lease while the
+/// values are alive.
+fn admit_belief(
+    ctx: &ExecutionContext,
+    rows: Option<usize>,
+    words: u64,
+    unevaluated: &'static str,
+) -> Result<AdmissionLease, Refusal> {
+    let bytes = rows
+        .and_then(|rows| u64::try_from(rows).ok())
+        .and_then(|rows| rows.checked_mul(8))
+        .and_then(|bytes| bytes.checked_mul(words));
+    let operations = bytes.map(|bytes| bytes / 8);
+    let (Some(bytes), Some(operations)) = (bytes, operations) else {
+        let receipt = antecedent_stats::execution_quote::unrepresentable_quote(unevaluated);
+        return Err(search_refusal(receipt.stop.code(), "decide", receipt.summary()));
+    };
+    antecedent_stats::execution_quote::admit_execution_quote(
+        ctx,
+        operations.max(1),
+        operations,
+        bytes,
+        unevaluated,
+    )
+    .map_err(|receipt| search_refusal(receipt.stop.code(), "decide", receipt.summary()))
+}
 
 /// Stream role of the draws of a decision state.
 const STATE_ROLE: u64 = 4;
@@ -160,11 +187,12 @@ impl StackedDecisionPrior {
     /// # Errors
     /// Fewer than two structures, repeated or blank labels, probabilities that are not finite,
     /// nonnegative and summing to one, lists of unequal or zero length, a non-finite state, or
-    /// more rows than the limit.
+    /// a belief the execution's memory cannot admit.
     pub fn from_structures(
         labels: Vec<String>,
         weights: Vec<f64>,
         states: Vec<Vec<f64>>,
+        ctx: &ExecutionContext,
     ) -> Result<Self, Refusal> {
         let k = labels.len();
         if k < 2 || weights.len() != k || states.len() != k {
@@ -185,13 +213,14 @@ impl StackedDecisionPrior {
         let m = states[0].len();
         if m == 0
             || states.iter().any(|s| s.len() != m)
-            || k.checked_mul(m).is_none_or(|rows| rows > MAX_BELIEF_ROWS)
             || states.iter().flatten().any(|s| !s.is_finite())
         {
             return Err(unsupported(
                 "every structure needs the same non-zero number of finite state draws",
             ));
         }
+        // The one flat copy of the draws the belief keeps.
+        let _flat = admit_belief(ctx, k.checked_mul(m), 1, "stacked belief")?;
         Ok(Self { labels, weights, draws_per_structure: m, states: states.concat() })
     }
 
@@ -248,6 +277,11 @@ impl StackedDecisionPrior {
         writer.finish_hex()
     }
 
+    /// Rows of the belief: one per structure draw.
+    fn rows(&self) -> Option<usize> {
+        Some(self.states.len())
+    }
+
     fn log_likelihoods(
         &self,
         signal: &dyn DecisionSignal<f64>,
@@ -270,13 +304,16 @@ impl StackedDecisionPrior {
     /// structure.
     ///
     /// # Errors
-    /// A statistic or sample size the signal refuses.
+    /// A statistic or sample size the signal refuses, or a table the execution's memory cannot
+    /// admit (the table and the shared copy of it that is returned).
     pub fn model_loglik(
         &self,
         signal: &dyn DecisionSignal<f64>,
         statistic: f64,
         n: u64,
+        ctx: &ExecutionContext,
     ) -> Result<ModelLoglikDraws, Refusal> {
+        let _table = admit_belief(ctx, self.rows(), 2, "stacked belief log-likelihoods")?;
         let flat = self.log_likelihoods(signal, statistic, n)?;
         let models: Vec<ModelId> = (0..self.labels.len() as u32).map(ModelId::from_raw).collect();
         Ok(ModelLoglikDraws {
@@ -296,7 +333,9 @@ impl StackedDecisionPrior {
         signal: &dyn DecisionSignal<f64>,
         statistic: f64,
         n: u64,
+        ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, Refusal> {
+        let _table = admit_belief(ctx, self.rows(), 1, "stacked belief log-likelihoods")?;
         let flat = self.log_likelihoods(signal, statistic, n)?;
         Ok(flat.chunks(self.draws_per_structure).map(log_mean_exp).collect())
     }
@@ -312,8 +351,9 @@ impl StackedDecisionPrior {
         signal: &dyn DecisionSignal<f64>,
         statistic: f64,
         n: u64,
+        ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, Refusal> {
-        let predictive = self.predictive_log_likelihood(signal, statistic, n)?;
+        let predictive = self.predictive_log_likelihood(signal, statistic, n, ctx)?;
         let joint: Vec<f64> = predictive
             .iter()
             .zip(&self.weights)
@@ -422,6 +462,13 @@ impl StackedMechanismComposition {
         }
         let weights = self.belief_weights(config.weights)?;
         let labels: Vec<String> = self.candidates.iter().map(|c| c.label.clone()).collect();
+        // The draws of every structure, at most `draws_per_structure` each, before any is drawn.
+        let _draws = admit_belief(
+            ctx,
+            labels.len().checked_mul(config.draws_per_structure),
+            1,
+            "stacked decision state draws",
+        )?;
         let mut states: Vec<Vec<f64>> = Vec::with_capacity(labels.len());
         match (state, &self.stack) {
             (
@@ -473,7 +520,7 @@ impl StackedMechanismComposition {
                 list.resize(m, value);
             }
         }
-        StackedDecisionPrior::from_structures(labels, weights, states)
+        StackedDecisionPrior::from_structures(labels, weights, states, ctx)
     }
 
     /// The expected value of sample information of the candidate studies of `request` over the
@@ -507,6 +554,8 @@ impl StackedMechanismComposition {
             .map_err(|e| unsupported(e.to_string()))?;
         }
         let prior = self.decision_prior(state, config, ctx)?;
+        // The engine's belief: the draws and one mass per row, copied out of the prior.
+        let _belief = admit_belief(ctx, prior.rows(), 2, "stacked belief for the engine")?;
         let report = evaluate_evsi_with_context(problem, &prior.prior(), request, ctx)
             .map_err(|e| evsi_refusal(&e))?
             .into_report();
@@ -545,11 +594,13 @@ mod tests {
 
     #[test]
     fn a_belief_refuses_malformed_structures() {
+        let ctx = ExecutionContext::for_tests(1);
         let labels = || vec!["a".to_owned(), "b".to_owned()];
         let ok = StackedDecisionPrior::from_structures(
             labels(),
             vec![0.25, 0.75],
             vec![vec![1.0, 2.0], vec![3.0, 4.0]],
+            &ctx,
         )
         .unwrap();
         assert_eq!(ok.structure_of_row(3), Some("b"));
@@ -562,15 +613,41 @@ mod tests {
             (vec![0.5, 0.5], vec![vec![f64::NAN], vec![2.0]]),
             (vec![1.0], vec![vec![1.0]]),
         ] {
-            assert!(StackedDecisionPrior::from_structures(labels(), weights, states).is_err());
+            assert!(
+                StackedDecisionPrior::from_structures(labels(), weights, states, &ctx).is_err()
+            );
         }
         assert!(
             StackedDecisionPrior::from_structures(
                 vec!["a".into(), "a".into()],
                 vec![0.5, 0.5],
-                vec![vec![1.0], vec![2.0]]
+                vec![vec![1.0], vec![2.0]],
+                &ctx
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn belief_size_is_bounded_by_the_execution_memory_budget_not_a_constant() {
+        use antecedent_core::execution::AdmissionPool;
+
+        let labels = || vec!["a".to_owned(), "b".to_owned()];
+        let states = || vec![vec![1.0; 1_000], vec![2.0; 1_000]];
+        let tight = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1_000));
+        let refused =
+            StackedDecisionPrior::from_structures(labels(), vec![0.5, 0.5], states(), &tight)
+                .unwrap_err();
+        assert_eq!(refused.code(), "execution_resource_limit");
+        assert_eq!(refused.details(), vec!["search.memory"]);
+        assert_eq!(tight.admission().available().bytes(), 1_000, "a refusal holds nothing");
+
+        let roomy =
+            ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1_000_000));
+        let belief =
+            StackedDecisionPrior::from_structures(labels(), vec![0.5, 0.5], states(), &roomy)
+                .unwrap();
+        assert_eq!(belief.draws_per_structure(), 1_000);
+        assert_eq!(roomy.admission().available().bytes(), 1_000_000, "the lease is released");
     }
 }
