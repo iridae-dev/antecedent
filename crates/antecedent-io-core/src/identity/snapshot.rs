@@ -186,6 +186,9 @@ pub struct DataSnapshotIdentityWire {
     /// routes that do not replay from moments, whose digests are unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cross_product_moments: Option<CrossProductMomentsWire>,
+    /// Native data preparation provenance, absent for ordinary inputs and older artifacts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation: Option<PreparationLineageWire>,
     /// Participant labels bound to the rows, when the study declares them. Absent on older
     /// artifacts and on studies without participants, whose digests are unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -199,6 +202,21 @@ pub struct DataSnapshotIdentityWire {
     /// older artifacts and on studies that declare none, whose digests are unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sampling_design: Option<String>,
+}
+
+/// Source snapshot and native preparation identity retained by a prepared data table.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PreparationLineageWire {
+    /// Original declared source snapshot.
+    pub source_snapshot: String,
+    /// Native preparation content identity.
+    pub preparation_identity: String,
+    /// Authority of the lineage declaration; current intake is caller-attested.
+    pub authority: String,
+    /// Caller-attested preparation declaration, when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub declaration: Option<String>,
 }
 
 /// Sufficient statistics for replaying a checked homoskedastic OLS fit.
@@ -262,5 +280,19 @@ pub struct NestedCounterfactualFitWire {
 ///
 /// CBOR encode failure.
 pub fn data_snapshot_digest(wire: &DataSnapshotIdentityWire) -> Result<SemanticDigest, IoError> {
+    if let Some(prep) = &wire.preparation {
+        if prep.authority != "caller_attested"
+            || prep.source_snapshot.trim().is_empty()
+            || prep.source_snapshot.len() > 1024
+            || prep.preparation_identity.len() != 64
+            || !prep
+                .preparation_identity
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || prep.declaration.as_ref().is_some_and(|s| s.len() > 65_536)
+        {
+            return Err(IoError::ManifestMismatch { message: "invalid preparation lineage" });
+        }
+    }
     digest_wire(IdentityDomain::DataSnapshot, wire)
 }

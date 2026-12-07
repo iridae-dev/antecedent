@@ -29,7 +29,7 @@ pub use antecedent_io_core::{
     CompatibilityRejectReason, CompatibilityReport, CompressPolicy, ConsumeLimits,
     ContinuousDomainWire, ContractIdentitiesWire, ContractReason, ContrastBundleWire,
     CounterfactualContrastsWire, CpdagJson, CpdagWire, CrossProductMomentsWire, DagJson, DagWire,
-    DataPartitionIdentityWire, DataSnapshotIdentityWire, DerivationStepWire, DerivativeScaleWire,
+    DataPartitionIdentityWire, DataSnapshotIdentityWire, PreparationLineageWire, DerivationStepWire, DerivativeScaleWire,
     DerivativeWeightingWire, DesignVariableRole, DesignVariableSummary, DiagnosticWire,
     DiscoveryHeaderWire, DistributionAtomWire, DistributionFactorDomainWire,
     DistributionFactorKeyWire, DistributionFactorLawsWire, DistributionFactorRowWire,

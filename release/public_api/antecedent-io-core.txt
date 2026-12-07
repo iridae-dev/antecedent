@@ -375,6 +375,7 @@ impl core::clone::Clone for antecedent_io_core::PosteriorAtomIdentityWire
 impl core::clone::Clone for antecedent_io_core::PosteriorPreparationWire
 impl core::clone::Clone for antecedent_io_core::PosteriorQuantityWire
 impl core::clone::Clone for antecedent_io_core::PosteriorRowWire
+impl core::clone::Clone for antecedent_io_core::PreparationLineageWire
 impl core::clone::Clone for antecedent_io_core::PriorArtifactBody
 impl core::clone::Clone for antecedent_io_core::PriorCatalog
 impl core::clone::Clone for antecedent_io_core::PriorMapping
@@ -1185,6 +1186,7 @@ impl core::cmp::Eq for antecedent_io_core::PhysicalExecutionPlanWire
 impl core::cmp::Eq for antecedent_io_core::PopulationFactorWire
 impl core::cmp::Eq for antecedent_io_core::PosteriorPreparationWire
 impl core::cmp::Eq for antecedent_io_core::PosteriorQuantityWire
+impl core::cmp::Eq for antecedent_io_core::PreparationLineageWire
 impl core::cmp::Eq for antecedent_io_core::PriorArtifactBody
 impl core::cmp::Eq for antecedent_io_core::PriorCatalog
 impl core::cmp::Eq for antecedent_io_core::PriorMapping
@@ -1783,6 +1785,7 @@ impl core::cmp::PartialEq for antecedent_io_core::PosteriorAtomIdentityWire
 impl core::cmp::PartialEq for antecedent_io_core::PosteriorPreparationWire
 impl core::cmp::PartialEq for antecedent_io_core::PosteriorQuantityWire
 impl core::cmp::PartialEq for antecedent_io_core::PosteriorRowWire
+impl core::cmp::PartialEq for antecedent_io_core::PreparationLineageWire
 impl core::cmp::PartialEq for antecedent_io_core::PriorArtifactBody
 impl core::cmp::PartialEq for antecedent_io_core::PriorCatalog
 impl core::cmp::PartialEq for antecedent_io_core::PriorMapping
@@ -2830,6 +2833,7 @@ impl core::fmt::Debug for antecedent_io_core::PosteriorAtomIdentityWire
 impl core::fmt::Debug for antecedent_io_core::PosteriorPreparationWire
 impl core::fmt::Debug for antecedent_io_core::PosteriorQuantityWire
 impl core::fmt::Debug for antecedent_io_core::PosteriorRowWire
+impl core::fmt::Debug for antecedent_io_core::PreparationLineageWire
 impl core::fmt::Debug for antecedent_io_core::PriorArtifactBody
 impl core::fmt::Debug for antecedent_io_core::PriorCatalog
 impl core::fmt::Debug for antecedent_io_core::PriorMapping
@@ -3980,6 +3984,7 @@ impl core::marker::Freeze for antecedent_io_core::PosteriorAtomIdentityWire [aut
 impl core::marker::Freeze for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PosteriorRowWire [auto]
+impl core::marker::Freeze for antecedent_io_core::PreparationLineageWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PriorArtifactBody [auto]
 impl core::marker::Freeze for antecedent_io_core::PriorCatalog [auto]
 impl core::marker::Freeze for antecedent_io_core::PriorMapping [auto]
@@ -4904,6 +4909,7 @@ impl core::marker::Send for antecedent_io_core::PosteriorAtomIdentityWire [auto]
 impl core::marker::Send for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::marker::Send for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::marker::Send for antecedent_io_core::PosteriorRowWire [auto]
+impl core::marker::Send for antecedent_io_core::PreparationLineageWire [auto]
 impl core::marker::Send for antecedent_io_core::PriorArtifactBody [auto]
 impl core::marker::Send for antecedent_io_core::PriorCatalog [auto]
 impl core::marker::Send for antecedent_io_core::PriorMapping [auto]
@@ -5830,6 +5836,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorAtomIden
 impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorPreparationWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorQuantityWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorRowWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::PreparationLineageWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PriorArtifactBody
 impl core::marker::StructuralPartialEq for antecedent_io_core::PriorCatalog
 impl core::marker::StructuralPartialEq for antecedent_io_core::PriorMapping
@@ -6685,6 +6692,7 @@ impl core::marker::Sync for antecedent_io_core::PosteriorAtomIdentityWire [auto]
 impl core::marker::Sync for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::marker::Sync for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::marker::Sync for antecedent_io_core::PosteriorRowWire [auto]
+impl core::marker::Sync for antecedent_io_core::PreparationLineageWire [auto]
 impl core::marker::Sync for antecedent_io_core::PriorArtifactBody [auto]
 impl core::marker::Sync for antecedent_io_core::PriorCatalog [auto]
 impl core::marker::Sync for antecedent_io_core::PriorMapping [auto]
@@ -7617,6 +7625,7 @@ impl core::marker::Unpin for antecedent_io_core::PosteriorAtomIdentityWire [auto
 impl core::marker::Unpin for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PosteriorRowWire [auto]
+impl core::marker::Unpin for antecedent_io_core::PreparationLineageWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PriorArtifactBody [auto]
 impl core::marker::Unpin for antecedent_io_core::PriorCatalog [auto]
 impl core::marker::Unpin for antecedent_io_core::PriorMapping [auto]
@@ -8550,6 +8559,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorAt
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorRowWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PreparationLineageWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PriorArtifactBody [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PriorCatalog [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PriorMapping [auto]
@@ -9481,6 +9491,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorAtomI
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorPreparationWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorQuantityWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorRowWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PreparationLineageWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PriorArtifactBody [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PriorCatalog [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PriorMapping [auto]
@@ -10385,6 +10396,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::PosteriorAtomIdentityWir
 impl serde_core::ser::Serialize for antecedent_io_core::PosteriorPreparationWire
 impl serde_core::ser::Serialize for antecedent_io_core::PosteriorQuantityWire
 impl serde_core::ser::Serialize for antecedent_io_core::PosteriorRowWire
+impl serde_core::ser::Serialize for antecedent_io_core::PreparationLineageWire
 impl serde_core::ser::Serialize for antecedent_io_core::PriorMapping
 impl serde_core::ser::Serialize for antecedent_io_core::PriorMappingIdentityWire
 impl serde_core::ser::Serialize for antecedent_io_core::PriorSetIdentityWire
@@ -11193,6 +11205,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorAtom
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorPreparationWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorQuantityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorRowWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PreparationLineageWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PriorMapping
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PriorMappingIdentityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PriorSetIdentityWire
@@ -12711,6 +12724,7 @@ pub field antecedent_io_core::DataSnapshotIdentityWire::nested_counterfactual_fi
 pub field antecedent_io_core::DataSnapshotIdentityWire::observation: [u8; 32]
 pub field antecedent_io_core::DataSnapshotIdentityWire::participants: core::option::Option<antecedent_io_core::ParticipantBindingWire>
 pub field antecedent_io_core::DataSnapshotIdentityWire::partitions: alloc::vec::Vec<antecedent_io_core::DataPartitionIdentityWire>
+pub field antecedent_io_core::DataSnapshotIdentityWire::preparation: core::option::Option<antecedent_io_core::PreparationLineageWire>
 pub field antecedent_io_core::DataSnapshotIdentityWire::regularity: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::DataSnapshotIdentityWire::row_count: u64
 pub field antecedent_io_core::DataSnapshotIdentityWire::sampling_design: core::option::Option<alloc::string::String>
@@ -13321,6 +13335,10 @@ pub field antecedent_io_core::PosteriorRowWire::target: alloc::string::String
 pub field antecedent_io_core::PosteriorRowWire::uncertainty: alloc::string::String
 pub field antecedent_io_core::PosteriorRowWire::upper: alloc::vec::Vec<f64>
 pub field antecedent_io_core::PosteriorRowWire::vectors: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>
+pub field antecedent_io_core::PreparationLineageWire::authority: alloc::string::String
+pub field antecedent_io_core::PreparationLineageWire::declaration: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::PreparationLineageWire::preparation_identity: alloc::string::String
+pub field antecedent_io_core::PreparationLineageWire::source_snapshot: alloc::string::String
 pub field antecedent_io_core::PriorCatalog::sources: alloc::vec::Vec<antecedent_io_core::PriorSourceRef>
 pub field antecedent_io_core::PriorSetIdentityWire::categorical: alloc::vec::Vec<u32>
 pub field antecedent_io_core::PriorSetIdentityWire::contrast: core::option::Option<alloc::string::String>
@@ -18029,6 +18047,7 @@ pub struct antecedent_io_core::PopulationFactorWire
 pub struct antecedent_io_core::PosteriorAtomIdentityWire
 pub struct antecedent_io_core::PosteriorPreparationWire
 pub struct antecedent_io_core::PosteriorRowWire
+pub struct antecedent_io_core::PreparationLineageWire
 pub struct antecedent_io_core::PriorCatalog
 pub struct antecedent_io_core::PriorSetIdentityWire
 pub struct antecedent_io_core::PriorSourceMeta
@@ -18985,6 +19004,7 @@ pub use antecedent_io_core::identity::ParticipantBindingWire = antecedent_io_cor
 pub use antecedent_io_core::identity::PayloadDigestWire = antecedent_io_core::PayloadDigestWire
 pub use antecedent_io_core::identity::PosteriorAtomGraphWire = antecedent_io_core::PosteriorAtomGraphWire
 pub use antecedent_io_core::identity::PosteriorAtomIdentityWire = antecedent_io_core::PosteriorAtomIdentityWire
+pub use antecedent_io_core::identity::PreparationLineageWire = antecedent_io_core::PreparationLineageWire
 pub use antecedent_io_core::identity::PriorMappingIdentityWire = antecedent_io_core::PriorMappingIdentityWire
 pub use antecedent_io_core::identity::PriorSetIdentityWire = antecedent_io_core::PriorSetIdentityWire
 pub use antecedent_io_core::identity::PriorSpecIdentityWire = antecedent_io_core::PriorSpecIdentityWire

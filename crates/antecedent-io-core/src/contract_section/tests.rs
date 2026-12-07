@@ -552,6 +552,7 @@ fn contract_for_dag(
         partitions: Vec::new(),
         interference: None,
         distribution_factor_laws: None,
+        preparation: None,
         participants: None,
         missing: None,
         sampling_design: None,

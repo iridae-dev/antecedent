@@ -931,6 +931,7 @@ mod source_witness_cases {
             nested_counterfactual_fit: None,
             linear_fit_moments: None,
             cross_product_moments: None,
+            preparation: None,
             participants: None,
             missing: None,
             sampling_design: None,

@@ -251,3 +251,5 @@ Each refusal carries a reason code and a detail; see [refusal codes](../../refer
 - [Sequentially randomized designs and regime survival](../temporal-designs.md) for survival under whole treatment regimes over time.
 - [Uncertainty](../../concepts/uncertainty.md) for the calibration status on each interval.
 - [Analyze a randomized or factorial experiment](randomized-experiments.md) for non-survival outcomes.
+
+For repeated events during a fully observed fixed window, see [recurrent events](recurrent-events.md).

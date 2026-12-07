@@ -48,7 +48,10 @@ pub mod network;
 pub mod panel;
 pub mod panel_window;
 pub mod pooled_frame;
+/// Provenance of a native prepared data table.
+pub mod preparation_lineage;
 pub mod project;
+pub mod recurrent;
 pub mod reference;
 pub mod resample;
 pub mod sample;

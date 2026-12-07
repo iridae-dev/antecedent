@@ -264,6 +264,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `propagation_chain` | Uncertainty carried through a chain of transformations | [scientific-bridges.md](scientific-bridges.md) |
 | `proposal_arrival` | Actual finite transport proposal arrivals; structural checks stay in proposals | [design-ranking.md](design-ranking.md) |
 | `proposals` | Per-proposal receipts linking identification repair and design ranking | [design-ranking.md](design-ranking.md) |
+| `recurrent` | Prepare recurrent-event outcomes with explicit risk sets and follow-up for compiled studies | [guides/designs/recurrent-events.md](guides/designs/recurrent-events.md) |
 | `provider_callbacks` | Arbitrary law, posterior and nested callbacks | [provider-callbacks.md](provider-callbacks.md) |
 | `quasi` | Point estimation utilities for explicitly scoped quasi-experimental designs | [guides/designs/panel-designs.md](guides/designs/panel-designs.md) |
 | `query` | Typed causal queries for the Python facade | [causal-responses.md](causal-responses.md) |

@@ -135,13 +135,10 @@ def test_observational_columns_do_not_require_known_assignment_probabilities():
         panel.longitudinal_inputs("y")
 
 
-def test_bounds_and_temporal_declaration_refuse_invalid_requests(monkeypatch):
-    import antecedent.temporal_panel as tp
-
+def test_bounds_and_temporal_declaration_refuse_invalid_requests():
     opportunities, events = fixture()
-    monkeypatch.setattr(tp, "MAX_OPPORTUNITIES", 1)
     with pytest.raises(CausalValueError, match="bounds exceeded"):
-        prepare(opportunities, events)
+        prepare(opportunities * 50_001, ())
     with pytest.raises(CausalValueError, match="cutoff must not precede"):
         prepare_panel(opportunities[:1], (), source_snapshot="s", time_origin=5, cutoff=4)
 
@@ -189,3 +186,80 @@ def test_period_projection_uses_period_specific_eligibility():
     assert panel.study_columns(0, "y")["y"] == (4.0, 2.0)
     with pytest.raises(CausalValueError, match="contiguous periods"):
         panel.longitudinal_inputs("y")
+
+
+def test_bound_table_snapshot_and_replay_bind_source_and_preparation_identity():
+    import antecedent as ant
+    from antecedent.errors import CausalSerializationError
+    from antecedent.outcomes import require_success
+
+    opportunities = []
+    events = []
+    for i in range(32):
+        unit = f"unit-{i:02}"
+        action = i % 2
+        opportunities.append(Opportunity(unit, 0, 10, 20, True, (0, 1)))
+        events.extend(
+            (
+                Event(f"{unit}-a", unit, 0, 10, "assignment", action),
+                Event(f"{unit}-y", unit, 0, 20, "outcome", 2 * action + (i % 3) * 0.1, "y"),
+            )
+        )
+
+    def panel(source, cutoff=20):
+        return prepare_panel(
+            opportunities, events, source_snapshot=source, time_origin=0, cutoff=cutoff
+        )
+
+    def analyze(value):
+        return require_success(
+            ant.analyze(
+                value.study_table(0, "y"),
+                graph=[("assignment", "y")],
+                query=ant.AverageEffect("assignment", "y"),
+                inference=ant.Frequentist(bootstrap=0),
+                refute="none",
+            )
+        )
+
+    a, b, policy = panel("source-a"), panel("source-b"), panel("source-a", cutoff=21)
+    first, same, other, changed_policy = (
+        analyze(a),
+        analyze(panel("source-a")),
+        analyze(b),
+        analyze(policy),
+    )
+    assert first.data_snapshot_id == same.data_snapshot_id
+    assert (
+        len({first.data_snapshot_id, other.data_snapshot_id, changed_policy.data_snapshot_id}) == 3
+    )
+    assert first.study.inspect().data_snapshot_id == first.data_snapshot_id
+    artifact = bytes(first.export())
+    replay = require_success(
+        ant.load(artifact, replay=True, expected={"data_snapshot_id": first.data_snapshot_id})
+    )
+    assert replay.inspect().data_snapshot_id == first.data_snapshot_id
+    with pytest.raises(CausalSerializationError, match="expected data_snapshot_id differs"):
+        require_success(ant.load(artifact, expected={"data_snapshot_id": other.data_snapshot_id}))
+
+
+def test_bound_table_refuses_independent_longitudinal_histories():
+    import antecedent as ant
+    from antecedent.errors import CausalError
+    from antecedent.outcomes import require_success
+    from antecedent.regimes import LongitudinalRegime
+
+    opportunities, events = fixture()
+    panel = prepare(opportunities, events)
+    inputs = panel.longitudinal_inputs("y")
+    query = LongitudinalRegime(
+        outcome="y",
+        treatment_history=inputs.treatment_history,
+        actions=[True],
+        treatment_probabilities=inputs.treatment_probabilities,
+        subject_ids=inputs.subject_ids,
+    )
+    with pytest.raises(
+        CausalError, match="cannot bind independently supplied longitudinal histories"
+    ):
+        require_success(ant.analyze(panel.study_table(0, "y"), query=query))

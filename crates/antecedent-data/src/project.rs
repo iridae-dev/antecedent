@@ -100,7 +100,11 @@ impl TabularData {
             storage.analysis_mask().cloned(),
             storage.weights_arc().cloned(),
         )?;
-        Ok((Self::new(new_storage), IdRemap { old_to_new }))
+        let mut projected = Self::new(new_storage);
+        if let Some(lineage) = self.preparation_lineage() {
+            projected = projected.with_preparation_lineage(lineage.clone());
+        }
+        Ok((projected, IdRemap { old_to_new }))
     }
 }
 

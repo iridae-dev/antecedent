@@ -48,16 +48,17 @@ use super::{
     propagation_chain_api, proposal_arrival_api, provider_api, provider_callbacks_api, quasi_api,
     recalc_adjusted_api, recalc_api, recalc_bayesian_api, recalc_cell_api, recalc_composite_api,
     recalc_design_api, recalc_dr_api, recalc_external_api, recalc_standing_api, recalc_static_api,
-    recalc_temporal_api, recovery_api, recovery_chain_api, regimes_api, repair_api, response_api,
-    scenario_invariance_api, scientific_bridge_api, scope_refusal_api, selective_discovery_api,
-    sensitivity_decision_api, sensitivity_source_api, set_not_identified_error_class,
-    set_review_error_class, set_unsupported_error_class, set_value_error_class, smoothed_dose_api,
-    source_evidence_api, source_projection_api, stability, state_api, study_planning_api,
-    survival_api, temporal_api, temporal_counterfactual_api, temporal_extension_api,
-    temporal_support, temporal_transport_api, transport_admg_conditional_api,
-    transport_counterfactual_api, transport_counterfactual_sampled_api, transport_exact_api,
-    transport_grid_api, transport_interference_api, transport_joint_sensitivity_api,
-    transport_mixed_api, transport_mz_api, transport_revalidation_api, transport_scenario_api,
+    recalc_temporal_api, recovery_api, recovery_chain_api, recurrent_api, regimes_api, repair_api,
+    response_api, scenario_invariance_api, scientific_bridge_api, scope_refusal_api,
+    selective_discovery_api, sensitivity_decision_api, sensitivity_source_api,
+    set_not_identified_error_class, set_review_error_class, set_unsupported_error_class,
+    set_value_error_class, smoothed_dose_api, source_evidence_api, source_projection_api,
+    stability, state_api, study_planning_api, survival_api, temporal_api,
+    temporal_counterfactual_api, temporal_extension_api, temporal_support, temporal_transport_api,
+    transport_admg_conditional_api, transport_counterfactual_api,
+    transport_counterfactual_sampled_api, transport_exact_api, transport_grid_api,
+    transport_interference_api, transport_joint_sensitivity_api, transport_mixed_api,
+    transport_mz_api, transport_revalidation_api, transport_scenario_api,
     transport_statistical_api, transport_z_api, transported_constructors_api,
     transported_counterfactual_api, transported_response_api, typed_mechanism_transport_api,
     value_err, vector_treatment_api, winning_design_api,
@@ -213,6 +214,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     typed_mechanism_transport_api::register(m)?;
     observation_query_api::register(m)?;
     evidence_ledger_api::register(m)?;
+    recurrent_api::register(m)?;
     sequential_evaluation_api::register(m)?;
     scientific_bridge_api::register(m)?;
     composition_verification_api::register(m)?;

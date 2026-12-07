@@ -14861,3 +14861,14 @@ def integrated_schedule_decision_consume(
     cancel: CancellationToken | None = None,
     memory_bytes: int | None = None,
 ) -> tuple[str | None, str | None]: ...
+
+
+def prepare_temporal_panel(request: str) -> str: ...
+
+
+def recurrent_table(
+    names: list[str], columns: list[list[float]], units: list[str], boundaries: list[float],
+    counts: list[list[int]], at_risk: list[list[bool]], observed: list[list[bool]],
+    independent_units: bool, risk_is_outcome: bool, within_unit_dependence: str, estimand: str, outcome_name: str,
+    source_snapshot: str,
+) -> tuple[_TableSnapshot, str, int, int, float, float]: ...

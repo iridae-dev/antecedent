@@ -1,0 +1,237 @@
+//! Bounded native validation of declared event-to-panel inputs.
+//! This is data preparation, not an inference or support claim.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn text<'a>(v: &'a Value, field: &str) -> Result<&'a str, String> {
+    v.get(field)
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty() && s.len() <= 1024)
+        .ok_or_else(|| format!("{field} must be a non-empty bounded string"))
+}
+fn integer(v: &Value, field: &str) -> Result<i64, String> {
+    v.get(field)
+        .and_then(Value::as_i64)
+        .ok_or_else(|| format!("{field} must be a signed 64-bit integer"))
+}
+fn action(v: &Value) -> bool {
+    v.as_i64().is_some() || v.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 1024)
+}
+fn finite(v: &Value) -> bool {
+    v.as_f64().is_some_and(f64::is_finite)
+}
+
+/// Check and canonically arrange a finite event declaration. The returned identity is
+/// derived from the complete checked declaration; no scientific inference is performed.
+/// # Errors
+/// Invalid input, timing, duplicate, assignment, or bounds violation.
+pub fn prepare(request: &Value) -> Result<Value, String> {
+    let source = text(request, "source_snapshot")?;
+    let origin = integer(request, "time_origin")?;
+    let cutoff = integer(request, "cutoff")?;
+    if cutoff < origin {
+        return Err("cutoff must not precede time_origin".into());
+    }
+    let opportunities =
+        request.get("opportunities").and_then(Value::as_array).ok_or("invalid opportunities")?;
+    let events = request.get("events").and_then(Value::as_array).ok_or("invalid events")?;
+    if opportunities.is_empty() || opportunities.len() > 100_000 || events.len() > 300_000 {
+        return Err("panel input bounds exceeded".into());
+    }
+    let mut keys = BTreeMap::<(String, i64), Value>::new();
+    let mut action_kind: Option<bool> = None;
+    for input in opportunities {
+        let unit = text(input, "unit_id")?.to_owned();
+        let period = integer(input, "period")?;
+        let decision = integer(input, "decision_time")?;
+        let end = integer(input, "outcome_end")?;
+        let eligible = input
+            .get("eligible")
+            .and_then(Value::as_bool)
+            .ok_or("invalid opportunity period, eligibility or window")?;
+        if !(0..128).contains(&period) || decision < origin || decision > cutoff || end <= decision
+        {
+            return Err("invalid opportunity period, eligibility or window".into());
+        }
+        let alternatives =
+            input.get("alternatives").and_then(Value::as_array).ok_or("invalid alternatives")?;
+        if alternatives.is_empty()
+            || alternatives.len() > 256
+            || alternatives.iter().any(|a| !action(a))
+        {
+            return Err(
+                "alternatives must be distinct bounded integer or string actions of one type"
+                    .into(),
+            );
+        }
+        let string = alternatives[0].is_string();
+        if alternatives.iter().any(|a| a.is_string() != string) {
+            return Err(
+                "alternatives must be distinct bounded integer or string actions of one type"
+                    .into(),
+            );
+        }
+        if action_kind.is_some_and(|kind| kind != string) {
+            return Err("all opportunities must use the same action type".into());
+        }
+        action_kind = Some(string);
+        let mut choices = alternatives.clone();
+        if string {
+            choices.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
+        } else {
+            choices.sort_by_key(Value::as_i64);
+        }
+        if choices.windows(2).any(|p| p[0] == p[1]) {
+            return Err(
+                "alternatives must be distinct bounded integer or string actions of one type"
+                    .into(),
+            );
+        }
+        if keys.insert((unit.clone(), period), json!({"unit_id":unit,"period":period,"decision_time":decision,"outcome_end":end,"eligible":eligible,"alternatives":choices})).is_some() { return Err("duplicate unit-period opportunity".into()); }
+    }
+    let mut last = BTreeMap::<String, i64>::new();
+    for ((unit, _), o) in &keys {
+        let time = integer(o, "decision_time")?;
+        if last.insert(unit.clone(), time).is_some_and(|old| old >= time) {
+            return Err("decision times must increase with period".into());
+        }
+    }
+    let mut ids = BTreeSet::new();
+    let mut cells = BTreeMap::<(String, i64, String, String), Value>::new();
+    for e in events {
+        let id = text(e, "event_id")?;
+        let unit = text(e, "unit_id")?;
+        let period = integer(e, "period")?;
+        let time = integer(e, "time")?;
+        let kind = text(e, "kind")?;
+        let name = e.get("name").and_then(Value::as_str).ok_or("event name must be a string")?;
+        if !ids.insert(id.to_owned()) {
+            return Err("duplicate event identity".into());
+        }
+        let o = keys
+            .get(&(unit.to_owned(), period))
+            .ok_or("event names an unknown opportunity or kind")?;
+        if !o["eligible"].as_bool().unwrap_or(false) {
+            return Err("events for an ineligible opportunity are not supported".into());
+        }
+        if time < origin || time > cutoff {
+            return Err("event outside the declared time cutoff".into());
+        }
+        let decision = integer(o, "decision_time")?;
+        let end = integer(o, "outcome_end")?;
+        let value = e.get("value").ok_or("event value missing")?;
+        let p = e.get("probability_one").filter(|p| !p.is_null());
+        match kind {
+            "assignment" => {
+                if !name.is_empty()
+                    || time != decision
+                    || !action(value)
+                    || !o["alternatives"].as_array().unwrap().contains(value)
+                {
+                    return Err("assignment must be an available action at decision_time".into());
+                }
+                if let Some(p) = p {
+                    let alternatives = o["alternatives"].as_array().unwrap();
+                    if value.as_i64().is_none()
+                        || alternatives.iter().any(|a| !matches!(a.as_i64(), Some(0 | 1)))
+                    {
+                        return Err("probability_one requires binary integer alternatives".into());
+                    }
+                    let p = p
+                        .as_f64()
+                        .filter(|x| x.is_finite() && (0.0..=1.0).contains(x))
+                        .ok_or("probability_one must be finite and between zero and one")?;
+                    if (value.as_i64() == Some(1) && p == 0.0)
+                        || (value.as_i64() == Some(0) && p == 1.0)
+                        || (alternatives.len() == 1
+                            && ((value.as_i64() == Some(0) && p != 0.0)
+                                || (value.as_i64() == Some(1) && p != 1.0)))
+                    {
+                        return Err("assignment probability conflicts with the available or observed action".into());
+                    }
+                }
+            }
+            "covariate" => {
+                if name.trim().is_empty()
+                    || name.len() > 1024
+                    || time >= decision
+                    || p.is_some()
+                    || !finite(value)
+                {
+                    return Err("covariate must be finite and observed before decision_time".into());
+                }
+            }
+            "delivery" | "outcome" | "censor" => {
+                if time <= decision || time > end || p.is_some() {
+                    return Err("event is outside its observation window".into());
+                }
+                match kind {
+                    "delivery" if !name.is_empty() || !value.is_boolean() => {
+                        return Err("delivery must be an unnamed bool".into());
+                    }
+                    "censor" if !name.is_empty() || value.as_bool() != Some(true) => {
+                        return Err("censor must be an unnamed True event".into());
+                    }
+                    "outcome" if name.trim().is_empty() || name.len() > 1024 || !finite(value) => {
+                        return Err("outcome must be finite numeric".into());
+                    }
+                    _ => {}
+                }
+            }
+            _ => return Err("event names an unknown opportunity or kind".into()),
+        }
+        if cells
+            .insert((unit.to_owned(), period, kind.to_owned(), name.to_owned()), e.clone())
+            .is_some()
+        {
+            return Err("duplicate events of the same kind for an opportunity".into());
+        }
+    }
+    let mut measurements = BTreeMap::<(String, i64, String), Vec<(String, Value, i64)>>::new();
+    for ((unit, period, kind, name), e) in &cells {
+        if kind == "outcome" || kind == "covariate" {
+            measurements.entry((unit.clone(), *period, kind.clone())).or_default().push((
+                name.clone(),
+                e["value"].clone(),
+                integer(e, "time")?,
+            ));
+        }
+    }
+    let mut rows = Vec::with_capacity(keys.len());
+    for ((unit, period), o) in &keys {
+        let lookup =
+            |kind: &str| cells.get(&(unit.clone(), *period, kind.to_owned(), String::new()));
+        let assignment = lookup("assignment");
+        let delivery = lookup("delivery");
+        let censor = lookup("censor");
+        if delivery.is_some() && assignment.is_none() {
+            return Err("delivery requires a prior assignment".into());
+        }
+        let outcomes = measurements
+            .get(&(unit.clone(), *period, "outcome".into()))
+            .cloned()
+            .unwrap_or_default();
+        if let Some(d) = delivery {
+            let t = integer(d, "time")?;
+            if outcomes.iter().any(|(_, _, ot)| *ot == t) {
+                return Err("delivery and outcome cannot tie".into());
+            }
+        }
+        if let Some(c) = censor {
+            let t = integer(c, "time")?;
+            if outcomes.iter().any(|(_, _, ot)| *ot >= t) {
+                return Err("an outcome cannot occur at or after censoring".into());
+            }
+        }
+        let covariates = measurements
+            .get(&(unit.clone(), *period, "covariate".into()))
+            .cloned()
+            .unwrap_or_default();
+        rows.push(json!({"opportunity":o,"assignment":assignment.map(|e|e["value"].clone()),"probability_one":assignment.and_then(|e|e.get("probability_one")).cloned(),"delivery":delivery.map(|e|e["value"].clone()),"outcomes":outcomes.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"covariates":covariates.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"censored":censor.is_some(),"window_complete":integer(o,"outcome_end")? <= cutoff}));
+    }
+    let canonical = json!({"version":1,"source_snapshot":source,"time_origin":origin,"cutoff":cutoff,"opportunities":keys.values().collect::<Vec<_>>(),"events":cells.values().collect::<Vec<_>>()});
+    let identity =
+        antecedent_core::blake3_hex(&serde_json::to_vec(&canonical).map_err(|e| e.to_string())?);
+    Ok(json!({"identity":identity,"rows":rows,"events":cells.values().collect::<Vec<_>>() }))
+}

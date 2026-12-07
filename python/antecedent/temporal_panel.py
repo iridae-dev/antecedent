@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from .errors import CausalTypeError, CausalValueError
@@ -121,6 +120,7 @@ class PreparedPanel:
     rows: tuple[PanelRow, ...]
     events: tuple[Event, ...]
     identity: str
+    _native_request: str = field(repr=False, compare=False)
 
     def study_columns(
         self, period: int, outcome: str, *, covariates: Sequence[str] = ()
@@ -163,6 +163,23 @@ class PreparedPanel:
             for name in names:
                 columns[name].append(before[name])
         return {name: tuple(values) for name, values in columns.items()}
+
+    def study_table(self, period: int, outcome: str, *, covariates: Sequence[str] = ()) -> object:
+        """Bind a checked numeric projection to its source and preparation identity.
+
+        Categorical assignment labels stay available via ``study_columns``; a
+        numeric study requires a caller-declared coding before this route can bind it.
+        """
+        from ._table_snapshot import Table, table
+
+        columns = self.study_columns(period, outcome, covariates=covariates)
+        owned = table(columns)
+        if owned._handle is None or owned._design:
+            raise CausalValueError("bound study table requires a numeric assignment projection")
+        handle = owned._handle.with_temporal_preparation(
+            self._native_request, period, outcome, list(covariates)
+        )
+        return Table(handle, owned.column_names)
 
     def longitudinal_inputs(self, outcome: str) -> LongitudinalInputs:
         """Materialize complete eligible histories for a named terminal outcome.
@@ -220,201 +237,47 @@ def prepare_panel(
     is at the decision instant; delivery and outcome are strictly later. No
     aggregation, carry-forward or missing-value filling occurs.
     """
-    _text(source_snapshot, "source_snapshot")
-    _int(time_origin, "time_origin")
-    _int(cutoff, "cutoff")
-    if cutoff < time_origin:
-        raise CausalValueError("cutoff must not precede time_origin")
+    from . import _native
+
     if not 0 < len(opportunities) <= MAX_OPPORTUNITIES or len(events) > MAX_EVENTS:
         raise CausalValueError("panel input bounds exceeded")
-    by_key: dict[tuple[str, int], Opportunity] = {}
-    grouped: dict[str, list[Opportunity]] = {}
-    action_type: type | None = None
-    for item in opportunities:
-        if not isinstance(item, Opportunity):
-            raise CausalTypeError("opportunities must contain Opportunity values")
-        _text(item.unit_id, "unit_id")
-        _int(item.period, "period")
-        _int(item.decision_time, "decision_time")
-        _int(item.outcome_end, "outcome_end")
-        if (
-            not 0 <= item.period < MAX_PERIODS
-            or type(item.eligible) is not bool
-            or not time_origin <= item.decision_time <= cutoff
-            or item.outcome_end <= item.decision_time
-        ):
-            raise CausalValueError("invalid opportunity period, eligibility or window")
-        alternatives = tuple(item.alternatives)
-        if (
-            not alternatives
-            or len(alternatives) > MAX_ACTIONS
-            or any(
-                type(a) not in (int, str)
-                or (type(a) is str and (not a.strip() or len(a) > 1024))
-                or (type(a) is int and not -(2**63) <= a < 2**63)
-                for a in alternatives
-            )
-            or len({type(a) for a in alternatives}) != 1
-            or len(set(alternatives)) != len(alternatives)
-        ):
-            raise CausalValueError(
-                "alternatives must be distinct bounded integer or string actions of one type"
-            )
-        if action_type is not None and type(alternatives[0]) is not action_type:
-            raise CausalValueError("all opportunities must use the same action type")
-        action_type = type(alternatives[0])
-        key = (item.unit_id, item.period)
-        if key in by_key:
-            raise CausalValueError("duplicate unit-period opportunity")
-        normalized = Opportunity(
-            item.unit_id,
-            item.period,
-            item.decision_time,
-            item.outcome_end,
-            item.eligible,
-            tuple(sorted(alternatives)),
+    if any(not isinstance(item, Opportunity) for item in opportunities):
+        raise CausalTypeError("opportunities must contain Opportunity values")
+    if any(not isinstance(item, Event) for item in events):
+        raise CausalTypeError("events must contain Event values")
+    try:
+        request = json.dumps(
+            {
+                "source_snapshot": source_snapshot,
+                "time_origin": time_origin,
+                "cutoff": cutoff,
+                "opportunities": [asdict(item) for item in opportunities],
+                "events": [asdict(item) for item in events],
+            },
+            allow_nan=False,
+            separators=(",", ":"),
         )
-        by_key[key] = normalized
-        grouped.setdefault(item.unit_id, []).append(normalized)
-    for items in grouped.values():
-        items.sort(key=lambda o: o.period)
-        if any(a.decision_time >= b.decision_time for a, b in zip(items, items[1:], strict=False)):
-            raise CausalValueError("decision times must increase with period")
-    cells: dict[tuple[str, int, str, str], Event] = {}
-    ids: set[str] = set()
-    for event in events:
-        if not isinstance(event, Event):
-            raise CausalTypeError("events must contain Event values")
-        _text(event.event_id, "event_id")
-        _text(event.unit_id, "unit_id")
-        _int(event.period, "period")
-        _int(event.time, "event time")
-        if not isinstance(event.name, str):
-            raise CausalTypeError("event name must be a string")
-        if event.event_id in ids:
-            raise CausalValueError("duplicate event identity")
-        ids.add(event.event_id)
-        opportunity = by_key.get((event.unit_id, event.period))
-        if opportunity is None or event.kind not in (
-            "assignment",
-            "delivery",
-            "covariate",
-            "outcome",
-            "censor",
-        ):
-            raise CausalValueError("event names an unknown opportunity or kind")
-        if not opportunity.eligible:
-            raise CausalValueError("events for an ineligible opportunity are not supported")
-        if event.time > cutoff or event.time < time_origin:
-            raise CausalValueError("event outside the declared time cutoff")
-        if event.kind == "assignment":
-            if (
-                event.name
-                or event.time != opportunity.decision_time
-                or type(event.value) is not type(opportunity.alternatives[0])
-                or event.value not in opportunity.alternatives
-            ):
-                raise CausalValueError("assignment must be an available action at decision_time")
-            if event.probability_one is not None and (
-                type(event.value) is not int
-                or any(a not in (0, 1) for a in opportunity.alternatives)
-            ):
-                raise CausalValueError("probability_one requires binary integer alternatives")
-            if event.probability_one is not None and (
-                not _finite(event.probability_one) or not 0 <= event.probability_one <= 1
-            ):
-                raise CausalValueError("probability_one must be finite and between zero and one")
-            if event.probability_one is not None and (
-                (event.value == 1 and event.probability_one == 0)
-                or (event.value == 0 and event.probability_one == 1)
-                or (opportunity.alternatives == (0,) and event.probability_one != 0)
-                or (opportunity.alternatives == (1,) and event.probability_one != 1)
-            ):
-                raise CausalValueError(
-                    "assignment probability conflicts with the available or observed action"
-                )
-        elif event.kind == "covariate":
-            _text(event.name, "covariate name")
-            if (
-                event.time >= opportunity.decision_time
-                or event.probability_one is not None
-                or not _finite(event.value)
-            ):
-                raise CausalValueError("covariate must be finite and observed before decision_time")
-        else:
-            if (
-                not opportunity.decision_time < event.time <= opportunity.outcome_end
-                or event.probability_one is not None
-            ):
-                raise CausalValueError("event is outside its observation window")
-            if event.kind == "delivery" and (event.name or type(event.value) is not bool):
-                raise CausalValueError("delivery must be an unnamed bool")
-            if event.kind == "censor" and (event.name or event.value is not True):
-                raise CausalValueError("censor must be an unnamed True event")
-            if event.kind == "outcome":
-                _text(event.name, "outcome name")
-                if not _finite(event.value):
-                    raise CausalValueError("outcome must be finite numeric")
-        cell_key = (event.unit_id, event.period, event.kind, event.name)
-        if cell_key in cells:
-            raise CausalValueError("duplicate events of the same kind for an opportunity")
-        cells[cell_key] = event
-    measurements: dict[tuple[str, int, str], list[tuple[str, float]]] = {}
-    outcome_times: dict[tuple[str, int], set[int]] = {}
-    for (unit, period, kind, name), event in cells.items():
-        if kind == "outcome":
-            outcome_times.setdefault((unit, period), set()).add(event.time)
-        if kind in ("outcome", "covariate"):
-            measurements.setdefault((unit, period, kind), []).append((name, float(event.value)))
-    rows = []
-    for (unit, period), opportunity in sorted(by_key.items()):
-        assignment = cells.get((unit, period, "assignment", ""))
-        delivery = cells.get((unit, period, "delivery", ""))
-        if delivery is not None and (assignment is None or delivery.time <= assignment.time):
-            raise CausalValueError("delivery requires a prior assignment")
-        censor = cells.get((unit, period, "censor", ""))
-        if censor is not None and any(
-            t >= censor.time for t in outcome_times.get((unit, period), set())
-        ):
-            raise CausalValueError("an outcome cannot occur at or after censoring")
-        outcomes = tuple(sorted(measurements.get((unit, period, "outcome"), ())))
-        covariates = tuple(sorted(measurements.get((unit, period, "covariate"), ())))
-        if delivery is not None and delivery.time in outcome_times.get((unit, period), set()):
-            raise CausalValueError("delivery and outcome cannot tie")
-        rows.append(
-            PanelRow(
-                opportunity,
-                None if assignment is None else assignment.value,  # type: ignore[arg-type]
-                None if assignment is None else assignment.probability_one,
-                None if delivery is None else bool(delivery.value),
-                outcomes,
-                covariates,
-                censor is not None,
-                opportunity.outcome_end <= cutoff,
-            )
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise CausalValueError(f"invalid panel request: {exc}") from exc
+    result = json.loads(_native.prepare_temporal_panel(request))
+    rows = tuple(
+        PanelRow(
+            Opportunity(
+                **{**row["opportunity"], "alternatives": tuple(row["opportunity"]["alternatives"])}
+            ),
+            row["assignment"],
+            row["probability_one"],
+            row["delivery"],
+            tuple(tuple(value) for value in row["outcomes"]),
+            tuple(tuple(value) for value in row["covariates"]),
+            row["censored"],
+            row["window_complete"],
         )
-    payload = {
-        "version": 1,
-        "source_snapshot": source_snapshot,
-        "time_origin": time_origin,
-        "cutoff": cutoff,
-        "opportunities": [
-            [o.unit_id, o.period, o.decision_time, o.outcome_end, o.eligible, list(o.alternatives)]
-            for o in sorted(by_key.values(), key=lambda o: (o.unit_id, o.period))
-        ],
-        "events": [
-            [e.event_id, e.unit_id, e.period, e.time, e.kind, e.value, e.name, e.probability_one]
-            for e in sorted(cells.values(), key=lambda e: (e.unit_id, e.period, e.kind, e.name))
-        ],
-    }
-    identity = hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
-    ordered_events = tuple(
-        sorted(cells.values(), key=lambda e: (e.unit_id, e.period, e.kind, e.name))
+        for row in result["rows"]
     )
+    ordered_events = tuple(Event(**event) for event in result["events"])
     return PreparedPanel(
-        source_snapshot, time_origin, cutoff, tuple(rows), ordered_events, identity
+        source_snapshot, time_origin, cutoff, rows, ordered_events, result["identity"], request
     )
 
 

@@ -20,13 +20,30 @@ pub struct TabularData {
     storage: OwnedColumnarStorage,
     /// Declared unit of every row. A declaration beside the data, outside its content digest.
     unit_key: Option<Arc<crate::unit_key::UnitKey>>,
+    preparation_lineage: Option<Arc<crate::preparation_lineage::PreparationLineage>>,
 }
 
 impl TabularData {
     /// Wrap owned storage.
     #[must_use]
     pub fn new(storage: OwnedColumnarStorage) -> Self {
-        Self { storage, unit_key: None }
+        Self { storage, unit_key: None, preparation_lineage: None }
+    }
+
+    /// Attach the native preparation provenance of this table.
+    #[must_use]
+    pub fn with_preparation_lineage(
+        mut self,
+        lineage: crate::preparation_lineage::PreparationLineage,
+    ) -> Self {
+        self.preparation_lineage = Some(Arc::new(lineage));
+        self
+    }
+
+    /// The preparation provenance when the input was created by a native preparation.
+    #[must_use]
+    pub fn preparation_lineage(&self) -> Option<&crate::preparation_lineage::PreparationLineage> {
+        self.preparation_lineage.as_deref()
     }
 
     /// This table holding `lease` for as long as it, its clones and the tables derived from
@@ -182,7 +199,11 @@ impl TabularData {
     ///
     /// A schema whose variable count is not the column count.
     pub fn with_schema(&self, schema: CausalSchema) -> Result<Self, DataError> {
-        Ok(Self::new(self.storage.with_schema(schema)?))
+        let mut rebound = Self::new(self.storage.with_schema(schema)?);
+        if let Some(lineage) = self.preparation_lineage() {
+            rebound = rebound.with_preparation_lineage(lineage.clone());
+        }
+        Ok(rebound)
     }
 }
 

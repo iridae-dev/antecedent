@@ -289,7 +289,10 @@ events = [
 ]
 panel = prepare_panel(opportunities, events, source_snapshot="snapshot-1", time_origin=0, cutoff=20)
 
-# Ordinary tabular study input: assignment, response and pretreatment baseline.
+# Bound numeric study input: the compiler retains its preparation lineage.
+study_table = panel.study_table(0, "response", covariates=("baseline",))
+
+# A conventional bare-column projection is useful elsewhere but is unbound.
 columns = panel.study_columns(0, "response", covariates=("baseline",))
 
 # The same records as complete histories for a declared longitudinal query.
@@ -301,9 +304,14 @@ query = LongitudinalRegime(
 )
 ```
 
-`columns` can be passed to an ordinary study with its own graph, query and
-assumptions; `query` can be passed to `antecedent.analyze` with
-`{"response": inputs.outcomes}`. The tabular adapter selects units eligible in the
+`study_table` can be passed to an ordinary study with its own graph, query and
+assumptions. Its native-checked cells and preparation declaration are bound to the
+compiled tabular data snapshot and retained in the result. The generic lineage is
+caller-attested; this does not authenticate the named source. `columns` and `inputs`
+are conventional, unbound projections. The bound table refuses longitudinal and
+other temporal queries with independently supplied histories until their equality
+with the prepared events can be checked; use the unbound projection when making
+such a query and retain its separate provenance. The tabular adapter selects units eligible in the
 requested period and refuses missing selected values; the longitudinal adapter
 requires complete balanced eligible histories. Neither fills missing values. The
 recorded probability is the caller's conditional probability of action 1; it is

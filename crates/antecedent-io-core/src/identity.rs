@@ -124,7 +124,8 @@ pub use snapshot::{
     CROSS_PRODUCT_INTERCEPT, CrossProductMomentsWire, DataPartitionIdentityWire,
     DataSnapshotIdentityWire, ImputationSpecWire, InterferenceSnapshotWire, LinearFitMomentsWire,
     MissingPolicyWire, NestedCounterfactualFitWire, ObservationIdentityWire,
-    ParticipantBindingWire, data_snapshot_digest, observation_identity_wire,
+    ParticipantBindingWire, PreparationLineageWire, data_snapshot_digest,
+    observation_identity_wire,
 };
 
 mod labels;
@@ -2148,6 +2149,7 @@ mod tests {
             nested_counterfactual_fit: None,
             linear_fit_moments: None,
             cross_product_moments: None,
+            preparation: None,
             participants: None,
             missing: None,
             sampling_design: None,

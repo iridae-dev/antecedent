@@ -387,6 +387,7 @@ version = "3.1.0"
 dependencies = [
  "antecedent",
  "antecedent-contract",
+ "antecedent-data",
  "arrow-array",
  "arrow-schema",
  "blake3",

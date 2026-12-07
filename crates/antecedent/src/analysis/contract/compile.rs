@@ -329,6 +329,27 @@ pub(super) fn contract_payloads(
     study: &Study,
     prepared: Option<&PreparedStudy>,
 ) -> Result<ContractPayloads, CausalError> {
+    // Inline histories are independently supplied query inputs. Until their row-wise
+    // equality with event preparation is checked, do not imply they came from it.
+    if matches!(
+        study.query,
+        antecedent_core::CausalQuery::LongitudinalRegime(_)
+            | antecedent_core::CausalQuery::SequentialContrast(_)
+            | antecedent_core::CausalQuery::HistoryMatch(_)
+            | antecedent_core::CausalQuery::TemporalEffect(_)
+            | antecedent_core::CausalQuery::TemporalDesign(_)
+            | antecedent_core::CausalQuery::PanelDid(_)
+            | antecedent_core::CausalQuery::Survival(_)
+            | antecedent_core::CausalQuery::SyntheticControl(_)
+    ) && let DataInput::Tabular(data) = &study.data
+        && data
+            .preparation_lineage()
+            .and_then(|lineage| lineage.declaration.as_deref())
+            .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
+            .is_some_and(|v| v["kind"] == "temporal_panel.v1")
+    {
+        return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
+    }
     let mut data_snapshot = data_snapshot_wire(
         &study.data,
         study.interference.as_ref(),
@@ -813,6 +834,17 @@ pub(super) fn data_snapshot_wire(
         nested_counterfactual_fit: None,
         linear_fit_moments: None,
         cross_product_moments: None,
+        preparation: match data_input {
+            DataInput::Tabular(data) => {
+                data.preparation_lineage().map(|lineage| antecedent_io::PreparationLineageWire {
+                    source_snapshot: lineage.source_snapshot.to_string(),
+                    preparation_identity: lineage.preparation_identity.to_string(),
+                    authority: "caller_attested".to_owned(),
+                    declaration: lineage.declaration.as_deref().map(str::to_owned),
+                })
+            }
+            _ => None,
+        },
         participants: participants.cloned(),
         missing,
         sampling_design,

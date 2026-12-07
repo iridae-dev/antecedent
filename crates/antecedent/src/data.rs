@@ -21,6 +21,8 @@ pub use antecedent_data::RowAccounting;
 pub use antecedent_data::TableView;
 /// Pooled multi-environment lagged frames with space/time dummies (J-PCMCI+).
 pub use antecedent_data::TimeDummyEncoding;
+/// Native source and preparation provenance bound to a table.
+pub use antecedent_data::preparation_lineage::PreparationLineage;
 /// Columnar storage and typed column views.
 pub use antecedent_data::{
     BooleanColumn, Float64Column, Int64Column, OwnedColumn, TimestampColumn, ValidityBitmap,

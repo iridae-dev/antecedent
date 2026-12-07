@@ -778,3 +778,6 @@ pub mod robust_decision;
 #[cfg(test)]
 #[path = "propagation_chain_decision_tests.rs"]
 mod propagation_chain_decision_tests;
+
+/// Bounded, non-inferential preparation of event histories.
+pub mod temporal_panel;

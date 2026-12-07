@@ -10845,6 +10845,7 @@ pub use antecedent_io::PosteriorAtomIdentityWire = antecedent_io_core::Posterior
 pub use antecedent_io::PosteriorPreparationWire = antecedent_io_core::PosteriorPreparationWire
 pub use antecedent_io::PosteriorQuantityWire = antecedent_io_core::PosteriorQuantityWire
 pub use antecedent_io::PosteriorRowWire = antecedent_io_core::PosteriorRowWire
+pub use antecedent_io::PreparationLineageWire = antecedent_io_core::PreparationLineageWire
 pub use antecedent_io::PriorArtifactBody = antecedent_io_core::PriorArtifactBody
 pub use antecedent_io::PriorCatalog = antecedent_io_core::PriorCatalog
 pub use antecedent_io::PriorMapping = antecedent_io_core::PriorMapping
