@@ -90,8 +90,10 @@ A reproducible preparation step turns timestamped records into inputs for the
 existing compiled longitudinal queries. Declare the unit and period, time origin,
 eligibility, available alternatives, assignment and its probability when known,
 actual exposure, observation windows and missingness or censoring. Retain the
-source snapshot and the preparation declaration. Verify ties and duplicate events,
-time-cutoff leakage, and the difference between no action, failed delivery and an
+source snapshot and the preparation declaration in the compiler's data identity
+and in exported results. Rust owns timing, eligibility, exposure, and censoring
+semantics. Python marshals the declarations and reads the prepared result. Verify
+ties and duplicate events, time-cutoff leakage, and the difference between no action, failed delivery and an
 unobserved outcome. One documented Python path should prepare the same records
 for both an observational comparison and a recorded randomized assignment, with
 each route checking its own assumptions. [Temporal designs](docs/guides/temporal-designs.md)
