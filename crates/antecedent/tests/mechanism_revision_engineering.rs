@@ -565,6 +565,60 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     assert!(matches!(consumed.payload, ConsumedRevisionPayload::Pooling { .. }));
 }
 
+#[test]
+fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
+    let composition =
+        StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let parent = session.version_of("Y").unwrap();
+    let pop_b =
+        RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
+    let child = session
+        .specialize(
+            "Y",
+            pop_b,
+            with_uncertainty(0.9, 0.6, 0.04, "pop_b", "fit:Y:pop_b", fx.fit1),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let pooling = |assumption: Option<&str>, tau, child_evidence| MechanismPoolingRequest {
+        parent: member(parent, fx.fit0),
+        children: vec![member(child, child_evidence)],
+        exchangeability: Exchangeability::ParentAndChildren,
+        assumption_id: assumption.map(str::to_owned),
+        tau,
+        continuity: ContinuityHandling::Refuse,
+    };
+    let fixed = || TauTreatment::Fixed(0.04);
+    let refused = |request: &MechanismPoolingRequest| {
+        session.pool(request, &fx.ledger, &ctx()).expect_err("the pooling is refused")
+    };
+    // A blank assumption name is no declaration.
+    let blank = refused(&pooling(Some("  "), fixed(), fx.fit1));
+    assert!(details(&blank).contains(&detail::POOLING_EXCHANGEABILITY_UNDECLARED), "{blank:?}");
+    // Evidence shared by the parent and a context is counted twice.
+    let shared = refused(&pooling(Some("exchangeable"), fixed(), fx.overlap_fit));
+    assert!(details(&shared).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{shared:?}");
+    // A between-context variance outside its domain, of either sign of non-finiteness.
+    for tau in [-0.1, f64::NAN, f64::INFINITY] {
+        let refusal = refused(&pooling(Some("exchangeable"), TauTreatment::Fixed(tau), fx.fit1));
+        assert!(details(&refusal).contains(&detail::POOLING_INPUTS_INVALID), "{tau}: {refusal:?}");
+    }
+    // A variable the lineage never held has no version to revise.
+    assert!(session.version_of("Z").is_none());
+}
+
 fn digest(byte: u8) -> SemanticDigest {
     SemanticDigest::from_bytes([byte; 32])
 }
@@ -763,13 +817,12 @@ mod value_of_information {
         }
     }
 
-    /// A stack of two alternative slopes of `Y` on `X`, validated on rows at `X = 1`.
-    fn stack_slopes(
+    /// The session and the two alternative candidates of slopes of `Y` on `X`.
+    fn stack_parts(
         fx: &Fixture,
         slopes: (f64, f64),
         uncertainty: Option<f64>,
-        ys: Vec<f64>,
-    ) -> antecedent::StackedMechanismComposition {
+    ) -> (MechanismRevisionSession, Vec<StackCandidate>) {
         let build = |slope: f64, artifact: &str, evidence: SourceId| match uncertainty {
             Some(variance) => with_uncertainty(slope, 0.0, variance, "pop", artifact, evidence),
             None => linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
@@ -797,21 +850,25 @@ mod value_of_information {
         let current = session.version_of("Y").unwrap();
         let first = session.composition().unwrap().clone();
         let second = session.composition_with(&[alt], &ctx()).unwrap();
+        let candidates = vec![
+            StackCandidate { label: "first".into(), composition: first, version: Some(current) },
+            StackCandidate { label: "second".into(), composition: second, version: Some(alt) },
+        ];
+        (session, candidates)
+    }
+
+    /// A stack of two alternative slopes of `Y` on `X`, validated on rows at `X = 1`.
+    fn stack_slopes(
+        fx: &Fixture,
+        slopes: (f64, f64),
+        uncertainty: Option<f64>,
+        ys: Vec<f64>,
+    ) -> antecedent::StackedMechanismComposition {
+        let (session, candidates) = stack_parts(fx, slopes, uncertainty);
         let n = ys.len();
         session
             .stack(
-                vec![
-                    StackCandidate {
-                        label: "first".into(),
-                        composition: first,
-                        version: Some(current),
-                    },
-                    StackCandidate {
-                        label: "second".into(),
-                        composition: second,
-                        version: Some(alt),
-                    },
-                ],
+                candidates,
                 StackValidation::Gaussian(SampleTable {
                     variables: vec!["X".into(), "Y".into()],
                     columns: vec![vec![1.0; n], ys],
@@ -962,5 +1019,120 @@ mod value_of_information {
             event: vec![("Y".into(), "1".into())],
         };
         assert!(stacked.decision_prior(&wrong, config, &ctx()).is_err());
+    }
+
+    #[test]
+    fn stacking_input_that_cannot_score_is_refused_with_its_detail() {
+        use antecedent_core::reason_details::mechanism_revision as detail;
+        let fx = fixture();
+        let (session, candidates) = stack_parts(&fx, (1.0, -1.0), None);
+        let attempt = |candidates: Vec<StackCandidate>, validation: StackValidation| {
+            session
+                .stack(
+                    candidates,
+                    validation,
+                    vec![
+                        EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                        EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                    ],
+                    &fx.ledger,
+                    StackingConfig::new(0, 1),
+                    &ctx(),
+                )
+                .err()
+                .expect("the input is refused")
+        };
+        let rows = |x: Vec<f64>, y: Vec<f64>| {
+            StackValidation::Gaussian(SampleTable {
+                variables: vec!["X".into(), "Y".into()],
+                columns: vec![x, y],
+            })
+        };
+        let invalid = |refusal: &antecedent::MechanismCompositionRefusal| {
+            assert!(details(refusal).contains(&detail::STACKING_VALIDATION_INVALID), "{refusal:?}");
+        };
+        // Not finite, in either column and of either sign.
+        invalid(&attempt(candidates.clone(), rows(vec![1.0, 1.0], vec![1.0, f64::NAN])));
+        invalid(&attempt(candidates.clone(), rows(vec![1.0, 1.0], vec![f64::INFINITY, 1.0])));
+        invalid(&attempt(candidates.clone(), rows(vec![f64::NEG_INFINITY, 1.0], vec![1.0, 1.0])));
+        // Columns of unequal length, and no rows at all.
+        invalid(&attempt(candidates.clone(), rows(vec![1.0, 1.0, 1.0], vec![1.0, -1.0])));
+        invalid(&attempt(candidates.clone(), rows(Vec::new(), Vec::new())));
+        // A variable without its column.
+        invalid(&attempt(
+            candidates.clone(),
+            StackValidation::Gaussian(SampleTable {
+                variables: vec!["X".into(), "Y".into()],
+                columns: vec![vec![1.0, 1.0]],
+            }),
+        ));
+        // Candidates that do not make a stack.
+        let good = || rows(vec![1.0, 1.0], vec![1.0, -1.0]);
+        let few = attempt(candidates[..1].to_vec(), good());
+        assert!(details(&few).contains(&detail::STACKING_CANDIDATES_INVALID), "{few:?}");
+        let mut repeated = candidates.clone();
+        repeated[1].label = repeated[0].label.clone();
+        let same = attempt(repeated, good());
+        assert!(details(&same).contains(&detail::STACKING_CANDIDATES_INVALID), "{same:?}");
+    }
+
+    #[test]
+    fn validation_that_shares_observations_with_the_fit_never_stacks() {
+        use antecedent_core::reason_details::mechanism_revision as detail;
+        let fx = fixture();
+        let (session, candidates) = stack_parts(&fx, (1.0, -1.0), None);
+        let rows = || {
+            StackValidation::Gaussian(SampleTable {
+                variables: vec!["X".into(), "Y".into()],
+                columns: vec![vec![1.0, 1.0], vec![1.0, -1.0]],
+            })
+        };
+        let attempt = |memberships: Vec<EvidenceMembership>| {
+            session
+                .stack(
+                    candidates.clone(),
+                    rows(),
+                    memberships,
+                    &fx.ledger,
+                    StackingConfig::new(0, 1),
+                    &ctx(),
+                )
+                .err()
+                .expect("the memberships are refused before any weight is formed")
+        };
+        let fit = || EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]);
+        let overlapping = attempt(vec![
+            fit(),
+            EvidenceMembership::new(EvidenceRole::Validation, [fx.overlap_fit]),
+        ]);
+        assert!(details(&overlapping).contains(&detail::MEMBERSHIP_VALIDATION_OVERLAPS_FIT));
+        let missing = attempt(vec![fit()]);
+        assert!(details(&missing).contains(&detail::MEMBERSHIP_VALIDATION_MISSING));
+        let unknown = SourceId::from_hex(&"0".repeat(64)).unwrap();
+        let refusal =
+            attempt(vec![fit(), EvidenceMembership::new(EvidenceRole::Validation, [unknown])]);
+        assert!(details(&refusal).contains(&detail::MEMBERSHIP_SOURCE_UNKNOWN));
+    }
+
+    #[test]
+    fn a_decision_prior_outside_its_state_family_or_basis_is_refused() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        // The weights of a replicate that was never drawn.
+        let basis =
+            StackedPriorConfig::new(1).with_weights(StackedWeightBasis::Replicate(usize::MAX));
+        assert!(stacked.decision_prior(&slope_state(), basis, &ctx()).is_err());
+        // A finite event of a Gaussian stack is not a state of this family.
+        let wrong = StackedDecisionState::EventProbability {
+            interventions: Vec::new(),
+            event: vec![("Y".into(), "1".into())],
+        };
+        assert!(stacked.decision_prior(&wrong, StackedPriorConfig::new(1), &ctx()).is_err());
+        // A parameter law that was never declared is not assumed away.
+        let declared = StackedDecisionState::MeanContrast {
+            contrast: at_one(),
+            uncertainty: StateUncertainty::DeclaredParameterLaw,
+        };
+        assert!(stacked.decision_prior(&declared, StackedPriorConfig::new(4), &ctx()).is_err());
     }
 }

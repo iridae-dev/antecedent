@@ -45,6 +45,9 @@
 
 mod common;
 
+use antecedent::analysis::mechanism_revision::{
+    FiniteValidationRows, StackedDecisionState, StackedPriorConfig,
+};
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
     MechanismPoolingRequest, MechanismRevisionSession, MechanismSource, PoolingMemberSpec,
@@ -59,11 +62,20 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_design::decision_structural::AtomEvidence;
+use antecedent_design::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
+};
+use antecedent_io_core::distribution_artifact::{
+    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
+};
+use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::stacked::CandidateDependence;
 use antecedent_model::compose::{
     ContrastArm, Domain, MeanContrast, MechanismForm, MechanismUncertainty, ParameterTerm,
-    SampleTable, UncertaintyMeaning,
+    SampleTable, TabularRow, UncertaintyMeaning,
 };
 use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
@@ -674,5 +686,321 @@ fn pooled_interval_covers_the_context_coefficient_at_fixed_tau() {
         &design,
         SEED_POOLED,
         pooled_band,
+    );
+}
+
+// ----------------------------------------------------------------------- finite stack, decision
+
+/// One exact fixture scored against its hand values. Each component of `truth` is a value and
+/// the tolerance it is held to.
+fn score(
+    test: &'static str,
+    label: &'static str,
+    product: &'static str,
+    dgp: &'static str,
+    query: &'static str,
+    unit: &'static str,
+    rows: u64,
+    compute: impl Fn() -> Vec<f64>,
+    truth: &[(f64, f64)],
+) {
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, REPORTED_LEVEL)
+            .labelled(label)
+            .measures("capability", unit)
+            .for_product(product);
+    let construction = Construction {
+        query: query.into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: REPORTED_LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let scope = ScopeFacts {
+        row_count: rows,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    let returned = compute();
+    let matched = returned.len() == truth.len()
+        && returned
+            .iter()
+            .zip(truth)
+            .all(|(got, (want, tolerance))| (got - want).abs() <= *tolerance);
+    assert!(matched, "{label}: {returned:?} vs {truth:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&returned, matched);
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
+}
+
+/// A declared two-level table mechanism.
+fn table(
+    variable: &str,
+    parents: &[&str],
+    configurations: &[(&[&str], [f64; 2])],
+    artifact: &str,
+    evidence: SourceId,
+) -> MechanismInput {
+    let levels = vec!["0".to_owned(), "1".to_owned()];
+    let categorical =
+        |name: &str| ScientificQuantity { units: "category".into(), ..quantity(name, "pop") };
+    MechanismInput {
+        declaration: MechanismDeclaration {
+            output: categorical(variable),
+            parents: parents.iter().map(|p| categorical(p)).collect(),
+            conditioning_variable_ids: parents.iter().map(|p| (*p).to_owned()).collect(),
+            origin: MechanismOriginKind::Fitted,
+            artifact_id: artifact.into(),
+            evidence_id: evidence.to_hex(),
+            latent_causes: Vec::new(),
+        },
+        source: MechanismSource::DeclaredTable {
+            levels: levels.clone(),
+            rows: configurations
+                .iter()
+                .map(|(config, p)| TabularRow {
+                    parent_levels: parents
+                        .iter()
+                        .zip(config.iter())
+                        .map(|(parent, level)| ((*parent).to_owned(), (*level).to_owned()))
+                        .collect(),
+                    probabilities: vec![("0".to_owned(), p[0]), ("1".to_owned(), p[1])],
+                })
+                .collect(),
+        },
+        output_support: Domain::Levels(levels.clone()),
+        parent_domains: parents
+            .iter()
+            .map(|p| ((*p).to_owned(), Domain::Levels(levels.clone())))
+            .collect(),
+        uncertainty: None,
+        latent_loadings: Vec::new(),
+    }
+}
+
+/// A stack of two finite candidates over a fair `X` and `Y | X`: candidate `A` copies `X` into
+/// `Y` with probability 0.8 and candidate `B` flips it with probability 0.8, validated on the
+/// rows `(1, 1)`, `(0, 0)` and `(1, 0)`. The density of a row is `0.5 P(y | x)`: two copies
+/// and one flip, so with `u = 0.8` and `v = 0.2` the optimum of
+/// `2 ln(w u + (1 - w) v) + ln(w v + (1 - w) u)` is `w = (2u - v) / (3 (u - v)) = 7/9`.
+fn finite_stack() -> StackedMechanismComposition {
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let fit0 = add(&mut ledger, "fit rows", 0..100);
+    let fit1 = add(&mut ledger, "second fit rows", 100..200);
+    let valid = add(&mut ledger, "held-out rows", 200..300);
+    let fair = table("X", &[], &[(&[], [0.5, 0.5])], "fit:X", fit0);
+    let copies = table("Y", &["X"], &[(&["0"], [0.8, 0.2]), (&["1"], [0.2, 0.8])], "fit:Y", fit0);
+    let flips =
+        table("Y", &["X"], &[(&["0"], [0.2, 0.8]), (&["1"], [0.8, 0.2])], "fit:Y:flipped", fit1);
+    let mut composition_request = request(vec![fair, copies], "pop");
+    composition_request.admit_declared_mechanisms = true;
+    let composition = StudyBuilder::mechanism_composition(composition_request, &ctx()).unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let current = session.version_of("Y").unwrap();
+    let alt =
+        session.add_alternative("Y", flips, &RevisionOptions::default()).unwrap().versions()[0];
+    let candidates = vec![
+        StackCandidate {
+            label: "A".into(),
+            composition: session.composition().unwrap().clone(),
+            version: Some(current),
+        },
+        StackCandidate {
+            label: "B".into(),
+            composition: session.composition_with(&[alt], &ctx()).unwrap(),
+            version: Some(alt),
+        },
+    ];
+    let rows = [("1", "1"), ("0", "0"), ("1", "0")];
+    let validation = FiniteValidationRows::new(
+        vec!["X".into(), "Y".into()],
+        rows.iter().map(|(x, y)| vec![(*x).to_owned(), (*y).to_owned()]).collect(),
+    )
+    .unwrap();
+    session
+        .stack(
+            candidates,
+            StackValidation::Finite(validation),
+            vec![
+                EvidenceMembership::new(EvidenceRole::Fit, [fit0, fit1]),
+                EvidenceMembership::new(EvidenceRole::Validation, [valid]),
+            ],
+            &ledger,
+            StackingConfig::new(30, 4),
+            &ctx(),
+        )
+        .unwrap()
+}
+
+#[doc = "antecedent-measurement-group 2710 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.finite_distribution.1 cov.mechanism_stacked_finite.not_applicable.frequentist.none.l95.finite_stack_distribution_and_event_probability_match_the_enumeration.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn finite_stack_distribution_and_event_probability_match_the_enumeration() {
+    // Weight 7/9 on `A`. Under `do(X = 1)`, `P(Y = 1)` is 0.8 under `A` and 0.2 under `B`, so
+    // the mixture is 7/9 * 0.8 + 2/9 * 0.2 = 2/3. The conjunction `X = 1, Y = 1` with nothing
+    // intervened is a fair `X` times that: 1/3.
+    let truth = [(7.0 / 9.0, 1e-5), (2.0 / 3.0, 1e-5), (1.0 / 3.0, 1e-5), (2.0 / 3.0, 1e-5)];
+    score(
+        "finite_stack_distribution_and_event_probability_match_the_enumeration",
+        "point",
+        "mechanism_revision.stacked_composition.finite_distribution.1",
+        "two_finite_structures_copy_and_flip",
+        "MechanismStackedFinite",
+        "structural.mechanism_revision_stacked_composition",
+        3,
+        || {
+            let stacked = finite_stack();
+            let distribution = stacked.outcome_distribution(&[("X", "1")], "Y", &ctx()).unwrap();
+            let event = stacked.event_probability(&[("X", "1")], &[("Y", "1")], &ctx()).unwrap();
+            let joint = stacked.event_probability(&[], &[("X", "1"), ("Y", "1")], &ctx()).unwrap();
+            vec![
+                stacked.weights().weights()[0],
+                distribution.probabilities()[1],
+                joint.point(),
+                event.point(),
+            ]
+        },
+        &truth,
+    );
+}
+
+fn exact_law(a: f64, b: f64) -> Box<DistributionArtifact> {
+    let q = |variable: &str, regime: &str| ScientificQuantity {
+        regime_id: regime.into(),
+        ..quantity(variable, "target")
+    };
+    let columns = [q("a", "do(a=1)"), q("b", "do(a=0)")];
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::InterventionalPredictive,
+        &columns,
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "structure".into(),
+            provider_id: "exact-law".into(),
+            rng_id: "deterministic_exact".into(),
+            snapshot_id: "enumeration".into(),
+            causal_contract_id: "checked".into(),
+        },
+    )
+    .unwrap();
+    Box::new(
+        DistributionArtifact::new(
+            DistributionMetadata {
+                version: 1,
+                identity,
+                axes: ["draw".into(), "quantity".into()],
+                shape: [2, 2],
+                weights: None,
+                supported: None,
+                calibration: DistributionCalibration::Exact,
+                trust: DistributionTrust::Unverified,
+                legacy_posterior: None,
+                legacy_bindings: None,
+            },
+            vec![a, b, a, b],
+        )
+        .unwrap(),
+    )
+}
+
+fn two_action_contract() -> DecisionContract {
+    let action = |id: &str, variable: &str, regime: &str| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs: vec![ScientificQuantity {
+            regime_id: regime.into(),
+            ..quantity(variable, "target")
+        }],
+        utility: UtilityExpr::Input(0),
+    };
+    DecisionContract {
+        actions: vec![action("A", "a", "do(a=1)"), action("B", "b", "do(a=0)")],
+        utility_units: "u".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::BayesOverStructures,
+    }
+}
+
+#[doc = "antecedent-measurement-group 2711 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.decision.1 cov.mechanism_stacked_decision.not_applicable.frequentist.none.l95.stacked_decision_values_are_the_weighted_structure_values.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_decision_values_are_the_weighted_structure_values() {
+    // Structure `A` pays 5 to action A and 3 to action B; structure `B` pays 1 and 4. With the
+    // weight 7/9 on the first structure the weighted values are 5 * 7/9 + 1 * 2/9 = 37/9 and
+    // 3 * 7/9 + 4 * 2/9 = 29/9, and action A is the better one.
+    let truth = [(37.0 / 9.0, 1e-4), (29.0 / 9.0, 1e-4), (1.0, 0.0)];
+    score(
+        "stacked_decision_values_are_the_weighted_structure_values",
+        "point",
+        "mechanism_revision.stacked_composition.decision.1",
+        "two_finite_structures_two_actions",
+        "MechanismStackedDecision",
+        "structural.mechanism_revision_stacked_composition",
+        3,
+        || {
+            let stacked = finite_stack();
+            let result = stacked
+                .decide(
+                    &two_action_contract(),
+                    vec![
+                        AtomEvidence::Evaluated(exact_law(5.0, 3.0)),
+                        AtomEvidence::Evaluated(exact_law(1.0, 4.0)),
+                    ],
+                )
+                .unwrap();
+            let a = result.actions[0].weighted_value.unwrap();
+            let b = result.actions[1].weighted_value.unwrap();
+            vec![a, b, if a > b { 1.0 } else { 0.0 }]
+        },
+        &truth,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2712 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.decision_prior.1 cov.mechanism_stacked_belief.not_applicable.frequentist.none.l95.stacked_decision_prior_is_the_weighted_structure_states.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_decision_prior_is_the_weighted_structure_states() {
+    // The state is the probability of `Y = 1` under `do(X = 1)`: 0.8 under the first structure
+    // and 0.2 under the second, with the stacking weights 7/9 and 2/9. The belief has one draw
+    // per structure, so its mean is 7/9 * 0.8 + 2/9 * 0.2 = 2/3.
+    let truth =
+        [(7.0 / 9.0, 1e-5), (2.0 / 9.0, 1e-5), (0.8, 1e-12), (0.2, 1e-12), (2.0 / 3.0, 1e-5)];
+    score(
+        "stacked_decision_prior_is_the_weighted_structure_states",
+        "point",
+        "mechanism_revision.stacked_composition.decision_prior.1",
+        "two_finite_structures_event_probability_state",
+        "MechanismStackedBelief",
+        "structural.mechanism_revision_stacked_composition",
+        3,
+        || {
+            let stacked = finite_stack();
+            let state = StackedDecisionState::EventProbability {
+                interventions: vec![("X".into(), "1".into())],
+                event: vec![("Y".into(), "1".into())],
+            };
+            let prior = stacked.decision_prior(&state, StackedPriorConfig::new(1), &ctx()).unwrap();
+            let weights = prior.structure_weights();
+            let first = prior.states_of(0).unwrap()[0];
+            let second = prior.states_of(1).unwrap()[0];
+            vec![weights[0], weights[1], first, second, weights[0] * first + weights[1] * second]
+        },
+        &truth,
     );
 }

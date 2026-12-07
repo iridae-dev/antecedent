@@ -208,12 +208,14 @@ fn stacked_refusal(error: StackedError) -> Refusal {
         StackedError::Stacking(StackingError::Search { stop, summary, .. }) => {
             search_refusal(stop, "stack", summary)
         }
-        StackedError::TooFewCandidates { .. }
+        StackedError::Stacking(StackingError::CandidateCount { .. })
+        | StackedError::TooFewCandidates { .. }
         | StackedError::DuplicateLabel(_)
         | StackedError::IncompatibleCandidate { .. } => {
             refusal_of(invalid, "stack", detail::STACKING_CANDIDATES_INVALID, error.to_string())
         }
-        StackedError::MissingVariable(_)
+        StackedError::Stacking(StackingError::EmptyValidation)
+        | StackedError::MissingVariable(_)
         | StackedError::MalformedRows(_)
         | StackedError::NonFiniteObservation { .. }
         | StackedError::SingularCandidate { .. }

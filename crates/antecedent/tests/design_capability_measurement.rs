@@ -18,7 +18,7 @@ use std::sync::Arc;
 use antecedent::analysis::design_planning_programs::compile_identification_repair;
 use antecedent::analysis::design_ranking::{
     CandidateDeclWire, CostDeclWire, DesignRankingRequestWire, ExternalDeclWire,
-    ExternalLawDeclWire, ProviderDeclWire, SignalDeclWire, evaluate,
+    ExternalLawDeclWire, PriorDeclWire, ProviderDeclWire, SignalDeclWire, evaluate,
 };
 use antecedent::analysis::input_decision_programs::{
     compile_evidence_obligations, compile_finite_action_decision, compile_prior_signal_adaptation,
@@ -858,6 +858,49 @@ fn ranking_net_values_match_the_frozen_signals() {
                 entries[0].evpi,
                 flag(forward.identity() == reversed.identity()),
             ]
+        },
+        &truth,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2713 once"]
+#[doc = "antecedent-measurement-assay capability:planning.design_ranking_evaluation design_ranking_artifact.1 cov.design_ranking_artifact.not_applicable.frequentist.none.l95.ranking_values_a_weighted_draws_belief_by_enumeration.v2_validation_not_applicable.weighted"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn ranking_values_a_weighted_draws_belief_by_enumeration() {
+    // Guess the binary state with weights 1/4 on 0 and 3/4 on 1. The prior value is 3/4 and
+    // perfect information is worth 1 - 3/4 = 1/4. A signal that matches the state with
+    // probability 9/10 reads 0 with probability 3/10 and then leaves the state 1 with
+    // probability 1/4 (value 3/4), and reads 1 with probability 7/10 and then leaves it 1 with
+    // probability 27/28 (value 27/28), so the expected value is 9/10 and EVSI is 3/20. The
+    // study costs nothing, so the net is 3/20.
+    let truth = [(0.15, 1e-12), (0.25, 1e-12), (0.15, 1e-12), (1.0, 0.0)];
+    score(
+        "ranking_values_a_weighted_draws_belief_by_enumeration",
+        "weighted",
+        "planning.design_ranking_evaluation",
+        "design_ranking_artifact.1",
+        "weighted_binary_state_belief",
+        "DesignRankingArtifact",
+        1,
+        || {
+            let weighted = |identity: &str| {
+                let mut wire = ranking_wire(
+                    vec![external_candidate("cand-1", 0.9, 0.0, "utility", 1)],
+                    "utility",
+                    1.0,
+                );
+                wire.decision.prior = PriorDeclWire::WeightedDraws {
+                    states: vec![0.0, 1.0],
+                    weights: vec![0.25, 0.75],
+                    identity: Some(identity.to_owned()),
+                };
+                wire
+            };
+            let evaluated = evaluate(weighted("prior-1"), &ctx()).unwrap();
+            let entry = &evaluated.ranking().entries[0];
+            let named_elsewhere = evaluate(weighted("another-belief"), &ctx()).is_err();
+            vec![entry.evsi, entry.evpi, entry.net_value.unwrap(), flag(named_elsewhere)]
         },
         &truth,
     );

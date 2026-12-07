@@ -34492,6 +34492,63 @@ boundary = "The stack is a predictive mixture on the validation rows; it is not 
 truth_grid_allocation = "No repeated-sampling grid; the declared point checks are the cited fixtures."
 
 [[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.finite_distribution.1"
+fields = ["StackedMechanismComposition.outcome_distribution", "StackedMechanismComposition.event_probability"]
+method = "The exact stacking-weighted mixture of the candidates' finite distributions and event probabilities."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "Two finite candidates (copy and flip with probability 0.8) over a fair X, stacked on the rows (1,1), (0,0), (1,0): the weight on the first is 7/9, P(Y = 1 | do(X = 1)) is 2/3 and P(X = 1, Y = 1) is 1/3 by enumeration."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::finite_stack_distribution_and_event_probability_match_the_enumeration"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_finite.not_applicable.frequentist.none.l95.finite_stack_distribution_and_event_probability_match_the_enumeration.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The stack is a predictive mixture on the validation rows; it is not a posterior over structures."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.decision.1"
+fields = ["StackedMechanismComposition.decide"]
+method = "The weighted value of each action over the structures, with the stacking weights as structure probabilities, and the action it selects."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.decide"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "The finite stack of the finite-distribution output with exact structure laws paying 5 and 3, and 1 and 4, to two actions: the weighted values are 37/9 and 29/9 and the first action is selected."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_decision_values_are_the_weighted_structure_values"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_decision.not_applicable.frequentist.none.l95.stacked_decision_values_are_the_weighted_structure_values.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The weights are those of a predictive mixture, not posterior model probabilities."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.decision_prior.1"
+fields = ["StackedMechanismComposition.decision_prior", "StackedDecisionPrior.state_prior"]
+method = "The belief over a decision state as one draw set per structure with the stacking weights as masses, declared to the design ranking as weighted draws."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.decision_prior"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "The finite stack of the finite-distribution output with the state P(Y = 1 | do(X = 1)): states 0.8 and 0.2 with weights 7/9 and 2/9 and mean 2/3."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_decision_prior_is_the_weighted_structure_states"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_belief.not_applicable.frequentist.none.l95.stacked_decision_prior_is_the_weighted_structure_states.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The value of information over this belief is the design ranking's, scored and verified with that unit."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record.inference_outputs]]
 id = "mechanism_revision.stacked_composition.contrast_interval.1"
 fields = ["StackedMechanismComposition.contrast_interval"]
 method = "The equal-tailed interval at the stated level of the mixture of normals whose component k is the candidate's contrast and its first-order (delta-method) variance, weighted by the stacking weights."
