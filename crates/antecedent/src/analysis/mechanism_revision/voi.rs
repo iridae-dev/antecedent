@@ -524,8 +524,9 @@ impl StackedMechanismComposition {
     }
 
     /// The expected value of sample information of the candidate studies of `request` over the
-    /// structures of the stack: [`Self::decision_prior`] evaluated by
-    /// [`evaluate_evsi_with_context`], unchanged.
+    /// structures of the stack: the belief of [`Self::decision_prior`] evaluated by
+    /// [`evaluate_evsi_with_context`], unchanged, and published by the stacked composition's
+    /// unit.
     ///
     /// The value is conditional on the stack, which is a predictive mixture and not a
     /// posterior over structures, and carries no coverage claim.
@@ -546,20 +547,27 @@ impl StackedMechanismComposition {
         state_quantity: Option<&antecedent_contract::ScientificQuantity>,
         ctx: &ExecutionContext,
     ) -> Result<StackedValueOfInformation, Refusal> {
-        if let Some(state_quantity) = state_quantity {
-            super::super::design_ranking::require_signal_states_match(
-                state_quantity,
-                &request.candidates,
-            )
-            .map_err(|e| unsupported(e.to_string()))?;
-        }
-        let prior = self.decision_prior(state, config, ctx)?;
-        // The engine's belief: the draws and one mass per row, copied out of the prior.
-        let _belief = admit_belief(ctx, prior.rows(), 2, "stacked belief for the engine")?;
-        let report = evaluate_evsi_with_context(problem, &prior.prior(), request, ctx)
-            .map_err(|e| evsi_refusal(&e))?
-            .into_report();
-        Ok(StackedValueOfInformation { prior, report })
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.value_of_information",
+            || {
+                if let Some(state_quantity) = state_quantity {
+                    super::super::design_ranking::require_signal_states_match(
+                        state_quantity,
+                        &request.candidates,
+                    )
+                    .map_err(|e| unsupported(e.to_string()))?;
+                }
+                let prior = self.build_prior(state, config, ctx)?;
+                // The engine's belief: the draws and one mass per row, copied out of the prior.
+                let _belief = admit_belief(ctx, prior.rows(), 2, "stacked belief for the engine")?;
+                let report = evaluate_evsi_with_context(problem, &prior.prior(), request, ctx)
+                    .map_err(|e| evsi_refusal(&e))?
+                    .into_report();
+                Ok(StackedValueOfInformation { prior, report })
+            },
+        )
     }
 }
 

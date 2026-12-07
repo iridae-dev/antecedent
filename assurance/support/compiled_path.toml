@@ -6564,18 +6564,6 @@ disposition = "prepared"
 witness = "rebuild(&self.base, &current, &self.inputs, ctx)?"
 
 [[rust_result]]
-path = "antecedent::StackedMechanismComposition::decision_prior"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "computed"
-witness = "self.build_prior(state, config, ctx)"
-
-[[rust_result]]
-path = "antecedent::StackedMechanismComposition::value_of_information"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "forwarded"
-witness = "evaluate_evsi_with_context(problem, &prior.prior(), request, ctx)"
-
-[[rust_result]]
 path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
 source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
 disposition = "prepared"

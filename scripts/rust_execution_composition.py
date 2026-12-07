@@ -271,7 +271,7 @@ def classify_composition(root, fn, definition, original: str) -> dict | None:
         reading = _joint_law(root, fn, definition, body)
     elif source == "mechanism_composition.rs":
         reading = _mechanism(root, fn, definition, body)
-    elif source == "mechanism_revision.rs":
+    elif source in ("mechanism_revision.rs", "mechanism_revision/voi.rs"):
         reading = _revision(definition, fn, body)
     elif source == "recalc_composite.rs" and owner == "CompositeSession":
         if (fn.name == "execute" and body.startswith(
