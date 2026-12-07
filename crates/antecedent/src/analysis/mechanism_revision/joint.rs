@@ -617,6 +617,12 @@ impl PooledMechanismSet {
         self.joint.as_ref().map(|j| &j.admission)
     }
 
+    /// The exchangeability a joint pooling declared.
+    #[must_use]
+    pub fn joint_exchangeability(&self) -> Option<super::ModelExchangeability> {
+        self.joint.as_ref().map(|j| j.exchangeability)
+    }
+
     /// The number of contexts (parent first) of the pooling.
     #[must_use]
     pub fn member_count(&self) -> usize {

@@ -1458,6 +1458,11 @@ impl PooledHandle {
         .to_string())
     }
 
+    /// Whether the pooling is joint.
+    fn is_joint(&self) -> bool {
+        self.inner.joint_admission().is_some()
+    }
+
     /// The joint pooling's summaries: coordinates, admission, between-context covariance,
     /// common mean, and per-context posterior mean, covariance and own weights.
     fn joint_json(&self) -> PyResult<String> {
@@ -1470,6 +1475,10 @@ impl PooledHandle {
         let (mean, mean_covariance) = self.inner.common_mean().unzip();
         Ok(json!({
             "identity": admission.identity().to_hex(),
+            "exchangeability": match self.inner.joint_exchangeability() {
+                Some(ModelExchangeability::ChildrenAroundParent) => "children_around_parent",
+                _ => "parent_and_children",
+            },
             "coordinates": coordinates.iter().map(parameter_json).collect::<Vec<_>>(),
             "between_kind": format!("{:?}", admission.between).to_lowercase(),
             "covariance_id": admission.covariance_id,
