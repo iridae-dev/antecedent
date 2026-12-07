@@ -10014,12 +10014,6 @@ codes = ["invalid_argument"]
 meaning = "Original source, method, identity or resource validation rejects incompatible inputs before granting measured scalar authority."
 
 [[detail]]
-id = "nested_markov.bayesian_invalid_options"
-family = "nested_markov"
-codes = ["invalid_argument"]
-meaning = "Original source, method, identity or resource validation rejects incompatible inputs before granting measured scalar authority."
-
-[[detail]]
 id = "nested_markov.bayesian_invalid_prior"
 family = "nested_markov"
 codes = ["invalid_argument"]
