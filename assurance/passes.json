@@ -1,6 +1,6 @@
 {
-  "pass:formal:acceptance.retained_artifact": "54ea41c996b7672855aa79b79ad82a4ee73bee9b538d916bccd116b179d16ea0",
-  "pass:formal:acceptance.retained_expected_identity": "8cc0e9199a3165f033a89527f740f9cff6c0b1095a2c5e81a472b639b074aa82",
+  "pass:formal:acceptance.retained_artifact": "6d1471a9963de804052a09f0b0117d682b0b2900c005f2a6f4e582af9fcdae5f",
+  "pass:formal:acceptance.retained_expected_identity": "0c49da029d7011a1e08778149ace763a4f57c220758578b2a05abe6fbacc91b7",
   "pass:formal:claim_standing.derivations_never_raised": "d0c23d70d7e4e5c856229dde2cd3f1e54876c084188021011fec654678567be0",
   "pass:formal:claim_standing.handoff_chain_keeps_losses": "69f3346006400000bd3061fb15d58875efbbb2a7ade0bf54c1dac171f6b0ccdc",
   "pass:formal:claim_standing.never_raised": "f0d7771a3cc01074f01a75a2d4071fa27ad34bfe39967444f92b06e729e55c2f",
@@ -9,7 +9,7 @@
   "pass:formal:execution.ordered_checkpoint_prefix": "ba4aaef7f459bdbfa08dea442568ecb651cba5b234a1cd3add363ff230a722a3",
   "pass:formal:identity.canonical_framing_injective": "d28e0d99d89b2821c8301e1e96b7e6d8989e370eb7827bb918092e716e7e5d09",
   "pass:formal:identity.order_insensitive_declarations": "b6242e54ea0aaef3093da8eada7a2bc11d16120c1947bc6c1b7f047c5f3832b6",
-  "pass:formal:identity.static_graph_and_law_identities": "a0f24a8a8270f346dd6477a038dbd8ff886061db6ef92c20e04f2d0e04e17e18",
+  "pass:formal:identity.static_graph_and_law_identities": "a4a87249b5d9069d8682e76b0608989642e7a3a9bcc75a04c52f1fed4019578c",
   "pass:formal:revalidation.raised_only_by_recomputation": "8b511b4b640c884355770804590867ee507c7930a75149e62769375c4fb42019",
   "pass:formal:support.summary_never_better_than_label": "3fef9efe358d3ea4d830b95f0e52ab2da61cc5a715ba3e2f06be442c3070e2f9",
   "pass:measurement:cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_1200.v2_validation_not_applicable": "d0c135dd9be66b8ccb9173b584b51469894f1248e4b86587ba99375b11cd488c",
