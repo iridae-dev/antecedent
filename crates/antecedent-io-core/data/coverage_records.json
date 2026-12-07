@@ -2188,6 +2188,66 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting",
+      "query": "AdaptiveWeight",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 4,
+      "n_max": 4,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 4,
+          "n_max": 4,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 4,
+          "n_max": 4,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 4,
+          "n_max": 4,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/adaptive_inference_measurement.rs::hand_scores_four_units",
+      "test": "crates/antecedent/tests/adaptive_inference_measurement.rs::adaptive_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.adjusted_covariance.not_applicable.frequentist.none.l95.adjusted_covariance_matches_the_orthogonal_ols.v2_validation_not_applicable.hand_value",
       "query": "AdjustedCovariance",
       "graph_class": "NotApplicable",
@@ -3182,6 +3242,66 @@
       "dgp": "crates/antecedent/tests/adaptive_procedure_measurement.rs::four_units_fixed_half_alpha_0_5",
       "test": "crates/antecedent/tests/adaptive_procedure_measurement.rs::adaptive_procedure_matches_the_fixture",
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+    },
+    {
+      "id": "cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence",
+      "query": "AnytimeSequence",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 200,
+      "n_max": 200,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 200,
+          "n_max": 200,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 200,
+          "n_max": 200,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 200,
+          "n_max": 200,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/adaptive_inference_measurement.rs::one_hundred_fifty_then_fifty",
+      "test": "crates/antecedent/tests/adaptive_inference_measurement.rs::adaptive_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.arrow_strength.not_applicable.frequentist.none.l95.fitted_model_arrow_strengths_match_the_hand_formulas.v2_validation_not_applicable.hand_value",
@@ -28732,6 +28852,126 @@
       "dgp": "crates/antecedent/tests/sample_split_effect_measurement.rs::supported_family_data",
       "test": "crates/antecedent/tests/sample_split_effect_measurement.rs::sample_split_measured_source_nominal_95_coverage",
       "measurement_sha": "a7b9fe1612d1e139330dd0338ec436dfd1810cfc"
+    },
+    {
+      "id": "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
+      "query": "AverageEffect",
+      "graph_class": "Cpdag",
+      "structure": "discovered_sample_split",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "sample_split.pc_parcorr.linear_adjustment",
+      "interval_method": "analytic_se",
+      "se_kind": "homoskedastic",
+      "dependence": "disjoint_rows",
+      "posterior": "",
+      "functional": "all_observed.mean.named_boundary:misspecified_test",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 300,
+      "n_max": 1200,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.0",
+      "mcse": "0.0",
+      "replicates": 236,
+      "boundary": true,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 300,
+          "n_max": 300,
+          "observed": "0.0",
+          "mcse": "0.0",
+          "replicates": 236,
+          "boundary": true
+        },
+        {
+          "point": 1,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.0",
+          "mcse": "0.0",
+          "replicates": 243,
+          "boundary": true
+        },
+        {
+          "point": 2,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.0",
+          "mcse": "0.0",
+          "replicates": 245,
+          "boundary": true
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "named_boundary",
+      "dgp": "crates/antecedent/tests/sample_split_effect_measurement.rs::misspecified_test_family_data",
+      "test": "crates/antecedent/tests/sample_split_effect_measurement.rs::sample_split_misspecified_test_boundary_95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable",
+      "query": "AverageEffect",
+      "graph_class": "Cpdag",
+      "structure": "discovered_sample_split",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "sample_split.pc_parcorr.linear_adjustment",
+      "interval_method": "analytic_se",
+      "se_kind": "homoskedastic",
+      "dependence": "disjoint_rows",
+      "posterior": "",
+      "functional": "all_observed.mean.named_boundary:weak_edges",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 300,
+      "n_max": 1200,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9245283018867925",
+      "mcse": "0.03628392255248389",
+      "replicates": 53,
+      "boundary": true,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 300,
+          "n_max": 300,
+          "observed": "0.9342105263157895",
+          "mcse": "0.02843765545627031",
+          "replicates": 76,
+          "boundary": true
+        },
+        {
+          "point": 1,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.9245283018867925",
+          "mcse": "0.03628392255248389",
+          "replicates": 53,
+          "boundary": true
+        },
+        {
+          "point": 2,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9655172413793104",
+          "mcse": "0.03388301272003567",
+          "replicates": 29,
+          "boundary": true
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "named_boundary",
+      "dgp": "crates/antecedent/tests/sample_split_effect_measurement.rs::weak_edge_family_data",
+      "test": "crates/antecedent/tests/sample_split_effect_measurement.rs::sample_split_weak_edges_boundary_95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.average_effect.cpdag.frequentist.analytic_se.l95.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none",
@@ -58927,6 +59167,66 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian",
+      "query": "BayesianPosterior",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 12,
+      "n_max": 12,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/adaptive_inference_measurement.rs::six_failures_then_six_successes",
+      "test": "crates/antecedent/tests/adaptive_inference_measurement.rs::adaptive_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary",
       "query": "BinaryPrevalence",
       "graph_class": "NotApplicable",
@@ -59273,6 +59573,48 @@
       "dgp": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::binary_misclassification_se_0_9_sp_0_8_estimated_from_validation_sample_prevalence_0_5",
       "test": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::latent_measured_correction_prevalence_0_5_l95",
       "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+    },
+    {
+      "id": "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable",
+      "query": "BridgedClaimInterval",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "claim_value",
+      "inference": "Frequentist",
+      "estimator": "scientific_bridge_affine",
+      "interval_method": "normal_exact_transform",
+      "se_kind": "declared_source_standard_error",
+      "dependence": "source_independent_of_mapping_evidence",
+      "posterior": "",
+      "functional": "bridge=preference_realized_behavior;direction=none",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.94",
+      "mcse": "0.011874342087037922",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::affine_0_1_plus_0_6_x_of_0_5_se_0_05",
+      "test": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs::affine_bridge_interval_contains_the_fixture_value",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable",
@@ -61362,6 +61704,66 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share",
+      "query": "Choice",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Bayesian",
+      "estimator": "",
+      "interval_method": "posterior_quantile",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 15,
+      "n_max": 60,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.955",
+      "mcse": "0.010365206220813944",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 15,
+          "n_max": 15,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 30,
+          "n_max": 30,
+          "observed": "0.96",
+          "mcse": "0.009797958971132717",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 60,
+          "n_max": 60,
+          "observed": "0.9575",
+          "mcse": "0.010086345968684594",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/compiled_twins_interval_families.rs::dirichlet_prior_predictive_choice_shares",
+      "test": "crates/antecedent/tests/compiled_twins_interval_families.rs::compiled_interval_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable",
       "query": "ChoiceExperimentShare",
       "graph_class": "NotApplicable",
@@ -62097,6 +62499,241 @@
       "dgp": "crates/antecedent/tests/learned_continuous_measurement.rs::learned_continuous_nested_cohort_good_overlap",
       "test": "crates/antecedent/tests/learned_continuous_measurement.rs::learned_trial_aipw_nested_cohort_continuous_mean_contrast",
       "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+    },
+    {
+      "id": "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism",
+      "query": "ClassicalTransport",
+      "graph_class": "Admg",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Frequentist",
+      "estimator": "mechanism.contamination",
+      "interval_method": "identified_set",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "fixture baseline inside the published range"
+      },
+      "dgp": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::conditional_mechanism",
+      "test": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::assumption_range_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism",
+      "query": "ClassicalTransport",
+      "graph_class": "Admg",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Frequentist",
+      "estimator": "mechanism.contamination",
+      "interval_method": "identified_set",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "fixture baseline inside the published range"
+      },
+      "dgp": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::joint_mechanism",
+      "test": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::assumption_range_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel",
+      "query": "ClassicalTransport",
+      "graph_class": "Admg",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Frequentist",
+      "estimator": "mechanism.contamination",
+      "interval_method": "identified_set",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "fixture baseline inside the published range"
+      },
+      "dgp": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::outcome_kernel",
+      "test": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::assumption_range_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism",
+      "query": "ClassicalTransport",
+      "graph_class": "Admg",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Frequentist",
+      "estimator": "mechanism.contamination",
+      "interval_method": "identified_set",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "fixture baseline inside the published range"
+      },
+      "dgp": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::root_mechanism",
+      "test": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::assumption_range_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel",
+      "query": "ClassicalTransport",
+      "graph_class": "Admg",
+      "structure": "fixed",
+      "modality": "exact",
+      "inference": "Frequentist",
+      "estimator": "mechanism.contamination",
+      "interval_method": "identified_set",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1,
+      "n_max": 1,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 1,
+          "n_max": 1,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "one_sided",
+      "one_sided": {
+        "side": "lower",
+        "target": "0.95",
+        "criterion": "fixture baseline inside the published range"
+      },
+      "dgp": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::treatment_level_kernel",
+      "test": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs::assumption_range_table",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable",
@@ -113701,6 +114338,66 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping",
+      "query": "ExpectedLossStop",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 12,
+      "n_max": 12,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 12,
+          "n_max": 12,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/adaptive_inference_measurement.rs::six_failures_then_six_successes",
+      "test": "crates/antecedent/tests/adaptive_inference_measurement.rs::adaptive_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value",
       "query": "ExperimentPlanning",
       "graph_class": "NotApplicable",
@@ -114978,6 +115675,66 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries",
+      "query": "GroupSequential",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 3,
+      "n_max": 3,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 3,
+          "n_max": 3,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 3,
+          "n_max": 3,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 3,
+          "n_max": 3,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/adaptive_inference_measurement.rs::three_equal_looks_alpha_0_025",
+      "test": "crates/antecedent/tests/adaptive_inference_measurement.rs::adaptive_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.hawkes_parameter_bridge.not_applicable.frequentist.none.l95.bridge_carries_the_affine_map_of_the_kernel_direct_mass.v2_validation_not_applicable.affine_map",
       "query": "HawkesParameterBridge",
       "graph_class": "NotApplicable",
@@ -115306,6 +116063,126 @@
       "dgp": "crates/antecedent/tests/design_capability_measurement.rs::two_confounders",
       "test": "crates/antecedent/tests/design_capability_measurement.rs::joint_confounder_study_ranks_first",
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+    },
+    {
+      "id": "cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
+      "query": "IdentifiedSet",
+      "graph_class": "None",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "iid_sampling_assumption_union_v1",
+      "interval_method": "bonferroni_basic_bootstrap",
+      "se_kind": "",
+      "dependence": "iid_units_joint_resampling",
+      "posterior": "",
+      "functional": "joint_set_endpoints:template=5d4b6e6063d0edef2bcfa7dec2f2e5cc5a515a87230d2e002dd9510326cd4178:replicates=200",
+      "identification": "partial",
+      "nominal": "0.95",
+      "n_min": 60,
+      "n_max": 240,
+      "replicates_min": 200,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.93",
+      "mcse": "0.01275735082217307",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 60,
+          "n_max": 60,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 120,
+          "n_max": 120,
+          "observed": "0.96",
+          "mcse": "0.009797958971132717",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 240,
+          "n_max": 240,
+          "observed": "0.9345",
+          "mcse": "0.005532167296819575",
+          "replicates": 2000,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "none",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/iid_sampling_assumption_union_measurement.rs::iid_gaussian_mean_plus_fixed_unit_assumption",
+      "test": "crates/antecedent/tests/iid_sampling_assumption_union_measurement.rs::iid_sampling_assumption_union_joint_endpoints_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
+      "query": "IdentifiedSet",
+      "graph_class": "None",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "cluster_sampling_assumption_union_v1",
+      "interval_method": "bonferroni_basic_cluster_bootstrap",
+      "se_kind": "",
+      "dependence": "independent_clusters_whole_group_resampling",
+      "posterior": "",
+      "functional": "joint_set_endpoints:cluster_template=1fe77a2085cea7688bd3b6688a5a673aa434d7e3aa114329692edaed4133e7a6:replicates=200",
+      "identification": "partial",
+      "nominal": "0.95",
+      "n_min": 60,
+      "n_max": 240,
+      "replicates_min": 200,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.929",
+      "mcse": "0.005742778073371805",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 60,
+          "n_max": 60,
+          "observed": "0.929",
+          "mcse": "0.005742778073371805",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 120,
+          "n_max": 120,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 240,
+          "n_max": 240,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "none",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/cluster_sampling_assumption_union_measurement.rs::independent_gaussian_clusters_two_units_plus_fixed_bias",
+      "test": "crates/antecedent/tests/cluster_sampling_assumption_union_measurement.rs::cluster_sampling_assumption_union_joint_endpoints_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value",
@@ -146295,8 +147172,8 @@
       "replicates_min": 0,
       "posterior_draws_min": 400,
       "unidentified_mass_max": "0.0",
-      "observed": "0.894",
-      "mcse": "0.006883458433084346",
+      "observed": "0.8955",
+      "mcse": "0.006840312492861713",
       "replicates": 2000,
       "boundary": true,
       "grid": [
@@ -146304,8 +147181,8 @@
           "point": 0,
           "n_min": 300,
           "n_max": 300,
-          "observed": "0.894",
-          "mcse": "0.006883458433084346",
+          "observed": "0.8955",
+          "mcse": "0.006840312492861713",
           "replicates": 2000,
           "boundary": true
         },
@@ -146333,7 +147210,7 @@
       "role": "reported_level",
       "dgp": "crates/antecedent/tests/static_measurement.rs::distribution_data",
       "test": "crates/antecedent/tests/static_measurement.rs::interventional_distribution_bayesian_near_one_nominal_90_coverage",
-      "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none",
@@ -146393,7 +147270,7 @@
       "role": "reported_level",
       "dgp": "crates/antecedent/tests/static_measurement.rs::distribution_data",
       "test": "crates/antecedent/tests/static_measurement.rs::interventional_distribution_bayesian_near_zero_boundary_within_band",
-      "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95",
@@ -154477,6 +155354,186 @@
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
     },
     {
+      "id": "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable",
+      "query": "JointResponse",
+      "graph_class": "NotApplicable",
+      "structure": "design",
+      "modality": "heldout_program_selection",
+      "inference": "Frequentist",
+      "estimator": "joint_design.whole_program_ht",
+      "interval_method": "heldout_normal_approximation",
+      "se_kind": "",
+      "dependence": "independent_heldout_units",
+      "posterior": "",
+      "functional": "selected_program_value",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 240,
+      "n_max": 960,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.941",
+      "mcse": "0.005268728499363013",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 240,
+          "n_max": 240,
+          "observed": "0.941",
+          "mcse": "0.005268728499363013",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 480,
+          "n_max": 480,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 960,
+          "n_max": 960,
+          "observed": "0.965",
+          "mcse": "0.009188987974744557",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/joint_response_measurement.rs::randomized_selection_data",
+      "test": "crates/antecedent/tests/joint_response_measurement.rs::joint_response_randomized_selection_exact_ties_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable",
+      "query": "JointResponse",
+      "graph_class": "NotApplicable",
+      "structure": "design",
+      "modality": "heldout_program_selection",
+      "inference": "Frequentist",
+      "estimator": "joint_design.whole_program_ht",
+      "interval_method": "heldout_normal_approximation",
+      "se_kind": "",
+      "dependence": "independent_heldout_units",
+      "posterior": "",
+      "functional": "selected_program_value",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 240,
+      "n_max": 960,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.93",
+      "mcse": "0.01275735082217307",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 240,
+          "n_max": 240,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 480,
+          "n_max": 480,
+          "observed": "0.9575",
+          "mcse": "0.010086345968684594",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 960,
+          "n_max": 960,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/joint_response_measurement.rs::randomized_selection_data",
+      "test": "crates/antecedent/tests/joint_response_measurement.rs::joint_response_randomized_selection_near_ties_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable",
+      "query": "JointResponse",
+      "graph_class": "NotApplicable",
+      "structure": "design",
+      "modality": "heldout_program_selection",
+      "inference": "Frequentist",
+      "estimator": "joint_design.whole_program_ht",
+      "interval_method": "heldout_normal_approximation",
+      "se_kind": "",
+      "dependence": "independent_heldout_units",
+      "posterior": "",
+      "functional": "selected_program_value",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 240,
+      "n_max": 960,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9325",
+      "mcse": "0.0125442965127583",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 240,
+          "n_max": 240,
+          "observed": "0.9325",
+          "mcse": "0.0125442965127583",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 480,
+          "n_max": 480,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 960,
+          "n_max": 960,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/joint_response_measurement.rs::randomized_selection_data",
+      "test": "crates/antecedent/tests/joint_response_measurement.rs::joint_response_randomized_selection_separated_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable",
       "query": "JointResponse",
       "graph_class": "NotApplicable",
@@ -156597,6 +157654,48 @@
       "dgp": "crates/antecedent/tests/composition_capability_measurement.rs::hand_value",
       "test": "crates/antecedent/tests/composition_capability_measurement.rs::mean_decision_reads_the_bound_mean_grid",
       "measurement_sha": "22af0b19d84829756fa586ffcd4c6a6ee93e98f5"
+    },
+    {
+      "id": "cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point",
+      "query": "MeasuredExposurePoint",
+      "graph_class": "NotApplicable",
+      "structure": "fixed",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "",
+      "interval_method": "none",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 3000,
+      "n_max": 3000,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "1.0",
+      "mcse": "0.0",
+      "replicates": 1,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 1,
+          "n_min": 3000,
+          "n_max": 3000,
+          "observed": "1.0",
+          "mcse": "0.0",
+          "replicates": 1,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "exact_fixture",
+      "dgp": "crates/antecedent/tests/measured_exposure_measurement.rs::planted_cases_seeds_11_21_41_51_61",
+      "test": "crates/antecedent/tests/measured_exposure_measurement.rs::measured_exposure_point_matches_the_fixture",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.measured_exposure_structure_effect.not_applicable.frequentist.none.l95.structure_pooled_effect_matches_the_kernel_weighted_truth.v2_validation_not_applicable.known_truth",
@@ -177959,6 +179058,66 @@
       "dgp": "crates/antecedent/tests/panel_did_measurement.rs::staggered_three_cohort_heterogeneous_effects_known_simple_aggregate",
       "test": "crates/antecedent/tests/panel_did_measurement.rs::rollout_imputation_multiplier_interval",
       "measurement_sha": "ef30114f11d65b148eb5c7316e4ea831ecae25a6"
+    },
+    {
+      "id": "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable",
+      "query": "PanelDid",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "quasi.staggered_heterogeneity_robust",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 810,
+      "n_max": 1800,
+      "replicates_min": 199,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.94",
+      "mcse": "0.011874342087037922",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 810,
+          "n_max": 810,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 1800,
+          "n_max": 1800,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/panel_did_measurement.rs::staggered_three_cohort_heterogeneous_effects_known_simple_aggregate",
+      "test": "crates/antecedent/tests/panel_did_measurement.rs::rollout_sun_abraham_multiplier_interval",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.panel_excursion_update.not_applicable.bayesian.none.l95.compiled_excursion_update_matches_the_gaussian_likelihood.v2_validation_not_applicable.independent_likelihood",
@@ -203484,6 +204643,246 @@
       "measurement_sha": "27b3f7f23381f2e40aceedfa8e119f4b9a4a2e1f"
     },
     {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.ipw_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "ipw_row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9425",
+      "mcse": "0.01163977555625537",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.9425",
+          "mcse": "0.01163977555625537",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.944",
+          "mcse": "0.005141206084179083",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.96",
+          "mcse": "0.004381780460041331",
+          "replicates": 2000,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::binary_ipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.ipw_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "ipw_row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9445",
+      "mcse": "0.005119558086397692",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.9475",
+          "mcse": "0.01115165346484547",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.951",
+          "mcse": "0.004826955562256609",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9445",
+          "mcse": "0.005119558086397692",
+          "replicates": 2000,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::binary_ipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.ipw_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "ipw_row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9445",
+      "mcse": "0.005119558086397692",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9445",
+          "mcse": "0.005119558086397692",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9585",
+          "mcse": "0.004459694496263168",
+          "replicates": 2000,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::binary_ipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.ipw_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "ipw_row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.93",
+      "mcse": "0.01275735082217307",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.93",
+          "mcse": "0.01275735082217307",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9495",
+          "mcse": "0.0048964145045124596",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.951",
+          "mcse": "0.004826955562256609",
+          "replicates": 2000,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::binary_ipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.incremental",
       "query": "PolicyValue",
       "graph_class": "RandomizedTrial",
@@ -203722,6 +205121,246 @@
       "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::constant_arm_means_iid_policy_gaussian_noise",
       "test": "crates/antecedent/tests/temporal_routes_measurement.rs::held_out_aipw_policy_intervals",
       "measurement_sha": "27b3f7f23381f2e40aceedfa8e119f4b9a4a2e1f"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.dr_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.954",
+      "mcse": "0.0046842288586276416",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.96",
+          "mcse": "0.009797958971132717",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.954",
+          "mcse": "0.0046842288586276416",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::held_out_aipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.dr_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9535",
+      "mcse": "0.004708383480558906",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.97",
+          "mcse": "0.008529361054615993",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9535",
+          "mcse": "0.004708383480558906",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9575",
+          "mcse": "0.010086345968684594",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::held_out_aipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.dr_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.944",
+      "mcse": "0.005141206084179083",
+      "replicates": 2000,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.944",
+          "mcse": "0.005141206084179083",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9575",
+          "mcse": "0.010086345968684594",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::held_out_aipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy",
+      "query": "PolicyValue",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.dr_policy",
+      "interval_method": "analytic_se",
+      "se_kind": "row_score_standard_error_independent_subjects",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 900,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9425",
+      "mcse": "0.01163977555625537",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 900,
+          "n_max": 900,
+          "observed": "0.9425",
+          "mcse": "0.01163977555625537",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.95",
+          "mcse": "0.004873397172404485",
+          "replicates": 2000,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9425",
+          "mcse": "0.01163977555625537",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/temporal_routes_measurement.rs::iid_two_bin_effects_2_and_0_5_gaussian_noise",
+      "test": "crates/antecedent/tests/temporal_routes_measurement.rs::held_out_aipw_uplift_intervals",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_a",
@@ -284109,6 +285748,126 @@
       "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
     },
     {
+      "id": "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known",
+      "query": "Survival",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.survival_product_limit",
+      "interval_method": "percentile_bootstrap",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "incidence_difference+entry=delayed+censoring=fixed_known+cause=1+tau=4008000000000000",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 400,
+      "n_max": 1600,
+      "replicates_min": 299,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.94",
+      "mcse": "0.011874342087037922",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 400,
+          "n_max": 400,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 800,
+          "n_max": 800,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 1600,
+          "n_max": 1600,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::independent_delayed_entry_two_cause_fixed_known_stratified_censoring",
+      "test": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::delayed_entry_incidence_contrasts",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit",
+      "query": "Survival",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.survival_product_limit",
+      "interval_method": "percentile_bootstrap",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "incidence_difference+entry=delayed+censoring=unweighted+cause=1+tau=4008000000000000",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 320,
+      "n_max": 1280,
+      "replicates_min": 299,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9375",
+      "mcse": "0.012103072956898178",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 320,
+          "n_max": 320,
+          "observed": "0.9425",
+          "mcse": "0.01163977555625537",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 640,
+          "n_max": 640,
+          "observed": "0.9375",
+          "mcse": "0.012103072956898178",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 1280,
+          "n_max": 1280,
+          "observed": "0.9475",
+          "mcse": "0.01115165346484547",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::independent_delayed_entry_two_cause_administrative_censoring",
+      "test": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::delayed_entry_incidence_contrasts",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_unweighted_incidence_percentile_coverage.v2_validation_not_applicable",
       "query": "Survival",
       "graph_class": "RandomizedTrial",
@@ -284347,6 +286106,66 @@
       "dgp": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::binary_baseline_entry_and_conditional_loss_pre_entry_survival_source",
       "test": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::jointly_conditional_entry_and_censoring_survival_band_coverage",
       "measurement_sha": "ccd0d8df2d4f2a86c54346b2bd5905fde2887154"
+    },
+    {
+      "id": "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry",
+      "query": "Survival",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "randomized.survival_product_limit",
+      "interval_method": "simultaneous_band",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "difference_band+entry=standardized+censoring=stratified_refit+endpoint=survival+tau=4008000000000000+population=3fe0000000000000/3fe0000000000000+floor=3fa999999999999a",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 2000,
+      "n_max": 8000,
+      "replicates_min": 399,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.945",
+      "mcse": "0.011399013115178002",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 2000,
+          "n_max": 2000,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 4000,
+          "n_max": 4000,
+          "observed": "0.945",
+          "mcse": "0.011399013115178002",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 8000,
+          "n_max": 8000,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::binary_baseline_entry_and_conditional_loss_pre_entry_survival_source",
+      "test": "crates/antecedent/tests/delayed_entry_incidence_measurement.rs::stratified_censoring_refit_band",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap",
@@ -307569,6 +309388,126 @@
       "measurement_sha": "ef30114f11d65b148eb5c7316e4ea831ecae25a6"
     },
     {
+      "id": "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable",
+      "query": "TemporalDesign",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.temporal_design.excursion",
+      "interval_method": "temporal_design_posterior_quantile",
+      "se_kind": "bayesian_bootstrap_with_beta_validation_draws",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "mean; outcome misclassification corrected|excursion_effect",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9325",
+      "mcse": "0.0125442965127583",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.945",
+          "mcse": "0.011399013115178002",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9325",
+          "mcse": "0.0125442965127583",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/measurement_composition_measurement.rs::randomized_panel_binary_outcome_recorded_with_sensitivity_0_9_specificity_0_85_contrast_0_25_bayesian_bootstrap",
+      "test": "crates/antecedent/tests/measurement_composition_measurement.rs::temporal_misclassification_bayesian_contrast_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable",
+      "query": "TemporalDesign",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.temporal_design.excursion",
+      "interval_method": "temporal_design_posterior_quantile",
+      "se_kind": "bayesian_bootstrap_with_beta_validation_draws",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "mean; outcome misclassification corrected|control_mean",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9375",
+      "mcse": "0.012103072956898178",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.9375",
+          "mcse": "0.012103072956898178",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.945",
+          "mcse": "0.011399013115178002",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.96",
+          "mcse": "0.009797958971132717",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/measurement_composition_measurement.rs::randomized_panel_binary_outcome_recorded_with_sensitivity_0_9_specificity_0_85_control_mean_0_3_bayesian_bootstrap",
+      "test": "crates/antecedent/tests/measurement_composition_measurement.rs::temporal_misclassification_bayesian_control_mean_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low",
       "query": "TemporalDesign",
       "graph_class": "RandomizedTrial",
@@ -313807,6 +315746,126 @@
       "dgp": "crates/antecedent/tests/temporal_design_statements_measurement.rs::uniform_dose_quadratic_response_known_smoothed_response",
       "test": "crates/antecedent/tests/temporal_design_statements_measurement.rs::temporal_design_smoothed_dose_curve_band",
       "measurement_sha": "a3dcfd0aa5b9928193609dd347c82def977d7575"
+    },
+    {
+      "id": "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable",
+      "query": "TemporalDesign",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "temporal_design.excursion",
+      "interval_method": "temporal_design_cluster_robust_normal",
+      "se_kind": "cluster_robust_ratio_normal_with_validation_delta",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "mean; outcome misclassification corrected|excursion_effect",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9525",
+      "mcse": "0.010635289135702893",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/measurement_composition_measurement.rs::randomized_panel_binary_outcome_recorded_with_sensitivity_0_9_specificity_0_85_contrast_0_25",
+      "test": "crates/antecedent/tests/measurement_composition_measurement.rs::temporal_misclassification_frequentist_contrast_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
+      "id": "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable",
+      "query": "TemporalDesign",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "temporal_design.excursion",
+      "interval_method": "temporal_design_cluster_robust_normal",
+      "se_kind": "cluster_robust_ratio_normal_with_validation_delta",
+      "dependence": "cluster",
+      "posterior": "",
+      "functional": "mean; outcome misclassification corrected|control_mean",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 600,
+      "n_max": 2400,
+      "replicates_min": 0,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9425",
+      "mcse": "0.01163977555625537",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 600,
+          "n_max": 600,
+          "observed": "0.945",
+          "mcse": "0.011399013115178002",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 1200,
+          "n_max": 1200,
+          "observed": "0.95",
+          "mcse": "0.010897247358851688",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 2400,
+          "n_max": 2400,
+          "observed": "0.9425",
+          "mcse": "0.01163977555625537",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/measurement_composition_measurement.rs::randomized_panel_binary_outcome_recorded_with_sensitivity_0_9_specificity_0_85_control_mean_0_3",
+      "test": "crates/antecedent/tests/measurement_composition_measurement.rs::temporal_misclassification_frequentist_control_mean_l95",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise",
@@ -333952,6 +336011,7 @@
     "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable",
     "cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable",
     "cov.adaptive_regime.not_applicable.frequentist.none.l95.adaptive_regime_matches_the_rational_oracle.v2_validation_not_applicable.hand_value",
+    "cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting",
     "cov.adjusted_covariance.not_applicable.frequentist.none.l95.adjusted_covariance_matches_the_orthogonal_ols.v2_validation_not_applicable.hand_value",
     "cov.admg_conditional.not_applicable.frequentist.none.l95.admg_conditional_matches_the_enumerated_law.v2_validation_not_applicable.hand_value",
     "cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg",
@@ -333971,6 +336031,7 @@
     "cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior",
     "cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior",
     "cov.anytime_exclusion.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.exclusion",
+    "cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence",
     "cov.arrow_strength.not_applicable.frequentist.none.l95.fitted_model_arrow_strengths_match_the_hand_formulas.v2_validation_not_applicable.hand_value",
     "cov.assessed_robust_bounds.not_applicable.frequentist.none.l95.assessed_robust_bounds_follow_the_hand_discrepancy_band.v2_validation_not_applicable.hand_value",
     "cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value",
@@ -334386,6 +336447,8 @@
     "cov.average_effect.cpdag.frequentist.analytic_se.l95.practitioner_class_posterior_interval.v2_validation_none.v2_structure_graph_posterior",
     "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable",
     "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable",
+    "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
+    "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable",
     "cov.average_effect.cpdag.frequentist.analytic_se.l95.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none",
     "cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap",
     "cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap.v2_structure_accepted",
@@ -334809,6 +336872,7 @@
     "cov.batch_joint_family.dag.frequentist.simultaneous_band.l95.batch_family_band_covers_both_effects.v2_validation_not_applicable",
     "cov.batch_joint_family.not_applicable.frequentist.none.l95.batch_family_covariance_matches_the_influences.v2_validation_not_applicable.hand_value",
     "cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget",
+    "cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian",
     "cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary",
     "cov.binary_recovery.not_applicable.frequentist.none.l95.binary_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated",
     "cov.borrowed_posterior.not_applicable.frequentist.none.l95.borrowed_posterior_matches_the_point_mass.v2_validation_not_applicable.hand_value",
@@ -334816,6 +336880,7 @@
     "cov.bridge_interval_threshold.not_applicable.frequentist.none.l95.bridge_interval_threshold_reads_the_endpoints_strictly.v2_validation_not_applicable.hand_value",
     "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable",
     "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable",
+    "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable",
     "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable",
     "cov.bridged_value.not_applicable.frequentist.none.l95.bridged_value_matches_the_trial_line.v2_validation_not_applicable.hand_value",
     "cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics",
@@ -334854,6 +336919,7 @@
     "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published",
     "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published",
     "cov.checked_study_claim.not_applicable.frequentist.none.l95.checked_study_claim_combines_the_parent_points.v2_validation_not_applicable.hand_value",
+    "cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share",
     "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable",
     "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_3_l95.v2_validation_not_applicable",
     "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_5_l95.v2_validation_not_applicable",
@@ -334868,6 +336934,11 @@
     "cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable",
     "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable",
     "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable",
+    "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism",
+    "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism",
+    "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel",
+    "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism",
+    "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel",
     "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable",
     "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable",
     "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_positive_box_l95.v2_validation_not_applicable",
@@ -335706,6 +337777,7 @@
     "cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value",
     "cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none",
     "cov.excursion.not_applicable.frequentist.none.l95.excursion_matches_the_rational_oracle.v2_validation_not_applicable.hand_value",
+    "cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping",
     "cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value",
     "cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure",
     "cov.external_feedback_worlds.not_applicable.frequentist.none.l95.external_equilibrium_matches_the_clamped_closed_form.v2_validation_not_applicable.hand_value",
@@ -335735,6 +337807,7 @@
     "cov.graph_falsification.not_applicable.frequentist.none.l95.correct_matching_is_not_rejected.v2_validation_not_applicable",
     "cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect",
     "cov.graph_selection_per_imputation.not_applicable.bayesian.none.l95.graph_selection_point_recovers_the_effect.v2_validation_not_applicable",
+    "cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries",
     "cov.hawkes_parameter_bridge.not_applicable.frequentist.none.l95.bridge_carries_the_affine_map_of_the_kernel_direct_mass.v2_validation_not_applicable.affine_map",
     "cov.hc1_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc1",
     "cov.hc3_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc3",
@@ -335742,6 +337815,8 @@
     "cov.history_match.randomized_trial.bayesian.posterior_quantile.l95.bayesian_period_history_outcome_model_posterior_coverage.v2_validation_not_applicable",
     "cov.history_match.randomized_trial.frequentist.analytic_se.l95.period_history_contrast_period_interval_coverage.v2_validation_not_applicable",
     "cov.identification_repair.not_applicable.frequentist.none.l95.joint_confounder_study_ranks_first.v2_validation_not_applicable.cost",
+    "cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
+    "cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
     "cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value",
     "cov.identified_set_image.not_applicable.frequentist.none.l95.identified_set_matches_the_affine_image.v2_validation_not_applicable.hand_value",
     "cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value",
@@ -336227,6 +338302,8 @@
     "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior",
     "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior",
     "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior",
+    "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none",
+    "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none",
     "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95",
     "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_zero_default_coverage.v2_validation_none.base_0_02",
     "cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_cheap",
@@ -336361,6 +338438,9 @@
     "cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable",
     "cov.joint_response.not_applicable.frequentist.bootstrap_covariance_normal.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable",
     "cov.joint_response.not_applicable.frequentist.conformal_projection.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable",
+    "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable",
+    "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable",
+    "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable",
     "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable",
     "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable",
     "cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable",
@@ -336401,6 +338481,7 @@
     "cov.matched_pairs.not_applicable.frequentist.none.l95.positive_pairs_match_the_gamma_power.v2_validation_not_applicable.hand_value",
     "cov.mean_decision.not_applicable.frequentist.none.l95.bundle_recomputation_reads_the_bound_mean_grid.v2_validation_not_applicable.hand_value",
     "cov.mean_decision.not_applicable.frequentist.none.l95.mean_decision_reads_the_bound_mean_grid.v2_validation_not_applicable.hand_value",
+    "cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point",
     "cov.measured_exposure_structure_effect.not_applicable.frequentist.none.l95.structure_pooled_effect_matches_the_kernel_weighted_truth.v2_validation_not_applicable.known_truth",
     "cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.latent_posterior_wald_interval",
     "cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_latent_posterior_mean_substitution_wald_l95.v2_validation_not_applicable",
@@ -336739,6 +338820,7 @@
     "cov.panel_did.randomized_trial.frequentist.analytic_se.l95.staggered_event_study_cluster_score_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_not_yet_treated_multiplier_interval.v2_validation_not_applicable",
     "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval.v2_validation_not_applicable",
+    "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable",
     "cov.panel_excursion_update.not_applicable.bayesian.none.l95.compiled_excursion_update_matches_the_gaussian_likelihood.v2_validation_not_applicable.independent_likelihood",
     "cov.panel_joint_excursion_update.not_applicable.bayesian.none.l95.joint_excursion_update_matches_the_bivariate_likelihood.v2_validation_not_applicable.independent_likelihood",
     "cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none",
@@ -337151,10 +339233,18 @@
     "cov.policy_value.randomized_trial.bayesian.posterior_quantile.l95.bayesian_binary_policy_value_posterior_coverage.v2_validation_not_applicable",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.incremental",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.policy",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.incremental",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.policy",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.incremental",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.policy",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental",
+    "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_a",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_b",
     "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.incremental",
@@ -338470,6 +340560,9 @@
     "cov.surrogate_bounds.randomized_trial.frequentist.none.l95.surrogate_bounds_match_the_frechet_margins.v2_validation_not_applicable.hand_value",
     "cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_restricted_mean_difference_credible_interval.v2_validation_not_applicable",
     "cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_survival_difference_credible_interval.v2_validation_not_applicable",
+    "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known",
+    "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit",
+    "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry",
     "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap",
     "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted",
     "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_full",
@@ -338829,6 +340922,8 @@
     "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_interval.v2_validation_not_applicable",
     "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_lag_three_interval.v2_validation_not_applicable",
     "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_lag_two_interval.v2_validation_not_applicable",
+    "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable",
+    "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable",
     "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low",
     "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_mid_low",
     "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_high",
@@ -338906,6 +341001,8 @@
     "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band",
     "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band",
     "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band",
+    "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable",
+    "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable",
     "cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise",
     "cov.temporal_linear.not_applicable.frequentist.none.l95.temporal_prediction_matches_the_lag_law.v2_validation_not_applicable.hand_value",
     "cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap",
@@ -339392,6 +341489,7 @@
       "cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"
     ],
     "capability:design_based.choice_result_interval": [
+      "cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_3_l95.v2_validation_not_applicable",
       "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_5_l95.v2_validation_not_applicable",
@@ -339474,6 +341572,18 @@
     "capability:design_based.factorized_joint_cells": [
       "cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cells_match_the_counted_means.v2_validation_not_applicable.hand_value"
     ],
+    "capability:design_based.fixed_graph_conditional_mechanism_sensitivity": [
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism"
+    ],
+    "capability:design_based.fixed_graph_outcome_kernel_sensitivity": [
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel"
+    ],
+    "capability:design_based.fixed_graph_root_mechanism_sensitivity": [
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism"
+    ],
+    "capability:design_based.fixed_graph_treatment_level_kernel_sensitivity": [
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel"
+    ],
     "capability:design_based.generalized_propensity_aipw": [
       "cov.multi_level_contrast.not_applicable.frequentist.analytic_se.l95.multilevel_generalized_propensity_interval.v2_validation_not_applicable",
       "cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_matches_the_fixture.v2_validation_not_applicable.fixed_fold",
@@ -339528,6 +341638,7 @@
       "cov.matched_pairs.not_applicable.frequentist.none.l95.matched_pairs_match_the_rational_oracle.v2_validation_not_applicable.hand_value"
     ],
     "capability:design_based.measured_exposure_effect": [
+      "cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.detection",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.differential",
       "cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.repeat",
@@ -339859,7 +341970,10 @@
       "cov.joint_panel_experiment.not_applicable.bayesian.none.l95.joint_panel_experiment_update_matches_the_gaussian_likelihood.v2_validation_not_applicable.independent_likelihood"
     ],
     "capability:joint_panel.joint_panel_program_selection": [
-      "cov.joint_panel_program_selection.not_applicable.frequentist.none.l95.joint_panel_program_selection_matches_the_balanced_hand_values.v2_validation_not_applicable.hand_value"
+      "cov.joint_panel_program_selection.not_applicable.frequentist.none.l95.joint_panel_program_selection_matches_the_balanced_hand_values.v2_validation_not_applicable.hand_value",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable",
+      "cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"
     ],
     "capability:planning.choice_study_ranking": [
       "cov.choice_study_ranking.not_applicable.frequentist.none.l95.choice_study_ranking_matches_the_dirichlet_enumeration.v2_validation_not_applicable.hand_value"
@@ -339922,8 +342036,23 @@
     "capability:propagation_chain.adaptive_decision_report": [
       "cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"
     ],
+    "capability:propagation_chain.adaptive_live_bayesian_posterior": [
+      "cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian"
+    ],
+    "capability:propagation_chain.adaptive_live_confidence_sequence": [
+      "cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence"
+    ],
+    "capability:propagation_chain.adaptive_live_group_sequential": [
+      "cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries"
+    ],
     "capability:propagation_chain.adaptive_live_repeated_measures_weighting": [
       "cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value"
+    ],
+    "capability:propagation_chain.adaptive_live_stopping": [
+      "cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping"
+    ],
+    "capability:propagation_chain.adaptive_live_weighting": [
+      "cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting"
     ],
     "capability:propagation_chain.adaptive_ordered_p_value": [
       "cov.ordered_p_value.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.ordering"
@@ -340001,6 +342130,9 @@
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_declared_variance_wald_l95.v2_validation_not_applicable",
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_estimated_variance_wald_l95.v2_validation_not_applicable",
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.classical_error_wald_interval"
+    ],
+    "capability:propagation_chain.cluster_sampling_assumption_union": [
+      "cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"
     ],
     "capability:propagation_chain.cohort_source_inverse": [
       "cov.cohort_source_inverse.not_applicable.frequentist.none.l95.cohort_source_inverse_matches_the_weighted_contrast.v2_validation_not_applicable.hand_value"
@@ -340160,6 +342292,9 @@
     ],
     "capability:propagation_chain.identified_set_decision": [
       "cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value"
+    ],
+    "capability:propagation_chain.iid_sampling_assumption_union": [
+      "cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"
     ],
     "capability:propagation_chain.integrated_schedule_decision": [
       "cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable",
@@ -340335,6 +342470,7 @@
     "capability:propagation_chain.scientific_bridge_interval": [
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable",
       "cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable",
+      "cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable",
       "cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"
     ],
     "capability:propagation_chain.sensitivity_decision": [
@@ -340673,7 +342809,9 @@
       "cov.root_cause_ranking.not_applicable.frequentist.none.l95.root_cause_ranking_matches_the_absolute_scores.v2_validation_not_applicable.hand_value"
     ],
     "capability:structural.sample_split_effect": [
-      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable",
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable",
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"
     ],
     "capability:structural.sample_split_parent_set_effect": [
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_cancelling_path_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure",
@@ -340808,6 +342946,9 @@
     ],
     "capability:structural.z_transport_independent_components": [
       "cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value"
+    ],
+    "capability:structural.z_transport_mechanism_sensitivity": [
+      "cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"
     ],
     "capability:temporal.continuous_chain_transport": [
       "cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none"
@@ -341029,6 +343170,9 @@
     "graphless:difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
       "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval.v2_validation_not_applicable"
     ],
+    "graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
+      "cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable"
+    ],
     "graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles": [
       "cov.history_match.randomized_trial.bayesian.posterior_quantile.l95.bayesian_period_history_outcome_model_posterior_coverage.v2_validation_not_applicable"
     ],
@@ -341169,6 +343313,12 @@
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.incremental",
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.policy"
     ],
+    "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": [
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy"
+    ],
     "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.incremental",
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.policy"
@@ -341178,6 +343328,12 @@
     ],
     "graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval": [
       "cov.policy_value.randomized_trial.frequentist.simultaneous_band.l95.finite_class_regret_interval.v2_validation_not_applicable"
+    ],
+    "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": [
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental",
+      "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy"
     ],
     "graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
       "cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.incremental",
@@ -341237,6 +343393,15 @@
       "cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_ten_folds_coverage.v2_validation_not_applicable",
       "cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_unbalanced_folds_coverage.v2_validation_not_applicable",
       "cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_wide_probability_coverage.v2_validation_not_applicable"
+    ],
+    "graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": [
+      "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry"
+    ],
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": [
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known"
+    ],
+    "graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": [
+      "cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit"
     ],
     "graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles": [
       "cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_restricted_mean_difference_credible_interval.v2_validation_not_applicable",
@@ -341438,6 +343603,10 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_lag_three_interval.v2_validation_not_applicable",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_lag_two_interval.v2_validation_not_applicable"
     ],
+    "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": [
+      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable",
+      "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable"
+    ],
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.control_mean",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.treated_mean",
@@ -341445,6 +343614,10 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_excursion_interval.v2_validation_not_applicable",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_excursion_lag_three_interval.v2_validation_not_applicable",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_excursion_lag_two_interval.v2_validation_not_applicable"
+    ],
+    "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": [
+      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable",
+      "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable"
     ],
     "matrix:AnomalyAttribution/Dag/explicit/Bayesian/none": [
       "cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_bayesian_nominal_coverage.v2_validation_none"
@@ -344712,6 +346885,8 @@
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_full"
     ],
     "matrix:InterventionalDistribution/Dag/explicit/Bayesian/none": [
+      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none",
+      "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none",
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95",
       "cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_zero_default_coverage.v2_validation_none.base_0_02"
     ],
