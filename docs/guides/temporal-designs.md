@@ -42,22 +42,11 @@ starting point.
 
 ### When a fit is supported
 
-The sequentially randomized designs and regime survival each have a frequentist row and a
-Bayesian row in the [graphless support matrix](../graphless-support-matrix.md). Those designs
-are two-arm, multi-arm, categorical, factorial, and interference. They also include the three
-dose targets and the median. A fit that meets its row's thresholds states the row. In Python,
-read `TemporalDesignEstimate.supported`. In Rust, call `StudyResult::states_section_row()`.
-The diagnostic is `estimate.temporal_design.graphless_support`. A row names the fewest
-independent sequences and decisions it was measured at. It names the smallest assignment
-probability it was measured at. A posterior or bootstrap row also needs the measured number of
-draws or replicates. A row is stated for the settings that were measured. The quantile row is
-the median, not another quantile level. The local-quadratic row is the level with a declared
-curvature bound of zero. The survival row has a horizon of at most three periods. Each row's
-coverage was measured on one named coordinate. The simultaneous band is published and is not
-covered by the row. The Holm-adjusted p-values are published and are not covered by the row.
-The other coordinates are published and are not covered by the row. Every other fit executes
-as an **unsupported** structured answer. Both observational designs do too. Every interval and
-posterior carries its calibration status in `TemporalDesignEstimate.calibration`.
+The [graphless support matrix](../graphless-support-matrix.md) has frequentist and Bayesian rows for sequentially randomized designs and regime survival, including two-arm, multi-arm, categorical, factorial and interference designs, three dose targets and the median. A fit meeting a row's thresholds states that row. In Python, read `TemporalDesignEstimate.supported`; in Rust, call `StudyResult::states_section_row()`. The diagnostic is `estimate.temporal_design.graphless_support`.
+
+Each row states the smallest numbers of independent sequences and decisions, and the smallest assignment probability, at which it was measured. A posterior or bootstrap row also specifies the measured number of draws or replicates. Scope matters: the quantile row is for the median, the local-quadratic row is for the level with a declared zero curvature bound, and the survival row covers horizons of at most three periods.
+
+A row's coverage measurement applies to its named coordinate. A published simultaneous band, Holm-adjusted p-values or another coordinate does not inherit that measurement. The guide's other fits, including both observational designs, execute as unsupported structured answers. Read the calibration status carried by each interval and posterior in `TemporalDesignEstimate.calibration`.
 
 ## The excursion target
 

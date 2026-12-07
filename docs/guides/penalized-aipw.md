@@ -135,18 +135,11 @@ interval is conditional on it. Sufficient regimes, stated as assumptions:
 
 ## The refit bootstrap
 
-With `bootstrap_replicates = B > 0` each replicate draws `n` rows with replacement. Copies of
-one row keep that row's unit identity. A unit is never in a training set and in its own
-validation fold. Each replicate re-runs the whole fit on the resample: the arm-stratified unit
-fold plan, each fold's inner-CV penalty selection, a lasso's support selection, and every
-nuisance fit. Penalty selection therefore varies from replicate to replicate. Its variability
-enters the SE. The replicate's contrast is the mean of its own out-of-fold scores. The published
-`se_bootstrap` is the sample standard deviation of the successful replicates. The shared
-failure policy requires at least two successes and at most half of the attempted replicates
-failing. Otherwise no SE is published. A replicate that cannot be fit is counted as failed.
-That includes a fold missing an arm, a failed fit or a boundary propensity. It is never
-replaced. A cancelled run is reported as a stop (`bootstrap_cancelled`). It publishes no SE
-from the partial run.
+With `bootstrap_replicates = B > 0`, each replicate draws `n` rows with replacement. Copies of a row keep its unit identity, so a unit cannot enter both a training set and its own validation fold.
+
+Each replicate reruns the whole fit on its resample: the arm-stratified unit fold plan, inner cross-validation for each fold's penalty, lasso support selection and all nuisance fits. Penalty selection can therefore vary across replicates, and that variation enters the standard error. Each replicate's contrast is the mean of its own out-of-fold scores; `se_bootstrap` is the sample standard deviation of successful contrasts.
+
+The shared failure policy requires at least two successes and permits at most half the attempted replicates to fail. A missing arm, failed fit or boundary propensity counts as a failed replicate; none is replaced. If the policy is not met, no standard error is published. Cancellation is reported as `bootstrap_cancelled` and likewise publishes no standard error from the partial run.
 
 Read the record beside the scalar. In Rust, that is `EffectEstimate.diagnostics.penalized`.
 In Python, that is `estimate.penalized_bootstrap`. It holds the replicates requested,
