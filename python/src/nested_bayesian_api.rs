@@ -161,46 +161,6 @@ fn consume_nested_markov_posterior_candidate(
         )
     })
 }
-#[pyfunction]
-#[pyo3(signature=(variables,directed,bidirected,regimes,max_iterations,tolerance,alpha,beta,seed,*,memory_limit_bytes=None,cancel=None))]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "typed graph/regime and named prior converted at the binding boundary"
-)]
-fn nested_markov_posterior_measured(
-    py: Python<'_>,
-    variables: Vec<String>,
-    directed: Vec<(usize, usize)>,
-    bidirected: Vec<(usize, usize)>,
-    regimes: Vec<RegimeTuple>,
-    max_iterations: usize,
-    tolerance: f64,
-    alpha: Vec<f64>,
-    beta: Vec<f64>,
-    seed: u64,
-    memory_limit_bytes: Option<u64>,
-    cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
-    crate::measured_inference_api::before_work(
-        0,
-        crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-        memory_limit_bytes,
-        cancel.as_ref(),
-    )?;
-    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
-    let input = declared_input(variables, directed, bidirected, regimes);
-    let options = FitOptions { max_iterations, tolerance, ..FitOptions::default() };
-    let prior = declared_prior(alpha, beta)?;
-    let sampler = python_sampler(seed);
-    crate::detach_catch(py, move || {
-        let compiled = antecedent::Study::compile_nested_markov_posterior(
-            input, options, prior, sampler, &ctx,
-        )
-        .map_err(crate::py_err)?;
-        let (_, measured) = compiled.measure(&ctx).map_err(error)?;
-        crate::measured_inference_api::NativeMeasuredInference::from_io(measured)
-    })
-}
 type PosteriorStepWire = (
     Option<String>,
     Option<Py<PyBytes>>,
@@ -208,8 +168,8 @@ type PosteriorStepWire = (
     Option<String>,
 );
 /// Run at most `work` chains of the declared posterior not yet held by the retained
-/// `deliveries` (`(bytes, identity)` pairs). Returns the pending state and its report, or the
-/// measured posterior, or the refusal.
+/// `deliveries` (`(bytes, identity)` pairs), or every chain not yet held when `work` is `None`.
+/// Returns the pending state and its report, or the measured posterior, or the refusal.
 #[pyfunction]
 #[pyo3(signature=(variables,directed,bidirected,regimes,max_iterations,tolerance,alpha,beta,seed,work,implementation,*,deliveries=None))]
 #[allow(
@@ -227,7 +187,7 @@ fn nested_markov_posterior_step(
     alpha: Vec<f64>,
     beta: Vec<f64>,
     seed: u64,
-    work: u64,
+    work: Option<u64>,
     implementation: [u8; 32],
     deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
 ) -> PyResult<PosteriorStepWire> {
@@ -241,6 +201,17 @@ fn nested_markov_posterior_step(
         .map(|(bytes, identity)| (bytes.as_bytes().to_vec(), identity))
         .collect();
     let ctx = crate::execution_api::context(0);
+    if work.is_none() {
+        // A run to completion publishes the measured posterior: refuse a caller limit or a
+        // cancellation that already rules that out before any chain runs.
+        crate::measured_inference_api::before_work(
+            0,
+            crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
+            ctx.memory_limit_bytes(),
+            None,
+        )?;
+        crate::measured_inference_api::check_cancelled(&ctx)?;
+    }
     let outcome = crate::detach_catch(py, move || {
         let compiled = antecedent::Study::compile_nested_markov_posterior(
             input, options, prior, sampler, &ctx,
@@ -251,7 +222,12 @@ fn nested_markov_posterior_step(
         let eligibility = compiled.checkpoint_eligibility();
         match compiled.advance_measured(work, &implementation, &retained, &ctx) {
             Ok(step) => Ok(Ok((eligibility, step))),
-            Err(e) => crate::cpdag_scenario_api::unit_refusal(e).map(Err),
+            // A refusal of the checkpoint mechanism is a typed refusal; every other refusal is
+            // the posterior's own, raised as the producer raises it.
+            Err(IoError::Refused { code, message }) if message.starts_with("unit_checkpoint.") => {
+                crate::cpdag_scenario_api::unit_refusal(IoError::Refused { code, message }).map(Err)
+            }
+            Err(e) => Err(error(e)),
         }
     })?;
     Ok(match outcome {
@@ -266,7 +242,8 @@ fn nested_markov_posterior_step(
             let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
             report["completed"] = artifact.options.chains.into();
             report["total"] = artifact.options.chains.into();
-            let measured = crate::measured_inference_api::NativeMeasuredInference::from_io(measured)?;
+            let measured =
+                crate::measured_inference_api::NativeMeasuredInference::from_io(measured)?;
             (Some(report.to_string()), None, Some(measured), None)
         }
         Err(refusal) => (None, None, None, Some(refusal)),
@@ -276,7 +253,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Candidate>()?;
     module.add_function(wrap_pyfunction!(nested_markov_posterior_candidate, module)?)?;
     module.add_function(wrap_pyfunction!(consume_nested_markov_posterior_candidate, module)?)?;
-    module.add_function(wrap_pyfunction!(nested_markov_posterior_measured, module)?)?;
     module.add_function(wrap_pyfunction!(nested_markov_posterior_step, module)?)?;
     Ok(())
 }

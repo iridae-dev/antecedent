@@ -7,7 +7,7 @@
 //! structured JSON (`code`, `detail`, `offending`, `remedy`) for the Python layer
 //! to raise as its own exception type. A malformed declaration is an input error.
 
-use antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep;
+use antecedent::analysis::kernel_programs::sequential_evaluation::RolloutStep;
 use antecedent::analysis::sequential_evaluation as seq;
 use antecedent::design::sequential_evaluation_artifact::StepWire;
 use antecedent::io::IoError;
@@ -579,41 +579,6 @@ fn sequential_off_policy(
     })
 }
 
-/// Simulate a policy on common random streams.
-#[pyfunction]
-#[pyo3(signature = (model_json, policy_json, seed, rollouts, *, cancel=None))]
-fn sequential_rollout(
-    py: Python<'_>,
-    model_json: &str,
-    policy_json: &str,
-    seed: u64,
-    rollouts: u64,
-    cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<Pair> {
-    let model = model_of(model_json)?;
-    let wire: PolicyIn = declaration(policy_json, "sequential policy")?;
-    let policy = match policy_from(wire) {
-        Ok(policy) => policy,
-        Err(error) => return Ok(refused_pair(refusal(&error))),
-    };
-    let outcome = crate::detach_catch(py, move || {
-        let ctx = execution_context(0, None, cancel);
-        match open_evaluation(antecedent::Study::compile_rollout_policy(
-            model,
-            policy,
-            seq::RolloutConfig { seed, rollouts },
-            &ctx,
-        ))? {
-            Ok(compiled) => Ok(compiled.evaluate(&ctx).map_err(|error| refusal(&error))),
-            Err(text) => Ok(Err(text)),
-        }
-    })?;
-    Ok(match outcome {
-        Ok(e) => ok_json(&rollout_json(&e)),
-        Err(text) => refused_pair(text),
-    })
-}
-
 fn rollout_json(e: &seq::RolloutEstimate) -> Json {
     json!({
         "mean": e.mean,
@@ -629,10 +594,13 @@ fn rollout_json(e: &seq::RolloutEstimate) -> Json {
     })
 }
 
-type RolloutStepWire = (Option<String>, Option<Py<PyBytes>>, Option<String>);
+type RolloutStepWire = (Option<String>, Option<Py<PyBytes>>, Option<String>, Option<String>);
 
+/// Run at most `work` rollout streams of the declared policy not yet held by the retained
+/// `deliveries` (`(bytes, identity)` pairs), or every stream not yet held when `work` is `None`.
+/// Returns the report and the pending state, or the report and the estimate, or the refusal.
 #[pyfunction]
-#[pyo3(signature = (model_json, policy_json, seed, rollouts, work, implementation, *, checkpoint=None, retained=None))]
+#[pyo3(signature = (model_json, policy_json, seed, rollouts, work, implementation, *, deliveries=None))]
 #[allow(clippy::too_many_arguments)]
 fn sequential_rollout_step(
     py: Python<'_>,
@@ -640,26 +608,21 @@ fn sequential_rollout_step(
     policy_json: &str,
     seed: u64,
     rollouts: u64,
-    work: u64,
+    work: Option<u64>,
     implementation: [u8; 32],
-    checkpoint: Option<&[u8]>,
-    retained: Option<&str>,
+    deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
 ) -> PyResult<RolloutStepWire> {
-    let checkpoint = match (checkpoint, retained) {
-        (None, None) => None,
-        (Some(bytes), Some(expected)) => Some((bytes, expected)),
-        _ => {
-            return Err(crate::value_err(
-                "resume needs both checkpoint bytes and the retained identity",
-            ));
-        }
-    };
     let model = model_of(model_json)?;
     let wire: PolicyIn = declaration(policy_json, "sequential policy")?;
     let policy = match policy_from(wire) {
         Ok(policy) => policy,
-        Err(error) => return Ok((None, None, Some(refusal(&error)))),
+        Err(error) => return Ok((None, None, None, Some(refusal(&error)))),
     };
+    let held: Vec<(Vec<u8>, String)> = deliveries
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(bytes, identity)| (bytes.as_bytes().to_vec(), identity))
+        .collect();
     let ctx = crate::execution_api::context(seed);
     let outcome = crate::detach_catch(py, move || {
         match open_evaluation(antecedent::Study::compile_rollout_policy(
@@ -668,22 +631,35 @@ fn sequential_rollout_step(
             seq::RolloutConfig { seed, rollouts },
             &ctx,
         ))? {
-            Ok(compiled) => Ok(compiled
-                .advance(work, &implementation, checkpoint, &ctx)
-                .map_err(|error| refusal(&error))),
+            Ok(compiled) => {
+                let retained: Vec<(&[u8], &str)> = held
+                    .iter()
+                    .map(|(bytes, identity)| (bytes.as_slice(), identity.as_str()))
+                    .collect();
+                let eligibility = compiled.checkpoint_eligibility();
+                Ok(compiled
+                    .advance(work, &implementation, &retained, &ctx)
+                    .map(|step| (eligibility, step))
+                    .map_err(|error| refusal(&error)))
+            }
             Err(text) => Ok(Err(text)),
         }
     })?;
     Ok(match outcome {
-        Ok(PolicyRolloutStep::Complete(estimate)) => {
-            (Some(rollout_json(&estimate).to_string()), None, None)
+        Ok((eligibility, RolloutStep::Complete(estimate))) => {
+            let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
+            report["completed"] = estimate.rollouts.into();
+            report["total"] = estimate.rollouts.into();
+            (Some(report.to_string()), None, Some(rollout_json(&estimate).to_string()), None)
         }
-        Ok(PolicyRolloutStep::Pending { bytes, identity, completed }) => (
-            Some(json!({"identity": identity, "completed": completed}).to_string()),
-            Some(PyBytes::new(py, &bytes).unbind()),
-            None,
-        ),
-        Err(text) => (None, None, Some(text)),
+        Ok((eligibility, RolloutStep::Pending(pending))) => {
+            let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
+            report["identity"] = pending.identity.into();
+            report["completed"] = pending.completed.into();
+            report["total"] = pending.total.into();
+            (Some(report.to_string()), Some(PyBytes::new(py, &pending.bytes).unbind()), None, None)
+        }
+        Err(text) => (None, None, None, Some(text)),
     })
 }
 
@@ -1247,7 +1223,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sequential_model_check, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_evaluate, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_off_policy, m)?)?;
-    m.add_function(wrap_pyfunction!(sequential_rollout, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_rollout_step, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_action_setting, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_action_setting_from_label, m)?)?;
