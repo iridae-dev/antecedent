@@ -47,7 +47,8 @@ from typing import Any, Final
 
 from antecedent import _reason_details
 
-from .. import _retained
+from .. import _checkpoint, _retained
+from .._checkpoint import Checkpoint
 from .._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -875,8 +876,10 @@ def scenario_shared_covariance(
     max_failure_fraction: float = 0.0,
     max_compositions: int = 4_000_000,
     max_failure_mass: float = 0.0,
+    work: int | None = None,
+    checkpoint: Checkpoint | Sequence[Checkpoint] | None = None,
     execution: Execution | None = None,
-) -> ScenarioCovarianceResult:
+) -> ScenarioCovarianceResult | Checkpoint:
     """The joint covariance of ``scenarios``' estimates over the shared rows of ``table``.
 
     ``shared_row_bootstrap`` draws ``replicates`` whole-row resamples under
@@ -894,6 +897,15 @@ def scenario_shared_covariance(
     off-diagonal matrix is never a fallback. Scenario order is part of the
     result's identity but not of any entry: read entries with
     :meth:`ScenarioCovarianceResult.entry`.
+
+    A bootstrap run is made of independent replicates, each drawing from the stream
+    ``(seed, replicate)`` alone. ``work`` runs at most that many replicates and returns a
+    :class:`~antecedent.execution.Checkpoint` until every replicate is held; passing it (or a
+    sequence of checkpoints from several workers) as ``checkpoint`` with the same arguments
+    continues the run, and the covariance is bit for bit the uninterrupted call's. A replicate
+    held twice counts once; state of another declaration, input, native build or stream scheme
+    is refused with ``unit_checkpoint.binding_mismatch``. ``exact_enumeration`` has no unit
+    boundary and refuses with ``unit_checkpoint.not_eligible``.
     """
     if not isinstance(table, RowTable):
         raise CausalTypeError("table must be a RowTable")
@@ -913,6 +925,16 @@ def scenario_shared_covariance(
             max_failure_mass,
         ),
     )
+    if work is not None or checkpoint is not None:
+        held = _checkpoint.states(checkpoint) if checkpoint is not None else ()
+        remaining = max(1, held[0].remaining) if held else replicates
+        return _checkpoint.advance(
+            _checkpoint.SCENARIO_COVARIANCE,
+            _checkpoint.canonical(spec),
+            remaining if work is None else work,
+            held,
+            execution,
+        )
     stage, refused = call_native(
         execution, _covariance_stage, json.dumps(spec), cancel="cancel", memory="memory_bytes"
     )

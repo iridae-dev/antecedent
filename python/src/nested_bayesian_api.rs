@@ -1,5 +1,5 @@
 //! Source-bound measured eleven-dimensional Bayesian lifecycle and unchanged internal candidates.
-use antecedent::analysis::kernel_programs::nested_markov::PosteriorStep;
+use antecedent::analysis::kernel_programs::nested_markov::MeasuredPosteriorStep;
 use antecedent::estimate::nested_markov_bayesian::{Options, Prior};
 use antecedent::estimate::nested_markov_binary::{
     AdmgDeclaration, FitOptions, NestedMarkovInput, Regime, RegimeCounts,
@@ -201,10 +201,15 @@ fn nested_markov_posterior_measured(
         crate::measured_inference_api::NativeMeasuredInference::from_io(measured)
     })
 }
-type PosteriorStepWire = (Option<String>, Option<Py<PyBytes>>, Option<Candidate>, Option<String>);
+type PosteriorStepWire = (
+    Option<String>,
+    Option<Py<PyBytes>>,
+    Option<crate::measured_inference_api::NativeMeasuredInference>,
+    Option<String>,
+);
 /// Run at most `work` chains of the declared posterior not yet held by the retained
 /// `deliveries` (`(bytes, identity)` pairs). Returns the pending state and its report, or the
-/// posterior candidate, or the refusal.
+/// measured posterior, or the refusal.
 #[pyfunction]
 #[pyo3(signature=(variables,directed,bidirected,regimes,max_iterations,tolerance,alpha,beta,seed,work,implementation,*,deliveries=None))]
 #[allow(
@@ -244,24 +249,25 @@ fn nested_markov_posterior_step(
         let retained: Vec<(&[u8], &str)> =
             held.iter().map(|(bytes, identity)| (bytes.as_slice(), identity.as_str())).collect();
         let eligibility = compiled.checkpoint_eligibility();
-        match compiled.advance(work, &implementation, &retained, &ctx) {
+        match compiled.advance_measured(work, &implementation, &retained, &ctx) {
             Ok(step) => Ok(Ok((eligibility, step))),
             Err(e) => crate::cpdag_scenario_api::unit_refusal(e).map(Err),
         }
     })?;
     Ok(match outcome {
-        Ok((eligibility, PosteriorStep::Pending(pending))) => {
+        Ok((eligibility, MeasuredPosteriorStep::Pending(pending))) => {
             let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
             report["identity"] = pending.identity.into();
             report["completed"] = pending.completed.into();
             report["total"] = pending.total.into();
             (Some(report.to_string()), Some(PyBytes::new(py, &pending.bytes).unbind()), None, None)
         }
-        Ok((eligibility, PosteriorStep::Complete(artifact))) => {
+        Ok((eligibility, MeasuredPosteriorStep::Complete(artifact, measured))) => {
             let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
             report["completed"] = artifact.options.chains.into();
             report["total"] = artifact.options.chains.into();
-            (Some(report.to_string()), None, Some(Candidate::from_artifact(artifact)?), None)
+            let measured = crate::measured_inference_api::NativeMeasuredInference::from_io(measured)?;
+            (Some(report.to_string()), None, Some(measured), None)
         }
         Err(refusal) => (None, None, None, Some(refusal)),
     })

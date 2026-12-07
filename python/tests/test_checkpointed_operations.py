@@ -11,12 +11,13 @@ import sys
 
 import antecedent
 import pytest
-from antecedent import checkpointed
+from antecedent import compiled_study
+from antecedent.execution import CheckpointRefusal
 from antecedent.errors import CausalCancelledError
 from antecedent.graph import Admg
 from antecedent.transport import advanced as transport
 from antecedent.transport._advanced_producers import (
-    _nested_posterior_candidate as direct_posterior,
+    binary_nested_markov,
 )
 
 ROWS = [(0, 0, 0), (0, 0, 1), (0, 1, 1), (1, 0, 0), (1, 1, 1), (1, 1, 0)]
@@ -40,14 +41,24 @@ def scenarios():
     ]
 
 
-def covariance_start(work=None, execution=None):
-    return checkpointed.scenario_covariance(
+def covariance(work=None, checkpoint=None, execution=None, **options):
+    return transport.scenario_shared_covariance(
         table(),
         scenarios(),
         replicates=REPLICATES,
         work=work,
+        checkpoint=checkpoint,
         execution=execution or antecedent.Execution(seed=SEED),
+        **options,
     )
+
+
+def covariance_start(work=None, execution=None):
+    return covariance(work=work, execution=execution)
+
+
+def resume_covariance(state, work=None, execution=None):
+    return covariance(work=work, checkpoint=state, execution=execution)
 
 
 def direct_covariance():
@@ -73,59 +84,64 @@ def graph():
 REGIMES = [{"counts": [1] * 16}]
 
 
-def posterior_start(work=None, execution=None):
-    return checkpointed.nested_markov_posterior(
+def posterior(work=None, checkpoint=None, execution=None):
+    return binary_nested_markov(
         graph=graph(),
         regimes=REGIMES,
         work=work,
+        checkpoint=checkpoint,
         execution=execution or antecedent.Execution(seed=817),
     )
+
+
+def posterior_start(work=None, execution=None):
+    return posterior(work=work, execution=execution)
 
 
 def test_covariance_interrupted_and_resumed_equals_uninterrupted():
     first = covariance_start(work=15)
     assert (first.completed, first.total, first.remaining) == (15, REPLICATES, 25)
-    second = checkpointed.resume(first, work=10)
+    second = resume_covariance(first, work=10)
     assert second.completed == 25
-    same(checkpointed.resume(second), direct_covariance())
+    same(resume_covariance(second), direct_covariance())
     same(covariance_start(), direct_covariance())
 
 
 def test_covariance_duplicate_and_overlapping_delivery_contribute_once():
     first = covariance_start(work=25)
-    other = checkpointed.resume(covariance_start(work=10), work=20)
-    done = checkpointed.resume(first, deliveries=[other, first])
+    other = resume_covariance(covariance_start(work=10), work=20)
+    done = resume_covariance([first, other, first])
     same(done, direct_covariance())
 
 
 def test_covariance_tampered_or_incompatible_state_is_refused():
     state = covariance_start(work=10)
     tampered = dataclasses.replace(state, data=state.data[:-1] + bytes([state.data[-1] ^ 1]))
-    with pytest.raises(checkpointed.CheckpointRefusal) as caught:
-        checkpointed.resume(tampered)
+    with pytest.raises(CheckpointRefusal) as caught:
+        resume_covariance(tampered)
     assert caught.value.detail.startswith("unit_checkpoint.")
-    other = checkpointed.scenario_covariance(
+    other = transport.scenario_shared_covariance(
         table(), scenarios(), replicates=REPLICATES + 1, work=5,
         execution=antecedent.Execution(seed=SEED),
     )
-    with pytest.raises(checkpointed.CheckpointRefusal) as caught:
-        checkpointed.resume(state, deliveries=[other])
+    with pytest.raises(CheckpointRefusal) as caught:
+        resume_covariance([state, other])
     assert caught.value.detail == "unit_checkpoint.binding_mismatch"
 
 
 def test_covariance_cancellation_before_publication_publishes_nothing():
     token = antecedent.CancellationToken()
     token.cancel()
-    with pytest.raises((CausalCancelledError, checkpointed.CheckpointRefusal)):
+    with pytest.raises((CausalCancelledError, CheckpointRefusal)):
         covariance_start(execution=antecedent.Execution(seed=SEED, cancel=token))
     state = covariance_start(work=10)
-    with pytest.raises((CausalCancelledError, checkpointed.CheckpointRefusal)):
-        checkpointed.resume(state, execution=antecedent.Execution(seed=SEED, cancel=token))
+    with pytest.raises((CausalCancelledError, CheckpointRefusal)):
+        resume_covariance(state, execution=antecedent.Execution(seed=SEED, cancel=token))
 
 
 def test_exact_enumeration_has_no_unit_boundary_and_is_refused():
-    with pytest.raises(checkpointed.CheckpointRefusal) as caught:
-        checkpointed.scenario_covariance(
+    with pytest.raises(CheckpointRefusal) as caught:
+        transport.scenario_shared_covariance(
             table(), scenarios(), method="exact_enumeration", work=1,
             execution=antecedent.Execution(seed=SEED),
         )
@@ -133,27 +149,26 @@ def test_exact_enumeration_has_no_unit_boundary_and_is_refused():
 
 
 def test_work_must_be_positive():
-    with pytest.raises((checkpointed.CheckpointRefusal, ValueError, antecedent.errors.CausalValueError)):
+    with pytest.raises((CheckpointRefusal, ValueError, antecedent.errors.CausalValueError)):
         covariance_start(work=0)
 
 
 def test_posterior_interrupted_and_resumed_equals_uninterrupted():
-    oracle = direct_posterior(graph=graph(), regimes=REGIMES, seed=817)
+    oracle = posterior()
     first = posterior_start(work=2)
     assert (first.completed, first.total) == (2, 4)
-    done = checkpointed.resume(first)
-    assert done.to_dict() == oracle.to_dict()
-    assert posterior_start().to_dict() == oracle.to_dict()
+    done = posterior(checkpoint=first)
+    assert done.inspect() == oracle.inspect()
 
 
 def test_posterior_duplicate_delivery_and_tamper():
-    oracle = direct_posterior(graph=graph(), regimes=REGIMES, seed=817)
+    oracle = posterior()
     first = posterior_start(work=3)
-    done = checkpointed.resume(first, deliveries=[first, posterior_start(work=1)])
-    assert done.to_dict() == oracle.to_dict()
+    done = posterior(checkpoint=[first, posterior_start(work=1), first])
+    assert done.inspect() == oracle.inspect()
     tampered = dataclasses.replace(first, data=first.data[:-1] + bytes([first.data[-1] ^ 1]))
-    with pytest.raises(checkpointed.CheckpointRefusal):
-        checkpointed.resume(tampered)
+    with pytest.raises(CheckpointRefusal):
+        posterior(checkpoint=tampered)
 
 
 def test_progress_and_stages_are_reported_with_exact_counts():
@@ -163,7 +178,7 @@ def test_progress_and_stages_are_reported_with_exact_counts():
         on_progress=lambda fraction, stage: fractions.append((fraction, stage)),
         on_stage=lambda name, payload: stages.append((name, payload)),
     )
-    checkpointed.resume(covariance_start(work=10), execution=execution)
+    resume_covariance(covariance_start(work=10), execution=execution)
     assert fractions[-1] == (1.0, "reduce")
     names = [name for name, _ in stages]
     assert names == ["checkpoint_restore", "replicates", "reduce"]
@@ -171,28 +186,53 @@ def test_progress_and_stages_are_reported_with_exact_counts():
 
 
 def test_saved_checkpoint_reopens_under_retained_identity_and_rejects_others():
-    saved = checkpointed.save(covariance_start(work=12))
-    reopened = checkpointed.open_operation(saved.data, saved.expected_identity)
+    saved = compiled_study.save_checkpoint(covariance_start(work=12))
+    reopened = compiled_study.open_checkpoint(saved.data, saved.expected_identity)
     assert reopened.completed == 12
-    same(checkpointed.resume(reopened), direct_covariance())
+    same(resume_covariance(reopened), direct_covariance())
     with pytest.raises(Exception):
-        checkpointed.open_operation(saved.data, "0" * len(saved.expected_identity))
+        compiled_study.open_checkpoint(saved.data, "0" * len(saved.expected_identity))
 
 
 _CHILD = """
 import json, sys
-from antecedent import checkpointed
+import antecedent
+from antecedent import compiled_study
+from antecedent.transport import advanced as transport
 payload = json.load(open(sys.argv[1]))
-state = checkpointed.open_operation(bytes.fromhex(payload["data"]), payload["identity"])
-result = checkpointed.resume(state)
+state = compiled_study.open_checkpoint(bytes.fromhex(payload["data"]), payload["identity"])
+rows = [tuple(r) for r in payload["rows"]]
+table = transport.RowTable(["z", "x", "y"], rows, [f"u{i}" for i in range(len(rows))])
+def linear(name, terms):
+    return transport.ScenarioEstimator(
+        name, transport.LinearScore([transport.ScoreTerm(c, w) for c, w in terms])
+    )
+scenarios = [
+    linear("a", [(1.0, {"x": 1, "y": 1}), (-1.0, {"x": 0, "y": 1})]),
+    linear("b", [(1.0, {"x": 1, "y": 1}), (-1.0, {"x": 1, "y": 0})]),
+]
+result = transport.scenario_shared_covariance(
+    table, scenarios, replicates=payload["replicates"], checkpoint=state,
+    execution=antecedent.Execution(seed=payload["seed"]),
+)
 print(json.dumps({"covariance": result.covariance, "digest": result.replicate_digest}))
 """
 
 
 def test_checkpoint_resumes_to_completion_in_a_fresh_process(tmp_path):
-    saved = checkpointed.save(covariance_start(work=12))
+    saved = compiled_study.save_checkpoint(covariance_start(work=12))
     path = tmp_path / "saved.json"
-    path.write_text(json.dumps({"data": saved.data.hex(), "identity": saved.expected_identity}))
+    path.write_text(
+        json.dumps(
+            {
+                "data": saved.data.hex(),
+                "identity": saved.expected_identity,
+                "rows": ROWS,
+                "replicates": REPLICATES,
+                "seed": SEED,
+            }
+        )
+    )
     out = subprocess.run(
         [sys.executable, "-c", _CHILD, str(path)], capture_output=True, text=True, check=True
     )

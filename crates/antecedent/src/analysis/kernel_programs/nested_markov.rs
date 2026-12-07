@@ -333,6 +333,15 @@ const CHAIN_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
     stages: &["checkpoint_restore", "chains", "reduce"],
 };
 
+/// A bounded step of a checkpointed nested-Markov posterior with its measured scalars.
+#[derive(Clone, Debug)]
+pub enum MeasuredPosteriorStep {
+    /// Chains remain. The state carries computation and no posterior.
+    Pending(PendingUnits),
+    /// Every chain contributed in chain order; the posterior and its measured scalars.
+    Complete(NestedPosteriorArtifact, MeasuredInference),
+}
+
 /// A bounded step of a checkpointed nested-Markov posterior.
 #[derive(Clone, Debug)]
 pub enum PosteriorStep {
@@ -411,6 +420,36 @@ impl CompiledNestedMarkovPosterior {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let step = self.advance_units(work, implementation, deliveries, ctx);
         if matches!(step, Ok(PosteriorStep::Pending(_))) {
+            publication.finish_without_product(step)
+        } else {
+            publication.finish(step)
+        }
+    }
+
+    /// As [`Self::advance`], but when every chain is held publish the posterior and the measured
+    /// scalars [`Self::measure`] publishes.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::advance`], and the refusals of [`Self::measure`]'s authorization.
+    pub fn advance_measured(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredPosteriorStep, IoError> {
+        let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
+        let step = self.advance_units(work, implementation, deliveries, ctx).and_then(|step| {
+            match step {
+                PosteriorStep::Pending(pending) => Ok(MeasuredPosteriorStep::Pending(pending)),
+                PosteriorStep::Complete(artifact) => {
+                    let measured = artifact.authorize_measured()?;
+                    Ok(MeasuredPosteriorStep::Complete(artifact, measured))
+                }
+            }
+        });
+        if matches!(step, Ok(MeasuredPosteriorStep::Pending(_))) {
             publication.finish_without_product(step)
         } else {
             publication.finish(step)
