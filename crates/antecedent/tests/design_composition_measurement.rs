@@ -4,8 +4,8 @@
 //! Each test calls the public ranking producer and scores the decision value the record names
 //! against a value derived beside the fixture: the enumerated four-row joint prior, the
 //! trapezoid quadrature of the constrained Gaussian-mean signal, and the enumerated engine
-//! posteriors. The constrained Gaussian-mean value is a Monte Carlo estimate, so it is scored
-//! against the quadrature within the estimate's own reported standard error.
+//! posteriors. The constrained Gaussian-mean value is a Monte Carlo estimate, so its reported
+//! standard error is scored as a 0.95 normal interval for coverage of the quadrature.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -23,10 +23,13 @@ use common::design_composition::{
     MASSES, N, STATES, candidate, constrained_fixture, engine_provider, gaussian_provider,
     product_fixture, quadrature_evsi, quantity, request,
 };
-use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
+use common::measurement::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, Z95, grid_seed, map_replicates, n_sim,
+};
 use serde_json::json;
 
 const LEVEL: f64 = 0.95;
+const INTERVAL: &str = "monte_carlo_wald_normal";
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
@@ -115,41 +118,72 @@ fn signal_on_one_coordinate_keeps_the_joint_row_utilities() {
     );
 }
 
+/// One replicate: the constrained value of the Gaussian-mean signal as a Monte Carlo estimate
+/// under its own seed, as the normal interval its reported standard error states.
+fn gaussian_signal_interval(seed: u64) -> Option<(f64, f64)> {
+    let fixture = constrained_fixture();
+    let mut wire =
+        request(&fixture, vec![candidate(&fixture, "gauss", N, gaussian_provider())], 2_000);
+    wire.rng_seed = seed;
+    let evaluated = evaluate(wire, &ctx()).ok()?;
+    let row = &evaluated.report().candidates[0];
+    let half = Z95 * row.integration.stderr;
+    Some((row.evsi - half, row.evsi + half))
+}
+
 #[doc = "antecedent-measurement-group 2797 once"]
-#[doc = "antecedent-measurement-assay capability:planning.design_constrained_continuous_signal design_constrained_continuous_signal.1 cov.design_constrained_continuous_signal.not_applicable.frequentist.none.l95.gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior.v2_validation_not_applicable.constrained_evsi"]
+#[doc = "antecedent-measurement-assay capability:planning.design_constrained_continuous_signal design_constrained_continuous_signal.1 cov.design_constrained_continuous_signal.not_applicable.frequentist.monte_carlo_wald_normal.l95.gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior.v2_validation_not_applicable.constrained_evsi"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-fn gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior() {
-    // The estimate must lie within 4.5 of its own reported standard errors of the trapezoid
-    // quadrature of the predictive density times the best feasible posterior value, from 8000
-    // replicates under the fixed seed. The scored number is the distance in standard errors
-    // itself, so a missing or degenerate standard error is not a pass.
-    let truth = [(0.0, 4.5), (8_000.0, 0.0)];
-    score(
-        "gaussian_signal_value_matches_the_quadrature_of_the_constrained_posterior",
-        "constrained_evsi",
-        "planning.design_constrained_continuous_signal",
-        "design_constrained_continuous_signal.1",
-        "three_row_prior_with_a_chance_constraint",
-        "DesignConstrainedContinuousSignal",
-        3,
-        || {
-            let fixture = constrained_fixture();
-            let wire = request(
-                &fixture,
-                vec![candidate(&fixture, "gauss", N, gaussian_provider())],
-                2_000,
-            );
-            let evaluated = evaluate(wire, &ctx()).unwrap();
-            let row = &evaluated.report().candidates[0];
-            let oracle = quadrature_evsi(true);
-            vec![
-                (row.evsi - oracle).abs() / row.integration.stderr,
-                row.integration.replicates as f64,
-            ]
+fn gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior() {
+    // The truth is the trapezoid quadrature of the predictive density times the best feasible
+    // posterior value, written beside the fixture and independent of the library path. The
+    // scored interval is the published value plus or minus its own reported standard error,
+    // scored for coverage of that truth over independent seeds.
+    let unit = "planning.design_constrained_continuous_signal";
+    let truth = quadrature_evsi(true);
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior",
+            dgp: "three_row_prior_with_a_chance_constraint",
+            interval: INTERVAL,
         },
-        &truth,
-    );
+        LEVEL,
+    )
+    .labelled("constrained_evsi")
+    .measures("capability", unit)
+    .for_product("design_constrained_continuous_signal.1");
+    let construction = Construction {
+        query: "DesignConstrainedContinuousSignal".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: INTERVAL.into(),
+        se_kind: "monte_carlo".into(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let scope = ScopeFacts {
+        row_count: 3,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for run in map_replicates(n_sim(), |rep| gaussian_signal_interval(grid_seed(97_000 + rep))) {
+        let Some(interval) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record(Some(interval), truth);
+    }
+    tally.assert();
 }
 
 #[doc = "antecedent-measurement-group 2798 once"]
