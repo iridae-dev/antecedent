@@ -4037,7 +4037,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_composition_measurement.rs",
-      "sha256": "184bb6b405040b53bb46dbdb0cdcb22d12d6458c562007b9a97e4ce0840a5c02",
+      "sha256": "fdb3cf9a0a636c3bdb8ec6c4df7025a88e0338617aec552f90649f93a628c64c",
       "labelled_calls": [
         {
           "line": 172,
@@ -4062,7 +4062,7 @@
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1306,
+          "line": 1304,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },\n        COMPOSED_LEVEL,"
         }

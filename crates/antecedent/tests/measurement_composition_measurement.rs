@@ -96,7 +96,7 @@ use antecedent_core::{
 use antecedent_data::TabularData;
 use antecedent_estimate::measurement_transport_pooled::PopulationValidation;
 use antecedent_stats::measurement_error::TwoByTwoCounts;
-use antecedent_stats::{NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate};
+use antecedent_stats::NORMAL_APPROXIMATION_CONSTRUCTION;
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
     grid_n, grid_seed, map_replicates, n_sim, uniform,
@@ -1290,12 +1290,10 @@ fn reading_of(claim: &PropagationClaim, rows: usize) -> (Option<(f64, f64)>, Cal
     let basis = claim
         .composed_interval_basis(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
         .expect("composed key");
-    let interval = match (claim.value("mean"), claim.value("variance")) {
-        (Some(m), Some(v)) => {
-            normal_interval_candidate(m, v, COMPOSED_LEVEL).ok().map(|c| (c.lower, c.upper))
-        }
-        _ => None,
-    };
+    let interval = claim
+        .check_composed_interval(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
+        .expect("the compiled composition publishes its normal approximation")
+        .bounds;
     (interval, basis)
 }
 
