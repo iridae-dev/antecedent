@@ -137,8 +137,10 @@ impl RecoveryChain {
             ctx,
         )
         .map_err(identification_refusal)?;
-        let (decision, _publications) =
+        let (decision, publications) =
             DeferredPublications::capture(|| program.identify(ctx).map_err(identification_refusal));
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = &publications;
         let TransportIdentificationOutcome::ChainRecovery(decision) = decision? else {
             return Err(ChainRecoveryError::new(
                 ChainRecoveryDetail::InvalidDerivation,
@@ -161,7 +163,7 @@ impl RecoveryChain {
             check,
         };
         #[cfg(feature = "evidence-trace")]
-        _publications.publish();
+        publications.publish();
         Ok(result)
     }
 

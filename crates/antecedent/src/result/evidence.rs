@@ -8,6 +8,10 @@ use serde::Serialize;
 use super::{IntervalBinding, ResultPayload, StudyResult};
 
 impl StudyResult {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "The exhaustive result-family audit is kept together."
+    )]
     pub(super) fn evidence_output(&self, route: &str) -> Option<Vec<u8>> {
         // Fail closed for result families whose full typed answer has no audited wire section.
         // An exhaustive match makes a new family state its policy explicitly.
@@ -150,6 +154,7 @@ impl StudyResult {
     }
 }
 
+#[allow(clippy::option_option, reason = "Absent certificates and unsupported certificates differ.")]
 fn point_certificate(result: &StudyResult) -> Option<Option<impl Serialize>> {
     let Some(certificate) = &result.certificate else { return Some(None) };
     let crate::Identification::Point {
