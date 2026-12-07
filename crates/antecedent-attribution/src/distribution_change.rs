@@ -405,7 +405,7 @@ pub fn distribution_change_with_frequency_weights(
         query,
         options,
     )?
-    .refit(baseline_counts, comparison_counts, ctx)
+    .refit_frequency_inner(baseline_counts, comparison_counts, false, ctx)
 }
 
 fn check_frequency_lengths(
@@ -573,6 +573,16 @@ impl<'a> PreparedChangeRefit<'a> {
         comparison_counts: &[f64],
         ctx: &ExecutionContext,
     ) -> Result<ChangeAttributionResult, AttributionError> {
+        self.refit_frequency_inner(baseline_counts, comparison_counts, true, ctx)
+    }
+
+    fn refit_frequency_inner(
+        &self,
+        baseline_counts: &[f64],
+        comparison_counts: &[f64],
+        reuse_noise: bool,
+        ctx: &ExecutionContext,
+    ) -> Result<ChangeAttributionResult, AttributionError> {
         check_frequency_lengths(
             &self.baseline,
             &self.comparison,
@@ -595,13 +605,15 @@ impl<'a> PreparedChangeRefit<'a> {
             comparison_counts,
             &cancelled,
         )?;
+        let standard_normals =
+            reuse_noise.then(|| self.common_gaussian_noise(&baseline, &comparison, ctx)).flatten();
         distribution_change_with_mechanisms(
             self.model,
             baseline,
             comparison,
             self.query,
             self.options,
-            None,
+            standard_normals,
             ctx,
         )
     }
@@ -1121,6 +1133,9 @@ mod tests {
                         prepared.refit_row_weights(&baseline, &comparison, &ctx)
                     }
                 });
+                if frequency_weights {
+                    assert_eq!(prepared.standard_normals.get().unwrap().1.len(), 80);
+                }
                 let solve = antecedent_core::execution_attempt::Operation::LeastSquaresSolve;
                 assert!(
                     reused.report.counts(solve).completed < fresh.report.counts(solve).completed
