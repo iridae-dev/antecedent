@@ -637,7 +637,17 @@ fn scenario_covariance_step(
     implementation: [u8; 32],
     deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
 ) -> PyResult<UnitStepWire<ScenarioCovarianceRun>> {
-    check_declared_size(spec_json, MAX_SPEC_JSON_BYTES, "covariance")?;
+    // The declaration is parsed and the delivered state copied below; reserve those bytes from
+    // the execution's budget before either happens.
+    let ctx = crate::execution_api::context(0);
+    let delivered_bytes = deliveries.as_ref().map_or(0u64, |held| {
+        held.iter()
+            .fold(0u64, |total, (bytes, _)| total.saturating_add(bytes.as_bytes().len() as u64))
+    });
+    let intake = (spec_json.len() as u64).saturating_mul(8).saturating_add(delivered_bytes);
+    let intake_hold = ctx
+        .acquire_admission(0, intake)
+        .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
     let spec: CovarianceSpec = match serde_json::from_str(spec_json) {
         Ok(spec) => spec,
         Err(e) => {
@@ -658,7 +668,7 @@ fn scenario_covariance_step(
         .into_iter()
         .map(|(bytes, identity)| (bytes.as_bytes().to_vec(), identity))
         .collect();
-    let ctx = crate::execution_api::context(0);
+    drop(intake_hold);
     let outcome = crate::detach_catch(py, move || {
         let compiled = match antecedent::Study::compile_scenario_covariance(spec.clone(), &ctx) {
             Ok(compiled) => compiled,
