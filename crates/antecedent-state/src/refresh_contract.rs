@@ -40,8 +40,20 @@ pub enum RefreshRoute {
 }
 
 impl RefreshRoute {
+    /// The routes of the original contract, in declaration order. The length of this array is
+    /// part of the public type, so it stays at the original six; [`Self::EVERY`] lists every
+    /// route.
+    pub const ALL: [Self; 6] = [
+        Self::LinearOlsGram,
+        Self::StreamingCovariance,
+        Self::ConjugateGaussianPosterior,
+        Self::LagIndexCache,
+        Self::GraphScoreCache,
+        Self::ParticleFilter,
+    ];
+
     /// Every route, in declaration order.
-    pub const ALL: [Self; 8] = [
+    pub const EVERY: &'static [Self] = &[
         Self::LinearOlsGram,
         Self::StreamingCovariance,
         Self::ConjugateGaussianPosterior,
@@ -187,7 +199,7 @@ mod tests {
 
     #[test]
     fn only_appends_update_in_place_and_every_route_answers_every_change() {
-        for route in RefreshRoute::ALL {
+        for &route in RefreshRoute::EVERY {
             for change in RefreshChange::ALL {
                 let exact = route_contract(route, change) == RefreshDisposition::ExactUpdate;
                 let append =
@@ -216,6 +228,28 @@ mod tests {
             route_contract(RefreshRoute::HierarchicalNormalPosterior, RefreshChange::AppendRows),
             RefreshDisposition::ExactUpdate
         );
+    }
+
+    #[test]
+    fn every_route_lists_each_variant_once_and_contains_the_original_routes() {
+        let mut seen = RefreshRoute::EVERY.to_vec();
+        seen.sort_unstable();
+        seen.dedup();
+        assert_eq!(seen.len(), RefreshRoute::EVERY.len());
+        assert!(RefreshRoute::ALL.iter().all(|route| RefreshRoute::EVERY.contains(route)));
+        for route in RefreshRoute::EVERY {
+            // An exhaustive match: a route added without being listed fails to compile here.
+            match route {
+                RefreshRoute::LinearOlsGram
+                | RefreshRoute::StreamingCovariance
+                | RefreshRoute::ConjugateGaussianPosterior
+                | RefreshRoute::HierarchicalNormalPosterior
+                | RefreshRoute::ReweightedGlmDraws
+                | RefreshRoute::LagIndexCache
+                | RefreshRoute::GraphScoreCache
+                | RefreshRoute::ParticleFilter => {}
+            }
+        }
     }
 
     #[test]

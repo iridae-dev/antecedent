@@ -1143,7 +1143,6 @@ recalc_request_codes! {
     UpdateRequiresRefit => "recalc.update_requires_refit",
     UpdateSpecificationChanged => "recalc.update_specification_changed",
     UpdateTooFewGroups => "recalc.update_too_few_groups",
-    UpdateTooManyGroups => "recalc.update_too_many_groups",
     WeightedOverlapFailed => "recalc.weighted_overlap_failed",
 }
 

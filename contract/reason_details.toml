@@ -14382,12 +14382,6 @@ codes = ["invalid_argument"]
 meaning = "The hierarchical posterior needs observations in at least two groups; the update holds fewer, so no group or grand-mean posterior exists yet. Offer observations of a second group."
 
 [[detail]]
-id = "recalc.update_too_many_groups"
-family = "recalc"
-codes = ["invalid_argument"]
-meaning = "The incremental update's observations name more groups than the retained hierarchical state admits; merge or drop groups, or fit the model another way."
-
-[[detail]]
 id = "recalc.weighted_overlap_failed"
 family = "recalc"
 codes = ["invalid_argument"]
