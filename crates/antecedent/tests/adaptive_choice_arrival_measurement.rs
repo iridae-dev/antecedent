@@ -187,6 +187,11 @@ fn grid() -> Vec<[f64; 3]> {
 /// the three pair tasks each under the declared contested-first rule, and the equal-tail 0.95
 /// interval of the published weight of the first profile for the weight that generated the
 /// responses. The rule is written out here from its declaration, not taken from the route.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a quantile or grid index is a non-negative value below the length it indexes"
+)]
 fn replicate(seed: u64) -> Option<((f64, f64), f64)> {
     let tasks: [[usize; 2]; 3] = [[0, 1], [1, 2], [0, 2]];
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xC1);

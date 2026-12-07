@@ -70,7 +70,9 @@ pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> Strin
                 antecedent::reason::reason_details::recalc::CANCELLED => {
                     (antecedent::reason::reason_code!("cancelled_no_claim"), "score_artifact")
                 }
-                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE => {
+                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE
+                | antecedent::reason::reason_details::recalc::UPDATE_SPECIFICATION_CHANGED
+                | antecedent::reason::reason_details::recalc::UPDATE_INVALID_MODEL => {
                     (antecedent::reason::reason_code!("invalid_argument"), "learner_folds_rng")
                 }
                 antecedent::reason::reason_details::recalc::BAYESIAN_FIT_REFUSED
@@ -100,20 +102,14 @@ pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> Strin
                 | antecedent::reason::reason_details::recalc::INVALID_EVIDENCE => {
                     (antecedent::reason::reason_code!("invalid_argument"), "query")
                 }
-                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_DATA => {
-                    (antecedent::reason::reason_code!("invalid_argument"), "data_snapshot")
-                }
                 antecedent::reason::reason_details::recalc::INVALID_INITIAL_STATE_LAW => {
                     (antecedent::reason::reason_code!("invalid_argument"), "target_population")
                 }
                 antecedent::reason::reason_details::recalc::UPDATE_LINEAGE_CHANGED => {
                     (antecedent::reason::reason_code!("invalid_argument"), "evidence")
                 }
-                antecedent::reason::reason_details::recalc::UPDATE_SPECIFICATION_CHANGED
-                | antecedent::reason::reason_details::recalc::UPDATE_INVALID_MODEL => {
-                    (antecedent::reason::reason_code!("invalid_argument"), "learner_folds_rng")
-                }
-                antecedent::reason::reason_details::recalc::UPDATE_OBSERVATIONS_REUSED
+                antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_DATA
+                | antecedent::reason::reason_details::recalc::UPDATE_OBSERVATIONS_REUSED
                 | antecedent::reason::reason_details::recalc::UPDATE_INVALID_OBSERVATIONS => {
                     (antecedent::reason::reason_code!("invalid_argument"), "data_snapshot")
                 }

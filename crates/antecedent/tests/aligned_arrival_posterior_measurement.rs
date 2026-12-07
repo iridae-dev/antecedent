@@ -67,6 +67,11 @@ fn draws(outcomes: &[(usize, u32)], seed: u64) -> Option<Vec<f64>> {
 /// One replicate: arm rates drawn from the uniform prior the route updates, four participants
 /// per arm with two binary responses each, and the equal-tail 0.95 interval of the active
 /// arm's published draws for the rate that generated the data.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a quantile or grid index is a non-negative value below the length it indexes"
+)]
 fn replicate(seed: u64) -> Option<((f64, f64), f64)> {
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xA1);
     let rates = [rng.next_f64(), rng.next_f64()];

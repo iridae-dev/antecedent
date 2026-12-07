@@ -306,8 +306,8 @@ fn measured_weights() -> [f64; 2] {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_measurement_binding_requires_its_rows_and_the_transport_invariance() {
-    antecedent::evidence_unit!("capability", "structural.finite_joint_observation_decision");
     use antecedent_core::reason_details::finite_joint_observation as details;
+    antecedent::evidence_unit!("capability", "structural.finite_joint_observation_decision");
     let binding = measurement_binding();
     let request = two_population_request(measured_rows(), Some(binding.clone()));
     let got = evaluate(&request, &ExecutionContext::for_tests(0)).ok().unwrap();
@@ -356,8 +356,8 @@ fn a_measurement_binding_requires_its_rows_and_the_transport_invariance() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_decision_receipt_replays_the_decision_and_refuses_a_changed_binding() {
-    antecedent::evidence_unit!("capability", "structural.finite_joint_observation_decision");
     use antecedent_core::reason_details::finite_joint_observation as details;
+    antecedent::evidence_unit!("capability", "structural.finite_joint_observation_decision");
     let quantity = behavior_quantity();
     // `act` is worth its input and `hold` half of it; with threshold 0.4 only the second
     // hypothesis (0.46) reaches it, so the threshold probability of `act` is its weight.
@@ -414,17 +414,15 @@ fn a_decision_receipt_replays_the_decision_and_refuses_a_changed_binding() {
     let mut changed = bytes.clone();
     changed.push(0);
     let refusal = DecisionReceipt::consume_expecting(&changed, &retained, Some(&binding), &ctx)
-        .err()
-        .expect("refused");
+        .expect_err("refused");
     assert_eq!(refusal.detail, details::RECEIPT_MISMATCH);
     // A consumer that expects another measurement binding, or none, refuses the receipt.
     let refusal =
-        DecisionReceipt::consume_expecting(&bytes, &retained, None, &ctx).err().expect("refused");
+        DecisionReceipt::consume_expecting(&bytes, &retained, None, &ctx).expect_err("refused");
     assert_eq!(refusal.detail, details::RECEIPT_MISMATCH);
     let mut other = binding;
     other.validation_population = "target".into();
     let refusal = DecisionReceipt::consume_expecting(&bytes, &retained, Some(&other), &ctx)
-        .err()
-        .expect("refused");
+        .expect_err("refused");
     assert_eq!(refusal.detail, details::RECEIPT_MISMATCH);
 }

@@ -180,7 +180,7 @@ fn fixture() -> Fixture {
     let fit_x = add(&mut ledger, "rows the root mechanism was fitted on", 400..500);
     let overlap_valid = add(&mut ledger, "rows overlapping the held-out rows", 250..350);
     let overlap_fit = add(&mut ledger, "rows overlapping both fits", 50..150);
-    Fixture { ledger, fit_x, fit0, fit1, valid, overlap_valid, overlap_fit }
+    Fixture { fit_x, ledger, fit0, fit1, valid, overlap_valid, overlap_fit }
 }
 
 /// `X ~ N(0, 1)`, `Y = slope * X + N(0, 1)` in population `pop`.
@@ -337,6 +337,7 @@ fn contract() -> DecisionContract {
 }
 
 #[test]
+#[allow(clippy::too_many_lines, reason = "one stack, its weights and its decision read in order")]
 fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures() {
     let fx = fixture();
     let mut session =
@@ -751,7 +752,7 @@ mod value_of_information {
     fn rank_wire(
         prior: &StackedDecisionPrior,
         threshold: f64,
-        provider: serde_json::Value,
+        provider: &serde_json::Value,
         sample_size: u64,
         prior_id: &str,
     ) -> DesignRankingRequestWire {
@@ -799,7 +800,7 @@ mod value_of_information {
         ctx: &ExecutionContext,
     ) -> DesignRankingEvaluation {
         let id = prior.identity();
-        evaluate(rank_wire(prior, threshold, gaussian(), 4, &id), ctx).unwrap()
+        evaluate(rank_wire(prior, threshold, &gaussian(), 4, &id), ctx).unwrap()
     }
 
     fn evsi_of(evaluation: &DesignRankingEvaluation) -> f64 {
@@ -906,7 +907,7 @@ mod value_of_information {
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
         let prior = belief(&stacked);
-        let wire = rank_wire(&prior, 0.0, gaussian(), 4, "another-belief");
+        let wire = rank_wire(&prior, 0.0, &gaussian(), 4, "another-belief");
         let refusal = evaluate(wire, &ctx()).unwrap_err();
         assert!(
             format!("{refusal:?}").contains("does not identify the declared belief"),
@@ -978,7 +979,7 @@ mod value_of_information {
             .unwrap();
             let id = prior.identity();
             let evaluation =
-                evaluate(rank_wire(&prior, 0.5, json!({"kind": "binomial"}), 1, &id), &ctx())
+                evaluate(rank_wire(&prior, 0.5, &json!({"kind": "binomial"}), 1, &id), &ctx())
                     .unwrap();
             let evsi = evsi_of(&evaluation);
             assert!(evsi > previous, "{evsi} should exceed {previous} at w = {w}");
@@ -1007,7 +1008,7 @@ mod value_of_information {
         assert!(draws.iter().any(|d| (d - 1.0).abs() > 1e-6));
         let value = |ctx: &ExecutionContext| {
             let prior = stacked.decision_prior(&state, config, ctx).unwrap();
-            evsi_of(&rank(&prior, 0.0, &ctx()))
+            evsi_of(&rank(&prior, 0.0, ctx))
         };
         assert_eq!(value(&ctx()).to_bits(), value(&ctx()).to_bits());
         // Without a declared law the request refuses instead of treating the state as exact.

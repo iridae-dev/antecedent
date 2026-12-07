@@ -220,7 +220,7 @@ impl MechanismRevisionArtifactError {
                 } else {
                     single(
                         antecedent_core::reason_code!("execution_resource_limit"),
-                        *stop,
+                        stop,
                         summary,
                         "raise the execution's memory limit or supply a smaller artifact",
                     )

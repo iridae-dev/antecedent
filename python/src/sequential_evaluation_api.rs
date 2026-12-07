@@ -43,7 +43,7 @@ fn sequential_action_setting(
     units: &str,
     bounds: (f64, f64),
     value: f64,
-) -> PyResult<Pair> {
+) -> Pair {
     let setting = seq::ActionSetting {
         family: family.into(),
         parameter: parameter.into(),
@@ -51,18 +51,18 @@ fn sequential_action_setting(
         bounds,
         value,
     };
-    Ok(match setting.to_label() {
+    match setting.to_label() {
         Ok(label) => ok_json(&json!({"label": label})),
         Err(error) => refused_pair(refusal(&error)),
-    })
+    }
 }
 
 #[pyfunction]
-fn sequential_action_setting_from_label(label: &str) -> PyResult<Pair> {
-    Ok(match seq::ActionSetting::from_label(label) {
+fn sequential_action_setting_from_label(label: &str) -> Pair {
+    match seq::ActionSetting::from_label(label) {
         Ok(setting) => ok_json(&json!({"setting": setting})),
         Err(error) => refused_pair(refusal(&error)),
-    })
+    }
 }
 
 // ---------------------------------------------------------------------------

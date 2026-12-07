@@ -268,8 +268,8 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         {
             return Err("finite joint variables or levels are invalid".into());
         }
-        cells = cells.checked_mul(var.levels.len()).unwrap_or(usize::MAX);
-        patterns = patterns.checked_mul(var.levels.len() + 1).unwrap_or(usize::MAX);
+        cells = cells.saturating_mul(var.levels.len());
+        patterns = patterns.saturating_mul(var.levels.len() + 1);
     }
     // Hypothesis tables, observation alphabet and per-row likelihood terms, charged as work
     // before any table is allocated or enumerated.
@@ -843,6 +843,10 @@ mod tests {
     use antecedent_contract::{QuantityRole, ScientificQuantity};
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one fixture, its enumeration and its replay read in order"
+    )]
     fn joint_partial_observations_match_independent_enumeration() {
         use antecedent_design::decision_contract::{
             ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,

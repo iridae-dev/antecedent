@@ -183,7 +183,8 @@ impl StackedDecisionPrior {
     /// Fewer than two structures, repeated or blank labels, probabilities that are not finite,
     /// nonnegative and summing to one, lists of unequal or zero length, a non-finite state, or
     /// a belief the execution's memory cannot admit.
-    pub(crate) fn from_structures(
+    #[doc(hidden)]
+    pub fn from_structures(
         labels: Vec<String>,
         weights: Vec<f64>,
         states: Vec<Vec<f64>>,
@@ -216,7 +217,12 @@ impl StackedDecisionPrior {
         }
         // The one flat copy of the draws the belief keeps.
         let _flat = admit_belief(ctx, k.checked_mul(m), 1, "stacked belief")?;
-        Ok(Self { labels, weights, draws_per_structure: m, states: states.concat() })
+        Ok(Self {
+            labels,
+            weights,
+            draws_per_structure: m,
+            states: states.into_iter().flatten().collect(),
+        })
     }
 
     /// The structure labels in candidate order.

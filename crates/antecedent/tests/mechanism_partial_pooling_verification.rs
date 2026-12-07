@@ -77,6 +77,7 @@ fn diagonal(parameters: &[(ParameterTerm, f64)]) -> MechanismUncertainty {
 }
 
 /// A fitted linear-Gaussian mechanism.
+#[allow(clippy::too_many_arguments, reason = "one declared mechanism, every part named")]
 fn linear(
     variable: &str,
     population: &str,
@@ -595,7 +596,7 @@ fn table(population: &str, p_one: f64, artifact: &str, evidence: SourceId) -> Me
             }],
         },
         output_support: Domain::Levels(levels),
-        parent_domains: Default::default(),
+        parent_domains: Vec::default(),
         uncertainty: None,
         latent_loadings: Vec::new(),
     }

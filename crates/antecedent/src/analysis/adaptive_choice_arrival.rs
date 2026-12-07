@@ -331,7 +331,7 @@ impl AdaptiveChoicePlan {
             .cloned()
             .map(ScientificQuantity::try_from)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| refused(detail_id::INVALID_PLAN, &e.to_string()))?;
+            .map_err(|e| refused(detail_id::INVALID_PLAN, e))?;
         if quantities.len() != profile_count {
             return bad("one posterior-mean coordinate is required per profile");
         }
@@ -898,9 +898,8 @@ pub(crate) fn replay_adaptive_choice_arrival(
 ) -> Result<ReplayedChoiceArrival, AdaptiveChoiceReplayError> {
     let quantities = plan.coordinates()?;
     let plan_identity = plan.identity()?;
-    let expected = requirement
-        .coordinates()
-        .map_err(|error| refused(detail_id::PLAN_MISMATCH, &error.to_string()))?;
+    let expected =
+        requirement.coordinates().map_err(|error| refused(detail_id::PLAN_MISMATCH, error))?;
     if requirement.protocol_identity != plan_identity
         || !matches!(
             requirement.representation,
@@ -919,7 +918,7 @@ pub(crate) fn replay_adaptive_choice_arrival(
     let run = publication.finish(run_posterior(bytes, retained, plan, ctx, &|participants| {
         requirement
             .check_sample_count(planned_sample_count, u64::from(participants))
-            .map_err(|error| refused(detail_id::PLAN_MISMATCH, &error.to_string()))
+            .map_err(|error| refused(detail_id::PLAN_MISMATCH, error))
     }))?;
     let (posterior, participants, lease) = (run.posterior, run.participants, run.lease);
     let observation_ids = run
@@ -1093,33 +1092,33 @@ mod tests {
 
         let mut missing = log.clone();
         missing.rows[1].selection = None;
-        assert!(refusal_of(&plan, &missing) == detail_id::SELECTION_RECORD_MISSING);
+        assert_eq!(refusal_of(&plan, &missing), detail_id::SELECTION_RECORD_MISSING);
 
         let mut unnormalized = log.clone();
         unnormalized.rows[0].selection.as_mut().unwrap()[0].probability += 0.1;
-        assert!(refusal_of(&plan, &unnormalized) == detail_id::SELECTION_NOT_NORMALIZED);
+        assert_eq!(refusal_of(&plan, &unnormalized), detail_id::SELECTION_NOT_NORMALIZED);
 
         let mut outside = log.clone();
         outside.rows[0].task = 9;
-        assert!(refusal_of(&plan, &outside) == detail_id::INADMISSIBLE_TASK);
+        assert_eq!(refusal_of(&plan, &outside), detail_id::INADMISSIBLE_TASK);
 
         let mut repeated = log.clone();
         repeated.rows[1].task = repeated.rows[0].task;
-        assert!(refusal_of(&plan, &repeated) == detail_id::INADMISSIBLE_TASK);
+        assert_eq!(refusal_of(&plan, &repeated), detail_id::INADMISSIBLE_TASK);
 
         let mut duplicate = log.clone();
         duplicate.rows[1] = duplicate.rows[0].clone();
-        assert!(refusal_of(&plan, &duplicate) == detail_id::DUPLICATE_OR_MISORDERED_ROWS);
+        assert_eq!(refusal_of(&plan, &duplicate), detail_id::DUPLICATE_OR_MISORDERED_ROWS);
 
         let mut stranger = log.clone();
         stranger.rows[0].participant = "ghost".into();
-        assert!(refusal_of(&plan, &stranger) == detail_id::UNMATCHED_ROWS);
+        assert_eq!(refusal_of(&plan, &stranger), detail_id::UNMATCHED_ROWS);
 
         log.rows.pop();
-        assert!(refusal_of(&plan, &log) == detail_id::UNMATCHED_ROWS);
+        assert_eq!(refusal_of(&plan, &log), detail_id::UNMATCHED_ROWS);
 
         let early = follow_rule(&plan, 2);
-        assert!(refusal_of(&plan, &early) == detail_id::EARLY_STOP);
+        assert_eq!(refusal_of(&plan, &early), detail_id::EARLY_STOP);
     }
 
     #[test]
@@ -1132,13 +1131,13 @@ mod tests {
         let other = (0..3u32).find(|t| *t != log.rows[0].task && *t != log.rows[1].task).unwrap();
         log.rows[1].task = other;
         log.rows[1].chosen = deterministic.tasks[other as usize][0];
-        assert!(refusal_of(&deterministic, &log) == detail_id::SELECTION_DIFFERS_FROM_RULE);
+        assert_eq!(refusal_of(&deterministic, &log), detail_id::SELECTION_DIFFERS_FROM_RULE);
 
         let stopping = plan(0.2, Some(0.01));
         // The margin is reached at the first look, so one participant may stop and three may not.
         assert!(authenticated(&stopping, &follow_rule(&stopping, 1)).is_ok());
         let long = follow_rule(&stopping, 3);
-        assert!(refusal_of(&stopping, &long) == detail_id::LATE_STOP);
+        assert_eq!(refusal_of(&stopping, &long), detail_id::LATE_STOP);
     }
 
     #[test]
@@ -1194,7 +1193,7 @@ mod tests {
         let plan = plan(0.0, None);
         let log = follow_rule(&plan, 3);
         let small = ExecutionContext::production_default(0).with_composition_work_limit(1);
-        let refusal = authenticate(&plan, &log, &small).err().expect("refused");
+        let refusal = authenticate(&plan, &log, &small).expect_err("refused");
         assert!(matches!(refusal, AdaptiveChoiceReplayError::Resource), "{refusal}");
         let counts = vec![vec![0u64; 3]; plan.tasks.len()];
         assert!(matches!(

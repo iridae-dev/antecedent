@@ -356,7 +356,7 @@ fn layout(request: &Request, ctx: &ExecutionContext) -> Result<Layout, Refusal> 
             }
             "gaussian" => {
                 if !field.levels.is_empty()
-                    || !field.units.as_deref().is_some_and(|u| text_ok(u))
+                    || !field.units.as_deref().is_some_and(text_ok)
                     || field.role == "treatment"
                     || field.role == "selection"
                 {
@@ -519,7 +519,7 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal
         return Err("composition must be joint_participants or independent_sources".into());
     }
     let namespaces: BTreeSet<&str> = request.sources.iter().map(|s| s.namespace.as_str()).collect();
-    if namespaces.len() > 1 && !request.disjoint_assumption.as_deref().is_some_and(|t| text_ok(t)) {
+    if namespaces.len() > 1 && !request.disjoint_assumption.as_deref().is_some_and(text_ok) {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::NAMESPACE_UNDECIDABLE,
             "sources use different identity namespaces, so overlap cannot be decided without a shared stable participant identity or a declared disjoint assumption",
@@ -1428,7 +1428,7 @@ mod tests {
         assert!(evaluate(&declared, &ctx).is_ok());
         // A work ceiling below what the declaration implies refuses with the bounds detail.
         let limited = ctx.with_composition_work_limit(1);
-        let refused = evaluate(&declared, &limited).err().expect("work limit refusal");
+        let refused = evaluate(&declared, &limited).expect_err("work limit refusal");
         assert!(refused.to_string().contains("exceed"));
         let mut clash = log();
         clash.fields = vec![2];

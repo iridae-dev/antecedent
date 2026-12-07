@@ -780,6 +780,61 @@ fn law_of(retained: &Retained, request: &UpdateRequest) -> Result<UpdateLaw, Rec
     }
 }
 
+/// Refuses a request whose rows exceed the execution's work limit or whose workspace the
+/// execution's memory cannot admit.
+fn admit_update_work(
+    request: &UpdateRequest,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<(), RecalcRunError> {
+    let work_limit = ctx.composition_work_limit();
+    match &request.model {
+        UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } => {
+            if !within_reweight_work(
+                request.observations.len(),
+                *n_draws,
+                prior_mean.len(),
+                work_limit,
+            ) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+            }
+        }
+        UpdateModel::HierarchicalNormal { .. } => {
+            let rows = request.observations.len();
+            if !u64::try_from(rows).is_ok_and(|rows| rows <= work_limit) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
+            }
+            if grouped_workspace_exceeds(ctx, rows) {
+                return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The retained state after appending the request's observations to the live one.
+fn append_state(
+    old: Option<&UpdateLive>,
+    spec: &Spec,
+    request: &UpdateRequest,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Retained, RecalcRunError> {
+    let live = old.ok_or(RecalcRunError::Request(RecalcRequestCode::UpdateNoRetainedState))?;
+    if let UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } = &request.model
+        && glm_workspace_exceeds(
+            ctx,
+            live.retained.observations().saturating_add(request.observations.len()),
+            prior_mean.len(),
+            *n_draws,
+        )
+    {
+        return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
+    }
+    let mut retained = live.retained.clone();
+    let cancelled = || ctx.cancellation.is_cancelled();
+    retained.update(spec, &request.lineage, &request.observations, &cancelled)?;
+    Ok(retained)
+}
+
 /// Start or extend the retained likelihood state under the shared plan.
 ///
 /// A start builds the state from the supplied observations; an append adds disjoint new
@@ -813,28 +868,7 @@ pub fn execute_update_with_receipt(
     }
     request.validate()?;
     let spec = request.spec()?;
-    let work_limit = ctx.composition_work_limit();
-    match &request.model {
-        UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } => {
-            if !within_reweight_work(
-                request.observations.len(),
-                *n_draws,
-                prior_mean.len(),
-                work_limit,
-            ) {
-                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
-            }
-        }
-        UpdateModel::HierarchicalNormal { .. } => {
-            let rows = request.observations.len();
-            if !u64::try_from(rows).is_ok_and(|rows| rows <= work_limit) {
-                return Err(RecalcRunError::Request(RecalcRequestCode::LimitsExceeded));
-            }
-            if grouped_workspace_exceeds(ctx, rows) {
-                return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
-            }
-        }
-    }
+    admit_update_work(request, ctx)?;
     let digest = spec.digest();
     let (prior_snapshot, seed) = match request.step {
         UpdateStep::Start => (Vec::new(), ctx.rng.master_seed()),
@@ -871,23 +905,8 @@ pub fn execute_update_with_receipt(
                 start_state(&spec, request, seed, ctx)?
             }
             UpdateStep::Append => {
-                let live =
-                    old.ok_or(RecalcRunError::Request(RecalcRequestCode::UpdateNoRetainedState))?;
-                if let UpdateModel::ReweightedGlm { n_draws, prior_mean, .. } = &request.model
-                    && glm_workspace_exceeds(
-                        ctx,
-                        live.retained.observations().saturating_add(request.observations.len()),
-                        prior_mean.len(),
-                        *n_draws,
-                    )
-                {
-                    return Err(RecalcRunError::Request(RecalcRequestCode::MemoryBudgetExceeded));
-                }
-                let mut retained = live.retained.clone();
-                let cancelled = || ctx.cancellation.is_cancelled();
-                retained.update(&spec, &request.lineage, &request.observations, &cancelled)?;
                 absorbed = request.observations.len();
-                retained
+                append_state(old, &spec, request, ctx)?
             }
         };
         recorder.record(Counter::ModelFit, 1);

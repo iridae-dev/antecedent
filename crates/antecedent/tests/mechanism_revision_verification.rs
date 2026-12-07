@@ -86,6 +86,7 @@ fn diagonal(parameters: &[(ParameterTerm, f64)]) -> MechanismUncertainty {
 }
 
 /// A fitted linear-Gaussian mechanism.
+#[allow(clippy::too_many_arguments, reason = "one declared mechanism, every part named")]
 fn linear(
     variable: &str,
     population: &str,
@@ -543,7 +544,7 @@ fn three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions(
     // The stacked contrast and law carry every candidate.
     near(
         stacked.mixture_mean_contrast(&at_one()).unwrap(),
-        weights[0] * 1.0 + weights[1] * 0.0 + weights[2] * -1.0,
+        weights[0] * 1.0 + weights[1] * 0.0 - weights[2],
     );
     let mixture = stacked.outcome_mixture(&[("X", 1.0)], "Y").unwrap();
     assert_eq!(mixture.components().len(), 3);
@@ -1177,8 +1178,8 @@ fn a_finite_stack_seals_into_an_artifact_that_replays_bit_for_bit() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_tampered_or_mismatched_stacked_artifact_is_refused_by_name() {
-    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let built = gaussian_stack(&fx, &[1.0, -1.0], false, &[1.0, -1.0, 1.0], 10, 9);
     let export = built.stacked.export(mixture_query(), &ctx()).unwrap();
@@ -1285,8 +1286,7 @@ fn stacking_refuses_validation_that_overlaps_the_fit() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let refusal = stack_two(&fx, vec![1.0, -1.0], fx.overlap_fit)
-        .err()
-        .expect("validation rows inside the fit are refused");
+        .expect_err("validation rows inside the fit are refused");
     assert!(details(&refusal).contains(
         &antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT
     ));
@@ -1295,8 +1295,8 @@ fn stacking_refuses_validation_that_overlaps_the_fit() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn stacking_refuses_unindependent_missing_or_undecidable_validation_evidence() {
-    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let built = gaussian_stack(&fx, &[1.0, -1.0], false, &[1.0, -1.0], 0, 1);
     let attempt = |memberships: Vec<EvidenceMembership>| {
@@ -1310,8 +1310,7 @@ fn stacking_refuses_unindependent_missing_or_undecidable_validation_evidence() {
                 StackingConfig::new(0, 1),
                 &ctx(),
             )
-            .err()
-            .expect("the memberships are refused before any weight is formed")
+            .expect_err("the memberships are refused before any weight is formed")
     };
     let fit = || EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]);
     let validation = |source| EvidenceMembership::new(EvidenceRole::Validation, [source]);
@@ -1345,8 +1344,8 @@ fn stacking_refuses_unindependent_missing_or_undecidable_validation_evidence() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
-    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     use antecedent_core::reason_details::mechanism_revision as detail;
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let built = gaussian_stack(&fx, &[1.0, -1.0], false, &[1.0, -1.0], 0, 1);
     let memberships = || {
@@ -1366,8 +1365,7 @@ fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
                 StackingConfig::new(0, 1),
                 &ctx(),
             )
-            .err()
-            .expect("the stack is refused")
+            .expect_err("the stack is refused")
     };
     let good = || StackValidation::Gaussian(rows_of(&[1.0, -1.0]));
 
@@ -1404,8 +1402,7 @@ fn stacking_refuses_invalid_candidates_and_invalid_validation_rows() {
             StackingConfig::new(0, 1),
             &ctx(),
         )
-        .err()
-        .expect("an unknown level is refused");
+        .expect_err("an unknown level is refused");
     assert!(details(&refusal).contains(&detail::STACKING_VALIDATION_INVALID));
 }
 
@@ -1429,12 +1426,16 @@ mod decision_belief {
 
     #[test]
     #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one belief, every basis, each value against its hand figure"
+    )]
     fn the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis() {
+        use antecedent_core::reason_details::mechanism_revision as detail;
         antecedent::evidence_unit!(
             "capability",
             "structural.mechanism_revision_stacked_composition"
         );
-        use antecedent_core::reason_details::mechanism_revision as detail;
         let fx = fixture();
         let built = gaussian_stack(&fx, &[1.0, -1.0], true, &[1.0, -1.0, 1.0], 12, 3);
         let stacked = &built.stacked;
