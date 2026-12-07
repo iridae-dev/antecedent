@@ -360,7 +360,8 @@ When consuming a source-bound monitoring contract, supply both its independently
 `expected_identity` and `expected_source_identity` to
 `consume_adaptive_monitoring_contract_artifact`; an unbound or mismatched consumption is refused.
 Replay verifies the participant-level aggregate rows the procedure reads. The caller attests
-the snapshot label. Legacy artifacts use their original identities and contract-local ordinal
+the snapshot label and retains any individual response sequences upstream. Legacy artifacts use
+their original identities and contract-local ordinal
 observation accounting. Use the export that includes the procedure section for a source-bound
 session so the consumer can replay the assignment and stopping rules.
 

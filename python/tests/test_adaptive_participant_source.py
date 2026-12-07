@@ -157,3 +157,17 @@ def test_source_rejects_duplicate_and_unmatched_rows():
             history,
             source=replace(source, responses=RESPONSES + 1),
         )
+
+
+def test_direct_native_source_intake_refuses_oversized_json_before_parse():
+    from antecedent.errors import CausalValueError
+
+    procedure = ai.ParticipantProcedure.declare(declaration())
+    with pytest.raises(CausalValueError, match="participant source declaration is too large"):
+        procedure._handle.prepare_session(
+            "trial",
+            ["control", "low", "high"],
+            "invalid history",
+            None,
+            " " * (64 * 1024 * 1024 + 1),
+        )
