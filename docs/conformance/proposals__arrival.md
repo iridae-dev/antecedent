@@ -38,11 +38,18 @@ identity separately for `consume_arrival_decision`.
 
 The native adapter replays allocation, interim looks, stopping, and the final
 participant evidence. It requires completed outcome follow-up and data in both
-arms, then supplies a model-conditional posterior mean contrast to the same
-compiled decision path. This producer currently supplies means for affine
-expected utility. A successful replay records `not_checked` for currentness.
+arms. The mean representation supplies a model-conditional contrast for
+affine expected utility. With `plan.requirement(representation="joint_draws")`
+and declared zero response correlation, the compiler reconstructs the independent
+Beta posteriors from replayed counts and priors. An ordered 32 by 32 quantile
+grid approximates the joint posterior deterministically. Declare both arm-rate
+coordinates to use them together in a nonlinear utility. The contrast is optional
+in that representation. These are posterior parameter values. Requests for
+realized outcomes or for a joint law under nonzero or estimated correlation
+receive a typed refusal. Historical replay records `not_checked` for currentness.
 The [adaptive acceptance test](../../python/tests/test_adaptive_proposal_arrival.py)
-checks the contrast against independent quadrature and exercises identity refusal.
+checks the contrast and nonlinear utility against independent integration,
+exercises identity refusal, and checks current standing after withdrawal.
 
 ## Longitudinal joint arrival
 
@@ -67,6 +74,9 @@ measured, and source currentness is `not_checked`. The
 [longitudinal acceptance test](../../python/tests/test_longitudinal_proposal_arrival.py)
 compares a nonlinear decision against the native producer's paired posterior
 rows and checks replay and mismatched evidence refusals.
+Current-use registration requires a namespace bound in `LongitudinalArrivalPlan`
+and exact replayed episode membership. Withdrawal blocks current use and the
+historical receipt still replays.
 
 ## Expected summary
 

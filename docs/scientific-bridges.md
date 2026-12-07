@@ -526,3 +526,20 @@ measurements, joint posterior, and compiled decision in a fresh worker. The
 [conformance case](../python/tests/test_joint_measurement_bridge.py) checks this
 workflow against independent enumeration and exercises changed transport, duplicate
 participant, changed observation, and receipt-integrity refusals.
+
+For current use, pass the independently retained decision receipt and existing
+ledger sources to `register_finite_joint_decision`. A measurement-backed model
+requires `survey` and `calibration` sources for their exact replayed participants.
+Its `transport` source uses `Lineage.transform(calibration, transport_identity)`
+with the identity from the retained transport receipt. Supply an `observations`
+source for participants who contribute fields outside the survey and calibration
+records. A participant in both calibration and behavior appears in both source
+declarations. The ledger records shared observations as reuse and the joint
+likelihood still accounts for that participant once. A model without a measurement
+receipt uses only `observations`.
+
+Retain the returned binding identity separately and call
+`current_finite_joint_decision` with the trusted ledger head. The check refuses
+when a required source is withdrawn or superseded. The host serializes the
+current-use check and publication with ledger writes. Historical consumption of
+the retained receipt remains available after withdrawal.

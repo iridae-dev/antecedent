@@ -33,4 +33,4 @@ sha256 = "95de0bb57cee7954e68abcce21b220500d48410edbc87568c0c78ab078237527"
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn _posterior", "fn test_joint_measurement_bridge_replays_shared_participant_dependence"]
-sha256 = "9bece6ab6d69cf656af25310e801f6adbc6cc4bf07f03d50910c77f9063a6115"
+sha256 = "1b6e4bc51d74e20a2a807ee826aa815334fc4ffc844ca8de6f148f4864f21735"

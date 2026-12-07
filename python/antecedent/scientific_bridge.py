@@ -103,6 +103,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from .decision import Contract, Decision
+    from .evidence_ledger import EvidenceLedger
     from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 
 from . import _native, _retained
@@ -128,6 +129,9 @@ from .outcomes import Answer, Outcome, outcome_operation
 __all__ = [
     "finite_joint_decision",
     "consume_finite_joint_decision",
+    "FiniteJointEvidenceBinding",
+    "register_finite_joint_decision",
+    "current_finite_joint_decision",
     "ASSUMPTION_KINDS",
     "BRIDGE_KINDS",
     "QUANTITY_CLASSES",
@@ -382,6 +386,17 @@ def consume_finite_joint_decision(
     execution: Execution | None = None,
 ) -> Decision:
     """Replay the original finite model, retained measurement chain and decision."""
+    decision, _ = _replay_finite_joint(receipt, retained_identity, execution)
+    return decision
+
+
+def _replay_finite_joint(
+    receipt: bytes,
+    retained_identity: str,
+    execution: Execution | None,
+    *,
+    with_evidence: bool = False,
+) -> tuple[Decision, str | None]:
     from .decision import Contract, Decision
     from .joint_distribution import JointDistributionArtifact
 
@@ -389,14 +404,173 @@ def consume_finite_joint_decision(
     if len(data) > 40 * 1024 * 1024:
         raise CausalValueError("finite joint receipt exceeds bounds")
     policy = resolve_execution(execution)
-    report, contract_json, source = policy._call(
-        _native.finite_joint_decision_consume, data, retained_identity, policy.seed
+    report, contract_json, source, evidence = policy._call(
+        _native.finite_joint_decision_consume,
+        data,
+        retained_identity,
+        policy.seed,
+        with_evidence=with_evidence,
     )
-    return Decision(
+    decision = Decision(
         Contract._from_wire(json.loads(contract_json)),
         JointDistributionArtifact._from_native(source),
         json.loads(report),
     )
+    return decision, evidence
+
+
+@dataclass(frozen=True, slots=True)
+class FiniteJointEvidenceBinding:
+    """Retained receipt and ledger result for one set of upstream evidence sources."""
+
+    receipt: str
+    sources: tuple[tuple[str, str], ...]
+    result: str
+    version: int = 1
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "receipt": self.receipt,
+            "sources": dict(self.sources),
+            "result": self.result,
+        }
+
+    @classmethod
+    def from_dict(cls, wire: Mapping[str, Any]) -> FiniteJointEvidenceBinding:
+        if (
+            set(wire) != {"version", "receipt", "sources", "result"}
+            or type(wire["version"]) is not int
+            or wire["version"] != 1
+            or not isinstance(wire["receipt"], str)
+            or not isinstance(wire["result"], str)
+        ):
+            raise CausalValueError("invalid finite joint evidence binding")
+        return cls(wire["receipt"], _joint_source_items(wire["sources"]), wire["result"])
+
+    @property
+    def identity(self) -> str:
+        """Identity to retain independently of this binding."""
+        return hashlib.sha256(
+            b"antecedent.finite_joint_evidence.v1\0" + _dumps(self.to_dict()).encode()
+        ).hexdigest()
+
+
+def _joint_source_items(sources: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
+    if not isinstance(sources, Mapping) or any(
+        not isinstance(role, str) or not isinstance(source, str) for role, source in sources.items()
+    ):
+        raise CausalTypeError("finite joint sources must map evidence roles to ledger source IDs")
+    return tuple(sorted(sources.items()))
+
+
+def _check_joint_evidence_sources(
+    ledger: EvidenceLedger,
+    sources: dict[str, str],
+    evidence: str | None,
+) -> None:
+    if evidence is None:
+        raise CausalValueError("finite joint replay did not provide evidence membership")
+    checked = json.loads(evidence)
+    members = checked["membership"]
+    transport = checked["transport_identity"]
+    roles = set(members)
+    if transport is not None:
+        roles.add("transport")
+    if set(sources) != roles:
+        raise CausalValueError("ledger source roles differ from the replayed joint evidence")
+    records = {record.id: record for record in ledger.sources}
+    for role, ids in members.items():
+        source = records.get(sources[role])
+        if source is None or not ledger._handle.source_matches_original(
+            source.id, source.label, source.kind, ids
+        ):
+            raise CausalValueError(
+                f"{role} ledger membership differs from the replayed joint evidence"
+            )
+    if transport is not None and not ledger._handle.source_matches_transform(
+        sources["transport"], sources["calibration"], transport
+    ):
+        raise CausalValueError(
+            "transport ledger lineage differs from the replayed calibration transform"
+        )
+
+
+def register_finite_joint_decision(
+    ledger: EvidenceLedger,
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    sources: Mapping[str, str],
+    execution: Execution | None = None,
+) -> FiniteJointEvidenceBinding:
+    """Link an independently retained decision to its existing upstream ledger sources."""
+    from .evidence_ledger import EvidenceLedger
+
+    if not isinstance(ledger, EvidenceLedger):
+        raise CausalTypeError("finite joint registration needs an EvidenceLedger")
+    items = _joint_source_items(sources)
+    _, evidence = _replay_finite_joint(receipt, retained_identity, execution, with_evidence=True)
+    _check_joint_evidence_sources(ledger, dict(items), evidence)
+    label = "finite-joint-decision-v1:" + retained_identity
+    dependencies = sorted(set(dict(items).values()))
+    matches = [record for record in ledger.results if record.label == label]
+    if matches:
+        if (
+            len(matches) != 1
+            or not ledger._handle.result_matches_repeated_sources(
+                matches[0].id, label, dependencies
+            )
+            or ledger.standing(matches[0].id) != "still_valid"
+        ):
+            raise CausalValueError(
+                "finite joint ledger registration differs or is no longer current"
+            )
+        result = matches[0].id
+    else:
+        result = ledger.repeat_observations(label, dependencies, "decision")
+    return FiniteJointEvidenceBinding(retained_identity, items, result)
+
+
+def current_finite_joint_decision(
+    ledger: EvidenceLedger,
+    binding: FiniteJointEvidenceBinding,
+    receipt: bytes,
+    *,
+    retained_binding: str,
+    expected_head: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay the decision under a separately retained binding and trusted ledger head."""
+    from .evidence_ledger import EvidenceLedger
+
+    if not isinstance(ledger, EvidenceLedger) or not isinstance(
+        binding, FiniteJointEvidenceBinding
+    ):
+        raise CausalTypeError("finite joint current use needs an EvidenceLedger and binding")
+    sources = dict(binding.sources)
+    if (
+        binding.version != 1
+        or binding.sources != _joint_source_items(sources)
+        or binding.identity != retained_binding
+    ):
+        raise CausalValueError("finite joint ledger binding differs from the retained identity")
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head differs from the trusted current revision")
+    label = "finite-joint-decision-v1:" + binding.receipt
+    if not ledger._handle.result_matches_repeated_sources(
+        binding.result, label, sorted(set(sources.values()))
+    ):
+        raise CausalValueError("finite joint binding does not match the ledger result lineage")
+    if ledger.standing(binding.result) != "still_valid":
+        raise CausalValueError("finite joint evidence is no longer current in the ledger")
+    decision, evidence = _replay_finite_joint(
+        receipt, binding.receipt, execution, with_evidence=True
+    )
+    _check_joint_evidence_sources(ledger, sources, evidence)
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head changed during current-use check")
+    return decision
 
 
 class ScientificBridgeRefusal(StructuredRefusal):

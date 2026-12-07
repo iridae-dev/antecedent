@@ -1,0 +1,34 @@
+feature_id = "adaptive_inference.aligned_arrival_posterior"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The aligned route replays the participant source and adaptive protocol. It applies only to declared zero response correlation under independent Beta arm priors.",
+  "The native result is a deterministic finite quadrature approximation over posterior arm rates, with an optional contrast evaluated on the same row. Its semantic role is posterior parameter uncertainty. Standalone replay is historical and calibration remains unmeasured.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_adaptive_proposal_arrival.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Under zero correlation, independent Bernoulli observations update the Beta arm priors. An existing Beta quantile kernel supplies equal-mass midpoint nodes. Independent numerical integration checks both the mean contrast and a joint nonlinear utility."
+no_independent_algorithm = "Reuses the monitoring replay, the Beta quantile kernel, and the ordinary compiled decision. The 32 by 32 product grid is an explicitly approximate representation of the joint posterior."
+covered_by = ["adaptive_inference.analysis_contract", "structural.observation_posterior_update"]
+derivation = "Each arm posterior has shape parameters alpha plus the number of successes and beta plus the number of failures. Under the declared factorization the two quantile measures are independent, so each Cartesian product node contributes 1/1024 to the two-arm posterior approximation. The original decision reads both rates and any derived contrast from that same node."
+record_sha256 = "dd12193ea225dc14154669d3c948ce49119c443309277e4aa8a5821821e90bb8"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
+items = ["fn replay_adaptive_arrival"]
+sha256 = "dea402fe3077b9771a5fa7b760234a305a405644a3c2acb0f198fcb3d9593bc4"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_adaptive_proposal_arrival.py"
+items = ["fn test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay", "fn test_adaptive_arm_coordinates_refuse_realized_outcome_demand", "fn test_independent_adaptive_joint_posterior_replays"]
+sha256 = "37b7acb4d1d0a85caf232076f8940de606e7cbfeb14cb1dad2be9c4228c7a51e"

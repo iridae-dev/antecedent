@@ -709,7 +709,7 @@ fn verified_joint_measurement(
     bytes: &[u8],
     retained_text: &str,
     map: &JointMeasurementMap,
-) -> PyResult<antecedent::analysis::finite_joint_observation::MeasurementBinding> {
+) -> PyResult<(antecedent::analysis::finite_joint_observation::MeasurementBinding, String)> {
     if bytes.len() > 16 * 1024 * 1024 {
         return Err(crate::value_err("measurement bridge receipt exceeds bounds"));
     }
@@ -738,7 +738,7 @@ fn verified_joint_measurement(
     if transport.receipt().identity.to_hex() != wire.transport_identity {
         return Err(crate::value_err("measurement transport identity changed"));
     }
-    Ok(antecedent::analysis::finite_joint_observation::MeasurementBinding {
+    let binding = antecedent::analysis::finite_joint_observation::MeasurementBinding {
         artifact: wire.measurement,
         retained_identity: wire.retained,
         model_identity: wire.model_identity,
@@ -747,7 +747,72 @@ fn verified_joint_measurement(
         reference_levels: map.reference_levels,
         recorded_levels: map.recorded_levels,
         validation_population: transport.receipt().source_population.clone(),
-    })
+    };
+    Ok((binding, wire.transport_identity))
+}
+
+fn joint_evidence_membership(
+    request: &antecedent::analysis::finite_joint_observation::Request,
+    transport_identity: Option<&str>,
+) -> PyResult<String> {
+    use antecedent::analysis::evidence_ledger::ObservationId;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let observation =
+        |namespace: &str, key: &str| ObservationId::from_key(namespace, key.as_bytes()).to_hex();
+    let mut membership = BTreeMap::<&str, Vec<String>>::new();
+    let mut measured_fields = BTreeMap::<String, BTreeSet<usize>>::new();
+    if let Some(binding) = &request.measurement {
+        let measurement =
+            antecedent::analysis::measurement_model::consume_measurement_model_artifact(
+                &binding.artifact,
+                &binding.model_identity,
+            )
+            .map_err(|error| crate::value_err(error.to_string()))?;
+        let rows = measurement
+            .binary_observation_rows()
+            .ok_or_else(|| crate::value_err("replayed measurement has no survey membership"))?;
+        let validation = rows.validation.as_ref().ok_or_else(|| {
+            crate::value_err("replayed measurement has no calibration membership")
+        })?;
+        let survey =
+            rows.rows.iter().map(|(key, _)| observation(&rows.namespace, key)).collect::<Vec<_>>();
+        let calibration = validation
+            .rows
+            .iter()
+            .map(|(key, _, _)| observation(&validation.namespace, key))
+            .collect::<Vec<_>>();
+        for id in &survey {
+            measured_fields.entry(id.clone()).or_default().insert(binding.recorded_variable);
+        }
+        for id in &calibration {
+            measured_fields
+                .entry(id.clone())
+                .or_default()
+                .extend([binding.reference_variable, binding.recorded_variable]);
+        }
+        membership.insert("survey", survey);
+        membership.insert("calibration", calibration);
+    }
+    let observations = request
+        .rows
+        .iter()
+        .filter_map(|row| {
+            let id = observation(&row.namespace, &row.key);
+            let measured = measured_fields.get(&id);
+            row.values
+                .iter()
+                .enumerate()
+                .any(|(field, value)| {
+                    value.is_some() && measured.is_none_or(|fields| !fields.contains(&field))
+                })
+                .then_some(id)
+        })
+        .collect::<Vec<_>>();
+    if !observations.is_empty() {
+        membership.insert("observations", observations);
+    }
+    Ok(json!({"membership": membership, "transport_identity": transport_identity}).to_string())
 }
 
 fn finite_joint_error(error: String, ctx: &antecedent::prelude::ExecutionContext) -> PyErr {
@@ -819,7 +884,7 @@ fn finite_joint_decision_produce(
         (Some(bytes), Some(id), Some(mapping)) => {
             let map: JointMeasurementMap =
                 serde_json::from_str(mapping).map_err(|e| crate::value_err(e.to_string()))?;
-            request.measurement = Some(verified_joint_measurement(bytes, id, &map)?);
+            request.measurement = Some(verified_joint_measurement(bytes, id, &map)?.0);
             (Some(bytes.to_vec()), Some(id.to_owned()), Some(map))
         }
         _ => {
@@ -876,12 +941,14 @@ fn finite_joint_decision_produce(
 }
 
 #[pyfunction]
+#[pyo3(signature = (bytes, retained_text, seed, *, with_evidence=false))]
 fn finite_joint_decision_consume(
     py: Python<'_>,
     bytes: &[u8],
     retained_text: &str,
     seed: u64,
-) -> PyResult<(String, String, PyJointDistributionArtifact)> {
+    with_evidence: bool,
+) -> PyResult<(String, String, PyJointDistributionArtifact, Option<String>)> {
     if bytes.len() > 40 * 1024 * 1024 {
         return Err(crate::CausalResourceError::new_err("finite joint receipt exceeds bounds"));
     }
@@ -907,11 +974,15 @@ fn finite_joint_decision_consume(
     if envelope.version != 1 {
         return Err(crate::value_err("finite joint receipt version differs"));
     }
-    let expected = match (&envelope.bridge, &envelope.bridge_retained, &envelope.measurement_map) {
-        (None, None, None) => None,
-        (Some(bridge), Some(id), Some(map)) => Some(verified_joint_measurement(bridge, id, map)?),
-        _ => return Err(crate::value_err("incomplete retained measurement bridge")),
-    };
+    let (expected, transport) =
+        match (&envelope.bridge, &envelope.bridge_retained, &envelope.measurement_map) {
+            (None, None, None) => (None, None),
+            (Some(bridge), Some(id), Some(map)) => {
+                let (binding, identity) = verified_joint_measurement(bridge, id, map)?;
+                (Some(binding), Some(identity))
+            }
+            _ => return Err(crate::value_err("incomplete retained measurement bridge")),
+        };
     let inner = antecedent::io::RetainedArtifactIdentity::from_hex(&envelope.decision_retained)
         .map_err(|e| crate::value_err(e.to_string()))?;
     crate::detach_catch(py, move || {
@@ -928,7 +999,11 @@ fn finite_joint_decision_consume(
         let contract_json = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         let source = PyJointDistributionArtifact { artifact: law, source_claim: None };
-        finite_joint_output(&result, contract_json, source)
+        let evidence = with_evidence
+            .then(|| joint_evidence_membership(receipt.request(), transport.as_deref()))
+            .transpose()?;
+        let (report, contract, law) = finite_joint_output(&result, contract_json, source)?;
+        Ok((report, contract, law, evidence))
     })
 }
 

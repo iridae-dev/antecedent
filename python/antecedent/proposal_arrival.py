@@ -59,10 +59,19 @@ class LongitudinalArrivalPlan:
     design: Mapping[str, Any]
     prior: Mapping[str, Any]
     quantities: Sequence[ScientificQuantity]
+    observation_namespace: str | None = None
 
     def _wire(self) -> dict[str, Any]:
-        return {"treatment_variable": self.treatment_variable, "history_variables": list(self.history_variables), "design": dict(self.design),
-                "prior": dict(self.prior), "quantities": [q._wire() for q in self.quantities]}
+        wire = {
+            "treatment_variable": self.treatment_variable,
+            "history_variables": list(self.history_variables),
+            "design": dict(self.design),
+            "prior": dict(self.prior),
+            "quantities": [q._wire() for q in self.quantities],
+        }
+        if self.observation_namespace is not None:
+            wire["observation_namespace"] = self.observation_namespace
+        return wire
 
     @property
     def identity(self) -> str:
@@ -71,6 +80,7 @@ class LongitudinalArrivalPlan:
     def requirement(self) -> ArrivalRequirement:
         """Bind the exact protocol and genuinely aligned joint posterior."""
         from .repair import ArrivalRequirement
+
         return ArrivalRequirement(self.identity, tuple(self.quantities), "joint_draws", "exact")
 
 
@@ -115,9 +125,12 @@ class AdaptiveArrivalPlan:
     control_arm: int
     active_arm: int
     quantity: ScientificQuantity
+    active_quantity: ScientificQuantity | None = None
+    control_quantity: ScientificQuantity | None = None
+    include_contrast: bool = True
 
     def _wire(self) -> dict[str, Any]:
-        return {
+        wire = {
             "procedure_identity": self.procedure_identity,
             "participant_namespace": self.participant_namespace,
             "participant_cap": self.participant_cap,
@@ -125,21 +138,41 @@ class AdaptiveArrivalPlan:
             "active_arm": self.active_arm,
             "quantity": self.quantity._wire(),
         }
+        if self.active_quantity is not None:
+            wire["active_quantity"] = self.active_quantity._wire()
+        if self.control_quantity is not None:
+            wire["control_quantity"] = self.control_quantity._wire()
+        if not self.include_contrast:
+            wire["include_contrast"] = False
+        return wire
 
     @property
     def identity(self) -> str:
         return _native.adaptive_arrival_plan_identity(json.dumps(self._wire(), allow_nan=False))
 
     def requirement(
-        self, *, sample_count: Literal["exact", "up_to_planned"] = "exact"
+        self,
+        *,
+        sample_count: Literal["exact", "up_to_planned"] = "exact",
+        representation: Literal["mean", "joint_draws"] = "mean",
     ) -> ArrivalRequirement:
-        """Bind this exact protocol and its quantity into a prospective candidate."""
+        """Bind this protocol and quantity into a prospective candidate.
+
+        ``joint_draws`` requests an approximate joint posterior parameter law and is
+        supported only for a procedure declaring zero response correlation.
+        Optional active and control coordinates must be declared together; their
+        order is active, control, then contrast when included. This law does
+        not represent realized future outcomes.
+        """
         from .repair import ArrivalRequirement
 
+        quantities = tuple(q for q in (self.active_quantity, self.control_quantity) if q is not None)
+        if self.include_contrast:
+            quantities += (self.quantity,)
         return ArrivalRequirement(
             protocol_identity=self.identity,
-            quantities=(self.quantity,),
-            representation="mean",
+            quantities=quantities,
+            representation=representation,
             sample_count=sample_count,
         )
 
@@ -228,6 +261,7 @@ def _replayed_source(metadata: dict[str, Any]) -> Any:
     if "law_bytes" not in metadata:
         return _replayed_mean(metadata)
     from .joint_distribution import JointDistributionArtifact
+
     native = _native.JointDistributionArtifact.load(
         bytes(metadata["law_bytes"]), json.dumps(metadata["identity"])
     )
@@ -235,26 +269,40 @@ def _replayed_source(metadata: dict[str, Any]) -> Any:
 
 
 def _recompute_longitudinal_decision(
-    candidate_id: str, study: LongitudinalArrivedStudy, contract: Contract,
-    repair_artifact: bytes, ranking_artifact: bytes, expected_proposal: str,
+    candidate_id: str,
+    study: LongitudinalArrivedStudy,
+    contract: Contract,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
     execution: Execution | None,
 ) -> ArrivalDecision:
     from .decision import Contract, Decision
+
     if not isinstance(study.plan, LongitudinalArrivalPlan) or not isinstance(contract, Contract):
         raise CausalTypeError("longitudinal arrival needs a plan and decision.Contract")
     policy = resolve_execution(execution)
     _check_cancelled(policy)
-    delivery = {"candidate_id": candidate_id, "plan": study.plan._wire(),
-                "retained_artifact_identity": study.retained_artifact}
+    delivery = {
+        "candidate_id": candidate_id,
+        "plan": study.plan._wire(),
+        "retained_artifact_identity": study.retained_artifact,
+    }
     report, artifact, metadata = policy._call(
         _native.checked_longitudinal_proposal_arrival_decision,
-        repair_artifact, ranking_artifact, container_bytes(study.artifact),
-        json.dumps(delivery, allow_nan=False), expected_proposal,
-        json.dumps(contract._wire(), allow_nan=False), policy.seed,
+        repair_artifact,
+        ranking_artifact,
+        container_bytes(study.artifact),
+        json.dumps(delivery, allow_nan=False),
+        expected_proposal,
+        json.dumps(contract._wire(), allow_nan=False),
+        policy.seed,
     )
     _check_cancelled(policy)
     source = _replayed_source(json.loads(metadata))
-    return ArrivalDecision(None, None, None, None, Decision(contract, source, json.loads(report)), bytes(artifact))
+    return ArrivalDecision(
+        None, None, None, None, Decision(contract, source, json.loads(report)), bytes(artifact)
+    )
 
 
 def _recompute_adaptive_decision(
@@ -267,6 +315,7 @@ def _recompute_adaptive_decision(
     execution: Execution | None,
 ) -> ArrivalDecision:
     from .decision import Contract, Decision
+    from .results.sources import MeanSource
 
     if not isinstance(study.plan, AdaptiveArrivalPlan) or not isinstance(contract, Contract):
         raise CausalTypeError("adaptive arrival needs an AdaptiveArrivalPlan and decision.Contract")
@@ -291,11 +340,17 @@ def _recompute_adaptive_decision(
         policy.seed,
     )
     _check_cancelled(policy)
-    source = _replayed_mean(json.loads(metadata))
+    source = _replayed_source(json.loads(metadata))
     result = Decision(
         ordinary, source, json.loads(report), declared=None if ordinary is contract else contract
     )
-    return ArrivalDecision(None, None, source.means[0], None, result, bytes(artifact))
+    contrast = None
+    if study.plan.include_contrast:
+        if isinstance(source, MeanSource):
+            contrast = source.means[0]
+        else:
+            contrast = source.mean(len(source.identity.quantities) - 1)
+    return ArrivalDecision(None, None, contrast, None, result, bytes(artifact))
 
 
 def _recompute_decision(

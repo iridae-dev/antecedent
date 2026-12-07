@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{DesignRankingArtifactError as Error, MAX_RANKING_CELLS, MAX_RANKING_STATES};
 use crate::decision_contract::DecisionCriterion;
+use crate::preposterior::StatewiseConstraint;
 
 const MAX_SOURCE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_CONTRACT_BYTES: usize = 256 * 1024;
@@ -42,6 +43,27 @@ impl AlignedDecisionPriorWire {
         action_ids: &[String],
         signal_state: &ScientificQuantityWire,
     ) -> Result<(Vec<f64>, Vec<Vec<f64>>), Error> {
+        let (states, utilities, weights, constraints) =
+            self.lower_with_rows(contract_identity, units, action_ids, signal_state)?;
+        if !constraints.is_empty()
+            || weights.as_ref().is_some_and(|w| w.windows(2).any(|p| p[0] != p[1]))
+        {
+            return Err(Error::InvalidWire("aligned prior needs weighted or constrained rows"));
+        }
+        Ok((states, utilities))
+    }
+
+    /// Lower the complete row-aligned utilities, original prior masses and constraints.
+    ///
+    /// # Errors
+    /// The same declaration and resource bounds as [`Self::lower`] apply.
+    pub fn lower_with_rows(
+        &self,
+        contract_identity: &str,
+        units: &str,
+        action_ids: &[String],
+        signal_state: &ScientificQuantityWire,
+    ) -> Result<(Vec<f64>, Vec<Vec<f64>>, Option<Vec<f64>>, Vec<StatewiseConstraint>), Error> {
         let invalid = Error::InvalidWire;
         if self.contract.len() > MAX_CONTRACT_BYTES || self.artifact.len() > MAX_SOURCE_BYTES {
             return Err(Error::Bounds("aligned prior"));
@@ -52,7 +74,6 @@ impl AlignedDecisionPriorWire {
             != contract_identity
             || contract.utility_units != units
             || !matches!(contract.criterion, DecisionCriterion::PosteriorExpectedUtility)
-            || !contract.constraints.is_empty()
             || !contract.actions.iter().map(|action| &action.id).eq(action_ids)
         {
             return Err(invalid("aligned prior differs from the terminal contract"));
@@ -77,15 +98,8 @@ impl AlignedDecisionPriorWire {
                     | DistributionMeaningWire::InterventionalPredictive
             )
             || meta.supported.as_ref().is_some_and(|mask| mask.iter().any(|value| !value))
-            || meta.weights.as_ref().is_some_and(|weights| {
-                weights
-                    .first()
-                    .is_none_or(|first| *first <= 0.0 || weights.iter().any(|w| w != first))
-            })
         {
-            return Err(invalid(
-                "aligned prior requires supported, equally weighted joint belief draws",
-            ));
+            return Err(invalid("aligned prior requires supported joint belief draws"));
         }
         let coordinates = law
             .quantities()
@@ -125,6 +139,42 @@ impl AlignedDecisionPriorWire {
             }
             utilities.push(values);
         }
-        Ok((states, utilities))
+        let cells =
+            draws.saturating_mul(action_ids.len()).saturating_mul(contract.constraints.len());
+        if cells > MAX_RANKING_CELLS {
+            return Err(Error::Bounds("aligned prior constraint table"));
+        }
+        let mut constraints = Vec::with_capacity(contract.constraints.len());
+        for constraint in &contract.constraints {
+            let mut holds = Vec::with_capacity(action_ids.len());
+            for action in &contract.actions {
+                if !constraint.applies_to.is_empty() && !constraint.applies_to.contains(&action.id)
+                {
+                    holds.push(vec![true; draws]);
+                    continue;
+                }
+                let indexes =
+                    action.inputs.iter().map(coordinate_index).collect::<Result<Vec<_>, _>>()?;
+                let mut input = vec![0.0; indexes.len()];
+                let mut row_holds = Vec::with_capacity(draws);
+                for row in law.draws().chunks_exact(width) {
+                    for (value, &index) in input.iter_mut().zip(&indexes) {
+                        *value = row[index];
+                    }
+                    let value = constraint
+                        .expr
+                        .evaluate(&input)
+                        .map_err(|_| invalid("aligned prior constraint"))?;
+                    if !value.is_finite() {
+                        return Err(invalid("aligned prior constraint"));
+                    }
+                    row_holds.push(value <= constraint.bound);
+                }
+                holds.push(row_holds);
+            }
+            constraints
+                .push(StatewiseConstraint { min_probability: constraint.min_probability, holds });
+        }
+        Ok((states, utilities, meta.weights.clone(), constraints))
     }
 }

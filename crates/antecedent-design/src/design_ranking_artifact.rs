@@ -74,7 +74,7 @@ pub use consuming::{
     consume_with_limits, consume_with_limits_expecting,
 };
 use replay::{Baseline, baseline, is_native, recompute, rectangular};
-pub use sealing::{SealInputs, seal, seal_with_context};
+pub use sealing::{SealInputs, seal, seal_with_aligned_context, seal_with_context};
 use sealing::{provider_wire, request_wire};
 
 /// Wire schema version.
@@ -152,6 +152,13 @@ pub enum PriorWire {
     Draws {
         /// Prior draws.
         states: Vec<f64>,
+    },
+    /// Original ordered draws with paired prior masses.
+    WeightedDraws {
+        /// Signal coordinate in original row order.
+        states: Vec<f64>,
+        /// Paired prior masses.
+        weights: Vec<f64>,
     },
     /// Conjugate normal belief on the scalar decision state.
     Normal {

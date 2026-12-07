@@ -68,6 +68,13 @@ use crate::result::ScoreEvaluation;
 pub enum DecisionPrior<O> {
     /// Equally weighted draws of the state (for example posterior draws).
     Draws(Vec<O>),
+    /// Aligned state rows and their nonnegative prior masses.
+    WeightedDraws {
+        /// Scalar signal state for each original row.
+        states: Vec<O>,
+        /// Prior mass paired with each row.
+        weights: Vec<f64>,
+    },
     /// Normal belief `θ ~ N(mean, variance)` on a scalar state. Conjugate with a
     /// Gaussian sample-mean signal; requires a utility that declares affine state
     /// coefficients ([`crate::Utility::affine_in_state`]) and no constraints.
@@ -77,6 +84,93 @@ pub enum DecisionPrior<O> {
         /// Prior variance `τ²` (> 0).
         variance: f64,
     },
+}
+
+/// Row-aligned satisfaction of one original terminal constraint.
+///
+/// Rows are actions and columns are the unchanged joint-prior rows. A constraint
+/// that does not apply to an action holds on every row for that action.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StatewiseConstraint {
+    /// Probability required by the original decision contract.
+    pub min_probability: f64,
+    /// Whether the original expression holds for each action and prior row.
+    pub holds: Vec<Vec<bool>>,
+}
+
+/// Determine terminal feasibility under a normalized posterior over the original rows.
+///
+/// # Errors
+/// Invalid probabilities, inconsistent row shapes, or no admissible terminal action.
+pub fn posterior_feasible_actions(
+    constraints: &[StatewiseConstraint],
+    n_actions: usize,
+    weights: &[f64],
+) -> Result<Vec<usize>, DesignError> {
+    if n_actions == 0 || weights.is_empty() || weights.iter().any(|w| !w.is_finite() || *w < 0.0) {
+        return Err(DesignError::Shape("invalid posterior constraint weights".into()));
+    }
+    let total: f64 = weights.iter().sum();
+    if !total.is_finite() || total <= 0.0 {
+        return Err(DesignError::Numerical(
+            "posterior constraint mass is zero or nonfinite".into(),
+        ));
+    }
+    let mut feasible = vec![true; n_actions];
+    for constraint in constraints {
+        if !(constraint.min_probability > 0.0 && constraint.min_probability <= 1.0)
+            || constraint.holds.len() != n_actions
+            || constraint.holds.iter().any(|row| row.len() != weights.len())
+        {
+            return Err(DesignError::Shape("invalid statewise constraint".into()));
+        }
+        for (action, row) in constraint.holds.iter().enumerate() {
+            let held: f64 =
+                row.iter().zip(weights).filter(|(ok, _)| **ok).map(|(_, w)| w / total).sum();
+            let violation = row.iter().zip(weights).any(|(ok, w)| !*ok && *w > 0.0);
+            if crate::decision_eval::constraint_fails(constraint.min_probability, held, violation) {
+                feasible[action] = false;
+            }
+        }
+    }
+    let actions: Vec<_> =
+        feasible.iter().enumerate().filter_map(|(a, ok)| ok.then_some(a)).collect();
+    if actions.is_empty() {
+        return Err(DesignError::NoAdmissibleAction(
+            "no action satisfies the posterior constraints".into(),
+        ));
+    }
+    Ok(actions)
+}
+
+/// Reoptimize the terminal decision under a posterior over the original joint rows.
+///
+/// Returns the first maximizing action and its posterior expected utility.
+///
+/// # Errors
+/// Invalid utilities or posterior masses, or no feasible terminal action.
+pub fn posterior_constrained_value(
+    utilities: &[Vec<f64>],
+    constraints: &[StatewiseConstraint],
+    weights: &[f64],
+) -> Result<(usize, f64), DesignError> {
+    if utilities.iter().any(|row| row.len() != weights.len() || row.iter().any(|u| !u.is_finite()))
+    {
+        return Err(DesignError::Shape("invalid posterior utility table".into()));
+    }
+    let feasible = posterior_feasible_actions(constraints, utilities.len(), weights)?;
+    let total: f64 = weights.iter().sum();
+    let mut best = (feasible[0], f64::NEG_INFINITY);
+    for action in feasible {
+        let value: f64 = utilities[action].iter().zip(weights).map(|(u, w)| u * (w / total)).sum();
+        if !value.is_finite() {
+            return Err(DesignError::Numerical("nonfinite posterior expected utility".into()));
+        }
+        if value > best.1 {
+            best = (action, value);
+        }
+    }
+    Ok(best)
 }
 
 /// Sampling model of the data a candidate design collects about the decision state.
@@ -372,6 +466,13 @@ impl DecisionSignal<f64> for BinomialSignal {
 
 /// Belief-specific part of a prepared preposterior analysis.
 enum Model<'a, O> {
+    Constrained {
+        states: &'a [O],
+        utilities: Vec<Vec<f64>>,
+        constraints: Vec<StatewiseConstraint>,
+        weights: Vec<f64>,
+        prior_value: f64,
+    },
     /// Equally weighted draws; `gaps[i*K + k] = U(adm_i, θ_k) − U(a*, θ_k)`.
     Draws { states: &'a [O], gaps: Vec<f64>, n_admissible: usize, prior_weights: Option<Vec<f64>> },
     /// Conjugate normal; `lines[a] = (Δc_a, Δβ_a)` with expected utility relative to
@@ -404,12 +505,74 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         prior: &'a DecisionPrior<O>,
         signal: &'a dyn DecisionSignal<O>,
     ) -> Result<Self, DesignError> {
+        if !problem.statewise_constraints.is_empty() {
+            return match prior {
+                DecisionPrior::Draws(states) => {
+                    Self::from_constrained(problem, states, &vec![1.0; states.len()], signal)
+                }
+                DecisionPrior::WeightedDraws { states, weights } => {
+                    Self::from_constrained(problem, states, weights, signal)
+                }
+                DecisionPrior::Normal { .. } => {
+                    Err(DesignError::Config("statewise constraints require prior rows".into()))
+                }
+            };
+        }
         match prior {
             DecisionPrior::Draws(states) => Self::from_draws(problem, states, signal),
+            DecisionPrior::WeightedDraws { states, weights } => {
+                Self::new_weighted(problem, states, weights, signal)
+            }
             DecisionPrior::Normal { mean, variance } => {
                 Self::from_normal(problem, *mean, *variance, signal)
             }
         }
+    }
+
+    fn from_constrained<A>(
+        problem: &DecisionProblem<A, O>,
+        states: &'a [O],
+        weights: &[f64],
+        signal: &'a dyn DecisionSignal<O>,
+    ) -> Result<Self, DesignError> {
+        if !problem.constraints.is_empty() {
+            return Err(DesignError::Config(
+                "aggregate and statewise constraints cannot be combined".into(),
+            ));
+        }
+        let weights = update_finite_belief(weights, &vec![0.0; states.len()])?;
+        let mut flat = vec![0.0; problem.actions.len().saturating_mul(states.len())];
+        problem.utility.evaluate_batch(&problem.actions, states, &mut flat)?;
+        let utilities: Vec<Vec<f64>> = flat.chunks(states.len()).map(<[f64]>::to_vec).collect();
+        let (bayes_action, prior_expected_utility) =
+            posterior_constrained_value(&utilities, &problem.statewise_constraints, &weights)?;
+        let mut perfect = 0.0;
+        for (i, &weight) in weights.iter().enumerate() {
+            if weight > 0.0 {
+                let mut point = vec![0.0; states.len()];
+                point[i] = 1.0;
+                perfect += weight
+                    * posterior_constrained_value(
+                        &utilities,
+                        &problem.statewise_constraints,
+                        &point,
+                    )?
+                    .1;
+            }
+        }
+        Ok(Self {
+            signal,
+            model: Model::Constrained {
+                states,
+                utilities,
+                constraints: problem.statewise_constraints.clone(),
+                weights,
+                prior_value: prior_expected_utility,
+            },
+            bayes_action,
+            prior_expected_utility,
+            evpi: perfect - prior_expected_utility,
+        })
     }
 
     fn from_draws<A>(
@@ -454,6 +617,9 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         weights: &[f64],
         signal: &'a dyn DecisionSignal<O>,
     ) -> Result<Self, DesignError> {
+        if !problem.statewise_constraints.is_empty() {
+            return Self::from_constrained(problem, states, weights, signal);
+        }
         if !problem.constraints.is_empty() {
             return Err(DesignError::Config("weighted preposterior constraints need statewise satisfaction; aggregate callbacks cannot be reweighted".into()));
         }
@@ -609,6 +775,7 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
     pub fn evaluation(&self, n: u64) -> ScoreEvaluation {
         match &self.model {
             Model::Normal { .. } => ScoreEvaluation::Exact,
+            Model::Constrained { .. } => ScoreEvaluation::Exact,
             Model::Draws { .. } if n == 0 => ScoreEvaluation::Exact,
             Model::Draws { .. } if self.signal.finite_support(n).is_some() => {
                 ScoreEvaluation::Exact
@@ -629,6 +796,43 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             return Ok(Some(0.0));
         }
         match &self.model {
+            Model::Constrained { states, utilities, constraints, weights, prior_value } => {
+                let support = self.signal.finite_support(n).ok_or_else(|| {
+                    DesignError::Config(
+                        "constrained prospective ranking requires a finite likelihood signal"
+                            .into(),
+                    )
+                })?;
+                let mut likelihood = vec![0.0; states.len()];
+                let mut total = 0.0;
+                let mut mass = 0.0;
+                for y in support {
+                    self.signal.log_likelihood(y, n, states, &mut likelihood)?;
+                    for (ll, weight) in likelihood.iter_mut().zip(weights) {
+                        *ll += if *weight > 0.0 { weight.ln() } else { f64::NEG_INFINITY };
+                    }
+                    if let Some(max_log_joint) = finite_max(&likelihood)? {
+                        let joint: Vec<f64> =
+                            likelihood.iter().map(|ll| (ll - max_log_joint).exp()).collect();
+                        if likelihood.iter().zip(&joint).any(|(ll, w)| ll.is_finite() && *w == 0.0)
+                        {
+                            return Err(DesignError::Numerical("posterior row mass underflows; constraint feasibility cannot be resolved".into()));
+                        }
+                        let probability = max_log_joint.exp() * joint.iter().sum::<f64>();
+                        // Finite log mass is possible even if its floating-point
+                        // probability underflows, so still check feasibility.
+                        let value = posterior_constrained_value(utilities, constraints, &joint)?.1;
+                        total += probability * value;
+                        mass += probability;
+                    }
+                }
+                if (mass - 1.0).abs() > 1e-6 {
+                    return Err(DesignError::Numerical(
+                        "finite signal masses do not sum to one".into(),
+                    ));
+                }
+                Ok(Some(total - prior_value))
+            }
             Model::Normal { variance, noise_variance, lines } => {
                 let nf = n as f64;
                 // Var(E[θ | ȳ]) = τ² − (1/τ² + n/σ²)⁻¹ = τ²·nτ²/(nτ² + σ²).
@@ -647,14 +851,20 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
                 let mut mass = 0.0;
                 for y in support {
                     self.signal.log_likelihood(y, n, states, &mut log_lik)?;
+                    // Scale by joint mass, so a zero-mass prior row cannot cause
+                    // all positive-mass rows to underflow.
+                    if let Some(prior) = prior_weights {
+                        for (ll, &weight) in log_lik.iter_mut().zip(prior) {
+                            *ll += if weight > 0.0 { weight.ln() } else { f64::NEG_INFINITY };
+                        }
+                    }
                     let Some(max_ll) = finite_max(&log_lik)? else {
                         continue;
                     };
                     let scale = max_ll.exp();
                     let mut sum_w = 0.0;
-                    for (sum_index, (w, &ll)) in weights.iter_mut().zip(&log_lik).enumerate() {
-                        *w = (ll - max_ll).exp()
-                            * prior_weights.as_ref().map_or(1.0, |prior| prior[sum_index]);
+                    for (w, &ll) in weights.iter_mut().zip(&log_lik) {
+                        *w = (ll - max_ll).exp();
                         sum_w += *w;
                     }
                     mass += scale * sum_w;
@@ -1028,6 +1238,44 @@ mod weighted_belief_tests {
                 "n={n} p={p} variance={variance} vs {true_variance}"
             );
         }
+    }
+
+    #[test]
+    fn statewise_feasibility_reoptimizes_and_sure_constraints_use_positive_mass() {
+        let constraints = vec![StatewiseConstraint {
+            min_probability: 0.75,
+            holds: vec![vec![true, true], vec![false, true]],
+        }];
+        assert_eq!(posterior_feasible_actions(&constraints, 2, &[0.5, 0.5]).unwrap(), vec![0]);
+        assert_eq!(posterior_feasible_actions(&constraints, 2, &[0.1, 0.9]).unwrap(), vec![0, 1]);
+        let sure =
+            vec![StatewiseConstraint { min_probability: 1.0, holds: vec![vec![false, true]] }];
+        assert!(matches!(
+            posterior_feasible_actions(&sure, 1, &[1e-20, 1.0]),
+            Err(DesignError::NoAdmissibleAction(_))
+        ));
+        assert_eq!(posterior_feasible_actions(&sure, 1, &[0.0, 1.0]).unwrap(), vec![0]);
+    }
+
+    #[test]
+    fn statewise_posterior_value_can_fall_or_gain_a_new_action() {
+        let utility = vec![vec![0.0, 0.0], vec![4.0, 4.0]];
+        let constraint = vec![StatewiseConstraint {
+            min_probability: 0.75,
+            holds: vec![vec![true, true], vec![false, true]],
+        }];
+        assert_eq!(
+            posterior_constrained_value(&utility, &constraint, &[0.5, 0.5]).unwrap(),
+            (0, 0.0)
+        );
+        assert_eq!(
+            posterior_constrained_value(&utility, &constraint, &[0.1, 0.9]).unwrap(),
+            (1, 4.0)
+        );
+        assert_eq!(
+            posterior_constrained_value(&utility, &constraint, &[0.9, 0.1]).unwrap(),
+            (0, 0.0)
+        );
     }
 
     #[test]

@@ -42,9 +42,38 @@ fn decision_wire<A: Clone>(inputs: &SealInputs<'_, A>) -> Result<DecisionWire> {
             let rows: Vec<Vec<f64>> = (0..problem.actions.len())
                 .map(|a| (0..table.n_outcomes).map(|k| table.utility(a, k)).collect())
                 .collect();
-            let admissible =
-                (0..problem.actions.len()).map(|a| table.admissible.contains(&a)).collect();
+            let feasible = if problem.statewise_constraints.is_empty() {
+                table.admissible.clone()
+            } else {
+                crate::preposterior::posterior_feasible_actions(
+                    &problem.statewise_constraints,
+                    problem.actions.len(),
+                    &vec![1.0; states.len()],
+                )?
+            };
+            let admissible = (0..problem.actions.len()).map(|a| feasible.contains(&a)).collect();
             (PriorWire::Draws { states: states.clone() }, UtilityWire::Table { rows }, admissible)
+        }
+        DecisionPrior::WeightedDraws { states, weights } => {
+            let table = DecisionTable::build(problem, states)?;
+            let rows = (0..problem.actions.len())
+                .map(|a| (0..table.n_outcomes).map(|k| table.utility(a, k)).collect())
+                .collect();
+            let feasible = if problem.statewise_constraints.is_empty() {
+                table.admissible.clone()
+            } else {
+                crate::preposterior::posterior_feasible_actions(
+                    &problem.statewise_constraints,
+                    problem.actions.len(),
+                    weights,
+                )?
+            };
+            let admissible = (0..problem.actions.len()).map(|a| feasible.contains(&a)).collect();
+            (
+                PriorWire::WeightedDraws { states: states.clone(), weights: weights.clone() },
+                UtilityWire::Table { rows },
+                admissible,
+            )
         }
         DecisionPrior::Normal { mean, variance } => {
             let coefficients = problem
@@ -223,6 +252,11 @@ fn prepared_for_seal(
 /// A provider that no longer answers its request identically, a law that cannot be
 /// retained, a duplicated declared semantic id, or an empty report.
 pub fn seal<A: Clone>(inputs: &SealInputs<'_, A>) -> Result<DesignRankingArtifactWire> {
+    if !inputs.problem.statewise_constraints.is_empty() {
+        return Err(DesignRankingArtifactError::InvalidWire(
+            "statewise constraints require retained aligned prior sealing",
+        ));
+    }
     seal_with_laws(inputs, None, None)
 }
 
@@ -236,10 +270,58 @@ pub fn seal_with_context<A: Clone>(
     evaluation: &crate::evsi::EvaluatedEvsi,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<DesignRankingArtifactWire> {
+    if !inputs.problem.statewise_constraints.is_empty() {
+        return Err(DesignRankingArtifactError::InvalidWire(
+            "statewise constraints require retained aligned prior sealing",
+        ));
+    }
     if inputs.report != evaluation.report() {
         return Err(DesignRankingArtifactError::InvalidWire("evaluation report differs"));
     }
     seal_with_laws(inputs, Some(&evaluation.laws), Some(&ctx.cancellation))
+}
+
+/// Seal a constrained ranking together with its original aligned prior and contract.
+///
+/// # Errors
+/// Refuses a differing report, contract, row constraints, or unavailable retained law.
+pub fn seal_with_aligned_context<A: Clone>(
+    inputs: &SealInputs<'_, A>,
+    evaluation: &crate::evsi::EvaluatedEvsi,
+    ctx: &antecedent_core::ExecutionContext,
+    state: ScientificQuantityWire,
+    aligned: super::AlignedDecisionPriorWire,
+) -> Result<DesignRankingArtifactWire> {
+    if inputs.report != evaluation.report() {
+        return Err(DesignRankingArtifactError::InvalidWire("evaluation report differs"));
+    }
+    let (states, rows, weights, constraints) = aligned.lower_with_rows(
+        &inputs.request.decision_contract_identity,
+        &inputs.request.utility_unit,
+        &inputs.request.action_ids,
+        &state,
+    )?;
+    if constraints != inputs.problem.statewise_constraints {
+        return Err(DesignRankingArtifactError::InvalidWire(
+            "statewise constraints differ from retained contract",
+        ));
+    }
+    let mut wire = seal_with_laws(inputs, Some(&evaluation.laws), Some(&ctx.cancellation))?;
+    let prior = match weights {
+        Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+            PriorWire::WeightedDraws { states, weights }
+        }
+        _ => PriorWire::Draws { states },
+    };
+    if wire.decision.prior != prior || wire.decision.utility != (UtilityWire::Table { rows }) {
+        return Err(DesignRankingArtifactError::InvalidWire(
+            "aligned decision rows differ from retained prior",
+        ));
+    }
+    wire.decision.state_quantity = Some(state);
+    wire.decision.aligned_prior = Some(aligned);
+    wire.reseal()?;
+    Ok(wire)
 }
 
 fn seal_with_laws<A: Clone>(

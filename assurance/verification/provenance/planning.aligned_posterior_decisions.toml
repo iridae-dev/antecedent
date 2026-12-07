@@ -1,0 +1,47 @@
+feature_id = "planning.aligned_posterior_decisions"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Each original weighted row keeps its aligned outcomes, terminal utilities and per-action constraint predicates. A finite likelihood signal updates the same row masses for each attainable observation.",
+  "Chance feasibility is checked under each posterior; a sure constraint requires every positive-mass row to satisfy the predicate. The gain can be signed when information changes feasibility. Absence of a feasible action in a required state or posterior refuses the valuation.",
+  "Consumption reconstructs the original terminal contract and aligned prior and checks the numerical ranking using the same feasibility semantics.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_aligned_design_ranking.py", "python/tests/test_constrained_design_composition.py", "python/tests/test_joint_measurement_bridge.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Finite Bayesian reweighting and posterior expected utility with the unchanged terminal decision predicates. Independent enumeration checks both positive and negative gains plus the no-action refusal."
+no_independent_algorithm = "Finite summation of provided signal probabilities and compiled terminal utilities."
+covered_by = ["planning.design_ranking", "structural.observation_posterior_update"]
+derivation = "For row i and signal y, the joint mass is w_i p(y|i). Sum over i to obtain p(y) and normalize the row masses for each p(y)>0. Compute each action's constraint probabilities from the same posterior rows. The preposterior score is the sum of p(y) times the best feasible utility at y, minus the best feasible utility under the prior. Perfect information uses a point mass at each supported prior row."
+record_sha256 = "b9b24ce01ade03726a8b70372c55452e8ee15de738fb2c53de408cab3fdd9f98"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/preposterior.rs"
+items = ["fn exact_evsi", "fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions"]
+sha256 = "5473eb6707f14a3f22877c23ab5fdb48e9789362341e5598dea4ccf76dd60b1e"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
+items = ["fn value_after"]
+sha256 = "2fa95406e3f006156f1a4db9936882f8a6aefd113e3f5aba49ae7ad423a1e9b7"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_constrained_design_composition.py"
+items = ["fn _enumerated_value", "fn test_a_possible_outcome_with_no_feasible_action_refuses", "fn test_original_constraint_is_rechecked_after_each_study_signal"]
+sha256 = "55908e81fe1398e1ffbb6beb3b3ce0b76cb64eba9d1dbb5d58647319c383b81f"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_joint_measurement_bridge.py"
+items = ["fn test_weighted_finite_joint_decision_can_rank_follow_up"]
+sha256 = "761885d8400b1bffb417f9ad76d2252e91158fda38e66abd70324c83643375cf"

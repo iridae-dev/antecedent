@@ -1405,10 +1405,25 @@ fn registry_identity<A, O>(registry: &antecedent_design::DecisionRegistry<A, O>)
             .word(problem.actions.len() as u64)
             .word(problem.constraints.len() as u64)
             .real(problem.chance_threshold);
+        if !problem.statewise_constraints.is_empty() {
+            out.text("statewise_constraints").word(problem.statewise_constraints.len() as u64);
+            for constraint in &problem.statewise_constraints {
+                out.real(constraint.min_probability).word(constraint.holds.len() as u64);
+                for action in &constraint.holds {
+                    out.word(action.len() as u64);
+                    for &holds in action {
+                        out.word(u64::from(holds));
+                    }
+                }
+            }
+        }
     }
     match &registry.prior {
         antecedent_design::DecisionPrior::Draws(draws) => {
             variant(&mut out, "draws").word(draws.len() as u64);
+        }
+        antecedent_design::DecisionPrior::WeightedDraws { states, weights } => {
+            variant(&mut out, "weighted_draws").word(states.len() as u64).reals(weights);
         }
         antecedent_design::DecisionPrior::Normal { mean, variance } => {
             variant(&mut out, "normal").real(*mean).real(*variance);

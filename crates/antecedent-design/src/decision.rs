@@ -152,6 +152,8 @@ pub struct DecisionProblem<A, O> {
     /// Constraints (chance or hard via thresholding). They decide which actions are
     /// admissible; they never enter the utility as a cost.
     pub constraints: Vec<Arc<dyn DecisionConstraint<A, O>>>,
+    /// Original row-aligned terminal constraints for posterior reoptimization.
+    pub statewise_constraints: Vec<crate::preposterior::StatewiseConstraint>,
     /// Minimum chance-constraint satisfaction required (default 1.0 = hard).
     pub chance_threshold: f64,
 }
@@ -164,7 +166,13 @@ impl<A, O> DecisionProblem<A, O> {
         utility: Arc<dyn Utility<A, O>>,
         constraints: Vec<Arc<dyn DecisionConstraint<A, O>>>,
     ) -> Self {
-        Self { actions, utility, constraints, chance_threshold: 1.0 }
+        Self {
+            actions,
+            utility,
+            constraints,
+            statewise_constraints: Vec::new(),
+            chance_threshold: 1.0,
+        }
     }
 }
 
@@ -291,6 +299,11 @@ pub fn evaluate_decision<A, O>(
     problem: &DecisionProblem<A, O>,
     outcomes: &[O],
 ) -> Result<DecisionEvaluation, DesignError> {
+    if !problem.statewise_constraints.is_empty() {
+        return Err(DesignError::Config(
+            "statewise constraints require posterior-aware evaluation".into(),
+        ));
+    }
     let table = DecisionTable::build(problem, outcomes)?;
     let (chosen, expected_utility) = table.bayes_action();
     // E[max_a U(a,θ) − U(a*,θ)]: a sum of non-negative differences, so the

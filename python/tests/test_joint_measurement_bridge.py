@@ -8,10 +8,12 @@ from copy import deepcopy
 
 import pytest
 from antecedent import CancellationToken, Execution, ResourceLimits, decision
+from antecedent import evidence_ledger as el
 from antecedent import scientific_bridge as bridge
 from antecedent.artifacts import artifact_identity
 from antecedent.errors import CausalCancelledError, CausalError, CausalResourceError
 from antecedent.joint_distribution import ScientificQuantity
+from antecedent.outcomes import require_success
 
 from test_heldout_preference_bridge import EXAMPLE
 
@@ -197,6 +199,118 @@ print(result.choice)
     )
     assert worker.stdout.strip() == result.choice
 
+    transport_identity = measurement.receipt.identity
+    held_rows = {
+        "observations": [row["key"] for row in rows if row["values"][2] is not None],
+        "survey": [row["key"] for row in rows if row["population"] == target],
+        "calibration": [row["key"] for row in rows[8:16]],
+    }
+    retained = artifact_identity(receipt)
+    for role in (*held_rows, "transport"):
+        ledger = el.EvidenceLedger()
+        sources = {
+            name: ledger.add_source(
+                el.SourceDeclaration(
+                    name,
+                    "observation_set",
+                    observations=[("people", key) for key in keys],
+                )
+            )
+            for name, keys in held_rows.items()
+        }
+        sources["transport"] = ledger.add_source(
+            el.SourceDeclaration(
+                "transport",
+                "external_claim",
+                lineage=el.Lineage.transform(sources["calibration"], transport_identity),
+            )
+        )
+        wrong = ledger.add_source(
+            el.SourceDeclaration(
+                "wrong survey",
+                "observation_set",
+                observations=[("people", f"another-{key}") for key in held_rows["survey"]],
+            )
+        )
+        head = ledger.head
+        with pytest.raises(CausalError, match="survey ledger membership"):
+            bridge.register_finite_joint_decision(
+                ledger,
+                receipt,
+                retained_identity=retained,
+                sources={**sources, "survey": wrong},
+            )
+        with pytest.raises(CausalError, match="transport ledger lineage"):
+            bridge.register_finite_joint_decision(
+                ledger,
+                receipt,
+                retained_identity=retained,
+                sources={**sources, "transport": wrong},
+            )
+        assert ledger.head == head
+        binding = bridge.register_finite_joint_decision(
+            ledger,
+            receipt,
+            retained_identity=retained,
+            sources=sources,
+        )
+        head = ledger.head
+        assert (
+            bridge.register_finite_joint_decision(
+                ledger,
+                receipt,
+                retained_identity=retained,
+                sources=sources,
+            )
+            == binding
+        )
+        restored = bridge.FiniteJointEvidenceBinding.from_dict(binding.to_dict())
+        assert (
+            bridge.current_finite_joint_decision(
+                ledger,
+                restored,
+                receipt,
+                retained_binding=binding.identity,
+                expected_head=head,
+            ).verdict
+            == result.verdict
+        )
+        record = ledger.result(binding.result)
+        assert record is not None and record.data_reuse
+        assert record.mass.distinct_observations == len(rows)
+        if role == "transport":
+            revision = el.SourceRevision.supersede(
+                sources[role],
+                el.SourceDeclaration(
+                    "new transport",
+                    "external_claim",
+                    lineage=el.Lineage.transform(sources["calibration"], "b" * 64),
+                ),
+            )
+        else:
+            revision = el.SourceRevision.withdraw(sources[role], "withdrawn")
+        require_success(ledger.revise_source(revision))
+        with pytest.raises(CausalError, match="trusted current revision"):
+            bridge.current_finite_joint_decision(
+                ledger,
+                restored,
+                receipt,
+                retained_binding=binding.identity,
+                expected_head=head,
+            )
+        with pytest.raises(CausalError, match="no longer current"):
+            bridge.current_finite_joint_decision(
+                ledger,
+                restored,
+                receipt,
+                retained_binding=binding.identity,
+                expected_head=ledger.head,
+            )
+        assert (
+            bridge.consume_finite_joint_decision(receipt, retained_identity=retained).verdict
+            == result.verdict
+        )
+
     duplicate = {**request, "rows": [*rows, rows[8]]}
     with pytest.raises(CausalError, match="uniqueness"):
         bridge.finite_joint_decision(duplicate, terminal, **inputs)
@@ -223,3 +337,74 @@ print(result.choice)
     budget = Execution(limits=ResourceLimits(memory_bytes=2048))
     with pytest.raises(CausalResourceError):
         bridge.finite_joint_decision(request, terminal, execution=budget, **inputs)
+
+
+def test_weighted_finite_joint_decision_can_rank_follow_up():
+    from antecedent import design
+
+    q = ScientificQuantity.outcome(
+        "response",
+        units="probability",
+        population="target",
+        regime="observational",
+        functional="probability=1",
+    )
+    terminal = decision.Contract(
+        actions=(
+            decision.Action("hold", (q,), decision.x(0) * 0),
+            decision.Action("act", (q,), decision.x(0) - 0.65),
+        ),
+        target_population="target",
+        utility_units="utility",
+        criterion=decision.Criterion.expected_utility(),
+    )
+    probabilities = (0.25, 0.75)
+    request = {
+        "populations": ["target"],
+        "target_population": "target",
+        "iid_assumption": "Independent participants.",
+        "missingness_assumption": "The indicator is observed for every participant.",
+        "variables": [{"id": "response", "role": "outcome", "levels": ["0", "1"]}],
+        "rows": [_row("target", "participant", [1])],
+        "hypotheses": [[[1 - p, p]] for p in probabilities],
+        "prior": [0.5, 0.5],
+        "projections": [{"variable": 0, "level": 1, "quantity": q._wire()}],
+    }
+    _, receipt = bridge.finite_joint_decision(request, terminal)
+    arrived = bridge.consume_finite_joint_decision(
+        receipt, retained_identity=artifact_identity(receipt)
+    )
+    assert arrived.source.weights == pytest.approx(probabilities)
+    prospective = design.DesignDecision.from_contract(terminal, prior=arrived.source, state=q)
+    prior_id = prospective.retained_prior_identity
+    assert prior_id is not None
+    ranked = design.rank_designs(
+        [design.Candidate("verify", 1, design.BinomialSignal(), cost=0, cost_unit="utility")],
+        decision=prospective,
+        signal=design.SignalSpec(prior_id, q, q, ("follow-up",)),
+    )
+    utility = [p - 0.65 for p in probabilities]
+    current = max(0.0, sum(w * u for w, u in zip(probabilities, utility, strict=True)))
+    after = sum(
+        max(
+            0.0,
+            sum(
+                w * u * chance(p)
+                for w, u, p in zip(
+                    probabilities,
+                    utility,
+                    probabilities,
+                    strict=True,
+                )
+            ),
+        )
+        for chance in (lambda p: p, lambda p: 1 - p)
+    )
+    assert ranked.candidates[0].evsi == pytest.approx(after - current)
+    raw = bytes(ranked.export())
+    replay = require_success(
+        design.consume(
+            raw, expected_identity=ranked.expectation(), retained_identity=artifact_identity(raw)
+        )
+    )
+    assert replay.entries[0].evsi == pytest.approx(after - current)

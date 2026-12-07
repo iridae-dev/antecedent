@@ -889,7 +889,7 @@ fn evaluate_candidate<A: Clone>(
     }
     if let Some(bound) = &prepared.bound_states {
         let aligned = match prior {
-            DecisionPrior::Draws(states) => {
+            DecisionPrior::Draws(states) | DecisionPrior::WeightedDraws { states, .. } => {
                 states.len() == bound.len()
                     && states.iter().zip(bound).all(|(a, b)| state_key(*a) == state_key(*b))
             }
@@ -898,6 +898,15 @@ fn evaluate_candidate<A: Clone>(
         if !aligned {
             return Err(EvsiError::PriorStatesMismatch(id.clone()));
         }
+    }
+    // External posterior tables are currently validated against uniform prior
+    // masses. They cannot represent an update of an unequal-weight prior.
+    if matches!(prior, DecisionPrior::WeightedDraws { .. })
+        && prepared.receipt.update_mode == SignalUpdateMode::ExternalPosterior
+    {
+        return Err(EvsiError::Design(DesignError::Config(
+            "external posterior tables require an equally weighted prior".into(),
+        )));
     }
     let valued = match &prepared.law {
         PreparedLaw::Likelihood(signal) => {
@@ -910,12 +919,17 @@ fn evaluate_candidate<A: Clone>(
             likelihood_value(problem, prior, signal, candidate, request, ctx)?
         }
         PreparedLaw::DecisionValues(values) => {
+            if !problem.statewise_constraints.is_empty() {
+                return Err(EvsiError::DecisionValuesNeedDraws);
+            }
             values_value(problem, prior, values, request, prior_evpi, id)?
         }
     };
     let Valued { evsi, integration, evpi, prior_expected_utility, bayes_action, stream_digest } =
         valued;
-    if let Some(which) = evsi_bound_violation(evsi, evpi, integration.stderr) {
+    if problem.statewise_constraints.is_empty()
+        && let Some(which) = evsi_bound_violation(evsi, evpi, integration.stderr)
+    {
         return Err(EvsiError::BoundViolation(which));
     }
     // Seal reuses this law when the receipt is still the one on the row. The
@@ -951,6 +965,7 @@ fn assumptions(
         format!("integration:{}", evaluated.integration.method.as_str()),
         match prior {
             DecisionPrior::Draws(_) => "prior:equally_weighted_draws".to_owned(),
+            DecisionPrior::WeightedDraws { .. } => "prior:weighted_draws".to_owned(),
             DecisionPrior::Normal { .. } => "prior:normal_conjugate".to_owned(),
         },
     ];
@@ -1054,9 +1069,16 @@ fn evaluate_in_context<A: Clone + Sync>(
     validate_request(problem, request)?;
     request.rank_config.validate()?;
     // The value of perfect information depends on the problem and the prior draws alone.
-    let prior_evpi = match prior {
-        DecisionPrior::Draws(states) => Some(evaluate_decision(problem, states)?.posterior_regret),
-        DecisionPrior::Normal { .. } => None,
+    let prior_evpi = if !problem.statewise_constraints.is_empty() {
+        None
+    } else {
+        match prior {
+            DecisionPrior::Draws(states) => {
+                Some(evaluate_decision(problem, states)?.posterior_regret)
+            }
+            DecisionPrior::WeightedDraws { .. } => None,
+            DecisionPrior::Normal { .. } => None,
+        }
     };
     let mut ordered: Vec<&EvsiCandidate> = request.candidates.iter().collect();
     ordered.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));

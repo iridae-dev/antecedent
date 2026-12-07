@@ -196,8 +196,8 @@ accepts only `parameter_posterior`, `causal_functional_posterior`,
 sampling distribution, a bootstrap or an empirical outcome is not a belief and
 refuses, as do unequal weights and draws marked unsupported.
 
-For utilities that use multiple outcomes, pass an equally weighted, aligned
-belief artifact directly. Choose the coordinate the study's signal measures:
+For utilities that use multiple outcomes, pass an aligned belief artifact directly.
+Its rows may carry unequal weights. Choose the coordinate the study's signal measures:
 
 ```python
 declared = design.DesignDecision.from_contract(
@@ -212,8 +212,16 @@ The compiler evaluates the terminal utilities on each complete draw while the
 study signal depends on its declared coordinate. Rows can share a signal value
 and still carry different utility. The ranking artifact retains the full
 decision and ordered prior, and its consumer reconstructs the table before
-replaying the ranking. Expected-utility plans can use nonlinear utility;
-hard constraints still require a study-ranking representation that supports them.
+replaying the ranking. Expected-utility plans can use nonlinear utility. For an aligned prior with hard
+constraints, a finite-likelihood signal re-evaluates the original constraints on
+each posterior and chooses among the actions feasible for that posterior. The
+ranking refuses a positive-mass posterior or perfect-information state with no
+feasible action. Since feasibility can change after information arrives, gross
+value and the perfect-information comparison can be negative; the usual
+unconstrained EVSI bounds do not apply. Continuous signals and externally
+supplied decision values do not support this constrained route. Externally supplied
+posterior tables require equally weighted priors; weighted priors can use a
+likelihood signal, which is updated against the retained weights.
 
 ### External signals
 
@@ -606,6 +614,16 @@ Retain the returned binding identity and current ledger head separately. Use
 while the retained checked decision receipt still supports historical replay. The same serialized
 ledger writes and atomic current-head check and publication requirements apply.
 
+For a longitudinal arrival, set `observation_namespace` on `LongitudinalArrivalPlan`
+before ranking and pass `observations` to the same
+registration API. Native replay lowers each retained episode ID to a ledger observation ID
+within that namespace; registration requires exactly that set, with no duplicates. The
+namespace is a host declaration and must consistently identify the same external episodes.
+Retain the binding identity and current ledger head separately, and check current use before
+publication. Withdrawing the source blocks current use; the checked receipt remains replayable
+as historical evidence. Serialize registration and make the head check and publication atomic
+with ledger writes.
+
 In the maintained fixture, arm counts of 200 and 50 against 50 and 200 for a binary outcome give an active mean of 0.8 and a control mean of 0.2 (`assignment={"x": 0.0}` for the control), so the contrast is 0.6. The result is `empirical_point_only` with calibration `not_measured`: counts give a point value, not an interval. `consume_arrival` replays the original repair and ranking artifacts and the complete raw count providers in a fresh process, and refuses an `expected_proposal` identity that does not match. Changed counts, snapshots, populations, assignments, exactness, budgets or schemas are refused, as is an unrepresented sampling design; a bundle loaded from a dictionary needs the original producer artifacts passed explicitly.
 
 To recompute the decision after a fixed randomized hedge trial, build the original
@@ -730,3 +748,5 @@ the posterior's producing analysis or the truth of declared observation identiti
 For a connected example combining historical human behavior, agent sessions and a small human pilot, see [the smallest defensible test](tutorials/synthetic-users-launch.md).
 
 For a connected HCI investigation spanning planning, follow-up selection and a final claim audit, see [from day zero to publication](tutorials/research-from-day-zero.md).
+
+An aligned joint decision prior may carry unequal nonnegative draw weights. The ranking preserves each weight with its original joint row when updating the declared signal coordinate; native likelihood signals use these masses for the prior and posterior calculations. Scalar `StatePrior.from_distribution` continues to require equally weighted draws.

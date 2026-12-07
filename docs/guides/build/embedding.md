@@ -332,9 +332,9 @@ contract, and participant-source identities. Bind the plan to the candidate
 before ranking. See [adaptive randomized trial arrival](../../conformance/proposals__arrival.md#adaptive-randomized-trials).
 
 For longitudinal observations, retain the aligned prior from the original ranking,
-the native longitudinal evidence artifact and its separate byte identity. Submit
-it through the original proposal and require the expected proposal identity at
-replay. The historical receipt records that currentness was unchecked. See
+the native longitudinal evidence artifact and its separate byte identity. Declare
+the observation namespace in the plan before ranking. Register the arrival with its
+exact replayed episode membership to enable the same current-use check. See
 [longitudinal joint arrival](../../conformance/proposals__arrival.md#longitudinal-joint-arrival).
 
 For current publication of fixed and adaptive trial results, use the binding from

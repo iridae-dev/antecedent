@@ -6730,3 +6730,9 @@ rust = "antecedent::analysis::temporal_panel::prepare"
 kind = "fn"
 status = "bound"
 python = "antecedent.temporal_panel.prepare_panel"
+
+[[entry]]
+rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_observation_ids_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.arrival_ledger.register_arrival_decision"

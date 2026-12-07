@@ -15,7 +15,8 @@ from antecedent.joint_distribution import (
 from antecedent.outcomes import require_success
 
 
-def test_study_ranking_replays_the_full_joint_utility_on_repeated_signal_states():
+@pytest.mark.parametrize("weights", [None, (0.3, 0.2, 0.4, 0.1), (0.0, 0.4, 0.6, 0.0)])
+def test_study_ranking_replays_the_full_joint_utility_on_repeated_signal_states(weights):
     measured = ScientificQuantity(
         variable_id="response",
         variable_name="Response",
@@ -41,7 +42,8 @@ def test_study_ranking_replays_the_full_joint_utility_on_repeated_signal_states(
         causal_contract_id="declared-joint-contract",
     )
     law = JointDistributionArtifact(
-        identity, np.array([[0.25, -8], [0.25, 0], [0.75, 4], [0.75, 0]], dtype=float)
+        identity, np.array([[0.25, -8], [0.25, 0], [0.75, 4], [0.75, 0]], dtype=float),
+        weights=weights,
     )
     terminal = decision.Contract(
         actions=(
@@ -63,8 +65,14 @@ def test_study_ranking_replays_the_full_joint_utility_on_repeated_signal_states(
     # A success leads to act with probability-weighted value 7/16. A failure
     # leads to hold. Perfect information instead yields 3/4.
     row = ranking.candidates[0]
-    assert row.evsi == pytest.approx(3 / 16)
-    assert row.evpi == pytest.approx(1 / 2)
+    prior = np.array(weights if weights is not None else (0.25,) * 4)
+    utility = np.array([-2.0, 0.0, 3.0, 0.0])
+    p = np.array([0.25, 0.25, 0.75, 0.75])
+    current = max(0.0, float(prior @ utility))
+    after = sum(max(0.0, float((prior * likelihood) @ utility)) for likelihood in (p, 1 - p))
+    perfect = float(prior @ np.maximum(utility, 0.0))
+    assert row.evsi == pytest.approx(after - current)
+    assert row.evpi == pytest.approx(perfect - current)
     data = bytes(ranking.export())
     replay = require_success(
         design.consume(
