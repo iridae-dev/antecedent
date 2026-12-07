@@ -329,12 +329,15 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
         bridge.joint_participant_decision(wrong_mean, contract)
     assert mismatch.value.reason_code == "quantity_semantics_mismatch"
 
-    # A bound is a resource refusal, not an invalid declaration.
+    # A declaration larger than the execution's memory limit is a resource refusal, not an
+    # invalid declaration.
     crowded = _request([deepcopy(survey) for _ in range(9)], quantities)
     for index, source in enumerate(crowded["sources"]):
         source["id"] = f"survey-{index}"
-    with pytest.raises(CausalResourceError, match="joint_participant.bounds_exceeded"):
-        bridge.joint_participant_decision(crowded, contract)
+    with pytest.raises(CausalResourceError):
+        bridge.joint_participant_decision(
+            crowded, contract, execution=Execution(limits=ResourceLimits(memory_bytes=2048))
+        )
 
     cancel = CancellationToken()
     cancel.cancel()

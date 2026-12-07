@@ -1046,11 +1046,6 @@ fn joint_participant_decision_produce(
     contract_json: &str,
     seed: u64,
 ) -> PyResult<(String, String, PyJointDistributionArtifact, Vec<u8>, String)> {
-    if request_json.len() > 16 * 1024 * 1024 || contract_json.len() > 4 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err(
-            "joint participant declaration exceeds bounds",
-        ));
-    }
     let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("joint participant decision cancelled"));
@@ -1102,11 +1097,6 @@ fn joint_participant_decision_consume(
     retained_text: &str,
     seed: u64,
 ) -> PyResult<(String, String, PyJointDistributionArtifact, String)> {
-    if bytes.len() > 16 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err(
-            "joint participant receipt exceeds bounds",
-        ));
-    }
     let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("joint participant replay cancelled"));
