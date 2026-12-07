@@ -50,7 +50,7 @@ record_sha256 = "25c3baac081acbf486f01bda7f02f3d946ae1ffeb70b84a073e330dc34ede57
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/evsi.rs"
-items = ["enum IntegrationMethod", "fn as_str"]
+items = ["enum IntegrationMethod", "fn as_str", "fn posterior_rows_value", "fn prior_masses"]
 sha256 = "afab8d51cf4ecfb57ebb08e088c7fc21c5ba6c8169cff7e871b45569d8212bc4"
 
 [[method_review.artifacts]]
@@ -62,7 +62,7 @@ sha256 = "759d1b9b0afda05c951239d1a6ea7664587fc3e6e3ac5f6860fd12163f4558e1"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
-items = ["fn expected_max_affine", "fn name", "fn noise_variance", "fn prior_expected_utility"]
+items = ["fn expected_max_affine", "fn for_supplied_posteriors", "fn name", "fn noise_variance", "fn prior_expected_utility", "fn supplied_posterior_value", "struct ConstrainedBelief"]
 sha256 = "37925c90c7858104942bff742e3c5bbcd80e8263fe6624f360e43d1d73f87758"
 
 [[method_review.artifacts]]

@@ -24,6 +24,7 @@ papers = []
 
 implementation_deviations = [
   "Replay is graded and only the first grade is called native: a native Gaussian-mean (under the normal belief) or binomial (under the finite prior) signal has its law rebuilt from the family parameters and its EVSI, EVPI and net value recomputed (NativeExactRecomputed); an external likelihood or posterior has only the arithmetic recomputed from the retained attested table, never the provider (AttestedLawArithmetic); external decision values are checked for coherence against the prior and combined (AttestedValuesCombined); a Monte Carlo value is bound and bounds-checked but not re-simulated (MonteCarloNotReplayed). External values are retained as attested and never marked native, and a trust or update-mode relabel that the law contradicts refuses even when resealed.",
+  "Two replay grades were added: a native Gaussian-mean Monte Carlo value over a constrained joint prior is re-simulated from the retained table, constraints, signal parameters, seed and replicate count (MonteCarloRecomputed, reported as natively replayed), and a design engine's retained posteriors over the prior rows have the terminal decision re-optimized on them (AttestedLawArithmetic).",
   "Replay does not protect against a producer that honestly states a different prior or decision table and reseals: the artifact is then the correct ranking of those stated inputs. A consumer binds the contract identity, signal identities, source digests and cost mapping it retained independently through ConsumeExpectation; without a retained expectation a resealed artifact is checked only for internal consistency.",
   "The Gaussian closed-form replay reuses the same expected-maximum-of-affine-functions routine as the evaluator, so the native Gaussian replay is a consistency check on the stored numbers and the stated inputs, not an independent derivation; the independent check is the closed-form constant asserted in the tests.",
   "The v1 annotation is historical metadata. Current calibration comes from the ranking unit's evidence. Exact-integration EVSI is a point value. A truncated catalog (bounded by max_candidates) is recorded in the search receipt and changes the identity without becoming a SearchBudget search.",
@@ -62,7 +63,7 @@ sha256 = "876d2969ff8d59ec07e6f295b52ea7b2d3590aad4f1dfe44780239685e97f076"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
-items = ["fn admissible_indices", "fn baseline", "fn binomial_table", "fn column_masses_ok", "fn finite_rows", "fn is_native", "fn posterior_to_likelihood", "fn probabilities", "fn recompute", "fn rectangular", "fn value_after", "struct Baseline", "struct Recomputed"]
+items = ["fn admissible_indices", "fn baseline", "fn binomial_table", "fn column_masses_ok", "fn finite_rows", "fn is_native", "fn posterior_rows_value", "fn posterior_to_likelihood", "fn probabilities", "fn recompute", "fn rectangular", "fn resimulate_constrained", "fn value_after", "struct Baseline", "struct Recomputed"]
 sha256 = "17c6dd974926a2e462ee824ad9a9c134b01baca7b0c7aa999a35bf9a71d31701"
 
 [[method_review.artifacts]]
