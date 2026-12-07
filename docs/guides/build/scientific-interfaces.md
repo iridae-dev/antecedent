@@ -107,6 +107,19 @@ A number computed outside Antecedent reaches a result through one of four calls.
 
 Choose by what you hold. If you have the numbers already, bind them. If something must run Python to produce them and you want that run recorded and optionally verified, use the registry. `handoff.attach` is the bring-your-own-fit form of it. If the number has to follow a changing dependency, use a callback. If it is a law or a prior rather than an effect, use a distribution artifact. Results from every call load through `antecedent.artifacts.loads` as their declared header. A decoded header never raises trust. The `trust` there is the producer's claim.
 
+### Bind a joint law for a decision
+
+Declare the outcome coordinates for each action, including its regime, units,
+population, horizon and `functional="outcome"`. An external action model can
+supply an `interventional_predictive` `JointDistributionArtifact` with one row
+per shared scenario and any scenario weights. Retain the expected identity and
+the exported byte identity separately. Load against those expectations, then use
+`decision.Contract.evaluate` with the loaded artifact. The compiled evaluator
+uses the scenario weights and preserves the source's external trust. A forecast
+with the same numeric rows and `posterior_predictive` meaning refuses when the
+contract asks for outcomes under interventions. This checks the declared input
+meaning. The producer still supplies the scientific basis for the action model.
+
 ### Bind a response grid
 
 `external.response(identification, outcome_units=...)` derives the required coordinates from the identified query. The units you give are the units the bound claim carries. This example binds a response grid with the closed form E[Y | do(a)] = 1 + 2a:

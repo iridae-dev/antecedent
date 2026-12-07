@@ -33,9 +33,14 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import decision, external
+from antecedent.artifacts import artifact_identity
 from antecedent.errors import CausalSerializationError, CausalUnsupportedError
 from antecedent.extensibility import ProviderTrust
-from antecedent.joint_distribution import JointDistributionArtifact
+from antecedent.joint_distribution import (
+    DistributionIdentity,
+    JointDistributionArtifact,
+    ScientificQuantity,
+)
 from antecedent.outcomes import require_success
 
 from _refusal import assert_registered_refusal
@@ -167,6 +172,73 @@ def test_joint_draw_refuses_independent_marginals_and_wrong_meaning() -> None:
             JointDistributionArtifact.load(_flip_last_byte(data), expected_identity=expected)
         with pytest.raises(REFUSED):
             JointDistributionArtifact.load(data[:-5], expected_identity=expected)
+
+
+def test_external_action_law_replays_but_a_forecast_does_not_supply_it():
+    baseline, intervene = (
+        ScientificQuantity.outcome(
+            "return",
+            units="credit",
+            population="eligible",
+            regime=f"do(action={action})",
+            horizon=7,
+            functional="outcome",
+        )
+        for action in ("wait", "intervene")
+    )
+    contract = decision.Contract(
+        actions=(
+            decision.Action("wait", (baseline,), decision.x(0)),
+            decision.Action("intervene", (intervene,), decision.x(0) - 0.25),
+        ),
+        target_population="eligible",
+        utility_units="credit",
+        horizon=7,
+        criterion=decision.Criterion.expected_utility(),
+    )
+    expected = DistributionIdentity(
+        semantic="interventional_predictive",
+        quantities=(baseline, intervene),
+        alignment="joint",
+        source_id="scenario-model",
+        provider_id="external-enumeration",
+        rng_id="deterministic_exact",
+        snapshot_id="scenarios-v1",
+        causal_contract_id="scenario-action-assumptions",
+    )
+    rows = np.array([[0.0, 5.0], [4.0, 3.0]], dtype=np.float64)
+    weights = [0.25, 0.75]
+    attested = JointDistributionArtifact(expected, rows, weights=weights, trust="external_attested")
+    data = bytes(attested.export("action-scenarios"))
+    source = JointDistributionArtifact.load(
+        data, expected_identity=expected, retained_identity=artifact_identity(data)
+    )
+    evaluated = require_success(contract.evaluate(source))
+    assert source.trust == "externally_attested"
+    assert evaluated.selected == ("intervene",)
+    assert [action.expected_utility for action in evaluated.actions] == pytest.approx((3.0, 3.25))
+    assert evaluated.evpi == pytest.approx(0.9375)
+    exported = bytes(evaluated.export())
+    replayed = require_success(
+        decision.replay(
+            exported,
+            contract=contract,
+            source=source,
+            retained_identity=artifact_identity(exported),
+        )
+    )
+    assert replayed.selected == evaluated.selected
+
+    forecast = JointDistributionArtifact(
+        dataclasses.replace(expected, semantic="posterior_predictive"),
+        rows,
+        weights=weights,
+        trust="external_attested",
+    )
+    with pytest.raises(decision.DecisionRefusal) as refusal:
+        require_success(contract.evaluate(forecast))
+    assert refusal.value.reason_code == "distribution_meaning_mismatch"
+    assert_registered_refusal(refusal.value)
 
 
 # ----------------------------------------------------------------------- box 4: external response
