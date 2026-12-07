@@ -1163,6 +1163,13 @@ mod tests {
         .unwrap();
         let reused = prepared.refit_row_weights(&weights, &weights, &other_ctx).unwrap();
         assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
+
+        let fresh = distribution_change_with_frequency_weights(
+            &model, &data, &query, &options, &weights, &weights, &other_ctx,
+        )
+        .unwrap();
+        let reused = prepared.refit(&weights, &weights, &other_ctx).unwrap();
+        assert_eq!(format!("{fresh:?}"), format!("{reused:?}"));
     }
 
     #[test]
