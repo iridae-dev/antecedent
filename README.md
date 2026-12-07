@@ -26,58 +26,43 @@ cargo add antecedent
 
 [Installation](docs/start/installation.md) covers optional Rust learners, notebooks and source builds.
 
-The example below simulates a randomized treatment whose effect on the outcome is two units, so the estimate can be checked against a known truth. It prepares the analysis, inspects the plan, estimates the effect, repeats the analysis on changed data, and exports the result.
+A retailer wants to know whether an advertising experiment brought in enough extra orders to cover its cost. These simulated regions have a known effect, so you can check the answer:
 
 ```python
 import numpy as np
-import antecedent as ant
+from antecedent import AverageEffect, analyze, decision
+from antecedent.joint_distribution import ScientificQuantity
+from antecedent.outcomes import require_success
 
-rng = np.random.default_rng(17)
-z = rng.normal(size=160)
-treatment = rng.binomial(1, 0.5, size=160).astype(float)
-data = {
-    "treatment": treatment,
-    "outcome": 2 * treatment + z + rng.normal(size=160),
-    "z": z,
-}
-graph = [("treatment", "outcome"), ("z", "outcome")]
-query = ant.AverageEffect("treatment", "outcome")
+# Simulated experiment: 20 regions advertise, 20 do not.
+advertised = np.repeat([0.0, 1.0], 20)
+orders = 12_000 + 1_000 * advertised + np.tile(np.arange(20) * 100, 2)
+result = require_success(analyze(
+    {"advertised": advertised, "orders": orders},
+    graph=[("advertised", "orders")],
+    query=AverageEffect("advertised", "orders"),
+))
+print(f"Extra orders per region: {result.estimate.ate:.0f}")
 
-# Prepare: declare the question and check what it needs. Nothing is fitted yet.
-study = ant.prepare(
-    ant.data.table(data), graph=graph, query=query,
-    inference=ant.Frequentist(bootstrap=25),
-    execution=ant.Execution(seed=19),
+# An order earns $25; advertising costs $20,000 per region.
+effect = ScientificQuantity.from_effect(result, outcome_units="orders_per_region")
+actions = (
+    decision.Action("continue", inputs=(effect,), utility=25 * decision.x(0) - 20_000),
+    decision.Action("stop", inputs=(effect,), utility=0 * decision.x(0)),
 )
+def decide(criterion):
+    contract = decision.Contract(actions=actions, utility_units="usd",
+                                 criterion=criterion, target_population="target")
+    return require_success(contract.evaluate(result))
 
-# Inspect the compiled analysis before running it.
-print(study.inspect())
-
-# Execute, then read the answer with its uncertainty and identification.
-result = ant.estimate(study)
-print("Answer:", result.answer.kind, result.answer.value)
-print("Uncertainty:", result.uncertainty.summary)
-report = result.inspect().to_dict()
-print("Identification:", report["identification"]["summary"])
-for citation in result.citations():  # the published methods behind this answer
-    print("Method:", citation.reference)
-assert abs(result.answer.value - 2) < 0.5  # the simulated truth is 2
-
-# Rebind: a new branch on changed observations. The earlier result is unchanged.
-new_data = {**data, "outcome": data["outcome"] + treatment}
-updated_study = ant.rebind(study, data=new_data)
-updated = ant.estimate(updated_study)
-print("Updated effect:", updated.answer.value)  # one unit larger
-
-# Export the result and load it with an explicit expectation.
-artifact = result.export()
-loaded = ant.load(artifact, expected=artifact.expectation)
-print("Artifact acceptance:", loaded.acceptance.status)
+print("Best on the estimated mean:", decide(decision.Criterion.expected_utility()).selected)
+try:
+    decide(decision.Criterion.quantile(0.1))
+except decision.DecisionRefusal as refusal:
+    print("Downside needs a distribution:", refusal.reason_code)
 ```
 
-The estimate lands near two, and the updated branch is one unit larger. The result names the published methods its route implemented, with any documented deviations, so its citations travel with the number. The bootstrap budget is small so the example runs quickly; read `result.inspect().calibration` before relying on interval coverage.
-
-Continue with the [first analysis](docs/start/first-analysis.md), which also shows the Rust form, and [how to read a result](docs/start/reading-a-result.md).
+The estimated effect is 1,000 extra orders per region, so continuing has the higher value **at that estimate**. The downside question needs a distribution over the effect; Antecedent refuses to invent one from a point estimate. [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) adds an explicit belief about uncertainty, considers risk, and values another study. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
 
 ## Tutorials and guides
 
