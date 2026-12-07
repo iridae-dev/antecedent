@@ -94,6 +94,7 @@ mod decision_evidence_api;
 mod decision_reliability_api;
 #[cfg(test)]
 mod defaults;
+mod dependent_policy_api;
 mod derived_treatment_api;
 mod descriptive_api;
 mod design_api;

@@ -6736,3 +6736,21 @@ rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.interference.evaluate_dependent_policies"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.interference.evaluate_dependent_policies"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.interference.consume_dependent_policy_evaluation"

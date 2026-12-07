@@ -1,0 +1,38 @@
+feature_id = "design_based.dependent_policy_evaluation"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A policy is a per-unit treatment probability. Treatment is independent across units given the policy, so a unit's number of treated neighbours is the exact Poisson-binomial law of its neighbours' probabilities; exposure is a declared count or fraction of that number.",
+  "The response is fitted to the observed rows as the mean outcome in each observed (own treatment, exposure level) cell, or as a least-squares line in exposure within each own-treatment arm. Identification rests on the declared assumption that observed exposures are independent of potential outcomes given the cell; it is not verified.",
+  "A policy that gives positive probability to an own treatment and exposure no observed cell supports is refused (positivity in exposure space). A linear response is supported only inside the exposure range observed in its arm.",
+  "Interference is confined to declared clusters: an edge that leaves its cluster is refused, so resampling whole clusters keeps every unit's neighbourhood intact.",
+  "Uncertainty is a nonparametric cluster bootstrap with seeded resampling. A resample whose refitted response leaves any policy unsupported is dropped for every policy, so the law stays aligned; too many dropped resamples is a refusal. The law carries no measured calibration claim.",
+  "Unit-level resampling is refused whenever clusters are declared, and a no-interference response model is refused for responses declared network-dependent.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_dependent_policy_evaluation.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Exact finite expectation of a fitted exposure-response over an independent-Bernoulli policy, a seeded cluster bootstrap, and ordinary decision evaluation. The numerical products are checked against brute-force enumeration of every cluster assignment and against an independent cluster bootstrap."
+no_independent_algorithm = "No new estimator family: the cell-mean and line fits are least squares on declared exposure cells, and the decision is the existing compiled contract decision on the aligned law."
+covered_by = ["stats.randomized_interference"]
+derivation = "For unit i with neighbours N_i and policy probabilities p, own treatment A_i is Bernoulli(p_i) independent of the treated count K_i = sum over j in N_i of A_j, which is Poisson-binomial. With exposure level e(K_i, |N_i|) and fitted response m(a, e), the policy value is the mean over units of the sum over a and k of P(A_i = a) P(K_i = k) m(a, e(k, |N_i|)). Enumerating all assignments of a cluster gives the same sum, because assignments of different clusters are independent and the response of a unit depends only on its own cluster. Resampling whole clusters with replacement, refitting m and recomputing the value on the same resample gives aligned draws whose spread reflects between-cluster variation."
+record_sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/dependent_policy.rs"
+items = ["module"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_dependent_policy_evaluation.py"
+items = ["fn _enumerated_value", "fn test_policy_values_match_exact_enumeration_of_assignments", "fn test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_network_responses", "fn test_uncertainty_resamples_clusters_not_units"]
+sha256 = "0"

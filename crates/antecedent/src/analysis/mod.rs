@@ -267,6 +267,7 @@ pub use joint_interval_artifact::{
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
 pub mod events;
+pub mod dependent_policy;
 pub mod finite_joint_observation;
 pub mod fitted_dependent_measurement;
 pub mod latent_class_effects;

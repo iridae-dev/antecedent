@@ -10042,6 +10042,17 @@ def finite_joint_decision_consume(
     *,
     with_evidence: bool = False,
 ) -> tuple[str, str, JointDistributionArtifact, str | None]: ...
+def dependent_policy_produce(
+    request_json: str,
+    contract_json: str,
+    seed: int,
+) -> tuple[str, str, JointDistributionArtifact, str, list[int]]: ...
+def dependent_policy_consume(
+    bytes: bytes,
+    retained_text: str,
+    seed: int,
+    expected_structure: str | None = None,
+) -> tuple[str, str, JointDistributionArtifact, str]: ...
 
 class PreparedBridgeHandle:
     def contract_json(self) -> str: ...
