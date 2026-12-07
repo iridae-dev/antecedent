@@ -1,8 +1,9 @@
 """Bind a checked arrived decision to an evidence-ledger generation.
 
 The host supplies row identities and separately retains the binding and ledger head. This
-adapter checks the native proposal and arrival computations; it cannot establish that the
-host's row identities are the actual rows in the delivered snapshot.
+adapter checks the native proposal and arrival computations. The adaptive route additionally
+matches identities to its replayed participant source; neither route establishes the external
+truth of the host's rows or snapshot.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from .execution import Execution
 from .outcomes import require_success
 from .propagation_chain import consume_propagation_chain
 from .proposal_arrival import (
+    AdaptiveArrivedStudy,
     ArrivalDecision,
     ArrivedStudy,
     consume_arrival,
@@ -35,7 +37,11 @@ from .proposals import ProposalBundle
 from .repair import HedgeContract
 from .results.sources import MeanSource
 
-__all__ = ["ArrivalLedgerBinding", "current_arrival_decision", "register_arrival_decision"]
+__all__ = [
+    "ArrivalLedgerBinding",
+    "current_arrival_decision",
+    "register_arrival_decision",
+]
 
 
 def _digest(value: Mapping[str, Any]) -> str:
@@ -73,8 +79,12 @@ class ArrivalLedgerBinding:
         return wire
 
     @classmethod
-    def from_dict(cls, wire: Mapping[str, Any]) -> ArrivalLedgerBinding:
+    def from_dict(
+        cls, wire: Mapping[str, Any]
+    ) -> ArrivalLedgerBinding | _AdaptiveArrivalLedgerBinding:
         """Read a binding; :func:`current_arrival_decision` verifies it on use."""
+        if wire.get("kind") == "adaptive":
+            return _AdaptiveArrivalLedgerBinding.from_dict(wire)
         try:
             value = cls(**dict(wire))
         except (TypeError, ValueError) as error:
@@ -89,7 +99,7 @@ class ArrivalLedgerBinding:
         return _digest(self.to_dict())
 
 
-def register_arrival_decision(
+def _register_fixed_arrival_decision(
     ledger: el.EvidenceLedger,
     bundle: ProposalBundle,
     candidate_id: str,
@@ -186,7 +196,7 @@ def register_arrival_decision(
     return binding, arrived
 
 
-def current_arrival_decision(
+def _current_fixed_arrival_decision(
     ledger: el.EvidenceLedger,
     binding: ArrivalLedgerBinding,
     arrived: ArrivalDecision,
@@ -295,3 +305,254 @@ def current_arrival_decision(
     if ledger.head != expected_head:
         raise CausalValueError("ledger head changed during current-use check")
     return recomputed
+
+
+@dataclass(frozen=True, slots=True)
+class _AdaptiveArrivalLedgerBinding:
+    """Retained link from a replayed participant arrival to ledger standing."""
+
+    generation: str
+    source: str
+    result: str
+    proposal: str
+    decision_contract: str
+    receipt_artifact: str
+    monitoring_identity: str
+    source_identity: str
+    snapshot: str
+    version: int = 1
+    kind: str = "adaptive"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, wire: Mapping[str, Any]) -> _AdaptiveArrivalLedgerBinding:
+        try:
+            value = cls(**dict(wire))
+        except (TypeError, ValueError) as error:
+            raise CausalValueError(f"invalid adaptive arrival ledger binding: {error}") from error
+        if value.version != 1 or value.kind != "adaptive":
+            raise CausalValueError("unsupported adaptive arrival ledger binding version or kind")
+        return value
+
+    @property
+    def identity(self) -> str:
+        return _digest(self.to_dict())
+
+
+def _register_adaptive_arrival_decision(
+    ledger: el.EvidenceLedger,
+    bundle: ProposalBundle,
+    candidate_id: str,
+    study: AdaptiveArrivedStudy,
+    decision: Contract,
+    *,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
+    retained_repair: str,
+    retained_ranking: str,
+    observations: Sequence[tuple[str, el.ObservationKey]],
+    execution: Execution | None = None,
+) -> tuple[_AdaptiveArrivalLedgerBinding, ArrivalDecision]:
+    """Replay the adaptive source and checked arrival before registering its participants.
+
+    The native source replay checks declared participant rows against the procedure's available
+    aggregate history. The supplied ledger keys must produce exactly those replayed observation
+    identities; they are not accepted solely on a caller-supplied count or digest. External row
+    truth and concurrent serialization of the two ledger writes remain host responsibilities.
+    """
+    from .adaptive_inference import consume_adaptive_monitoring_contract_artifact
+
+    if not isinstance(ledger, el.EvidenceLedger) or not isinstance(bundle, ProposalBundle):
+        raise CausalTypeError("registration needs an EvidenceLedger and ProposalBundle")
+    if not isinstance(study, AdaptiveArrivedStudy):
+        raise CausalTypeError("adaptive registration needs an AdaptiveArrivedStudy")
+    if bundle.identity != expected_proposal:
+        raise CausalValueError("proposal identity differs from the retained identity")
+    if (
+        artifact_identity(repair_artifact) != retained_repair
+        or artifact_identity(ranking_artifact) != retained_ranking
+    ):
+        raise CausalValueError("producer artifact differs from its retained identity")
+    replay = require_success(
+        consume_adaptive_monitoring_contract_artifact(
+            study.artifact,
+            study.monitoring_identity,
+            retained_identity=study.retained_artifact,
+            expected_source_identity=study.source_identity,
+        )
+    )
+    source = replay.participant_source
+    if source is None or source["identity"] != study.source_identity:
+        raise CausalValueError("adaptive monitoring has no verified participant source")
+    rows = tuple(observations)
+    ids = tuple(el.observation_id(domain, key) for domain, key in rows)
+    native_ids = tuple(source["observation_ids"])
+    if len(ids) != len(native_ids) or len(set(ids)) != len(ids) or set(ids) != set(native_ids):
+        raise CausalValueError("ledger participant identities differ from the replayed source")
+    arrived = bundle.recompute_decision(
+        candidate_id,
+        study,
+        decision,
+        repair_artifact=repair_artifact,
+        ranking_artifact=ranking_artifact,
+        expected_proposal=expected_proposal,
+        execution=execution,
+    )
+    receipt = artifact_identity(bytes(arrived.export()))
+    declaration = {
+        "proposal": expected_proposal,
+        "candidate": candidate_id,
+        "decision_contract": decision.identity,
+        "receipt": receipt,
+        "monitoring_identity": study.monitoring_identity,
+        "source_identity": study.source_identity,
+        "snapshot": source["snapshot"],
+        "observations": sorted(native_ids),
+    }
+    generation = _digest(declaration)
+    native = register_evidence_generation(
+        ledger,
+        authority_identity=generation,
+        source_kind="experiment",
+        observations=rows,
+        expected_count=len(native_ids),
+    )
+    return _AdaptiveArrivalLedgerBinding(
+        generation=generation,
+        source=native.source,
+        result=native.result,
+        proposal=expected_proposal,
+        decision_contract=decision.identity,
+        receipt_artifact=receipt,
+        monitoring_identity=study.monitoring_identity,
+        source_identity=study.source_identity,
+        snapshot=source["snapshot"],
+    ), arrived
+
+
+def _current_adaptive_arrival_decision(
+    ledger: el.EvidenceLedger,
+    binding: _AdaptiveArrivalLedgerBinding,
+    arrived: ArrivalDecision,
+    *,
+    retained_binding: str,
+    expected_head: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay the retained decision only while its native ledger generation remains current."""
+    if (
+        not isinstance(ledger, el.EvidenceLedger)
+        or not isinstance(binding, _AdaptiveArrivalLedgerBinding)
+        or not isinstance(arrived, ArrivalDecision)
+    ):
+        raise CausalTypeError("current use needs a ledger, adaptive binding and arrived decision")
+    if binding.version != 1 or binding.kind != "adaptive" or binding.identity != retained_binding:
+        raise CausalValueError("adaptive arrival binding differs from its retained identity")
+    native = EvidenceGenerationBinding(
+        binding.generation, binding.source, binding.result, "experiment"
+    )
+    check_evidence_generation(
+        ledger,
+        native,
+        retained_binding=native.identity,
+        expected_authority=binding.generation,
+        expected_head=expected_head,
+    )
+    replayed = consume_arrival_decision(
+        bytes(arrived.export()),
+        expected_proposal=binding.proposal,
+        retained_identity=binding.receipt_artifact,
+        execution=execution,
+    )
+    if (
+        replayed._body != arrived.decision._body
+        or replayed.source != arrived.decision.source
+        or replayed.contract.identity != binding.decision_contract
+    ):
+        raise CausalValueError("adaptive arrived decision differs from the retained receipt")
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head changed during current-use check")
+    return replayed
+
+
+def register_arrival_decision(
+    ledger: el.EvidenceLedger,
+    bundle: ProposalBundle,
+    candidate_id: str,
+    study: ArrivedStudy | AdaptiveArrivedStudy,
+    decision: Contract,
+    *,
+    failure: HedgeContract | None = None,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
+    retained_repair: str,
+    retained_ranking: str,
+    observations: Sequence[tuple[str, el.ObservationKey]],
+    execution: Execution | None = None,
+) -> tuple[ArrivalLedgerBinding | _AdaptiveArrivalLedgerBinding, ArrivalDecision]:
+    """Recompute an arrival, then register its checked evidence generation."""
+    if isinstance(study, AdaptiveArrivedStudy):
+        return _register_adaptive_arrival_decision(
+            ledger,
+            bundle,
+            candidate_id,
+            study,
+            decision,
+            repair_artifact=repair_artifact,
+            ranking_artifact=ranking_artifact,
+            expected_proposal=expected_proposal,
+            retained_repair=retained_repair,
+            retained_ranking=retained_ranking,
+            observations=observations,
+            execution=execution,
+        )
+    if isinstance(study, ArrivedStudy) and isinstance(failure, HedgeContract):
+        return _register_fixed_arrival_decision(
+            ledger,
+            bundle,
+            candidate_id,
+            study,
+            decision,
+            failure=failure,
+            repair_artifact=repair_artifact,
+            ranking_artifact=ranking_artifact,
+            expected_proposal=expected_proposal,
+            retained_repair=retained_repair,
+            retained_ranking=retained_ranking,
+            observations=observations,
+            execution=execution,
+        )
+    raise CausalTypeError("fixed registration needs an ArrivedStudy and HedgeContract")
+
+
+def current_arrival_decision(
+    ledger: el.EvidenceLedger,
+    binding: ArrivalLedgerBinding | _AdaptiveArrivalLedgerBinding,
+    arrived: ArrivalDecision,
+    *,
+    retained_binding: str,
+    expected_head: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay an arrival only if its retained binding and ledger standing are current."""
+    if isinstance(binding, _AdaptiveArrivalLedgerBinding):
+        return _current_adaptive_arrival_decision(
+            ledger,
+            binding,
+            arrived,
+            retained_binding=retained_binding,
+            expected_head=expected_head,
+            execution=execution,
+        )
+    return _current_fixed_arrival_decision(
+        ledger,
+        binding,
+        arrived,
+        retained_binding=retained_binding,
+        expected_head=expected_head,
+        execution=execution,
+    )

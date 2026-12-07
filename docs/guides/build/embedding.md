@@ -331,13 +331,14 @@ the original repair and ranking artifacts and the monitoring artifact's byte,
 contract, and participant-source identities. Bind the plan to the candidate
 before ranking. See [adaptive randomized trial arrival](../../conformance/proposals__arrival.md#adaptive-randomized-trials).
 
-For current publication of fixed-trial results, use the binding from
+For current publication of fixed and adaptive trial results, use the binding from
 `arrival_ledger.register_arrival_decision` and retain its identity separately.
 Pass the trusted current ledger head to `current_arrival_decision`. Check the
 head and publish within the same host transaction or serialized operation.
 Withdrawal blocks current publication while the historical receipt remains
-replayable. The host declares the observation identities and their association
-with the delivery. See [proposal arrival and current standing](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives).
+replayable. The host supplies the ledger observation keys. For adaptive delivery,
+registration verifies their exact membership against the replayed participant
+source. See [proposal arrival and current standing](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives).
 
 ### Resume from a retained checkpoint after worker termination
 

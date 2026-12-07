@@ -19,18 +19,7 @@ from test_adaptive_participant_source import proof
 from test_proposals import experiment, semantic_ids
 
 
-@pytest.mark.parametrize(
-    ("early_stop", "sample_count", "representation", "refusal"),
-    [
-        pytest.param(False, "exact", "mean", None, id="exact-cap"),
-        pytest.param(True, "up_to_planned", "mean", None, id="replayed-early-stop"),
-        pytest.param(True, "exact", "mean", "planned enrollment", id="exact-requires-cap"),
-        pytest.param(False, "exact", "joint_draws", "proposal protocol", id="refuses-joint-draws"),
-    ],
-)
-def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision(
-    early_stop, sample_count, representation, refusal
-):
+def adaptive_arrival_fixture(early_stop=False, sample_count="exact", representation="mean"):
     # Zero delay makes every participant's follow-up available at the final look.
     cap = 300 if early_stop else 200
     procedure = ai.ParticipantProcedure.declare(
@@ -114,6 +103,44 @@ def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision(
         source_identity=session.participant_source_identity,
         retained_artifact=artifact_identity(artifact.data),
     )
+    return (
+        bundle,
+        identifier,
+        arrived,
+        terminal,
+        repair_bytes,
+        ranking_bytes,
+        contrast,
+        plan,
+        cap,
+        enrolled,
+    )
+
+
+@pytest.mark.parametrize(
+    ("early_stop", "sample_count", "representation", "refusal"),
+    [
+        pytest.param(False, "exact", "mean", None, id="exact-cap"),
+        pytest.param(True, "up_to_planned", "mean", None, id="replayed-early-stop"),
+        pytest.param(True, "exact", "mean", "planned enrollment", id="exact-requires-cap"),
+        pytest.param(False, "exact", "joint_draws", "proposal protocol", id="refuses-joint-draws"),
+    ],
+)
+def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision(
+    early_stop, sample_count, representation, refusal
+):
+    (
+        bundle,
+        identifier,
+        arrived,
+        terminal,
+        repair_bytes,
+        ranking_bytes,
+        contrast,
+        plan,
+        cap,
+        _enrolled,
+    ) = adaptive_arrival_fixture(early_stop, sample_count, representation)
     if refusal is not None:
         with pytest.raises(CausalError, match=refusal):
             bundle.recompute_decision(identifier, arrived, terminal)
