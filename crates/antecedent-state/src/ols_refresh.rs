@@ -264,6 +264,11 @@ impl OlsRefresh {
         &self.rows
     }
 
+    /// Whether this source-local observation identity has already been retained.
+    pub(crate) fn contains_id(&self, id: u64) -> bool {
+        self.ids.contains(&id)
+    }
+
     /// The cached summary.
     #[must_use]
     pub const fn stats(&self) -> &LinearOlsSuffStats {

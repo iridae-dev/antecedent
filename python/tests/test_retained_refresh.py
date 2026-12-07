@@ -77,7 +77,7 @@ def test_least_squares_refresh_follows_every_change_like_a_fresh_fit():
     _assert_matches(refresh, rows, "s0")
 
     appended = [_row(i) for i in range(20, 30)]
-    assert refresh.apply(RefreshMutation.append("s0", appended)) == "updated"
+    assert refresh.add_observations(source="s0", rows=appended) == "updated"
     rows = rows + appended
     _assert_matches(refresh, rows, "s0")
 
@@ -187,6 +187,37 @@ def test_conjugate_refresh_updates_the_normal_inverse_gamma_posterior_block():
     with pytest.raises(CausalError):
         refresh.apply(RefreshMutation.in_block("missing-block", RefreshMutation.evict(0)))
     check(rows + more)
+
+
+def test_conjugate_disjoint_blocks_update_to_the_independent_pooled_posterior():
+    study = _study("bayesian.gcomp", inference=ant.Bayesian(n_draws=64, backend="conjugate"))
+    prior = {
+        "mean": [0.0, 0.0],
+        "precision": [1.0, 0.0, 0.0, 1.0],
+        "shape": 2.0,
+        "rate": 1.5,
+        "label": "first",
+    }
+    first = [_row(i) for i in range(12)]
+    later = [_row(i) for i in range(12, 20)]
+    refresh = RetainedRefresh.start(study, source="s0", width=2, rows=first, prior=prior)
+    assert refresh.add_observations(block="later", source="s0", rows=later) == "updated"
+    x = np.array([r.x for r in first + later])
+    y = np.array([r.y for r in first + later])
+    precision = np.eye(2) + x.T @ x
+    mean = np.linalg.solve(precision, x.T @ y)
+    result = refresh.result()
+    assert result["precision"] == pytest.approx(precision.ravel())
+    assert result["mean"] == pytest.approx(mean)
+    assert result["shape"] == pytest.approx(2.0 + len(y) / 2.0)
+    assert result["rate"] == pytest.approx(1.5 + (y @ y - mean @ precision @ mean) / 2.0)
+    before = dict(result.values)
+    with pytest.raises(CausalError, match="already belongs"):
+        refresh.add_observations(block="duplicate", source="s0", rows=[first[0]])
+    with pytest.raises(CausalError, match="already belongs"):
+        refresh.add_observations(block="later", source="s0", rows=[first[1]])
+    assert dict(refresh.result().values) == before
+    refresh.verify()
 
 
 def test_retention_policies_name_what_they_no_longer_serve():

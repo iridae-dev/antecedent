@@ -49,6 +49,21 @@ wrong width, an unknown row) raises and leaves the summary exactly as it was.
 `refresh.fresh_result()` rebuilds the result from the retained rows alone. That is what `verify()`
 compares against.
 
+`refresh.add_observations(source=..., rows=...)` is the same verified append entry for
+other compatible summary families. A `conjugate_blocks` refresh also requires `block=...`:
+a new block adds its sufficient statistics in place; an existing block is reconstructed
+from retained rows. The Gaussian linear likelihood with a normal-inverse-gamma prior is the
+conjugate route supported here. The posterior summary is conditional on that declared model;
+it does not by itself identify or re-estimate a causal effect.
+
+An observation is identified by its caller-declared `(source, id)`. Reusing that identity in
+a different conjugate block is refused, including when a block retains only its summary. The
+caller must use consistent source identities and establish independence of the new likelihood
+contribution; different source names do not prove disjointness. The verified Python append
+requires the rows needed for fresh reconstruction. Other summary families use the same append
+interface when their retained sufficient state can serve it; operations requiring discarded
+rows refuse.
+
 ## Say what you retain
 
 A refresh that keeps every row can refit from them. One that keeps only the summary cannot.

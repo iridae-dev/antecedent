@@ -457,6 +457,27 @@ class RetainedRefresh:
             raise CausalTypeError("mutation must be a RefreshMutation")
         return self._native.apply(mutation._wire())
 
+    def add_observations(
+        self, *, source: str, rows: Sequence[RefreshObservation], block: str | None = None
+    ) -> Literal["updated", "recomputed"]:
+        """Append observations using this refresh's retained summary.
+
+        Conjugate summaries require a block label: a new block updates in place and
+        extending an existing block recomputes from its retained rows. Other summary
+        families append directly and do not accept a block label. Observation identity
+        is ``(source, id)``; the caller must consistently identify each source.
+        This updates the retained summary, without rerunning causal identification or
+        estimation. The verified path requires the rows needed for reconstruction.
+        """
+        mutation = RefreshMutation.append(source, rows)
+        if self.family == "conjugate_blocks":
+            if block is None:
+                raise CausalStateError("conjugate_blocks requires a block label")
+            mutation = RefreshMutation.in_block(block, mutation)
+        elif block is not None:
+            raise CausalStateError("block applies only to a conjugate_blocks refresh")
+        return self.apply(mutation)
+
     def result(self) -> RefreshSummary:
         """The complete cached result."""
         return RefreshSummary._of(self._native.result_json())

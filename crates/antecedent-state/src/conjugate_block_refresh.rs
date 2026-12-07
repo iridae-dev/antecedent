@@ -9,7 +9,9 @@
 //!   ([`RefreshOutcome::Updated`]);
 //! * rows added to, evicted from, reweighted in or masked in an existing block, and a changed
 //!   prior, rebuild the posterior from every retained block ([`RefreshOutcome::Recomputed`]);
-//! * a block label used twice is refused: each observation enters the likelihood once;
+//! * a block label used twice is refused, as is a `(source, row id)` already in a
+//!   different block. Source identities must consistently name the same data; distinct
+//!   names alone do not prove disjointness;
 //! * a block whose rows are not retained cannot be rebuilt, and the refusal names the attempt.
 //!
 //! [`ConjugateBlockRefresh::check_against_fresh`] rebuilds every block summary from its
@@ -138,11 +140,34 @@ impl ConjugateBlockRefresh {
         Ok(RefreshOutcome::Recomputed)
     }
 
+    // A block label is not an observation identity: relabelling a source-local row
+    // must not add its likelihood twice. IDs remain available in summary-only blocks.
+    fn check_disjoint(
+        &self,
+        label: &str,
+        source: &str,
+        rows: &[RefreshRow],
+    ) -> Result<(), StateError> {
+        for (other_label, block) in &self.blocks {
+            if other_label.as_ref() != label && block.source() == source {
+                for row in rows {
+                    if block.contains_id(row.id) {
+                        return Err(StateError::InvalidEvent(format!(
+                            "observation {} from source {source} already belongs to block {other_label}",
+                            row.id
+                        )));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Add a block of rows of `source` under a new label. Exact in place.
     ///
     /// # Errors
-    /// The label was already used, the block holds no observations, a row is malformed or an
-    /// id repeats. Nothing changes.
+    /// The label was already used, the block holds no observations, a row is malformed,
+    /// or a source-local row identity repeats in any block. Nothing changes.
     pub fn add_block(
         &mut self,
         label: &str,
@@ -154,6 +179,7 @@ impl ConjugateBlockRefresh {
                 "block {label} was already used; extend the block, or use a new label"
             )));
         }
+        self.check_disjoint(label, source, &rows)?;
         let block = OlsRefresh::from_rows(source, self.prior.ncols(), rows)?;
         let block = if self.retention == RetentionMode::FullReusable {
             block
@@ -173,13 +199,15 @@ impl ConjugateBlockRefresh {
     /// posterior cannot take the same label twice.
     ///
     /// # Errors
-    /// Unknown label, another source, a malformed row or a repeated id. Nothing changes.
+    /// Unknown label, another source, a malformed row or a source-local identity repeated
+    /// in any block. Nothing changes.
     pub fn extend_block(
         &mut self,
         label: &str,
         source: &str,
         rows: &[RefreshRow],
     ) -> Result<RefreshOutcome, StateError> {
+        self.check_disjoint(label, source, rows)?;
         self.block_mut(label)?.append_window(source, rows)?;
         self.rebuild()
     }

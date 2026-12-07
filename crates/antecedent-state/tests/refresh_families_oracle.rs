@@ -584,3 +584,20 @@ fn conjugate_state_spills_and_reloads_with_the_same_posterior_and_identity() {
     back.check_against_fresh().unwrap();
     assert_ne!(back.identity(), refresh.identity());
 }
+
+#[test]
+fn conjugate_rejects_relabelled_observations_across_blocks() {
+    let mut refresh = ConjugateBlockRefresh::new(prior());
+    refresh.add_block("first", "source", block_rows(0..5)).unwrap();
+    refresh.add_block("second", "source", block_rows(5..9)).unwrap();
+    let before = refresh.identity();
+    assert!(refresh.add_block("relabelled", "source", block_rows(4..6)).is_err());
+    assert!(refresh.extend_block("second", "source", &block_rows(1..2)).is_err());
+    assert_eq!(refresh.identity(), before);
+    assert_flat(&flat(&refresh), &batch_summary(0..9, &prior()));
+    let mut summary_only = refresh.into_summary_only();
+    assert!(summary_only.add_block("relabelled", "source", block_rows(4..5)).is_err());
+    assert_eq!(summary_only.identity(), before);
+    // Row IDs are scoped by the caller-declared source.
+    summary_only.add_block("independent", "other-source", block_rows(4..5)).unwrap();
+}
