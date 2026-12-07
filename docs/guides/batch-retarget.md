@@ -143,25 +143,13 @@ Validity as a sampling covariance needs the single-claim retarget's conditions. 
 
 ### The simultaneous interval
 
-For a complete family (no failed or point-only member) the report forms the family-level
-max-t band `point_j +- c * se_j` with `se_j = sqrt(Sigma_jj)` and `c` the `level` quantile of
-`max_j |Z_j|` for `Z ~ N(0, R)`, `R` the correlation matrix of `Sigma` for iid rows.
-For a cluster-DML family the sampler gives every Gaussian draw one shared
-`sqrt(df / chi-square_df)` scale, with the family's declared cluster reference
-degrees of freedom. One claim then has the ordinary two-sided Student-t critical. In Rust,
-call `BatchRetargetReport::simultaneous_interval(level, seed, draws, ctx)`. You get a
-`SimultaneousBand`. In Python, call `BatchRetarget.simultaneous_interval()`. It is computed
-at `batch.retarget(..., simultaneous_level=0.95, simultaneous_seed=0,
-simultaneous_draws=100000)`. The band is a nominal asymptotic construction. That is the
-Gaussian limit of the studentized retargeted points, with plug-in `Sigma`, under the
-single-claim retarget's conditions: iid rows or the declared independent cluster units,
-fixed declared weights, positivity and nuisance convergence. Selection and weight-estimation
-uncertainty are excluded. The Monte-Carlo error of `c` is excluded.
-The calibration design, `crates/antecedent/tests/batch_retarget_measurement.rs`, scores the
-joint "all four claims covered" event of the 95% iid band at 800–3200 rows. The
-complete-family band is supported only at the coordinate a current coverage record measures.
-Other levels, smaller samples and cluster or dyadic dependence coordinates are outside that
-record. The corresponding band can still be computed.
+For a complete family—no failed or point-only member—the report forms a family-level max-t band `point_j +- c * se_j`, where `se_j = sqrt(Sigma_jj)`. For iid rows, `c` is the `level` quantile of `max_j |Z_j|` for `Z ~ N(0, R)`, with `R` the correlation matrix of `Sigma`. For a cluster-DML family, each Gaussian draw receives a shared `sqrt(df / chi-square_df)` scale using the declared cluster reference degrees of freedom. For one claim this gives the ordinary two-sided Student-t critical value.
+
+In Rust, call `BatchRetargetReport::simultaneous_interval(level, seed, draws, ctx)` to get a `SimultaneousBand`. In Python, request it at `batch.retarget(..., simultaneous_level=0.95, simultaneous_seed=0, simultaneous_draws=100000)` and read `BatchRetarget.simultaneous_interval()`.
+
+The band is a nominal asymptotic construction using the Gaussian limit of the studentized points and plug-in `Sigma`. It requires the single-claim retarget's conditions: iid rows or declared independent cluster units, fixed declared weights, positivity and nuisance convergence. It excludes selection uncertainty, uncertainty from estimating weights and Monte Carlo error in `c`.
+
+The calibration design in `crates/antecedent/tests/batch_retarget_measurement.rs` scores the joint event that all four claims are covered by the 95% iid band at 800–3200 rows. The complete-family band is supported only at the coordinate a current coverage record measures. Other levels, smaller samples and cluster or dyadic dependence coordinates are outside that record, even when the corresponding band can be computed.
 
 `c` is a Monte-Carlo quantile on the library's one max-t sampler. It is a deterministic
 function of `(R, level, seed, draws, reference_df)`. `draws` must be at least

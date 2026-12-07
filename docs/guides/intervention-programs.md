@@ -103,7 +103,11 @@ result.assumptions                    # independent noise, fitted mechanisms tak
 result.provenance                     # the retained provenance record
 ```
 
-`prepare` fits the model once. It builds the program's overlay against that fit. It resolves the support of each call once. That is the same `PreparedPolicy` that `prepare_policy` returns. Each `ant.estimate` runs the policy value on the overlay it kept. `ant.rebind(handle, data=new_data)` refits the model. It rebinds the program to the new fit on a new branch. The program is not built again. `model_bindings` counts the models it was resolved against. The value reports the Monte Carlo error of the draws only. The fitted model's uncertainty is `"unquantified"`. A hard level is supported for observational identification too. The support decision says so. The handle always reports the model's value. Ask `prepare` for the identified estimand of a level with an `AverageEffect` question or a `ResponseCurve` question. The handle has no refutation. It has no retargeting. It has no portable claim. `analyze()` refuses the question. `prepare_policy` is the lower-level handle for sampling and counterfactual replay on a model you fitted yourself. `PreparedPolicy.rebind` carries it to a refitted model.
+`prepare` fits the model once, builds the program's overlay against it, and resolves support for each call. It returns the same kind of `PreparedPolicy` as `prepare_policy`. Each `ant.estimate` evaluates policy value on that retained overlay.
+
+`ant.rebind(handle, data=new_data)` creates a new branch, refits the model and binds the existing program to the new fit without rebuilding the program. `model_bindings` counts the models against which it has been resolved.
+
+The handle reports the fitted model's value, with Monte Carlo error for the draws; uncertainty in the fitted model is `"unquantified"`. A hard level can also be supported for observational identification, as the support decision reports. To request its identified estimand, prepare an `AverageEffect` or `ResponseCurve` question instead. The policy handle has no refutation, retargeting or portable claim, and `analyze()` refuses this question. For sampling or counterfactual replay on a model already fitted, use lower-level `prepare_policy`; `PreparedPolicy.rebind` carries it to a refitted model.
 
 ## Wire
 

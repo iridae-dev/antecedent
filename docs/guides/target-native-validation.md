@@ -51,32 +51,15 @@ bayesian=..., suite=...)` lists the refuters that apply:
 | `target.finite_difference_consistency`, `target.local_linearity` | derivatives: the reported derivative against the fitted response | consistent; locally linear at the step |
 | `target.prior_sensitivity`, `target.posterior_predictive` | Bayesian quadrants: alternative priors; replicated data | small posterior shift; observed target inside the predictive law |
 
-Replicate refuters judge the **whole vector** with one joint discrepancy. That is the
-squared Mahalanobis distance of the expected vector from the replicate mean, in units of
-the replicate covariance. The unit is one replicate's spread. It is not the Monte Carlo
-error of the mean. On one coordinate it is the squared standardised shift. On several it
-keeps the correlation. It does not run marginal checks. The check passes when the
-discrepancy stays within the tolerance set by `alpha`. Its tail probability under a
-chi-square law on the target dimension is at least `alpha`. This is a fixed yardstick on a
-stability or placebo diagnostic. It is **not a hypothesis test with a nominal rejection
-rate**. For bootstrap and subset stability the replicate mean minus the original estimates
-the resampling bias. With an unbiased procedure the discrepancy is about `k / replicates`
-rather than chi-square with `k` degrees of freedom. A clean case rejects far below `alpha`.
-Each replicate report also carries `standardised_bias`. That is the replicate mean minus
-the expected vector, per coordinate, in replicate standard deviations. It also carries
-`standardised_bias_norm`. That is the Mahalanobis length of the same shift, the square root
-of the discrepancy, the effect size behind the verdict. Subset stability is inherently
-weakly powered against one influential observation. Under circular windows a mean-type
-statistic has a replicate mean equal to the original whatever the outlier. The replicate
-spread that standardises the shift grows with it. Analyses that read neither row weights
-nor an analysis mask refit lagged resamples on contiguous sub-windows, a third of the
-series. They never use a block resample whose joins would pair values observed apart.
-Attribution and weight-reading analyses keep the block resample. Join-crossing design rows
-are hidden or carried as row weights. Its rejection rate on clean data and its power
-against planted violations are measured separately. Nothing here is a calibration claim.
-Each refit's random stream is keyed by refuter and replicate. A report does not depend on
-the thread count. The replicate buffer is leased from the admission pool before it is
-allocated.
+Replicate refuters assess the **whole vector** with one discrepancy: the squared Mahalanobis distance between the expected vector and the replicate mean, scaled by the covariance of individual replicates. It uses replicate spread, not the Monte Carlo error of the mean. For one coordinate this is a squared standardized shift; for several, it retains their correlation rather than running separate marginal checks.
+
+The diagnostic passes when the discrepancy's chi-square tail probability at the target dimension is at least `alpha`. This is a fixed yardstick for stability or placebo behavior, **not a hypothesis test with a nominal rejection rate**. For bootstrap and subset stability, the replicate mean minus the original estimates resampling bias. For an unbiased procedure the discrepancy is about `k / replicates`, rather than chi-square with `k` degrees of freedom, so a clean case rejects far below `alpha`.
+
+Each replicate report also includes `standardised_bias`, the shift in each coordinate measured in replicate standard deviations, and `standardised_bias_norm`, its Mahalanobis length. The latter is the square root of the discrepancy and gives the effect size behind the verdict.
+
+Subset stability has limited power against one influential observation. With circular windows, a mean-type statistic's replicate mean equals the original even in the presence of an outlier, while the replicate spread used for standardization grows. Analyses that read neither row weights nor an analysis mask use contiguous sub-windows one third the length of the series, avoiding block joins between observations that were far apart. Attribution and weight-reading analyses retain the block resample and hide or weight design rows that cross joins.
+
+The clean-data rejection rate and power against planted violations are measured separately; this is not a calibration claim. Each refit's random stream is keyed by refuter and replicate, so the report does not depend on thread count. The replicate buffer is leased from the admission pool before allocation.
 
 ## Refuting a prepared study's own target
 

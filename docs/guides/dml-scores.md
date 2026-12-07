@@ -97,20 +97,11 @@ For each summarized row the product reports the score at the posterior mode, its
 
 ## A prior on the outcome nuisance
 
-Call `DML(prior_from=result.posterior.artifact)`. Or call `Aipw(bootstrap=0, prior_from=...)`.
-Either regularizes the per-arm outcome regressions of the AIPW score with the coefficient
-summaries of a fitted posterior. In every cross-fit fold each arm's outcome model is the
-posterior mode of the linear regression under the Gaussian coefficient prior,
-`(X'X + V0^-1)^-1 (X'y + V0^-1 m)`. It is fitted on that fold's training rows of the arm.
-It replaces the `outcome` learner. A dense source (draws retained) carries its coefficient
-correlation into `V0`. A source that records no residual variance is converted to the
-conjugate scale with the training rows' own residual variance. The doubly robust correction,
-the cross-fitting, the propensity nuisance and the influence-function interval are those of
-the unregularized score. The prior shapes the efficiency of the estimate. It does not change
-identification. A correct propensity keeps the estimate consistent under any prior, however
-wrong. The prior is recorded in the result's assumptions as `aipw_outcome_nuisance_prior`.
-That record is the source digest, the mapping and every hydration restriction. The score
-table's provenance names it.
+Use `DML(prior_from=result.posterior.artifact)` or `Aipw(bootstrap=0, prior_from=...)` to regularize the per-arm outcome regressions in the AIPW score with a fitted posterior's coefficient summaries. In each cross-fit fold and treatment arm, the outcome model is the Gaussian-prior linear-regression posterior mode `(X'X + V0^-1)^-1 (X'y + V0^-1 m)`, fitted on that arm's training rows. It replaces the `outcome` learner.
+
+A source with retained draws carries its coefficient correlations into `V0`. If it records no residual variance, the training rows' own residual variance converts it to the conjugate scale. The doubly robust correction, cross-fitting, propensity nuisance and influence-function interval remain those of the unregularized score. The prior can affect efficiency but does not change identification: a correct propensity keeps the estimate consistent even with a wrong prior.
+
+The result records `aipw_outcome_nuisance_prior` among its assumptions, including the source digest, mapping and hydration restrictions. The score table's provenance names the same prior.
 
 The per-arm outcome regression has the columns `intercept` and `coef_<covariate>` per
 adjustment variable. It has no treatment coefficient. `mapping=None` binds an artifact whose
