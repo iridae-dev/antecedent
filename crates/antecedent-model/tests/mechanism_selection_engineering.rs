@@ -2,28 +2,39 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use std::sync::Arc;
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use antecedent_core::CausalRng;
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use antecedent_data::TabularData;
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use antecedent_graph::{Dag, DenseNodeId};
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use antecedent_kernels::standard_normal;
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 use antecedent_model::{
-    CompiledCausalModel, CompiledMechanismStore, MechanismAssignment, MechanismFamily,
-    MechanismRegistry, ModelError, NoiseInferenceMode, SelectionOptions, SelectionPolicy,
-    SelectionRule,
+    CompiledCausalModel, CompiledMechanismStore, MechanismAssignment, ModelError, SelectionOptions,
+    SelectionPolicy, SelectionRule,
 };
+use antecedent_model::{MechanismFamily, MechanismRegistry, NoiseInferenceMode};
+
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 const CHILD: u32 = 1;
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn uniform(rng: &mut CausalRng, lo: f64, hi: f64) -> f64 {
     lo + (hi - lo) * rng.next_f64()
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn gaussian_noise(rng: &mut CausalRng, n: usize, sd: f64) -> Vec<f64> {
     (0..n).map(|_| sd * standard_normal(rng)).collect()
 }
 
 /// A known-truth child `y` of one or two parents. Returns the data and the graph.
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 struct Truth {
     data: TabularData,
     graph: Dag,
@@ -31,6 +42,7 @@ struct Truth {
     y_node: u32,
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn truth(parents: &[(&str, Vec<f64>)], y: &[f64]) -> Truth {
     let mut columns: Vec<(&str, &[f64])> =
         parents.iter().map(|(n, v)| (*n, v.as_slice())).collect();
@@ -49,6 +61,7 @@ fn truth(parents: &[(&str, Vec<f64>)], y: &[f64]) -> Truth {
     Truth { data, graph, y_node: child }
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn threshold(n: usize) -> Truth {
     let mut rng = CausalRng::from_seed(12);
     let x: Vec<f64> = (0..n).map(|_| uniform(&mut rng, -1.0, 1.0)).collect();
@@ -110,6 +123,7 @@ fn trees_against_linear() -> MechanismRegistry {
     }
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn fit(
     truth: &Truth,
     registry: &MechanismRegistry,
@@ -122,10 +136,12 @@ fn fit(
     Ok((compiled, store, assignments))
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn child(assignments: &[MechanismAssignment], node: u32) -> &MechanismAssignment {
     assignments.iter().find(|a| a.node == DenseNodeId::from_raw(node)).unwrap()
 }
 
+#[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 fn score(assignment: &MechanismAssignment, family: MechanismFamily) -> f64 {
     assignment.candidates.iter().find(|c| c.family == family).unwrap().score
 }
