@@ -26,57 +26,47 @@ cargo add antecedent
 
 [Installation](docs/start/installation.md) covers optional Rust learners, notebooks and source builds.
 
-A retailer runs a randomized advertising experiment and wants to know whether the extra orders justify the spend. This simulated dataset has a known effect:
+A retailer wants to know what would happen if it capped advertising spend. Fit a causal model, write the proposed policy as a Python function, and compare the two worlds:
 
 ```python
 import numpy as np
 import antecedent as ant
-from antecedent import decision
-from antecedent.joint_distribution import ScientificQuantity
-from antecedent.outcomes import require_success
+from antecedent.intervention_callbacks import GENERATED, CallbackProgram, intervention, sample_do
 
-# Simulated experiment: 20 regions advertise, 20 do not.
-advertised = np.repeat([0.0, 1.0], 20)
-orders = 12_000 + 1_000 * advertised + np.tile(np.arange(20) * 100, 2)
-result = require_success(ant.analyze(
-    {"advertised": advertised, "orders": orders},
-    graph=[("advertised", "orders")],
-    query=ant.AverageEffect("advertised", "orders"),
-))
-print(f"Extra orders per region: {result.estimate.ate:.0f}")
+# Simulated regions: advertising spend affects orders.
+rng = np.random.default_rng(7)
+spend = rng.uniform(100, 300, 500)
+orders = 1_000 + 2 * spend + rng.normal(0, 30, 500)
+model = ant.model.fit_gcm(["spend", "orders"], [spend, orders], [("spend", "orders")])
 
-# Describe profit per region. `extra_orders` is the input to each action.
-effect = ScientificQuantity.from_effect(result, outcome_units="orders_per_region")
-extra_orders = decision.x(0)
-actions = (
-    decision.Action("continue", inputs=(effect,), utility=25 * extra_orders - 20_000),
-    decision.Action("stop", inputs=(effect,), utility=0 * extra_orders),  # no campaign, no incremental profit,
-)
+# What if no region spent more than $200?
+@intervention(inputs=["proposed_spend"], lower=0, upper=200)
+def cap_budget(proposed_spend):
+    return np.clip(proposed_spend, 0, 200)
 
-def decide(criterion):
-    return require_success(decision.Contract(
-        actions=actions, utility_units="usd", criterion=criterion, target_population="target"
-    ).evaluate(result))
+policy = CallbackProgram("spend", cap_budget, reads=[GENERATED], mode="transform")
+baseline = model.sample_do({}, 1_000, execution=ant.Execution(seed=19)).draws
+capped = sample_do(model, [policy], 1_000, execution=ant.Execution(seed=19)).draws
 
-choice = decide(decision.Criterion.expected_utility())
-print("Best on the estimated mean:", choice.selected[0])
-for action in choice.actions:
-    print(f"  {action.id}: ${action.expected_utility:,.0f} per region")
-try:
-    decide(decision.Criterion.quantile(0.1))
-except decision.DecisionRefusal as refusal:
-    print("Downside needs a distribution:", refusal.reason_code)
+# Compare profit using the same simulated draws under both policies.
+def profit(draws):
+    spend, orders = draws
+    return (5 * orders - spend).mean()
+
+print(f"Baseline profit per region: ${profit(baseline):,.0f}")
+print(f"Profit with the cap:        ${profit(capped):,.0f}")
+print(f"Change:                     ${profit(capped) - profit(baseline):+,.0f}")
 ```
 
 ```text
-Extra orders per region: 1000
-Best on the estimated mean: continue
-  continue: $5,000 per region
-  stop: $0 per region
-Downside needs a distribution: decision_contract_unsatisfied
+Baseline profit per region: $6,830
+Profit with the cap:        $6,612
+Change:                     $-218
 ```
 
-The decision uses the estimated mean; it does not say the campaign is certain to make money. A downside quantile needs a distribution over the effect, so Antecedent refuses to invent one. [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) adds an explicit belief about uncertainty, considers risk, and values another study. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
+The cap saves advertising spend, but in this simulated example it also reduces orders enough to lower profit. The comparison uses the same simulated draws in both worlds and depends on the declared causal graph and fitted model; it does not establish that the graph is correct or quantify uncertainty in the fitted model. The decorated callback runs in this process; saving it for replay requires a [recoverable callback](docs/guides/intervention-programs.md#batch-callbacks).
+
+See [write and replay causal policies](docs/tutorials/programmable-policies.md) for conditional policies and counterfactuals, or [stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) to take an experiment through a decision and the value of more evidence. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
 
 ## Tutorials and guides
 
