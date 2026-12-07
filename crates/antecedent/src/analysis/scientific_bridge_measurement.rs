@@ -22,6 +22,10 @@ use super::transported_measurement::transport_measurement;
 ///
 /// # Errors
 /// Any byte, transport, model, target, functional, uncertainty, or bridge mismatch.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Every argument is an independently retained or expected identity that the caller must supply separately."
+)]
 pub fn derive_measurement_bridge_expecting(
     bridge: &PreparedScientificBridge,
     measurement_bytes: &[u8],

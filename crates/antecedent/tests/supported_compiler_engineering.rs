@@ -1974,9 +1974,7 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
         } else if cell.graph_class.as_str() == "CoDetermined"
             && cell.query.as_str() == "InterventionResponse"
         {
-            if cell.validation.as_str() != "none" {
-                joint_validation_table()
-            } else {
+            if cell.validation.as_str() == "none" {
                 let n = 48usize;
                 let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
                 let t1: Vec<f64> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
@@ -1991,6 +1989,8 @@ pub(crate) fn cell_setup(cell: antecedent::SupportCell) -> Result<CellSetup, Str
                     ("y", y.as_slice()),
                 ])
                 .unwrap()
+            } else {
+                joint_validation_table()
             }
         } else if cell.graph_class.as_str() == "CoDetermined" {
             binary_treatment_table(&[("t", 0), ("y", 1), ("z", 2), ("u", 3)])

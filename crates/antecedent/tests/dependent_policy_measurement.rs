@@ -53,10 +53,15 @@ fn replicate(clusters: usize, seed: u64) -> Option<((f64, f64), u64)> {
     let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xD9);
     let (mut labels, mut treatment, mut outcome) = (Vec::new(), Vec::new(), Vec::new());
     for c in 0..clusters {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "A uniform draw in [0, 1) scaled by five is a non-negative bucket index, clamped to four."
+        )]
         let k = ((rng.next_f64() * 5.0) as usize).min(4);
         let shift = standard_normal(&mut rng);
         for member in 0..SIZE {
-            labels.push(c as u32);
+            labels.push(u32::try_from(c).unwrap());
             treatment.push(member < k);
         }
         for member in 0..SIZE {

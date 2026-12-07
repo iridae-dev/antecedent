@@ -335,8 +335,8 @@ fn the_compiled_surrogate_bounds_are_the_exhaustive_coupling_extrema() {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_resumed_nested_markov_posterior_equals_the_uninterrupted_run_bit_for_bit() {
     use antecedent::analysis::kernel_programs::nested_markov::MeasuredPosteriorStep;
-    antecedent::evidence_unit!("capability", "structural.nested_markov_posterior");
     const IMPLEMENTATION: [u8; 32] = [9; 32];
+    antecedent::evidence_unit!("capability", "structural.nested_markov_posterior");
     let ctx = ExecutionContext::for_tests(0);
     let compiled = Study::compile_nested_markov_posterior(
         observational(vec![1.0; 16]),

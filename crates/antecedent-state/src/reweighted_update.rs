@@ -246,6 +246,10 @@ fn check_rows(
         if row.x.iter().any(|v| !v.is_finite()) || !row.y.is_finite() {
             return Err(invalid("an observation has a non-finite value"));
         }
+        #[allow(
+            clippy::float_cmp,
+            reason = "A Bernoulli outcome is exactly zero or one; any other value is outside the support."
+        )]
         let outcome_ok = match spec.family {
             GlmFamily::Logistic => row.y == 0.0 || row.y == 1.0,
             GlmFamily::Poisson => row.y >= 0.0,
@@ -301,11 +305,11 @@ impl ReweightedGlmState {
         rows: &[GlmObservation],
     ) -> Result<Self, StateError> {
         let p = spec.width();
-        if proposal.mean.len() != p || draws.is_empty() || draws.len() % p != 0 {
+        if proposal.mean.len() != p || draws.is_empty() || !draws.len().is_multiple_of(p) {
             return Err(StateError::Shape("draws, proposal and prior disagree".into()));
         }
         let n_draws = draws.len() / p;
-        if n_draws < 2 || n_draws > MAX_DRAWS || draws.iter().any(|v| !v.is_finite()) {
+        if !(2..=MAX_DRAWS).contains(&n_draws) || draws.iter().any(|v| !v.is_finite()) {
             return Err(StateError::InvalidEvent(
                 "retained draws must be finite, at least two and within the bound".into(),
             ));

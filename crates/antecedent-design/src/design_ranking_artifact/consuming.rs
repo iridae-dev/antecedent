@@ -68,14 +68,13 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
     if decision.admissible.len() != n_actions || !decision.admissible.iter().any(|ok| *ok) {
         return Err(bad("admissible actions"));
     }
-    if let PriorWire::WeightedDraws { states, weights } = &decision.prior {
-        if states.len() != weights.len()
+    if let PriorWire::WeightedDraws { states, weights } = &decision.prior
+        && (states.len() != weights.len()
             || weights.iter().any(|w| !w.is_finite() || *w < 0.0)
             || !weights.iter().sum::<f64>().is_finite()
-            || weights.iter().sum::<f64>() <= 0.0
-        {
-            return Err(bad("weighted decision prior"));
-        }
+            || weights.iter().sum::<f64>() <= 0.0)
+    {
+        return Err(bad("weighted decision prior"));
     }
     match (&decision.prior, &decision.utility) {
         (
@@ -109,7 +108,7 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
             state,
         )?;
         let expected_prior = match weights {
-            Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+            Some(weights) if super::aligned_prior::unequal_masses(&weights) => {
                 PriorWire::WeightedDraws { states, weights }
             }
             _ => PriorWire::Draws { states },
@@ -122,7 +121,7 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
         let masses = match &decision.prior {
             PriorWire::Draws { states } => vec![1.0; states.len()],
             PriorWire::WeightedDraws { weights, .. } => weights.clone(),
-            _ => return Err(bad("aligned prior")),
+            PriorWire::Normal { .. } => return Err(bad("aligned prior")),
         };
         let feasible =
             crate::preposterior::posterior_feasible_actions(&constraints, rows.len(), &masses)

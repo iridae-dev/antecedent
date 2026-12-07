@@ -217,6 +217,10 @@ impl AdaptiveChoicePlan {
     }
 
     /// Validate the declaration and return its ordered decision coordinates.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One flat sequence of independent declaration checks, each returning its own refusal."
+    )]
     fn coordinates(&self) -> Result<Vec<ScientificQuantity>, String> {
         let bad = |detail: &str| Err(refuse("invalid_plan", detail));
         if !nonempty(&self.label)
@@ -287,7 +291,7 @@ impl AdaptiveChoicePlan {
         let prior = &self.prior;
         if prior.concentration.len() != profile_count
             || prior.concentration.iter().any(|a| !a.is_finite() || *a <= 0.0 || *a > 1000.0)
-            || prior.resolution < profile_count as u32
+            || (prior.resolution as usize) < profile_count
             || prior.resolution > MAX_RESOLUTION
         {
             return bad(
@@ -305,7 +309,7 @@ impl AdaptiveChoicePlan {
             .cloned()
             .map(ScientificQuantity::try_from)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
+            .map_err(std::string::ToString::to_string)?;
         if quantities.len() != profile_count {
             return bad("one posterior-mean coordinate is required per profile");
         }
@@ -454,6 +458,10 @@ pub(crate) struct AuthenticatedChoiceLog {
     pub counts: Vec<Vec<u64>>,
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential authentication of the plan, the receipt and the replayed rows against each other."
+)]
 fn authenticate(
     plan: &AdaptiveChoicePlan,
     log: &AdaptiveChoiceLog,
@@ -617,7 +625,9 @@ fn for_each_composition(
         current.pop();
         return;
     }
-    for value in 1..=remaining - (remaining_parts as u32 - 1) {
+    let spare = u32::try_from(remaining_parts - 1)
+        .expect("the composition part count is bounded by the declared profile count");
+    for value in 1..=remaining - spare {
         current.push(value);
         for_each_composition(total, parts, current, &mut *visit);
         current.pop();
@@ -702,7 +712,7 @@ fn enter(
         ),
     )
     .map(|(_, publication)| publication)
-    .map_err(|refusal| refuse("route_not_supported", &refusal.message().to_string()))
+    .map_err(|refusal| refuse("route_not_supported", refusal.message()))
 }
 
 /// Bind the retained bytes, authenticate the log and enumerate the grid posterior.
@@ -945,13 +955,13 @@ mod tests {
                     admissible
                         .iter()
                         .zip(&probabilities)
-                        .map(|(&t, &p)| ChoiceSelectionEntry { task: t as u32, probability: p })
+                        .map(|(&t, &p)| ChoiceSelectionEntry { task: u32::try_from(t).unwrap(), probability: p })
                         .collect()
                 });
                 rows.push(ChoiceLogRow {
                     participant: name.clone(),
                     position,
-                    task: task as u32,
+                    task: u32::try_from(task).unwrap(),
                     chosen,
                     selection,
                 });

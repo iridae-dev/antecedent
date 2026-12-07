@@ -782,15 +782,12 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
     pub fn evaluation(&self, n: u64) -> ScoreEvaluation {
         match &self.model {
             Model::Normal { .. } => ScoreEvaluation::Exact,
-            Model::Constrained { .. } | Model::Draws { .. } if n == 0 => ScoreEvaluation::Exact,
-            Model::Constrained { .. } if self.signal.finite_support(n).is_some() => {
+            Model::Constrained { .. } | Model::Draws { .. }
+                if n == 0 || self.signal.finite_support(n).is_some() =>
+            {
                 ScoreEvaluation::Exact
             }
-            Model::Constrained { .. } => ScoreEvaluation::MonteCarlo,
-            Model::Draws { .. } if self.signal.finite_support(n).is_some() => {
-                ScoreEvaluation::Exact
-            }
-            Model::Draws { .. } => ScoreEvaluation::MonteCarlo,
+            Model::Constrained { .. } | Model::Draws { .. } => ScoreEvaluation::MonteCarlo,
         }
     }
 

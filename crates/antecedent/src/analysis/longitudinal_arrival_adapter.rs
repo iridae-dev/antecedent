@@ -22,6 +22,9 @@ use super::joint_panel::designs::{DesignArtifactLimits, replay_native_joint_desi
 
 /// Replay a retained longitudinal execution and return its independent episode IDs.
 /// The caller declares the ledger namespace for these IDs separately.
+///
+/// # Errors
+/// An empty or oversized namespace, a changed retained identity, or a replay refusal.
 pub fn replay_longitudinal_observation_ids_expecting(
     bytes: &[u8],
     retained: &RetainedArtifactIdentity,
@@ -73,6 +76,9 @@ pub struct LongitudinalArrivalPlan {
 
 impl LongitudinalArrivalPlan {
     /// Exact pre-data plan identity, independent of delivered episodes.
+    ///
+    /// # Errors
+    /// An invalid plan or a coordinate that cannot be encoded.
     pub fn identity(&self) -> Result<String, String> {
         self.coordinates()?;
         let bytes = antecedent_io::to_cbor(self).map_err(|e| e.to_string())?;
@@ -103,7 +109,7 @@ impl LongitudinalArrivalPlan {
             .cloned()
             .map(ScientificQuantity::try_from)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
+            .map_err(std::string::ToString::to_string)?;
         if quantities.len() != self.design.worlds.len() || quantities.is_empty() {
             return Err("longitudinal plan requires one coordinate per ordered world".into());
         }

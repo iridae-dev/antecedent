@@ -653,6 +653,10 @@ fn score_posterior(
 #[doc = "antecedent-measurement-assay capability:structural.statistical_state_space_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[allow(
+    clippy::doc_markdown,
+    reason = "The measurement-assay doc attributes carry capability and coverage identifiers, not prose."
+)]
 fn statistical_posterior_table() {
     score_posterior(
         "empirical_support",

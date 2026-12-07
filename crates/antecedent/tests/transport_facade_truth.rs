@@ -3030,9 +3030,9 @@ mod discovered_envelope {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_for_bit() {
     use antecedent::analysis::kernel_programs::scenario_covariance::CovarianceStep;
-    antecedent::evidence_unit!("capability", "structural.shared_scenario_covariance");
     const UNIT: &str = "structural.shared_scenario_covariance";
     const IMPLEMENTATION: [u8; 32] = [5; 32];
+    antecedent::evidence_unit!("capability", "structural.shared_scenario_covariance");
     let spec = CovarianceSpec {
         table: RowTableWire {
             columns: vec!["z".into(), "x".into(), "y".into()],

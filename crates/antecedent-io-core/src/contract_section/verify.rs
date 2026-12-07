@@ -2092,6 +2092,10 @@ pub(in crate::contract_section) fn verify_stored_payloads(
 
 // A retained event-panel declaration must agree with the stored longitudinal
 // query, even if a caller re-seals a mutated artifact.
+#[allow(
+    clippy::too_many_lines,
+    reason = "The retained declaration is compared field by field in one ordered match."
+)]
 fn temporal_preparation_matches(contract: &AnalysisResultContractWire) -> bool {
     let Some(preparation) =
         contract.data_snapshot.as_ref().and_then(|snapshot| snapshot.preparation.as_ref())

@@ -144,7 +144,7 @@ pub struct Fixture {
 pub fn constrained_fixture() -> Fixture {
     let contract = constrained_contract();
     let risk = quantity("risk", "points");
-    let wire = aligned(&contract, &[risk.clone()], STATES.to_vec(), 3, Some(MASSES.to_vec()));
+    let wire = aligned(&contract, std::slice::from_ref(&risk), STATES.to_vec(), 3, Some(MASSES.to_vec()));
     let state = serde_json::to_value(ScientificQuantityWire::from(&risk)).unwrap();
     Fixture {
         decision: json!({
@@ -203,6 +203,10 @@ pub fn product_fixture() -> Fixture {
 }
 
 /// One candidate of sample size `n` over the fixture's state, with `provider` as its signal.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Test builders take the inline json value or vector their callers construct for the call."
+)]
 pub fn candidate(
     fixture: &Fixture,
     id: &str,
@@ -225,6 +229,10 @@ pub fn candidate(
     })
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Test builders take the inline json value or vector their callers construct for the call."
+)]
 pub fn request(
     fixture: &Fixture,
     candidates: Vec<serde_json::Value>,
@@ -251,6 +259,10 @@ pub fn gaussian_provider() -> serde_json::Value {
     json!({"kind": "gaussian_mean", "noise_variance": NOISE})
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Test builders take the inline json value or vector their callers construct for the call."
+)]
 pub fn engine_provider(object: &str, law: serde_json::Value) -> serde_json::Value {
     json!({
         "kind": "external",

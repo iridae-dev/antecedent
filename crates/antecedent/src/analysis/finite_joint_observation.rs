@@ -149,6 +149,10 @@ impl From<String> for Refusal {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Used as a map_err function item, which receives the refusal by value."
+)]
 fn family_refusal(refusal: antecedent_core::NotSupported) -> Refusal {
     Refusal { code: refusal.code(), detail: refusal.detail, message: refusal.message().to_string() }
 }
@@ -183,6 +187,10 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
     publication.finish(evaluate_declared(request, &ctx))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential declaration check, enumeration and law construction that shares its locals."
+)]
 fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
     if request.populations.is_empty()
         || request.populations.len() > 8
@@ -803,6 +811,10 @@ mod tests {
 
     #[test]
     fn joint_partial_observations_match_independent_enumeration() {
+        use antecedent_design::decision_contract::{
+            ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
+            UtilityExpr,
+        };
         let quantity = ScientificQuantity {
             variable_id: "behavior".into(),
             variable_name: "Behavior".into(),
@@ -862,10 +874,6 @@ mod tests {
         assert!((weights[1] - 7.0 / 11.0).abs() < 1e-12);
         assert!((got.law.draws()[0] - 0.5).abs() < 1e-12);
         assert!((got.law.draws()[1] - 0.7).abs() < 1e-12);
-        use antecedent_design::decision_contract::{
-            ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
-            UtilityExpr,
-        };
         let contract = DecisionContract {
             actions: vec![
                 DecisionAction {

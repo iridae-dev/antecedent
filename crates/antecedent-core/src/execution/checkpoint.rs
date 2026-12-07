@@ -289,7 +289,7 @@ impl UnitCheckpoint {
 
     /// The bytes and the identity to retain apart from them.
     ///
-    /// Identity site antecedent.unit_checkpoint.UnitCheckpoint.encode (assurance/identity/identity_sites.toml).
+    // Identity site antecedent.unit_checkpoint.UnitCheckpoint.encode (assurance/identity/identity_sites.toml).
     #[must_use]
     pub fn encode(&self) -> (Vec<u8>, String) {
         let mut bytes = Vec::with_capacity(HEADER_BYTES);

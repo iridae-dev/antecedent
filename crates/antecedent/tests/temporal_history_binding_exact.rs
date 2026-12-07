@@ -120,8 +120,7 @@ fn retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_obs
             .build()
             .unwrap()
             .prepare(&ctx)
-            .err()
-            .expect("an altered observation process must refuse");
+            .expect_err("an altered observation process must refuse");
         assert!(error.to_string().contains("do not match"), "{error}");
     }
 }

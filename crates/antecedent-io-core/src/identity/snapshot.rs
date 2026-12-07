@@ -280,8 +280,8 @@ pub struct NestedCounterfactualFitWire {
 ///
 /// CBOR encode failure.
 pub fn data_snapshot_digest(wire: &DataSnapshotIdentityWire) -> Result<SemanticDigest, IoError> {
-    if let Some(prep) = &wire.preparation {
-        if prep.authority != "caller_attested"
+    if let Some(prep) = &wire.preparation
+        && (prep.authority != "caller_attested"
             || prep.source_snapshot.trim().is_empty()
             || prep.source_snapshot.len() > 1024
             || prep.preparation_identity.len() != 64
@@ -289,10 +289,9 @@ pub fn data_snapshot_digest(wire: &DataSnapshotIdentityWire) -> Result<SemanticD
                 .preparation_identity
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-            || prep.declaration.as_ref().is_some_and(|s| s.len() > 65_536)
-        {
-            return Err(IoError::ManifestMismatch { message: "invalid preparation lineage" });
-        }
+            || prep.declaration.as_ref().is_some_and(|s| s.len() > 65_536))
+    {
+        return Err(IoError::ManifestMismatch { message: "invalid preparation lineage" });
     }
     digest_wire(IdentityDomain::DataSnapshot, wire)
 }
@@ -351,6 +350,10 @@ pub fn longitudinal_observation_digest(
 /// bound by a temporal-panel preparation. An empty `observation_history` is absent.
 #[doc(hidden)]
 #[must_use]
+#[allow(
+    clippy::float_cmp,
+    reason = "An absent censoring law is exactly probability one at every row."
+)]
 pub fn temporal_observation_binding_matches(
     binding: &serde_json::Value,
     periods: usize,

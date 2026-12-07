@@ -270,6 +270,10 @@ impl From<String> for Refusal {
     }
 }
 
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Used as a map_err function item, which receives the refusal by value."
+)]
 fn family_refusal(refusal: antecedent_core::NotSupported) -> Refusal {
     Refusal { code: refusal.code(), detail: refusal.detail, message: refusal.message().to_string() }
 }
@@ -497,6 +501,10 @@ fn check_coordinates(
 }
 
 /// Decide source overlap in the evidence ledger and merge sources into participant rows.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential overlap decision and row merge across sources that shares its locals."
+)]
 fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal> {
     if request.sources.is_empty() || request.sources.len() > 8 {
         return Err(refuse(
@@ -574,13 +582,12 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal
             for (value, &index) in row.values.iter().zip(&source.fields) {
                 let field = &request.fields[index];
                 match (value, field.kind.as_str()) {
-                    (None, _) => {}
+                    (None, _) | (Some(Observed::Level(_)), "gaussian") => {}
                     (Some(Observed::Level(l)), "categorical")
                         if usize::from(*l) < field.levels.len() => {}
                     (Some(Observed::Level(_) | Observed::Measure(_)), "categorical") => {
                         return Err("observed level outside declared variable".into());
                     }
-                    (Some(Observed::Level(_)), "gaussian") => {}
                     (Some(Observed::Measure(x)), "gaussian") if x.is_finite() => {}
                     _ => return Err("observed measurement is not finite".into()),
                 }
@@ -592,7 +599,7 @@ fn compose(request: &Request) -> Result<(Vec<Participant>, Composition), Refusal
             SourceKind::ObservationSet
         };
         let declaration =
-            SourceDeclaration::new(source.id.clone(), kind).with_observations(keys.into_iter());
+            SourceDeclaration::new(source.id.clone(), kind).with_observations(keys);
         handles.push(ledger.add_source(declaration).map_err(|e| e.to_string())?);
     }
     let mut overlaps = Vec::new();
@@ -766,6 +773,10 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
     publication.finish(evaluate_declared(request, &ctx))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential declaration check, enumeration and law construction that shares its locals."
+)]
 fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
     if !text_ok(&request.target_population, 256)
         || !text_ok(&request.iid_assumption, 4096)

@@ -1133,16 +1133,15 @@ fn evaluate_in_context<A: Clone + Sync>(
     validate_request(problem, request)?;
     request.rank_config.validate()?;
     // The value of perfect information depends on the problem and the prior draws alone.
-    let prior_evpi = if !problem.statewise_constraints.is_empty() {
-        None
-    } else {
+    let prior_evpi = if problem.statewise_constraints.is_empty() {
         match prior {
             DecisionPrior::Draws(states) => {
                 Some(evaluate_decision(problem, states)?.posterior_regret)
             }
-            DecisionPrior::WeightedDraws { .. } => None,
-            DecisionPrior::Normal { .. } => None,
+            DecisionPrior::WeightedDraws { .. } | DecisionPrior::Normal { .. } => None,
         }
+    } else {
+        None
     };
     let mut ordered: Vec<&EvsiCandidate> = request.candidates.iter().collect();
     ordered.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));

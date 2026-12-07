@@ -161,6 +161,10 @@ impl CompiledScenarioCovariance {
 
 /// A bounded step of a checkpointed bootstrap covariance.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "A public step enum; the completed covariance is moved out once and boxing would change the public variant payload."
+)]
 pub enum CovarianceStep {
     /// Replicates remain. The state carries computation and no covariance.
     Pending(PendingUnits),

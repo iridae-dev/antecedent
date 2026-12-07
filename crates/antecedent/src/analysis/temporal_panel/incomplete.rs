@@ -37,6 +37,10 @@ fn exact(value: i64) -> Result<f64, String> {
 /// Eligibility must be fixed by baseline information, irregular times need a declared
 /// grid, and a subject censored or missing its terminal outcome needs a declared
 /// retention probability at every decision it was at risk of being lost.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential per-unit history construction that shares its output buffers across every status rule."
+)]
 pub(super) fn histories(
     prepared: &Value,
     outcome: &str,
@@ -191,14 +195,14 @@ pub(super) fn histories(
             out.probabilities.push(probability);
             out.retention.push(retention);
             out.observation.push(true);
-            out.action_status.push(if !action {
-                "no_action"
-            } else {
+            out.action_status.push(if action {
                 match row["delivery"].as_bool() {
                     Some(true) => "delivered",
                     Some(false) => "failed_delivery",
                     None => "delivery_unrecorded",
                 }
+            } else {
+                "no_action"
             });
         }
         out.subjects.push((*unit).to_owned());
@@ -300,7 +304,10 @@ fn number(row: &Value, section: &str, name: &str) -> Option<f64> {
         .and_then(|value| value[1].as_f64())
 }
 
-fn times(prepared: &Value) -> Result<BTreeMap<(String, i64, String, String), i64>, String> {
+/// Event times keyed by unit, time, kind and detail.
+type EventTimes = BTreeMap<(String, i64, String, String), i64>;
+
+fn times(prepared: &Value) -> Result<EventTimes, String> {
     let mut found = BTreeMap::new();
     for event in prepared["events"].as_array().ok_or("invalid prepared events")? {
         found.insert(

@@ -353,23 +353,20 @@ fn posterior_rows_value(
                 .fold(0.0, f64::max),
         )
     };
-    match branch_masses {
-        Some(masses) => {
-            let mut total = 0.0;
-            for (mass, q) in masses.iter().zip(posterior) {
-                if *mass > 0.0 {
-                    total += mass * value(q)?;
-                }
+    if let Some(masses) = branch_masses {
+        let mut total = 0.0;
+        for (mass, q) in masses.iter().zip(posterior) {
+            if *mass > 0.0 {
+                total += mass * value(q)?;
             }
-            Some((total, None))
         }
-        None => {
-            let mut acc = Welford::new();
-            for q in posterior {
-                acc.push(value(q)?);
-            }
-            Some((acc.mean(), Some((acc.stderr_of_mean(), acc.count()))))
+        Some((total, None))
+    } else {
+        let mut acc = Welford::new();
+        for q in posterior {
+            acc.push(value(q)?);
         }
+        Some((acc.mean(), Some((acc.stderr_of_mean(), acc.count()))))
     }
 }
 
@@ -427,9 +424,10 @@ pub(super) fn recompute(
             })
         }
         (LawWire::Binomial, IntegrationMethod::Exact) => {
-            let states = match &decision.prior {
-                PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. } => states,
-                _ => return Err("law"),
+            let (PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. }) =
+                &decision.prior
+            else {
+                return Err("law");
             };
             let Ok(n_us) = usize::try_from(n) else {
                 return Err("law");

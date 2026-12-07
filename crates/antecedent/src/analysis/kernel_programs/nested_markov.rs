@@ -335,6 +335,10 @@ const CHAIN_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
 
 /// A bounded step of a checkpointed nested-Markov posterior with its measured scalars.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "A public step enum; the completed posterior is moved out once and boxing would change the public variant payload."
+)]
 pub enum MeasuredPosteriorStep {
     /// Chains remain. The state carries computation and no posterior.
     Pending(PendingUnits),
@@ -344,6 +348,10 @@ pub enum MeasuredPosteriorStep {
 
 /// A bounded step of a checkpointed nested-Markov posterior.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "A public step enum; the completed posterior is moved out once and boxing would change the public variant payload."
+)]
 pub enum PosteriorStep {
     /// Chains remain. The state carries computation and no posterior.
     Pending(PendingUnits),

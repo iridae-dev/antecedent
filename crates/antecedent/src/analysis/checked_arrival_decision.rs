@@ -63,11 +63,15 @@ pub struct CheckedArrivalEvidence {
     original_decision_identity: String,
     causal_contract_identity: String,
     currentness: ArrivalCurrentness,
-    _lease: Arc<AdmissionLease>,
+    lease: Arc<AdmissionLease>,
     producer: CheckedProducer,
 }
 
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "The fixed-trial variant carries both retained arm artifacts inline; one value exists per checked receipt and boxing would only add indirection."
+)]
 enum CheckedProducer {
     FixedTrialContrast {
         state: ScientificQuantity,
@@ -162,6 +166,10 @@ pub struct AdaptiveArrivalPlanWire {
 fn adaptive_include_contrast() -> bool {
     true
 }
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if hands the field by reference."
+)]
 fn is_true(value: &bool) -> bool {
     *value
 }
@@ -240,22 +248,27 @@ pub struct CompiledCheckedArrivalDecision {
 
 impl CompiledCheckedArrivalDecision {
     /// The existing compiler and its publication gate own execution.
+    #[must_use]
     pub const fn program(&self) -> &CompiledContractDecision {
         &self.program
     }
     /// The original proposal identity, not a caller relabelled source.
+    #[must_use]
     pub fn proposal_identity(&self) -> &str {
         &self.evidence.proposal_identity
     }
     /// The accepted candidate identity.
+    #[must_use]
     pub fn candidate_id(&self) -> &str {
         &self.evidence.candidate_id
     }
     /// Currentness is reported separately from successful artifact replay.
+    #[must_use]
     pub const fn currentness(&self) -> ArrivalCurrentness {
         self.evidence.currentness
     }
     /// The producer-checked data snapshot.
+    #[must_use]
     pub fn snapshot(&self) -> &str {
         &self.evidence.snapshot
     }
@@ -295,6 +308,10 @@ fn checked_proposal(
     Ok((repair, proposal))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential authentication of the retained proposal, source and replay that shares many locals."
+)]
 fn checked_longitudinal_arrival(
     request: LongitudinalArrivalRequest,
     expected_proposal: &str,
@@ -412,11 +429,15 @@ fn checked_longitudinal_arrival(
         original_decision_identity: proposal.decision.contract_identity,
         causal_contract_identity: proposal.base_failure.contract,
         currentness: ArrivalCurrentness::NotChecked,
-        _lease: lease,
+        lease,
         producer: CheckedProducer::Longitudinal { request, law },
     })
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential authentication of the retained proposal, source and replay that shares many locals."
+)]
 fn checked_adaptive_arrival(
     request: AdaptiveArrivalRequest,
     expected_proposal: &str,
@@ -515,14 +536,11 @@ fn checked_adaptive_arrival(
         .map(ScientificQuantity::try_from)
         .transpose()
         .map_err(artifact_error)?;
-    if let (Some(active), Some(control)) = (&active, &control) {
-        if active.regime_id != format!("do({treatment}=1)")
-            || control.regime_id != format!("do({treatment}=0)")
-        {
-            return Err(bad(
-                "adaptive arm quantities differ from the original trial interventions",
-            ));
-        }
+    if let (Some(active), Some(control)) = (&active, &control)
+        && (active.regime_id != format!("do({treatment}=1)")
+            || control.regime_id != format!("do({treatment}=0)"))
+    {
+        return Err(bad("adaptive arm quantities differ from the original trial interventions"));
     }
     let retained = RetainedArtifactIdentity::from_hex(&request.retained_artifact_identity)
         .map_err(artifact_error)?;
@@ -618,7 +636,7 @@ fn checked_adaptive_arrival(
         original_decision_identity: proposal.decision.contract_identity,
         causal_contract_identity: proposal.base_failure.contract,
         currentness: ArrivalCurrentness::NotChecked,
-        _lease: lease,
+        lease,
         producer: CheckedProducer::Adaptive { request, mean, law, _law_lease: law_lease },
     })
 }
@@ -714,7 +732,7 @@ fn checked_adaptive_choice_arrival(
         original_decision_identity: proposal.decision.contract_identity,
         causal_contract_identity: proposal.base_failure.contract,
         currentness: ArrivalCurrentness::NotChecked,
-        _lease: lease,
+        lease,
         producer: CheckedProducer::AdaptiveChoice {
             request,
             mean,
@@ -730,6 +748,10 @@ fn checked_adaptive_choice_arrival(
 /// # Errors
 /// A changed identity, mismatched source, unbound legacy schema, or mismatched
 /// scientific coordinate is refused. The expected IDs must be retained independently.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential authentication of two retained arm artifacts against the original trial that shares many locals."
+)]
 pub fn checked_fixed_trial_arrival_expecting(
     active_bytes: &[u8],
     control_bytes: &[u8],
@@ -801,6 +823,10 @@ pub fn checked_fixed_trial_arrival_expecting(
         .names
         .get(premises.outcome as usize)
         .ok_or_else(|| bad("missing outcome coordinate"))?;
+    #[allow(
+        clippy::float_cmp,
+        reason = "The assignment level is a declared exact 0 or 1 intervention value, not a computed float."
+    )]
     let is_arm = |assignment: &[(u32, ValueWire)], level: f64| {
         assignment.len() == 1
             && assignment[0].0 == premises.treatment
@@ -851,7 +877,7 @@ pub fn checked_fixed_trial_arrival_expecting(
         original_decision_identity: ranking.decision.contract_identity,
         causal_contract_identity: repair.premises.contract.clone(),
         currentness: ArrivalCurrentness::NotChecked,
-        _lease: lease,
+        lease,
         producer: CheckedProducer::FixedTrialContrast {
             state,
             active: Box::new(active),
@@ -953,15 +979,12 @@ impl CheckedArrivalEvidence {
                     rng_id: "none:checked_arrival".into(),
                 })
             }
-            CheckedProducer::Adaptive { mean, law, .. } => match law {
+            CheckedProducer::Adaptive { mean, law, .. }
+            | CheckedProducer::AdaptiveChoice { mean, law, .. } => match law {
                 Some(law) => ContractSource::Law(law.clone()),
                 None => ContractSource::Means(mean.clone()),
             },
             CheckedProducer::Longitudinal { law, .. } => ContractSource::Law(law.clone()),
-            CheckedProducer::AdaptiveChoice { mean, law, .. } => match law {
-                Some(law) => ContractSource::Law(law.clone()),
-                None => ContractSource::Means(mean.clone()),
-            },
         };
         validate_source_coordinates(&contract, &source)?;
         let program = compile_contract_decision(contract, source, ctx)?;
@@ -996,9 +1019,9 @@ pub struct CheckedArrivalDecisionReceipt {
     currentness: String,
     digest: String,
     #[serde(skip)]
-    _lease: Option<Arc<AdmissionLease>>,
+    lease: Option<Arc<AdmissionLease>>,
     #[serde(skip)]
-    _evidence_ids: Option<[String; 2]>,
+    evidence_ids: Option<[String; 2]>,
 }
 
 type ReplayedDecision = (
@@ -1074,6 +1097,9 @@ impl CheckedArrivalDecisionReceipt {
     }
 
     /// Replay and bind a compiled longitudinal joint-posterior producer.
+    ///
+    /// # Errors
+    /// Changed proposal, plan or log identity, or a decision that cannot read the carrier.
     pub fn produce_longitudinal_expecting(
         request: LongitudinalArrivalRequest,
         expected_proposal: &str,
@@ -1119,8 +1145,8 @@ impl CheckedArrivalDecisionReceipt {
             result_identity,
             currentness: "not_checked".into(),
             digest: String::new(),
-            _lease: Some(Arc::clone(&compiled.evidence._lease)),
-            _evidence_ids: None,
+            lease: Some(Arc::clone(&compiled.evidence.lease)),
+            evidence_ids: None,
         };
         match compiled.evidence.producer {
             CheckedProducer::FixedTrialContrast {
@@ -1136,22 +1162,22 @@ impl CheckedArrivalDecisionReceipt {
                 receipt.control = control_bytes;
                 receipt.expected_active = expected_active.to_hex();
                 receipt.expected_control = expected_control.to_hex();
-                receipt._evidence_ids = Some([active.identity, control.identity]);
+                receipt.evidence_ids = Some([active.identity, control.identity]);
             }
             CheckedProducer::Adaptive { request, .. } => {
-                receipt._evidence_ids =
+                receipt.evidence_ids =
                     Some([request.monitoring_identity.clone(), request.source_identity.clone()]);
                 receipt.adaptive = Some(request);
             }
             CheckedProducer::AdaptiveChoice { request, .. } => {
-                receipt._evidence_ids = Some([
+                receipt.evidence_ids = Some([
                     request.plan.identity().map_err(artifact_error)?,
                     request.retained_artifact_identity.clone(),
                 ]);
                 receipt.adaptive_choice = Some(request);
             }
             CheckedProducer::Longitudinal { request, .. } => {
-                receipt._evidence_ids = Some([
+                receipt.evidence_ids = Some([
                     request.plan.identity().map_err(artifact_error)?,
                     request.retained_artifact_identity.clone(),
                 ]);
@@ -1171,7 +1197,7 @@ impl CheckedArrivalDecisionReceipt {
     /// # Errors
     /// The receipt has not been replayed or its decision declaration is invalid.
     pub fn replayed_inputs(&self) -> Result<(DecisionContract, [String; 2]), CheckedArrivalError> {
-        let ids = self._evidence_ids.clone().ok_or_else(|| bad("receipt has not been replayed"))?;
+        let ids = self.evidence_ids.clone().ok_or_else(|| bad("receipt has not been replayed"))?;
         let contract = antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes(
             &self.contract,
             &self.contract_identity,
@@ -1287,8 +1313,8 @@ impl CheckedArrivalDecisionReceipt {
         {
             return Err(bad("checked arrival decision replay differs"));
         }
-        receipt._lease = again._lease.clone();
-        receipt._evidence_ids = again._evidence_ids.clone();
+        receipt.lease.clone_from(&again.lease);
+        receipt.evidence_ids.clone_from(&again.evidence_ids);
         drop(decode_lease);
         Ok((receipt, result, source))
     }

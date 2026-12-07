@@ -136,6 +136,7 @@ impl From<&str> for AdaptiveReplayError {
 }
 
 #[doc(hidden)]
+#[derive(Clone, Copy)]
 /// The arms and coordinates an aligned posterior is read for.
 pub struct AlignedArms {
     /// Active arm index.
@@ -156,6 +157,10 @@ pub struct AlignedArms {
 /// # Errors
 /// A numerical refusal, a participant row outside the procedure's count table, the memory limit
 /// or cancellation.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential posterior construction with a zero-correlation branch and a joint-support branch sharing one row appender."
+)]
 pub fn aligned_arrival_posterior(
     spec: &antecedent_stats::adaptive_inference::participant_procedure::ParticipantSpec,
     outcomes: &[(usize, u32)],
@@ -163,6 +168,7 @@ pub fn aligned_arrival_posterior(
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
     use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    const N: usize = 32;
     let publication = enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::AlignedArrivalPosterior,
@@ -212,7 +218,6 @@ pub fn aligned_arrival_posterior(
             // A fixed two-dimensional midpoint product quadrature. Each row is a
             // paired support point of the independent joint posterior; finite rows
             // approximate the continuous law and are replayed deterministically.
-            const N: usize = 32;
             let quantiles = |a, b| {
                 (0..N)
                     .map(|i| {

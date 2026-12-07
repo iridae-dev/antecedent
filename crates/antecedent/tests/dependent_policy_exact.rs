@@ -42,7 +42,7 @@ fn request(clusters: usize, shift: f64, probabilities: Vec<(&str, Vec<f64>)>) ->
         let k = c % 5;
         let effect = shift * ((c * 7) % 5) as f64;
         for member in 0..SIZE {
-            labels.push(c as u32);
+            labels.push(u32::try_from(c).unwrap());
             treatment.push(member < k);
             let others = k - usize::from(member < k);
             outcome.push(BASE + OWN * f64::from(member < k) + SPILL * others as f64 / 3.0 + effect);

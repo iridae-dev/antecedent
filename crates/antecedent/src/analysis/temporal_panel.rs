@@ -58,6 +58,14 @@ fn period_grid(grid: &Value) -> Result<PeriodGrid, String> {
 /// derived from the complete checked declaration; no scientific inference is performed.
 /// # Errors
 /// Invalid input, timing, duplicate, assignment, or bounds violation.
+///
+/// # Panics
+/// Does not panic: the indexing and `unwrap` calls on a decision's alternatives follow the
+/// check that every declared decision carries a non-empty array of distinct actions.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential declaration check and canonical arrangement that shares its locals."
+)]
 pub fn prepare(request: &Value) -> Result<Value, String> {
     let source = text(request, "source_snapshot")?;
     let origin = integer(request, "time_origin")?;
@@ -206,12 +214,16 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
                         .as_f64()
                         .filter(|x| x.is_finite() && (0.0..=1.0).contains(x))
                         .ok_or("probability_one must be finite and between zero and one")?;
-                    if (value.as_i64() == Some(1) && p == 0.0)
+                    #[allow(
+                        clippy::float_cmp,
+                        reason = "A probability of exactly 0 or 1 is the declared degenerate assignment; any other value is a different law."
+                    )]
+                    let conflicts = (value.as_i64() == Some(1) && p == 0.0)
                         || (value.as_i64() == Some(0) && p == 1.0)
                         || (alternatives.len() == 1
                             && ((value.as_i64() == Some(0) && p != 0.0)
-                                || (value.as_i64() == Some(1) && p != 1.0)))
-                    {
+                                || (value.as_i64() == Some(1) && p != 1.0)));
+                    if conflicts {
                         return Err("assignment probability conflicts with the available or observed action".into());
                     }
                 }

@@ -119,12 +119,6 @@ impl UpdateObservations {
         }
     }
 
-    fn ids(&self) -> &[u64] {
-        match self {
-            Self::Grouped { ids, .. } | Self::Glm { ids, .. } => ids,
-        }
-    }
-
     fn well_formed(&self) -> bool {
         match self {
             Self::Grouped { ids, groups, values } => {

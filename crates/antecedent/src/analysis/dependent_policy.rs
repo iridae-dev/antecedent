@@ -236,6 +236,10 @@ fn treated_count_law(probabilities: impl Iterator<Item = f64>, degree: usize) ->
     law
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One flat sequence of independent request checks, each returning its own refusal."
+)]
 fn validate(request: &Request) -> Result<Frame, Refusal> {
     let Some(clusters) = request.clusters.as_ref() else {
         return Err(Refusal::new(
@@ -273,8 +277,7 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
         ));
     }
     let n = request.outcome.len();
-    if n < 2
-        || n > MAX_UNITS
+    if !(2..=MAX_UNITS).contains(&n)
         || request.treatment.len() != n
         || clusters.len() != n
         || request.outcome.iter().any(|y| !y.is_finite())
@@ -537,7 +540,7 @@ impl Fit {
             ResponseModel::LinearExposure => {
                 let line = self.lines[usize::from(own)].as_ref()?;
                 (level >= line.low - 1e-9 && level <= line.high + 1e-9)
-                    .then(|| line.intercept + line.slope * level)
+                    .then_some(line.intercept + line.slope * level)
             }
         }
     }
@@ -576,6 +579,11 @@ impl Fit {
 }
 
 /// Linear-interpolated percentile of ascending `sorted` values at probability `q`.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "The position lies in [0, len - 1] for q in [0, 1], so floor and ceil are valid non-negative indices."
+)]
 fn percentile(sorted: &[f64], q: f64) -> f64 {
     let position = q * (sorted.len() - 1) as f64;
     let below = position.floor() as usize;
@@ -621,6 +629,10 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
     publication.finish(evaluate_rows(request, ctx))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential evaluation pass over the frame and its bootstrap replicates that shares its locals."
+)]
 fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation, Refusal> {
     let frame = validate(request)?;
     let quote = (frame.n as u64)
@@ -664,6 +676,11 @@ fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation
         }
         let mut multiplicity = vec![0.0_f64; frame.cluster_count];
         for _ in 0..frame.cluster_count {
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "A uniform draw in [0, 1) scaled by the cluster count is a non-negative index, clamped below."
+            )]
             let pick = (rng.next_f64() * frame.cluster_count as f64) as usize;
             multiplicity[pick.min(frame.cluster_count - 1)] += 1.0;
         }
@@ -953,7 +970,7 @@ mod tests {
         let mut treatment = Vec::new();
         for c in 0..clusters_count {
             for member in 0..4 {
-                clusters.push(c as u32);
+                clusters.push(u32::try_from(c).unwrap());
                 treatment.push(member < c % 5);
             }
         }
@@ -1036,10 +1053,10 @@ mod tests {
         // With nobody treated in the rows, any policy that treats someone induces an own
         // treatment and exposure no row supports.
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
-        for row in r.treatment.iter_mut() {
+        for row in &mut r.treatment {
             *row = false;
         }
-        for y in r.outcome.iter_mut() {
+        for y in &mut r.outcome {
             *y = 0.0;
         }
         assert_eq!(code(&r), Some("dependent_policy.exposure_outside_support"));

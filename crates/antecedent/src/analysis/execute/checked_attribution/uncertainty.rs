@@ -205,6 +205,10 @@ impl CheckedAttributionOperation {
         Ok((estimate, Some(diagnostic)))
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "One sequential bootstrap accounting pass over the anomaly query that shares its locals."
+    )]
     fn anomaly_bootstrap_accounting(
         &self,
         query: &antecedent_core::AnomalyAttributionQuery,

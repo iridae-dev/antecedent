@@ -324,6 +324,10 @@ pub(super) fn cross_product_moments_wire(
 }
 
 /// Recheck a temporal panel's input-history binding before compiling or estimating.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential recheck of every temporal-panel input binding that shares its locals."
+)]
 pub(crate) fn verify_temporal_panel_binding(
     study: &Study,
     data: &antecedent_data::TabularData,
