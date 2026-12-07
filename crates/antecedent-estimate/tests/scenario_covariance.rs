@@ -19,7 +19,8 @@ use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::posterior_mean::{PosteriorRequest, covariance_entry_posterior};
 use antecedent_estimate::scenario_covariance::{
-    CovarianceMethod, ExactEnumerationOptions, ScenarioRowEstimator, exact_enumeration_covariance,
+    BootstrapUnits, CovarianceMethod, ExactEnumerationOptions, ScenarioRowEstimator,
+    exact_enumeration_covariance,
 };
 use antecedent_estimate::scenario_covariance::{
     MAX_REPLICATES, MAX_SCENARIOS, RowDependence, ScenarioCovariance, SharedRowBootstrapOptions,
@@ -745,3 +746,21 @@ fn count_vectors_above_the_old_ceiling_run_when_the_quote_fits() {
 // ---- permutation -----------------------------------------------------------------------
 
 // ---- replay ----------------------------------------------------------------------------
+
+#[test]
+fn bootstrap_replicates_run_in_any_order_and_reduce_to_the_uninterrupted_covariance() {
+    let family = family_in_order(&["a", "c", "b"]);
+    let options = boot_options(20_260_102);
+    let direct = shared_row_bootstrap_covariance(&family, &options, &ctx()).unwrap();
+    let units = BootstrapUnits::new(&family, &options).unwrap();
+    let mut counts = Vec::new();
+    let mut outcomes = vec![None; options.replicates];
+    for r in (0..options.replicates).rev() {
+        outcomes[r] = units.evaluate(r, &mut counts);
+    }
+    assert!(outcomes.iter().all(Option::is_some));
+    assert_eq!(units.reduce(&outcomes, &ctx()).unwrap(), direct);
+    assert_eq!(units.input_identity(), units.input_identity());
+    // One outcome per replicate of the declared width: a short list is refused.
+    assert!(units.reduce(&outcomes[1..], &ctx()).is_err());
+}

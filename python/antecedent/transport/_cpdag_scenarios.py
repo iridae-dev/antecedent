@@ -845,6 +845,27 @@ def _method_wire(
     raise CausalValueError("method must be 'shared_row_bootstrap' or 'exact_enumeration'")
 
 
+def _covariance_spec(
+    table: RowTable, declared: Sequence[ScenarioEstimator], method: dict[str, Any]
+) -> dict[str, Any]:
+    """The native declaration of a shared-row covariance: rows, scenarios in order, method."""
+    label = table.snapshot_label()
+    return {
+        "table": table._wire(),
+        "scenarios": [
+            {
+                "id": s.id,
+                "snapshot": s.snapshot if s.snapshot is not None else label,
+                "dependence": s.dependence,
+                "unit_ids": None if s.unit_ids is None else list(s.unit_ids),
+                "functional": s.functional._wire(),
+            }
+            for s in declared
+        ],
+        "method": method,
+    }
+
+
 def scenario_shared_covariance(
     table: RowTable,
     scenarios: Sequence[ScenarioEstimator],
@@ -880,24 +901,18 @@ def scenario_shared_covariance(
     if any(not isinstance(s, ScenarioEstimator) for s in declared):
         raise CausalTypeError("scenarios must be ScenarioEstimator values")
     execution = resolve(execution)
-    seed = execution.seed
-    label = table.snapshot_label()
-    spec = {
-        "table": table._wire(),
-        "scenarios": [
-            {
-                "id": s.id,
-                "snapshot": s.snapshot if s.snapshot is not None else label,
-                "dependence": s.dependence,
-                "unit_ids": None if s.unit_ids is None else list(s.unit_ids),
-                "functional": s.functional._wire(),
-            }
-            for s in declared
-        ],
-        "method": _method_wire(
-            method, replicates, seed, max_failure_fraction, max_compositions, max_failure_mass
+    spec = _covariance_spec(
+        table,
+        declared,
+        _method_wire(
+            method,
+            replicates,
+            execution.seed,
+            max_failure_fraction,
+            max_compositions,
+            max_failure_mass,
         ),
-    }
+    )
     stage, refused = call_native(
         execution, _covariance_stage, json.dumps(spec), cancel="cancel", memory="memory_bytes"
     )

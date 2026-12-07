@@ -4025,6 +4025,16 @@ class unit_change:  # noqa: N801
     OUTCOME_WITHOUT_PARENTS: Final = "unit_change.outcome_without_parents"
 
 
+class unit_checkpoint:  # noqa: N801
+    BINDING_MISMATCH: Final = "unit_checkpoint.binding_mismatch"
+    CANCELLED: Final = "unit_checkpoint.cancelled"
+    CONFLICTING_DELIVERY: Final = "unit_checkpoint.conflicting_delivery"
+    INVALID_WORK: Final = "unit_checkpoint.invalid_work"
+    MALFORMED: Final = "unit_checkpoint.malformed"
+    NOT_ELIGIBLE: Final = "unit_checkpoint.not_eligible"
+    RESOURCE_LIMIT: Final = "unit_checkpoint.resource_limit"
+
+
 class vector_posterior:  # noqa: N801
     BAND_NOT_CONSTRUCTED: Final = "vector_posterior.band_not_constructed"
     EXTERNAL_POWER_PRIOR: Final = "vector_posterior.external_power_prior"
@@ -7243,6 +7253,13 @@ ALL: Final[tuple[str, ...]] = (
     "typed_mechanism_transport.transport_identity_mismatch",
     "typed_mechanism_transport.unknown_variable",
     "unit_change.outcome_without_parents",
+    "unit_checkpoint.binding_mismatch",
+    "unit_checkpoint.cancelled",
+    "unit_checkpoint.conflicting_delivery",
+    "unit_checkpoint.invalid_work",
+    "unit_checkpoint.malformed",
+    "unit_checkpoint.not_eligible",
+    "unit_checkpoint.resource_limit",
     "vector_posterior.band_not_constructed",
     "vector_posterior.external_power_prior",
     "vector_posterior.mapped_prior",
@@ -10553,6 +10570,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "typed_mechanism_transport.transport_identity_mismatch": ("quantity_semantics_mismatch",),
     "typed_mechanism_transport.unknown_variable": ("mechanism_composition_incoherent",),
     "unit_change.outcome_without_parents": ("route_not_supported",),
+    "unit_checkpoint.binding_mismatch": ("invalid_argument",),
+    "unit_checkpoint.cancelled": ("cancelled_no_claim",),
+    "unit_checkpoint.conflicting_delivery": ("invalid_argument",),
+    "unit_checkpoint.invalid_work": ("invalid_argument",),
+    "unit_checkpoint.malformed": ("invalid_argument",),
+    "unit_checkpoint.not_eligible": ("route_not_supported",),
+    "unit_checkpoint.resource_limit": ("execution_resource_limit",),
     "vector_posterior.band_not_constructed": ("route_not_supported",),
     "vector_posterior.external_power_prior": ("route_not_supported",),
     "vector_posterior.mapped_prior": ("route_not_supported",),

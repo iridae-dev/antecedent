@@ -1,4 +1,5 @@
 //! Source-bound measured eleven-dimensional Bayesian lifecycle and unchanged internal candidates.
+use antecedent::analysis::kernel_programs::nested_markov::PosteriorStep;
 use antecedent::estimate::nested_markov_bayesian::{Options, Prior};
 use antecedent::estimate::nested_markov_binary::{
     AdmgDeclaration, FitOptions, NestedMarkovInput, Regime, RegimeCounts,
@@ -200,10 +201,76 @@ fn nested_markov_posterior_measured(
         crate::measured_inference_api::NativeMeasuredInference::from_io(measured)
     })
 }
+type PosteriorStepWire = (Option<String>, Option<Py<PyBytes>>, Option<Candidate>, Option<String>);
+/// Run at most `work` chains of the declared posterior not yet held by the retained
+/// `deliveries` (`(bytes, identity)` pairs). Returns the pending state and its report, or the
+/// posterior candidate, or the refusal.
+#[pyfunction]
+#[pyo3(signature=(variables,directed,bidirected,regimes,max_iterations,tolerance,alpha,beta,seed,work,implementation,*,deliveries=None))]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "typed graph/regime and named prior converted at the binding boundary"
+)]
+fn nested_markov_posterior_step(
+    py: Python<'_>,
+    variables: Vec<String>,
+    directed: Vec<(usize, usize)>,
+    bidirected: Vec<(usize, usize)>,
+    regimes: Vec<RegimeTuple>,
+    max_iterations: usize,
+    tolerance: f64,
+    alpha: Vec<f64>,
+    beta: Vec<f64>,
+    seed: u64,
+    work: u64,
+    implementation: [u8; 32],
+    deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
+) -> PyResult<PosteriorStepWire> {
+    let input = declared_input(variables, directed, bidirected, regimes);
+    let options = FitOptions { max_iterations, tolerance, ..FitOptions::default() };
+    let prior = declared_prior(alpha, beta)?;
+    let sampler = python_sampler(seed);
+    let held: Vec<(Vec<u8>, String)> = deliveries
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(bytes, identity)| (bytes.as_bytes().to_vec(), identity))
+        .collect();
+    let ctx = crate::execution_api::context(0);
+    let outcome = crate::detach_catch(py, move || {
+        let compiled = antecedent::Study::compile_nested_markov_posterior(
+            input, options, prior, sampler, &ctx,
+        )
+        .map_err(crate::py_err)?;
+        let retained: Vec<(&[u8], &str)> =
+            held.iter().map(|(bytes, identity)| (bytes.as_slice(), identity.as_str())).collect();
+        let eligibility = compiled.checkpoint_eligibility();
+        match compiled.advance(work, &implementation, &retained, &ctx) {
+            Ok(step) => Ok(Ok((eligibility, step))),
+            Err(e) => crate::cpdag_scenario_api::unit_refusal(e).map(Err),
+        }
+    })?;
+    Ok(match outcome {
+        Ok((eligibility, PosteriorStep::Pending(pending))) => {
+            let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
+            report["identity"] = pending.identity.into();
+            report["completed"] = pending.completed.into();
+            report["total"] = pending.total.into();
+            (Some(report.to_string()), Some(PyBytes::new(py, &pending.bytes).unbind()), None, None)
+        }
+        Ok((eligibility, PosteriorStep::Complete(artifact))) => {
+            let mut report = crate::cpdag_scenario_api::eligibility_json(&eligibility);
+            report["completed"] = artifact.options.chains.into();
+            report["total"] = artifact.options.chains.into();
+            (Some(report.to_string()), None, Some(Candidate::from_artifact(artifact)?), None)
+        }
+        Err(refusal) => (None, None, None, Some(refusal)),
+    })
+}
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Candidate>()?;
     module.add_function(wrap_pyfunction!(nested_markov_posterior_candidate, module)?)?;
     module.add_function(wrap_pyfunction!(consume_nested_markov_posterior_candidate, module)?)?;
     module.add_function(wrap_pyfunction!(nested_markov_posterior_measured, module)?)?;
+    module.add_function(wrap_pyfunction!(nested_markov_posterior_step, module)?)?;
     Ok(())
 }

@@ -6460,3 +6460,15 @@ path = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 source = "crates/antecedent/src/analysis/longitudinal_arrival_adapter.rs"
 disposition = "consumer"
 witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::scenario_covariance::CompiledScenarioCovariance::advance"
+source = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
+disposition = "forwarded"
+witness = "let step = self.advance_units(work, implementation, deliveries, ctx);"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance"
+source = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
+disposition = "forwarded"
+witness = "let step = self.advance_units(work, implementation, deliveries, ctx);"

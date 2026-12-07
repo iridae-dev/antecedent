@@ -12,7 +12,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::DataClassification;
-use antecedent_core::ExecutionContext;
+use antecedent_core::execution::{
+    CheckpointBinding, CheckpointEligibility, CheckpointRefusal, DETAIL_MALFORMED,
+    ReductionGuarantee, StreamGuarantee, WorkUnitGuarantee,
+};
+use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_estimate::nested_markov_binary::{
     AdmgDeclaration, FitOptions, NestedMarkovInput, Regime,
 };
@@ -22,9 +26,11 @@ use antecedent_io::nested_markov_artifact::{
     NestedFisherArtifact, NestedGraphWire, NestedOptionsWire, NestedRegimeWire,
 };
 use antecedent_io::nested_markov_bayesian_artifact::Artifact as NestedPosteriorArtifact;
-use antecedent_learn::nested_markov_bayesian::{Options, Prior};
+use antecedent_io::nested_markov_bayesian_artifact::sampler_refusal;
+use antecedent_learn::nested_markov_bayesian::{self, ChainDraws, OUTPUTS, Options, Prior};
 use serde::Serialize;
 
+use super::unit_checkpoint::{self, PendingUnits, RetainedUnits};
 use super::{KernelProgram, KernelProgramShape, KernelRealization, canonical_cbor, io_refusal};
 use crate::analysis::Study;
 use crate::error::CausalError;
@@ -316,6 +322,181 @@ impl CompiledNestedMarkovPosterior {
     }
 }
 
+/// The sampler's work, streams and reduction: chain `c` draws from the stream `(seed, c)` alone
+/// and the posterior reduces the chains in chain order.
+const CHAIN_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
+    operation: "nested_markov_posterior_chains",
+    work_unit: "one independently seeded chain",
+    units: WorkUnitGuarantee::Indexed,
+    streams: StreamGuarantee::PerUnit,
+    reduction: ReductionGuarantee::OriginalUnitOrder,
+    stages: &["checkpoint_restore", "chains", "reduce"],
+};
+
+/// A bounded step of a checkpointed nested-Markov posterior.
+#[derive(Clone, Debug)]
+pub enum PosteriorStep {
+    /// Chains remain. The state carries computation and no posterior.
+    Pending(PendingUnits),
+    /// Every chain contributed in chain order and the posterior candidate is published.
+    Complete(NestedPosteriorArtifact),
+}
+
+fn encode_chain(draws: &ChainDraws) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(8 + draws.rows.len() * OUTPUTS * 8);
+    bytes.extend_from_slice(&(draws.proposals as u64).to_le_bytes());
+    for value in draws.rows.iter().flatten() {
+        bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+    }
+    bytes
+}
+
+fn malformed(message: &str) -> IoError {
+    unit_checkpoint::refusal(&CheckpointRefusal {
+        detail: DETAIL_MALFORMED,
+        message: message.to_owned(),
+    })
+}
+
+fn decode_chain(payload: &[u8], draws: usize) -> Result<ChainDraws, IoError> {
+    let wrong = || malformed("a chain payload has the wrong shape");
+    if payload.len() != 8 + draws * OUTPUTS * 8 {
+        return Err(wrong());
+    }
+    let (head, body) = payload.split_at(8);
+    let proposals = usize::try_from(u64::from_le_bytes(head.try_into().map_err(|_| wrong())?))
+        .map_err(|_| wrong())?;
+    let mut values = body
+        .chunks_exact(8)
+        .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("8 bytes"))));
+    let mut rows = Vec::with_capacity(draws);
+    for _ in 0..draws {
+        let mut row = [0.0; OUTPUTS];
+        for slot in &mut row {
+            *slot = values.next().ok_or_else(wrong)?;
+        }
+        if row.iter().any(|value| !value.is_finite()) {
+            return Err(malformed("a chain holds a non-finite draw"));
+        }
+        rows.push(row);
+    }
+    Ok(ChainDraws { rows, proposals })
+}
+
+impl CompiledNestedMarkovPosterior {
+    /// The checkpoint guarantees of the compiled sampler.
+    #[must_use]
+    pub const fn checkpoint_eligibility(&self) -> CheckpointEligibility {
+        CHAIN_ELIGIBILITY
+    }
+
+    /// Run at most `work` chains not yet held, resuming the retained `deliveries`, and either
+    /// return the state of the chains completed or, when every chain is held, reduce them in
+    /// chain order and publish the posterior candidate [`Self::fit`] publishes.
+    /// `implementation` identifies the executable that produced the state. Deliveries of one
+    /// chain contribute once.
+    ///
+    /// # Errors
+    ///
+    /// The support refusal, no work, an invalid sampler request, state that is not the retained
+    /// state of this program, input and implementation, two payloads of one chain, cancellation
+    /// before publication, and the refusals of [`Self::fit`].
+    pub fn advance(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<PosteriorStep, IoError> {
+        let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
+        let step = self.advance_units(work, implementation, deliveries, ctx);
+        if matches!(step, Ok(PosteriorStep::Pending(_))) {
+            publication.finish_without_product(step)
+        } else {
+            publication.finish(step)
+        }
+    }
+
+    fn advance_units(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<PosteriorStep, IoError> {
+        let eligibility = CHAIN_ELIGIBILITY;
+        unit_checkpoint::admit(&eligibility, work)?;
+        unit_checkpoint::check_cancelled(ctx)?;
+        let input = self.program.input();
+        let sampler = &input.sampler;
+        let (point, counts) = NestedPosteriorArtifact::pilot(&input.input, &input.options, ctx)?;
+        nested_markov_bayesian::check_request(&counts, &input.prior, sampler)
+            .map_err(|refused| sampler_refusal(&refused))?;
+        let _admitted = nested_markov_bayesian::admission(sampler, ctx)
+            .map_err(|refused| sampler_refusal(&refused))?;
+        let total = u64::try_from(sampler.chains).unwrap_or(u64::MAX);
+        let input_identity =
+            CanonicalWriter::new("antecedent.nested_markov_posterior.checkpoint_input")
+                .text(&point.premises_digest)
+                .text(&point.data_digest)
+                .words(&counts)
+                .finish();
+        let program = self.plan_view().identity();
+        let binding = CheckpointBinding::new(
+            eligibility.operation,
+            program.as_bytes(),
+            &input_identity,
+            implementation,
+            nested_markov_bayesian::RNG,
+            total,
+        );
+        let payload_bytes = 8 + sampler.draws * OUTPUTS * 8;
+        let mut state = unit_checkpoint::restore(binding, deliveries, payload_bytes)?;
+        eligibility.report_units(ctx, state.completed(), total);
+        for unit in state.pending(work) {
+            unit_checkpoint::check_cancelled(ctx)?;
+            let chain = usize::try_from(unit).unwrap_or(usize::MAX);
+            let draws = nested_markov_bayesian::fit_chain(
+                &counts,
+                &input.prior,
+                sampler,
+                chain,
+                sampler.max_proposals,
+                ctx,
+            )
+            .map_err(|refused| {
+                if ctx.cancellation.is_cancelled() {
+                    unit_checkpoint::cancelled()
+                } else {
+                    sampler_refusal(&refused)
+                }
+            })?;
+            state
+                .record(unit, encode_chain(&draws))
+                .map_err(|refused| unit_checkpoint::refusal(&refused))?;
+            eligibility.report_units(ctx, state.completed(), total);
+        }
+        unit_checkpoint::check_cancelled(ctx)?;
+        let Some(payloads) = state.ordered_payloads() else {
+            return Ok(PosteriorStep::Pending(PendingUnits::of(&state)));
+        };
+        let chains = payloads
+            .into_iter()
+            .map(|payload| decode_chain(payload, sampler.draws))
+            .collect::<Result<Vec<_>, _>>()?;
+        let posterior = nested_markov_bayesian::assemble(chains, sampler, ctx)
+            .map_err(|refused| sampler_refusal(&refused))?;
+        unit_checkpoint::check_cancelled(ctx)?;
+        eligibility.report_reduced(ctx);
+        Ok(PosteriorStep::Complete(NestedPosteriorArtifact::from_posterior(
+            point,
+            input.prior.clone(),
+            sampler.clone(),
+            posterior,
+        )?))
+    }
+}
+
 #[cfg(test)]
 mod site_tests {
     use antecedent_core::SemanticDigest;
@@ -420,5 +601,91 @@ mod site_tests {
             posterior(AdmgDeclaration::selected(), Prior::default()),
             posterior(AdmgDeclaration::selected(), other),
         ]);
+    }
+}
+
+#[cfg(test)]
+mod checkpoint_tests {
+    use antecedent_estimate::nested_markov_binary::RegimeCounts;
+
+    use super::*;
+
+    const IMPLEMENTATION: [u8; 32] = [9; 32];
+
+    fn compiled(ctx: &ExecutionContext) -> CompiledNestedMarkovPosterior {
+        let input = NestedMarkovInput {
+            graph: AdmgDeclaration::selected(),
+            regimes: vec![RegimeCounts {
+                regime: Regime::Observational,
+                levels: vec![2; 4],
+                cells: vec![1.0; 16],
+            }],
+        };
+        let sampler = Options { seed: 817, ..Options::default() };
+        Study::compile_nested_markov_posterior(
+            input,
+            FitOptions::default(),
+            Prior::default(),
+            sampler,
+            ctx,
+        )
+        .unwrap()
+    }
+
+    fn pending(step: PosteriorStep) -> PendingUnits {
+        match step {
+            PosteriorStep::Pending(pending) => pending,
+            PosteriorStep::Complete(_) => panic!("expected an unfinished checkpoint"),
+        }
+    }
+
+    fn detail(error: &IoError) -> &str {
+        match error {
+            IoError::Refused { message, .. } => message,
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn chains_interrupted_and_resumed_equal_the_uninterrupted_posterior() {
+        let ctx = ExecutionContext::for_tests(0);
+        let compiled = compiled(&ctx);
+        let direct = compiled.fit(&ctx).unwrap();
+        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        assert_eq!((first.completed, first.total), (1, 4));
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let second = pending(compiled.advance(2, &IMPLEMENTATION, &held, &ctx).unwrap());
+        assert_eq!(second.completed, 3);
+        // Chain 0 is delivered again beside the later state: it contributes once.
+        let held = [
+            (second.bytes.as_slice(), second.identity.as_str()),
+            (first.bytes.as_slice(), first.identity.as_str()),
+        ];
+        let PosteriorStep::Complete(resumed) =
+            compiled.advance(4, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every chain is held");
+        };
+        assert_eq!(resumed.export().unwrap(), direct.export().unwrap());
+        assert_eq!(resumed.posterior, direct.posterior);
+    }
+
+    #[test]
+    fn tampered_state_and_cancellation_before_publication_are_refused() {
+        let ctx = ExecutionContext::for_tests(0);
+        let compiled = compiled(&ctx);
+        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let mut edited = first.bytes.clone();
+        *edited.last_mut().unwrap() ^= 1;
+        let held = [(edited.as_slice(), first.identity.as_str())];
+        let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let error = compiled.advance(1, &[1; 32], &held, &ctx).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        let cancelled = ExecutionContext::for_tests(0);
+        cancelled.cancellation.cancel();
+        let error = compiled.advance(3, &IMPLEMENTATION, &held, &cancelled).unwrap_err();
+        assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
     }
 }

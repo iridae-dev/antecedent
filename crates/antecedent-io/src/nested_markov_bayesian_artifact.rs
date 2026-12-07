@@ -117,6 +117,12 @@ struct Premises<'a> {
     prior: &'a Prior,
     options: &'a Options,
 }
+/// The artifact refusal of a sampler refusal.
+#[doc(hidden)]
+#[must_use]
+pub fn sampler_refusal(e: &BayesianRefusal) -> IoError {
+    refusal(e)
+}
 fn refusal(e: &BayesianRefusal) -> IoError {
     let code = match e {
         BayesianRefusal::Invalid(_) => antecedent_core::reason_code!("invalid_argument"),
@@ -235,10 +241,36 @@ impl Artifact {
         options: Options,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let (point, _) = NestedMarkovArtifactWire::build(input, fit_options, ctx)?;
+        let (point, counts) = Self::pilot(input, fit_options, ctx)?;
         let posterior =
-            nested_markov_bayesian::fit(&integer_counts(&point)?, &prior, &options, ctx)
-                .map_err(|e| refusal(&e))?;
+            nested_markov_bayesian::fit(&counts, &prior, &options, ctx).map_err(|e| refusal(&e))?;
+        Self::from_posterior(point, prior, options, posterior)
+    }
+
+    /// The checked point pilot and the integer counts the posterior is fitted from.
+    /// # Errors
+    /// Original graph/ID/fit refusal, or counts that are not one positive integer table.
+    #[doc(hidden)]
+    pub fn pilot(
+        input: &NestedMarkovInput,
+        fit_options: &FitOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<(NestedMarkovArtifactWire, [u64; 16]), IoError> {
+        let (point, _) = NestedMarkovArtifactWire::build(input, fit_options, ctx)?;
+        let counts = integer_counts(&point)?;
+        Ok((point, counts))
+    }
+
+    /// Bind a posterior fitted from the counts of `point` into the candidate envelope.
+    /// # Errors
+    /// Encoding failure.
+    #[doc(hidden)]
+    pub fn from_posterior(
+        point: NestedMarkovArtifactWire,
+        prior: Prior,
+        options: Options,
+        posterior: Posterior,
+    ) -> Result<Self, IoError> {
         let mut artifact = Self {
             version: VERSION,
             feature: FEATURE.into(),

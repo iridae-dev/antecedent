@@ -99,6 +99,24 @@ The current executable save route is scoped to an executed frequentist average-e
 
 In Rust, `PreparedStudy::save_compiled_study(&result, &context, source_uri)` returns bytes and an `expected_identity`; `antecedent::analysis::compiled_study::open` takes the bytes, independently retained identity, resolver and caller-supplied callback flag. Its executable continuation has the same scope. The [implementation](../../crates/antecedent/src/analysis/compiled_study.rs) documents the source requirements and errors.
 
+## Checkpoint an expensive operation and finish it elsewhere
+
+`antecedent.checkpointed` runs two compiled operations whose work units are independent: the shared-row bootstrap covariance of scenario estimates (one unit per replicate) and the nested-Markov posterior (one unit per chain). Each unit draws from its own `(seed, unit)` stream and the units reduce in index order, so an interrupted and resumed run publishes exactly the uninterrupted result. Exact enumeration, shared random streams and completion-order reductions have no unit boundary and refuse with `unit_checkpoint.not_eligible`.
+
+```python
+from antecedent import checkpointed
+
+state = checkpointed.scenario_covariance(table, scenarios, replicates=2000, work=500)
+saved = checkpointed.save(state)
+# Store saved.data; retain saved.expected_identity apart from it.
+
+# In another process:
+state = checkpointed.open_operation(saved.data, saved.expected_identity)
+result = checkpointed.resume(state)
+```
+
+`resume` accepts `deliveries`, further checkpoints of the same operation from other workers: a unit held twice with the same payload counts once and a unit held with two payloads is refused. State bound to another declaration, input, native build or stream scheme, or whose bytes differ from the retained identity, is refused with `unit_checkpoint.binding_mismatch`. A checkpoint holds computation state and no claim standing. Progress reports completed and total units through `Execution(on_progress=...)`, and the stages `checkpoint_restore`, `replicates` or `chains`, and `reduce` arrive through `on_stage` and `aio` with exact counts.
+
 ## What the compiled-study file contains
 
 The `compiled_study_v1` artifact uses version 0.6 of the CAUSAL container. The frame has a canonical CBOR manifest, length-prefixed sections and BLAKE3 checksums of on-wire section bytes. Under automatic compression, logical sections of at least 4 KiB are compressed with zstd when that saves enough space.

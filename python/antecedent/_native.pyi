@@ -14958,3 +14958,26 @@ def recurrent_table(
     outcome_name: str,
     source_snapshot: str,
 ) -> tuple[_TableSnapshot, str, int, int, float, float]: ...
+
+def scenario_covariance_step(
+    spec_json: str,
+    work: int,
+    implementation: tuple[int, ...],
+    *,
+    deliveries: list[tuple[bytes, str]] | None = None,
+) -> tuple[str | None, bytes | None, ScenarioCovarianceRun | None, str | None]: ...
+def nested_markov_posterior_step(
+    variables: list[str],
+    directed: list[tuple[int, int]],
+    bidirected: list[tuple[int, int]],
+    regimes: list[tuple[list[int] | None, list[int], list[float]]],
+    max_iterations: int,
+    tolerance: float,
+    alpha: list[float],
+    beta: list[float],
+    seed: int,
+    work: int,
+    implementation: tuple[int, ...],
+    *,
+    deliveries: list[tuple[bytes, str]] | None = None,
+) -> tuple[str | None, bytes | None, NativeNestedMarkovPosteriorCandidate | None, str | None]: ...
