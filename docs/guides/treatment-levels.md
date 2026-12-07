@@ -1,7 +1,6 @@
 # Estimate an effect when treatment has several levels
 
-Use this page when the treatment column is not coded `0/1`: it holds two arbitrary levels, labels,
-or three or more levels. The route depends on the contrast you want.
+Treatments are not always coded `0/1`. Your column may contain two other numeric levels, labels or three or more levels. This guide helps you choose the route and declare the contrast you mean.
 
 | You want | Use | Adjustment |
 |---|---|---|

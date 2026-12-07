@@ -1,10 +1,6 @@
 # Replay a sensitivity interval
 
-The [joint mechanism sensitivity](joint-mechanism-sensitivity.md) range tells you how far a
-transported effect could move if the outcome model and the shared parent distribution deviate
-from the source evidence by up to a declared amount. When the source law is a sample of counts,
-that range also carries sampling noise. This page shows how to put an interval on that noise,
-seal it as bytes, and have someone else check it without trusting you.
+A [joint mechanism sensitivity range](joint-mechanism-sensitivity.md) describes how far a transported effect could move under declared deviations from source evidence. When the source law comes from sample counts, the range also has sampling uncertainty. This guide puts an interval on that uncertainty, seals the inputs and result as bytes, and lets another reader replay the calculation.
 
 ## When to use it
 

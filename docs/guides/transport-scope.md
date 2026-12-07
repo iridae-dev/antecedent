@@ -1,6 +1,6 @@
 # Transport limits by route
 
-Each transport route answers one family of questions under a stated theorem scope and size limits. This page says, route by route, what it decides, what it leaves undecided and the bounds it runs within. Start with [Carry an effect to another population](transport/carry-an-effect.md) for the task, and its list of [which transport page answers your question](transport/carry-an-effect.md#which-transport-page-answers-your-question); come here when a route refuses or you need to know whether your question fits one.
+Each transport route has a theorem scope and resource limits: it can settle some questions and leave others undecided. This page sets out those boundaries route by route. Start with [carry an effect to another population](transport/carry-an-effect.md) for the task and its [guide to transport questions](transport/carry-an-effect.md#which-transport-page-answers-your-question); return here when you need to understand a route's scope or refusal.
 
 Two ideas recur.
 

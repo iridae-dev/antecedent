@@ -1,6 +1,6 @@
 # Ask for the effect in a weighted target population
 
-Sometimes the population you care about is not a label. It is a neighbourhood: the patients near a clinic, the households whose income is close to a policy threshold, the units a geometry selects. Declare that target as row weights or as a kernel over a covariate distance. `analyze` then reports the effect for that population. It also reports how much of your data the target rests on.
+The population you care about may be defined by proximity rather than a label: patients near a clinic, households near an income threshold, or units selected by a geometry. Declare the target with row weights or a kernel over covariate distance. `analyze` reports the effect for that population and how much of the data supports the target.
 
 Use this page when you have an ordinary adjusted `AverageEffect` question (a graph and a back-door adjustment set), or a trial whose effect you want carried to a neighbourhood of the non-participants. The target must differ from the rows you analyse only through covariates you can name. For a target that is a different population with its own labelled evidence and a declared selection diagram, see [Carry an effect to another population](carry-an-effect.md).
 

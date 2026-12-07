@@ -1,11 +1,6 @@
 # Read overlap and E-value diagnostics after a tiered estimate
 
-Use this page after you estimate an average effect under a tier order. `TieredBackground`
-groups variables into ordered tiers, with no edge asserted inside a tier. You want to know
-which overlap and E-value diagnostics that result carries. Call `tier_diagnostics`. It reads
-the result you already have. It refits nothing, builds no graph and recomputes nothing from
-data. It inherits the result's support status and limits. Its claim is `point_only`. An
-E-value is a sensitivity summary. It is not an inferential interval.
+After estimating an average effect under a tier order, use `tier_diagnostics` to read its overlap and E-value diagnostics. `TieredBackground` orders groups of variables without asserting edges within a tier. The call reads the existing result: it does not refit, build a graph or recompute from data. It inherits the result's support and limits and makes a `point_only` claim. An E-value is a sensitivity summary, not an inferential interval.
 
 ```python
 import antecedent as ant

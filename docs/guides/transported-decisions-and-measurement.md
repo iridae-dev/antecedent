@@ -1,6 +1,6 @@
 # Transport into decisions and measurement models
 
-You can carry something already learned in one population, such as a fitted effect model, a measurement model's error rates, a policy, an adaptive trial or a provider's output, into a declared target population and use it in a decision. Each call states the premise it stands on. It inspects no target outcomes. It returns its value with that premise attached. The measurement calls also report the parameter uncertainty they propagate, with calibration `not_measured`. The other calls are point-only.
+A decision in a target population can use an effect model, measurement error rates, a policy, an adaptive trial or a provider output learned elsewhere. Each route states the premise under which it carries that information and returns the premise with the value; it does not inspect target outcomes. The measurement routes report propagated parameter uncertainty with calibration `not_measured`. The other routes are point-only.
 
 Use this page when what you carry is a fitted object or an external output. When you want a target response identified from source experiments, start at [Carry an effect to another population](transport/carry-an-effect.md); that page also lists [which transport page answers which question](transport/carry-an-effect.md#which-transport-page-answers-your-question).
 

@@ -1,14 +1,8 @@
 # Estimate with a penalized propensity (ridge or lasso AIPW)
 
-Use a penalized propensity when the plain logistic propensity of a cross-fitted AIPW
-average effect fails or is unstable. That covers separation, near-collinear adjustment
-covariates and many covariates. Declare the penalty before you estimate. Do not apply it as
-a rescue after a failure. Call `Aipw(propensity_penalty=PropensityPenalty(...))`. In Rust,
-call `AipwAte::with_propensity_nuisance` with `PropensityNuisance::ridge_logistic` or
-`PropensityNuisance::lasso_with`. The call fits the binary propensity with an explicit
-ridge-logistic or lasso-logistic penalty. It is a *declared nuisance choice*.
-`GlmOptions.ridge_on_separation` is a rescue. Estimation refuses to keep a rescued fit,
-because a rescued fit is not an MLE.
+A logistic propensity fit can fail or become unstable with separation, near-collinear adjustment variables or many covariates. A cross-fitted AIPW analysis can use a penalized propensity, but the penalty must be declared before estimation rather than added as a rescue after a failure.
+
+In Python, declare `Aipw(propensity_penalty=PropensityPenalty(...))`. In Rust, use `AipwAte::with_propensity_nuisance` with `PropensityNuisance::ridge_logistic` or `PropensityNuisance::lasso_with`. These are explicit ridge- or lasso-logistic nuisance choices. `GlmOptions.ridge_on_separation` is a rescue instead; estimation refuses to retain that rescued fit as an MLE.
 
 The estimand is unchanged: the average treatment effect `E[Y(1) - Y(0)]` of a binary
 treatment over all observed rows, under the identification assumptions of the AIPW average

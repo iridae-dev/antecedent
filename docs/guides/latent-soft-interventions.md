@@ -1,6 +1,8 @@
 # Discover latent soft interventions
 
-You prepare a bounded discovery study on a static DAG you supply. Pass two independent arm tables, a randomized recorded action, eligible equations, and measured DAG roots available before execution. The executed version of the action is unobserved. Call `antecedent.latent_soft_intervention.prepare`. In Rust, call `Study::prepare_latent_soft_intervention`. The analysis assumes version assignment is independent of structural disturbances given the declared roots. Randomizing the recorded action supports the comparison between arms. Conditional version exogeneity is a separate premise.
+A recorded action may be randomized even when the version a participant actually receives is unobserved. Prepare a bounded discovery study on a supplied static DAG with two independent arm tables, the randomized recorded action, eligible equations and measured roots available before execution. Use `antecedent.latent_soft_intervention.prepare`, or `Study::prepare_latent_soft_intervention` in Rust.
+
+Randomizing the recorded action supports the arm comparison. The analysis separately assumes that version assignment is independent of structural disturbances given the declared roots; randomization alone does not establish that premise.
 
 Inspect the plan before you call `execute`. Read the plan’s `support` field ([plan view](plan-view.md)) to see whether your installed build supports this analysis. The [support matrix](../support-matrix.md) explains how support is decided. Forecasts reuse the retained fit. They accept only the declared context. You get the joint Gaussian mixture for the recorded action as delivered, a baseline law at the same context, and a mean difference. Call `forecast.action_marginal(variable)` with one coordinate. Its mean and variance condition on this fitted forecast. They carry its query identity as shared evidence.
 

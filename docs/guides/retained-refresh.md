@@ -1,12 +1,8 @@
 # Keep results current: retained refresh and state publication
 
-Two pieces keep a long-lived analysis current as data change. A **retained refresh** keeps the
-least-squares, scatter or conjugate summary a prepared study's estimator rests on. It updates that summary
-as rows arrive, leave or change weight. It checks every change against a fresh reconstruction.
-**State publication** records which results a data or premise event made stale. It accepts a
-recomputed result only through the identities of the prepared study that recomputed it. Neither
-re-identifies or re-estimates anything on its own. To decide whether new data calls for a
-refresh at all, or for preparing again, run the [staleness diagnostic](staleness.md) first.
+A long-lived analysis needs to account for both changing data and the standing of results built on them. A **retained refresh** updates the least-squares, scatter or conjugate summary as rows arrive, leave or change weight, checking each change against a fresh reconstruction. **State publication** records which results a data or premise event made stale and accepts a recomputed result through the identity of the prepared study that produced it.
+
+Neither operation re-identifies or re-estimates by itself. Use the [staleness diagnostic](staleness.md) first to decide whether new data call for a refresh or a new preparation.
 
 ## Retained summary refresh
 

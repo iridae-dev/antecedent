@@ -1,6 +1,6 @@
 # When transport fails
 
-A transport question can fail to produce a number for six different reasons. Each has a different remedy. Antecedent keeps them apart so you can tell whether to collect evidence, change the diagram, accept a weaker claim or give the search more room. A not-certified outcome is a conservative refusal, not a proof that transport is impossible.
+A transport request can return no number for different reasons, and the remedy depends on which one applies. This guide distinguishes cases where you may need more evidence, a different diagram, a weaker claim or more search resources. A not-certified outcome is a conservative refusal; it is not proof that transport is impossible.
 
 This page covers the declared-graph transport question of [Carry an effect to another population](transport/carry-an-effect.md). The other transport pages, listed under [which transport page answers your question](transport/carry-an-effect.md#which-transport-page-answers-your-question), each end with the refusals of their own calls. Every reason code and its remedy is in [refusal codes](../reference/refusal-codes.md#structured-refusals-and-their-remedies).
 

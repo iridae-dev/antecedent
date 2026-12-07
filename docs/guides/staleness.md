@@ -1,13 +1,8 @@
 # Staleness and drift diagnostics
 
-A prepared study, or a claim exported from one, rests on the data it was
-prepared on. When new data arrives, `ant.rebind(study, data=new_data)` prepares
-an independent branch and `ant.estimate(branch)` explicitly executes it. Selective
-recalculation recomputes what changed; neither operation says whether the stored
-claim has gone stale or whether the plan still applies. The staleness
-diagnostic answers that question before anything is refitted. It compares new
-data with the stored plan (or with an exported baseline of it) under a declared
-policy and returns one typed recommendation:
+A prepared study and its exported claims rest on the data and assumptions they were prepared with. When new data arrive, `ant.rebind(study, data=new_data)` creates an independent branch and `ant.estimate(branch)` explicitly executes it. Selective recalculation can recompute changed work, but neither operation decides whether the old claim is stale or the plan still applies.
+
+The staleness diagnostic makes that assessment before refitting. It compares new data with a stored plan or exported baseline under a declared policy and returns a typed recommendation:
 
 | Recommendation | Meaning | Next attempt |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Carry an effect to another population
 
-You can ask what an effect measured, or a model fitted, in one population implies for another: a trial population and the people a clinic actually treats, last year's customers and this year's, one region and its neighbour. Antecedent answers this as a transport question. It decides, from a declared diagram of what differs between the populations, whether the target effect follows from the evidence you hold. It computes the answer only when it does.
+What does a result from one population imply for another—for example, a trial's participants and the patients a clinic treats? Antecedent treats this as a transport question. Given a declared diagram of how the populations differ and the evidence you hold, it checks whether the target effect follows and computes it only when the route establishes that it does.
 
 Use this page when you have a causal graph you are willing to declare, evidence from at least one source population, and a named target population whose outcomes under the intervention you have not observed. The terms are defined in the next section; for what an intervention is, see [interventions and worlds](../../concepts/interventions-and-worlds.md).
 

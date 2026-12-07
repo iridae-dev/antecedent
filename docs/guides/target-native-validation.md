@@ -1,11 +1,6 @@
 # Refute the quantity a result reports and bound an untestable assumption
 
-Use this page when you have a prepared study or an estimate. You can stress the quantity it
-reports by refitting it under placebo, resampling and negative-control perturbations. You can
-also state how strong a violation of an untestable assumption would have to be before that
-quantity changes. For the refits, prepare the study with `refute="none"`. For the sensitivity
-ranges, you need an estimate with its interval, coefficient statistics, matched differences
-or posterior draws.
+How sensitive is a prepared study's answer to perturbations or to violations of assumptions? This guide covers refits under placebo, resampling and negative-control perturbations, and ranges for selected violations that the data cannot test directly. Prepare the study with `refute="none"` for the refits. Sensitivity ranges require an estimate with its interval, coefficient statistics, matched differences or posterior draws, depending on the route.
 
 A refutation speaks to one quantity. The `Refute` suites (`cheap`, `placebo`, `full`) perturb
 the data and re-estimate a scalar average effect. They say nothing about a conditional

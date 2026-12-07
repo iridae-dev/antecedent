@@ -1,11 +1,6 @@
 # Joint mechanism deviations on the z route
 
-This note derives the exact joint assumption range that
-`antecedent_validate::z_transport_joint_mechanism_sensitivity` computes and
-states what it claims and what it does not. It also derives the sampling
-interval for the range, whose zero-box two-sided and positive-box one-sided
-targets have coverage records. The range artifact carries the range only. The
-interval has its own [replayable artifact](joint-sensitivity-interval-artifact.md).
+How far could a transported effect move if both the outcome mechanism and the shared-parent distribution differ from the source? This guide derives the exact joint assumption range computed by `antecedent_validate::z_transport_joint_mechanism_sensitivity`, including its scope and limits. It also derives the sampling interval: the zero-box two-sided and positive-box one-sided targets have coverage records. The range artifact carries the range alone; the interval has a separate [replayable artifact](joint-sensitivity-interval-artifact.md).
 
 Two records in `assurance/support/capability_records.toml` cover this page:
 

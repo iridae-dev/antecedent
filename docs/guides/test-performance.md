@@ -1,8 +1,6 @@
 # Antecedent test performance
 
-This page is for contributors: it lists the test selections of `scripts/test.sh`, the lanes they
-belong to, and how to keep the local edit-build-test loop and CI short. You need `cargo-nextest`
-and, for the Python modes, `uv` (see [Local commands](#local-commands)).
+For contributors, this guide maps `scripts/test.sh` selections to their test lanes and explains how to keep local edit–build–test cycles and CI efficient. You need `cargo-nextest` and, for Python modes, `uv`; see [local commands](#local-commands).
 
 Pick the narrowest command that covers your edit. During development, use
 `bash scripts/test.sh dev` with a package and test target, or

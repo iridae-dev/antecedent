@@ -1,10 +1,6 @@
 # External learners and forecasts
 
-Use this guide when a model from another package should supply the nuisance functions of an
-average-effect estimate (the outcome regressions and the propensity), or should produce
-forecasts that you then score. Antecedent runs such a model only as an explicitly registered
-**provider** in a `ProviderRegistry` (see [connect scientific components](build/scientific-interfaces.md)), and
-keeps the provider's receipt on every result.
+Bring a model from another package to supply nuisance predictions for an average-effect estimate, or to produce forecasts for assessment. Antecedent runs the model as an explicitly registered **provider** in a `ProviderRegistry` and retains its receipt with the result. See [connect scientific components](build/scientific-interfaces.md) for the provider contract.
 
 | Task | Entry point |
 | --- | --- |
