@@ -1732,7 +1732,7 @@
     },
     {
       "path": "crates/antecedent/tests/decision_reliability_measurement.rs",
-      "sha256": "52429c7033d60686c58edf489973faacfc7e3f2b73fb22914908b237dea6dc63",
+      "sha256": "cf79751b865d6c0dee50fbdfafc8bf2c20cfac6459e0cf6a8af4cd09ac9ed3cf",
       "labelled_calls": [
         {
           "line": 50,
@@ -1745,7 +1745,7 @@
           "argument": "label"
         },
         {
-          "line": 749,
+          "line": 751,
           "call": ".labelled(",
           "argument": "\"shared_rho_0.5\""
         }
@@ -1762,7 +1762,7 @@
           "argument": "RecordKey { test, dgp, interval: interval_method },\n            known::LEVEL,"
         },
         {
-          "line": 742,
+          "line": 744,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method }, known::LEVEL"
         }
