@@ -34,18 +34,8 @@ pub const INTERVAL_LEVEL: f64 = 0.95;
 /// evaluation is refused. Dropped resamples are counted, reported and bound into the law's
 /// identity; they are never silent.
 const MAX_DROPPED_SHARE: f64 = 0.05;
-/// Largest number of units accepted.
-const MAX_UNITS: usize = 50_000;
-/// Largest neighbourhood any unit may have.
-const MAX_DEGREE: usize = 256;
-/// Largest number of policies compared at once.
-const MAX_POLICIES: usize = 16;
-/// Smallest and largest number of cluster resamples.
+/// Fewest cluster resamples for a percentile interval to be defined at the reported level.
 const MIN_RESAMPLES: u32 = 20;
-const MAX_RESAMPLES: u32 = 4_000;
-/// Logical-operation budget for the exact exposure laws and for all resamples.
-const MAX_EXPOSURE_WORK: u64 = 200_000_000;
-const MAX_RESAMPLE_WORK: u64 = 1_000_000_000;
 
 /// A typed refusal naming the declaration or evidence that would support the request.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -240,7 +230,7 @@ fn treated_count_law(probabilities: impl Iterator<Item = f64>, degree: usize) ->
     clippy::too_many_lines,
     reason = "One flat sequence of independent request checks, each returning its own refusal."
 )]
-fn validate(request: &Request) -> Result<Frame, Refusal> {
+fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal> {
     let Some(clusters) = request.clusters.as_ref() else {
         return Err(Refusal::new(
             "dependent_policy.undeclared_cluster_structure",
@@ -277,7 +267,7 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
         ));
     }
     let n = request.outcome.len();
-    if !(2..=MAX_UNITS).contains(&n)
+    if n < 2
         || request.treatment.len() != n
         || clusters.len() != n
         || request.outcome.iter().any(|y| !y.is_finite())
@@ -287,12 +277,9 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
     if request.population.trim().is_empty()
         || request.outcome_units.trim().is_empty()
         || request.ignorability_assumption.trim().is_empty()
-        || request.ignorability_assumption.len() > 4096
         || request.min_cell_units == 0
         || request.resamples < MIN_RESAMPLES
-        || request.resamples > MAX_RESAMPLES
         || request.policies.is_empty()
-        || request.policies.len() > MAX_POLICIES
     {
         return Err(invalid("population, units, assumption, cell size, resamples or policies"));
     }
@@ -310,22 +297,33 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
     for (unit, cluster) in cluster_of.iter().enumerate() {
         members[*cluster].push(unit);
     }
+    let work_limit = ctx.composition_work_limit();
+    let policy_count = request.policies.len() as u128;
+    // Neighbour entries the declaration implies, charged before any list is built.
+    let neighbor_entries: u128 = match neighborhood {
+        Neighborhood::WithinCluster => members
+            .iter()
+            .map(|group| (group.len() as u128) * (group.len() as u128).saturating_sub(1))
+            .sum(),
+        Neighborhood::Edges(edges) => edges.len() as u128,
+    };
+    if neighbor_entries > u128::from(work_limit)
+        || ctx
+            .memory_limit_bytes()
+            .is_some_and(|limit| neighbor_entries.saturating_mul(8) > u128::from(limit))
+    {
+        return Err(invalid("neighbourhood declaration exceeds the execution resource limits"));
+    }
     let mut neighbors: Vec<Vec<usize>> = vec![Vec::new(); n];
     match neighborhood {
         Neighborhood::WithinCluster => {
             for group in &members {
-                if group.len() > MAX_DEGREE + 1 {
-                    return Err(invalid("a unit has more neighbours than the supported bound"));
-                }
                 for &unit in group {
                     neighbors[unit] = group.iter().copied().filter(|j| *j != unit).collect();
                 }
             }
         }
         Neighborhood::Edges(edges) => {
-            if edges.len() > MAX_UNITS.saturating_mul(MAX_DEGREE) {
-                return Err(invalid("a unit has more neighbours than the supported bound"));
-            }
             let mut seen = BTreeSet::new();
             for &[source, target] in edges {
                 if source >= n || target >= n || source == target {
@@ -344,33 +342,28 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
                     return Err(invalid("duplicate edge"));
                 }
                 neighbors[target].push(source);
-                if neighbors[target].len() > MAX_DEGREE {
-                    return Err(invalid("a unit has more neighbours than the supported bound"));
-                }
             }
             for list in &mut neighbors {
                 list.sort_unstable();
             }
         }
     }
-    if neighbors.iter().any(|list| list.len() > MAX_DEGREE) {
-        return Err(invalid("a unit has more neighbours than the supported bound"));
-    }
-    let policies = request.policies.len() as u64;
-    let exposure_work: u64 = neighbors
+    // Exact exposure laws cost (degree + 1)^2 per unit and policy; every resample re-evaluates
+    // each level once.
+    let exposure_work: u128 = neighbors
         .iter()
-        .map(|list| ((list.len() + 1) as u64).saturating_pow(2))
-        .fold(0_u64, u64::saturating_add)
-        .saturating_mul(policies);
-    let level_work: u64 = neighbors
+        .map(|list| ((list.len() + 1) as u128).saturating_pow(2))
+        .fold(0_u128, u128::saturating_add)
+        .saturating_mul(policy_count);
+    let level_work: u128 = neighbors
         .iter()
-        .map(|list| (list.len() + 1) as u64)
-        .fold(0_u64, u64::saturating_add)
-        .saturating_mul(policies);
-    if exposure_work > MAX_EXPOSURE_WORK
-        || level_work.saturating_mul(u64::from(request.resamples) + 1) > MAX_RESAMPLE_WORK
-    {
-        return Err(invalid("evaluation exceeds the bounded exposure-law work"));
+        .map(|list| (list.len() + 1) as u128)
+        .fold(0_u128, u128::saturating_add)
+        .saturating_mul(policy_count);
+    let total_work =
+        exposure_work.saturating_add(level_work.saturating_mul(u128::from(request.resamples) + 1));
+    if total_work > u128::from(work_limit) {
+        return Err(invalid("evaluation exceeds the composition work limit"));
     }
     let uses_exposure = request.response_model != ResponseModel::NoInterference;
     let observed: Vec<f64> = (0..n)
@@ -389,7 +382,6 @@ fn validate(request: &Request) -> Result<Frame, Refusal> {
     let mut quantities = Vec::with_capacity(request.policies.len());
     for policy in &request.policies {
         if policy.id.trim().is_empty()
-            || policy.id.len() > 256
             || !ids.insert(policy.id.as_str())
             || policy.treatment_probability.len() != n
             || policy
@@ -654,7 +646,7 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
     reason = "One sequential evaluation pass over the frame and its bootstrap replicates that shares its locals."
 )]
 fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation, Refusal> {
-    let frame = validate(request)?;
+    let frame = validate(request, ctx)?;
     let quote = (frame.n as u64)
         .saturating_mul(64)
         .saturating_mul(request.policies.len() as u64 + 2)
@@ -900,11 +892,7 @@ impl DecisionReceipt {
     /// # Errors
     /// Encoding or size refusal.
     pub fn to_bytes(&self) -> Result<Vec<u8>, Refusal> {
-        let bytes = antecedent_io::to_cbor(self).map_err(|e| invalid(e.to_string()))?;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(invalid("dependent policy receipt exceeds bounds"));
-        }
-        Ok(bytes)
+        antecedent_io::to_cbor(self).map_err(|e| invalid(e.to_string()))
     }
 
     /// Bind independently retained receipt bytes, optionally the structure identity the
@@ -918,9 +906,6 @@ impl DecisionReceipt {
         ctx: &ExecutionContext,
     ) -> Result<(Self, antecedent_design::decision_eval::DecisionResult, Evaluation), Refusal> {
         use antecedent_design::decision_artifact::DecisionContractArtifact;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(invalid("dependent policy receipt exceeds bounds"));
-        }
         antecedent_io::bind_retained_artifact(bytes, retained)
             .map_err(|error| invalid(error.to_string()))?;
         let quote = (bytes.len() as u64).saturating_mul(4).saturating_add(64 * 1024);
@@ -1080,6 +1065,13 @@ mod tests {
             *y = 0.0;
         }
         assert_eq!(code(&r), Some("dependent_policy.exposure_outside_support"));
+        // A work ceiling below what the declaration implies refuses before any evaluation.
+        let r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
+        let limited = ctx.with_composition_work_limit(1);
+        assert_eq!(
+            evaluate(&r, &limited).err().map(|e| e.code()),
+            Some("dependent_policy.invalid_declaration")
+        );
     }
 
     #[test]
@@ -1132,7 +1124,7 @@ mod tests {
         let identity = |edges: Vec<[usize; 2]>| {
             let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
             r.neighborhood = Some(Neighborhood::Edges(edges));
-            validate(&r).ok().map(|frame| frame.structure_identity)
+            validate(&r, &ExecutionContext::for_tests(0)).ok().map(|frame| frame.structure_identity)
         };
         let forward = identity(vec![[0, 1], [1, 2], [4, 5]]).expect("valid edges");
         assert_eq!(Some(forward.clone()), identity(vec![[4, 5], [0, 1], [1, 2]]));

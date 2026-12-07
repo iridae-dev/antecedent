@@ -11,8 +11,6 @@ use serde_json::json;
 
 use crate::distribution_api::PyJointDistributionArtifact;
 
-const MAX_DECLARATION_BYTES: usize = 64 * 1024 * 1024;
-
 fn refusal_error(error: &Refusal, ctx: &antecedent::prelude::ExecutionContext) -> PyErr {
     let text = error.to_string();
     if ctx.cancellation.is_cancelled() {
@@ -67,12 +65,13 @@ fn dependent_policy_produce(
     contract_json: &str,
     seed: u64,
 ) -> PyResult<(String, String, PyJointDistributionArtifact, String, Vec<u8>)> {
-    if request_json.len() > MAX_DECLARATION_BYTES || contract_json.len() > 4 * 1024 * 1024 {
+    let ctx = crate::execution_api::context(seed);
+    let declared_bytes = (request_json.len() as u64).saturating_add(contract_json.len() as u64);
+    if ctx.memory_limit_bytes().is_some_and(|limit| declared_bytes > limit) {
         return Err(crate::CausalResourceError::new_err(
-            "dependent policy declaration exceeds bounds",
+            "dependent policy declaration exceeds memory limit",
         ));
     }
-    let ctx = crate::execution_api::context(seed);
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("dependent policy evaluation cancelled"));
     }
@@ -100,10 +99,12 @@ fn dependent_policy_consume(
     seed: u64,
     expected_structure: Option<&str>,
 ) -> PyResult<Produced> {
-    if bytes.len() > 16 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err("dependent policy receipt exceeds bounds"));
-    }
     let ctx = crate::execution_api::context(seed);
+    if ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit) {
+        return Err(crate::CausalResourceError::new_err(
+            "dependent policy receipt exceeds memory limit",
+        ));
+    }
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("dependent policy replay cancelled"));
     }
