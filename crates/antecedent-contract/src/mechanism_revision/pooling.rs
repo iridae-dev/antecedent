@@ -210,9 +210,6 @@ pub enum JointBetweenKind {
     Fixed,
     /// A diagonal plug-in estimated coordinate by coordinate; no coverage is claimed for it.
     EstimatedDiagonal,
-    /// Uncertainty over the covariance, or an unrestricted covariance estimate: not represented,
-    /// always refused.
-    Uncertain,
 }
 
 /// What is declared about the dependence between the evidence of the contexts.
@@ -287,7 +284,6 @@ impl JointPoolingAdmission {
             .word(match self.between {
                 JointBetweenKind::Fixed => 0,
                 JointBetweenKind::EstimatedDiagonal => 1,
-                JointBetweenKind::Uncertain => 2,
             })
             .word(self.coordinates.len() as u64);
         for coordinate in &self.coordinates {
@@ -331,12 +327,6 @@ pub fn check_joint_pooling_admission(
     let mut refusals: Vec<MechanismRevisionRefusal> = Vec::new();
     let subject = parent.versions.first().map_or_else(String::new, MechanismVersionId::to_hex);
     match declaration.between {
-        JointBetweenKind::Uncertain => refusals.push(refuse!(
-            "route_not_supported",
-            JOINT_POOLING_COVARIANCE_TREATMENT_UNSUPPORTED,
-            subject.clone(),
-            "declare a fixed between-context covariance, or a plug-in diagonal estimate"
-        )),
         JointBetweenKind::Fixed if declaration.covariance_id.trim().is_empty() => {
             refusals.push(refuse!(
                 "joint_law_required",

@@ -34731,7 +34731,6 @@ refusals = [
   { detail = "mechanism_revision.joint_pooling_coordinates_incompatible", remedy = "Pool contexts that share the declared ordered coordinates, each stated once." },
   { detail = "mechanism_revision.joint_pooling_dependence_unsupported", remedy = "Pool contexts with independent evidence; a dependence between contexts is not represented." },
   { detail = "mechanism_revision.joint_pooling_family_unsupported", remedy = "Pool linear-Gaussian mechanisms; finite mechanisms are pooled by the scalar route." },
-  { detail = "mechanism_revision.joint_pooling_covariance_treatment_unsupported", remedy = "Declare a fixed or an estimated diagonal between-context covariance." },
   { detail = "mechanism_revision.joint_pooling_representation_unsupported", remedy = "Pool every variable the composition varies, or declare the others independent with their parameter terms." },
   { detail = "mechanism_revision.joint_pooling_draws_invalid", remedy = "Request more draws than the number of columns of the joint law, for contexts that are exchangeable units." },
   { detail = "mechanism_revision.artifact_pooling_mismatch", remedy = "Regenerate the artifact; stored pooled parameters must be the replay of the stored estimates." },

@@ -30,8 +30,7 @@
 //! [`JointBetween::Fixed`] matrix is a declaration and the posterior is exact given it. A
 //! [`JointBetween::EstimatedDiagonal`] covariance is a plug-in: each coordinate's `tau_k^2` is the
 //! scalar REML or DerSimonian-Laird estimate of that coordinate alone and `T` is their diagonal;
-//! it assumes no between-context correlation and carries no uncertainty of its own. Uncertainty
-//! over `T` is not represented.
+//! it assumes no between-context correlation and carries no uncertainty of its own.
 //!
 //! A matrix is validated for shape, finiteness, symmetry and positive semidefiniteness and then
 //! used as it is; a matrix that must be inverted and cannot be is refused. Nothing is regularized.
@@ -128,8 +127,8 @@ pub enum DiagonalEstimator {
     DerSimonianLaird,
 }
 
-/// How the between-context covariance is obtained. Fixed, estimated and uncertain covariance are
-/// different claims; only the first two are represented.
+/// How the between-context covariance is obtained. A fixed and an estimated covariance are
+/// different claims.
 #[derive(Clone, Debug, PartialEq)]
 pub enum JointBetween {
     /// A declared row-major `d x d` covariance.

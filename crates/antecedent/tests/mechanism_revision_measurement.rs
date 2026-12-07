@@ -666,7 +666,7 @@ fn pooled_band(n: usize, seed: u64) -> Option<Band> {
             &ctx(),
         )
         .ok()?;
-    let first = pooled.pooled().expect("a scalar pooling").children().first()?;
+    let first = pooled.pooled().children().first()?;
     let MechanismForm::LinearGaussian { coefficients, .. } = first.form() else {
         return None;
     };
@@ -1119,7 +1119,7 @@ fn joint_posterior_of(
     between: [f64; 4],
     member: usize,
 ) -> Option<(Vec<f64>, Vec<f64>)> {
-    joint_pool(n, estimates, between)?.joint_posterior(member)
+    joint_pool(n, estimates, between)?.joint()?.posterior(member)
 }
 
 /// The declared between-context covariance of the joint design.
@@ -1270,7 +1270,7 @@ fn joint_pooled_belief_attains_the_planted_optimum_decision() {
         // the pooled joint law; the planted optimum is the sign of a b.
         let law = pooled.joint_law(&[0], 2000, &ctx()).ok()?;
         let expected = law.joint_expectation(0, 1, |a, b| a * b).ok()?;
-        let (mean, _) = pooled.joint_posterior(0)?;
+        let (mean, _) = pooled.joint().expect("a joint pooling").posterior(0)?;
         Some((mean, expected))
     });
     for run in runs {

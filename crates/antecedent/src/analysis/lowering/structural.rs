@@ -1406,7 +1406,7 @@ crate::support::statement! {
         between-context covariance is declared; an undeclared exchangeability, incompatible \
         coordinates, a missing, non-finite, asymmetric, indefinite or singular covariance, \
         overlapping or undecidable evidence, a declared dependence between contexts' evidence, a \
-        finite mechanism, an uncertain between-context covariance and a composition variable \
+        finite mechanism and a composition variable \
         that is neither pooled nor declared independent each refuse; independence is never \
         assumed, a covariance is never regularized and a cross covariance is never dropped. A \
         multivariate normal hierarchical model with a between-context covariance T and known \
@@ -1441,7 +1441,6 @@ crate::support::statement! {
         antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COORDINATES_INCOMPATIBLE,
         antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DEPENDENCE_UNSUPPORTED,
         antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_FAMILY_UNSUPPORTED,
-        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_TREATMENT_UNSUPPORTED,
         antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_REPRESENTATION_UNSUPPORTED,
         antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DRAWS_INVALID,
         antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,

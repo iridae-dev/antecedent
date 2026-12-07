@@ -1295,11 +1295,6 @@ class JointBetween:
         """A diagonal plug-in by the DerSimonian-Laird moment estimate."""
         return cls("dersimonian_laird")
 
-    @classmethod
-    def uncertain(cls) -> JointBetween:
-        """Uncertainty over the covariance; always refused."""
-        return cls("uncertain")
-
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
         return (
@@ -1682,13 +1677,27 @@ class PooledMechanisms(ScientificResult):
         )
 
 
+def _scalar_terms(terms: Mapping[str, Any]) -> tuple[PooledTerm, ...]:
+    return tuple(
+        PooledTerm(
+            target=t["target"],
+            tau_squared=float(t["tau_squared"]),
+            common_mean=float(t["common_mean"]),
+            common_mean_standard_error=float(t["common_mean_standard_error"]),
+            own_weights=tuple(float(w) for w in t["own_weights"]),
+            posterior_standard_errors=tuple(float(s) for s in t["posterior_standard_errors"]),
+        )
+        for t in terms["terms"]
+    )
+
+
 def _joint_pooled(handle: Any) -> PooledMechanisms:
     wire = json.loads(handle.joint_json())
     admission = json.loads(handle.admission_json())
     return PooledMechanisms(
         admission=admission,
         exchangeability=wire["exchangeability"],
-        terms=(),
+        terms=_scalar_terms(json.loads(handle.terms_json())),
         _handle=handle,
         joint=JointPosterior(
             identity=wire["identity"],
@@ -1710,17 +1719,7 @@ def _pooled(handle: Any) -> PooledMechanisms:
     return PooledMechanisms(
         admission=json.loads(handle.admission_json()),
         exchangeability=terms["exchangeability"],
-        terms=tuple(
-            PooledTerm(
-                target=t["target"],
-                tau_squared=float(t["tau_squared"]),
-                common_mean=float(t["common_mean"]),
-                common_mean_standard_error=float(t["common_mean_standard_error"]),
-                own_weights=tuple(float(w) for w in t["own_weights"]),
-                posterior_standard_errors=tuple(float(s) for s in t["posterior_standard_errors"]),
-            )
-            for t in terms["terms"]
-        ),
+        terms=_scalar_terms(terms),
         _handle=handle,
     )
 

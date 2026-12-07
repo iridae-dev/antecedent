@@ -532,15 +532,14 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let expected_parent = 0.8 * 0.5 + 0.2 * mu;
     let expected_child = 0.5 * 0.9 + 0.5 * mu;
     let MechanismForm::LinearGaussian { coefficients, intercept, .. } =
-        pooled.pooled().expect("a scalar pooling").parent().form()
+        pooled.pooled().parent().form()
     else {
         panic!("a linear-Gaussian mechanism");
     };
     near(coefficients[0].1, expected_parent);
     let mu0 = (20.0 * 0.2 + 12.5 * 0.6) / 32.5;
     near(*intercept, 0.8 * 0.2 + 0.2 * mu0);
-    let MechanismForm::LinearGaussian { coefficients, .. } =
-        pooled.pooled().expect("a scalar pooling").children()[0].form()
+    let MechanismForm::LinearGaussian { coefficients, .. } = pooled.pooled().children()[0].form()
     else {
         panic!("a linear-Gaussian mechanism");
     };
@@ -1278,11 +1277,11 @@ fn a_diagonal_joint_pooling_matches_the_scalar_pooling_of_each_coordinate() {
         )
         .unwrap();
     // The slope coordinate has the same between-context variance in both routes.
-    let scalar_parent = scalar.pooled().expect("a scalar pooling").parent();
+    let scalar_parent = scalar.pooled().parent();
     let MechanismForm::LinearGaussian { coefficients, .. } = scalar_parent.form() else {
         panic!("a linear-Gaussian mechanism");
     };
-    let (mean, _) = joint.joint_posterior(0).unwrap();
+    let (mean, _) = joint.joint().expect("a joint pooling").posterior(0).unwrap();
     near(mean[1], coefficients[0].1);
 }
 
@@ -1300,14 +1299,13 @@ fn the_members_of_a_joint_pooling_may_be_reordered_without_changing_their_poster
     let mut request = joint_request(&fx, &versions, &covariance, between());
     request.children.reverse();
     let swapped = session.pool(&request, &fx.ledger, &ctx()).unwrap();
-    let (a, _) = straight.joint_posterior(1).unwrap();
-    let (b, _) = swapped.joint_posterior(2).unwrap();
+    let (a, _) = straight.joint().expect("a joint pooling").posterior(1).unwrap();
+    let (b, _) = swapped.joint().expect("a joint pooling").posterior(2).unwrap();
     for (x, y) in a.iter().zip(&b) {
         near(*x, *y);
     }
     // A scalar pooling still has no joint summaries, and a joint one has no scalar terms.
-    assert!(straight.pooled().is_none());
-    assert!(straight.joint_admission().is_some());
+    assert!(straight.joint().is_some());
 }
 
 #[test]

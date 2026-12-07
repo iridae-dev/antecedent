@@ -294,10 +294,9 @@ fn joint_pooling(r: &mut Reader) {
         joint: Some(JointPoolingSpec {
             coordinates: None,
             between: match flags % 4 {
-                0 => JointBetweenSpec::Fixed(between),
+                0 | 3 => JointBetweenSpec::Fixed(between),
                 1 => JointBetweenSpec::EstimatedReml,
-                2 => JointBetweenSpec::EstimatedDersimonianLaird,
-                _ => JointBetweenSpec::Uncertain,
+                _ => JointBetweenSpec::EstimatedDersimonianLaird,
             },
             covariance_id: "between".into(),
             members: vec![joint_member(within_parent), joint_member(within_child)],
@@ -307,7 +306,7 @@ fn joint_pooling(r: &mut Reader) {
         return;
     };
     for member in 0..2 {
-        if let Some((_, covariance)) = pooled.joint_posterior(member) {
+        if let Some((_, covariance)) = pooled.joint().expect("a joint pooling").posterior(member) {
             assert!((covariance[1] - covariance[2]).abs() <= 1e-9 * (1.0 + covariance[1].abs()));
         }
     }

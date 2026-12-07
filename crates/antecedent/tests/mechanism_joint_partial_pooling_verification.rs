@@ -311,18 +311,27 @@ fn a_diagonal_covariance_reduces_to_the_scalar_pooling_of_each_coordinate() {
         c.pool(&fx, Exchangeability::ParentAndChildren, JointBetweenSpec::Fixed(diag2(1.0, 4.0)));
     // Coordinate 1: weights (1/2, 1/4), common mean 5/3, own weights (1/2, 1/4).
     // Coordinate 2: weights (1/8, 1/8), common mean 8, own weight 1/2.
-    let (mean0, cov0) = pooled.joint_posterior(0).unwrap();
-    let (mean1, cov1) = pooled.joint_posterior(1).unwrap();
+    let (mean0, cov0) = pooled.joint().expect("a joint pooling").posterior(0).unwrap();
+    let (mean1, cov1) = pooled.joint().expect("a joint pooling").posterior(1).unwrap();
     near_all(&mean0, &[4.0 / 3.0, 9.0]);
     near_all(&mean1, &[2.0, 7.0]);
     near_all(&cov0, &[5.0 / 6.0, 0.0, 0.0, 3.0]);
     near_all(&cov1, &[3.0 / 2.0, 0.0, 0.0, 3.0]);
-    near_all(&pooled.joint_cross_covariance(0, 1).unwrap(), &[0.5, 0.0, 0.0, 1.0]);
-    let (common, common_covariance) = pooled.common_mean().unwrap();
+    near_all(
+        &pooled.joint().expect("a joint pooling").cross_covariance(0, 1).unwrap(),
+        &[0.5, 0.0, 0.0, 1.0],
+    );
+    let (common, common_covariance) = pooled.joint().expect("a joint pooling").common_mean();
     near_all(common, &[5.0 / 3.0, 8.0]);
     near_all(common_covariance, &[4.0 / 3.0, 0.0, 0.0, 4.0]);
-    near_all(pooled.own_weights(0).unwrap(), &[0.5, 0.0, 0.0, 0.5]);
-    near_all(pooled.own_weights(1).unwrap(), &[0.25, 0.0, 0.0, 0.5]);
+    near_all(
+        pooled.joint().expect("a joint pooling").own_weights(0).unwrap(),
+        &[0.5, 0.0, 0.0, 0.5],
+    );
+    near_all(
+        pooled.joint().expect("a joint pooling").own_weights(1).unwrap(),
+        &[0.25, 0.0, 0.0, 0.5],
+    );
 }
 
 // ----------------------------------------------------------------------------------- item 2, 3
@@ -335,20 +344,20 @@ fn a_correlated_two_parameter_example_has_the_independently_derived_posterior() 
     let c = contexts(&fx, &[[1.0, 0.0], [0.0, 1.0]], &[correlated(), correlated()]);
     let pooled =
         c.pool(&fx, Exchangeability::ParentAndChildren, JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
-    let (common, common_covariance) = pooled.common_mean().unwrap();
+    let (common, common_covariance) = pooled.joint().expect("a joint pooling").common_mean();
     near_all(common, &[0.5, 0.5]);
     near_all(common_covariance, &[2.0, 0.5, 0.5, 2.0]);
     let weights = [8.0 / 15.0, -2.0 / 15.0, -2.0 / 15.0, 8.0 / 15.0];
-    near_all(pooled.own_weights(0).unwrap(), &weights);
-    let (mean0, cov0) = pooled.joint_posterior(0).unwrap();
-    let (mean1, cov1) = pooled.joint_posterior(1).unwrap();
+    near_all(pooled.joint().expect("a joint pooling").own_weights(0).unwrap(), &weights);
+    let (mean0, cov0) = pooled.joint().expect("a joint pooling").posterior(0).unwrap();
+    let (mean1, cov1) = pooled.joint().expect("a joint pooling").posterior(1).unwrap();
     near_all(&mean0, &[5.0 / 6.0, 1.0 / 6.0]);
     near_all(&mean1, &[1.0 / 6.0, 5.0 / 6.0]);
     let within = [22.0 / 15.0, 19.0 / 30.0, 19.0 / 30.0, 22.0 / 15.0];
     near_all(&cov0, &within);
     near_all(&cov1, &within);
     near_all(
-        &pooled.joint_cross_covariance(0, 1).unwrap(),
+        &pooled.joint().expect("a joint pooling").cross_covariance(0, 1).unwrap(),
         &[8.0 / 15.0, 11.0 / 30.0, 11.0 / 30.0, 8.0 / 15.0],
     );
 }
@@ -362,8 +371,8 @@ fn evidence_about_one_parameter_informs_another() {
     let pooled =
         c.pool(&fx, Exchangeability::ParentAndChildren, JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
     // Both contexts observed the second coordinate at 0; the scalar route gives (1/2, 0).
-    let (mean0, cov0) = pooled.joint_posterior(0).unwrap();
-    let (mean1, _) = pooled.joint_posterior(1).unwrap();
+    let (mean0, cov0) = pooled.joint().expect("a joint pooling").posterior(0).unwrap();
+    let (mean1, _) = pooled.joint().expect("a joint pooling").posterior(1).unwrap();
     near_all(&mean0, &[8.0 / 15.0, -2.0 / 15.0]);
     near_all(&mean1, &[-8.0 / 15.0, 2.0 / 15.0]);
     near_all(&cov0, &[22.0 / 15.0, 19.0 / 30.0, 19.0 / 30.0, 22.0 / 15.0]);
@@ -385,7 +394,7 @@ fn a_nonlinear_decision_depends_on_the_retained_covariance() {
             Exchangeability::ParentAndChildren,
             JointBetweenSpec::Fixed(diag2(2.0, 2.0)),
         );
-        let (mean, covariance) = pooled.joint_posterior(0).unwrap();
+        let (mean, covariance) = pooled.joint().expect("a joint pooling").posterior(0).unwrap();
         near_all(&mean, &[1.0, -0.1]);
         near(covariance[0], 22.0 / 15.0);
         near(covariance[3], 22.0 / 15.0);
@@ -417,7 +426,7 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
     };
     let fixed = |values: Vec<f64>| base(JointBetweenSpec::Fixed(values));
 
-    // The between-context covariance: shape, non-finite, asymmetric, indefinite, uncertain.
+    // The between-context covariance: shape, non-finite, asymmetric, indefinite.
     let r = refused(fixed(vec![2.0, 0.0, 2.0]), &fx.ledger);
     assert!(details(&r).contains(&reason::JOINT_POOLING_COVARIANCE_SHAPE));
     let r = refused(fixed(vec![2.0, 0.0, 0.0, f64::NAN]), &fx.ledger);
@@ -426,8 +435,6 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
     assert!(details(&r).contains(&reason::JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC));
     let r = refused(fixed(vec![1.0, 1.1, 1.1, 1.0]), &fx.ledger);
     assert!(details(&r).contains(&reason::JOINT_POOLING_COVARIANCE_NOT_PSD));
-    let r = refused(base(JointBetweenSpec::Uncertain), &fx.ledger);
-    assert!(details(&r).contains(&reason::JOINT_POOLING_COVARIANCE_TREATMENT_UNSUPPORTED));
 
     // Coordinates repeated.
     let mut repeated = c.joint(JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
@@ -486,7 +493,10 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
     let again =
         c.pool(&fx, Exchangeability::ParentAndChildren, JointBetweenSpec::Fixed(diag2(2.0, 2.0)));
     assert_eq!(c.session.version_of("Y"), before);
-    near_all(&again.joint_posterior(0).unwrap().0, &[5.0 / 6.0, 1.0 / 6.0]);
+    near_all(
+        &again.joint().expect("a joint pooling").posterior(0).unwrap().0,
+        &[5.0 / 6.0, 1.0 / 6.0],
+    );
 }
 
 // ----------------------------------------------------------------------------------- item 7
@@ -666,10 +676,10 @@ fn an_estimated_diagonal_between_covariance_is_the_scalar_estimate_per_coordinat
     let c = three_contexts(&fx, [0.0, 1.0, 2.0], [1.0, 1.0, 1.0]);
     let pooled = c.pool(&fx, Exchangeability::ParentAndChildren, JointBetweenSpec::EstimatedReml);
     // Coordinate 1: sample variance 1 less 1/4 is 3/4; coordinate 2 has none and pools fully.
-    near_all(pooled.between_covariance().unwrap(), &[0.75, 0.0, 0.0, 0.0]);
-    let (mean0, cov0) = pooled.joint_posterior(0).unwrap();
-    let (mean1, _) = pooled.joint_posterior(1).unwrap();
-    let (mean2, _) = pooled.joint_posterior(2).unwrap();
+    near_all(pooled.joint().expect("a joint pooling").between_covariance(), &[0.75, 0.0, 0.0, 0.0]);
+    let (mean0, cov0) = pooled.joint().expect("a joint pooling").posterior(0).unwrap();
+    let (mean1, _) = pooled.joint().expect("a joint pooling").posterior(1).unwrap();
+    let (mean2, _) = pooled.joint().expect("a joint pooling").posterior(2).unwrap();
     near_all(&mean0, &[0.25, 1.0]);
     near_all(&mean1, &[1.0, 1.0]);
     near_all(&mean2, &[1.75, 1.0]);
@@ -692,17 +702,18 @@ fn contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean_jo
         Exchangeability::ChildrenAroundParent,
         JointBetweenSpec::Fixed(diag2(2.0, 2.0)),
     );
-    let (common, common_covariance) = pooled.common_mean().unwrap();
+    let (common, common_covariance) = pooled.joint().expect("a joint pooling").common_mean();
     near_all(common, &[0.0, 0.0]);
     near_all(common_covariance, &[54.0 / 55.0, 21.0 / 55.0, 21.0 / 55.0, 54.0 / 55.0]);
-    let (parent, parent_covariance) = pooled.joint_posterior(0).unwrap();
+    let (parent, parent_covariance) =
+        pooled.joint().expect("a joint pooling").posterior(0).unwrap();
     near_all(&parent, &[0.0, 0.0]);
     near_all(&parent_covariance, &correlated());
-    let (child, child_covariance) = pooled.joint_posterior(1).unwrap();
+    let (child, child_covariance) = pooled.joint().expect("a joint pooling").posterior(1).unwrap();
     near_all(&child, &[8.0 / 15.0, -2.0 / 15.0]);
     near_all(&child_covariance, &[40.0 / 33.0, 79.0 / 165.0, 79.0 / 165.0, 40.0 / 33.0]);
     near_all(
-        &pooled.joint_cross_covariance(1, 2).unwrap(),
+        &pooled.joint().expect("a joint pooling").cross_covariance(1, 2).unwrap(),
         &[46.0 / 165.0, 7.0 / 33.0, 7.0 / 33.0, 46.0 / 165.0],
     );
 }

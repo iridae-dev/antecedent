@@ -34,6 +34,7 @@ use antecedent_model::compose::joint_pooling::{
     DiagonalEstimator, JointBetween, JointPooled, JointPoolingError, JointUnit,
     joint_posterior_rows, pool_joint,
 };
+use antecedent_model::compose::pooling::{JointScalarView, PooledMechanisms, PoolingTarget};
 use antecedent_model::compose::{
     CrossCovarianceBlock, MechanismForm, MechanismUncertainty, ParameterId, ParameterTerm,
     UncertaintyMeaning,
@@ -57,9 +58,6 @@ pub enum JointBetweenSpec {
     EstimatedReml,
     /// A diagonal plug-in by the `DerSimonian`-Laird moment estimate. No coverage is claimed.
     EstimatedDersimonianLaird,
-    /// Uncertainty over the covariance, or an unrestricted covariance estimate. Not represented:
-    /// always refused.
-    Uncertain,
 }
 
 /// How the within-context covariance of one context is declared.
@@ -314,7 +312,6 @@ impl MechanismRevisionSession {
                         | JointBetweenSpec::EstimatedDersimonianLaird => {
                             JointBetweenKind::EstimatedDiagonal
                         }
-                        JointBetweenSpec::Uncertain => JointBetweenKind::Uncertain,
                     },
                     covariance_id: joint.covariance_id.clone(),
                 };
@@ -523,9 +520,6 @@ impl MechanismRevisionSession {
                     JointBetweenSpec::EstimatedDersimonianLaird => {
                         (JointBetween::EstimatedDiagonal(DiagonalEstimator::DerSimonianLaird), ())
                     }
-                    JointBetweenSpec::Uncertain => {
-                        return Err(invalid("an uncertain covariance is not represented"));
-                    }
                 };
                 let total = units.len().checked_mul(d);
                 let ops = total
@@ -565,9 +559,10 @@ impl MechanismRevisionSession {
                     member_outputs,
                     parent: units[0].clone(),
                 };
+                let pooled = scalar_view(&state)?;
                 Ok(PooledMechanismSet {
                     admission: admission.admission.clone(),
-                    pooled: None,
+                    pooled,
                     parent: member_inputs[0][0].clone(),
                     children: member_inputs[1..].iter().map(|m| m[0].clone()).collect(),
                     premises: None,
@@ -579,6 +574,97 @@ impl MechanismRevisionSession {
             },
         )
     }
+}
+
+/// The pooled mechanism `k` of context `member`: the pooled means and the full marginal posterior
+/// covariance over its own parameters (off-diagonal included).
+fn marginal_input(state: &JointState, member: usize, k: usize) -> Result<MechanismInput, Refusal> {
+    let (mean, cov) =
+        state.posterior(member).ok_or_else(|| invalid(format!("no context {member}")))?;
+    let d = state.coordinates.len();
+    let template = state.member_inputs[member]
+        .get(k)
+        .ok_or_else(|| invalid(format!("no mechanism {k} in context {member}")))?;
+    let variable = variable_of(template).to_owned();
+    let (_, sigma, coefficients) =
+        linear_terms(template).ok_or_else(|| invalid("a linear-Gaussian mechanism"))?;
+    let idx = |term: &ParameterTerm| {
+        state
+            .index_of(&variable, term)
+            .ok_or_else(|| invalid("a pooled parameter is not a coordinate"))
+    };
+    let intercept = mean[idx(&ParameterTerm::Intercept)?];
+    let mut pooled_coefficients = Vec::new();
+    for (name, _) in &coefficients {
+        pooled_coefficients
+            .push((name.clone(), mean[idx(&ParameterTerm::Coefficient(name.clone()))?]));
+    }
+    let terms = terms_of(template);
+    let width = terms.len();
+    let mut covariance = vec![0.0; width * width];
+    for (a, ta) in terms.iter().enumerate() {
+        for (b, tb) in terms.iter().enumerate() {
+            covariance[a * width + b] = cov[idx(ta)? * d + idx(tb)?];
+        }
+    }
+    let mut input = template.clone();
+    input.source =
+        MechanismSource::FittedLinear { intercept, sigma, coefficients: pooled_coefficients };
+    input.uncertainty = Some(MechanismUncertainty {
+        meaning: UncertaintyMeaning::Posterior,
+        parameters: terms,
+        covariance,
+    });
+    input.declaration.artifact_id =
+        format!("mechanism_joint_partial_pooling:{}", state.admission.identity().to_hex());
+    Ok(input)
+}
+
+/// The scalar summary of a joint pooling: the first pooled variable's marginal mechanisms and the
+/// per-coordinate between-context variance, common mean, own weights and standard errors.
+fn scalar_view(state: &JointState) -> Result<PooledMechanisms, Refusal> {
+    let contexts = state.member_inputs.len();
+    let mut forms = Vec::with_capacity(contexts);
+    let mut posteriors = Vec::with_capacity(contexts);
+    for member in 0..contexts {
+        let input = marginal_input(state, member, 0)?;
+        let uncertainty = input.uncertainty.clone().ok_or_else(|| invalid("a posterior law"))?;
+        forms.push((input.source.form(), uncertainty));
+        posteriors.push(state.posterior(member).ok_or_else(|| invalid("a context posterior"))?);
+    }
+    let template = &state.member_inputs[0][0];
+    let variable = variable_of(template).to_owned();
+    let d = state.coordinates.len();
+    let (common, common_covariance) =
+        (&state.pooled.common_mean, &state.pooled.common_mean_covariance);
+    let mut terms = Vec::new();
+    for term in terms_of(template) {
+        let idx = state
+            .index_of(&variable, &term)
+            .ok_or_else(|| invalid("a pooled parameter is not a coordinate"))?;
+        terms.push(JointScalarView {
+            target: match &term {
+                ParameterTerm::Intercept => PoolingTarget::Intercept,
+                ParameterTerm::Coefficient(parent) => PoolingTarget::Coefficient(parent.clone()),
+            },
+            tau_squared: state.pooled.between[idx * d + idx],
+            common_mean: common[idx],
+            common_mean_standard_error: common_covariance[idx * d + idx].sqrt(),
+            own_weights: (0..contexts)
+                .map(|member| {
+                    state
+                        .unit_of(member)
+                        .and_then(|u| state.pooled.own_weights.get(u))
+                        .map_or(1.0, |b| b[idx * d + idx])
+                })
+                .collect(),
+            posterior_standard_errors: posteriors
+                .iter()
+                .map(|(_, c)| c[idx * d + idx].sqrt())
+                .collect(),
+        });
+    }
+    Ok(PooledMechanisms::from_joint_marginals(state.exchangeability, forms, terms))
 }
 
 impl JointState {
@@ -610,43 +696,44 @@ impl JointState {
     }
 }
 
-impl PooledMechanismSet {
-    /// What the joint admission granted, for a joint pooling.
+/// The aligned joint posterior of a joint pooling: the ordered coordinates, and for every context
+/// the posterior mean and the covariance over all of them, with the covariance between contexts.
+#[derive(Clone, Copy, Debug)]
+pub struct JointPosterior<'a> {
+    state: &'a JointState,
+}
+
+impl JointPosterior<'_> {
+    /// What the joint admission granted.
     #[must_use]
-    pub fn joint_admission(&self) -> Option<&JointPoolingAdmission> {
-        self.joint.as_ref().map(|j| &j.admission)
+    pub fn admission(&self) -> &JointPoolingAdmission {
+        &self.state.admission
     }
 
-    /// The exchangeability a joint pooling declared.
+    /// The exchangeability the pooling declared.
     #[must_use]
-    pub fn joint_exchangeability(&self) -> Option<super::ModelExchangeability> {
-        self.joint.as_ref().map(|j| j.exchangeability)
+    pub fn exchangeability(&self) -> super::ModelExchangeability {
+        self.state.exchangeability
     }
 
-    /// The number of contexts (parent first) of the pooling.
+    /// The ordered coordinates.
     #[must_use]
-    pub fn member_count(&self) -> usize {
-        self.children.len() + 1
-    }
-
-    /// The ordered coordinates of a joint pooling.
-    #[must_use]
-    pub fn joint_coordinates(&self) -> Option<&[ParameterId]> {
-        self.joint.as_ref().map(|j| j.coordinates.as_slice())
+    pub fn coordinates(&self) -> &[ParameterId] {
+        &self.state.coordinates
     }
 
     /// The posterior mean and covariance (row-major over the coordinates) of context `member`,
-    /// parent first, of a joint pooling.
+    /// parent first.
     #[must_use]
-    pub fn joint_posterior(&self, member: usize) -> Option<(Vec<f64>, Vec<f64>)> {
-        self.joint.as_ref()?.posterior(member)
+    pub fn posterior(&self, member: usize) -> Option<(Vec<f64>, Vec<f64>)> {
+        self.state.posterior(member)
     }
 
     /// The posterior covariance between the parameters of contexts `a` and `b` (rows: `a`),
     /// created by their common mean. `None` for a context that is not an exchangeable unit.
     #[must_use]
-    pub fn joint_cross_covariance(&self, a: usize, b: usize) -> Option<Vec<f64>> {
-        let state = self.joint.as_ref()?;
+    pub fn cross_covariance(&self, a: usize, b: usize) -> Option<Vec<f64>> {
+        let state = self.state;
         let (ua, ub) = (state.unit_of(a)?, state.unit_of(b)?);
         let d = state.coordinates.len();
         let total = state.pooled.total_dimension();
@@ -659,25 +746,36 @@ impl PooledMechanismSet {
         Some(out)
     }
 
-    /// The between-context covariance a joint pooling used.
+    /// The between-context covariance used.
     #[must_use]
-    pub fn between_covariance(&self) -> Option<&[f64]> {
-        self.joint.as_ref().map(|j| j.pooled.between.as_slice())
+    pub fn between_covariance(&self) -> &[f64] {
+        &self.state.pooled.between
     }
 
-    /// The posterior mean and covariance of the common mean of a joint pooling.
+    /// The posterior mean and covariance of the common mean.
     #[must_use]
-    pub fn common_mean(&self) -> Option<(&[f64], &[f64])> {
-        self.joint
-            .as_ref()
-            .map(|j| (j.pooled.common_mean.as_slice(), j.pooled.common_mean_covariance.as_slice()))
+    pub fn common_mean(&self) -> (&[f64], &[f64]) {
+        (&self.state.pooled.common_mean, &self.state.pooled.common_mean_covariance)
     }
 
-    /// The own-weight matrix `B` of context `member` of a joint pooling.
+    /// The own-weight matrix `B` of context `member`.
     #[must_use]
     pub fn own_weights(&self, member: usize) -> Option<&[f64]> {
-        let state = self.joint.as_ref()?;
-        state.pooled.own_weights.get(state.unit_of(member)?).map(Vec::as_slice)
+        self.state.pooled.own_weights.get(self.state.unit_of(member)?).map(Vec::as_slice)
+    }
+}
+
+impl PooledMechanismSet {
+    /// The joint posterior of a joint pooling; `None` for a scalar pooling.
+    #[must_use]
+    pub fn joint(&self) -> Option<JointPosterior<'_>> {
+        self.joint.as_deref().map(|state| JointPosterior { state })
+    }
+
+    /// The number of contexts (parent first) of the pooling.
+    #[must_use]
+    pub fn member_count(&self) -> usize {
+        self.children.len() + 1
     }
 
     /// The pooled mechanisms of context `member` (parent first), one per pooled variable, with the
@@ -687,49 +785,11 @@ impl PooledMechanismSet {
     /// A pooling that is not joint or a context that does not exist.
     pub fn member_mechanisms(&self, member: usize) -> Result<Vec<MechanismInput>, Refusal> {
         let state = self.joint.as_ref().ok_or_else(|| invalid("the pooling is not joint"))?;
-        let (mean, cov) =
-            state.posterior(member).ok_or_else(|| invalid(format!("no context {member}")))?;
-        let d = state.coordinates.len();
-        let mut out = Vec::new();
-        for template in &state.member_inputs[member] {
-            let variable = variable_of(template).to_owned();
-            let (_, sigma, coefficients) =
-                linear_terms(template).ok_or_else(|| invalid("a linear-Gaussian mechanism"))?;
-            let idx = |term: &ParameterTerm| {
-                state
-                    .index_of(&variable, term)
-                    .ok_or_else(|| invalid("a pooled parameter is not a coordinate"))
-            };
-            let intercept = mean[idx(&ParameterTerm::Intercept)?];
-            let mut pooled_coefficients = Vec::new();
-            for (name, _) in &coefficients {
-                pooled_coefficients
-                    .push((name.clone(), mean[idx(&ParameterTerm::Coefficient(name.clone()))?]));
-            }
-            let terms = terms_of(template);
-            let k = terms.len();
-            let mut covariance = vec![0.0; k * k];
-            for (a, ta) in terms.iter().enumerate() {
-                for (b, tb) in terms.iter().enumerate() {
-                    covariance[a * k + b] = cov[idx(ta)? * d + idx(tb)?];
-                }
-            }
-            let mut input = template.clone();
-            input.source = MechanismSource::FittedLinear {
-                intercept,
-                sigma,
-                coefficients: pooled_coefficients,
-            };
-            input.uncertainty = Some(MechanismUncertainty {
-                meaning: UncertaintyMeaning::Posterior,
-                parameters: terms,
-                covariance,
-            });
-            input.declaration.artifact_id =
-                format!("mechanism_joint_partial_pooling:{}", state.admission.identity().to_hex());
-            out.push(input);
+        let count = state.member_inputs.get(member).map_or(0, Vec::len);
+        if count == 0 {
+            return Err(invalid(format!("no context {member}")));
         }
-        Ok(out)
+        (0..count).map(|k| marginal_input(state, member, k)).collect()
     }
 
     /// The dependence a composition of `variables` in context `member` needs, from the pooled

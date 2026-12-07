@@ -1303,7 +1303,6 @@ fn parse_joint(value: &Json) -> PyResult<JointPoolingSpec> {
             "fixed" => JointBetweenSpec::Fixed(reals_of(spec, "values")?),
             "reml" => JointBetweenSpec::EstimatedReml,
             "dersimonian_laird" => JointBetweenSpec::EstimatedDersimonianLaird,
-            "uncertain" => JointBetweenSpec::Uncertain,
             other => {
                 return Err(crate::value_err(format!(
                     "unknown between-context treatment `{other}`"
@@ -1437,10 +1436,7 @@ impl PooledHandle {
     /// The pooled summary of every scalar: the between-context variance used, the common
     /// mean and the weight each context keeps on its own estimate (parent first).
     fn terms_json(&self) -> PyResult<String> {
-        let pooled = self
-            .inner
-            .pooled()
-            .ok_or_else(|| crate::value_err("the pooling is joint; read `joint_json`"))?;
+        let pooled = self.inner.pooled();
         Ok(json!({
             "exchangeability": match pooled.exchangeability() {
                 ModelExchangeability::ParentAndChildren => "parent_and_children",
@@ -1460,37 +1456,36 @@ impl PooledHandle {
 
     /// Whether the pooling is joint.
     fn is_joint(&self) -> bool {
-        self.inner.joint_admission().is_some()
+        self.inner.joint().is_some()
     }
 
     /// The joint pooling's summaries: coordinates, admission, between-context covariance,
     /// common mean, and per-context posterior mean, covariance and own weights.
     fn joint_json(&self) -> PyResult<String> {
-        let admission = self
-            .inner
-            .joint_admission()
-            .ok_or_else(|| crate::value_err("the pooling is not joint"))?;
-        let coordinates = self.inner.joint_coordinates().unwrap_or(&[]);
+        let joint =
+            self.inner.joint().ok_or_else(|| crate::value_err("the pooling is not joint"))?;
+        let admission = joint.admission();
+        let coordinates = joint.coordinates();
         let contexts = self.inner.member_count();
-        let (mean, mean_covariance) = self.inner.common_mean().unzip();
+        let (mean, mean_covariance) = joint.common_mean();
         Ok(json!({
             "identity": admission.identity().to_hex(),
-            "exchangeability": match self.inner.joint_exchangeability() {
-                Some(ModelExchangeability::ChildrenAroundParent) => "children_around_parent",
+            "exchangeability": match joint.exchangeability() {
+                ModelExchangeability::ChildrenAroundParent => "children_around_parent",
                 _ => "parent_and_children",
             },
             "coordinates": coordinates.iter().map(parameter_json).collect::<Vec<_>>(),
             "between_kind": format!("{:?}", admission.between).to_lowercase(),
             "covariance_id": admission.covariance_id,
-            "between_covariance": self.inner.between_covariance(),
+            "between_covariance": joint.between_covariance(),
             "common_mean": mean,
             "common_mean_covariance": mean_covariance,
             "contexts": (0..contexts).map(|m| {
-                let posterior = self.inner.joint_posterior(m);
+                let posterior = joint.posterior(m);
                 json!({
                     "mean": posterior.as_ref().map(|p| p.0.clone()),
                     "covariance": posterior.as_ref().map(|p| p.1.clone()),
-                    "own_weights": self.inner.own_weights(m),
+                    "own_weights": joint.own_weights(m),
                 })
             }).collect::<Vec<_>>(),
         })
@@ -1499,7 +1494,7 @@ impl PooledHandle {
 
     /// The posterior covariance between the parameters of contexts `a` and `b`.
     fn joint_cross_covariance(&self, a: usize, b: usize) -> Option<Vec<f64>> {
-        self.inner.joint_cross_covariance(a, b)
+        self.inner.joint()?.cross_covariance(a, b)
     }
 
     /// The mechanisms of context `member` of a joint pooling, as numbers of a composition.

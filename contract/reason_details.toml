@@ -20058,12 +20058,6 @@ codes = ["route_not_supported"]
 meaning = "A mechanism of a joint pooling is not linear-Gaussian; no covariance semantics are established for its parameters."
 
 [[detail]]
-id = "mechanism_revision.joint_pooling_covariance_treatment_unsupported"
-family = "mechanism_revision"
-codes = ["route_not_supported"]
-meaning = "The between-context covariance is declared uncertain or unrestricted; only a fixed covariance and a plug-in diagonal estimate are pooled."
-
-[[detail]]
 id = "mechanism_revision.joint_pooling_representation_unsupported"
 family = "mechanism_revision"
 codes = ["joint_law_required"]

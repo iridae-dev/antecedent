@@ -125,10 +125,9 @@ Linear algebra uses the existing kernels: `antecedent_stats::gram` (Cholesky, so
 semidefinite matrix) and `antecedent_stats::synthesis::random_effects_reml` and
 `random_effects_dersimonian_laird` for the estimated diagonal below. There is no new solver.
 
-### The between-context covariance: fixed, estimated and uncertain are three claims
+### The between-context covariance: fixed and estimated are two claims
 
-Fixed, estimated and uncertain covariance are scientifically distinct and the request names
-which it makes:
+Fixed and estimated covariance are scientifically distinct and the request names which it makes:
 
 - **Fixed** (`BetweenContext::Fixed`): a full `d x d` matrix the analyst declares, under a named
   covariance declaration id. The pooled posterior is the exact posterior given it. This is the
@@ -142,9 +141,8 @@ which it makes:
   the true parameters, understates its own uncertainty, and *no coverage is claimed for it*
   (as for the scalar plug-in of ADR 0047). It reduces to the scalar route with the same treatment
   coordinate by coordinate.
-- **Uncertain** (a prior over `T`, or an unrestricted covariance estimate): not part of this
-  decision. A request for it is refused with `joint_pooling_covariance_treatment_unsupported`;
-  nothing is silently replaced by a fixed or an estimated value. It is a separate extension.
+- A prior over `T` or an unrestricted covariance estimate is not offered: the request has no
+  way to express it, so nothing can be silently replaced by a fixed or an estimated value.
 
 The covariance declaration id and the treatment are premises of the artifact.
 
@@ -289,7 +287,6 @@ say it (the existing `pooling_*` details keep every condition they already name)
 | `joint_pooling_coordinates_incompatible` | coordinates repeated, not covering, or members whose variables, parameters or order differ |
 | `joint_pooling_dependence_unsupported` | contributing evidence declared dependent in a way the pooling likelihood does not represent |
 | `joint_pooling_family_unsupported` | a mechanism that is not linear-Gaussian |
-| `joint_pooling_covariance_treatment_unsupported` | an uncertain or unrestricted covariance treatment |
 | `joint_pooling_representation_unsupported` | a downstream consumer cannot represent the pooled dependence, or a composition variable is neither pooled nor declared independent |
 | `joint_pooling_draws_invalid` | a joint law asked with too few rows or a member that is not exchangeable |
 

@@ -125,7 +125,7 @@ def pooled_pair(estimates, sign: float, evidence: Evidence, **kwargs):
 def test_the_pooled_posterior_keeps_the_covariance_between_parameters():
     evidence = Evidence()
     _, pooled = pooled_pair([(1.0, 0.0), (0.0, 1.0)], 1.0, evidence)
-    assert pooled.joint is not None and pooled.terms == ()
+    assert pooled.joint is not None
     first, second = pooled.joint.contexts
     assert first["mean"] == pytest.approx((5 / 6, 1 / 6), abs=TOL)
     assert second["mean"] == pytest.approx((1 / 6, 5 / 6), abs=TOL)
@@ -271,8 +271,6 @@ def test_a_joint_pooling_is_refused_for_each_unrepresentable_input():
         )[1]
     )
     assert DETAIL.POOLING_EVIDENCE_DOUBLE_COUNTED in error.details
-    error = refusal_of(lambda: _pool_with_between(mr.JointBetween.uncertain(), Evidence()))
-    assert DETAIL.JOINT_POOLING_COVARIANCE_TREATMENT_UNSUPPORTED in error.details
     error = refusal_of(
         lambda: _pool_with_between(mr.JointBetween.fixed((2.0, 0.1, 0.0, 2.0)), Evidence())
     )

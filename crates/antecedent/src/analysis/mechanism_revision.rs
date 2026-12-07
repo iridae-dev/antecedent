@@ -1153,7 +1153,7 @@ impl MechanismRevisionSession {
                 .map_err(|e| artifact_refusal(&e))?;
                 Ok(PooledMechanismSet {
                     admission,
-                    pooled: Some(pooled),
+                    pooled,
                     parent: parent_input.clone(),
                     children: child_inputs.iter().map(|i| (*i).clone()).collect(),
                     premises: Some(premises),
@@ -1652,7 +1652,7 @@ pub struct MechanismPoolingRequest {
 #[derive(Clone, Debug)]
 pub struct PooledMechanismSet {
     admission: PoolingAdmission,
-    pooled: Option<PooledMechanisms>,
+    pooled: PooledMechanisms,
     parent: MechanismInput,
     children: Vec<MechanismInput>,
     premises: Option<PoolingPremisesWire>,
@@ -1694,25 +1694,18 @@ impl PooledMechanismSet {
     }
 
     /// The pooled mechanisms and the per-term summaries (between-context variance, common
-    /// mean, each context's own weight) of a scalar pooling; `None` for a joint pooling, whose
-    /// result is read through [`Self::joint_posterior`] and [`Self::member_mechanisms`].
+    /// mean, each context's own weight). For a joint pooling these are the marginal summaries of the
+    /// first pooled variable; the joint posterior is read through [`Self::joint`].
     #[must_use]
-    pub const fn pooled(&self) -> Option<&PooledMechanisms> {
-        self.pooled.as_ref()
+    pub const fn pooled(&self) -> &PooledMechanisms {
+        &self.pooled
     }
 
     /// The pooled parent as the numbers of a mechanism of a composition. A pooled
     /// linear-Gaussian mechanism is labelled fitted; a pooled finite table is labelled declared.
     #[must_use]
     pub fn parent_input(&self) -> MechanismInput {
-        match &self.pooled {
-            Some(pooled) => pooled_input(&self.parent, pooled.parent(), &self.admission),
-            None => self
-                .member_mechanisms(0)
-                .ok()
-                .and_then(|inputs| inputs.into_iter().next())
-                .unwrap_or_else(|| self.parent.clone()),
-        }
+        pooled_input(&self.parent, self.pooled.parent(), &self.admission)
     }
 
     /// The pooled specialization `index` (in the order of the request) as the numbers of a
@@ -1720,12 +1713,7 @@ impl PooledMechanismSet {
     #[must_use]
     pub fn child_input(&self, index: usize) -> Option<MechanismInput> {
         let template = self.children.get(index)?;
-        match &self.pooled {
-            Some(pooled) => {
-                Some(pooled_input(template, pooled.children().get(index)?, &self.admission))
-            }
-            None => self.member_mechanisms(index + 1).ok()?.into_iter().next(),
-        }
+        Some(pooled_input(template, self.pooled.children().get(index)?, &self.admission))
     }
 
     /// A claim resting on the pooled versions.
