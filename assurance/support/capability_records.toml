@@ -33920,14 +33920,14 @@ id = "structural.mechanism_revision_stacked_composition"
 capability = "structural.mechanism_revision_stacked_composition"
 evidence_family = "Two or more fitted alternative compositions of one mechanism set, each with its fit, evidence and identity, and independently retained validation evidence whose observations the ledger shows to be disjoint from every candidate's fit, selection and proposal evidence."
 provider = "antecedent_stats::stacking (weights and Bayesian bootstrap); antecedent_model::compose::stacked (the stacked mixture); antecedent_contract::mechanism_revision (memberships, lineage); antecedent_io_core::mechanism_revision_artifact (replay)."
-inference_claim = "point_only"
+inference_claim = "interval"
 owners = ["antecedent-model", "antecedent-stats", "antecedent-contract", "antecedent-io-core"]
 identity_inputs = ["each candidate composition identity and its mechanism version", "the lineage identity", "validation evidence memberships by role and source", "the validation log densities as IEEE bit patterns", "replicate count and seed", "the query"]
 wire_changes = ["Additive: mechanism_revision_v1 artifact v1 recording a lineage, the evidence memberships, the premises and the result; the premises digest covers all of them and the result is stored as bit patterns and replayed."]
 compatibility = "Additive. No existing artifact, model or route changes; a composition without a lineage keeps exactly the identity it had."
 search = false
 prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model", "evidence_ledger.overlap_accounting", "composition.provenance", "composition.structured_refusals"]
-prerequisite_reason = "Stacking consumes the exact composition of each candidate (a stacked mixture has no meaning unless every candidate is a coherent composition over the same coordinates), the evidence ledger's overlap accounting (validation evidence is admitted only when the ledger shows it disjoint from the fit, selection and proposal evidence; an overlap the ledger cannot compute is refused), the ordered provenance chain and the structured refusal envelope. It inherits no guarantee: the stack is a predictive mixture on the validation rows, not a posterior model probability, and no interval or coverage claim is inherited or supported."
+prerequisite_reason = "Stacking consumes the exact composition of each candidate (a stacked mixture has no meaning unless every candidate is a coherent composition over the same coordinates), the evidence ledger's overlap accounting (validation evidence is admitted only when the ledger shows it disjoint from the fit, selection and proposal evidence; an overlap the ledger cannot compute is refused), the ordered provenance chain and the structured refusal envelope. It inherits no guarantee: the stack is a predictive mixture on the validation rows, not a posterior model probability. The unit's own intervals (the stacked contrast interval and the stacked outcome interval) are claimed at the nominal level on the design the assays score: candidates fitted on disjoint evidence from each other and from the validation evidence, one candidate's structure the generating one."
 bounds = { cancellation = true, memory_limit = "ExecutionContext.memory.hard_limit_bytes" }
 surface_rust = ["crates/antecedent/src/analysis/mechanism_revision.rs"]
 surface = ["python/antecedent/mechanism_revision.py"]
@@ -33963,6 +33963,9 @@ routes = [
   { name = "antecedent_model.stack_finite_tables", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_contract.check_stacking_memberships", stage = "prepare", claim = "none" },
   { name = "antecedent.mechanism_revision.MechanismRevisionSession.stack", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval", stage = "uncertainty", claim = "interval" },
   { name = "antecedent.mechanism_revision.StackedMechanismComposition.export", stage = "representation", claim = "point_only" },
   { name = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", claim = "point_only" },
 ]
@@ -33976,35 +33979,92 @@ fixtures = [
 [[record.inference_outputs]]
 id = "mechanism_revision.stacked_composition.point.1"
 fields = ["stacking weights of the alternatives", "mixture contrast of interventional means", "stacked interventional distribution"]
-method = "Predictive stacking by maximizing the held-out log score of the weighted mixture over validation units (Yao, Vehtari, Simpson and Gelman 2018), with a Bayesian bootstrap over the validation units for the weight variance. Point only."
+method = "Predictive stacking by maximizing the held-out log score of the weighted mixture over validation units (Yao, Vehtari, Simpson and Gelman 2018). The weights and the point mixture carry no interval of their own; the intervals are the products below."
 owner = "antecedent-model"
 operation_or_object = "antecedent_model::compose::stacked"
 public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.stack"]
 closed_producers = []
 independent_consumers = []
-method_source = "crates/antecedent-stats/src/stacking.rs; crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/tests/mechanism_revision_verification.rs"
-truth_design = "Hand-computed closed forms in crates/antecedent/tests/mechanism_revision_verification.rs; a finite fixture check, not a repeated-sampling study. A separate simulation with a known truth is scored by the measurement assay of this unit."
+method_source = "crates/antecedent-stats/src/stacking.rs; crates/antecedent-model/src/compose/stacked.rs"
+truth_design = "Hand-computed closed forms registered by ADR 0047 and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_revision_stacked_composition.symmetric_rows.truth", "mechanism_revision_stacked_composition.closed_form_weight.truth"]
-nominal_level = "none; point-only, no interval or coverage target"
-acceptance_threshold = "Only the asserted value comparisons in crates/antecedent/tests/mechanism_revision_verification.rs; no sampling-coverage threshold is claimed."
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "The stack is a predictive mixture on the validation rows; it is not a posterior model probability, makes no claim about which structure is true, and carries no interval, posterior or sampling guarantee. Whole-method coverage is not_measured."
-truth_grid_allocation = "No repeated-sampling grid allocated; the declared point checks are the cited fixtures."
+boundary = "The stack is a predictive mixture on the validation rows; it is not a posterior model probability and makes no claim about which structure is true."
+truth_grid_allocation = "No repeated-sampling grid; the declared point checks are the cited fixtures."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.contrast_interval.1"
+fields = ["StackedMechanismComposition.contrast_interval"]
+method = "The equal-tailed interval at the stated level of the mixture of normals whose component k is the candidate's contrast and its first-order (delta-method) variance, weighted by the stacking weights."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked::StackedLinearGaussian::contrast_interval"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent-stats/src/stacking.rs"
+truth_design = "Two alternative structures of Y given X (X ~ N(0, 1), Y = X + N(0, 1)); the slope candidate fitted by least squares on its own sample, the null candidate on a second separate sample, the root on a third and the validation rows a fourth, all of n simulated rows and disjoint; the truth is the contrast 1 of the generating model."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_contrast_interval_covers_the_true_contrast"]
+nominal_level = "0.95"
+boundary = "Coverage of the true contrast at 0.95 when the candidates are fitted on evidence disjoint from each other and from the validation rows and one candidate's structure is the generating one. The first-order variance omits second-order terms. No coverage is claimed when no candidate is correctly specified: the stack is a predictive mixture, not a posterior over structures."
+acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
+truth_grid_allocation = "One generating model; n = 100, 200, 400 rows per sample (grid points around 200); 100 Bayesian-bootstrap replicates; n_sim datasets."
+allocated_coverage_records = ["cov.mechanism_stacked_contrast.dag.frequentist.stacked_mixture_central_interval.l95.stacked_contrast_interval_covers_the_true_contrast.v2_validation_not_applicable"]
+inherited_coverage_records = []
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.contrast_uncertainty.1"
+fields = ["StackedMechanismComposition.mean_contrast_uncertainty"]
+method = "The variance of the stacked contrast by the law of total variance: the mean over Bayesian-bootstrap weight replicates of the within-candidate first-order variance (the assumption-free bound across candidates, or the declared-independent sum) plus the variance of the stacked contrast over the replicates. The band is the point plus or minus the normal quantile times its square root."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked::StackedLinearGaussian::mean_contrast_uncertainty"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent-stats/src/stacking.rs"
+truth_design = "The generating model of the contrast interval assay: disjoint fit, root and validation samples of n rows, truth contrast 1."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_contrast_assumption_free_band_covers_the_true_contrast", "crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_contrast_declared_independent_band_covers_the_true_contrast"]
+nominal_level = "0.95"
+boundary = "Coverage of the true contrast by the Wald band of the published variance, under each candidate dependence: the assumption-free bound is conservative and the declared-independent sum is valid for candidates fitted on disjoint evidence, which the design is. First-order variances omit second-order terms; the bootstrap carries selection uncertainty of the weights only through the validation units."
+acceptance_threshold = "The harness coverage band around nominal 0.95 for each assay; a refusal counts as a miss."
+truth_grid_allocation = "One generating model; n = 100, 200, 400 rows per sample; 100 Bayesian-bootstrap replicates; n_sim datasets; each dependence its own assay."
+allocated_coverage_records = ["cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_assumption_free_band_covers_the_true_contrast.v2_validation_not_applicable", "cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_declared_independent_band_covers_the_true_contrast.v2_validation_not_applicable"]
+inherited_coverage_records = []
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.outcome_interval.1"
+fields = ["StackedMechanismComposition.outcome_interval"]
+method = "The equal-tailed interval at the stated level of the stacked outcome law under the intervention: the mixture of the candidates' interventional normal laws at the stacking weights, each candidate taken as exact given its declared mechanisms."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked::StackedLinearGaussian::outcome_interval"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent-stats/src/stacking.rs"
+truth_design = "The generating model of the contrast interval assay; the truth is a new unit's outcome drawn from Y = X + N(0, 1) under do(X = 1)."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_outcome_interval_covers_a_new_unit"]
+nominal_level = "0.95"
+boundary = "Coverage of a new unit's outcome under the intervention at 0.95 when the candidates are fitted on disjoint evidence and one candidate's structure is the generating one. The candidates' parameter uncertainty is omitted, so the interval is a predictive interval for a new unit, narrower than one for the outcome's mean would be; the finite-sample shortfall is the plug-in approximation."
+acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
+truth_grid_allocation = "One generating model; n = 100, 200, 400 rows per sample; 100 Bayesian-bootstrap replicates; n_sim datasets."
+allocated_coverage_records = ["cov.mechanism_stacked_outcome.dag.frequentist.stacked_predictive_central_interval.l95.stacked_outcome_interval_covers_a_new_unit.v2_validation_not_applicable"]
+inherited_coverage_records = []
 
 [[record]]
 id = "structural.mechanism_partial_pooling"
 capability = "structural.mechanism_partial_pooling"
 evidence_family = "A parent mechanism and its contextual specializations, each fitted with its own evidence and reported parameter variances, a declared exchangeability of the specializations around the parent, and ledger sources whose observations are known and pairwise disjoint."
 provider = "antecedent_model::compose::pooling (hierarchical normal partial pooling); antecedent_contract::mechanism_revision (admission, lineage); antecedent_io_core::mechanism_revision_artifact (replay)."
-inference_claim = "point_only"
+inference_claim = "interval"
 owners = ["antecedent-model", "antecedent-stats", "antecedent-contract", "antecedent-io-core"]
 identity_inputs = ["the parent and each specialization: output and parent coordinates, origin, artifact and evidence identities, parameters and reported variances", "the declared exchangeability and its assumption", "the between-context variance treatment and the continuity handling", "the lineage identity and the ledger admission"]
 wire_changes = ["Additive: mechanism_revision_v1 artifact v1 recording a lineage, the evidence memberships, the premises and the result; the premises digest covers all of them and the result is stored as bit patterns and replayed."]
 compatibility = "Additive. No existing artifact, model or route changes; a composition without a lineage keeps exactly the identity it had."
 search = false
 prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model", "evidence_ledger.overlap_accounting", "composition.provenance", "composition.structured_refusals"]
-prerequisite_reason = "Pooling consumes the exact composition of the pooled mechanisms (each pooled mechanism must compose again as a coherent mechanism), the evidence ledger's overlap accounting (the parent's and the specializations' evidence must be pairwise independent: disjoint known observations from active sources), the ordered provenance chain and the structured refusal envelope. It inherits no guarantee: the pooled parameters are exact given the reported variances and the declared between-context treatment, and no interval or coverage claim is inherited or supported."
+prerequisite_reason = "Pooling consumes the exact composition of the pooled mechanisms (each pooled mechanism must compose again as a coherent mechanism), the evidence ledger's overlap accounting (the parent's and the specializations' evidence must be pairwise independent: disjoint known observations from active sources), the ordered provenance chain and the structured refusal envelope. It inherits no guarantee: the pooled parameters are exact given the reported variances and the declared between-context treatment. The unit's own interval of a pooled parameter (the pooled value plus or minus the normal quantile times its posterior standard error) is claimed to cover that context's parameter at the nominal level at a declared between-context variance; an estimated between-context variance is plugged in, and no coverage is claimed for it."
 bounds = { cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/mechanism_revision.rs"]
 surface = ["python/antecedent/mechanism_revision.py"]
@@ -34034,7 +34094,7 @@ refusals = [
 routes = [
   { name = "antecedent_model.pool_mechanism_parameters", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_contract.check_pooling_admission", stage = "prepare", claim = "none" },
-  { name = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", claim = "interval" },
   { name = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", claim = "point_only" },
   { name = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", claim = "point_only" },
 ]
@@ -34048,18 +34108,37 @@ fixtures = [
 [[record.inference_outputs]]
 id = "mechanism_revision.partial_pooling.point.1"
 fields = ["pooled parameters of the parent and each specialization", "between-context variance", "each context weight"]
-method = "Hierarchical normal partial pooling of each scalar parameter with the between-context variance by restricted maximum likelihood or the DerSimonian-Laird moment estimator, or a declared fixed value; each context shrinks toward the common mean in proportion to its reported variance. Point only."
+method = "Hierarchical normal partial pooling of each scalar parameter with the between-context variance by restricted maximum likelihood or the DerSimonian-Laird moment estimator, or a declared fixed value; each context shrinks toward the common mean in proportion to its reported variance. The point values carry no interval of their own; the interval is the product below."
 owner = "antecedent-model"
 operation_or_object = "antecedent_model::compose::pooling"
 public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool"]
 closed_producers = []
 independent_consumers = []
-method_source = "crates/antecedent-model/src/compose/pooling.rs; crates/antecedent/tests/mechanism_revision_verification.rs"
-truth_design = "Hand-computed closed forms in crates/antecedent/tests/mechanism_revision_verification.rs; a finite fixture check, not a repeated-sampling study. A separate simulation with a known truth is scored by the measurement assay of this unit."
+method_source = "crates/antecedent-model/src/compose/pooling.rs; crates/antecedent-stats/src/synthesis.rs"
+truth_design = "Hand-computed closed forms registered by ADR 0047 and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_partial_pooling.fixed_tau.truth"]
-nominal_level = "none; point-only, no interval or coverage target"
-acceptance_threshold = "Only the asserted value comparisons in crates/antecedent/tests/mechanism_revision_verification.rs; no sampling-coverage threshold is claimed."
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
 allocated_coverage_records = []
 inherited_coverage_records = []
-boundary = "Each scalar parameter is pooled on its own, so covariance between the parameters of one mechanism is ignored; the pooled parameters are exact given the reported variances, and an estimated between-context variance is a plug-in value that understates its own uncertainty. No interval, posterior or sampling guarantee is made. Whole-method coverage is not_measured."
-truth_grid_allocation = "No repeated-sampling grid allocated; the declared point checks are the cited fixtures."
+boundary = "Each scalar parameter is pooled on its own, so covariance between the parameters of one mechanism is ignored; the pooled parameters are exact given the reported variances."
+truth_grid_allocation = "No repeated-sampling grid; the declared point checks are the cited fixtures."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.partial_pooling.interval.1"
+fields = ["pooled parameters with their posterior standard errors (PooledMechanism.uncertainty)"]
+method = "The pooled value plus or minus the normal quantile times its posterior standard error, which includes the uncertainty of the common mean, at a declared between-context variance; the reported variances are taken as known."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::pooling"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/pooling.rs; crates/antecedent-stats/src/synthesis.rs"
+truth_design = "Three contexts with coefficients theta_j ~ N(0.5, 0.04); each context simulates n rows Y = theta_j X + N(0, 1), X ~ N(0, 1), and its estimate and variance are fitted by least squares from them; pooled at the true between-context variance 0.04 with the parent exchangeable with the specializations; the truth is the first specialization's realized coefficient."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::pooled_interval_covers_the_context_coefficient_at_fixed_tau"]
+nominal_level = "0.95"
+boundary = "Posterior coverage of a context's parameter at 0.95 at a declared (fixed or prior) between-context variance, with a flat prior on the common mean, exchangeable contexts and independent estimates. The fitted variances are estimates, which is the plug-in approximation. An estimated between-context variance (restricted maximum likelihood or DerSimonian-Laird) is plugged in and understates its own uncertainty: no coverage is claimed for it. Parameters of one mechanism are pooled independently."
+acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
+truth_grid_allocation = "One hierarchy with three contexts; n = 100, 200, 400 rows per context (grid points around 200); n_sim datasets."
+allocated_coverage_records = ["cov.mechanism_pooled_coefficient.dag.bayesian.posterior_normal_wald.l95.pooled_interval_covers_the_context_coefficient_at_fixed_tau.v2_validation_not_applicable"]
+inherited_coverage_records = []

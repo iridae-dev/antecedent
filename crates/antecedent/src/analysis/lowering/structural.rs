@@ -1305,8 +1305,23 @@ crate::support::statement! {
         carries the weight uncertainty. A stacked predictive mixture is not a posterior model \
         probability and says nothing about which structure is true. Each candidate is exact \
         given its declared mechanisms; a candidate without a declared parameter law refuses the \
-        uncertainty of the stack. NOT inherited: any coverage or interval guarantee. Publishes a \
-        point only; nothing beyond the estimand and scope is claimed.",
+        uncertainty of the stack. Claimed: the equal-tailed interval of the stacked contrast \
+        (the mixture of normals at each candidate's contrast and its delta-method variance, \
+        weighted by the stacking weights) covers the true contrast, and the equal-tailed \
+        interval of the stacked outcome law covers a new unit's outcome under the intervention, \
+        each at the nominal level, when the candidates were fitted on evidence disjoint from \
+        each other and from the validation evidence (the declared independent-by-design \
+        dependence) and one candidate's structure is the generating one. The uncertainty behind \
+        the contrast interval is the law of total variance over the Bayesian-bootstrap weight \
+        replicates (Rubin 1981) and the candidates' first-order parameter variance, combined \
+        under the assumption-free bound when the candidates' parameter errors may be correlated \
+        and under the declared-independence sum when they are declared independent. Documented \
+        approximations: the bootstrap carries selection uncertainty of the weights only through \
+        the validation units; first-order variances omit second-order terms; the outcome \
+        interval takes each candidate's mechanisms as exact and omits their parameter \
+        uncertainty; no coverage is claimed when no candidate is correctly specified, since the \
+        stack is a predictive mixture and not a posterior over structures. Publishes an \
+        interval; nothing beyond the estimand and scope is claimed.",
     refuses: [
         antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_MISSING,
         antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT,
@@ -1337,9 +1352,18 @@ crate::support::statement! {
         proportion to its reported variance and the between-context variance (DerSimonian and \
         Laird 1986; Gelman and Hill 2007 ch. 12). The pooled parameters are exact given the \
         reported variances and the declared between-context treatment, a univariate pooling of \
-        each scalar that ignores covariance between parameters of one mechanism. NOT inherited: \
-        any coverage or interval guarantee. Publishes a point only; nothing beyond the estimand \
-        and scope is claimed.",
+        each scalar that ignores covariance between parameters of one mechanism. Claimed: the \
+        interval of a pooled parameter (the pooled value plus or minus the normal quantile times \
+        its posterior standard error, which includes the uncertainty of the common mean) covers \
+        that context's own parameter at the nominal level when the between-context variance is \
+        declared (a fixed value or a prior), the contexts' reported variances are the sampling \
+        variances of independent estimates, and the contexts are exchangeable draws around the \
+        common mean. Documented approximations: an estimated between-context variance (REML or \
+        DerSimonian-Laird) is a plug-in value that understates its own uncertainty, so the \
+        interval under an estimated variance is reported but no coverage is claimed for it; the \
+        reported variances are themselves estimates; parameters of one mechanism are pooled \
+        independently. Publishes an interval; nothing beyond the estimand and scope is \
+        claimed.",
     refuses: [
         antecedent_core::reason_details::mechanism_revision::POOLING_EXCHANGEABILITY_UNDECLARED,
         antecedent_core::reason_details::mechanism_revision::POOLING_COORDINATE_MISMATCH,

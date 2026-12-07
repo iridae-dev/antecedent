@@ -1326,8 +1326,10 @@ impl StackedMechanismComposition {
         )
     }
 
-    /// The equal-tailed interval of the model-averaged contrast at `level`; it describes how
-    /// the candidates' answers are spread and is not a calibrated interval.
+    /// The equal-tailed interval of the model-averaged contrast at `level`: the mixture of
+    /// normals at each candidate's contrast and first-order variance, weighted by the stacking
+    /// weights. It is claimed at the nominal level for candidates fitted on disjoint evidence
+    /// when one candidate is the generating structure; no coverage is claimed otherwise.
     ///
     /// # Errors
     /// As [`Self::mean_contrast_uncertainty`].

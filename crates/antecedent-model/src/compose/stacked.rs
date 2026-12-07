@@ -922,8 +922,9 @@ impl StackedLinearGaussian {
     /// The model-averaged description of a contrast: component `k` is
     /// `Normal(c_k, V_k)` (candidate `k`'s contrast and its delta-method
     /// variance) with weight `w_k`, so the mixture carries both between-candidate
-    /// disagreement and within-candidate parameter uncertainty. It describes
-    /// how the candidates' answers are spread; it is not a calibrated interval.
+    /// disagreement and within-candidate parameter uncertainty. Its equal-tailed
+    /// interval is claimed at the nominal level for candidates fitted on disjoint
+    /// evidence when one candidate is the generating structure.
     ///
     /// # Errors
     /// As [`ComposedLinearGaussian::mean_contrast_uncertainty`] for any candidate.
