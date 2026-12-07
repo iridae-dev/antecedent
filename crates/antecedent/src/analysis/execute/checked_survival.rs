@@ -214,6 +214,9 @@ impl CheckedSurvivalOperation {
         // A band-only result is decided by its band row.
         if let Some(unit) = &band_unit {
             result.record_graphless_route(unit);
+            // The band is a separate returned product even when a scalar interval
+            // owns the result's primary support unit.
+            crate::support::trace_unit_returned(unit);
         }
         if result.extras.unit.is_none() {
             result.set_graphless_admission(band_unit);
