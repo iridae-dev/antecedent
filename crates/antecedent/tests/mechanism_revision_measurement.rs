@@ -644,12 +644,13 @@ fn pooled_band(n: usize, seed: u64) -> Option<Band> {
                 assumption_id: Some("contexts_are_exchangeable_draws_around_a_common_mean".into()),
                 tau: TauTreatment::Fixed(TAU_SQUARED),
                 continuity: ContinuityHandling::Refuse,
+                joint: None,
             },
             &ledger,
             &ctx(),
         )
         .ok()?;
-    let first = pooled.pooled().children().first()?;
+    let first = pooled.pooled().expect("a scalar pooling").children().first()?;
     let MechanismForm::LinearGaussian { coefficients, .. } = first.form() else {
         return None;
     };

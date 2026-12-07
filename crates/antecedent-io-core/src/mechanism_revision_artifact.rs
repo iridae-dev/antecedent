@@ -38,9 +38,10 @@ use std::collections::BTreeSet;
 
 use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::mechanism_revision::{
-    EvidenceMembership, EvidenceRole, MECHANISM_REVISION_STAGE, MechanismLineage,
-    MechanismRevisionRefusal, MechanismVersion, MechanismVersionId, PoolingAdmission,
-    RevisionContext, RevisionOperation, VersionStatus,
+    EvidenceMembership, EvidenceRole, JointBetweenKind, JointPoolingAdmission,
+    JointPoolingCoordinate, MECHANISM_REVISION_STAGE, MechanismLineage, MechanismRevisionRefusal,
+    MechanismVersion, MechanismVersionId, PoolingAdmission, RevisionContext, RevisionOperation,
+    VersionStatus,
 };
 use antecedent_contract::{
     ExternalRefusal, LatentCauseDeclaration, MechanismDeclaration, MechanismOriginKind,
@@ -48,6 +49,9 @@ use antecedent_contract::{
 };
 use antecedent_core::reason_details::mechanism_revision as detail;
 use antecedent_core::{ExecutionContext, IdentityDomain};
+use antecedent_model::compose::joint_pooling::{
+    DiagonalEstimator, JointBetween, JointPooled, JointUnit, pool_joint,
+};
 use antecedent_model::compose::pooling::{
     ContinuityHandling, Exchangeability as ModelExchangeability, FiniteUnit, LinearGaussianUnit,
     PooledMechanism, PooledMechanisms, PoolingOptions, PoolingTarget, PoolingUnit, TauTreatment,
@@ -1693,6 +1697,280 @@ fn pooled_to_wire(p: &PooledMechanisms) -> PoolingResultWire {
     }
 }
 
+// ------------------------------------------------------------ joint pooling payload
+
+/// Everything a joint partial pooling is derived from.
+///
+/// Every number is stored as an IEEE bit pattern. The coordinates, their order, each context's
+/// versions, evidence by member, estimates and within-context covariance, the between-context
+/// treatment and covariance, the exchangeability, the covariance meaning and the numerical
+/// configuration are premises of the digest, so a change to any of them is detected.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JointPoolingPremisesWire {
+    /// The ordered coordinates, `(variable, term)`.
+    pub coordinates: Vec<(String, String)>,
+    /// Hex identities of every version of every context, parent first.
+    pub member_versions: Vec<Vec<String>>,
+    /// Hex identities of the ledger sources of every context, parent first, each sorted.
+    pub member_evidence: Vec<Vec<String>>,
+    /// The declared exchangeability assumption.
+    pub assumption_id: String,
+    /// Hex identity of the joint admission the gate granted.
+    pub admission_identity: String,
+    /// `parent_and_children` or `children_around_parent`.
+    pub exchangeability: String,
+    /// `fixed`, `estimated_reml` or `estimated_dersimonian_laird`.
+    pub between_kind: String,
+    /// Identity of the declared between-context covariance (blank when estimated).
+    pub covariance_id: String,
+    /// Bits of the declared between-context covariance (empty when estimated).
+    pub between_bits: Vec<u64>,
+    /// `posterior` or `sampling_distribution`.
+    pub meaning: String,
+    /// How each context's within-context covariance was declared, parent first.
+    pub within_declaration: Vec<String>,
+    /// Bits of each context's estimate vector, parent first.
+    pub estimate_bits: Vec<Vec<u64>>,
+    /// Bits of each context's within-context covariance, parent first.
+    pub within_bits: Vec<Vec<u64>>,
+    /// The numerical configuration the result was computed under.
+    pub numerics: String,
+}
+
+/// The stored joint posterior, as IEEE bit patterns.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JointPoolingResultWire {
+    /// Number of exchangeable contexts.
+    pub units: usize,
+    /// Bits of the between-context covariance used.
+    pub between_bits: Vec<u64>,
+    /// Bits of the posterior mean of the common mean.
+    pub common_mean_bits: Vec<u64>,
+    /// Bits of the posterior covariance of the common mean.
+    pub common_mean_covariance_bits: Vec<u64>,
+    /// Bits of each exchangeable context's own weight matrix.
+    pub own_weight_bits: Vec<Vec<u64>>,
+    /// Bits of the pooled means, context-major.
+    pub mean_bits: Vec<u64>,
+    /// Bits of the joint posterior covariance.
+    pub joint_covariance_bits: Vec<u64>,
+}
+
+/// The numerical configuration recorded in the premises of a joint pooling.
+pub const JOINT_POOLING_NUMERICS: &str =
+    "cholesky_spd;symmetric_eigen;symmetry_rel=1e-12;psd_rel=1e-10;moment_matched_rows";
+
+fn between_kind_tag(between: &JointBetween) -> &'static str {
+    match between {
+        JointBetween::Fixed(_) => "fixed",
+        JointBetween::EstimatedDiagonal(DiagonalEstimator::Reml) => "estimated_reml",
+        JointBetween::EstimatedDiagonal(DiagonalEstimator::DerSimonianLaird) => {
+            "estimated_dersimonian_laird"
+        }
+    }
+}
+
+fn joint_to_wire(pooled: &JointPooled) -> JointPoolingResultWire {
+    JointPoolingResultWire {
+        units: pooled.units,
+        between_bits: bits_of(&pooled.between),
+        common_mean_bits: bits_of(&pooled.common_mean),
+        common_mean_covariance_bits: bits_of(&pooled.common_mean_covariance),
+        own_weight_bits: pooled.own_weights.iter().map(|w| bits_of(w)).collect(),
+        mean_bits: bits_of(&pooled.means),
+        joint_covariance_bits: bits_of(&pooled.joint_covariance),
+    }
+}
+
+impl JointPoolingPremisesWire {
+    /// Keep the premises of a joint pooling the gate granted.
+    ///
+    /// `member_evidence` and `units` are parent first, in the order of the admission's
+    /// versions; `within_declaration` says how each context's within-context covariance was
+    /// declared.
+    ///
+    /// # Errors
+    /// Members that disagree in number with the admission, or an estimate whose length is not
+    /// the number of coordinates.
+    #[allow(clippy::too_many_arguments)] // the premises are exactly these independent parts
+    pub fn new(
+        admission: &JointPoolingAdmission,
+        member_evidence: &[Vec<SourceId>],
+        exchangeability: ModelExchangeability,
+        between: &JointBetween,
+        meaning: antecedent_model::compose::UncertaintyMeaning,
+        within_declaration: Vec<String>,
+        units: &[JointUnit],
+    ) -> Result<Self, MechanismRevisionArtifactError> {
+        let members = admission.versions.len();
+        let d = admission.coordinates.len();
+        if member_evidence.len() != members
+            || within_declaration.len() != members
+            || units.len() != members
+            || units.iter().any(|u| u.estimate.len() != d || u.within.len() != d * d)
+        {
+            return Err(malformed(
+                "one evidence list, declaration and unit per context is required",
+            ));
+        }
+        let sorted_hex = |ids: &[SourceId]| {
+            let mut ids = ids.to_vec();
+            ids.sort();
+            ids.dedup();
+            ids.iter().map(SourceId::to_hex).collect::<Vec<_>>()
+        };
+        Ok(Self {
+            coordinates: admission
+                .coordinates
+                .iter()
+                .map(|c| (c.variable.clone(), c.term.clone()))
+                .collect(),
+            member_versions: admission
+                .versions
+                .iter()
+                .map(|vs| vs.iter().map(MechanismVersionId::to_hex).collect())
+                .collect(),
+            member_evidence: member_evidence.iter().map(|ids| sorted_hex(ids)).collect(),
+            assumption_id: admission.admission.assumption_id.clone(),
+            admission_identity: admission.identity().to_hex(),
+            exchangeability: exchangeability_tag(exchangeability).to_owned(),
+            between_kind: between_kind_tag(between).to_owned(),
+            covariance_id: admission.covariance_id.clone(),
+            between_bits: match between {
+                JointBetween::Fixed(t) => bits_of(t),
+                JointBetween::EstimatedDiagonal(_) => Vec::new(),
+            },
+            meaning: meaning_tag(meaning).to_owned(),
+            within_declaration,
+            estimate_bits: units.iter().map(|u| bits_of(&u.estimate)).collect(),
+            within_bits: units.iter().map(|u| bits_of(&u.within)).collect(),
+            numerics: JOINT_POOLING_NUMERICS.to_owned(),
+        })
+    }
+
+    fn bounds(&self) -> Result<(), Failure> {
+        let members = self.member_versions.len();
+        let d = self.coordinates.len();
+        if members < 2
+            || d == 0
+            || self.member_evidence.len() != members
+            || self.within_declaration.len() != members
+            || self.estimate_bits.len() != members
+            || self.within_bits.len() != members
+            || self.estimate_bits.iter().any(|e| e.len() != d)
+            || self.within_bits.iter().any(|w| Some(w.len()) != d.checked_mul(d))
+        {
+            return Err(Failure::LimitsExceeded("joint pooling members"));
+        }
+        Ok(())
+    }
+
+    /// The ledger sources of every context, parent first, decoded.
+    ///
+    /// # Errors
+    /// A source identity that is not hex.
+    pub fn member_evidence(&self) -> Result<Vec<Vec<SourceId>>, MechanismRevisionArtifactError> {
+        self.member_evidence
+            .iter()
+            .map(|ids| {
+                ids.iter()
+                    .map(|s| {
+                        SourceId::from_hex(s).ok_or_else(|| malformed("source identity is not hex"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect()
+    }
+
+    /// The versions of every context, parent first, decoded.
+    ///
+    /// # Errors
+    /// A version identity that is not hex.
+    pub fn versions(&self) -> Result<Vec<Vec<MechanismVersionId>>, MechanismRevisionArtifactError> {
+        self.member_versions.iter().map(|vs| ids_of(vs)).collect()
+    }
+
+    /// The coordinates, decoded.
+    #[must_use]
+    pub fn coordinate_list(&self) -> Vec<JointPoolingCoordinate> {
+        self.coordinates
+            .iter()
+            .map(|(variable, term)| JointPoolingCoordinate {
+                variable: variable.clone(),
+                term: term.clone(),
+            })
+            .collect()
+    }
+
+    fn between(&self) -> Result<JointBetween, Failure> {
+        match self.between_kind.as_str() {
+            "fixed" => Ok(JointBetween::Fixed(floats_of(&self.between_bits))),
+            "estimated_reml" => Ok(JointBetween::EstimatedDiagonal(DiagonalEstimator::Reml)),
+            "estimated_dersimonian_laird" => {
+                Ok(JointBetween::EstimatedDiagonal(DiagonalEstimator::DerSimonianLaird))
+            }
+            _ => Err(Failure::UnsupportedSemantics("between-context treatment")),
+        }
+    }
+
+    fn admission(&self) -> Result<JointPoolingAdmission, Failure> {
+        let versions = self.versions()?;
+        let first: Vec<MechanismVersionId> = versions
+            .iter()
+            .map(|vs| vs.first().copied())
+            .collect::<Option<_>>()
+            .ok_or_else(|| malformed("a context names no version"))?;
+        let mut children = first[1..].to_vec();
+        children.sort();
+        let mut evidence: Vec<SourceId> = self.member_evidence()?.into_iter().flatten().collect();
+        evidence.sort();
+        evidence.dedup();
+        let between = match self.between_kind.as_str() {
+            "fixed" => JointBetweenKind::Fixed,
+            _ => JointBetweenKind::EstimatedDiagonal,
+        };
+        Ok(JointPoolingAdmission {
+            admission: PoolingAdmission {
+                parent: first[0],
+                children,
+                evidence,
+                assumption_id: self.assumption_id.clone(),
+            },
+            coordinates: self.coordinate_list(),
+            between,
+            covariance_id: self.covariance_id.clone(),
+            versions,
+        })
+    }
+
+    /// Pool the stored units again.
+    fn replay(&self, ctx: &ExecutionContext) -> Result<JointPoolingResultWire, Failure> {
+        self.bounds()?;
+        if self.assumption_id.trim().is_empty()
+            || self.admission()?.identity().to_hex() != self.admission_identity
+        {
+            return Err(Failure::PoolingMismatch);
+        }
+        let units: Vec<JointUnit> = self
+            .estimate_bits
+            .iter()
+            .zip(&self.within_bits)
+            .map(|(e, w)| JointUnit { estimate: floats_of(e), within: floats_of(w) })
+            .collect();
+        let pooled = pool_joint(
+            &units[0],
+            &units[1..],
+            exchangeability_of(&self.exchangeability)?,
+            &self.between()?,
+            ctx,
+        )
+        .map_err(|e| Failure::Replay(e.to_string()))?;
+        Ok(joint_to_wire(&pooled))
+    }
+}
+
 // ------------------------------------------------------------------ artifact
 
 /// The payload of a revision artifact.
@@ -1715,6 +1993,13 @@ pub enum RevisionPayloadWire {
         premises: PoolingPremisesWire,
         /// The stored pooled mechanisms and summaries.
         result: PoolingResultWire,
+    },
+    /// A joint partial pooling over an ordered coordinate vector.
+    JointPooling {
+        /// The premises: coordinates, contexts, covariances, treatment, admission.
+        premises: JointPoolingPremisesWire,
+        /// The stored joint posterior.
+        result: JointPoolingResultWire,
     },
 }
 
@@ -1754,6 +2039,11 @@ pub enum ConsumedRevisionPayload {
     Pooling {
         /// The replayed result (bit-identical to the stored one).
         result: PoolingResultWire,
+    },
+    /// A joint pooling whose posterior was replayed.
+    JointPooling {
+        /// The replayed result (bit-identical to the stored one).
+        result: JointPoolingResultWire,
     },
 }
 
@@ -1796,6 +2086,9 @@ pub fn mechanism_revision_identity(
         }
         RevisionPayloadWire::Pooling { premises, .. } => {
             crate::digest_hex(IdentityDomain::Program, &(head, "pooling", premises))
+        }
+        RevisionPayloadWire::JointPooling { premises, .. } => {
+            crate::digest_hex(IdentityDomain::Program, &(head, "joint_pooling", premises))
         }
     }
 }
@@ -1841,6 +2134,23 @@ impl MechanismRevisionArtifactWire {
         Self::assemble(lineage, memberships, RevisionPayloadWire::Pooling { premises, result })
     }
 
+    /// Replay and seal a joint partial pooling.
+    ///
+    /// `premises` come from [`JointPoolingPremisesWire::new`].
+    ///
+    /// # Errors
+    /// A lineage or membership that breaks a rule, a version the lineage does not hold, an
+    /// inadmissible or failed pooling, or an encoding failure.
+    pub fn seal_joint_pooling(
+        lineage: &MechanismLineage,
+        memberships: &[EvidenceMembership],
+        premises: JointPoolingPremisesWire,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, MechanismRevisionArtifactError> {
+        let result = premises.replay(ctx)?;
+        Self::assemble(lineage, memberships, RevisionPayloadWire::JointPooling { premises, result })
+    }
+
     fn assemble(
         lineage: &MechanismLineage,
         memberships: &[EvidenceMembership],
@@ -1884,6 +2194,7 @@ impl MechanismRevisionArtifactWire {
         match &self.payload {
             RevisionPayloadWire::Stacked { premises, .. } => premises.bounds().map(|_| ()),
             RevisionPayloadWire::Pooling { premises, .. } => premises.bounds(),
+            RevisionPayloadWire::JointPooling { premises, .. } => premises.bounds(),
         }
     }
 
@@ -1914,6 +2225,14 @@ impl MechanismRevisionArtifactWire {
             RevisionPayloadWire::Pooling { premises, .. } => {
                 known(&premises.parent_version)?;
                 premises.child_versions.iter().map(String::as_str).try_for_each(known)?;
+            }
+            RevisionPayloadWire::JointPooling { premises, .. } => {
+                premises
+                    .member_versions
+                    .iter()
+                    .flatten()
+                    .map(String::as_str)
+                    .try_for_each(known)?;
             }
         }
         Ok((lineage, memberships))
@@ -2001,6 +2320,13 @@ impl MechanismRevisionArtifactWire {
                     return Err(Failure::PoolingMismatch);
                 }
                 ConsumedRevisionPayload::Pooling { result: replayed }
+            }
+            RevisionPayloadWire::JointPooling { premises, result } => {
+                let replayed = premises.replay(ctx)?;
+                if &replayed != result {
+                    return Err(Failure::PoolingMismatch);
+                }
+                ConsumedRevisionPayload::JointPooling { result: replayed }
             }
         };
         Ok(ConsumedMechanismRevision { premises_digest: recomputed, lineage, memberships, payload })

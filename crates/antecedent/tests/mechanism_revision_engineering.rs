@@ -505,6 +505,7 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
         assumption_id: assumption.map(str::to_owned),
         tau: TauTreatment::Fixed(0.04),
         continuity: ContinuityHandling::Refuse,
+        joint: None,
     };
 
     // No declared exchangeability, and overlapping evidence, are each refused.
@@ -530,14 +531,15 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let expected_parent = 0.8 * 0.5 + 0.2 * mu;
     let expected_child = 0.5 * 0.9 + 0.5 * mu;
     let MechanismForm::LinearGaussian { coefficients, intercept, .. } =
-        pooled.pooled().parent().form()
+        pooled.pooled().expect("a scalar pooling").parent().form()
     else {
         panic!("a linear-Gaussian mechanism");
     };
     near(coefficients[0].1, expected_parent);
     let mu0 = (20.0 * 0.2 + 12.5 * 0.6) / 32.5;
     near(*intercept, 0.8 * 0.2 + 0.2 * mu0);
-    let MechanismForm::LinearGaussian { coefficients, .. } = pooled.pooled().children()[0].form()
+    let MechanismForm::LinearGaussian { coefficients, .. } =
+        pooled.pooled().expect("a scalar pooling").children()[0].form()
     else {
         panic!("a linear-Gaussian mechanism");
     };
@@ -599,6 +601,7 @@ fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pool
         assumption_id: assumption.map(str::to_owned),
         tau,
         continuity: ContinuityHandling::Refuse,
+        joint: None,
     };
     let fixed = || TauTreatment::Fixed(0.04);
     let refused = |request: &MechanismPoolingRequest| {

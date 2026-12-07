@@ -284,6 +284,7 @@ impl Contexts {
             assumption_id: Some("regions_are_exchangeable".into()),
             tau,
             continuity: ContinuityHandling::Refuse,
+            joint: None,
         }
     }
 
@@ -341,7 +342,9 @@ fn posterior_variances(pooled: &PooledMechanism) -> (f64, f64) {
 }
 
 fn every(pooled: &antecedent::PooledMechanismSet) -> Vec<&PooledMechanism> {
-    std::iter::once(pooled.pooled().parent()).chain(pooled.pooled().children()).collect()
+    std::iter::once(pooled.pooled().expect("a scalar pooling").parent())
+        .chain(pooled.pooled().expect("a scalar pooling").children())
+        .collect()
 }
 
 #[test]
@@ -375,7 +378,7 @@ fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_no
         assert!(unit.log_sigma_standard_error().is_none());
     }
 
-    let terms = pooled.pooled().terms();
+    let terms = pooled.pooled().expect("a scalar pooling").terms();
     assert_eq!(terms.len(), 2);
     assert_eq!(terms[0].target(), &PoolingTarget::Intercept);
     assert_eq!(terms[1].target(), &PoolingTarget::Coefficient("X".into()));
@@ -388,7 +391,10 @@ fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_no
             near(term.posterior_standard_errors()[u], expected.variance[u].sqrt());
         }
     }
-    assert_eq!(pooled.pooled().exchangeability(), Exchangeability::ParentAndChildren);
+    assert_eq!(
+        pooled.pooled().expect("a scalar pooling").exchangeability(),
+        Exchangeability::ParentAndChildren
+    );
 
     // The pooled numbers are those of a mechanism of a new composition, labelled fitted.
     let MechanismSource::FittedLinear { intercept, coefficients: pooled_coefficients, .. } =
@@ -412,21 +418,22 @@ fn the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers() {
     let c = contexts(&fx, &[fit(0.2, 0.5, 0.01, 0.01), fit(0.6, 0.9, 0.04, 0.04)]);
     let pooled = c.pool(&fx, Exchangeability::ParentAndChildren, TauTreatment::Fixed(0.04));
     let mu = (20.0 * 0.5 + 12.5 * 0.9) / 32.5;
-    let term = &pooled.pooled().terms()[1];
+    let term = &pooled.pooled().expect("a scalar pooling").terms()[1];
     near(term.own_weights()[0], 0.8);
     near(term.own_weights()[1], 0.5);
     near(term.common_mean(), mu);
     near(term.common_mean_standard_error(), (1.0_f64 / 32.5).sqrt());
-    let (_, _, parent) = parts(pooled.pooled().parent().form());
-    let (_, _, child) = parts(pooled.pooled().children()[0].form());
+    let (_, _, parent) = parts(pooled.pooled().expect("a scalar pooling").parent().form());
+    let (_, _, child) = parts(pooled.pooled().expect("a scalar pooling").children()[0].form());
     near(parent, 0.8 * 0.5 + 0.2 * mu);
     near(child, 0.5 * 0.9 + 0.5 * mu);
     // Posterior variance of the parent: B v + (1 - B)^2 / (sum w) = 0.8 * 0.01 + 0.04 / 32.5.
-    let (_, parent_variance) = posterior_variances(pooled.pooled().parent());
+    let (_, parent_variance) =
+        posterior_variances(pooled.pooled().expect("a scalar pooling").parent());
     near(parent_variance, 0.8 * 0.01 + 0.04 / 32.5);
     // The intercept is pooled on its own variances: the same arithmetic on (0.2, 0.6).
     let mu_intercept = (20.0 * 0.2 + 12.5 * 0.6) / 32.5;
-    let (intercept, _, _) = parts(pooled.pooled().parent().form());
+    let (intercept, _, _) = parts(pooled.pooled().expect("a scalar pooling").parent().form());
     near(intercept, 0.8 * 0.2 + 0.2 * mu_intercept);
 }
 
@@ -441,7 +448,7 @@ fn the_dersimonian_laird_between_variance_is_the_closed_form() {
     let c =
         contexts(&fx, &[fit(0.0, 1.0, 0.1, 0.1), fit(1.0, 1.0, 0.1, 0.1), fit(2.0, 1.0, 0.1, 0.1)]);
     let pooled = c.pool(&fx, Exchangeability::ParentAndChildren, TauTreatment::DerSimonianLaird);
-    let intercept_term = &pooled.pooled().terms()[0];
+    let intercept_term = &pooled.pooled().expect("a scalar pooling").terms()[0];
     near(intercept_term.tau_squared(), 0.9);
     for b in intercept_term.own_weights() {
         near(*b, 0.9);
@@ -453,7 +460,7 @@ fn the_dersimonian_laird_between_variance_is_the_closed_form() {
         near(parts(unit.form()).0, expected);
         near(posterior_variances(unit).0, 0.9 * 0.1 + 0.01 / 3.0);
     }
-    let coefficient_term = &pooled.pooled().terms()[1];
+    let coefficient_term = &pooled.pooled().expect("a scalar pooling").terms()[1];
     assert!(coefficient_term.tau_squared().abs() < TOL);
     assert!(coefficient_term.own_weights().iter().all(|b| b.abs() < TOL));
     for unit in &units {
@@ -474,7 +481,7 @@ fn the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample
     let c =
         contexts(&fx, &[fit(0.0, 1.0, 0.1, 0.1), fit(2.0, 1.1, 0.1, 0.1), fit(4.0, 0.9, 0.1, 0.1)]);
     let pooled = c.pool(&fx, Exchangeability::ParentAndChildren, TauTreatment::Reml);
-    let intercept_term = &pooled.pooled().terms()[0];
+    let intercept_term = &pooled.pooled().expect("a scalar pooling").terms()[0];
     assert!((intercept_term.tau_squared() - 3.9).abs() < 1e-8, "{}", intercept_term.tau_squared());
     for b in intercept_term.own_weights() {
         assert!((b - 0.975).abs() < 1e-8, "{b}");
@@ -484,7 +491,7 @@ fn the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample
     for (unit, expected) in units.iter().zip([0.05, 2.0, 3.95]) {
         assert!((parts(unit.form()).0 - expected).abs() < 1e-8);
     }
-    let coefficient_term = &pooled.pooled().terms()[1];
+    let coefficient_term = &pooled.pooled().expect("a scalar pooling").terms()[1];
     assert!(coefficient_term.tau_squared().abs() < TOL);
     assert!(coefficient_term.own_weights().iter().all(|b| b.abs() < TOL));
     near(coefficient_term.common_mean(), 1.0);
@@ -512,7 +519,7 @@ fn log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors() {
         near(parts(unit.form()).1, s.mean[u].exp());
         near(unit.log_sigma_standard_error().expect("pooled scale"), s.variance[u].sqrt());
     }
-    let terms = pooled.pooled().terms();
+    let terms = pooled.pooled().expect("a scalar pooling").terms();
     assert_eq!(terms.len(), 3);
     assert_eq!(terms[2].target(), &PoolingTarget::LogSigma);
     near(terms[2].common_mean(), s.mu);
@@ -536,17 +543,21 @@ fn contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean() 
         &[fit(1.0, 0.5, 0.01, 0.01), fit(1.2, 0.9, 0.04, 0.04), fit(0.8, 0.7, 0.04, 0.04)],
     );
     let pooled = c.pool(&fx, Exchangeability::ChildrenAroundParent, TauTreatment::Fixed(0.04));
-    assert_eq!(pooled.pooled().exchangeability(), Exchangeability::ChildrenAroundParent);
+    assert_eq!(
+        pooled.pooled().expect("a scalar pooling").exchangeability(),
+        Exchangeability::ChildrenAroundParent
+    );
 
-    let (parent_intercept, _, parent_coefficient) = parts(pooled.pooled().parent().form());
+    let (parent_intercept, _, parent_coefficient) =
+        parts(pooled.pooled().expect("a scalar pooling").parent().form());
     near(parent_intercept, 1.0);
     near(parent_coefficient, 0.5);
     let (parent_intercept_variance, parent_coefficient_variance) =
-        posterior_variances(pooled.pooled().parent());
+        posterior_variances(pooled.pooled().expect("a scalar pooling").parent());
     near(parent_intercept_variance, 0.01);
     near(parent_coefficient_variance, 0.01);
 
-    let children = pooled.pooled().children();
+    let children = pooled.pooled().expect("a scalar pooling").children();
     let (i0, _, c0) = parts(children[0].form());
     let (i1, _, c1) = parts(children[1].form());
     near(i0, 1.1);
@@ -558,7 +569,7 @@ fn contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean() 
         near(iv, 0.022);
         near(cv, 0.022);
     }
-    let terms = pooled.pooled().terms();
+    let terms = pooled.pooled().expect("a scalar pooling").terms();
     near(terms[0].common_mean(), 1.0);
     near(terms[1].common_mean(), 0.56);
     for term in terms {
@@ -628,6 +639,7 @@ fn tables(
         assumption_id: Some("regions_are_exchangeable".into()),
         tau: TauTreatment::Fixed(0.0),
         continuity: ContinuityHandling::Refuse,
+        joint: None,
     };
     (session, pooling)
 }
@@ -679,7 +691,7 @@ fn finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity() {
         near(se[0], p0 * p1 * se_eta);
         near(se[1], p0 * p1 * se_eta);
     }
-    let terms = pooled.pooled().terms();
+    let terms = pooled.pooled().expect("a scalar pooling").terms();
     assert_eq!(terms.len(), 1);
     assert_eq!(
         terms[0].target(),
@@ -689,7 +701,10 @@ fn finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity() {
     near(terms[0].common_mean_standard_error(), se_eta);
     assert!(terms[0].own_weights().iter().all(|b| b.abs() < TOL));
     // The cell probabilities of a pooled row sum to one.
-    near(probabilities(pooled.pooled().parent()).iter().sum::<f64>(), 1.0);
+    near(
+        probabilities(pooled.pooled().expect("a scalar pooling").parent()).iter().sum::<f64>(),
+        1.0,
+    );
 }
 
 // ----------------------------------------------------------------------------------- replay
@@ -736,7 +751,8 @@ fn a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused(
         let law = wire.uncertainty.as_ref().expect("a posterior law");
         assert_eq!(law.covariance_bits, bits(&unit.uncertainty().unwrap().covariance));
     }
-    for (wire, term) in result.terms.iter().zip(pooled.pooled().terms()) {
+    for (wire, term) in result.terms.iter().zip(pooled.pooled().expect("a scalar pooling").terms())
+    {
         assert_eq!(wire.tau_squared_bits, term.tau_squared().to_bits());
         assert_eq!(wire.common_mean_bits, term.common_mean().to_bits());
         assert_eq!(
@@ -811,7 +827,7 @@ fn a_sealed_finite_pooling_replays_its_probabilities_bit_for_bit() {
     let ConsumedRevisionPayload::Pooling { result } = consumed.payload else {
         panic!("a pooling payload");
     };
-    let live = probabilities(pooled.pooled().parent());
+    let live = probabilities(pooled.pooled().expect("a scalar pooling").parent());
     let PooledFormWire::Tabular { rows, .. } = &result.parent.form else {
         panic!("a tabular form");
     };
@@ -819,7 +835,7 @@ fn a_sealed_finite_pooling_replays_its_probabilities_bit_for_bit() {
     assert_eq!(stored, bits(&live));
     assert_eq!(
         result.parent.probability_standard_error_bits,
-        bits(pooled.pooled().parent().probability_standard_errors())
+        bits(pooled.pooled().expect("a scalar pooling").parent().probability_standard_errors())
     );
 }
 
@@ -948,14 +964,14 @@ fn the_conformance_fixture_is_the_closed_form_shrinkage_of_the_pooled_coefficien
         ],
     );
     let pooled = c.pool(&fx, Exchangeability::ParentAndChildren, TauTreatment::Fixed(tau_squared));
-    let term = &pooled.pooled().terms()[1];
+    let term = &pooled.pooled().expect("a scalar pooling").terms()[1];
     assert_eq!(term.target(), &PoolingTarget::Coefficient("X".into()));
     let tolerance = 1e-12;
     assert!((term.own_weights()[0] - number("parent_weight")).abs() <= tolerance);
     assert!((term.own_weights()[1] - number("child_weight")).abs() <= tolerance);
     assert!((term.common_mean() - number("common_mean")).abs() <= tolerance);
-    let (_, _, parent) = parts(pooled.pooled().parent().form());
-    let (_, _, child) = parts(pooled.pooled().children()[0].form());
+    let (_, _, parent) = parts(pooled.pooled().expect("a scalar pooling").parent().form());
+    let (_, _, child) = parts(pooled.pooled().expect("a scalar pooling").children()[0].form());
     assert!((parent - number("pooled_parent")).abs() <= tolerance, "{parent}");
     assert!((child - number("pooled_child")).abs() <= tolerance, "{child}");
 }
