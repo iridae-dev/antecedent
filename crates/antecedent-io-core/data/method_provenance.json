@@ -183,11 +183,17 @@
   "decision_reliability.producer_carrier": [
    "decision_reliability.producer_carrier"
   ],
+  "design_based.adaptive_choice_arrival": [
+   "adaptive_inference.adaptive_choice_arrival"
+  ],
   "design_based.adaptive_regime_evidence": [
    "design_based.adaptive_regime_evidence"
   ],
   "design_based.adaptive_result_interval": [
    "design_based.adaptive_result_interval"
+  ],
+  "design_based.aligned_arrival_posterior": [
+   "adaptive_inference.aligned_arrival_posterior"
   ],
   "design_based.batch_joint_family_inference": [
    "design_based.batch_joint_family_inference"
@@ -254,6 +260,9 @@
   ],
   "design_based.decision_reliability_selection_aware_evaluation": [
    "design_based.decision_reliability_selection_aware_evaluation"
+  ],
+  "design_based.dependent_policy_evaluation": [
+   "design_based.dependent_policy_evaluation"
   ],
   "design_based.descriptive_comparison": [
    "design_based.descriptive_comparison"
@@ -875,6 +884,10 @@
   "longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals": [
    "estimate.longitudinal.marginal_structural_model"
   ],
+  "longitudinal_regime:known_sequential_randomized_declared_retention:retention_weighted_sequential_ipw_scores:pointwise_95_normal_interval": [
+   "estimate.longitudinal.ipw_regime",
+   "composition.temporal_history_binding"
+  ],
   "longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval": [
    "estimate.longitudinal.sequential_dr_regime",
    "estimate.longitudinal.ipw_regime",
@@ -917,6 +930,9 @@
   "planning.adaptive_policy_search": [
    "planning.adaptive_policy_search"
   ],
+  "planning.aligned_posterior_decisions": [
+   "planning.aligned_posterior_decisions"
+  ],
   "planning.choice_study_ranking": [
    "planning.choice_study_ranking"
   ],
@@ -928,6 +944,12 @@
   ],
   "planning.decision_margin_interval_candidates": [
    "planning.decision_margin_interval_candidates"
+  ],
+  "planning.design_constrained_continuous_signal": [
+   "planning.design_constrained_continuous_signal"
+  ],
+  "planning.design_external_posterior_rows": [
+   "planning.design_external_posterior_rows"
   ],
   "planning.design_external_signal": [
    "planning.design_external_signal"
@@ -1429,6 +1451,12 @@
   "propagation_chain.recalculation_frozen_scores_artifact": [
    "propagation_chain.recalculation_frozen_scores"
   ],
+  "propagation_chain.recalculation_hierarchical_update": [
+   "propagation_chain.recalculation_hierarchical_update"
+  ],
+  "propagation_chain.recalculation_reweighted_update": [
+   "propagation_chain.recalculation_reweighted_update"
+  ],
   "propagation_chain.recalculation_selective": [
    "propagation_chain.recalculation_selective"
   ],
@@ -1741,6 +1769,9 @@
   "structural.exact_law_transport": [
    "design_based.classical_transport_identification"
   ],
+  "structural.finite_joint_observation_decision": [
+   "structural.finite_joint_observation_decision"
+  ],
   "structural.fitted_dependent_measured_observation": [
    "structural.fitted_dependent_measured_observation"
   ],
@@ -1785,6 +1816,9 @@
   ],
   "structural.joint_measured_observation": [
    "structural.joint_measured_observation"
+  ],
+  "structural.joint_participant_inference_decision": [
+   "structural.joint_participant_inference_decision"
   ],
   "structural.joint_transport_effect_decision": [
    "structural.joint_transport_effect_decision"
@@ -2469,13 +2503,37 @@
  "records": [
   {
    "deviations": [
+    "Responses follow a Luce choice model over profile weights restricted to a declared finite grid of positive multiples of one over the resolution, with prior mass proportional to a Dirichlet density at each grid point. The posterior is therefore an exact enumeration of that finite hypothesis set and is not a continuous posterior.",
+    "The declared selection rule is a deterministic choice among the tasks a participant has not answered, mixed with a uniform exploration share. The authenticator recomputes the rule's probabilities on the recorded history and compares them with the recorded probabilities. The draw of a randomized task is caller-attested.",
+    "Participant rows, their snapshot and the external truth of the responses are caller-attested. The log is authenticated against its declaration only. The result is model-conditional with calibration not measured and currentness not checked."
+   ],
+   "digest": "0577657b96e7049cb14b37fde9834b3dac3d19007b2626cc4f5215ca5a9262c1",
+   "id": "adaptive_inference.adaptive_choice_arrival",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The aligned route replays the participant source and adaptive protocol, then uses the retained declared or estimated response correlation and resolved arm priors. All arms inform an estimated shared correlation even when the decision reads only two arm rates.",
+    "The result is a deterministic finite approximation over posterior arm rates, with an optional contrast evaluated on the same row. Its semantic role is posterior parameter uncertainty. Standalone replay is historical and calibration remains unmeasured.",
+    "Declared zero correlation retains its original equally weighted Beta quantile grid. Correlated support retains each native quadrature node's posterior mass and compresses the conditional arm grids to equal-mass bins represented by conditional means within a total support bound of 65,536 rows."
+   ],
+   "digest": "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe9",
+   "id": "adaptive_inference.aligned_arrival_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The contract cannot verify that recorded assignment probabilities are the ones the policy used; it checks that they are distributions, that the assigned arm had positive probability and that a fixed-randomization declaration has constant probabilities.",
     "Noncompliance and outcome-dependent delay are recorded and refused, not modelled.",
     "A bound aggregate source authenticates ordered participant IDs, assigned arms, and completed success counts against the replayed contract, without attesting raw response order or external source truth."
    ],
    "digest": "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364e",
    "id": "adaptive_inference.analysis_contract",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3435,6 +3493,19 @@
    ],
    "digest": "5192fb0e35aca3e25fbd1fdb9e150e96c090b25bafb48fadb35d8ac6ff1fab47",
    "id": "composition.structured_refusals",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "A prepared panel carries the caller's declared probability of remaining observed at each decision. Inverse-probability-of-censoring weights come from those declared probabilities through the existing longitudinal regime route; the preparation does not fit, test or validate a censoring model, and informative censoring without a declared model refuses.",
+    "A unit whose eligibility differs across periods is accepted only when every ineligible opportunity declares a determination no later than the unit's first decision. The unit then leaves the target population; the preparation does not model or reweight that restriction.",
+    "Survival follow-up is the time from the decision to the named event, to a declared censor event, or to the earlier of the window end and the declared cutoff. A unit with no event and no censor record is treated as event free through that stop time. A survival horizon binds only up to the longest follow-up some unit actually records.",
+    "Irregular observation times are accepted only inside a declared nominal grid with a stated tolerance; the preparation does not align, interpolate or resample times."
+   ],
+   "digest": "881bc8f88bf4b058da50ed0f64c97cb092b934ff19718336de231e7200ef88b8",
+   "id": "composition.temporal_history_binding",
    "review": "none",
    "scope_limits": [],
    "sources": []
@@ -4632,6 +4703,21 @@
      "year": 1975
     }
    ]
+  },
+  {
+   "deviations": [
+    "A policy is a per-unit treatment probability. Treatment is independent across units given the policy, so a unit's number of treated neighbours is the exact Poisson-binomial law of its neighbours' probabilities; exposure is a declared count or fraction of that number.",
+    "The response is fitted to the observed rows as the mean outcome in each observed (own treatment, exposure level) cell, or as a least-squares line in exposure within each own-treatment arm. Identification rests on the declared assumption that observed exposures are independent of potential outcomes given the cell; it is not verified.",
+    "A policy that gives positive probability to an own treatment and exposure no observed cell supports is refused (positivity in exposure space). A linear response is supported only inside the exposure range observed in its arm.",
+    "Interference is confined to declared clusters: an edge that leaves its cluster is refused, so resampling whole clusters keeps every unit's neighbourhood intact.",
+    "Uncertainty is a nonparametric cluster bootstrap with seeded resampling. A resample whose refitted response leaves any policy unsupported is dropped for every policy so the law stays aligned. Dropping conditions the bootstrap on every policy being supported, which can narrow the spread, so it is bounded and never silent: more than 5% dropped resamples refuses the evaluation, and the kept and dropped counts are reported and bound into the law's provenance identity. The reported interval is the 95% percentile interval of the kept draws; coverage is measured against known truth.",
+    "Unit-level resampling is refused whenever clusters are declared, and a no-interference response model is refused for responses declared network-dependent."
+   ],
+   "digest": "8534142645a176f24e2954f770161a5a11015f75d412398e3d1a36476368b944",
+   "id": "design_based.dependent_policy_evaluation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -5873,7 +5959,7 @@
    ],
    "digest": "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608ee",
    "id": "design_based.proposal_arrival",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12434,6 +12520,18 @@
   },
   {
    "deviations": [
+    "Each original weighted row keeps its aligned outcomes, terminal utilities and per-action constraint predicates. A finite likelihood signal updates the same row masses for each attainable observation.",
+    "Chance feasibility is checked under each posterior; a sure constraint requires every positive-mass row to satisfy the predicate. The gain can be signed when information changes feasibility. Absence of a feasible action in a required state or posterior refuses the valuation.",
+    "Consumption reconstructs the original terminal contract and aligned prior and checks the numerical ranking using the same feasibility semantics."
+   ],
+   "digest": "50e179832e7c6b7fc3835c29c08867ae897514d756bd3f9fe5eeab94fc91b210",
+   "id": "planning.aligned_posterior_decisions",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Implements the exact-integration EVSI as a point value only. For the finite enumeration and the Gaussian closed form there is no sampling error and no interval; the Gaussian closed form is evaluated with the same expected-maximum-of-affine-functions routine the artifact consumer reuses, so the two are not independent checks of one another (an independent oracle is the stated closed-form constant, EVSI 0.04165773529384315 and EVPI 0.19779655740130607 for prior N(1/2, 1), noise variance 12, n = 4, actions 0 and theta, to 1e-7).",
     "The Monte Carlo route is NOT a supported guarantee. It reports a standard error, replicate count, effective sample size (equal to the replicate count, because replicates are independent), a convergence flag against a caller tolerance and a rank-uncertainty flag from an unpaired z comparison at 1.96, all as diagnostics. Their coverage, the rank guarantee and the convergence rule are not measured (calibration coordinate 'not_measured'); no coverage record is allocated or collected, and an estimate outside 0 <= EVSI <= EVPI beyond its error refuses.",
     "The terminal action set is the same before and after information; a changed action set is a different decision problem and refuses. EVSI is not assumed non-negative or bounded by construction for a Monte Carlo estimate; the bound is checked against the reported error.",
@@ -12510,6 +12608,31 @@
    ]
   },
   {
+   "deviations": [
+    "A continuous signal over the joint prior is valued by Monte Carlo: each replicate draws a prior row by its mass, simulates the statistic from that row's state, reweights every prior row by the signal likelihood in log space, and re-optimizes the feasible action under that posterior. The mean over replicates estimates the constrained value and reports a standard error; it is not an exact value. A replicate whose posterior has no feasible action refuses the valuation.",
+    "The value can be negative and is not bounded by perfect information, because a signal can move the belief to where the action that pays is infeasible.",
+    "Consumption re-simulates the retained constrained table with the retained signal parameters, seed and replicate count, so the Monte Carlo value is recomputed rather than only bounded. A replay whose work (replicates times table cells and constraints) exceeds a fixed multiple of the consumer's table bound is bound and bounds-checked without re-simulation. A constrained Monte Carlo value needs at least two replicates, since one has no standard error to retain or replay; fewer refuse."
+   ],
+   "digest": "90a8b9058662ea31c5538f1b7414a1f06e37a487499b4fb0cb3395319b32b8e6",
+   "id": "planning.design_constrained_continuous_signal",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "A design engine supplies the posterior over every original prior row for each observation it enumerated or simulated. Antecedent does not run, verify or re-derive the engine's observation model or update; it checks that each posterior is a normalized, finite probability vector on the prior's support and, for an exhaustive enumeration, that the posteriors average back to the prior masses. Simulated posteriors are not checked for agreement with the prior; at least two are required so that a standard error exists.",
+    "The terminal decision is re-optimized on every supplied posterior under the original nonlinear utilities and statewise constraints, using the same feasibility semantics as a native signal. A posterior with no feasible action refuses the valuation.",
+    "An enumeration with predictive masses is valued exactly. Simulated observations are equally weighted draws of the predictive law and are valued by their sample mean with a standard error; the estimate is as good as the engine's draws and no coverage is claimed.",
+    "The provider identity, attestor and externally attested trust are retained on the receipt and the sealed artifact and are never upgraded. The artifact retains the rows, masses, observations and posteriors and the consumer recomputes the value from them under the retained decision; the engine is not run again."
+   ],
+   "digest": "97dc8792bdc737369e8132c5d2e49ac899980f8190f450d478ea6fdc220d9357",
+   "id": "planning.design_external_posterior_rows",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
    "covered_by": [
     "propagation_chain.finite_action_decision",
     "planning.choice_study_ranking",
@@ -12521,11 +12644,12 @@
     "The provider is asked for the observation law and update on a finite support only (finite observation values and finite decision-state draws or the two native conjugate families); a request above the declared sample-size or support limit refuses and nothing is approximated.",
     "The request's sample size is authoritative: native signals are wrapped so a candidate design's own sample size cannot override it. Conditional independence of the observations given the state is a declared identity that is carried and fingerprinted, not tested.",
     "ExternalPosterior and ExternalDecisionValues computations happen outside Antecedent: the receipt retains the exact request fingerprint, the provider object identity, the attestor and a digest of the supplied table, but Antecedent cannot replay the external computation.",
-    "External scalar-affine action values must share one feasible posterior mean per positive-mass branch, recover the original prior action means, and satisfy upper-tail expectation bounds. The lowered evaluator and artifact replay share these checks. The recorded facade assertion uses a hand-enumerated binary update and refuses branch utilities with the correct marginal means that violate the actions' common affine relationship."
+    "External scalar-affine action values must share one feasible posterior mean per positive-mass branch, recover the original prior action means, and satisfy upper-tail expectation bounds. The lowered evaluator and artifact replay share these checks. The recorded facade assertion uses a hand-enumerated binary update and refuses branch utilities with the correct marginal means that violate the actions' common affine relationship.",
+    "ExternalLaw::PosteriorRows carries the engine's posterior over every original prior row for each enumerated or simulated observation, under any prior masses; it is valued by re-optimizing the terminal decision on each posterior (see planning.design_external_posterior_rows) and is retained as externally attested."
    ],
-   "digest": "35e8c323bbecdd49774ee2f1a5c7c1e88d81388d65b113b099468cced0d7db16",
+   "digest": "9e13c4e11b493b7d970146d0a50021a27e8115534306f8b02b32693395cb9228",
    "id": "planning.design_external_signal",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12541,14 +12665,15 @@
   },
   {
    "deviations": [
-    "Replay is graded and only the first grade is called native: a native Gaussian-mean (under the normal belief) or binomial (under the finite prior) signal has its law rebuilt from the family parameters and its EVSI, EVPI and net value recomputed (NativeExactRecomputed); an external likelihood or posterior has only the arithmetic recomputed from the retained attested table, never the provider (AttestedLawArithmetic); external decision values are checked for coherence against the prior and combined (AttestedValuesCombined); a Monte Carlo value is bound and bounds-checked but not re-simulated (MonteCarloNotReplayed). External values are retained as attested and never marked native, and a trust or update-mode relabel that the law contradicts refuses even when resealed.",
+    "Replay is graded and only the first grade is called native: a native Gaussian-mean (under the normal belief) or binomial (under the finite prior) signal has its law rebuilt from the family parameters and its EVSI, EVPI and net value recomputed (NativeExactRecomputed); an external likelihood or posterior has only the arithmetic recomputed from the retained attested table, never the provider (AttestedLawArithmetic); external decision values are checked for coherence against the prior and combined (AttestedValuesCombined); a Monte Carlo value over a constrained joint prior is re-simulated from its retained seed and replicate count (MonteCarloRecomputed); any other Monte Carlo value is bound and bounds-checked but not re-simulated (MonteCarloNotReplayed). External values are retained as attested and never marked native, and a trust or update-mode relabel that the law contradicts refuses even when resealed.",
+    "Two replay grades were added: a native Gaussian-mean Monte Carlo value over a constrained joint prior is re-simulated from the retained table, constraints, signal parameters, seed and replicate count (MonteCarloRecomputed, reported as natively replayed), and a design engine's retained posteriors over the prior rows have the terminal decision re-optimized on them (AttestedLawArithmetic).",
     "Replay does not protect against a producer that honestly states a different prior or decision table and reseals: the artifact is then the correct ranking of those stated inputs. A consumer binds the contract identity, signal identities, source digests and cost mapping it retained independently through ConsumeExpectation; without a retained expectation a resealed artifact is checked only for internal consistency.",
     "The Gaussian closed-form replay reuses the same expected-maximum-of-affine-functions routine as the evaluator, so the native Gaussian replay is a consistency check on the stored numbers and the stated inputs, not an independent derivation; the independent check is the closed-form constant asserted in the tests.",
     "The v1 annotation is historical metadata. Current calibration comes from the ranking unit's evidence. Exact-integration EVSI is a point value. A truncated catalog (bounded by max_candidates) is recorded in the search receipt and changes the identity without becoming a SearchBudget search.",
     "Independent consumers retain the validated provenance chain, including parent digests, rather than dropping it after arithmetic checks. Rank ordering uses a precomputed semantic-id lookup instead of repeatedly scanning the candidate table inside the comparator.",
     "Decode is bounded before any work (8 MiB, 1,024 candidates, 65,536 states, 4 Mi table cells); stored bounds above the consumer's own maxima refuse. Corruption and truncation are serialization failures, not refusals."
    ],
-   "digest": "68009c5920aee9e051d809dc4e8008f885278ea8696429ad105344c780c3f748",
+   "digest": "ed82a9ee214b7f129e69cd93c05284efbddec4c5ded2f3823242eca56f4e08f5",
    "id": "planning.design_ranking_evaluation",
    "review": "none",
    "scope_limits": [
@@ -16069,6 +16194,30 @@
   },
   {
    "deviations": [
+    "A hierarchical normal posterior is kept as per-group counts and sums and evaluated by the existing normal-normal borrowing over a declared finite prior on the between-group scale, so an update adds the new observations to the sums and reuses that evaluation. It equals the same evaluation over every observation absorbed, because the group means and their variances are the only data the posterior reads.",
+    "An update is accepted only for observation identities the state has not absorbed, under the model assumptions, prior and evidence lineage the state was built under. Each broken premise is a typed request refusal and leaves the session as it was. Starting again with changed inputs is the refit.",
+    "The receipt counts one retained-state solve for an update, and no identification. The law is the summary of the target posterior with not_measured calibration; the result makes no coverage claim."
+   ],
+   "digest": "609c00e2f3a0edf80ff48a17a4051bf3d4d1455fa5304a85cce2adc151a64ef5",
+   "id": "propagation_chain.recalculation_hierarchical_update",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "A Bayesian logistic or Poisson posterior is kept as draws from the Laplace approximation of the first fit with self-normalized importance weights against the exact unnormalized posterior of the declared Gaussian prior and likelihood. An update multiplies each weight by the likelihood of the new observations. The weights equal the batch weights at the same draws; against a refit and against exact enumeration the agreement is Monte Carlo and is stated by the effective sample size. An update that leaves fewer effective draws than the declared fraction is refused and requires a refit; a likelihood that is not finite at a retained draw is a typed refusal. The retained draw count is part of the specification, so an update that names a different count is a changed specification. One call is bounded in rows times draws times coefficients, and the draw loops poll the cancellation token.",
+    "An update is accepted only for observation identities the state has not absorbed, under the model assumptions, prior and evidence lineage the state was built under. Each broken premise is a typed request refusal and leaves the session as it was. Starting again with changed inputs is the refit.",
+    "The receipt counts one retained-state solve for an update and no identification; the draws are counted once, at the start that emits them, and an append counts none. The law is the summary of the target posterior with not_measured calibration; the result makes no coverage claim."
+   ],
+   "digest": "7091200d31e0d27a0864b201224bb67025142e02168beea1e2a83fe9f12c02c4",
+   "id": "propagation_chain.recalculation_reweighted_update",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The six-family, ten-operation capability inventory is an inspection-only semantic contract using the existing Stage model. It selects only actual native-backed live scores, verified score resumes or verified point predictors; readable artifacts and capability flags do not grant execution. Missing family adapters explicitly refuse. The inventory executes no estimator and never promotes inference; portable prediction retains its parent claim but cannot supply AIPW scores, residual covariance or a refit factory.",
     "Claim policy: the cell is point-only. It decides which stages to reuse, recompute or refuse and runs one real route; it grants no interval, coverage or calibration claim. The reported law standard error and the net-benefit decision are carried from the existing prepared-study route, not measured here; every uncertainty diagnostic stays 'not_measured'.",
     "Reuse is proven by counts, not by the plan alone: fold-fit counts are read from the estimator's own cross-fit nuisance cache (5 folds x 2 nuisance sets = 10 fits on a first run, 0 on a utility-only change, 0 on a compatible retarget). The identification, score-build, reweight and decision counters are call-level counts at the wrapper's call sites and say only that the wrapper invoked the operation; the fold-fit counter independently confirms that a refit really happened.",
@@ -17956,6 +18105,19 @@
   },
   {
    "deviations": [
+    "Each hypothesis is one joint categorical law per population. A participant contributes once to the likelihood, through the sum of the joint cells consistent with the fields observed for that participant.",
+    "A hypothesis-invariant distribution over collection masks and population tags normalizes the categorical likelihood required by the existing finite-posterior kernel. Those common factors cancel in posterior odds. The artificial alphabet is not used to report the probability of the original evidence.",
+    "Population and paired calibration membership are checked against the independently retained transport and measurement evidence. Linked hypotheses preserve the conditional recorded-response law given each reference level across the source and target. The original measurements appear only as reconciled participant rows in the joint likelihood.",
+    "Each posterior row projects the named marginal event probabilities of the same hypothesis. The ordinary compiled decision uses these aligned rows and their exact posterior weights for nonlinear expected utility. The result is model-conditional, without an identification or measured calibration claim."
+   ],
+   "digest": "0ae872be001903792d3af1ae8e4d8fb0431015a4c5112edc2ae381d2c5ed383f",
+   "id": "structural.finite_joint_observation_decision",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Conditioning and intervention are not new methods: the conditional law is the ratio of two finite sums of the composed model's exact joint law, and the interventional law is the model's existing truncated factorization. The module adds the pairing, the operation tag in the claim's identity and the refusals; it estimates nothing.",
     "A measured signal is conditioned on through Bayes inversion of the declared likelihood P(recorded | construct) against the model's own law of the construct. The route rests on the premise that the indicator is conditionally independent of the outcome and of every other observed variable given the construct (non-differential error); that premise is declared by the measurement model's error structure and error declared to differ by arm, population or time is refused, not pooled. The Rogan-Gladen estimator is cited only for the sensitivity/specificity parameterisation; the prevalence correction itself is a different route.",
     "A recorded indicator used as the construct, an assigned value smuggled into a conditioning-only slot, and a variable both observed and intervened on are refused with typed details. Explicit observation-after-intervention requests now compute the bounded finite or linear-Gaussian mixed conditional law; this supersedes the original no-mixed-query restriction.",
@@ -18394,6 +18556,20 @@
      "year": 1978
     }
    ]
+  },
+  {
+   "deviations": [
+    "The support is a finite set of retained prior draws or grid nodes with declared prior weights. Each point carries named continuous parameters, one joint categorical law and a Gaussian mean and standard deviation per categorical cell, so the posterior over continuous quantities is exact on that support and not an interpolation between nodes.",
+    "A participant contributes once to the likelihood: the log of the sum, over categorical cells compatible with its observed categorical fields, of the cell probability times the Gaussian densities of its observed continuous fields. Absent fields are marginalized under the declared missingness assumption.",
+    "A hierarchy gives each declared group an independent support point drawn from a hyperparameter-indexed population law and sums those group parameters out exactly. It requires a declared exchangeability assumption. Delivered rows pair a hyperparameter point with a support point for the target group, or for a new group when none is named.",
+    "Sources are registered in the evidence ledger with row-level participant identities. Overlap is decided there before any number is formed. Sources that share a participant are merged into one row, with every shared field required to agree, so the participant contributes one joint term. Independent pooling over shared participants, different identity namespaces without a disjoint declaration, inconsistent participant rows and undeclared groups are refused.",
+    "The posterior is conditional on the declared model and carries no identification or calibration claim."
+   ],
+   "digest": "9ba1da0824bd1aa864980fff849307a8ddcab8ad16340e14eae5e22a04adf8cc",
+   "id": "structural.joint_participant_inference_decision",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -19254,9 +19430,11 @@
     "The covariance of the bootstrap replicates carries the R/(R-1) correction; no bias correction, studentization, percentile or interval is computed, and no coverage claim is made. The result is point-only.",
     "A second method enumerates every multinomial count vector of the resampled rows with multinomial probabilities from checked integer counts under the caller’s count-vector budget, available memory and representable factorials, giving the bootstrap distribution's covariance without Monte Carlo error; it is a deterministic reference, not a procedure of the cited paper.",
     "A replicate or count vector on which any scenario estimator fails is dropped for every scenario jointly, its mass is reported, the surviving mass is renormalized, and a failure above the declared bound refuses; the matrix must be finite and positive semidefinite or the call refuses.",
-    "Estimators are limited to plug-in functionals of the resampled table: a linear score of per-row terms and a stratified adjusted contrast of conditional outcome proportions. Influence-function variance is not implemented, rows are assumed iid, and scenarios with a different snapshot, a different or reordered unit list, duplicate unit ids or an undeclared or independent dependence are refused."
+    "Replicates are independent units: replicate r draws its rows from the stream (seed, r) alone and the covariance reduces the replicates in index order, so an interrupted run resumed from retained replicates publishes the uninterrupted covariance bit for bit; the retained state carries computation and no claim.",
+    "Estimators are limited to plug-in functionals of the resampled table: a linear score of per-row terms and a stratified adjusted contrast of conditional outcome proportions. Influence-function variance is not implemented, rows are assumed iid, and scenarios with a different snapshot, a different or reordered unit list, duplicate unit ids or an undeclared or independent dependence are refused.",
+    "The resume tests compare an interrupted and resumed run with the uninterrupted route of the same compiled program, not with a second implementation of the covariance: the property claimed is that resuming equals the uninterrupted run, and the uninterrupted route carries its own independent verification against its own reference covariance. Those resume tests cannot detect an error that both routes share."
    ],
-   "digest": "49c2f8494c38010763e19b7184c690d0cf2f8ba1ec372ccb18fbf69c8d5e0a2e",
+   "digest": "09d330d28ca7382a70784a4476ef70484ab6e53aa9d92c21046a9ae1f52d6bd8",
    "id": "structural.shared_scenario_covariance",
    "review": "none",
    "scope_limits": [
