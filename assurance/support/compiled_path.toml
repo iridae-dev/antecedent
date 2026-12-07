@@ -782,6 +782,9 @@ disposition = "forwarder"
 unit = "SequentialPolicyEvaluation"
 direct = true
 [[row]]
+path = "antecedent::analysis::sequential_evaluation::consume"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::sequential_evaluation::evaluate_off_policy"
 disposition = "forwarder"
 unit = "SequentialPolicyEvaluation"
@@ -6392,3 +6395,21 @@ path = "antecedent::design::rank_studies_bound"
 source = "crates/antecedent/src/design.rs"
 disposition = "computed"
 witness = "if !result.ranking.ranked.is_empty() { publication.returned(); }"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_fixed_trial_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let evidence = checked_fixed_trial_arrival_expecting("
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::consume_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let (again, result, source) = Self::produce_fixed_trial_expecting("
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence::compile"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "forwarded"
+witness = "let program = compile_contract_decision(contract, source, ctx)?;"

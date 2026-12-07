@@ -25,6 +25,7 @@ from ._artifact_protocol import (
 from .errors import (
     CausalCancelledError,
     CausalError,
+    CausalResourceError,
     CausalTypeError,
     CausalUnsupportedError,
     CausalValueError,
@@ -38,6 +39,9 @@ if TYPE_CHECKING:
     from .propagation_chain import PropagationChain
     from .proposals import ProposalBundle
     from .repair import HedgeContract
+
+
+_MAX_CHECKED_ARRIVAL_BYTES = 72 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +100,19 @@ class ArrivalDecision:
     contrast: float
     contrast_program: PropagationChain
     decision: Decision
+    _receipt: bytes | None = None
+
+    @property
+    def currentness(self) -> str:
+        """Artifact replay does not establish that the source is current."""
+        return "not_checked"
+
+    @artifact_export
+    def export(self) -> ExportedArtifact:
+        """Export the checked join, including both actual arm artifacts."""
+        if self._receipt is None:
+            raise CausalValueError("recompute the arrived study to produce a checked receipt")
+        return artifact_from_receipt(self, self._receipt)
 
 
 def _check_cancelled(execution: Execution) -> None:
@@ -114,6 +131,7 @@ def _recompute_decision(
     execution: Execution | None,
 ) -> ArrivalDecision:
     from . import design, propagation_chain
+    from .artifacts import artifact_identity
     from .decision import Contract, Decision
     from .outcomes import require_success
     from .repair import HedgeContract
@@ -180,7 +198,6 @@ def _recompute_decision(
     if units is None or units != state.units:
         raise CausalValueError("the trial outcome units must match the retained decision state")
     coordinate = failure.trial_contrast_quantity(outcome_units=units)
-    design.DesignDecision.from_contract(contract, prior=design.StatePrior.draws([0.0]), state=state)
     if (
         replace(state, variable_name=coordinate.variable_name) != coordinate
         or contract.target_population != failure.population
@@ -227,19 +244,33 @@ def _recompute_decision(
     )
     contrast = contrast_program.answer.value("mean")
     completed(0.75, "contrast", program_identity=contrast_program.identity)
+    ordinary = contract._ordinary()
+    active_bytes, control_bytes = bytes(active.export()), bytes(control.export())
+    report, joined, metadata_json = policy._call(
+        _native.checked_proposal_arrival_decision,
+        active_bytes,
+        control_bytes,
+        artifact_identity(active_bytes),
+        artifact_identity(control_bytes),
+        bundle.identity,
+        json.dumps(ordinary._wire(), allow_nan=False),
+        policy.seed,
+    )
+    metadata = json.loads(metadata_json)
     source = MeanSource(
         coordinates=(state,),
         means=(contrast,),
-        provider_id="antecedent.proposal_arrival",
-        snapshot_id=str(active.to_dict()["snapshot"]),
-        causal_contract_id=failure.contract_id,
+        provider_id=metadata["provider_id"],
+        snapshot_id=metadata["snapshot_id"],
+        causal_contract_id=metadata["causal_contract_id"],
+        rng_id=metadata["rng_id"],
         evidence=(active.identity, control.identity),
     )
-    result = require_success(contract.evaluate(source, execution=policy))
-    if not isinstance(result, Decision):
-        raise CausalValueError("the trial contrast requires an ordinary affine decision")
+    result = Decision(
+        ordinary, source, json.loads(report), declared=None if ordinary is contract else contract
+    )
     completed(1.0, "decision", decision_identity=contract.identity)
-    return ArrivalDecision(active, control, contrast, contrast_program, result)
+    return ArrivalDecision(active, control, contrast, contrast_program, result, bytes(joined))
 
 
 def _estimate(
@@ -342,4 +373,51 @@ def consume_arrival(
     return ArrivalResult(str(json.loads(report)["identity"]), report, data)
 
 
-__all__ = ["ArrivalDecision", "ArrivedStudy", "ArrivalResult", "consume_arrival"]
+def consume_arrival_decision(
+    data: bytes,
+    *,
+    expected_proposal: str,
+    retained_identity: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Replay the original decision and both sources, bound to retained receipt bytes.
+
+    This checks artifact integrity and producer replay; source currentness is not checked.
+    """
+    data = container_bytes(data)
+    if len(data) > _MAX_CHECKED_ARRIVAL_BYTES:
+        raise CausalResourceError("checked arrival receipt exceeds bounds")
+    _retained.admit(
+        data,
+        retained_identity,
+        "antecedent.proposal_arrival.consume_arrival_decision",
+        "retain the identity of the original exported arrival decision bytes",
+        bound=True,
+    )
+    policy = resolve_execution(execution)
+    report, contract_json, metadata_json = policy._call(
+        _native.consume_checked_proposal_arrival_decision,
+        data,
+        retained_identity,
+        expected_proposal,
+        policy.seed,
+    )
+    from .decision import Contract, Decision
+    from .joint_distribution import ScientificQuantity
+    from .results.sources import MeanSource
+
+    metadata = json.loads(metadata_json)
+    contract = Contract._from_wire(json.loads(contract_json))
+    source = MeanSource(
+        coordinates=tuple(ScientificQuantity._from_wire(q) for q in metadata["coordinates"]),
+        means=tuple(metadata["means"]),
+        provider_id=metadata["provider_id"],
+        snapshot_id=metadata["snapshot_id"],
+        causal_contract_id=metadata["causal_contract_id"],
+        rng_id=metadata["rng_id"],
+        evidence=tuple(metadata["evidence"]),
+    )
+    return Decision(contract, source, json.loads(report))
+
+
+__all__ = ["ArrivalDecision", "ArrivedStudy", "ArrivalResult", "consume_arrival", "consume_arrival_decision"]

@@ -10,15 +10,15 @@ from antecedent.arrival_ledger import (
     register_arrival_decision,
 )
 from antecedent.artifacts import artifact_identity
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalSerializationError, CausalValueError
 from antecedent.outcomes import require_success
-from antecedent.proposal_arrival import consume_arrival
+from antecedent.proposal_arrival import consume_arrival, consume_arrival_decision
 
 from test_proposal_arrival import arrived_study
 from test_proposals import experiment, semantic_ids
 
 
-def trial():
+def trial(*, tie=False):
     graph = Admg.from_edges(["x", "y"], [("x", "y")], [("x", "y")])
     study = arrived_study(graph, "hedge")
     environment = study.catalog.environments[0]
@@ -44,10 +44,11 @@ def trial():
     repaired = repair.repair(failure, [candidate])
     identifier = semantic_ids(repaired)[candidate.label]
     effect = failure.trial_contrast_quantity(outcome_units="rate")
+    delay_utility = decision.x(0) * 0.0 if tie else decision.x(0) - 0.3
     contract = decision.Contract(
         actions=(
             decision.Action("launch", (effect,), decision.x(0) * 0.0),
-            decision.Action("delay", (effect,), decision.x(0) - 0.3),
+            decision.Action("delay", (effect,), delay_utility),
         ),
         target_population="source",
         utility_units="utility",
@@ -93,11 +94,21 @@ def test_current_arrival_checks_retained_identity_and_ledger_standing():
     )
     retained, head = binding.identity, ledger.head
     restored = ArrivalLedgerBinding.from_dict(binding.to_dict())
+    assert restored.receipt_artifact == artifact_identity(bytes(arrived.export()))
+    legacy = replace(restored, receipt_artifact=None)
+    assert "receipt_artifact" not in legacy.to_dict()
+    assert ArrivalLedgerBinding.from_dict(legacy.to_dict()).identity == legacy.identity
+    current = current_arrival_decision(
+        ledger, restored, arrived, retained_binding=retained, expected_head=head
+    )
+    assert current.choice == "delay"
+    assert current.source == arrived.decision.source
+    assert current.source_digest == arrived.decision.source_digest
     assert (
         current_arrival_decision(
-            ledger, restored, arrived, retained_binding=retained, expected_head=head
+            ledger, legacy, arrived, retained_binding=legacy.identity, expected_head=head
         ).choice
-        == "delay"
+        == current.choice
     )
     with pytest.raises(CausalValueError, match="retained identity"):
         current_arrival_decision(
@@ -121,6 +132,11 @@ def test_current_arrival_checks_retained_identity_and_ledger_standing():
             contract,
             **{**args, "retained_repair": artifact_identity(ranked)},
         )
+    forged = replace(arrived, _receipt=bytes(arrived.export()) + b"\x00")
+    with pytest.raises(CausalSerializationError):
+        current_arrival_decision(
+            ledger, binding, forged, retained_binding=retained, expected_head=head
+        )
     historical = bytes(arrived.active.export())
     retained_active = artifact_identity(historical)
     require_success(
@@ -138,6 +154,39 @@ def test_current_arrival_checks_retained_identity_and_ledger_standing():
         historical, expected_proposal=bundle.identity, retained_identity=retained_active
     )
     assert replay.identity == arrived.active.identity
+    assert binding.receipt_artifact is not None
+    historical_decision = consume_arrival_decision(
+        bytes(arrived.export()),
+        expected_proposal=bundle.identity,
+        retained_identity=binding.receipt_artifact,
+    )
+    assert historical_decision.choice == current.choice
+    assert historical_decision.source == current.source
+
+
+def test_current_arrival_retains_a_tied_decision():
+    bundle, identifier, study, contract, failure, repaired, ranked = trial(tie=True)
+    ledger = evidence_ledger.EvidenceLedger()
+    binding, arrived = register_arrival_decision(
+        ledger,
+        bundle,
+        identifier,
+        study,
+        contract,
+        failure=failure,
+        repair_artifact=repaired,
+        ranking_artifact=ranked,
+        expected_proposal=bundle.identity,
+        retained_repair=artifact_identity(repaired),
+        retained_ranking=artifact_identity(ranked),
+        observations=evidence_ledger.rows("trial-snapshot", range(500)),
+    )
+    assert binding.choice is None
+    current = current_arrival_decision(
+        ledger, binding, arrived, retained_binding=binding.identity, expected_head=ledger.head
+    )
+    assert current.kind == "indistinguishable"
+    assert set(current.selected) == {"launch", "delay"}
 
 
 def test_generic_generation_checks_authority_and_lineage():

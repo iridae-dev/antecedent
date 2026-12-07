@@ -115,6 +115,8 @@ mod candidate_screen_units;
 /// Scientifically closed categorical posterior compiler candidate.
 pub mod categorical_posterior_candidate;
 pub mod categorical_treatment;
+/// Checked joins of arrived evidence and original decision contracts.
+pub mod checked_arrival_decision;
 mod checked_bayesian_class_conditional;
 mod checked_bayesian_graph_posterior;
 mod checked_bayesian_temporal_class_effect;

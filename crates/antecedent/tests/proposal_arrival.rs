@@ -387,3 +387,212 @@ fn arrival_evaluation_operation_and_depth_bounds_refuse_one_past_and_admit_the_b
     run(100_000, 256).unwrap();
     assert!(detail(run(100_000, 257).unwrap_err()).contains(reason::BOUNDS_EXCEEDED));
 }
+
+fn checked_trial_contract(
+    criterion: antecedent_design::decision_contract::DecisionCriterion,
+) -> antecedent_design::decision_contract::DecisionContract {
+    use antecedent_design::decision_contract::{
+        ActionKind, DecisionAction, DecisionContract, StructuralPolicy, UtilityExpr,
+    };
+    let state = ScientificQuantity {
+        variable_id: "y".into(),
+        variable_name: "y".into(),
+        role: QuantityRole::Outcome,
+        units: "rate".into(),
+        population_id: "source".into(),
+        regime_id: "contrast:do(x=1)-do(x=0)".into(),
+        horizon: 0,
+        functional_id: "mean_difference".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    DecisionContract {
+        actions: vec![
+            DecisionAction {
+                id: "wait".into(),
+                kind: ActionKind::Intervention,
+                inputs: vec![state.clone()],
+                utility: UtilityExpr::product(UtilityExpr::Const(0.0), UtilityExpr::Input(0)),
+            },
+            DecisionAction {
+                id: "act".into(),
+                kind: ActionKind::Intervention,
+                inputs: vec![state],
+                utility: UtilityExpr::Input(0),
+            },
+        ],
+        utility_units: "utility".into(),
+        criterion,
+        constraints: vec![],
+        target_population: "source".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    }
+}
+
+fn checked_trial_fixture(
+    contract: &antecedent_design::decision_contract::DecisionContract,
+    ctx: &ExecutionContext,
+) -> (Vec<u8>, Vec<u8>, String) {
+    let mut graph = Admg::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let family =
+        antecedent_design::HedgeRepairFamily::try_new(graph, v(0), v(1), "source", [v(0), v(1)])
+            .unwrap();
+    let mut study = candidate();
+    study.feasibility_notes =
+        Arc::from([Arc::from("antecedent.experiment_assignment.v1:independent_fixed")]);
+    let report = repair(
+        &family,
+        std::slice::from_ref(&study),
+        RepairObjective::MinimizeCost,
+        RepairLimits::default(),
+        ctx,
+    )
+    .unwrap();
+    let repair_artifact = RepairReportArtifact::build(
+        RepairFamilyRef::Hedge(&family),
+        std::slice::from_ref(&study),
+        &report,
+    )
+    .unwrap()
+    .with_variable_names(vec!["x".into(), "y".into()])
+    .unwrap();
+    let id = study.semantic_id().to_string();
+    let state =
+        antecedent_io::quantity_wire::ScientificQuantityWire::from(&contract.actions[0].inputs[0]);
+    let declaration: DesignRankingRequestWire = serde_json::from_value(json!({
+        "decision":{"contract_identity":contract.identity().unwrap(),"state_quantity":state,
+          "utility_unit":"utility","action_ids":["wait","act"],"intercepts":[0.,0.],
+          "slopes":[0.,1.],"prior":{"kind":"draws","states":[0.25,0.75]}},
+        "candidates":[{"semantic_id":id,"sample_size":200,"cost":{"amount":1.,"unit":"utility"},
+          "signal":{"prior_id":"decision-prior","state_quantity":state,"observation_quantity":state,
+            "rng_seed":3,"evidence_lineage":["prior-study"],"conditional_independence":"iid_given_state"},
+          "provider":{"kind":"binomial"}}],"rng_seed":3
+    })).unwrap();
+    let ranking = evaluate(declaration, ctx).unwrap().export("rank").unwrap();
+    let mut regimes = family.hypothetical_regimes(&[&study]).unwrap();
+    regimes[0].evidence_kind = EvidenceKind::Available;
+    let rid = regimes[0].id;
+    let coord = |i| VariableCoordinate {
+        variable: v(i),
+        domain: VariableDomain::Binary,
+        unit: Some("rate".into()),
+    };
+    let catalog = EvidenceCatalog::try_new(
+        [Environment::try_new("source", [coord(0), coord(1)], []).unwrap()],
+        regimes,
+        [RegimeBinding {
+            dataset_identity: Some("arrived-data".into()),
+            regime: rid,
+            snapshot_identity: "arrived-1".into(),
+            schema_names: Arc::from(["y".into()]),
+            sampling: SamplingDesign::Independent,
+            weights: None,
+            dependence: DependenceGroup::IndependentStudies,
+        }],
+        None,
+    )
+    .unwrap();
+    let mut request = ArrivalRequest {
+        repair_artifact: repair_artifact.to_bytes("repair").unwrap(),
+        ranking_artifact: ranking,
+        candidate_id: id,
+        catalog: EvidenceCatalogWire::from_catalog(&catalog),
+        base_laws: vec![],
+        arrived_laws: vec![law(rid, false), law(rid, true)],
+        assignment: vec![(0, ValueWire::Int64(1))],
+        operations: 100_000,
+        depth: 128,
+        support_rows: 1024,
+        independent_fixed_assignment: true,
+    };
+    let active = ArrivalArtifact::produce(request.clone(), ctx).unwrap();
+    request.assignment[0].1 = ValueWire::Int64(0);
+    let control = ArrivalArtifact::produce(request, ctx).unwrap();
+    (active.to_bytes().unwrap(), control.to_bytes().unwrap(), active.result.proposal_identity)
+}
+
+#[test]
+fn checked_arrival_join_replays_original_decision_and_refuses_point_for_law() {
+    use antecedent::analysis::checked_arrival_decision::{
+        ArrivalCurrentness, CheckedArrivalDecisionReceipt, checked_fixed_trial_arrival_expecting,
+    };
+    use antecedent_design::decision_contract::DecisionCriterion;
+    use antecedent_design::decision_eval::Verdict;
+    use antecedent_io::RetainedArtifactIdentity;
+    let ctx = ExecutionContext::for_tests(3);
+    let contract = checked_trial_contract(DecisionCriterion::PosteriorExpectedUtility);
+    let (active, control, proposal) = checked_trial_fixture(&contract, &ctx);
+    let active_id = RetainedArtifactIdentity::of_bytes(&active);
+    let control_id = RetainedArtifactIdentity::of_bytes(&control);
+    let carrier = checked_fixed_trial_arrival_expecting(
+        &active,
+        &control,
+        &active_id,
+        &control_id,
+        &proposal,
+        &ctx,
+    )
+    .unwrap();
+    let compiled = carrier.compile(contract.clone(), &ctx).unwrap();
+    assert_eq!(compiled.currentness(), ArrivalCurrentness::NotChecked);
+    let direct = compiled.program().execute(&ctx).unwrap();
+    assert!(matches!(direct.verdict, Verdict::UniquelyOptimal(ref action) if action == "act"));
+    let (receipt, result, _) = CheckedArrivalDecisionReceipt::produce_fixed_trial_expecting(
+        &active,
+        &control,
+        &active_id,
+        &control_id,
+        &proposal,
+        contract,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(result.contract_identity, direct.contract_identity);
+    let bytes = receipt.to_bytes().unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    let (_, replay, _) =
+        CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &retained, &proposal, &ctx)
+            .unwrap();
+    assert!(matches!(replay.verdict, Verdict::UniquelyOptimal(ref action) if action == "act"));
+    let mut altered = bytes.clone();
+    *altered.last_mut().unwrap() ^= 1;
+    assert!(
+        CheckedArrivalDecisionReceipt::consume_expecting(&altered, &retained, &proposal, &ctx)
+            .is_err()
+    );
+    assert!(
+        checked_fixed_trial_arrival_expecting(
+            &control,
+            &active,
+            &active_id,
+            &control_id,
+            &proposal,
+            &ctx
+        )
+        .is_err()
+    );
+    assert!(
+        CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &retained, "other-proposal", &ctx)
+            .is_err()
+    );
+
+    let nonlinear =
+        checked_trial_contract(DecisionCriterion::ThresholdProbability { threshold: 0.1 });
+    let (active, control, proposal) = checked_trial_fixture(&nonlinear, &ctx);
+    let carrier = checked_fixed_trial_arrival_expecting(
+        &active,
+        &control,
+        &RetainedArtifactIdentity::of_bytes(&active),
+        &RetainedArtifactIdentity::of_bytes(&control),
+        &proposal,
+        &ctx,
+    )
+    .unwrap();
+    assert!(
+        carrier.compile(nonlinear, &ctx).is_err(),
+        "point-only source cannot satisfy a law demand"
+    );
+}

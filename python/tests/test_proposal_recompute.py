@@ -17,12 +17,26 @@ from antecedent import (
     repair,
 )
 from antecedent.artifacts import artifact_identity
-from antecedent.errors import CausalCancelledError, CausalUnsupportedError, CausalValueError
+from antecedent.errors import (
+    CausalCancelledError,
+    CausalError,
+    CausalUnsupportedError,
+    CausalValueError,
+)
 from antecedent.outcomes import require_success
-from antecedent.proposal_arrival import consume_arrival
+from antecedent.proposal_arrival import consume_arrival, consume_arrival_decision
 
 from test_proposal_arrival import EXPECTED, arrived_study
 from test_proposals import experiment, semantic_ids
+
+
+def test_checked_arrival_receipt_bound_precedes_identity_check(monkeypatch):
+    from antecedent import proposal_arrival
+    from antecedent.errors import CausalResourceError
+
+    monkeypatch.setattr(proposal_arrival, "_MAX_CHECKED_ARRIVAL_BYTES", 2)
+    with pytest.raises(CausalResourceError):
+        consume_arrival_decision(b"abc", expected_proposal="bad", retained_identity="bad")
 
 
 def test_fixed_trial_recomputes_the_original_point_decision():
@@ -103,6 +117,21 @@ def test_fixed_trial_recomputes_the_original_point_decision():
     assert updated.contrast == pytest.approx(EXPECTED["contrast"])
     assert updated.decision.choice == "delay"
     assert updated.decision.source.evidence == (updated.active.identity, updated.control.identity)
+    joined = bytes(updated.export())
+    joined_id = artifact_identity(joined)
+    replay = consume_arrival_decision(
+        joined, expected_proposal=bundle.identity, retained_identity=joined_id
+    )
+    assert replay.verdict == updated.decision.verdict
+    assert replay.contract.identity == terminal.identity
+    assert replay.source == updated.decision.source
+    assert updated.currentness == "not_checked"
+    with pytest.raises(CausalValueError):
+        consume_arrival_decision(joined, expected_proposal="wrong", retained_identity=joined_id)
+    with pytest.raises(CausalError):
+        consume_arrival_decision(
+            joined + b"x", expected_proposal=bundle.identity, retained_identity=joined_id
+        )
 
     async def stream_recomputation():
         # Replay must admit the original repair's declared memory bound.
@@ -377,9 +406,10 @@ assert updated.decision.choice == "delay"
 for name, arm in (("active", updated.active), ("control", updated.control)):
     (root / (name + ".bin")).write_bytes(bytes(arm.export()))
 (root / "contrast.bin").write_bytes(bytes(updated.contrast_program.export()))
+(root / "joined.bin").write_bytes(bytes(updated.export()))
 retained = {
     name: artifact_identity((root / (name + ".bin")).read_bytes())
-    for name in ("active", "control", "contrast")
+    for name in ("active", "control", "contrast", "joined")
 }
 print(
     json.dumps(
@@ -409,7 +439,7 @@ print(
     replay = r"""
 import json, sys
 from pathlib import Path
-from antecedent.proposal_arrival import consume_arrival
+from antecedent.proposal_arrival import consume_arrival, consume_arrival_decision
 from antecedent.propagation_chain import consume_propagation_chain
 from antecedent.outcomes import require_success
 from antecedent import decision, repair
@@ -452,15 +482,18 @@ terminal = decision.Contract(
     criterion=decision.Criterion.expected_utility(),
 )
 assert terminal.identity == trusted["decision"]
-source = MeanSource(
-    coordinates=(effect,),
-    means=(program.answer.value("mean"),),
-    provider_id="antecedent.proposal_arrival",
-    snapshot_id=str(arms["active"].to_dict()["snapshot"]),
-    causal_contract_id=hedge.contract_id,
-    evidence=(arms["active"].identity, arms["control"].identity),
-)
-choice = require_success(terminal.evaluate(source)).choice
+from antecedent.errors import CausalError
+joined = (root / "joined.bin").read_bytes()
+result = consume_arrival_decision(joined, expected_proposal=trusted["proposal"], retained_identity=retained["joined"])
+assert result.contract.identity == terminal.identity
+for data, proposal in ((joined + b"x", trusted["proposal"]), (joined, "wrong")):
+    try:
+        consume_arrival_decision(data, expected_proposal=proposal, retained_identity=retained["joined"])
+    except CausalError:
+        pass
+    else:
+        raise AssertionError("modified arrival receipt was accepted")
+choice = result.choice
 print(json.dumps({"contrast": program.answer.value("mean"), "choice": choice}))
 """
     third = subprocess.run(

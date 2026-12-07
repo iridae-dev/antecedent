@@ -320,6 +320,22 @@ An artifact is a checksummed container: bytes, not code. Loading never runs a ca
 * A loaded result is immutable. To change anything, prepare and run again. `ant.rebind` followed by `ant.estimate` re-executes the same plan on new data and keeps the earlier result fixed.
 * Staleness is a question for the host, not a timer in the library. Compare new data with a stored artifact or plan using the [staleness diagnostics](../staleness.md) and act on the typed recommendation (reuse, refresh, re-identify, refuse).
 
+### Hand off an arrived decision
+
+Retain the proposal identity when you accept a proposed study. After
+recomputation, store the bytes from `ArrivalDecision.export()` and retain their
+`artifact_identity` separately. A receiving worker can use
+`proposal_arrival.consume_arrival_decision` with both expected identities to
+replay the fixed trial and the original decision.
+
+For current publication, use the binding from
+`arrival_ledger.register_arrival_decision` and retain its identity separately.
+Pass the trusted current ledger head to `current_arrival_decision`. Check the
+head and publish within the same host transaction or serialized operation.
+Withdrawal blocks current publication while the historical receipt remains
+replayable. The host declares the observation identities and their association
+with the delivery. See [proposal arrival and current standing](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives).
+
 ### Versioning
 
 Three versions are separate and a host should record all three:

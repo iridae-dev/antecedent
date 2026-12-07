@@ -594,8 +594,16 @@ updated.contrast, updated.decision.choice
 `recompute_decision` checks the original decision identity and independently
 consumes the retained ranking to check its state. It evaluates both arm means
 from one delivery, executes a lowered point contrast, and evaluates the ordinary
-affine decision on that contrast. `updated.active`, `updated.control` and
-`updated.contrast_program` are retained results that can be exported and replayed.
+affine decision on that contrast through the checked arrival join. The join binds the
+independently retained arm artifacts, original proposal and decision, scientific coordinate,
+and snapshot before executing the ordinary compiled decision. `updated.active`,
+`updated.control`, `updated.contrast_program` and `updated` itself can be exported.
+Retain `artifact_identity(bytes(updated.export()))` independently, then call
+`proposal_arrival.consume_arrival_decision` with those bytes, the retained identity and the
+expected proposal identity. A fresh worker gets a `decision.Decision` with the
+replayed contract, mean source, and arm identities. The receipt's
+`updated.currentness == "not_checked"` records that current standing requires a
+separate check against the evidence ledger.
 Declare the outcome units in the delivered catalog's `VariableCoordinate`.
 They must match the decision state and describe the count table's original scale.
 The decision is point-only and carries no posterior update, risk estimate or
@@ -606,6 +614,14 @@ changing an outer name or its position is refused. Older repair artifacts remain
 without that schema they cannot authorize this named decision recomputation. A matching schema
 is one premise only: the delivered evidence, original decision quantity, and producer result
 must also be checked.
+
+The trial IPW predictive artifact replays unique rows and declared outcome worlds.
+To use it through this join, Antecedent needs to bind the source snapshot and the
+original proposal, candidate, and ranking at production. A source-bound
+[adaptive monitoring contract](adaptive-inference.md) can retain stable participant
+identities and verify aggregate rows against the replayed procedure. Connecting
+that procedure to the original proposal and its outcome requirements remains a
+separate binding.
 
 ## Where it fits
 

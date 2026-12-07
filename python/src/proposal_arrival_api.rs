@@ -280,7 +280,122 @@ fn consume_proposal_arrival(
         report(&artifact)
     })
 }
+fn checked_failure(
+    error: antecedent::analysis::checked_arrival_decision::CheckedArrivalError,
+) -> PyErr {
+    use antecedent::analysis::checked_arrival_decision::CheckedArrivalError;
+    match error {
+        CheckedArrivalError::Resource => crate::CausalResourceError::new_err(error.to_string()),
+        CheckedArrivalError::Cancelled => crate::CausalCancelledError::new_err(error.to_string()),
+        CheckedArrivalError::Compiler(error) => crate::py_err(error),
+        other => value_err_code(reason_code!("invalid_argument"), other.to_string()),
+    }
+}
+
+fn checked_result(
+    result: &antecedent::design::decision_eval::DecisionResult,
+    source: &antecedent::analysis::claim_decision_programs::ContractSource,
+) -> PyResult<String> {
+    let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = source else {
+        return Err(value_err("checked arrival did not produce means"));
+    };
+    let json = antecedent::design::decision_artifact::mean_result_to_json(result, means)
+        .map_err(|e| crate::serialization_err(e.to_string()))?;
+    crate::decision_api::with_outcome(&json, result)
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn checked_proposal_arrival_decision(
+    py: Python<'_>,
+    active: &[u8],
+    control: &[u8],
+    active_id: &str,
+    control_id: &str,
+    proposal: &str,
+    contract_json: &str,
+    seed: u64,
+) -> PyResult<(String, Vec<u8>, String)> {
+    use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
+    use antecedent::io::RetainedArtifactIdentity;
+    if active.len() > MAX_ARRIVAL_BYTES
+        || control.len() > MAX_ARRIVAL_BYTES
+        || contract_json.len() > 8 * 1024 * 1024
+    {
+        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
+    }
+    let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
+    let c = RetainedArtifactIdentity::from_hex(control_id).map_err(|e| value_err(e.to_string()))?;
+    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
+        .map_err(failure)?;
+    let active = active.to_vec();
+    let control = control.to_vec();
+    let proposal = proposal.to_owned();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        let (receipt, result, source) =
+            CheckedArrivalDecisionReceipt::produce_fixed_trial_expecting(
+                &active, &control, &a, &c, &proposal, contract, &ctx,
+            )
+            .map_err(checked_failure)?;
+        let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = &source
+        else {
+            return Err(value_err("checked arrival did not produce means"));
+        };
+        let metadata = serde_json::json!({"provider_id": means.provider_id, "snapshot_id": means.snapshot_id, "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id}).to_string();
+        Ok((
+            checked_result(&result, &source)?,
+            receipt.to_bytes().map_err(checked_failure)?,
+            metadata,
+        ))
+    })
+}
+
+#[pyfunction]
+fn consume_checked_proposal_arrival_decision(
+    py: Python<'_>,
+    artifact: &[u8],
+    retained_id: &str,
+    proposal: &str,
+    seed: u64,
+) -> PyResult<(String, String, String)> {
+    use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
+    use antecedent::io::RetainedArtifactIdentity;
+    if artifact.len() > 2 * MAX_ARRIVAL_BYTES + 8 * 1024 * 1024 {
+        return Err(crate::CausalResourceError::new_err("checked arrival receipt exceeds bounds"));
+    }
+    let id =
+        RetainedArtifactIdentity::from_hex(retained_id).map_err(|e| value_err(e.to_string()))?;
+    let bytes = artifact.to_vec();
+    let proposal = proposal.to_owned();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        let (receipt, result, source) =
+            CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &id, &proposal, &ctx)
+                .map_err(checked_failure)?;
+        let (contract, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        let antecedent::analysis::claim_decision_programs::ContractSource::Means(means) = &source
+        else {
+            return Err(value_err("checked arrival did not produce means"));
+        };
+        let coordinates: Vec<_> = means
+            .coordinates
+            .iter()
+            .map(antecedent::io::quantity_wire::ScientificQuantityWire::from)
+            .collect();
+        let metadata = serde_json::json!({"coordinates": coordinates, "means": means.means,
+            "provider_id": means.provider_id, "snapshot_id": means.snapshot_id,
+            "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id,
+            "evidence": evidence})
+        .to_string();
+        let contract = antecedent::design::decision_artifact::contract_to_json(&contract)
+            .map_err(|e| crate::serialization_err(e.to_string()))?;
+        Ok((checked_result(&result, &source)?, contract, metadata))
+    })
+}
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(checked_proposal_arrival_decision, m)?)?;
+    m.add_function(wrap_pyfunction!(consume_checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(estimate_proposal_arrival, m)?)?;
     m.add_function(wrap_pyfunction!(consume_proposal_arrival, m)?)?;
     m.add_function(wrap_pyfunction!(require_arrival_variable_schema, m)?)?;

@@ -25,7 +25,12 @@ from .evidence_generation import (
 from .execution import Execution
 from .outcomes import require_success
 from .propagation_chain import consume_propagation_chain
-from .proposal_arrival import ArrivalDecision, ArrivedStudy, consume_arrival
+from .proposal_arrival import (
+    ArrivalDecision,
+    ArrivedStudy,
+    consume_arrival,
+    consume_arrival_decision,
+)
 from .proposals import ProposalBundle
 from .repair import HedgeContract
 from .results.sources import MeanSource
@@ -55,13 +60,17 @@ class ArrivalLedgerBinding:
     active_identity: str
     control_identity: str
     contrast_identity: str
-    choice: str
+    choice: str | None
     snapshot: str
     version: int = 1
+    receipt_artifact: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a portable declaration, to be retained with its separate identity."""
-        return asdict(self)
+        wire = asdict(self)
+        if self.receipt_artifact is None:
+            del wire["receipt_artifact"]
+        return wire
 
     @classmethod
     def from_dict(cls, wire: Mapping[str, Any]) -> ArrivalLedgerBinding:
@@ -121,8 +130,6 @@ def register_arrival_decision(
         ranking_artifact=ranking_artifact,
         execution=execution,
     )
-    if arrived.decision.choice is None:
-        raise CausalValueError("arrived decision has no selected action")
     active, control = arrived.active.to_dict(), arrived.control.to_dict()
     if active["snapshot"] != control["snapshot"] or active["sample_size"] != control["sample_size"]:
         raise CausalValueError("arrived arms do not share a trial snapshot and sample size")
@@ -172,6 +179,7 @@ def register_arrival_decision(
         contrast_identity=arrived.contrast_program.identity,
         choice=arrived.decision.choice,
         snapshot=active["snapshot"],
+        receipt_artifact=artifact_identity(bytes(arrived.export())),
     )
     return binding, arrived
 
@@ -227,6 +235,22 @@ def current_arrival_decision(
         != (binding.active_identity, binding.control_identity)
     ):
         raise CausalValueError("arrived decision differs from the retained generation")
+    if binding.receipt_artifact is not None:
+        replayed = consume_arrival_decision(
+            bytes(arrived.export()),
+            expected_proposal=binding.proposal,
+            retained_identity=binding.receipt_artifact,
+            execution=execution,
+        )
+        if (
+            replayed._body != arrived.decision._body
+            or replayed.source != arrived.decision.source
+            or replayed.contract.identity != binding.decision_contract
+        ):
+            raise CausalValueError("arrived decision report differs from the retained receipt")
+        if ledger.head != expected_head:
+            raise CausalValueError("ledger head changed during current-use check")
+        return replayed
     active = consume_arrival(
         bytes(arrived.active.export()),
         expected_proposal=binding.proposal,
