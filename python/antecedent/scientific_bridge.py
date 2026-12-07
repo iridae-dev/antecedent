@@ -352,22 +352,34 @@ def finite_joint_decision(
     from .joint_distribution import JointDistributionArtifact
 
     if not isinstance(request, Mapping) or not isinstance(contract, Contract):
-        raise CausalTypeError("finite joint decision requires a request mapping and decision.Contract")
+        raise CausalTypeError(
+            "finite joint decision requires a request mapping and decision.Contract"
+        )
     policy = resolve_execution(execution)
     ordinary = contract._ordinary()
     supplied = None if bridge_receipt is None else container_bytes(bridge_receipt)
     mapping_json = None if measurement_mapping is None else _dumps(measurement_mapping)
     report, original, source, receipt = policy._call(
-        _native.finite_joint_decision_produce, _dumps(request), _dumps(ordinary._wire()), policy.seed,
-        supplied, bridge_retained, mapping_json,
+        _native.finite_joint_decision_produce,
+        _dumps(request),
+        _dumps(ordinary._wire()),
+        policy.seed,
+        supplied,
+        bridge_retained,
+        mapping_json,
     )
     law = JointDistributionArtifact._from_native(source)
-    result = Decision(ordinary, law, json.loads(report), declared=None if ordinary is contract else contract)
+    result = Decision(
+        ordinary, law, json.loads(report), declared=None if ordinary is contract else contract
+    )
     return result, bytes(receipt)
 
 
 def consume_finite_joint_decision(
-    receipt: bytes, *, retained_identity: str, execution: Execution | None = None,
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    execution: Execution | None = None,
 ) -> Decision:
     """Replay the original finite model, retained measurement chain and decision."""
     from .decision import Contract, Decision
@@ -1486,8 +1498,13 @@ class PreparedBridge:
         if len(data) > 8 * 1024 * 1024:
             raise CausalValueError("measurement bridge artifact exceeds bounds")
         handle, receipt = self._handle.derive_measurement(
-            data, retained_identity, model_identity, _models_wire(models),
-            _structure_wire(structure), _dumps(analysis.to_wire()), transport_identity,
+            data,
+            retained_identity,
+            model_identity,
+            _models_wire(models),
+            _structure_wire(structure),
+            _dumps(analysis.to_wire()),
+            transport_identity,
         )
         return _claim(json.loads(handle.summary_json()), handle), bytes(receipt)
 
