@@ -25,7 +25,7 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs (the hand-derived joint posterior of a diagonal and a correlated example, cross-parameter information, the composed contrast and a decision that depend on the covariance, the refusals, replay and tamper detection, claim revalidation, an estimated diagonal, children around the parent and the joint law)",
- "crates/antecedent/tests/mechanism_joint_partial_pooling_engineering.rs",
+ "crates/antecedent/tests/mechanism_revision_engineering.rs",
  "crates/antecedent-model/src/compose/joint_pooling.rs (inline tests)",
  "crates/antecedent-io-core/src/mechanism_revision_artifact.rs (inline tests)",
 ]

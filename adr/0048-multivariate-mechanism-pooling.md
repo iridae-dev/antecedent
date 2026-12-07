@@ -417,7 +417,7 @@ In `crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs`:
     the members, refuse `n <= U d`, and a quote the execution cannot admit refuses with
     `execution_resource_limit`.
 
-Engineering tests (not verification) in `mechanism_joint_partial_pooling_engineering.rs` cover the
+Engineering tests (not verification) in `mechanism_revision_engineering.rs` cover the
 rest of the surface: the diagonal route against the scalar `pool_mechanism_parameters` bit for bit,
 cancellation, member order, the unchanged identity and artifact bytes of a scalar pooling, and the
 Python-facing JSON.

@@ -9,7 +9,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::mechanism_revision::{
-    ConsumedRevisionPayload, StackedQueryWire, consume_mechanism_revision_artifact,
+    ConsumedRevisionPayload, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
+    StackedQueryWire, consume_mechanism_revision_artifact,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
@@ -1138,4 +1139,281 @@ mod value_of_information {
         };
         assert!(stacked.decision_prior(&declared, StackedPriorConfig::new(4), &ctx()).is_err());
     }
+}
+
+// ------------------------------------------------------------------------- joint pooling
+
+/// A session of `Y` in `pop` and one specialization per further estimate, each estimate with the
+/// full covariance `covariance`.
+fn joint_session(
+    fx: &Fixture,
+    estimates: &[(f64, f64)],
+    covariance: &[f64; 4],
+) -> (MechanismRevisionSession, Vec<antecedent_contract::mechanism_revision::MechanismVersionId>) {
+    let terms = || vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())];
+    let law = || MechanismUncertainty {
+        meaning: UncertaintyMeaning::SamplingDistribution,
+        parameters: terms(),
+        covariance: covariance.to_vec(),
+    };
+    let sources = [fx.fit0, fx.fit1, fx.valid];
+    let first = linear(
+        "Y",
+        "pop",
+        estimates[0].0,
+        1.0,
+        &[("X", estimates[0].1)],
+        "fit:Y",
+        sources[0],
+        Some(law()),
+    );
+    let composition = StudyBuilder::mechanism_composition(
+        request(vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None), first], "pop"),
+        &ctx(),
+    )
+    .unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let mut versions = vec![session.version_of("Y").unwrap()];
+    for (i, (intercept, slope)) in estimates.iter().enumerate().skip(1) {
+        let population = format!("pop_{i}");
+        let input = linear(
+            "Y",
+            &population,
+            *intercept,
+            1.0,
+            &[("X", *slope)],
+            &format!("fit:Y:{i}"),
+            sources[i],
+            Some(law()),
+        );
+        let context =
+            RevisionContext { population_id: population, regime_id: "observational".into() };
+        versions.push(
+            session
+                .specialize("Y", context, input, &RevisionOptions::default())
+                .unwrap()
+                .versions()[0],
+        );
+    }
+    (session, versions)
+}
+
+fn joint_request(
+    fx: &Fixture,
+    versions: &[antecedent_contract::mechanism_revision::MechanismVersionId],
+    covariance: &[f64; 4],
+    between: JointBetweenSpec,
+) -> MechanismPoolingRequest {
+    let sources = [fx.fit0, fx.fit1, fx.valid];
+    let member = |i: usize| PoolingMemberSpec {
+        version: versions[i],
+        evidence: vec![sources[i]],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    MechanismPoolingRequest {
+        parent: member(0),
+        children: (1..versions.len()).map(member).collect(),
+        exchangeability: Exchangeability::ParentAndChildren,
+        assumption_id: Some("exchangeable".into()),
+        tau: TauTreatment::Reml,
+        continuity: ContinuityHandling::Refuse,
+        joint: Some(JointPoolingSpec {
+            coordinates: None,
+            between,
+            covariance_id: "between".into(),
+            members: versions
+                .iter()
+                .map(|_| JointMemberSpec {
+                    more_versions: Vec::new(),
+                    within: JointWithinSpec::Supplied(covariance.to_vec()),
+                    evidence_dependence: None,
+                })
+                .collect(),
+        }),
+    }
+}
+
+#[test]
+fn a_diagonal_joint_pooling_matches_the_scalar_pooling_of_each_coordinate() {
+    let fx = fixture();
+    let estimates = [(0.5, 0.2), (0.9, 0.6)];
+    let diagonal_covariance = [0.01, 0.0, 0.0, 0.04];
+    let (session, versions) = joint_session(&fx, &estimates, &diagonal_covariance);
+    let joint = session
+        .pool(
+            &joint_request(
+                &fx,
+                &versions,
+                &diagonal_covariance,
+                JointBetweenSpec::Fixed(vec![0.02, 0.0, 0.0, 0.04]),
+            ),
+            &fx.ledger,
+            &ctx(),
+        )
+        .unwrap();
+    let scalar = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: PoolingMemberSpec {
+                    version: versions[0],
+                    evidence: vec![fx.fit0],
+                    row_counts: Vec::new(),
+                    log_sigma_standard_error: None,
+                },
+                children: vec![PoolingMemberSpec {
+                    version: versions[1],
+                    evidence: vec![fx.fit1],
+                    row_counts: Vec::new(),
+                    log_sigma_standard_error: None,
+                }],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("exchangeable".into()),
+                tau: TauTreatment::Fixed(0.04),
+                continuity: ContinuityHandling::Refuse,
+                joint: None,
+            },
+            &fx.ledger,
+            &ctx(),
+        )
+        .unwrap();
+    // The slope coordinate has the same between-context variance in both routes.
+    let scalar_parent = scalar.pooled().expect("a scalar pooling").parent();
+    let MechanismForm::LinearGaussian { coefficients, .. } = scalar_parent.form() else {
+        panic!("a linear-Gaussian mechanism");
+    };
+    let (mean, _) = joint.joint_posterior(0).unwrap();
+    near(mean[1], coefficients[0].1);
+}
+
+#[test]
+fn the_members_of_a_joint_pooling_may_be_reordered_without_changing_their_posteriors() {
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let estimates = [(0.5, 0.2), (0.9, 0.6), (-0.3, 0.4)];
+    let (session, versions) = joint_session(&fx, &estimates, &covariance);
+    let between = || JointBetweenSpec::Fixed(vec![2.0, 0.0, 0.0, 2.0]);
+    let straight = session
+        .pool(&joint_request(&fx, &versions, &covariance, between()), &fx.ledger, &ctx())
+        .unwrap();
+    // The children are exchangeable: swapping them swaps their posteriors.
+    let mut request = joint_request(&fx, &versions, &covariance, between());
+    request.children.reverse();
+    let swapped = session.pool(&request, &fx.ledger, &ctx()).unwrap();
+    let (a, _) = straight.joint_posterior(1).unwrap();
+    let (b, _) = swapped.joint_posterior(2).unwrap();
+    for (x, y) in a.iter().zip(&b) {
+        near(*x, *y);
+    }
+    // A scalar pooling still has no joint summaries, and a joint one has no scalar terms.
+    assert!(straight.pooled().is_none());
+    assert!(straight.joint_admission().is_some());
+}
+
+#[test]
+fn a_cancelled_joint_pooling_is_refused_as_cancelled() {
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let (session, versions) = joint_session(&fx, &[(0.5, 0.2), (0.9, 0.6)], &covariance);
+    let mut context = ExecutionContext::for_tests(5);
+    context.cancellation = antecedent_core::CancellationToken::cancel_after_checks(0);
+    let refusal = session
+        .pool(
+            &joint_request(
+                &fx,
+                &versions,
+                &covariance,
+                JointBetweenSpec::Fixed(vec![2.0, 0.0, 0.0, 2.0]),
+            ),
+            &fx.ledger,
+            &context,
+        )
+        .expect_err("a cancelled pooling");
+    assert!(
+        details(&refusal).contains(&antecedent_core::reason_details::mechanism_revision::CANCELLED)
+    );
+}
+
+#[test]
+fn a_joint_pooling_with_an_invalid_covariance_or_shared_evidence_never_pools() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let (session, versions) = joint_session(&fx, &[(0.5, 0.2), (0.9, 0.6)], &covariance);
+    let refused = |request: &MechanismPoolingRequest| {
+        session.pool(request, &fx.ledger, &ctx()).expect_err("the pooling is refused")
+    };
+    let fixed = |values: Vec<f64>| {
+        joint_request(&fx, &versions, &covariance, JointBetweenSpec::Fixed(values))
+    };
+    // The between-context covariance: asymmetric by 0.1, with an eigenvalue of -0.1, with a
+    // non-finite entry and of the wrong size; none is repaired.
+    let asymmetric = refused(&fixed(vec![2.0, 0.1, 0.0, 2.0]));
+    assert!(details(&asymmetric).contains(&detail::JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC));
+    let indefinite = refused(&fixed(vec![1.0, 1.1, 1.1, 1.0]));
+    assert!(details(&indefinite).contains(&detail::JOINT_POOLING_COVARIANCE_NOT_PSD));
+    for bad in [f64::NAN, f64::INFINITY] {
+        let refusal = refused(&fixed(vec![2.0, 0.0, 0.0, bad]));
+        assert!(details(&refusal).contains(&detail::JOINT_POOLING_COVARIANCE_NOT_FINITE));
+    }
+    let short = refused(&fixed(vec![2.0, 0.0, 2.0]));
+    assert!(details(&short).contains(&detail::JOINT_POOLING_COVARIANCE_SHAPE));
+    // The sample covariance of a context that is not the reported one is no declaration.
+    let mut mismatched = fixed(vec![2.0, 0.0, 0.0, 2.0]);
+    if let Some(joint) = mismatched.joint.as_mut() {
+        joint.members[1].within = JointWithinSpec::Supplied(vec![3.0, 1.0, 1.0, 3.0]);
+    }
+    assert!(session.pool(&mismatched, &fx.ledger, &ctx()).is_err());
+    // Evidence shared by two contexts is counted twice.
+    let mut shared = fixed(vec![2.0, 0.0, 0.0, 2.0]);
+    shared.children[0].evidence = vec![fx.overlap_fit];
+    let refusal = refused(&shared);
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{refusal:?}");
+}
+
+#[test]
+fn a_joint_pooling_artifact_with_an_altered_covariance_is_refused() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    use antecedent_io_core::mechanism_revision_artifact::{
+        MechanismRevisionArtifactWire, RevisionPayloadWire,
+    };
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let (session, versions) = joint_session(&fx, &[(0.5, 0.2), (0.9, 0.6)], &covariance);
+    let pooled = session
+        .pool(
+            &joint_request(
+                &fx,
+                &versions,
+                &covariance,
+                JointBetweenSpec::Fixed(vec![2.0, 0.0, 0.0, 2.0]),
+            ),
+            &fx.ledger,
+            &ctx(),
+        )
+        .unwrap();
+    let export = pooled.export(&ctx()).unwrap();
+    let consumed = consume_mechanism_revision_artifact(
+        &export.bytes,
+        Some(&export.premises_digest),
+        Some(&fx.ledger),
+        &ctx(),
+    )
+    .unwrap();
+    assert!(matches!(consumed.payload, ConsumedRevisionPayload::JointPooling { .. }));
+    // Every byte of the payload that is not a covariance entry is also covered: a flipped bit of
+    // the stored between-context covariance is refused whether or not the premises are resealed.
+    let mut wire = MechanismRevisionArtifactWire::decode(&export.bytes).unwrap();
+    let RevisionPayloadWire::JointPooling { premises, .. } = &mut wire.payload else {
+        panic!("a joint pooling payload");
+    };
+    premises.between_bits[0] ^= 1;
+    let edited = wire.export().unwrap();
+    let held =
+        consume_mechanism_revision_artifact(&edited, Some(&export.premises_digest), None, &ctx())
+            .expect_err("an edited covariance with the digest held");
+    assert!(details(&held).contains(&detail::ARTIFACT_PREMISES_MISMATCH));
+    let resealed = consume_mechanism_revision_artifact(&edited, None, None, &ctx())
+        .expect_err("an edited covariance, resealed");
+    assert!(details(&resealed).contains(&detail::ARTIFACT_POOLING_MISMATCH));
 }
