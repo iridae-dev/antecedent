@@ -37,7 +37,7 @@ result = require_success(
 )
 ```
 
-The query is the average effect of advertising on orders. The graph declares that nothing but chance assigns `advertised`. The example reads the estimate from `result.estimate.ate`, computes the standard error by hand from the two arms (the square root of the sum of each arm's sample variance over 20, which is 1,750 × √0.1) and prints:
+The query asks for the average effect of advertising on orders. The graph declares that assignment is random. The example reads `result.estimate.ate` and computes a standard error independently from the two arms: the square root of the sum of each arm's sample variance divided by 20, or `1,750 × √0.1`. It prints:
 
 ```text
 effect 1000 orders, standard error 553, z 1.81, p 0.071
@@ -75,9 +75,9 @@ assert decided.selected == ("continue",)
 expected profit if we continue: 45.0 million dollars
 ```
 
-`contract_for` is the example's helper that builds a `decision.Contract` from the two actions above, with utility in `usd`. Continuing is worth 45 million dollars on the point estimate (1,000 × 25 − 20,000 = 5,000 dollars per region-day, times 9,000), stopping is worth zero, and the contract selects `continue`.
+The `contract_for` helper builds a `decision.Contract` from those actions, with utility in `usd`. At the point estimate, continuing yields $5,000 per region-day (`1,000 × 25 − 20,000`), or $45 million over 9,000 region-days. Stopping is worth zero, so this contract selects `continue`.
 
-The point estimate tells you which action has higher expected profit. To calculate a profit interval, regret, or the chance of losing money, you also need to specify how uncertainty about the effect is distributed.
+This mean-based comparison does not tell you how likely a loss is. A profit interval, regret distribution or loss probability needs a distribution over the effect, with its source stated.
 
 ## A risk question the result refuses
 

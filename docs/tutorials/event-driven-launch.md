@@ -10,7 +10,7 @@ Run `python examples/python/event_driven_launch.py` with Antecedent installed. S
 
 `synthetic_history()` records announcements from hour 0 through hour 600. Give the model both ends of that window as well as the timestamps. If the last announcement came an hour before recording stopped, that quiet hour counts as an observation too.
 
-The script fits a Hawkes model. It estimates how often announcements arrive on their own and how many follow-ups a single announcement generates on average. You specify how quickly its influence fades. In this run, the fitted background rate is about 0.42 announcements per hour, and each announcement generates about 0.38 direct follow-ups on average. The forecast starts at hour 600 and simulates 256 possible sequences of announcements over the next four hours.
+The fitted Hawkes model estimates a background announcement rate and the average number of direct follow-ups per announcement; you specify how quickly that influence fades. Here the fitted background rate is about 0.42 per hour and an announcement generates about 0.38 direct follow-ups on average. Starting at hour 600, the forecast draws 256 possible announcement sequences for the next four hours.
 
 ## Compare actions under the same announcements
 
@@ -20,7 +20,7 @@ For each sequence, `worlds()` simulates the launch twice. In the baseline simula
 
 You can also ask how often load stays at or below 0.8. The `value` for each action in the peak-limit report is the fraction of runs that meet that threshold. With this seed, every run with a hold meets the threshold and every unrestricted run exceeds it.
 
-The simulation records load every 15 minutes and repeats the calculation at half that interval. Compare the results under `Paired half-step diagnostics`. If they differ substantially, the coarser grid may be missing peaks between readings.
+Load is recorded every 15 minutes, then the calculation is repeated at half that interval. Compare `Paired half-step diagnostics`: a substantial difference suggests that the coarser time grid may miss peaks between readings.
 
 ## Decide what another hour of observation would buy
 
@@ -28,7 +28,7 @@ Now suppose you must choose at hour 601. You can pay 0.02 points to learn whethe
 
 An announcement just before hour 601 makes follow-ups more likely during the launch. The simulation carries that history forward. Read `baseline_action` for the choice you would make without checking. Compare it with the two `branch_actions`, one for a quiet hour and one for an hour with at least one announcement. `net_value` is the expected gain from choosing with that information after paying the 0.02-point fee.
 
-With the supplied seed, the best action is `hold` before observing and after either possible observation. Learning whether an announcement arrived would leave the decision unchanged, so the gross gain is zero. After the observation fee, the net value is −0.02 points.
+With the supplied seed, `hold` is best before the observation and after either outcome. The information does not change the action, so its gross decision value is zero in this calculation; after the fee, its net value is −0.02 points.
 
 ## Interpret the result
 

@@ -17,11 +17,7 @@ margin       = 0, 1.20, 1.50 euros
 unsubscribe  = 0.01, 0.02, 0.04
 ```
 
-Silence earns nothing and loses almost nobody. Two emails bring 1.20 euros and lose 2
-percent. Four emails bring only 30 cents more, and they double the unsubscribe rate again.
-The noise inside each arm is a balanced set of normal quantiles, so the estimated mean lands
-on that truth. A real list would scatter. The shape would still be the thing you came to
-measure: margin that flattens, unsubscribes that speed up.
+In the simulation, silence earns no margin and has a 1% unsubscribe rate. Two emails bring €1.20 per customer with 2% unsubscribing; four bring €1.50 with 4% unsubscribing. Balanced normal-quantile noise makes each estimated arm mean equal its planted value. Real data would vary, but the question would be the same: do the extra returns justify the additional unsubscribes?
 
 | You already know | The experiment estimates | You still have to judge |
 | --- | --- | --- |
@@ -39,15 +35,9 @@ band finance will actually sign.
 
 ## The number on the result is the wrong number
 
-Three frequencies are a multi-arm experiment. The fit reports a Horvitz–Thompson mean for
-every arm, which is the level under each frequency, the thing the value reads. The number it
-publishes as the result's point is something else: the second arm minus the first.
+The three frequencies form a multi-arm experiment. The fit reports a Horvitz–Thompson mean for each arm: the level under that frequency, which the value model needs. The result's point is a different quantity—the second arm minus the first.
 
-On margin that contrast is 1.20 euros. Silence earns nothing, so it happens to equal the mean
-under two emails, and it is easy to think the result has handed you the level. On the
-unsubscribe rate the disguise comes off. The contrast is 0.01. The rate under two emails is
-0.02, and under four it is 0.04. A decision that uses 0.01 in place of those levels is
-pricing the wrong list.
+For margin, that contrast is €1.20. Because silence earns zero, it happens to equal the two-email mean. The unsubscribe outcome makes the distinction visible: its contrast is 0.01, while the two- and four-email rates are 0.02 and 0.04. Substituting the contrast for either level would value the wrong outcome.
 
 One analysis per outcome, both on the same assignment:
 
@@ -150,9 +140,7 @@ decided.choice      # None
 print(decided.statement)
 ```
 
-No frequency wins at every cost finance will sign, so a policy that chooses only when one
-send leads everywhere chooses nothing. That is the right silence. The evidence has done its
-job. The remaining disagreement is the cost, and the statement names the band.
+No frequency wins at every cost in the declared range, so a policy requiring one action to lead throughout makes no selection. The result shows that the choice depends on the value assigned to a lost subscriber.
 
 The value range is how far a send moves as that cost runs from 5 to 80. The last column is
 the furthest that send falls behind the best alternative anywhere in the band. Two emails

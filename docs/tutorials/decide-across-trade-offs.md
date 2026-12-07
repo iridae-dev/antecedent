@@ -118,12 +118,7 @@ compiled.parameter_ranges            # {"return_cost": (10.0, 60.0)}
 declared = require_success(compiled.execute())
 ```
 
-The discount cost is a fixed input: it is known, so it is a number in the attribute's units
-rather than a quantity. The value is affine and the criterion is expected utility (the default),
-so the decision takes the exact route and reads only the means: the plan says so before anything
-is fitted, and each study's plan carries the decision's quantities and the declared range of
-`return_cost`. A quantity the studies do not target (another population, another discount level)
-is refused when the contract is bound. `execute` fits each study once.
+The discount cost is known, so it is supplied as a number in the attribute's units. With an affine value and expected utility—the default—the exact decision route needs only the means. The compiled plan states those requirements before fitting, and each study's plan carries its quantities and the declared `return_cost` range. A quantity the studies do not target, such as another population or discount level, is refused at binding. `execute` fits each study once.
 
 The same contract evaluated on means you already hold, with `contract_for(model).evaluate(source)`
 for a `MeanSource` of the six arm means, runs the compiled program for a source in hand; it gives
@@ -174,10 +169,7 @@ print(declared.statement)
 
 Every action is best somewhere in the range. No single action wins throughout it, so the invariant-best policy makes no selection. That is an informative result: choosing among these actions depends on how the team values a return. The statement names the admissible range of `return_cost`.
 
-`declared.actions` holds each action's `value_range` and `worst_case_regret`. The value ranges are
-ranges over your declared assumption, not confidence intervals. The worst-case regret of an
-action is the most it can fall short of the best rival anywhere in the range: `ten` never falls
-short by more than 600 dollars per store-week.
+For each action, `declared.actions` reports a `value_range` and `worst_case_regret`. The value range varies the **declared return cost**; it is not a confidence interval. Worst-case regret is the largest gap between that action and the best alternative anywhere in the range. For `ten`, that gap is at most 600 dollars per store-week.
 
 ## Read the thresholds
 
@@ -200,10 +192,7 @@ is best. Above 50, `none` is best. Your next question is no longer "which discou
 return worth more or less than 30 dollars, and more or less than 50". Those are questions
 someone can answer.
 
-If you must choose today without settling the cost, the policy is a choice you make, not a
-fact. `TradeoffPolicy.minimax_regret()` picks `ten` (smallest worst-case regret, 600).
-`TradeoffPolicy.maximin()` picks `none` (best lowest value, 17,000). Both report the same tables;
-the pick is `result.choice` and its `standing` is `policy_choice`.
+If you must choose without settling the cost, the answer depends on the decision policy. `TradeoffPolicy.minimax_regret()` selects `ten`, whose worst-case regret is smallest at 600. `TradeoffPolicy.maximin()` selects `none`, whose worst value is highest at 17,000. Both retain the same tables; `result.choice` records the selection and its standing is `policy_choice`.
 
 ## One number is an ordinary decision
 
