@@ -19,7 +19,7 @@ mod common;
 use antecedent::analysis::design_ranking::evaluate;
 use antecedent_core::ExecutionContext;
 use antecedent_io::quantity_wire::ScientificQuantityWire;
-use common::design_composition::{
+use common::design_composition_assay::{
     MASSES, N, STATES, candidate, constrained_fixture, engine_provider, gaussian_provider,
     product_fixture, quadrature_evsi, quantity, request,
 };

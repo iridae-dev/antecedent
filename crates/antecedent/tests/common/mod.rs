@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 pub mod design_composition;
+pub mod design_composition_assay;
 pub mod driven_dgp;
 pub mod estimator_level;
 pub mod fixtures;
