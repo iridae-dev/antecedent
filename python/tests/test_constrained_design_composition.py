@@ -253,7 +253,7 @@ def test_a_continuous_posterior_with_no_feasible_action_refuses():
     )
     with pytest.raises(CausalError) as caught:
         _ranked(candidate, valuation, signal, batch_size=200)
-    assert caught.value.detail == reason_details.evsi.DESIGN_ERROR
+    assert caught.value.detail == reason_details.evsi.NO_FEASIBLE_ACTION
 
 
 def _engine_posteriors(replicates, seed=17):
@@ -392,4 +392,4 @@ def test_engine_posteriors_that_do_not_match_the_decision_refuse():
             decision=fork,
             signal=fork_signal,
         )
-    assert caught.value.detail == reason_details.evsi.DESIGN_ERROR
+    assert caught.value.detail == reason_details.evsi.NO_FEASIBLE_ACTION

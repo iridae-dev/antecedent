@@ -223,7 +223,7 @@ nonlinear utility. The row reports `monte_carlo` integration with its standard e
 and the artifact consumer re-simulates the value from the retained table, constraints,
 signal parameters, seed and replicate count (`monte_carlo_recomputed`,
 `natively_replayed`). The ranking refuses a positive-mass posterior or
-perfect-information state with no feasible action. Since feasibility can change after
+perfect-information state with no feasible action (`evsi.no_feasible_action`). Since feasibility can change after
 information arrives, gross value and the perfect-information comparison can be
 negative; the usual unconstrained EVSI bounds do not apply. Externally supplied
 decision values do not support this constrained route, because their per-branch
@@ -296,7 +296,8 @@ upgraded to native. The declaration is refused when a posterior is not normalize
 non-finite, puts mass on a prior row the prior excludes, or does not average back to
 the prior; when its states or prior masses differ from the decision's prior rows
 (`evsi.prior_states_mismatch`); when the provider did not declare the update
-operation; and when any posterior leaves no feasible action. The artifact retains
+operation; and when any posterior leaves no feasible action
+(`evsi.no_feasible_action`). The artifact retains
 the rows, masses and posteriors and the consumer re-optimizes the original decision on them
 (`attested_law_arithmetic`): the engine is never run again and its claim is not
 verified.

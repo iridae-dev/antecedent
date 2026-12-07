@@ -553,19 +553,33 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         let utilities: Vec<Vec<f64>> = flat.chunks(states.len()).map(<[f64]>::to_vec).collect();
         let (bayes_action, prior_expected_utility) =
             posterior_constrained_value(&utilities, &problem.statewise_constraints, &weights)?;
+        // A posterior concentrated on one row holds each constraint with probability one or zero,
+        // so the best feasible action of that row is read off the row directly: one pass over
+        // rows, actions and constraints.
         let mut perfect = 0.0;
-        for (i, &weight) in weights.iter().enumerate() {
-            if weight > 0.0 {
-                let mut point = vec![0.0; states.len()];
-                point[i] = 1.0;
-                perfect += weight
-                    * posterior_constrained_value(
-                        &utilities,
-                        &problem.statewise_constraints,
-                        &point,
-                    )?
-                    .1;
+        for (row, &weight) in weights.iter().enumerate() {
+            if weight <= 0.0 {
+                continue;
             }
+            let best = (0..utilities.len())
+                .filter(|&action| {
+                    problem.statewise_constraints.iter().all(|constraint| {
+                        let holds = constraint.holds[action][row];
+                        !crate::decision_eval::constraint_fails(
+                            constraint.min_probability,
+                            if holds { 1.0 } else { 0.0 },
+                            !holds,
+                        )
+                    })
+                })
+                .map(|action| utilities[action][row])
+                .reduce(f64::max)
+                .ok_or_else(|| {
+                    DesignError::NoAdmissibleAction(
+                        "no action satisfies the posterior constraints".into(),
+                    )
+                })?;
+            perfect += weight * best;
         }
         Ok(Self {
             signal,
