@@ -240,7 +240,9 @@ mechanism premises hold. Evidence roles (proposal, fit, selection, validation) a
 checked against the ledger, with validation required to be independent. Alternative
 structures are combined by predictive stacking on retained validation evidence and
 feed a decision over structures, related mechanisms can be partially pooled under a
-declared exchangeability, and dependent claims are revalidated after a revision.
+declared exchangeability (per parameter, or jointly over ordered coordinates with the
+covariance within and between mechanisms and contexts carried into composition and
+decisions), and dependent claims are revalidated after a revision.
 The lineage and the revision outcome replay from one artifact.
 [Revise mechanisms](docs/guides/mechanism-revision.md) ·
 [Mechanism selection](docs/guides/mechanism-selection.md) ·
@@ -261,8 +263,6 @@ What remains:
   carrying their declared provenance and trust. Stacking and pooling cover
   linear-Gaussian and finite-table mechanisms today, and a stack of mixed families
   is refused.
-- Pooling that carries the covariance between coefficients and between pooled
-  quantities, which the per-parameter model does not.
 
 Observation acquisition, candidate proposals and deployment remain with the host.
 
