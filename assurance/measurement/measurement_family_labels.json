@@ -4037,7 +4037,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_composition_measurement.rs",
-      "sha256": "fdb3cf9a0a636c3bdb8ec6c4df7025a88e0338617aec552f90649f93a628c64c",
+      "sha256": "7f5273909def9075d172b068bdb853c95c4c1677b63670af0ac9dcd9c506bd70",
       "labelled_calls": [
         {
           "line": 172,
