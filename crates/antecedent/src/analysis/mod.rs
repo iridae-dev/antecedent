@@ -271,11 +271,11 @@ pub use joint_interval_artifact::{
     JOINT_INTERVAL_ARTIFACT_VERSION, JointIntervalConsumeLimits, JointIntervalConsumption,
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
-pub mod events;
 pub mod dependent_policy;
+pub mod events;
 pub mod finite_joint_observation;
-pub mod joint_participant_inference;
 pub mod fitted_dependent_measurement;
+pub mod joint_participant_inference;
 pub mod latent_class_effects;
 pub mod latent_soft_intervention;
 mod learned_continuous;
@@ -725,10 +725,10 @@ pub mod recalc_attempt;
 pub mod recalc_bayesian;
 pub mod recalc_external;
 pub mod recalc_joint_bayesian;
-/// Checked incremental update of a retained hierarchical or reweighted GLM likelihood state.
-pub mod recalc_update;
 /// Shared finite static response and multi-source transport recalculation.
 pub mod recalc_static;
+/// Checked incremental update of a retained hierarchical or reweighted GLM likelihood state.
+pub mod recalc_update;
 
 /// Shared native response and two executing attested callback branches.
 pub mod recalc_composite;

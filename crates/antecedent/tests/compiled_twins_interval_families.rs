@@ -446,10 +446,7 @@ mod choice {
 
     /// The scalars the live fixtures already name, read from the public session routes.
     #[cfg(feature = "development")]
-    #[allow(
-        dead_code,
-        reason = "read only by the measurement-internal choice point table"
-    )]
+    #[allow(dead_code, reason = "read only by the measurement-internal choice point table")]
     pub(super) fn published_choice_points() -> [(&'static str, Option<&'static str>, f64, f64); 7] {
         let pooled = binary_study(false, 0.05)
             .analyse(&ChoiceRequest::Posterior { look: 1 }, &ctx())

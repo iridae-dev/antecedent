@@ -3106,7 +3106,9 @@ fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_
         let length = word(at + 8);
         let payload = &almost.bytes[at + 16..at + 16 + length];
         assert_eq!(payload[0], 1);
-        let value = |k: usize| f64::from_bits(u64::from_le_bytes(payload[1 + 8 * k..9 + 8 * k].try_into().unwrap()));
+        let value = |k: usize| {
+            f64::from_bits(u64::from_le_bytes(payload[1 + 8 * k..9 + 8 * k].try_into().unwrap()))
+        };
         rows.push([value(0), value(1)]);
         at += 16 + length;
     }

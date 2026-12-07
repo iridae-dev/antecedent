@@ -233,12 +233,12 @@ pub use antecedent_io_core::transport_handoff_artifact;
 pub use antecedent_io_core::transport_revalidation_artifact;
 pub use antecedent_io_core::{PreparationLineageWire, longitudinal_history_digest};
 pub use antecedent_io_core::{
-    longitudinal_observation_digest, temporal_observation_binding_matches,
-    temporal_sequential_binding_matches, temporal_survival_binding_matches,
-};
-pub use antecedent_io_core::{
     bridge_artifact, bridge_distribution, evidence_ledger_artifact, interface_contract_artifact,
     measurement_model_wire, mechanism_composition_artifact,
+};
+pub use antecedent_io_core::{
+    longitudinal_observation_digest, temporal_observation_binding_matches,
+    temporal_sequential_binding_matches, temporal_survival_binding_matches,
 };
 pub use model_bundle::{
     ModelBundle, ModelBundleEncode, ModelBundleHeaderWire, decode_model_bundle, encode_model_bundle,

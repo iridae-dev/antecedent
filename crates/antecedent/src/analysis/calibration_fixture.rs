@@ -119,12 +119,8 @@ pub(crate) fn assert_slot_is_set_only_by_records(basis: &CalibrationBasisWire) {
     }
 
     // A record that no longer attests the current code is dropped from the owner's set.
-    let attested = calibration_slot_from_owned_records(
-        basis,
-        &table,
-        &[covering.id.to_owned()],
-        |_| false,
-    );
+    let attested =
+        calibration_slot_from_owned_records(basis, &table, &[covering.id.to_owned()], |_| false);
     assert_eq!(attested.status, CalibrationStatus::NotMeasured);
     assert_eq!(attested.record_id, None);
 }

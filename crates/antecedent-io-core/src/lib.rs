@@ -268,11 +268,10 @@ pub use identity::{
     graph_posterior_atom_identities, identification_digest, identification_product_digest,
     identification_product_digest_wire, identification_product_wire, inference_binding_digest,
     longitudinal_history_digest, longitudinal_observation_digest, observation_identity_wire,
-    pag_identity, payload_digest, temporal_observation_binding_matches,
-    temporal_sequential_binding_matches, temporal_survival_binding_matches,
-    prior_set_identity, program_digest, score_reuse_digest, target_weights_digest,
-    temporal_admg_identity, temporal_cpdag_identity, temporal_dag_identity, temporal_pag_identity,
-    transport_identity,
+    pag_identity, payload_digest, prior_set_identity, program_digest, score_reuse_digest,
+    target_weights_digest, temporal_admg_identity, temporal_cpdag_identity, temporal_dag_identity,
+    temporal_observation_binding_matches, temporal_pag_identity,
+    temporal_sequential_binding_matches, temporal_survival_binding_matches, transport_identity,
 };
 pub use joint_law_propagation_artifact::{
     BoundsWire, ConsumedJointLawPropagation, EnvelopeQuantityWire, EnvelopeQueryWire,

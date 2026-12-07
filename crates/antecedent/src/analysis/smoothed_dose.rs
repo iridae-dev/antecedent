@@ -667,7 +667,7 @@ fn smoothed_dose_interval_slot<T>(
 #[cfg(test)]
 mod standing_tests {
     use super::*;
-    use antecedent_io_core::calibration::{NO_INTERVAL_REPORTED};
+    use antecedent_io_core::calibration::NO_INTERVAL_REPORTED;
     use antecedent_io_core::contract_section::CalibrationStatus;
 
     #[test]
