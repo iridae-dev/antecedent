@@ -1465,6 +1465,15 @@ fn design_ranking_composition(r: &mut Reader) {
     let posterior: Vec<Vec<f64>> = (0..rows).map(|_| vec![cell(r), cell(r)]).collect();
     let statistics: Vec<f64> = (0..rows).map(|i| i as f64).collect();
     let branch_masses = if r.flag() { Some(vec![cell(r); rows]) } else { None };
+    // JSON cannot carry a non-finite number, so the wire below holds finite placeholders and
+    // the hostile values are written into the parsed request, where they reach the validator.
+    let placeholder = |v: f64| if v.is_finite() { v } else { 0.5 };
+    let wire_posterior: Vec<Vec<f64>> =
+        posterior.iter().map(|row| row.iter().copied().map(placeholder).collect()).collect();
+    let wire_branches = branch_masses
+        .as_ref()
+        .map(|masses| masses.iter().copied().map(placeholder).collect::<Vec<_>>());
+    let wire_mass = placeholder(mass);
     let second_state = if r.flag() { 1.0 } else { r.wild() };
     let wire = serde_json::json!({
         "decision": {
@@ -1497,10 +1506,10 @@ fn design_ranking_composition(r: &mut Reader) {
                 "law": {
                     "mode": "posterior_rows",
                     "states": [0.0, second_state],
-                    "weights": [mass, 1.0 - mass],
+                    "weights": [wire_mass, 1.0 - wire_mass],
                     "statistics": statistics,
-                    "branch_masses": branch_masses,
-                    "posterior": posterior,
+                    "branch_masses": wire_branches,
+                    "posterior": wire_posterior,
                 },
             },
         }],
@@ -1508,8 +1517,121 @@ fn design_ranking_composition(r: &mut Reader) {
         "source_digests": ["digest-a"],
         "rng_seed": r.seed(),
     });
-    if let Ok(wire) = serde_json::from_value(wire) {
+    if let Ok(mut wire) = serde_json::from_value::<
+        antecedent::analysis::design_ranking::DesignRankingRequestWire,
+    >(wire)
+    {
+        use antecedent::analysis::design_ranking::{ExternalLawDeclWire, ProviderDeclWire};
+        for candidate in &mut wire.candidates {
+            if let ProviderDeclWire::External(external) = &mut candidate.provider
+                && let ExternalLawDeclWire::PosteriorRows {
+                    weights,
+                    branch_masses: wire_branches,
+                    posterior: wire_posterior,
+                    ..
+                } = &mut external.law
+            {
+                *weights = vec![mass, 1.0 - mass];
+                wire_branches.clone_from(&branch_masses);
+                wire_posterior.clone_from(&posterior);
+            }
+        }
         let _ = antecedent::analysis::design_ranking::evaluate(wire, &ctx);
+    }
+}
+
+/// An adaptive choice declaration and its delivered log: any plan, any byte sequence and any
+/// structured log end as a posterior or a typed refusal, never a panic.
+fn adaptive_choice_entries(r: &mut Reader) {
+    use antecedent::analysis::adaptive_choice_arrival::{
+        AdaptiveChoicePlan, ChoiceGridPrior, ChoiceProfile, ChoiceSelectionKind,
+        ChoiceSelectionRule, ChoiceStopping, adaptive_choice_posterior,
+    };
+    let ctx = context();
+    let quantity = |profile: usize| {
+        antecedent_io::quantity_wire::ScientificQuantityWire::from(&ScientificQuantity {
+            variable_id: "choice_weight".into(),
+            variable_name: "choice_weight".into(),
+            role: QuantityRole::Outcome,
+            units: "probability".into(),
+            population_id: "respondents".into(),
+            regime_id: format!("profile:p{profile}"),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        })
+    };
+    let profiles = 2 + r.count(1);
+    let plan = AdaptiveChoicePlan {
+        label: "pricing".into(),
+        population: "respondents".into(),
+        participant_namespace: "responses".into(),
+        attributes: vec!["price".into()],
+        profiles: (0..profiles)
+            .map(|i| ChoiceProfile { id: format!("p{i}"), levels: vec![format!("l{i}")] })
+            .collect(),
+        tasks: (0..1 + r.count(3))
+            .map(|_| {
+                let first = u32::from(r.byte() % 3);
+                vec![first, first + 1 + u32::from(r.byte() % 2)]
+            })
+            .collect(),
+        tasks_per_participant: 1 + u32::from(r.byte() % 3),
+        selection: ChoiceSelectionRule {
+            kind: if r.flag() {
+                ChoiceSelectionKind::Balanced
+            } else {
+                ChoiceSelectionKind::ContestedFirst
+            },
+            exploration: if r.flag() { r.unit() } else { r.wild() },
+        },
+        stopping: ChoiceStopping {
+            looks: (0..1 + r.count(3)).map(|_| u32::from(r.byte() % 5)).collect(),
+            leader_margin: r.flag().then(|| if r.flag() { r.unit() } else { r.wild() }),
+        },
+        prior: ChoiceGridPrior {
+            resolution: u32::from(r.byte() % 10),
+            concentration: (0..profiles).map(|_| r.val()).collect(),
+        },
+        quantities: (0..profiles).map(quantity).collect(),
+    };
+    let _ = plan.identity();
+    // A hostile plan declaration as bytes.
+    if let Ok(parsed) = serde_json::from_slice::<AdaptiveChoicePlan>(r.rest()) {
+        let _ = parsed.identity();
+    }
+    // A structured log of plausible and implausible rows under the declared plan, then the raw
+    // fuzz bytes as the delivered log, each under its own retained identity and a foreign one.
+    let participants = 1 + r.count(3);
+    let rows: Vec<serde_json::Value> = (0..participants)
+        .flat_map(|index| (0..plan.tasks_per_participant).map(move |position| (index, position)))
+        .map(|(index, position)| {
+            let mut row = serde_json::json!({
+                "participant": format!("p{index}"),
+                "position": position,
+                "task": u32::from(r.byte() % 5),
+                "chosen": u32::from(r.byte() % 4),
+            });
+            if r.flag() {
+                row["selection"] = serde_json::json!([
+                    {"task": u32::from(r.byte() % 4), "probability": r.unit()},
+                    {"task": u32::from(r.byte() % 4), "probability": r.unit()},
+                ]);
+            }
+            row
+        })
+        .collect();
+    let structured = serde_json::to_vec(&serde_json::json!({
+        "participants": (0..participants).map(|i| format!("p{i}")).collect::<Vec<_>>(),
+        "rows": rows,
+    }))
+    .unwrap_or_default();
+    let foreign = antecedent_io::RetainedArtifactIdentity::of_bytes(b"foreign");
+    for bytes in [structured.as_slice(), r.rest()] {
+        let retained = antecedent_io::RetainedArtifactIdentity::of_bytes(bytes);
+        let _ = adaptive_choice_posterior(bytes, &retained, &plan, &ctx);
+        let _ = adaptive_choice_posterior(bytes, &foreign, &plan, &ctx);
     }
 }
 
@@ -1650,7 +1772,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 30 {
+    match selector % 31 {
         0 => adaptive_policy_search(&mut r),
         1 => supported_input_decision(&mut r),
         2 => contract_attached_decision(&mut r),
@@ -1679,6 +1801,7 @@ fuzz_target!(|data: &[u8]| {
         26 => dependent_policy(&mut r),
         27 => joint_observation_entries(&mut r),
         28 => dependent_policy_receipt(&mut r),
-        _ => decision_reliability_format(&mut r),
+        29 => decision_reliability_format(&mut r),
+        _ => adaptive_choice_entries(&mut r),
     }
 });

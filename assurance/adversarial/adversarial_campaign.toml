@@ -6409,6 +6409,12 @@ runner = "rust"
 test = "compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
 
 [[cases]]
+id = "surface.compiled_adaptive_choice_posterior_refuses_enrolment_past_the_stopping_look"
+kind = "invalid"
+runner = "rust"
+test = "compiled_adaptive_choice_posterior_refuses_enrolment_past_the_stopping_look"
+
+[[cases]]
 id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
 kind = "invalid"
 runner = "rust"
