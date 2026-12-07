@@ -1,27 +1,37 @@
 //! Fuzz the mechanism revision entries and the `mechanism_revision_v1` artifact. The first byte
-//! selects one entry: the artifact decoders, or a partial pooling of a parent mechanism and one
+//! selects one entry: the artifact decoders, a partial pooling of a parent mechanism and one
 //! specialization whose estimates, variances and between-context variance come from the input
-//! (any float, finite or not). Every input is refused with a typed refusal or admitted; a
-//! pooling that is admitted is sealed and consumed again.
+//! (any float, finite or not), a stacking of two alternatives on validation rows built from the
+//! input (any float, ragged or missing columns, finite level rows against a Gaussian stack,
+//! any replicate count), or each session entry (refit, specialize, merge, supersede, retire,
+//! revalidate) with numbers and version choices from the input. Every input is refused with a
+//! typed refusal or admitted; a pooling or stack that is admitted is queried, sealed and
+//! consumed again.
 #![no_main]
 
-use antecedent::analysis::mechanism_revision::consume_mechanism_revision_artifact;
+use antecedent::analysis::mechanism_revision::{
+    FiniteValidationRows, StackedQueryWire, consume_mechanism_revision_artifact,
+};
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
-    MechanismPoolingRequest, MechanismRevisionSession, MechanismSource, PoolingMemberSpec,
-    RevisionOptions, StudyBuilder,
+    MechanismPoolingRequest, MechanismRefit, MechanismRevisionSession, MechanismSource,
+    PoolingMemberSpec, RevisionOptions, StackCandidate, StackValidation, StackingConfig,
+    StudyBuilder,
 };
 use antecedent_contract::evidence_ledger::{
     ObservationId, SourceDeclaration, SourceId, SourceKind,
 };
-use antecedent_contract::mechanism_revision::RevisionContext;
+use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole, RevisionContext};
 use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::mechanism_revision_artifact::MechanismRevisionArtifactWire;
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
-use antecedent_model::compose::{Domain, MechanismUncertainty, ParameterTerm, UncertaintyMeaning};
+use antecedent_model::compose::{
+    ContrastArm, Domain, MeanContrast, MechanismUncertainty, ParameterTerm, SampleTable,
+    UncertaintyMeaning,
+};
 use libfuzzer_sys::fuzz_target;
 
 struct Reader<'a>(&'a [u8]);
@@ -199,12 +209,216 @@ fn pooling(r: &mut Reader) {
     }
 }
 
+/// A session over a root and an outcome mechanism whose numbers come from the input, with the
+/// ledger that holds its evidence: fit rows, a second fit, held-out rows and the root's rows.
+struct Session {
+    ledger: EvidenceLedgerSession,
+    session: MechanismRevisionSession,
+    fit: SourceId,
+    second: SourceId,
+    held_out: SourceId,
+}
+
+fn session(r: &mut Reader) -> Option<Session> {
+    let ctx = ExecutionContext::production_default(0);
+    let mut ledger = antecedent::StudyBuilder::evidence_ledger();
+    let fit = add(&mut ledger, "fit rows", 0..50);
+    let second = add(&mut ledger, "second fit rows", 50..100);
+    let held_out = add(&mut ledger, "held-out rows", 100..150);
+    let root_rows = add(&mut ledger, "root rows", 150..200);
+    let request = MechanismCompositionRequest {
+        target_population_id: "pop".into(),
+        target_regime_id: "observational".into(),
+        mechanisms: vec![
+            root(root_rows),
+            outcome("pop", r.float(), r.float(), r.float(), "fit:Y", fit),
+        ],
+        edges: vec![("X".into(), "Y".into())],
+        admissions: Vec::new(),
+        dependence: DependenceInput::IndependentByDesign {
+            justification: "estimated from disjoint evidence".into(),
+        },
+        admit_declared_mechanisms: false,
+    };
+    let composition = StudyBuilder::mechanism_composition(request, &ctx).ok()?;
+    let session = MechanismRevisionSession::introduce(composition).ok()?;
+    Some(Session { ledger, session, fit, second, held_out })
+}
+
+fn at_one() -> MeanContrast {
+    MeanContrast {
+        outcome: "Y".into(),
+        arms: vec![ContrastArm { weight: 1.0, interventions: vec![("X".into(), 1.0)] }],
+    }
+}
+
+/// Stack two alternatives on validation rows from the input, and query what was admitted.
+fn stacking(r: &mut Reader) {
+    let ctx = ExecutionContext::production_default(0);
+    let flags = r.byte();
+    let Some(mut s) = session(r) else {
+        return;
+    };
+    let Ok(report) = s.session.add_alternative(
+        "Y",
+        outcome("pop", r.float(), r.float(), r.float(), "fit:Y:alt", s.second),
+        &RevisionOptions::default(),
+    ) else {
+        return;
+    };
+    let Some(&alt) = report.versions().first() else {
+        return;
+    };
+    let Some(current) = s.session.version_of("Y") else {
+        return;
+    };
+    let Ok(first) = s.session.composition().map(Clone::clone) else {
+        return;
+    };
+    let Ok(second) = s.session.composition_with(&[alt], &ctx) else {
+        return;
+    };
+    let mut candidates = vec![
+        StackCandidate { label: "first".into(), composition: first, version: Some(current) },
+        StackCandidate { label: "second".into(), composition: second, version: Some(alt) },
+    ];
+    if flags & 1 != 0 {
+        candidates.truncate(1 + usize::from(flags >> 6 & 1));
+    }
+    if flags & 2 != 0 {
+        candidates[0].label.clear();
+        candidates.last_mut().expect("a candidate").label.clear();
+    }
+    let rows = usize::from(r.byte() % 9);
+    let ragged = usize::from(flags >> 2 & 3);
+    let x: Vec<f64> = (0..rows).map(|_| r.float()).collect();
+    let y: Vec<f64> = (0..rows + ragged).map(|_| r.float()).collect();
+    let validation = match flags >> 4 & 3 {
+        0 => StackValidation::Gaussian(SampleTable {
+            variables: vec!["X".into(), "Y".into()],
+            columns: vec![x, y],
+        }),
+        1 => StackValidation::Gaussian(SampleTable {
+            variables: vec!["X".into(), "Y".into()],
+            columns: vec![x],
+        }),
+        2 => {
+            let level = |v: f64| format!("{}", v.to_bits() % 3);
+            let body = x.iter().zip(&y).map(|(a, b)| vec![level(*a), level(*b)]).collect();
+            match FiniteValidationRows::new(vec!["X".into(), "Y".into()], body) {
+                Ok(rows) => StackValidation::Finite(rows),
+                Err(_) => return,
+            }
+        }
+        _ => StackValidation::Gaussian(SampleTable {
+            variables: vec!["Y".into(), "Z".into()],
+            columns: vec![y, x],
+        }),
+    };
+    let memberships = if flags & 128 == 0 {
+        vec![
+            EvidenceMembership::new(EvidenceRole::Fit, [s.fit, s.second]),
+            EvidenceMembership::new(EvidenceRole::Validation, [s.held_out]),
+        ]
+    } else {
+        vec![EvidenceMembership::new(EvidenceRole::Validation, [s.fit])]
+    };
+    let config = StackingConfig::new(usize::from(r.byte() % 5), u64::from(r.byte()));
+    let Ok(stacked) = s.session.stack(candidates, validation, memberships, &s.ledger, config, &ctx)
+    else {
+        return;
+    };
+    let _ = stacked.weights();
+    let _ = stacked.mixture_mean_contrast(&at_one());
+    let _ = stacked.contrast_interval(&at_one(), f64::from(r.byte()) / 255.0);
+    let _ = stacked.sample(&[("X", r.float())], usize::from(r.byte() % 5), &ctx);
+    let query = StackedQueryWire::ContrastInterval {
+        outcome: "Y".into(),
+        arms: vec![(1.0, vec![("X".into(), r.float())])],
+        level: 0.9,
+    };
+    if let Ok(export) = stacked.export(query, &ctx) {
+        let _ = consume_mechanism_revision_artifact(
+            &export.bytes,
+            Some(&export.premises_digest),
+            Some(&s.ledger),
+            &ctx,
+        );
+    }
+}
+
+/// Each session entry with numbers, versions and contexts from the input.
+fn session_entries(r: &mut Reader) {
+    let ctx = ExecutionContext::production_default(0);
+    let flags = r.byte();
+    let Some(mut s) = session(r) else {
+        return;
+    };
+    let options = RevisionOptions::default();
+    let refit = MechanismRefit {
+        variable_id: if flags & 1 == 0 { "Y".into() } else { "Z".into() },
+        source: MechanismSource::FittedLinear {
+            intercept: r.float(),
+            sigma: r.float(),
+            coefficients: vec![("X".into(), r.float())],
+        },
+        artifact_id: "fit:Y:again".into(),
+        evidence_id: s.second.to_hex(),
+        uncertainty: None,
+    };
+    let _ = s.session.refit(vec![refit], None, &options, &ctx);
+    let context = RevisionContext {
+        population_id: if flags & 2 == 0 { "pop_b".into() } else { "pop".into() },
+        regime_id: "observational".into(),
+    };
+    let child = s
+        .session
+        .specialize(
+            if flags & 4 == 0 { "Y" } else { "X" },
+            context,
+            outcome("pop_b", r.float(), r.float(), r.float(), "fit:Y:b", s.second),
+            &options,
+        )
+        .ok()
+        .and_then(|report| report.versions().first().copied());
+    let alt = s
+        .session
+        .add_alternative(
+            "Y",
+            outcome("pop", r.float(), r.float(), r.float(), "fit:Y:alt", s.held_out),
+            &options,
+        )
+        .ok()
+        .and_then(|report| report.versions().first().copied());
+    let live = s.session.version_of("Y");
+    let pick = |choice: u8| match choice % 4 {
+        0 => live,
+        1 => child,
+        2 => alt,
+        _ => None,
+    };
+    if let (Some(a), Some(b)) = (pick(flags >> 3), pick(flags >> 5)) {
+        let _ = s.session.supersede(a, b, &options, &ctx);
+        let _ = s.session.merge(
+            vec![a, b],
+            outcome("pop", r.float(), r.float(), r.float(), "fit:Y:merged", s.fit),
+            &options,
+            &ctx,
+        );
+    }
+    if let Some(target) = pick(flags >> 1) {
+        let _ = s.session.retire(target, &options);
+    }
+    let _ = s.session.composition();
+    let _ = s.session.scene(Vec::new());
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&selector, body)) = data.split_first() else {
         return;
     };
     let ctx = ExecutionContext::production_default(0);
-    match selector % 3 {
+    match selector % 5 {
         0 => {
             if let Ok(wire) = MechanismRevisionArtifactWire::decode(body) {
                 let _ = wire.export();
@@ -214,6 +428,8 @@ fuzz_target!(|data: &[u8]| {
         1 => {
             let _ = consume_mechanism_revision_artifact(body, None, None, &ctx);
         }
-        _ => pooling(&mut Reader(body)),
+        2 => pooling(&mut Reader(body)),
+        3 => stacking(&mut Reader(body)),
+        _ => session_entries(&mut Reader(body)),
     }
 });

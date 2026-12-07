@@ -5510,7 +5510,8 @@ routes = [{ name = "antecedent.design.preview_ranking", stage = "prepare", claim
   { name = "antecedent.design.ranking_artifact", stage = "consume", claim = "point_only" },
   { name = "antecedent.design.rank_designs", stage = "evaluate", claim = "point_only", covers = ["evsi", "rank_structural", "Basis", "DesignObjective"] },
 ]
-fixtures = [{ id = "design.ranking_artifact.enumerated_evsi_net_value.truth", role = "truth", intent = "Three asymmetric binary signals on a uniform {1/5, 1/2, 4/5} state with guess utilities have EVSI 3/25, 4/25, 3/50 by enumeration over states and observations (EVPI 1/5); with costs 1/50, 9/100, 1/100 the RankingRecord built from evaluate_evsi carries those EVSI and net values 1/10, 7/100, 1/20, orders A, B, C by net value (not EVSI order B, A, C), and is invariant to input order." }, { id = "design.ranking_artifact.preview.positive", role = "positive", intent = "Preview the study-bound obligations and unavailable candidates without scoring plans." },
+fixtures = [{ id = "design.ranking_artifact.enumerated_evsi_net_value.truth", role = "truth", intent = "Three asymmetric binary signals on a uniform {1/5, 1/2, 4/5} state with guess utilities have EVSI 3/25, 4/25, 3/50 by enumeration over states and observations (EVPI 1/5); with costs 1/50, 9/100, 1/100 the RankingRecord built from evaluate_evsi carries those EVSI and net values 1/10, 7/100, 1/20, orders A, B, C by net value (not EVSI order B, A, C), and is invariant to input order." }, { id = "design.ranking_artifact.weighted_belief.truth", role = "truth", intent = "A belief of weighted draws (theta 1/4 with weight 3/5, 3/4 with weight 2/5) under abstain 0 or bet theta - 1/2 has EVPI 1/10 and, with one binomial trial, EVSI 3/80 by enumeration; a candidate whose signal names another belief than the declared one is refused." },
+  { id = "design.ranking_artifact.preview.positive", role = "positive", intent = "Preview the study-bound obligations and unavailable candidates without scoring plans." },
   { id = "design.ranking_artifact.known_truth.positive", role = "positive", intent = "Against the enumerated finite law, two candidates with EVSI 1/4 and 1/8 and cost 1/10 each in utility units rank with net values 3/20 and 1/40, in that order for either input order." },
   { id = "design.ranking_artifact.inspection.positive", role = "positive", intent = "Independent inspection of the ranking recovers every retained field: contract, candidate ids, signal identities, request fingerprints, update modes, trust labels, costs and net values." },
   { id = "design.ranking_artifact.python_known_truth.positive", role = "positive", intent = "Python ranks the same candidates with net values 3/20 and 1/40, and the ranking, its identity and its exported bytes are identical for either input order." },
@@ -34437,7 +34438,7 @@ refusals = [
   { detail = "mechanism_revision.membership_validation_overlaps_selection", remedy = "Use validation rows that share no observation with the selection evidence, or choose the candidates on other rows." },
   { detail = "mechanism_revision.membership_validation_overlaps_proposal", remedy = "Use validation rows that share no observation with the evidence that proposed the structures." },
   { detail = "mechanism_revision.membership_validation_overlap_unknown", remedy = "Declare the observations of each source in the evidence ledger so the overlap can be decided; independence is never assumed." },
-  { detail = "mechanism_revision.stacking_candidates_invalid", remedy = "Supply between two and the bound of candidates that share variables, units, transforms, levels and one family." },
+  { detail = "mechanism_revision.stacking_candidates_invalid", remedy = "Supply two or more candidates that share variables, units, transforms, levels and one family." },
   { detail = "mechanism_revision.stacking_validation_invalid", remedy = "Supply validation rows for every variable of the candidates, finite and within the declared domains." },
   { detail = "mechanism_revision.artifact_weights_mismatch", remedy = "Regenerate the artifact; stored stacking weights must be the replay of the stored log densities." },
   { detail = "mechanism_revision.decision_unsatisfied", remedy = "Restate the decision contract over the stacked structures so it can be evaluated." },
@@ -34488,6 +34489,63 @@ allocated_coverage_records = []
 inherited_coverage_records = []
 boundary = "The stack is a predictive mixture on the validation rows; it is not a posterior model probability and makes no claim about which structure is true."
 truth_grid_allocation = "No repeated-sampling grid; the declared point checks are the cited fixtures."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.finite_distribution.1"
+fields = ["StackedMechanismComposition.outcome_distribution", "StackedMechanismComposition.event_probability"]
+method = "The exact stacking-weighted mixture of the candidates' finite distributions and event probabilities."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "Two finite candidates (copy and flip with probability 0.8) over a fair X, stacked on the rows (1,1), (0,0), (1,0): the weight on the first is 7/9, P(Y = 1 | do(X = 1)) is 2/3 and P(X = 1, Y = 1) is 1/3 by enumeration."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::finite_stack_distribution_and_event_probability_match_the_enumeration"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_finite.not_applicable.frequentist.none.l95.finite_stack_distribution_and_event_probability_match_the_enumeration.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The stack is a predictive mixture on the validation rows; it is not a posterior over structures."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.decision.1"
+fields = ["StackedMechanismComposition.decide"]
+method = "The weighted value of each action over the structures, with the stacking weights as structure probabilities, and the action it selects."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.decide"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "The finite stack of the finite-distribution output with exact structure laws paying 5 and 3, and 1 and 4, to two actions: the weighted values are 37/9 and 29/9 and the first action is selected."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_decision_values_are_the_weighted_structure_values"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_decision.not_applicable.frequentist.none.l95.stacked_decision_values_are_the_weighted_structure_values.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The weights are those of a predictive mixture, not posterior model probabilities."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.stacked_composition.decision_prior.1"
+fields = ["StackedMechanismComposition.decision_prior", "StackedDecisionPrior.state_prior"]
+method = "The belief over a decision state as one draw set per structure with the stacking weights as masses, declared to the design ranking as weighted draws."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.decision_prior"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision.rs"
+truth_design = "The finite stack of the finite-distribution output with the state P(Y = 1 | do(X = 1)): states 0.8 and 0.2 with weights 7/9 and 2/9 and mean 2/3."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::stacked_decision_prior_is_the_weighted_structure_states"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_stacked_belief.not_applicable.frequentist.none.l95.stacked_decision_prior_is_the_weighted_structure_states.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The value of information over this belief is the design ranking's, scored and verified with that unit."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
 
 [[record.inference_outputs]]
 id = "mechanism_revision.stacked_composition.contrast_interval.1"

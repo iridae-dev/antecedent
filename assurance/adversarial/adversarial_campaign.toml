@@ -20,12 +20,13 @@ directory = "assurance/adversarial"
 command = ["cargo", "test", "--locked", "--no-fail-fast"]
 
 # Facade (antecedent crate) tests: its lib unit tests and the standing integration tests (modules
-# standing_demand and standing_support_transport of the suite_engineering_10 binary), one case per
+# standing_demand and standing_support_transport of the suite_engineering_10 binary, and the mechanism_revision_engineering
+# module of suite_engineering_07), one case per
 # invocation, filtered by test name. A development build, as the adversarial workspace uses: a
 # release build refuses every route whose records are owed before a site law can run.
 [runners.facade]
 directory = "."
-command = ["cargo", "test", "--locked", "-p", "antecedent", "--features", "development", "--lib", "--test", "suite_engineering_10", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--features", "development", "--lib", "--test", "suite_engineering_07", "--test", "suite_engineering_10", "--no-fail-fast"]
 case_args = ["--", "{test}"]
 timeout = 3600
 
@@ -3082,6 +3083,36 @@ id = "surface.mechanism_discrepancy_request_refused"
 kind = "invalid"
 runner = "rust"
 test = "a_mechanism_discrepancy_request_refuses_undeclared_dependence_and_invalid_levels"
+
+[[cases]]
+id = "surface.mechanism_stacking_input_refused"
+kind = "invalid"
+runner = "facade"
+test = "stacking_input_that_cannot_score_is_refused_with_its_detail"
+
+[[cases]]
+id = "surface.mechanism_stacking_validation_overlap_refused"
+kind = "invalid"
+runner = "facade"
+test = "validation_that_shares_observations_with_the_fit_never_stacks"
+
+[[cases]]
+id = "surface.mechanism_pooling_gate_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools"
+
+[[cases]]
+id = "surface.mechanism_decision_prior_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_decision_prior_outside_its_state_family_or_basis_is_refused"
+
+[[cases]]
+id = "surface.mechanism_belief_binding_changing"
+kind = "changing"
+runner = "facade"
+test = "a_study_that_does_not_name_the_stack_belief_is_refused"
 
 [[cases]]
 id = "surface.binary_iv_law_refused"

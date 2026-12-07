@@ -2499,6 +2499,21 @@
     "url": "https://api.crossref.org/works/10.1214/16-sts605",
     "year": 2017
   },
+  "10.1214/17-ba1091": {
+    "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+    ],
+    "doi": "10.1214/17-ba1091",
+    "response_sha256": "0616389c8155fc0e95d0d4050806eb0ec4aa6f53d88d0df95947141d1839138f",
+    "titles": [
+      "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)"
+    ],
+    "url": "https://api.crossref.org/works/10.1214/17-BA1091",
+    "year": 2018
+  },
   "10.1214/20-aos1991": {
     "authors": [
       "Steven R. Howard",

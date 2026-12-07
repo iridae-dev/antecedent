@@ -345,6 +345,7 @@ fn every(pooled: &antecedent::PooledMechanismSet) -> Vec<&PooledMechanism> {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -401,6 +402,7 @@ fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_no
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -429,6 +431,7 @@ fn the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_dersimonian_laird_between_variance_is_the_closed_form() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -460,6 +463,7 @@ fn the_dersimonian_laird_between_variance_is_the_closed_form() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample_variance_less_v() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -490,6 +494,7 @@ fn the_restricted_likelihood_between_variance_with_equal_variances_is_the_sample
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -516,6 +521,7 @@ fn log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -636,6 +642,7 @@ fn probabilities(pooled: &PooledMechanism) -> Vec<f64> {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -692,6 +699,7 @@ fn bits(values: &[f64]) -> Vec<u64> {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -785,6 +793,7 @@ fn a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused(
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_sealed_finite_pooling_replays_its_probabilities_bit_for_bit() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -817,6 +826,7 @@ fn a_sealed_finite_pooling_replays_its_probabilities_bit_for_bit() {
 // ----------------------------------------------------------------------------------- refusals
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -879,6 +889,7 @@ fn the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason() {
 }
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn numbers_that_cannot_be_pooled_are_refused_with_the_input_reason() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let fx = fixture();
@@ -916,6 +927,7 @@ fn numbers_that_cannot_be_pooled_are_refused_with_the_input_reason() {
 // -------------------------------------------------------------------------------- the fixture
 
 #[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_conformance_fixture_is_the_closed_form_shrinkage_of_the_pooled_coefficients() {
     antecedent::evidence_unit!("capability", "structural.mechanism_partial_pooling");
     let shrinkage: serde_json::Value = serde_json::from_str(include_str!(

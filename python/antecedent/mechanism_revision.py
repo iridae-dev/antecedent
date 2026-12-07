@@ -116,8 +116,6 @@ __all__ = [
     "StackedMechanismComposition",
     "StackedMixture",
     "StackedQuery",
-    "StackedStudyValue",
-    "StackedValueOfInformation",
     "StackValidation",
     "StackWeights",
     "StructuralDecision",
@@ -865,7 +863,7 @@ def _prior_config(weights: str | int, draws_per_structure: int) -> str:
                 draws_per_structure,
                 "draws_per_structure",
                 minimum=1,
-                maximum=2**32,
+                maximum=2**64 - 1,
                 reason_code="invalid_argument",
             ),
         }
@@ -878,7 +876,8 @@ class StackedDecisionPrior:
 
     ``states[k]`` holds the draws of the state under structure ``labels[k]`` and each row carries
     mass ``weights[k] / draws_per_structure``. The weights are a predictive mixture fitted on
-    validation evidence, not posterior probabilities of the structures.
+    validation evidence, not posterior probabilities of the structures. ``identity`` is the
+    ``prior_id`` the signal of every candidate study must name.
     """
 
     labels: tuple[str, ...]
@@ -886,6 +885,12 @@ class StackedDecisionPrior:
     draws_per_structure: int
     states: tuple[tuple[float, ...], ...]
     identity: str
+
+    def state_prior(self) -> Any:
+        """This belief as a :class:`antecedent.design.StatePrior` for a design decision."""
+        from .design import StatePrior
+
+        return StatePrior.from_stack(self)
 
 
 def _decision_prior(wire: Mapping[str, Any]) -> StackedDecisionPrior:
@@ -898,99 +903,6 @@ def _decision_prior(wire: Mapping[str, Any]) -> StackedDecisionPrior:
     )
 
 
-@dataclass(frozen=True, slots=True)
-class StackedStudyValue:
-    """The value of information of one candidate study over the structures.
-
-    ``evsi`` is the expected reduction in decision regret from the study and ``evpi`` the bound
-    from learning the state exactly; ``integration`` says how the integral was evaluated
-    (``method``, ``replicates``, ``stderr``, ``converged``).
-    """
-
-    id: str
-    evsi: float
-    evpi: float
-    rank: int
-    rank_uncertain: bool
-    sample_size: int
-    study_cost_utility: float | None
-    net_value: float | None
-    integration: Mapping[str, Any]
-    provider_trust: str
-    assumptions: tuple[str, ...]
-
-
-@dataclass(repr=False, frozen=True, slots=True)
-class StackedValueOfInformation(ScientificResult):
-    """The value of candidate studies over the structures of a stack.
-
-    The value is conditional on the stack, which is a predictive mixture and not a posterior over
-    structures, and on the signal law each study declares; it carries no coverage claim. It is
-    zero when every structure prefers the same action in every draw, and positive only when the
-    structures imply different laws of the state and learning which holds can change the action.
-    ``prior`` is the belief evaluated (labels, structure weights and the draws).
-    """
-
-    prior: StackedDecisionPrior
-    decision_contract_identity: str
-    utility_unit: str
-    action_ids: tuple[str, ...]
-    bayes_action: str
-    prior_expected_utility: float
-    evpi: float
-    basis: str
-    ties: tuple[tuple[str, str], ...]
-    studies: tuple[StackedStudyValue, ...]
-
-    @property
-    def labels(self) -> tuple[str, ...]:
-        """The structure labels, in candidate order."""
-        return self.prior.labels
-
-    @property
-    def structure_weights(self) -> tuple[float, ...]:
-        """The structure probabilities the belief used."""
-        return self.prior.weights
-
-    def evsi(self, study: str) -> float:
-        """The value of the study named ``study``."""
-        for value in self.studies:
-            if value.id == study:
-                return value.evsi
-        raise CausalValueError(f"no study {study!r} in this evaluation")
-
-
-def _value_of_information(wire: Mapping[str, Any]) -> StackedValueOfInformation:
-    actions = tuple(wire["action_ids"])
-    return StackedValueOfInformation(
-        prior=_decision_prior(wire["prior"]),
-        decision_contract_identity=wire["decision_contract_identity"],
-        utility_unit=wire["utility_unit"],
-        action_ids=actions,
-        bayes_action=actions[int(wire["bayes_action"])],
-        prior_expected_utility=float(wire["prior_expected_utility"]),
-        evpi=float(wire["evpi"]),
-        basis=wire["basis"],
-        ties=tuple((a, b) for a, b in wire["ties"]),
-        studies=tuple(
-            StackedStudyValue(
-                id=c["semantic_id"],
-                evsi=float(c["evsi"]),
-                evpi=float(c["evpi"]),
-                rank=int(c["rank"]),
-                rank_uncertain=bool(c["rank_uncertain"]),
-                sample_size=int(c["sample_size"]),
-                study_cost_utility=c["study_cost_utility"],
-                net_value=c["net_value"],
-                integration=dict(c["integration"]),
-                provider_trust=c["provider_trust"],
-                assumptions=tuple(c["assumptions"]),
-            )
-            for c in wire["candidates"]
-        ),
-    )
-
-
 @dataclass(repr=False, frozen=True, slots=True, eq=False)
 class StackedMechanismComposition(ScientificResult):
     """A predictive mixture of alternative compositions, weighted on retained validation rows.
@@ -999,9 +911,11 @@ class StackedMechanismComposition(ScientificResult):
     weights are those of :attr:`weights`. Queries return an
     :class:`~antecedent.outcomes.Outcome` that refuses with the reason the answer is unavailable.
 
-    :meth:`decision_prior` reads the structures as a belief over one scalar decision state and
-    :meth:`value_of_information` values candidate studies over that belief with the design
-    engine's expected value of sample information.
+    :meth:`decision_prior` reads the structures as a belief over one scalar decision state. The
+    value of a candidate study over that belief is the design engine's: build the decision with
+    ``prior=design.StatePrior.from_stack(stack.decision_prior(state))`` and call
+    :func:`antecedent.design.evsi` or :func:`antecedent.design.rank_designs`, which apply the
+    same source-overlap, cost-unit and signal checks as for any other prior.
     """
 
     labels: tuple[str, ...]
@@ -1243,94 +1157,6 @@ class StackedMechanismComposition(ScientificResult):
         )
         return _decision_prior(wire)
 
-    @outcome_operation
-    def value_of_information(
-        self,
-        state: DecisionState,
-        *,
-        contract: Any,
-        actions: Sequence[Any],
-        candidates: Sequence[Any],
-        utility_units: str | None = None,
-        decision_state: Any = None,
-        signal: Any = None,
-        cost_map: Any = None,
-        require_net_value: bool = False,
-        prior_observations: Sequence[str] = (),
-        source_digests: Sequence[str] = (),
-        mc_error_tolerance: float = 1e-3,
-        tie_tolerance: float = 1e-12,
-        max_candidates: int = 1024,
-        monte_carlo: Any = None,
-        draws_per_structure: int = 1,
-        weights: str | int = "point",
-        execution: Execution | None = None,
-    ) -> StackedValueOfInformation:
-        """The expected value of sample information of candidate studies over the structures.
-
-        The stack is the belief about the scalar decision ``state``
-        (:meth:`decision_prior`); the decision and the studies are declared as for
-        :func:`antecedent.design.evsi`: ``contract`` (a :class:`~antecedent.decision.Contract` or
-        its identity string, with ``utility_units`` for the latter), ``actions`` as
-        :class:`~antecedent.design.ActionUtility` (utility ``intercept + slope * state``) and
-        ``candidates`` as :class:`~antecedent.design.Candidate` whose signal law is the
-        ``provider`` each declares. ``decision_state`` is the scientific quantity the studies'
-        signals measure. The engine is the existing one, unchanged; the stack only supplies the
-        belief.
-
-        The value is zero when every structure prefers the same action in every draw. It is
-        conditional on the stack (a predictive mixture, not a posterior over structures) and on
-        the declared signal laws, and carries no coverage claim.
-
-        Raises:
-            MechanismRevisionRefusal: a state of the other family than the stack, a candidate
-                without the parameter law the state asks for, a replicate the stack does not
-                hold, or a refusal of the design engine (signal provider, source overlap, cost
-                units).
-        """
-        from .design._declarations import (
-            DesignDecision,
-            StatePrior,
-            _request_wire,
-        )
-
-        execution = resolve_execution(execution)
-        if not isinstance(state, DecisionState):
-            raise CausalTypeError("state must be a DecisionState")
-        decision = DesignDecision(
-            contract=contract,
-            actions=tuple(actions),
-            prior=StatePrior.draws((0.0,)),
-            utility_units=utility_units,
-            state=decision_state,
-        )
-        request = _request_wire(
-            decision,
-            list(candidates),
-            signal=signal,
-            cost_map=cost_map,
-            require_net_value=require_net_value,
-            prior_observations=prior_observations,
-            source_digests=source_digests,
-            rng_seed=execution.seed,
-            mc_error_tolerance=mc_error_tolerance,
-            tie_tolerance=tie_tolerance,
-            max_candidates=max_candidates,
-            monte_carlo=monte_carlo,
-        )
-        wire = json.loads(
-            _unwrap(
-                self._handle.value_of_information(
-                    _dumps(state.to_wire()),
-                    _prior_config(weights, draws_per_structure),
-                    _dumps(request),
-                    execution.seed,
-                    cancel=execution.cancel,
-                )
-            )
-        )
-        return _value_of_information(wire)
-
     def claim(self, key: str, *, quantity: str) -> Claim:
         """A claim resting on this stack's versions (``quantity`` is a 64-hex digest)."""
         return _claim_of(self._handle.claim_json(_name(key, "key"), _hex(quantity, "quantity")))
@@ -1567,7 +1393,7 @@ class PooledMechanisms(ScientificResult):
     def child_mechanism(self, index: int) -> Mechanism:
         """The pooled specialization ``index`` (in the order of the request)."""
         text = self._handle.child_json(
-            _count(index, "index", minimum=0, maximum=2**32, reason_code="invalid_argument")
+            _count(index, "index", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument")
         )
         if text is None:
             raise CausalValueError(f"no pooled specialization {index}")
@@ -1894,7 +1720,7 @@ class MechanismRevisionSession:
                     replicates,
                     "replicates",
                     minimum=0,
-                    maximum=2**32,
+                    maximum=2**64 - 1,
                     reason_code="invalid_argument",
                 ),
                 execution.seed,

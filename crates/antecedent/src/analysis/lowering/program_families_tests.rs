@@ -2381,6 +2381,7 @@ const PINNED: &[(C, R, &str, F)] = &[
         "DesignExternalPosteriorRows",
         F::Planning,
     ),
+    (
         C::MechanismRevisionStackedComposition,
         R::MechanismRevisionStackedComposition,
         "MechanismRevisionStackedComposition",

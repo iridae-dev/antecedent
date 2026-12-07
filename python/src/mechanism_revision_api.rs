@@ -13,9 +13,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
-
-use antecedent::analysis::design_ranking::{DecisionDeclWire, DesignRankingRequestWire};
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
@@ -29,8 +26,6 @@ use antecedent::analysis::mechanism_revision::{
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::contract_from_json_refusal;
-use antecedent::design::evsi::{CostToUtilityMap, EvsiCandidate, EvsiRequest};
-use antecedent::design::{AffineUtility, DecisionProblem, DesignRankConfig, GridUtility};
 use antecedent::gcm::compose::{Domain, MechanismUncertainty, UncertaintyMeaning};
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::scientific::SemanticDigest;
@@ -486,6 +481,11 @@ pub(crate) struct MechanismRevisionSessionHandle {
 }
 
 impl MechanismRevisionSessionHandle {
+    /// The session the handle holds.
+    pub(crate) const fn session(&self) -> &MechanismRevisionSession {
+        &self.inner
+    }
+
     /// Run one revision on a copy of the session; the session is replaced only on success.
     fn revise(
         &mut self,
@@ -1092,7 +1092,8 @@ impl StackedHandle {
         })
     }
 
-    /// The structures of the stack as a belief over one scalar decision state.
+    /// The structures of the stack as a belief over one scalar decision state. The value of
+    /// information over it is the design ranking's, on the prior this belief becomes.
     #[pyo3(signature = (state_json, config_json, seed, *, cancel=None))]
     fn decision_prior(
         &self,
@@ -1112,30 +1113,6 @@ impl StackedHandle {
         Ok(match outcome {
             Ok(prior) => (Some(prior_json(&prior).to_string()), None),
             Err(refusal) => refused(&refusal),
-        })
-    }
-
-    /// The expected value of sample information of the candidate studies of `request_json` (a
-    /// design-ranking request, whose decision prior is replaced by the stack's belief) over the
-    /// structures of the stack.
-    #[pyo3(signature = (state_json, config_json, request_json, seed, *, cancel=None))]
-    fn value_of_information(
-        &self,
-        py: Python<'_>,
-        state_json: &str,
-        config_json: &str,
-        request_json: &str,
-        seed: u64,
-        cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<Refused<String>> {
-        let state = parse_state(state_json)?;
-        let config = parse_prior_config(config_json)?;
-        let wire: DesignRankingRequestWire = serde_json::from_str(request_json)
-            .map_err(|e| crate::value_err(format!("invalid value-of-information request: {e}")))?;
-        let inner = self.inner.clone();
-        crate::detach_catch(py, move || {
-            let ctx = execution_context(seed, None, cancel);
-            evsi_over(&inner, &state, config, wire, &ctx)
         })
     }
 
@@ -1178,7 +1155,7 @@ impl StackedHandle {
 }
 
 // ---------------------------------------------------------------------------
-// Value of information over the structures.
+// The structures as a belief over a decision state.
 // ---------------------------------------------------------------------------
 
 fn pairs_of(map: &Map<String, Json>, key: &str) -> PyResult<Vec<(String, String)>> {
@@ -1249,148 +1226,6 @@ fn prior_json(prior: &StackedDecisionPrior) -> Json {
             .map(|k| prior.states_of(k).map(<[f64]>::to_vec).unwrap_or_default())
             .collect::<Vec<_>>(),
         "identity": prior.identity(),
-    })
-}
-
-/// The decision problem of a request: the utilities of its actions. The request's own prior is
-/// not read; the stack's belief takes its place.
-fn problem_of(decision: &DecisionDeclWire) -> Result<DecisionProblem<usize, f64>, String> {
-    if decision.aligned_prior.is_some() {
-        return Err(
-            "a decision bound to an aligned joint prior has a belief of its own; declare the \
-             utilities as an affine function or a table of the state"
-                .to_owned(),
-        );
-    }
-    let actions: Vec<usize> = (0..decision.action_ids.len()).collect();
-    if let Some(table) = &decision.utility_table {
-        if !decision.intercepts.is_empty() || !decision.slopes.is_empty() {
-            return Err("declare the utility as an affine function or as a table, not both".into());
-        }
-        if table.rows.len() != decision.action_ids.len() {
-            return Err("a utility table needs one row per action".into());
-        }
-        let utility = GridUtility::new(table.states.clone(), table.rows.clone())
-            .map_err(|e| format!("utility table: {e}"))?;
-        return Ok(DecisionProblem::new(actions, Arc::new(utility), vec![]));
-    }
-    let utility = AffineUtility::new(decision.intercepts.clone(), decision.slopes.clone())
-        .map_err(|e| format!("utility: {e}"))?;
-    Ok(DecisionProblem::new(actions, Arc::new(utility), vec![]))
-}
-
-fn evsi_over(
-    stack: &StackedMechanismComposition,
-    state: &StackedDecisionState,
-    config: StackedPriorConfig,
-    wire: DesignRankingRequestWire,
-    ctx: &antecedent::prelude::ExecutionContext,
-) -> PyResult<Refused<String>> {
-    let DesignRankingRequestWire {
-        decision,
-        candidates,
-        cost_map,
-        require_net_value,
-        prior_observation_ids,
-        rng_seed,
-        mc_error_tolerance,
-        tie_tolerance,
-        max_candidates,
-        monte_carlo,
-        ..
-    } = wire;
-    let problem = problem_of(&decision).map_err(crate::value_err)?;
-    let state_quantity = decision
-        .state_quantity
-        .clone()
-        .map(antecedent::scientific::ScientificQuantity::try_from)
-        .transpose()
-        .map_err(crate::value_err)?;
-    let mut studies = Vec::with_capacity(candidates.len());
-    for candidate in candidates {
-        match EvsiCandidate::try_from(candidate) {
-            Ok(study) => studies.push(study),
-            Err(error) => {
-                return match error.refusal() {
-                    Some(refusal) => Ok(refused_external(&refusal)),
-                    None => Err(crate::value_err(error.to_string())),
-                };
-            }
-        }
-    }
-    let request = EvsiRequest {
-        decision_contract_identity: decision.contract_identity,
-        utility_unit: decision.utility_unit,
-        action_ids: decision.action_ids,
-        candidates: studies,
-        cost_map: cost_map.map(|m| CostToUtilityMap {
-            cost_unit: m.cost_unit,
-            utility_unit: m.utility_unit,
-            utility_per_cost: m.utility_per_cost,
-        }),
-        require_net_value,
-        prior_observation_ids,
-        rank_config: monte_carlo.map_or_else(DesignRankConfig::default, |mc| DesignRankConfig {
-            min_batches: mc.min_batches,
-            max_batches: mc.max_batches,
-            batch_size: mc.batch_size,
-            rank_uncertainty_threshold: mc.rank_uncertainty_threshold,
-        }),
-        rng_seed,
-        mc_error_tolerance,
-        tie_tolerance,
-        max_candidates,
-    };
-    Ok(match stack.value_of_information(
-        state,
-        config,
-        &problem,
-        &request,
-        state_quantity.as_ref(),
-        ctx,
-    ) {
-        Ok(value) => {
-            let report = value.report();
-            (
-                Some(
-                    json!({
-                        "prior": prior_json(value.prior()),
-                        "decision_contract_identity": report.decision_contract_identity,
-                        "utility_unit": report.utility_unit,
-                        "action_ids": report.action_ids,
-                        "bayes_action": report.bayes_action,
-                        "prior_expected_utility": report.prior_expected_utility,
-                        "evpi": report.evpi,
-                        "basis": match report.basis {
-                            antecedent::design::evsi::RankingBasis::Evsi => "evsi",
-                            antecedent::design::evsi::RankingBasis::NetValue => "net_value",
-                        },
-                        "ties": report.ties,
-                        "candidates": report.candidates.iter().map(|c| json!({
-                            "semantic_id": c.semantic_id,
-                            "evsi": c.evsi,
-                            "evpi": c.evpi,
-                            "rank": c.rank,
-                            "rank_uncertain": c.rank_uncertain,
-                            "sample_size": c.sample_size,
-                            "study_cost_utility": c.study_cost_utility,
-                            "net_value": c.net_value,
-                            "integration": {
-                                "method": c.integration.method.as_str(),
-                                "replicates": c.integration.replicates,
-                                "stderr": c.integration.stderr,
-                                "converged": c.integration.converged,
-                            },
-                            "provider_trust": c.provider_trust.as_str(),
-                            "assumptions": c.assumptions,
-                        })).collect::<Vec<_>>(),
-                    })
-                    .to_string(),
-                ),
-                None,
-            )
-        }
-        Err(refusal) => refused(&refusal),
     })
 }
 

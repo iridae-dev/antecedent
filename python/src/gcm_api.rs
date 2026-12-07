@@ -536,6 +536,9 @@ pub struct PyFittedGcm {
     pub(crate) accepted: Option<Arc<AcceptedGraph>>,
     /// The route of the last method whose return value has no route of its own.
     pub(crate) last_route: Arc<Mutex<Option<RouteRecord>>>,
+    /// The lineage of the fitted mechanisms the model was declared to rest on, when one was.
+    pub(crate) lineage:
+        Option<Arc<antecedent::analysis::mechanism_revision::MechanismRevisionSession>>,
 }
 
 impl PyFittedGcm {
@@ -559,7 +562,17 @@ impl PyFittedGcm {
             program: Arc::new(program),
             accepted: accepted.map(Arc::new),
             last_route: Arc::new(Mutex::new(None)),
+            lineage: None,
         }
+    }
+
+    /// The same model resting on the lineage of `session`'s fitted mechanisms.
+    pub(crate) fn with_lineage(
+        mut self,
+        session: antecedent::analysis::mechanism_revision::MechanismRevisionSession,
+    ) -> Self {
+        self.lineage = Some(Arc::new(session));
+        self
     }
 
     /// What a compiled route on this fit runs on.
@@ -569,6 +582,7 @@ impl PyFittedGcm {
             dag: (*self.inner.model.graph).clone(),
             accepted: self.accepted.as_deref().cloned(),
             program: (*self.program).clone(),
+            lineage: self.lineage.clone(),
         }
     }
 
@@ -1356,6 +1370,7 @@ fn attribute_paths(
             data: Arc::new(data),
             accepted: None,
             program: MechanismProgram::standard(),
+            lineage: None,
         };
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
         paths_on(&source, &names, &sources, &outcome, max_paths, max_len, &ctx)

@@ -13567,6 +13567,26 @@
       "index": 2709,
       "label": "mechanism_revision_measurement: pooled_interval_covers_the_context_coefficient_at_fixed_tau",
       "grid": true
+    },
+    {
+      "index": 2710,
+      "label": "mechanism_revision_measurement: finite_stack_distribution_and_event_probability_match_the_enumeration",
+      "grid": false
+    },
+    {
+      "index": 2711,
+      "label": "mechanism_revision_measurement: stacked_decision_values_are_the_weighted_structure_values",
+      "grid": false
+    },
+    {
+      "index": 2712,
+      "label": "mechanism_revision_measurement: stacked_decision_prior_is_the_weighted_structure_states",
+      "grid": false
+    },
+    {
+      "index": 2713,
+      "label": "design_capability_measurement: ranking_values_a_weighted_draws_belief_by_enumeration",
+      "grid": false
     }
   ],
   "source_groups_sha256": "e10c03789baf3f566287d1d0fc955f6f6cb9e13a9c1760f28b488a51f9308515",

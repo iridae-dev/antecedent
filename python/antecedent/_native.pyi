@@ -3524,6 +3524,7 @@ def fit_gcm(
     constraints: dict[str, dict[str, Any]] | None = None,
     splits: str = "shuffled",
     purge: int = 0,
+    lineage: MechanismRevisionSessionHandle | None = None,
 ) -> FittedGcm: ...
 def fit_gcm_accepted(
     names: list[str],
@@ -10651,15 +10652,6 @@ class StackedMechanismHandle:
         self,
         state_json: str,
         config_json: str,
-        seed: int,
-        *,
-        cancel: CancellationToken | None = None,
-    ) -> tuple[str | None, str | None]: ...
-    def value_of_information(
-        self,
-        state_json: str,
-        config_json: str,
-        request_json: str,
         seed: int,
         *,
         cancel: CancellationToken | None = None,

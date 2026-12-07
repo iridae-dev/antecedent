@@ -178,10 +178,9 @@ stacked.mixture_mean_contrast(contrast)
 # Decide and value information over the structures.
 state = rev.DecisionState.mean_contrast(contrast)
 stacked.decide(contract, evidence_per_structure)
-voi = stacked.value_of_information(
-    state, contract=contract, actions=actions, candidates=studies, decision_state=state_quantity
-)
-voi.evsi("study")
+belief = stacked.decision_prior(state)               # the stack as a belief over the state
+prior = design.StatePrior.from_stack(belief)        # weighted draws, bound to the belief's identity
+design.evsi(...)                                    # value the studies under that prior
 
 # Partial pooling, revalidation and replay.
 pooled = session.pool(

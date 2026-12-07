@@ -2911,6 +2911,13 @@ why = "Candidate C observes the joint (Y, Z) under do(A = 1) in population T wit
 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
+evidence_assertion = "design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi"
+basis = ["declares", "returns"]
+fixtures = []
+why = "A belief of weighted draws has EVPI 1/10 and one binomial trial EVSI 3/80 by enumeration, and a candidate naming another belief is refused."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
 evidence_assertion = "design_ranking_orders_by_net_value_matching_the_enumerated_evsi_and_cost"
 basis = ["declares", "returns"]
 fixtures = []
@@ -5012,19 +5019,13 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
 evidence_assertion = "asymmetric_validation_rows_stack_to_the_closed_form_weight"
-basis = ["declares"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
-evidence_assertion = "one_binomial_trial_over_two_structures_has_the_closed_form_value"
-basis = ["declares"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
-evidence_assertion = "perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights"
 basis = ["declares"]
 fixtures = []
 

@@ -578,6 +578,62 @@ fn design_ranking_orders_by_net_value_matching_the_enumerated_evsi_and_cost() {
     assert_eq!(forward.identity(), reversed.identity());
 }
 
+/// A belief of weighted draws: `theta` is 1/4 with weight 3/5 and 3/4 with weight 2/5. Abstain
+/// pays 0 and bet pays `theta - 1/2`. The prior mean 9/20 puts the prior value at 0, so EVPI is
+/// 2/5 * 1/4 = 1/10. One binomial trial has P(1) = 9/20 and E[theta^2] = 21/80, so after a
+/// success the posterior mean is 7/12 and betting is worth 9/20 * 1/12 = 3/80, whereas after a
+/// failure the posterior mean 15/44 does not bet: EVSI = 3/80. A candidate that names another
+/// belief is refused.
+#[test]
+fn design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi() {
+    antecedent::evidence_unit!("capability", "planning.design_ranking_evaluation");
+    let wire = |prior_id: &str| -> DesignRankingRequestWire {
+        serde_json::from_value(json!({
+            "decision": {
+                "contract_identity": "contract-1",
+                "utility_unit": "utility",
+                "action_ids": ["abstain", "bet"],
+                "intercepts": [0.0, -0.5],
+                "slopes": [0.0, 1.0],
+                "prior": {
+                    "kind": "weighted_draws",
+                    "states": [0.25, 0.75],
+                    "weights": [0.6, 0.4],
+                    "identity": "belief-1",
+                },
+            },
+            "candidates": [{
+                "semantic_id": "trial",
+                "sample_size": 1,
+                "cost": {"amount": 0.0, "unit": "utility"},
+                "reused_observation_ids": ["obs-future"],
+                "signal": {
+                    "prior_id": prior_id,
+                    "state_quantity": quantity_json("schema:theta"),
+                    "observation_quantity": quantity_json("schema:signal"),
+                    "rng_seed": 11,
+                    "evidence_lineage": ["snapshot:a"],
+                    "conditional_independence": "iid_given_state",
+                },
+                "provider": {"kind": "binomial"},
+            }],
+            "prior_observation_ids": ["obs-prior"],
+            "rng_seed": 5,
+            "monte_carlo": monte_carlo(),
+        }))
+        .unwrap()
+    };
+    let evaluation = evaluate(wire("belief-1"), &ctx()).unwrap();
+    let entry = &evaluation.ranking().entries[0];
+    close(entry.evsi, 3.0 / 80.0, 1e-12, "EVSI");
+    close(entry.evpi, 1.0 / 10.0, 1e-12, "EVPI");
+    let refusal = evaluate(wire("another-belief"), &ctx()).unwrap_err();
+    assert!(
+        format!("{refusal:?}").contains("does not identify the declared belief"),
+        "{refusal:?}"
+    );
+}
+
 // ------------------------------------------------------------------ evidence plan
 
 /// The bet: abstain pays 0 and bet pays `theta - 1/2` under the two-point prior

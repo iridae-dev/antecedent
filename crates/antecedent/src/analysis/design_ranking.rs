@@ -122,6 +122,18 @@ pub enum PriorDeclWire {
         /// Prior draws.
         states: Vec<f64>,
     },
+    /// Draws of the scalar decision state with their own masses, normalized by the engine: a
+    /// finite mixture such as the structures of a stacked composition.
+    WeightedDraws {
+        /// Prior draws.
+        states: Vec<f64>,
+        /// One nonnegative mass per draw, finite and not all zero.
+        weights: Vec<f64>,
+        /// Identity of the belief the draws come from. When declared, every candidate's
+        /// signal must name it as its prior.
+        #[serde(default)]
+        identity: Option<String>,
+    },
     /// Conjugate normal belief; needs a Gaussian-mean signal and no constraints.
     Normal {
         /// Prior mean.
@@ -788,7 +800,7 @@ impl TryFrom<DecisionDeclWire> for Decision {
                     "declare the utility as an affine function or as a table, not both",
                 ));
             }
-            if !matches!(prior, PriorDeclWire::Draws { .. }) {
+            if !matches!(prior, PriorDeclWire::Draws { .. } | PriorDeclWire::WeightedDraws { .. }) {
                 return Err(invalid("a tabulated utility needs a prior of draws on its states"));
             }
             if table.rows.len() != action_ids.len() {
@@ -813,6 +825,19 @@ impl TryFrom<DecisionDeclWire> for Decision {
                 }
                 _ => DecisionPrior::Draws(states),
             },
+            PriorDeclWire::WeightedDraws { states, weights, .. } => {
+                if states.is_empty()
+                    || states.len() != weights.len()
+                    || weights.iter().any(|w| !w.is_finite() || *w < 0.0)
+                    || !weights.iter().sum::<f64>().is_finite()
+                    || weights.iter().sum::<f64>() <= 0.0
+                {
+                    return Err(invalid(
+                        "weighted draws need one finite nonnegative mass per draw and a positive total",
+                    ));
+                }
+                DecisionPrior::WeightedDraws { states, weights }
+            }
             PriorDeclWire::Normal { mean, variance } => DecisionPrior::Normal { mean, variance },
         };
         let state_quantity = state_quantity.map(quantity).transpose()?;
@@ -877,6 +902,10 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             max_candidates,
             monte_carlo,
         } = wire;
+        let belief_identity = match &decision.prior {
+            PriorDeclWire::WeightedDraws { identity, .. } => identity.clone(),
+            PriorDeclWire::Draws { .. } | PriorDeclWire::Normal { .. } => None,
+        };
         let Decision {
             problem,
             prior,
@@ -897,6 +926,11 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
         });
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
+        if let Some(identity) = &belief_identity
+            && candidates.iter().any(|c| c.signal_request.prior_id != *identity)
+        {
+            return Err(invalid("candidate signal does not identify the declared belief"));
+        }
         if let Some(state) = &state_quantity {
             require_signal_states_match(state, &candidates)?;
             for candidate in &candidates {
