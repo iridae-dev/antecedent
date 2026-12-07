@@ -184,7 +184,7 @@ def build(plan, log, *, sample_count="exact"):
     candidate = replace(
         observation("cohort", ["x", "y", "z"], 3, population="source"),
         sample_size=plan.looks[-1],
-        arrival_requirement=plan.requirement(sample_count=sample_count, representation="joint_draws"),
+        arrival_requirement=plan.requirement(sample_count=sample_count, representation=representation),
     )
     graph = Dag.from_edges(["x", "y", "z", "w"], [("z", "x"), ("z", "y"), ("x", "y")])
     failure = repair.BackdoorContract(
