@@ -188,13 +188,32 @@ declared.contract is contract
 prior = design.StatePrior.from_distribution(belief, 0)   # a coordinate index or a ScientificQuantity
 ```
 
-`from_contract` refuses by name an action whose utility is not affine in the state
+With a scalar prior, `from_contract` refuses by name an action whose utility is not affine in the state
 (`'square' utility is not affine`), a second state quantity (pass `state=`), a
 criterion other than expected utility, and hard constraints. `from_distribution`
 accepts only `parameter_posterior`, `causal_functional_posterior`,
 `posterior_predictive` or `interventional_predictive` distributions: an estimator's
 sampling distribution, a bootstrap or an empirical outcome is not a belief and
 refuses, as do unequal weights and draws marked unsupported.
+
+For utilities that use multiple outcomes, pass an equally weighted, aligned
+belief artifact directly. Choose the coordinate the study's signal measures:
+
+```python
+declared = design.DesignDecision.from_contract(
+    contract, prior=joint_belief, state=response_probability
+)
+signal = design.SignalSpec(
+    declared.retained_prior_identity, response_probability, observed_probability, ("study",)
+)
+```
+
+The compiler evaluates the terminal utilities on each complete draw while the
+study signal depends on its declared coordinate. Rows can share a signal value
+and still carry different utility. The ranking artifact retains the full
+decision and ordered prior, and its consumer reconstructs the table before
+replaying the ranking. Expected-utility plans can use nonlinear utility;
+hard constraints still require a study-ranking representation that supports them.
 
 ### External signals
 
@@ -576,6 +595,17 @@ replay.to_dict() == result.to_dict()
 
 For a hedge contract, a direct treatment experiment in the same population can also be evaluated. Declare `experiment_assignment="independent_fixed"` on the proposed candidate and `independent_fixed_assignment=True` on `ArrivedStudy`; provide one available joint treatment regime, an independent unweighted binding, and two count-bearing binary intervention worlds (0 and 1). This declaration describes the study design; the engine checks the supplied counts and structural evidence but cannot independently establish how assignment was performed. Surrogate experiments are not supported by this numerical route.
 
+For a participant-bound adaptive arrival, `register_arrival_decision` replays the
+monitoring artifact and checked proposal decision before registration. The ledger row keys must
+hash to exactly the participant observation identities returned by native source replay, not just
+match a supplied count. The ledger conservatively records the replayed enrolled participant set;
+the source proof checks its declared rows against the procedure's available aggregate history,
+while the host remains responsible for the truth of the external rows and their snapshot.
+Retain the returned binding identity and current ledger head separately. Use
+`current_arrival_decision` before current publication. Withdrawal prevents current use,
+while the retained checked decision receipt still supports historical replay. The same serialized
+ledger writes and atomic current-head check and publication requirements apply.
+
 In the maintained fixture, arm counts of 200 and 50 against 50 and 200 for a binary outcome give an active mean of 0.8 and a control mean of 0.2 (`assignment={"x": 0.0}` for the control), so the contrast is 0.6. The result is `empirical_point_only` with calibration `not_measured`: counts give a point value, not an interval. `consume_arrival` replays the original repair and ranking artifacts and the complete raw count providers in a fresh process, and refuses an `expected_proposal` identity that does not match. Changed counts, snapshots, populations, assignments, exactness, budgets or schemas are refused, as is an unrepresented sampling design; a bundle loaded from a dictionary needs the original producer artifacts passed explicitly.
 
 To recompute the decision after a fixed randomized hedge trial, build the original
@@ -617,11 +647,10 @@ must also be checked.
 
 The trial IPW predictive artifact replays unique rows and declared outcome worlds.
 To use it through this join, Antecedent needs to bind the source snapshot and the
-original proposal, candidate, and ranking at production. A source-bound
-[adaptive monitoring contract](adaptive-inference.md) can retain stable participant
-identities and verify aggregate rows against the replayed procedure. Connecting
-that procedure to the original proposal and its outcome requirements remains a
-separate binding.
+original proposal, candidate, and ranking at production. The
+[adaptive monitoring contract](adaptive-inference.md) producer already binds its
+participant source and procedure to the proposal for posterior-mean replay. Its
+ledger adapter checks participant membership before current publication.
 
 ## Where it fits
 

@@ -31,7 +31,8 @@ use antecedent_contract::{
     ProviderObjectIdentity, ScientificQuantity, SignalProviderContract,
 };
 use antecedent_core::{ExecutionContext, NotSupported, SemanticDigest};
-use antecedent_design::design_ranking_artifact::SealInputs;
+use antecedent_design::decision::Utility;
+use antecedent_design::design_ranking_artifact::{AlignedDecisionPriorWire, SealInputs};
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiError, EvsiReport, EvsiRequest, StudyCostSpec,
     evaluate_evsi_with_context,
@@ -132,6 +133,9 @@ pub struct DecisionDeclWire {
     /// all lie on the table's states; nothing is interpolated between them.
     #[serde(default)]
     pub utility_table: Option<UtilityTableDeclWire>,
+    /// Full terminal contract and retained joint prior for a compiler-derived utility table.
+    #[serde(default)]
+    pub aligned_prior: Option<AlignedDecisionPriorWire>,
     /// Belief.
     pub prior: PriorDeclWire,
 }
@@ -640,6 +644,36 @@ struct Decision {
     utility_unit: String,
     action_ids: Vec<String>,
     state_quantity: Option<ScientificQuantity>,
+    aligned_prior: Option<AlignedDecisionPriorWire>,
+}
+
+// Each latent state keeps its original row index even when several rows share
+// the same observed signal parameter.
+struct AlignedUtility {
+    signal_states: Vec<f64>,
+    rows: Vec<Vec<f64>>,
+}
+
+impl Utility<usize, f64> for AlignedUtility {
+    fn evaluate_batch(
+        &self,
+        actions: &[usize],
+        states: &[f64],
+        out: &mut [f64],
+    ) -> Result<(), antecedent_design::DesignError> {
+        if states != self.signal_states || out.len() != actions.len().saturating_mul(states.len()) {
+            return Err(antecedent_design::DesignError::Shape(
+                "aligned utility needs the original ordered prior rows".into(),
+            ));
+        }
+        for (&action, output) in actions.iter().zip(out.chunks_exact_mut(states.len())) {
+            let row = self.rows.get(action).ok_or_else(|| {
+                antecedent_design::DesignError::Shape("unknown aligned utility action".into())
+            })?;
+            output.copy_from_slice(row);
+        }
+        Ok(())
+    }
 }
 
 impl TryFrom<DecisionDeclWire> for Decision {
@@ -654,10 +688,22 @@ impl TryFrom<DecisionDeclWire> for Decision {
             intercepts,
             slopes,
             utility_table,
+            aligned_prior,
             prior,
         } = decision;
         let actions: Vec<usize> = (0..action_ids.len()).collect();
-        let problem: DecisionProblem<usize, f64> = if let Some(table) = utility_table {
+        let problem: DecisionProblem<usize, f64> = if let Some(aligned) = &aligned_prior {
+            if !intercepts.is_empty() || !slopes.is_empty() || utility_table.is_some() {
+                return Err(invalid("aligned priors require compiler-derived utilities"));
+            }
+            let state = state_quantity.as_ref().ok_or_else(|| invalid("missing signal state"))?;
+            let (signal_states, rows) =
+                aligned.lower(&contract_identity, &utility_unit, &action_ids, state)?;
+            if !matches!(&prior, PriorDeclWire::Draws { states } if *states == signal_states) {
+                return Err(invalid("signal states differ from the aligned prior rows"));
+            }
+            DecisionProblem::new(actions, Arc::new(AlignedUtility { signal_states, rows }), vec![])
+        } else if let Some(table) = utility_table {
             if !intercepts.is_empty() || !slopes.is_empty() {
                 return Err(invalid(
                     "declare the utility as an affine function or as a table, not both",
@@ -682,7 +728,15 @@ impl TryFrom<DecisionDeclWire> for Decision {
             PriorDeclWire::Normal { mean, variance } => DecisionPrior::Normal { mean, variance },
         };
         let state_quantity = state_quantity.map(quantity).transpose()?;
-        Ok(Self { problem, prior, contract_identity, utility_unit, action_ids, state_quantity })
+        Ok(Self {
+            problem,
+            prior,
+            contract_identity,
+            utility_unit,
+            action_ids,
+            state_quantity,
+            aligned_prior,
+        })
     }
 }
 
@@ -693,6 +747,7 @@ struct Prepared {
     request: EvsiRequest,
     source_digests: Vec<String>,
     state_quantity: Option<ScientificQuantity>,
+    aligned_prior: Option<AlignedDecisionPriorWire>,
 }
 
 impl TryFrom<DesignRankingRequestWire> for Prepared {
@@ -719,6 +774,7 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             utility_unit,
             action_ids,
             state_quantity,
+            aligned_prior,
         } = Decision::try_from(decision)?;
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
@@ -730,6 +786,13 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
                         "candidate {:?} signal state does not match the decision state quantity",
                         candidate.semantic_id
                     )));
+                }
+                if aligned_prior.as_ref().is_some_and(|prior| {
+                    prior.retained_identity != candidate.signal_request.prior_id
+                }) {
+                    return Err(invalid(
+                        "candidate signal does not identify the retained aligned prior",
+                    ));
                 }
             }
         }
@@ -758,7 +821,7 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             tie_tolerance,
             max_candidates,
         };
-        Ok(Self { problem, prior, request, source_digests, state_quantity })
+        Ok(Self { problem, prior, request, source_digests, state_quantity, aligned_prior })
     }
 }
 
@@ -957,6 +1020,7 @@ fn seal_prepared(
     )?;
     if let Some(state) = &prepared.state_quantity {
         artifact.decision.state_quantity = Some(ScientificQuantityWire::from(state));
+        artifact.decision.aligned_prior = prepared.aligned_prior.clone();
         artifact.reseal().map_err(DesignRankingArtifactError::from)?;
     }
     let ranking = RankingRecord::from_evsi(report, &prepared.source_digests)?;

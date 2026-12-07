@@ -601,6 +601,7 @@ impl core::clone::Clone for antecedent_design::decision_wire::ConstraintWire
 impl core::clone::Clone for antecedent_design::decision_wire::CriterionWire
 impl core::clone::Clone for antecedent_design::decision_wire::ExclusionWire
 impl core::clone::Clone for antecedent_design::decision_wire::ExprWire
+impl core::clone::Clone for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl core::clone::Clone for antecedent_design::design_ranking_artifact::ConsumeExpectation
 impl core::clone::Clone for antecedent_design::design_ranking_artifact::ConsumedCandidate
 impl core::clone::Clone for antecedent_design::design_ranking_artifact::ConsumedDesignRanking
@@ -1804,6 +1805,7 @@ impl core::cmp::PartialEq for antecedent_design::decision_transported_source::Tr
 impl core::cmp::PartialEq for antecedent_design::decision_transported_source::TransportedResponse
 impl core::cmp::PartialEq for antecedent_design::decision_transported_source::TransportedRoute
 impl core::cmp::PartialEq for antecedent_design::decision_transported_source::TransportedValue
+impl core::cmp::PartialEq for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl core::cmp::PartialEq for antecedent_design::design_ranking_artifact::ConsumedCandidate
 impl core::cmp::PartialEq for antecedent_design::design_ranking_artifact::ConsumedDesignRanking
 impl core::cmp::PartialEq for antecedent_design::design_ranking_artifact::CostMapWire
@@ -2841,6 +2843,7 @@ impl core::fmt::Debug for antecedent_design::decision_wire::ConstraintWire
 impl core::fmt::Debug for antecedent_design::decision_wire::CriterionWire
 impl core::fmt::Debug for antecedent_design::decision_wire::ExclusionWire
 impl core::fmt::Debug for antecedent_design::decision_wire::ExprWire
+impl core::fmt::Debug for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl core::fmt::Debug for antecedent_design::design_ranking_artifact::ConsumeExpectation
 impl core::fmt::Debug for antecedent_design::design_ranking_artifact::ConsumedCandidate
 impl core::fmt::Debug for antecedent_design::design_ranking_artifact::ConsumedDesignRanking
@@ -4099,6 +4102,7 @@ impl core::marker::Freeze for antecedent_design::decision_wire::ConstraintWire [
 impl core::marker::Freeze for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::marker::Freeze for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::marker::Freeze for antecedent_design::decision_wire::ExprWire [auto]
+impl core::marker::Freeze for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::marker::Freeze for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::marker::Freeze for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::marker::Freeze for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -5020,6 +5024,7 @@ impl core::marker::Send for antecedent_design::decision_wire::ConstraintWire [au
 impl core::marker::Send for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::marker::Send for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::marker::Send for antecedent_design::decision_wire::ExprWire [auto]
+impl core::marker::Send for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::marker::Send for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::marker::Send for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::marker::Send for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -5871,6 +5876,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::decision_transport
 impl core::marker::StructuralPartialEq for antecedent_design::decision_transported_source::TransportedResponse
 impl core::marker::StructuralPartialEq for antecedent_design::decision_transported_source::TransportedRoute
 impl core::marker::StructuralPartialEq for antecedent_design::decision_transported_source::TransportedValue
+impl core::marker::StructuralPartialEq for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl core::marker::StructuralPartialEq for antecedent_design::design_ranking_artifact::ConsumedCandidate
 impl core::marker::StructuralPartialEq for antecedent_design::design_ranking_artifact::ConsumedDesignRanking
 impl core::marker::StructuralPartialEq for antecedent_design::design_ranking_artifact::CostMapWire
@@ -6738,6 +6744,7 @@ impl core::marker::Sync for antecedent_design::decision_wire::ConstraintWire [au
 impl core::marker::Sync for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::marker::Sync for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::marker::Sync for antecedent_design::decision_wire::ExprWire [auto]
+impl core::marker::Sync for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::marker::Sync for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::marker::Sync for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::marker::Sync for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -7660,6 +7667,7 @@ impl core::marker::Unpin for antecedent_design::decision_wire::ConstraintWire [a
 impl core::marker::Unpin for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::marker::Unpin for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::marker::Unpin for antecedent_design::decision_wire::ExprWire [auto]
+impl core::marker::Unpin for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::marker::Unpin for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::marker::Unpin for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::marker::Unpin for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -8579,6 +8587,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_wir
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::decision_wire::ExprWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -9488,6 +9497,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_wire::
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_wire::CriterionWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_wire::ExclusionWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::decision_wire::ExprWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::design_ranking_artifact::ConsumeExpectation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::design_ranking_artifact::ConsumedCandidate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::design_ranking_artifact::ConsumedDesignRanking [auto]
@@ -10042,6 +10052,7 @@ impl serde_core::ser::Serialize for antecedent_design::decision_wire::Constraint
 impl serde_core::ser::Serialize for antecedent_design::decision_wire::CriterionWire
 impl serde_core::ser::Serialize for antecedent_design::decision_wire::ExclusionWire
 impl serde_core::ser::Serialize for antecedent_design::decision_wire::ExprWire
+impl serde_core::ser::Serialize for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl serde_core::ser::Serialize for antecedent_design::design_ranking_artifact::CostMapWire
 impl serde_core::ser::Serialize for antecedent_design::design_ranking_artifact::DecisionWire
 impl serde_core::ser::Serialize for antecedent_design::design_ranking_artifact::DesignRankingArtifactWire
@@ -10398,6 +10409,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_wire:
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_wire::CriterionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_wire::ExclusionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_wire::ExprWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::design_ranking_artifact::CostMapWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::design_ranking_artifact::DecisionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::design_ranking_artifact::DesignRankingArtifactWire
@@ -12332,6 +12344,10 @@ pub field antecedent_design::decision_transported_source::TransportedDecision::d
 pub field antecedent_design::decision_transported_source::TransportedDecision::identity: alloc::string::String
 pub field antecedent_design::decision_transported_source::TransportedDecision::inference: &'static str
 pub field antecedent_design::decision_transported_source::TransportedDecision::receipt: antecedent_design::decision_transported_source::TransportReceipt
+pub field antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire::artifact: alloc::vec::Vec<u8>
+pub field antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire::contract: alloc::string::String
+pub field antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire::identity: antecedent_io_core::distribution_artifact::DistributionIdentity
+pub field antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire::retained_identity: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::ConsumeExpectation::artifact_identity: core::option::Option<alloc::string::String>
 pub field antecedent_design::design_ranking_artifact::ConsumeExpectation::cost_mapping: core::option::Option<core::option::Option<antecedent_design::evsi::CostToUtilityMap>>
 pub field antecedent_design::design_ranking_artifact::ConsumeExpectation::decision_contract_identity: core::option::Option<alloc::string::String>
@@ -12353,6 +12369,7 @@ pub field antecedent_design::design_ranking_artifact::CostMapWire::utility_per_c
 pub field antecedent_design::design_ranking_artifact::CostMapWire::utility_unit: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::DecisionWire::action_ids: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_design::design_ranking_artifact::DecisionWire::admissible: alloc::vec::Vec<bool>
+pub field antecedent_design::design_ranking_artifact::DecisionWire::aligned_prior: core::option::Option<antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire>
 pub field antecedent_design::design_ranking_artifact::DecisionWire::contract_identity: alloc::string::String
 pub field antecedent_design::design_ranking_artifact::DecisionWire::prior: antecedent_design::design_ranking_artifact::PriorWire
 pub field antecedent_design::design_ranking_artifact::DecisionWire::state_quantity: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
@@ -14438,6 +14455,7 @@ pub fn <antecedent_design::decision_transported_source::TransportedResponse>::fn
 pub fn <antecedent_design::decision_transported_source::TransportedResponse>::fn from_transported_synthesis(synthesis: &antecedent_design::transported_synthesis::TransportedSynthesis, coordinate: antecedent_contract::quantity::ScientificQuantity, provider_id: &str) -> core::result::Result<Self, antecedent_design::decision_transported_source::TransportedRefusal>
 pub fn <antecedent_design::decision_transported_source::TransportedResponse>::fn merge_points(responses: &[Self]) -> core::result::Result<Self, antecedent_design::decision_transported_source::TransportedRefusal>
 pub fn <antecedent_design::decision_transported_source::TransportedRoute>::const fn as_str(self) -> &'static str
+pub fn <antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire>::fn lower(&self, contract_identity: &str, units: &str, action_ids: &[alloc::string::String], signal_state: &antecedent_io_core::quantity_wire::ScientificQuantityWire) -> core::result::Result<(alloc::vec::Vec<f64>, alloc::vec::Vec<alloc::vec::Vec<f64>>), antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn <antecedent_design::design_ranking_artifact::ConsumedCandidate>::const fn natively_replayed(&self) -> bool
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn compute_digest(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
@@ -15599,6 +15617,7 @@ pub struct antecedent_design::decision_wire::ConstraintWire
 pub struct antecedent_design::decision_wire::ConstraintWire has private fields
 pub struct antecedent_design::decision_wire::ExclusionWire
 pub struct antecedent_design::decision_wire::ExclusionWire has private fields
+pub struct antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire
 pub struct antecedent_design::design_ranking_artifact::ConsumeExpectation
 pub struct antecedent_design::design_ranking_artifact::ConsumedCandidate
 pub struct antecedent_design::design_ranking_artifact::ConsumedDesignRanking

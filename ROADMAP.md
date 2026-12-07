@@ -146,10 +146,12 @@ or mismatched evidence or insufficient uncertainty representation at the common
 boundary, and keep historical replay available after withdrawal.
 
 The common proposal binds the protocol, quantities, representation and enrollment
-rule declared for adaptive decision replay. Fixed-trial receipts continue to replay
-from their original study and decision identities. History-dependent delivery
-and aligned joint laws still need producer adapters that verify enrollment and
-retain the original ranking inputs. [Arrived-study execution](docs/conformance/proposals__arrival.md)
+rule. Fixed trials and adaptive posterior means replay against their original
+decision. A full-history observational delivery now independently replays its
+longitudinal posterior, verifies the episode count and supplies the aligned
+world means to the original decision. Its valuation retains the joint prior and
+reconstructs the original utility on each draw. Both fixed and adaptive trial
+results have a current-use ledger check. [Arrived-study execution](docs/conformance/proposals__arrival.md)
 
 - **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
   supported adaptive-inference route. Bind the assignment policy, probabilities at
@@ -161,9 +163,10 @@ retain the original ranking inputs. [Arrived-study execution](docs/conformance/p
   and outcomes. Preserve uncertainty and dependence when combining overlapping sources.
   Treat export privacy and scientific overlap as independent checks. [Scientific bridges](docs/scientific-bridges.md)
 
-  The binary-prevalence bridge now retains its measured sufficient statistics and
-  transport derivation and replays its propagated spread. Row-level overlap and
-  dependence-aware measurement-to-decision replay remain open.
+  The binary-prevalence bridge can now replay the originating survey rows and the
+  transport derivation with its propagated spread. Its participant IDs can be
+  compared through the existing ledger. Producer-bound validation and behavior-fit
+  membership and their aligned uncertainty through the downstream decision remain open.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
   Extend prospective valuation beyond the scalar-affine route only when a concrete

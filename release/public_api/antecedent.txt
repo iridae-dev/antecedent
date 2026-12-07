@@ -1201,6 +1201,7 @@ impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::Arri
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
+impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
@@ -1683,6 +1684,7 @@ impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::Late
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::clone::Clone for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
+impl core::clone::Clone for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::clone::Clone for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
 impl core::clone::Clone for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact
 impl core::clone::Clone for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
@@ -4059,6 +4061,7 @@ impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::Checke
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalError
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
+impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
@@ -4582,6 +4585,7 @@ impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::Latent
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::fmt::Debug for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
+impl core::fmt::Debug for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::fmt::Debug for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
 impl core::fmt::Debug for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError
 impl core::fmt::Debug for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact
@@ -5943,6 +5947,7 @@ impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::Ch
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -6473,6 +6478,7 @@ impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::Pr
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::marker::Freeze for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::marker::Freeze for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -7466,6 +7472,7 @@ impl core::marker::Send for antecedent::analysis::checked_arrival_decision::Chec
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::marker::Send for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -8040,6 +8047,7 @@ impl core::marker::Send for antecedent::analysis::latent_soft_intervention::Prep
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::marker::Send for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::marker::Send for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -9763,6 +9771,7 @@ impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::Chec
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -10337,6 +10346,7 @@ impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::Prep
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::marker::Sync for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::marker::Sync for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -11336,6 +11346,7 @@ impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::Che
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -11910,6 +11921,7 @@ impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::Pre
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::marker::Unpin for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::marker::Unpin for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -12902,6 +12914,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_a
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -13426,6 +13439,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_so
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -14383,6 +14397,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arri
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
@@ -14907,6 +14922,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact [auto]
@@ -15468,6 +15484,7 @@ impl serde_core::ser::Serialize for antecedent::analysis::bridge_transport_decis
 impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
 impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
+impl serde_core::ser::Serialize for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl serde_core::ser::Serialize for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::ChainBundleRecomputationReceipt
 impl serde_core::ser::Serialize for antecedent::analysis::composition::CyclicPosteriorBundleReceipt
@@ -15580,6 +15597,7 @@ impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_interventi
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
@@ -15834,6 +15852,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::bridge_tran
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::BridgeBundleRecomputationReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::ChainBundleRecomputationReceipt
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::composition::CyclicPosteriorBundleReceipt
@@ -15936,6 +15955,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
@@ -18044,6 +18064,12 @@ pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::repair_artifact: alloc::vec::Vec<u8>
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::retained_artifact_identity: alloc::string::String
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest::source_identity: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::candidate_id: alloc::string::String
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::ranking_artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::repair_artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest::retained_artifact_identity: alloc::string::String
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::adapted: antecedent_design::decision_adapters::AdaptedClaims
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::decision: antecedent_design::decision_adapters::AdaptedDecision
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::method_provenance: antecedent_io_core::method_provenance::MethodProvenanceWire
@@ -18363,6 +18389,7 @@ pub field antecedent::analysis::design_ranking::CostMapDeclWire::cost_unit: allo
 pub field antecedent::analysis::design_ranking::CostMapDeclWire::utility_per_cost: f64
 pub field antecedent::analysis::design_ranking::CostMapDeclWire::utility_unit: alloc::string::String
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::action_ids: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::design_ranking::DecisionDeclWire::aligned_prior: core::option::Option<antecedent_design::design_ranking_artifact::aligned_prior::AlignedDecisionPriorWire>
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::contract_identity: alloc::string::String
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::intercepts: alloc::vec::Vec<f64>
 pub field antecedent::analysis::design_ranking::DecisionDeclWire::prior: antecedent::analysis::design_ranking::PriorDeclWire
@@ -19362,6 +19389,11 @@ pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::has_ta
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::sharing: &'a str
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::sources: usize
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::varying: &'a str
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::design: antecedent_estimate::joint_design::longitudinal::LongitudinalJointDesign
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::history_variables: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::prior: antecedent_estimate::joint_design::longitudinal::LongitudinalDirichletPrior
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::quantities: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::treatment_variable: alloc::string::String
 pub field antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner::contrast: f64
 pub field antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner::departures: antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityPoint
 pub field antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner::sampling_interval: [f64; 2]
@@ -20961,6 +20993,7 @@ pub fn <antecedent::ConsumedEvidenceLedger>::fn syntheses(&self) -> &[antecedent
 pub fn <antecedent::ConsumedEvidenceLedger>::fn synthesis_of(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::option::Option<&antecedent_io_core::evidence_ledger_artifact::ComputedSynthesis>
 pub fn <antecedent::ConsumedMeasurement>::const fn model(&self) -> &antecedent_core::measurement_model::MeasurementModel
 pub fn <antecedent::ConsumedMeasurement>::const fn replayed(&self) -> core::option::Option<&antecedent_io_core::measurement_model_wire::ReplayedValues>
+pub fn <antecedent::ConsumedMeasurement>::fn binary_observation_rows(&self) -> core::option::Option<&antecedent_io_core::measurement_model_wire::BinaryObservationRows>
 pub fn <antecedent::ConsumedMeasurement>::fn check_use(&self, binding: &antecedent::MeasurementAnalysisBinding, operation: antecedent_contract::measurement::MeasurementOperation) -> core::result::Result<(), antecedent::MeasurementModelRefusal>
 pub fn <antecedent::ConsumedMeasurement>::fn covers_data_identity(&self, identity: &antecedent_core::identity::SemanticDigest) -> bool
 pub fn <antecedent::ConsumedMeasurement>::fn provider_trust(&self) -> core::option::Option<&str>
@@ -22508,6 +22541,7 @@ pub fn <antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_adaptive_expecting(request: antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_fixed_trial_expecting(active: &[u8], control: &[u8], expected_active: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_control: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
+pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_longitudinal_expecting(request: antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn replayed_inputs(&self) -> core::result::Result<(antecedent_design::decision_contract::DecisionContract, [alloc::string::String; 2]), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence>::fn compile(self, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
@@ -23745,6 +23779,7 @@ pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftInterv
 pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention>::fn program_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::learned_joint_scope::LearnedJointRefusal>::fn text(&self) -> alloc::string::String
+pub fn <antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan>::fn identity(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -25946,6 +25981,7 @@ pub mod antecedent::analysis::latent_class_effects
 pub mod antecedent::analysis::latent_soft_intervention
 pub mod antecedent::analysis::learned_joint_scope
 pub mod antecedent::analysis::legacy_posterior
+pub mod antecedent::analysis::longitudinal_arrival_adapter
 pub mod antecedent::analysis::longitudinal_joint_sensitivity
 pub mod antecedent::analysis::matching_posterior_refusal
 pub mod antecedent::analysis::measured_exposure
@@ -26807,6 +26843,7 @@ pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidenc
 pub struct antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence has private fields
 pub struct antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision
 pub struct antecedent::analysis::checked_arrival_decision::CompiledCheckedArrivalDecision has private fields
+pub struct antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecision
 pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
@@ -27499,6 +27536,7 @@ pub struct antecedent::analysis::latent_soft_intervention::PreparedLatentSoftInt
 pub struct antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a>
+pub struct antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 pub struct antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
 pub struct antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity has private fields
 pub struct antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact
@@ -32464,6 +32502,7 @@ pub use antecedent::io::measured_inference::MeasuredInferenceReport = antecedent
 pub use antecedent::io::measured_inference::route_measurement = antecedent_io::measured_inference::route_measurement
 pub use antecedent::io::measured_inference::split_effect::SplitEffectSource = antecedent_io::measured_inference::split_effect::SplitEffectSource
 pub use antecedent::io::measured_inference::split_parent_set_effect::ParentSetEffectSource = antecedent_io::measured_inference::split_parent_set_effect::ParentSetEffectSource
+pub use antecedent::io::measurement_model_wire::BinaryObservationRows = antecedent_io::measurement_model_wire::BinaryObservationRows
 pub use antecedent::io::measurement_model_wire::model_from_wire = antecedent_io::measurement_model_wire::model_from_wire
 pub use antecedent::io::measurement_unit_section::MEASUREMENT_UNIT_SECTION = antecedent_io_core::measurement_unit_section::MEASUREMENT_UNIT_SECTION
 pub use antecedent::io::measurement_unit_section::carried_measurement = antecedent_io_core::measurement_unit_section::carried_measurement
@@ -33471,6 +33510,7 @@ pub variant antecedent::MeasurementDetail::Categorical(antecedent_estimate::meas
 pub variant antecedent::MeasurementDetail::Linear(antecedent_estimate::measurement::linear::CorrectedLinearEffect)
 pub variant antecedent::MeasurementDetail::PosteriorLinear(antecedent_estimate::measurement::posterior::CorrectedPosteriorLinearEffect)
 pub variant antecedent::MeasurementInput::BinaryPrevalence { events: u64, total: u64 }
+pub variant antecedent::MeasurementInput::BinaryPrevalenceRows { source: antecedent_io_core::measurement_model_wire::BinaryObservationRows }
 pub variant antecedent::MeasurementInput::BinaryRiskDifference { exposed_arm_id: alloc::string::String, unexposed_arm_id: alloc::string::String, table: antecedent_stats::measurement_error::classification::TwoByTwoCounts }
 pub variant antecedent::MeasurementInput::Categorical { classes: alloc::vec::Vec<antecedent_stats::measurement_error::classification::ObservedClassSummary>, target: antecedent::CategoricalTarget }
 pub variant antecedent::MeasurementInput::ClassicalLinear { outcome: alloc::vec::Vec<f64>, regressor: alloc::vec::Vec<f64>, covariates: alloc::vec::Vec<f64>, covariate_count: usize, replicate_counts: core::option::Option<alloc::vec::Vec<u32>> }

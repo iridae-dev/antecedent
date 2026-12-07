@@ -6406,7 +6406,13 @@ witness = "let evidence = checked_fixed_trial_arrival_expecting("
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::consume_expecting"
 source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "consumer"
-witness = "let (again, result, source) = if let Some(request) = &receipt.adaptive"
+witness = "let (again, result, source) = if let Some(request) = &receipt.longitudinal"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_longitudinal_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "Self::finish(checked_longitudinal_arrival(request, expected_proposal, ctx)?, contract, ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_adaptive_expecting"

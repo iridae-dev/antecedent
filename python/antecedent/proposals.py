@@ -61,7 +61,7 @@ from .execution import Execution
 
 if TYPE_CHECKING:
     from .decision import Contract
-    from .proposal_arrival import AdaptiveArrivedStudy, ArrivalDecision, ArrivedStudy
+    from .proposal_arrival import AdaptiveArrivedStudy, ArrivalDecision, ArrivedStudy, LongitudinalArrivedStudy
 
 EvidenceKindName = Literal["available", "manipulable", "proposed"]
 
@@ -614,7 +614,7 @@ class ProposalBundle:
     def recompute_decision(
         self,
         candidate_id: str,
-        study: ArrivedStudy | AdaptiveArrivedStudy,
+        study: ArrivedStudy | AdaptiveArrivedStudy | LongitudinalArrivedStudy,
         decision: Contract,
         *,
         failure: repair.HedgeContract | None = None,
@@ -634,7 +634,9 @@ class ProposalBundle:
         """
         from .proposal_arrival import (
             AdaptiveArrivedStudy,
+            LongitudinalArrivedStudy,
             _recompute_adaptive_decision,
+            _recompute_longitudinal_decision,
             _recompute_decision,
         )
 
@@ -643,6 +645,13 @@ class ProposalBundle:
         )
         if expected_proposal is not None and expected_proposal != self.identity:
             raise CausalValueError("the loaded bundle differs from the retained proposal")
+        if isinstance(study, LongitudinalArrivedStudy):
+            if expected_proposal is None and self._repair_artifact is None:
+                raise CausalValueError("longitudinal replay requires the retained proposal identity")
+            return _recompute_longitudinal_decision(
+                candidate_id, study, decision, original_repair, original_ranking,
+                self.identity if expected_proposal is None else expected_proposal, execution,
+            )
         if isinstance(study, AdaptiveArrivedStudy):
             if expected_proposal is None and self._repair_artifact is None:
                 raise CausalValueError("adaptive replay requires the retained proposal identity")

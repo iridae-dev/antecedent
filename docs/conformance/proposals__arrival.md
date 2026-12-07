@@ -44,6 +44,30 @@ expected utility. A successful replay records `not_checked` for currentness.
 The [adaptive acceptance test](../../python/tests/test_adaptive_proposal_arrival.py)
 checks the contrast against independent quadrature and exercises identity refusal.
 
+## Longitudinal joint arrival
+
+`LongitudinalArrivalPlan` binds a finite-history design, its Dirichlet prior and
+the ordered mean coordinate of each declared treatment schedule. The candidate
+is an observational study jointly measuring the named treatment, history
+variables and outcome; it retains `plan.requirement()`. The original ranking must retain its aligned
+joint prior. `LongitudinalArrivedStudy` supplies the native compiled design
+artifact and an independently retained byte identity. Recomputing through the
+original bundle replays the complete episodes and posterior mechanism draws;
+the existing decision compiler evaluates the resulting aligned law. A retained
+join can be replayed with `consume_arrival_decision`.
+
+This route requires the exact planned number of complete episodes: its source
+does not establish an early-stopping rule. Coordinates use `schedule:<world>`
+and the schedule length as horizon. Assignment-code, history-state, outcome-name and unit
+mappings are declared in the plan; the numeric episode source does not prove
+those labels. The producer's sequential exchangeability, consistency and
+sampling assumptions remain explicit, and the static repair classification
+does not establish them. The posterior is model-conditional, calibration is not
+measured, and source currentness is `not_checked`. The
+[longitudinal acceptance test](../../python/tests/test_longitudinal_proposal_arrival.py)
+compares a nonlinear decision against the native producer's paired posterior
+rows and checks replay and mismatched evidence refusals.
+
 ## Expected summary
 
 Top-level keys: `active_mean, active_probabilities, arm0_counts, arm1_counts, calibration, contrast, control_mean, evidence_kind, evidence_proposition, evidence_roles, evidence_source, inference, limitations, oracle, python_sample_size, rust_sample_size, schema_version, scm` (18 fields).

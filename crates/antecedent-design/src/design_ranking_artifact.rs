@@ -63,6 +63,8 @@ use crate::signal::{
     SignalUpdateMode,
 };
 
+mod aligned_prior;
+pub use aligned_prior::AlignedDecisionPriorWire;
 mod consuming;
 mod replay;
 mod sealing;
@@ -183,6 +185,9 @@ pub struct DecisionWire {
     /// Exact decision state, when independently bound by the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state_quantity: Option<ScientificQuantityWire>,
+    /// Original aligned decision prior, when the ranking lowers a table of joint utilities.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aligned_prior: Option<AlignedDecisionPriorWire>,
     /// Identity of the decision contract the problem implements.
     pub contract_identity: String,
     /// Utility unit.

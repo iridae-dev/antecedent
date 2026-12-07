@@ -257,6 +257,7 @@ pub mod joint_transport_effect_decision;
 pub mod joint_transport_predictive_decision;
 pub mod kernel_programs;
 pub mod longitudinal_joint_sensitivity;
+pub mod longitudinal_arrival_adapter;
 pub mod model_operation;
 pub mod tradeoff_decision_programs;
 pub mod trial_ipw_predictive_decision;

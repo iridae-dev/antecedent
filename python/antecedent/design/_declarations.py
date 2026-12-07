@@ -62,6 +62,7 @@ from .._native import composition_lineage as _composition_lineage
 from .._native import consume_design_ranking as _consume
 from .._refusal import raise_refusal
 from .._validate import count as _count
+from ..artifacts import artifact_identity
 from ..decision import Contract
 from ..errors import CausalTypeError, CausalValueError, StructuredRefusal
 from ..external import LineageLink
@@ -302,6 +303,9 @@ class DesignDecision:
     utility_units: str | None = None
     state: ScientificQuantity | None = None
     _contract_state: ScientificQuantity | None = field(default=None, repr=False, compare=False)
+    _aligned_prior: JointDistributionArtifact | None = field(
+        default=None, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         if not isinstance(self.contract, (Contract, str)):
@@ -319,12 +323,17 @@ class DesignDecision:
         cls,
         contract: Contract,
         *,
-        prior: StatePrior,
+        prior: StatePrior | JointDistributionArtifact,
         state: ScientificQuantity | None = None,
     ) -> DesignDecision:
         """The study-ranking decision of a :class:`antecedent.decision.Contract`.
 
-        Study ranking values information about one scalar state on which every action's
+        A joint prior uses the contract utility evaluated on each aligned draw.
+        Set ``state`` to the coordinate the study's signal measures. The ranker
+        retains the complete prior and decision so replay can reconstruct every
+        utility, including when several rows share the signal state.
+
+        A scalar prior values information about one state on which every action's
         utility is affine, ``intercept + slope * state``. This reads each action's
         utility expression and extracts exactly that pair, so the declaration cannot drift
         from the contract it names. ``state`` is the one quantity the utilities read; when
@@ -333,7 +342,7 @@ class DesignDecision:
 
         Raises:
             CausalTypeError: ``contract`` is not a ``decision.Contract`` or ``prior`` is not
-                a :class:`StatePrior`.
+                a :class:`StatePrior` or :class:`JointDistributionArtifact`.
             CausalValueError: the criterion is not ``expected_utility``; the contract has hard
                 constraints (study ranking does not carry them); ``state`` cannot be inferred;
                 or an action's utility is not affine in the state (the message names the
@@ -367,6 +376,18 @@ class DesignDecision:
             (state,) = distinct
         elif not isinstance(state, ScientificQuantity):
             raise CausalTypeError("state must be a ScientificQuantity")
+        if isinstance(prior, JointDistributionArtifact):
+            if prior.identity.alignment != "joint":
+                raise CausalValueError("an aligned decision prior needs joint draws")
+            if ordinary.identity != contract.identity:
+                raise CausalValueError("the aligned prior needs the ordinary terminal contract")
+            return cls(
+                contract=ordinary,
+                actions=(),
+                prior=StatePrior.from_distribution(prior, state),
+                state=state,
+                _aligned_prior=prior,
+            )
         actions = []
         for action in ordinary.actions:
             intercept, slope = _affine_in_state(action, state)
@@ -394,7 +415,33 @@ class DesignDecision:
             )
         return str(units)
 
+    @property
+    def retained_prior_identity(self) -> str | None:
+        """The aligned prior byte identity to use in ``SignalSpec.prior_id``."""
+        if self._aligned_prior is None:
+            return None
+        return artifact_identity(bytes(self._aligned_prior.export("design-ranking-prior")))
+
     def _wire(self) -> dict[str, Any]:
+        if self._aligned_prior is not None:
+            if not isinstance(self.contract, Contract) or self.state is None or self.actions:
+                raise CausalValueError("the aligned prior needs its original terminal contract")
+            artifact = bytes(self._aligned_prior.export("design-ranking-prior"))
+            if len(artifact) > 2 * 1024 * 1024:
+                raise CausalValueError("aligned prior artifact exceeds its ranking bound")
+            return {
+                "contract_identity": self._identity(),
+                "state_quantity": self.state._wire(),
+                "utility_unit": self._units(),
+                "action_ids": [a.id for a in self.contract.actions],
+                "aligned_prior": {
+                    "contract": json.dumps(self.contract._wire(), allow_nan=False),
+                    "artifact": list(artifact),
+                    "retained_identity": artifact_identity(artifact),
+                    "identity": self._aligned_prior.identity._wire(),
+                },
+                "prior": self.prior._wire(),
+            }
         if self._contract_state is not None:
             if not isinstance(self.contract, Contract) or self.state != self._contract_state:
                 raise CausalValueError("the contract-derived decision state cannot be changed")
@@ -427,6 +474,8 @@ class DesignDecision:
         """
         if self.prior._checked is not None:
             raise CausalValueError("a checked prior cannot be exported as a bare decision request")
+        if self._aligned_prior is not None:
+            raise CausalValueError("export the ranking to retain its aligned prior and decision")
         return {
             "version": 1,
             "decision": self._wire(),
@@ -442,6 +491,8 @@ class DesignDecision:
             if value["version"] != 1:
                 raise ValueError("unsupported decision request version")
             wire = value["decision"]
+            if wire.get("aligned_prior") is not None:
+                raise ValueError("load the retained ranking for an aligned prior")
             state_wire = wire.get("state_quantity")
             if value["signal_requirements"]["state_quantity"] != state_wire:
                 raise ValueError("signal state does not match the decision state")
@@ -499,7 +550,7 @@ class DesignDecision:
 
         if not isinstance(ranking, DesignRankingResult):
             raise CausalTypeError("rollout needs an independently consumed DesignRankingResult")
-        if self.prior.kind != "draws":
+        if self.prior.kind != "draws" or self._aligned_prior is not None:
             raise CausalValueError(
                 _reason_details.rollout.FINITE_DRAW_STATE_REQUIRED,
                 reason_code="route_not_supported",

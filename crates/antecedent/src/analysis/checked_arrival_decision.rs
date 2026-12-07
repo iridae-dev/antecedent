@@ -82,6 +82,28 @@ enum CheckedProducer {
         request: AdaptiveArrivalRequest,
         mean: MeanSource,
     },
+    Longitudinal {
+        request: LongitudinalArrivalRequest,
+        law: antecedent_io::distribution_artifact::DistributionArtifact,
+    },
+}
+
+/// A predeclared history protocol and the retained native execution.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LongitudinalArrivalRequest {
+    /// Original repair report.
+    pub repair_artifact: Vec<u8>,
+    /// Original design ranking.
+    pub ranking_artifact: Vec<u8>,
+    /// The candidate identified in the original proposal.
+    pub candidate_id: String,
+    /// Prospective scientific and numerical protocol.
+    pub plan: super::longitudinal_arrival_adapter::LongitudinalArrivalPlan,
+    /// Retained native compiled longitudinal execution.
+    pub artifact: Vec<u8>,
+    /// Independently retained identity of the source bytes.
+    pub retained_artifact_identity: String,
 }
 
 /// Planned procedure and scientific mapping for an adaptive delivery.
@@ -212,6 +234,128 @@ fn checked_proposal(
         return Err(bad("candidate has no verified sufficient prospective derivation"));
     }
     Ok((repair, proposal))
+}
+
+fn checked_longitudinal_arrival(
+    request: LongitudinalArrivalRequest,
+    expected_proposal: &str,
+    ctx: &ExecutionContext,
+) -> Result<CheckedArrivalEvidence, CheckedArrivalError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(CheckedArrivalError::Cancelled);
+    }
+    let limits = super::proposal_arrival::ArrivalLimits::default();
+    if request.repair_artifact.len() > limits.max_source_artifact_bytes
+        || request.ranking_artifact.len() > limits.max_source_artifact_bytes
+        || request.artifact.len() > limits.max_bytes
+    {
+        return Err(CheckedArrivalError::Resource);
+    }
+    let bytes = request
+        .repair_artifact
+        .len()
+        .saturating_add(request.ranking_artifact.len())
+        .saturating_add(request.artifact.len());
+    let quote = (bytes as u64).saturating_mul(8).saturating_add(64 * 1024);
+    let lease = Arc::new(ctx.acquire_admission(0, quote).map_err(|_| {
+        if ctx.cancellation.is_cancelled() {
+            CheckedArrivalError::Cancelled
+        } else {
+            CheckedArrivalError::Resource
+        }
+    })?);
+    let (repair, proposal) = checked_proposal(
+        &request.repair_artifact,
+        &request.ranking_artifact,
+        &request.candidate_id,
+        expected_proposal,
+        ctx,
+    )?;
+    let ranking =
+        DesignRankingArtifactWire::from_bytes(&request.ranking_artifact).map_err(artifact_error)?;
+    if ranking.decision.aligned_prior.is_none() {
+        return Err(bad(
+            "longitudinal joint arrival requires the original aligned joint ranking prior",
+        ));
+    }
+    let requirement = proposal
+        .arrival_requirement
+        .as_ref()
+        .ok_or_else(|| bad("proposal has no declared arrival requirement"))?;
+    let candidate = repair
+        .premises
+        .candidates
+        .iter()
+        .find(|c| c.semantic_id == request.candidate_id)
+        .ok_or_else(|| bad("candidate missing from repair"))?;
+    let schema = repair
+        .premises
+        .variable_schema
+        .as_ref()
+        .ok_or_else(|| bad("repair has no bound schema"))?;
+    let quantities = requirement.coordinates().map_err(artifact_error)?;
+    let evidence_matches = candidate.expected_evidence.iter().any(|evidence| {
+        evidence.population == candidate.population
+            && evidence.interventions.is_empty()
+            && evidence.levels.is_empty()
+            && evidence.conditioned_on.is_empty()
+            && evidence.separate_marginals.is_none()
+            && std::iter::once(request.plan.treatment_variable.as_str())
+                .chain(request.plan.history_variables.iter().map(String::as_str))
+                .chain(quantities.iter().map(|q| q.variable_id.as_str()))
+                .all(|variable| {
+                    evidence.measured.iter().any(|id| {
+                        schema.names.get(*id as usize).is_some_and(|name| name == variable)
+                    })
+                })
+    });
+    if candidate.kind != "observation"
+        || candidate.population != request.plan.design.sampling_population
+        || !candidate.interventions.is_empty()
+        || !candidate.joint_measurement
+        || !evidence_matches
+        || !candidate.measured.iter().any(|id| {
+            schema
+                .names
+                .get(*id as usize)
+                .is_some_and(|name| name == &request.plan.treatment_variable)
+        })
+        || request.plan.history_variables.iter().any(|variable| {
+            !candidate
+                .measured
+                .iter()
+                .any(|id| schema.names.get(*id as usize).is_some_and(|name| name == variable))
+        })
+        || quantities.iter().any(|q| {
+            !candidate
+                .measured
+                .iter()
+                .any(|id| schema.names.get(*id as usize).is_some_and(|name| name == &q.variable_id))
+        })
+    {
+        return Err(bad("longitudinal outcome or population differs from the planned candidate"));
+    }
+    let retained = RetainedArtifactIdentity::from_hex(&request.retained_artifact_identity)
+        .map_err(artifact_error)?;
+    let law = super::longitudinal_arrival_adapter::replay_longitudinal_arrival(
+        &request.artifact,
+        &retained,
+        &request.plan,
+        requirement,
+        proposal.cost.sample_size,
+        ctx,
+    )
+    .map_err(artifact_error)?;
+    Ok(CheckedArrivalEvidence {
+        proposal_identity: expected_proposal.into(),
+        candidate_id: request.candidate_id.clone(),
+        snapshot: law.metadata().identity.snapshot_id.clone(),
+        original_decision_identity: proposal.decision.contract_identity,
+        causal_contract_identity: proposal.base_failure.contract,
+        currentness: ArrivalCurrentness::NotChecked,
+        _lease: lease,
+        producer: CheckedProducer::Longitudinal { request, law },
+    })
 }
 
 fn checked_adaptive_arrival(
@@ -534,13 +678,6 @@ impl CheckedArrivalEvidence {
         if contract.identity().map_err(artifact_error)? != self.original_decision_identity {
             return Err(bad("decision contract differs from the original ranking"));
         }
-        let requirement = contract
-            .source_requirement()
-            .map_err(artifact_error)?
-            .ok_or_else(|| bad("decision has no source requirement"))?;
-        // A fixed-trial producer carries point means only. Refuse an unmet
-        // demand before calculating the contrast.
-        requirement.check(&[SourceRepresentation::Mean]).map_err(artifact_error)?;
         let source = match &self.producer {
             CheckedProducer::FixedTrialContrast {
                 state,
@@ -550,6 +687,14 @@ impl CheckedArrivalEvidence {
                 expected_control,
                 ..
             } => {
+                // This producer cannot satisfy a demand for a distribution.
+                // Refuse before calculating the fixed-trial contrast.
+                contract
+                    .source_requirement()
+                    .map_err(artifact_error)?
+                    .ok_or_else(|| bad("decision has no source requirement"))?
+                    .check(&[SourceRepresentation::Mean])
+                    .map_err(artifact_error)?;
                 let mean = active.result.mean.ok_or_else(|| bad("active arm has no mean"))?
                     - control.result.mean.ok_or_else(|| bad("control arm has no mean"))?;
                 let mut writer = CanonicalWriter::new("antecedent.checked_arrival.mean.v1");
@@ -569,6 +714,7 @@ impl CheckedArrivalEvidence {
                 })
             }
             CheckedProducer::Adaptive { mean, .. } => ContractSource::Means(mean.clone()),
+            CheckedProducer::Longitudinal { law, .. } => ContractSource::Law(law.clone()),
         };
         validate_source_coordinates(&contract, &source)?;
         let program = compile_contract_decision(contract, source, ctx)?;
@@ -594,6 +740,8 @@ pub struct CheckedArrivalDecisionReceipt {
     expected_control: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     adaptive: Option<AdaptiveArrivalRequest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    longitudinal: Option<LongitudinalArrivalRequest>,
     program_identity: String,
     result_identity: String,
     currentness: String,
@@ -660,6 +808,16 @@ impl CheckedArrivalDecisionReceipt {
         Self::finish(evidence, contract, ctx)
     }
 
+    /// Replay and bind a compiled longitudinal joint-posterior producer.
+    pub fn produce_longitudinal_expecting(
+        request: LongitudinalArrivalRequest,
+        expected_proposal: &str,
+        contract: DecisionContract,
+        ctx: &ExecutionContext,
+    ) -> Result<ReplayedDecision, CheckedArrivalError> {
+        Self::finish(checked_longitudinal_arrival(request, expected_proposal, ctx)?, contract, ctx)
+    }
+
     fn finish(
         evidence: CheckedArrivalEvidence,
         contract: DecisionContract,
@@ -690,6 +848,7 @@ impl CheckedArrivalDecisionReceipt {
             expected_active: String::new(),
             expected_control: String::new(),
             adaptive: None,
+            longitudinal: None,
             program_identity,
             result_identity,
             currentness: "not_checked".into(),
@@ -717,6 +876,13 @@ impl CheckedArrivalDecisionReceipt {
                 receipt._evidence_ids =
                     Some([request.monitoring_identity.clone(), request.source_identity.clone()]);
                 receipt.adaptive = Some(request);
+            }
+            CheckedProducer::Longitudinal { request, .. } => {
+                receipt._evidence_ids = Some([
+                    request.plan.identity().map_err(artifact_error)?,
+                    request.retained_artifact_identity.clone(),
+                ]);
+                receipt.longitudinal = Some(request);
             }
         }
         receipt.digest = receipt.digest()?;
@@ -804,7 +970,12 @@ impl CheckedArrivalDecisionReceipt {
                 .clone();
         // The decoded receipt stays live while the producer replays, so both
         // its decode reservation and the nested producer reservation are held.
-        let (again, result, source) = if let Some(request) = &receipt.adaptive {
+        if receipt.adaptive.is_some() && receipt.longitudinal.is_some() {
+            return Err(bad("receipt names multiple producers"));
+        }
+        let (again, result, source) = if let Some(request) = &receipt.longitudinal {
+            Self::produce_longitudinal_expecting(request.clone(), expected_proposal, contract, ctx)?
+        } else if let Some(request) = &receipt.adaptive {
             Self::produce_adaptive_expecting(request.clone(), expected_proposal, contract, ctx)?
         } else {
             let active_id = RetainedArtifactIdentity::from_hex(&receipt.expected_active)

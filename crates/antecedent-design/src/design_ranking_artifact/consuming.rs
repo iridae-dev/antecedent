@@ -87,6 +87,21 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
         }
         _ => return Err(bad("prior and utility representation disagree")),
     }
+    if let Some(aligned) = &decision.aligned_prior {
+        let state = decision.state_quantity.as_ref().ok_or_else(|| bad("aligned signal state"))?;
+        let (states, rows) = aligned.lower(
+            &decision.contract_identity,
+            &decision.utility_unit,
+            &decision.action_ids,
+            state,
+        )?;
+        if decision.prior != (PriorWire::Draws { states })
+            || decision.utility != (UtilityWire::Table { rows })
+            || decision.admissible.iter().any(|ok| !ok)
+        {
+            return Err(bad("aligned prior utility replay differs"));
+        }
+    }
     Ok(())
 }
 
@@ -532,6 +547,16 @@ pub fn consume_wire_with_limits(
             if state.require_same_coordinate(&request.state_quantity).is_err() {
                 return Err(DesignRankingArtifactError::InvalidWire(
                     "decision state quantity mismatch",
+                ));
+            }
+            if wire
+                .decision
+                .aligned_prior
+                .as_ref()
+                .is_some_and(|prior| prior.retained_identity != request.prior_id)
+            {
+                return Err(DesignRankingArtifactError::InvalidWire(
+                    "aligned prior signal identity",
                 ));
             }
         }

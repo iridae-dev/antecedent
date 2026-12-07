@@ -46,6 +46,43 @@ if TYPE_CHECKING:
 _MAX_CHECKED_ARRIVAL_BYTES = 72 * 1024 * 1024
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LongitudinalArrivalPlan:
+    """Fixed full-history design, prior and ordered regime-mean coordinates.
+
+    Variable names, units and the assignment-code mapping are declared by the
+    caller; the native history recipe does not independently attest them.
+    """
+
+    treatment_variable: str
+    history_variables: Sequence[str]
+    design: Mapping[str, Any]
+    prior: Mapping[str, Any]
+    quantities: Sequence[ScientificQuantity]
+
+    def _wire(self) -> dict[str, Any]:
+        return {"treatment_variable": self.treatment_variable, "history_variables": list(self.history_variables), "design": dict(self.design),
+                "prior": dict(self.prior), "quantities": [q._wire() for q in self.quantities]}
+
+    @property
+    def identity(self) -> str:
+        return _native.longitudinal_arrival_plan_identity(json.dumps(self._wire(), allow_nan=False))
+
+    def requirement(self) -> ArrivalRequirement:
+        """Bind the exact protocol and genuinely aligned joint posterior."""
+        from .repair import ArrivalRequirement
+        return ArrivalRequirement(self.identity, tuple(self.quantities), "joint_draws", "exact")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LongitudinalArrivedStudy:
+    """Retained native longitudinal execution and its independently kept byte identity."""
+
+    plan: LongitudinalArrivalPlan
+    artifact: bytes
+    retained_artifact: str
+
+
 @dataclass(frozen=True, slots=True)
 class ArrivedStudy:
     """One independent, joint finite study, with actual count-bearing providers.
@@ -149,7 +186,7 @@ class ArrivalDecision:
 
     active: ArrivalResult | None
     control: ArrivalResult | None
-    contrast: float
+    contrast: float | None
     contrast_program: PropagationChain | None
     decision: Decision
     _receipt: bytes | None = None
@@ -185,6 +222,39 @@ def _replayed_mean(metadata: dict[str, Any]) -> MeanSource:
         rng_id=metadata["rng_id"],
         evidence=tuple(metadata["evidence"]),
     )
+
+
+def _replayed_source(metadata: dict[str, Any]) -> Any:
+    if "law_bytes" not in metadata:
+        return _replayed_mean(metadata)
+    from .joint_distribution import JointDistributionArtifact
+    native = _native.JointDistributionArtifact.load(
+        bytes(metadata["law_bytes"]), json.dumps(metadata["identity"])
+    )
+    return JointDistributionArtifact._from_native(native)
+
+
+def _recompute_longitudinal_decision(
+    candidate_id: str, study: LongitudinalArrivedStudy, contract: Contract,
+    repair_artifact: bytes, ranking_artifact: bytes, expected_proposal: str,
+    execution: Execution | None,
+) -> ArrivalDecision:
+    from .decision import Contract, Decision
+    if not isinstance(study.plan, LongitudinalArrivalPlan) or not isinstance(contract, Contract):
+        raise CausalTypeError("longitudinal arrival needs a plan and decision.Contract")
+    policy = resolve_execution(execution)
+    _check_cancelled(policy)
+    delivery = {"candidate_id": candidate_id, "plan": study.plan._wire(),
+                "retained_artifact_identity": study.retained_artifact}
+    report, artifact, metadata = policy._call(
+        _native.checked_longitudinal_proposal_arrival_decision,
+        repair_artifact, ranking_artifact, container_bytes(study.artifact),
+        json.dumps(delivery, allow_nan=False), expected_proposal,
+        json.dumps(contract._wire(), allow_nan=False), policy.seed,
+    )
+    _check_cancelled(policy)
+    source = _replayed_source(json.loads(metadata))
+    return ArrivalDecision(None, None, None, None, Decision(contract, source, json.loads(report)), bytes(artifact))
 
 
 def _recompute_adaptive_decision(
@@ -514,12 +584,14 @@ def consume_arrival_decision(
 
     metadata = json.loads(metadata_json)
     contract = Contract._from_wire(json.loads(contract_json))
-    return Decision(contract, _replayed_mean(metadata), json.loads(report))
+    return Decision(contract, _replayed_source(metadata), json.loads(report))
 
 
 __all__ = [
     "AdaptiveArrivalPlan",
     "AdaptiveArrivedStudy",
+    "LongitudinalArrivalPlan",
+    "LongitudinalArrivedStudy",
     "ArrivalDecision",
     "ArrivedStudy",
     "ArrivalResult",
