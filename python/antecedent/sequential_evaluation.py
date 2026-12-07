@@ -63,6 +63,7 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
@@ -76,7 +77,7 @@ from ._artifact_protocol import (
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name
-from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
 from .execution import Execution, resolve_execution
 from .measurement_models import MeasurementModel
 
@@ -1119,6 +1120,34 @@ class EvaluationArtifact(ScientificResult):
     def decisions(self) -> tuple[DecisionReceipt, ...]:
         """The decision receipts."""
         return _decisions(self.summary["decisions"])
+
+    @cached_property
+    def _decision_index(self) -> tuple[str, dict[_History, DecisionReceipt]]:
+        return str(self.identities["model"]), {row.history: row for row in self.decisions}
+
+    def decision_at(
+        self, history: Sequence[tuple[int, int]], *, expected_model: str
+    ) -> DecisionReceipt:
+        """Read the retained decision for a reachable history of the expected model.
+
+        Histories use the model's action and observation indices. The receipt includes
+        any forced decision. Consuming the artifact checks its execution once; this
+        method reads the retained plan without fitting or searching. Check current
+        evidence standing independently before deployment.
+        """
+        if not isinstance(self._handle, _native.SequentialEvaluationArtifact):
+            raise CausalTypeError("policy lookup requires a checked native evaluation artifact")
+        model, decisions = self._decision_index
+        if model != expected_model:
+            raise CausalValueError("retained policy model differs from the expected model")
+        key = _history(history, "history")
+        try:
+            return decisions[key]
+        except KeyError:
+            raise CausalUnsupportedError(
+                "the history has no reachable decision in the retained policy",
+                reason_code="history_support_violated",
+            ) from None
 
     @property
     def model(self) -> FiniteModel:

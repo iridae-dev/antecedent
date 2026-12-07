@@ -164,6 +164,18 @@ V(collect, then Bayes action) = max_a E[U_a] + EVSI - cost
 The cross-check covers one collection followed by a commit with no stopping
 boundary; a disagreement is refused rather than reported.
 
+Use the same `compare` entry to value a continuation after an earlier observation.
+For example, extend the inspection model to three decision times, charge one
+resource per inspection, and allow at most two inspections. Compare a policy
+that always commits after the first observation with one that collects again
+after a negative result. At that history, shipping is worth 5 now. After another
+inspection, an alarm has probability 3/8 and yields a repair worth 1, while a
+negative has probability 5/8 and yields shipping worth 8. The inspection costs
+1/4. The gain at that history is 1/8, and reaching it has probability 1/2, so the
+second policy is worth 1/16 more overall. Read this difference from the row's
+`difference_from_first`. Declare the same stopping boundary and resource budget
+on the model for both policies so the comparison uses the same feasible decisions.
+
 ## Artifact
 
 `sequential_evaluation_v1` carries the model with its bound measurement
@@ -176,6 +188,14 @@ weighting (recording the log once in a fresh ledger) and the rollouts, and
 refuses unless every stored number, receipt and identity equals the
 recomputation bit for bit. A consumer that retained an identity independently
 also refuses a consistently resealed artifact of another evaluation.
+
+After consumption, `artifact.decision_at(history, expected_model=model_identity)`
+looks up the checked action probabilities and any forced decision for that
+history. Keep the expected model and evaluation identities independently of the
+stored bytes. The lookup indexes the retained receipts once. It refuses an
+unreachable history or a different expected model. The lookup uses the original
+verified execution and does no fitting or policy search. A separate evidence
+standing check is required when using an artifact as a current policy.
 
 ## Decision notes
 

@@ -166,6 +166,44 @@ POLICIES: dict[str, tuple[dict, float]] = {
 }
 
 
+def test_compare_stopping_with_selective_follow_up_under_budget():
+    problem = model()
+    once = det("one observation", POLICIES["inspect_then_act"][0])
+    inspect_after_negative = det(
+        "collect again after a negative",
+        {
+            (): INSPECT,
+            ((INSPECT, ALARM),): REPAIR,
+            ((INSPECT, NEGATIVE),): INSPECT,
+            ((INSPECT, NEGATIVE), (INSPECT, ALARM)): REPAIR,
+        },
+    )
+    compared = se.compare(
+        problem,
+        [
+            se.Comparison("stop after first observation", "choose_after_observation", once),
+            se.Comparison(
+                "collect if negative", "choose_after_observation", inspect_after_negative
+            ),
+        ],
+    )
+    # A negative first observation has probability 1/2. There, shipping has value 5.
+    # If we inspect again, the next alarm has probability 3/8 and value 1 (repair).
+    # A second negative forces shipping at value 8; the extra inspection costs 1/4.
+    gain = 0.5 * (3 / 8 + (5 / 8) * 8 - 1 / 4 - 5)
+    assert gain == 1 / 16
+    assert compared.best == 1
+    assert compared.rows[0].value == pytest.approx(1.5, abs=TOL)
+    assert compared.rows[1].difference_from_first == pytest.approx(gain, abs=TOL)
+    assert compared.rows[1].value == pytest.approx(1.5 + gain, abs=TOL)
+    artifact = se.seal(problem, inspect_after_negative)
+    forced = artifact.decision_at(
+        ((INSPECT, NEGATIVE), (INSPECT, NEGATIVE)), expected_model=compared.model_identity
+    )
+    assert forced.actions == ((SHIP, 1.0),)
+    assert forced.forced_by == 1
+
+
 # --------------------------------------------------------------------------- the oracle
 
 ACTS = {
@@ -891,11 +929,19 @@ def test_a_fresh_process_consumes_the_artifact_against_the_retained_identity(tmp
         "import json, sys\n"
         "from antecedent import sequential_evaluation as se\n"
         "c = se.consume_artifact(open(sys.argv[1], 'rb').read(), evaluation=sys.argv[2])\n"
+        f"next_step = c.decision_at((({INSPECT}, {ALARM}),), expected_model=sys.argv[3])\n"
         "print(json.dumps({'value': c.value, 'identities': c.identities, "
-        "'histories': len(c.histories)}))\n"
+        "'histories': len(c.histories), 'actions': next_step.actions}))\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", script, str(path), artifact.identities["evaluation"]],
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(path),
+            artifact.identities["evaluation"],
+            artifact.identities["model"],
+        ],
         capture_output=True,
         text=True,
         cwd=tmp_path,
@@ -905,8 +951,14 @@ def test_a_fresh_process_consumes_the_artifact_against_the_retained_identity(tmp
     assert wire["value"] == pytest.approx(1.5, abs=TOL)
     assert wire["identities"] == artifact.identities
     assert wire["histories"] == 3
+    assert wire["actions"] == [[REPAIR, 1.0]]
+    with pytest.raises(CausalValueError, match="expected model"):
+        artifact.decision_at((), expected_model="0" * 64)
+    with pytest.raises(se.CausalUnsupportedError) as unreachable:
+        artifact.decision_at(((SHIP, ALARM),), expected_model=artifact.identities["model"])
+    assert unreachable.value.reason_code == "history_support_violated"
     refusal = subprocess.run(
-        [sys.executable, "-c", script, str(path), "0" * 64],
+        [sys.executable, "-c", script, str(path), "0" * 64, artifact.identities["model"]],
         capture_output=True,
         text=True,
         cwd=tmp_path,
