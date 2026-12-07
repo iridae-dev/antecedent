@@ -12,6 +12,22 @@ SHA = "a" * 40
 
 
 class MeasurementCheckpointTest(unittest.TestCase):
+    def test_passing_point_with_missing_evidence_is_reported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            lane = root / "lane"
+            logs = lane / "target/measurement-records"
+            logs.mkdir(parents=True)
+            ledger = root / "records.toml"
+            ledger.write_text("record = []\n")
+            (logs / "run.json").write_text(json.dumps({"sha": SHA}))
+            (logs / "evidence-builds.json").write_text("{}")
+            (lane / "target/measurement-timings.tsv").write_text(
+                f"suite: case [grid point 0]\t1.0\t0\t{SHA}\t1\t400\n"
+            )
+            with self.assertRaisesRegex(ValueError, "lack complete runner evidence"):
+                checkpoints.pack(lane, ledger, root / "checkpoint.tar.gz")
+
     def test_round_trip_and_refusal_to_overwrite_or_change_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

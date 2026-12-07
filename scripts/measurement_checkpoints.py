@@ -54,6 +54,7 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
     selected_builds = {}
     selected_timings = []
     record_ids = set()
+    incomplete = []
     for stem, (passed, timing) in sorted(timings.items()):
         if not passed:
             continue
@@ -62,12 +63,18 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
             for ext in (".log", ".coverage.json", ".publication.json")
         ]
         if not all(path.is_file() for path in required):
+            incomplete.append(
+                {"stem": stem, "reason": "missing log, coverage or publication"}
+            )
             continue
         text = required[0].read_text(encoding="utf-8")
         if (
             "test result: ok." not in text
             or f"measurement-measured-at {sha}" not in text
         ):
+            incomplete.append(
+                {"stem": stem, "reason": "missing passing result or source stamp"}
+            )
             continue
         rows = [
             json.loads(line[len("measurement-record ") :])
@@ -96,6 +103,10 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
             if path.is_file():
                 files["measurement-records/" + path.name] = path.read_bytes()
     if not selected_timings:
+        if incomplete:
+            raise ValueError(
+                f"{len(incomplete)} passing points lack complete runner evidence"
+            )
         return 0
     files["evidence-builds.json"] = (
         json.dumps(selected_builds, sort_keys=True).encode() + b"\n"
@@ -106,6 +117,7 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
         "measurement_sha": sha,
         "grid_points": len(selected_timings),
         "unsigned_record_ids": sorted(record_ids),
+        "incomplete_runner_evidence": incomplete,
         "files": {name: _digest(value) for name, value in sorted(files.items())},
     }
     files["manifest.json"] = (
@@ -125,6 +137,8 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
     print(
         f"archived {len(selected_timings)} passing grid points and {len(record_ids)} unsigned IDs at {sha}"
     )
+    if incomplete:
+        print(f"{len(incomplete)} other passing points lack complete runner evidence")
     return len(selected_timings)
 
 
