@@ -361,7 +361,13 @@ fn bounded_replicate(seed: u64, n: usize) -> Scored {
         columns[column].iter().map(|bits| f64::from_bits(*bits)).collect()
     };
     let logistic = |x: f64| 1.0 / (1.0 + (-x).exp());
-    let truth = logistic((1.0 + PLANTED) / 0.8) - logistic(1.0 / 0.8);
+    // The returned joint law predicts a new population disturbance, shared
+    // across the two worlds. Unlike the linear change, the nonlinear
+    // transformed change depends on that disturbance. Draw the synthetic
+    // target independently of the training sample and posterior simulation.
+    let mut future_noise = gaussian(seed ^ 0x9E37_79B9_7F4A_7C15);
+    let disturbance = NOISE_SD * future_noise();
+    let truth = logistic((1.0 + PLANTED + disturbance) / 0.8) - logistic((1.0 + disturbance) / 0.8);
     Some((paired_change_interval(&draws(0), &draws(1)), truth, basis))
 }
 
@@ -452,7 +458,7 @@ fn bounded_component_posterior_decision_paired_change_l95() {
     measure(
         "propagation_chain.bounded_component_posterior_decision",
         "bounded_component_posterior_decision_paired_change_l95",
-        "planted_coupling_0_3_gaussian_wishlists_noise_sd_0_2_logistic_outputs",
+        "planted_coupling_0_3_gaussian_wishlists_noise_sd_0_2_logistic_predictive_change",
         "chain_measurement.bounded_component_posterior_decision.1",
         "cov.bounded_component_posterior_decision.cyclic.bayesian.posterior_quantile.l95.bounded_component_posterior_decision_paired_change_l95.v2_validation_not_applicable",
         |rep| bounded_replicate(0xC0DE_7101 + rep, n),
