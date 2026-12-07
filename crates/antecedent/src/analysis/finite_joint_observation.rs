@@ -171,25 +171,23 @@ pub struct ResultLaw {
 /// # Errors
 /// Invalid model, duplicate participant, incompatible coordinates, impossible data or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
-    // The program question renders the declaration, so bound its size first.
+    // The program question renders the declaration, so charge its size first.
     let table_values = request
         .hypotheses
         .iter()
         .flatten()
         .fold(0_usize, |total, table| total.saturating_add(table.len()));
-    if request.rows.len() > 4096
-        || request.hypotheses.len() > 128
-        || table_values > (1 << 20)
-        || request.populations.len() > 8
-        || request.variables.len() > 5
-        || request.projections.len() > 16
-        || request.iid_assumption.len() > 4096
-        || request.missingness_assumption.len() > 4096
-        || request.transport_assumption.as_ref().is_some_and(|text| text.len() > 4096)
+    let rendered_values = (table_values as u128).saturating_add(
+        (request.rows.len() as u128).saturating_mul(request.variables.len().max(1) as u128),
+    );
+    if rendered_values > u128::from(ctx.composition_work_limit())
+        || ctx
+            .memory_limit_bytes()
+            .is_some_and(|limit| rendered_values.saturating_mul(16) > u128::from(limit))
     {
         return Err(refuse(
             antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
-            "finite joint source declaration is incomplete or exceeds bounds",
+            "finite joint source declaration exceeds the execution resource limits",
         ));
     }
     // The measurement artifact bytes are identified by their retained and model identities.
@@ -235,11 +233,6 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, 
 )]
 fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, Refusal> {
     if request.populations.is_empty()
-        || request.populations.len() > 8
-        || request.populations.iter().any(|name| name.len() > 256)
-        || request.iid_assumption.len() > 4096
-        || request.missingness_assumption.len() > 4096
-        || request.transport_assumption.as_ref().is_some_and(|text| text.len() > 4096)
         || request.populations.iter().any(|name| name.trim().is_empty())
         || request.populations.iter().collect::<BTreeSet<_>>().len() != request.populations.len()
         || !request.populations.contains(&request.target_population)
@@ -249,18 +242,14 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         || (request.populations.len() > 1
             && request.transport_assumption.as_ref().is_none_or(|s| s.trim().is_empty()))
         || request.variables.is_empty()
-        || request.variables.len() > 5
         || request.rows.is_empty()
-        || request.rows.len() > 4096
         || request.hypotheses.len() < 2
-        || request.hypotheses.len() > 128
         || request.prior.len() != request.hypotheses.len()
         || request.projections.is_empty()
-        || request.projections.len() > 16
     {
         return Err(refuse(
             antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
-            "finite joint source declaration is incomplete or exceeds bounds",
+            "finite joint source declaration is incomplete",
         ));
     }
     let mut names = BTreeSet::new();
@@ -268,31 +257,36 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
     let mut patterns = 1_usize;
     for var in &request.variables {
         if var.id.trim().is_empty()
-            || var.id.len() > 256
             || !names.insert(&var.id)
             || !matches!(
                 var.role.as_str(),
                 "outcome" | "covariate" | "treatment" | "mediator" | "selection"
             )
             || var.levels.len() < 2
-            || var.levels.len() > 8
-            || var.levels.iter().any(|v| v.trim().is_empty() || v.len() > 256)
+            || var.levels.iter().any(|v| v.trim().is_empty())
             || var.levels.iter().collect::<BTreeSet<_>>().len() != var.levels.len()
         {
             return Err("finite joint variables or levels are invalid".into());
         }
-        cells = cells.checked_mul(var.levels.len()).ok_or("joint cells overflow")?;
-        patterns =
-            patterns.checked_mul(var.levels.len() + 1).ok_or("observation patterns overflow")?;
+        cells = cells.checked_mul(var.levels.len()).unwrap_or(usize::MAX);
+        patterns = patterns.checked_mul(var.levels.len() + 1).unwrap_or(usize::MAX);
     }
-    let alphabet =
-        patterns.checked_mul(request.populations.len()).ok_or("observation alphabet overflow")?;
-    if cells > 4096 || alphabet > 4096 || alphabet * request.hypotheses.len() > (1 << 19) {
+    // Hypothesis tables, observation alphabet and per-row likelihood terms, charged as work
+    // before any table is allocated or enumerated.
+    let alphabet = (patterns as u128).saturating_mul(request.populations.len() as u128);
+    let hypotheses = request.hypotheses.len() as u128;
+    let table_work = (cells as u128)
+        .saturating_mul(request.populations.len() as u128)
+        .saturating_mul(hypotheses)
+        .saturating_add(alphabet.saturating_mul(hypotheses))
+        .saturating_add((request.rows.len() as u128).saturating_mul(hypotheses));
+    if table_work > u128::from(ctx.composition_work_limit()) {
         return Err(refuse(
             antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
-            "finite joint table exceeds bounds",
+            "finite joint table exceeds the composition work limit",
         ));
     }
+    let alphabet = alphabet as usize;
     for hypothesis in &request.hypotheses {
         if hypothesis.len() != request.populations.len()
             || hypothesis.iter().any(|table| {
@@ -349,9 +343,7 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
             row.key.as_bytes(),
         );
         if row.namespace.trim().is_empty()
-            || row.namespace.len() > 256
             || row.key.trim().is_empty()
-            || row.key.len() > 256
             || !keys.insert(observation_id)
             || row.values.len() != request.variables.len()
             || row.values.iter().all(Option::is_none)
@@ -378,8 +370,7 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         observations.push(format!("o{}", population * patterns + code));
     }
     if let Some(binding) = &request.measurement {
-        if binding.artifact.len() > 8 * 1024 * 1024
-            || binding.reference_variable >= request.variables.len()
+        if binding.reference_variable >= request.variables.len()
             || binding.recorded_variable >= request.variables.len()
             || binding.reference_variable == binding.recorded_variable
             || request.variables[binding.reference_variable].levels.len() != 2
@@ -765,15 +756,7 @@ impl DecisionReceipt {
     /// # Errors
     /// Encoding or size refusal.
     pub fn to_bytes(&self) -> Result<Vec<u8>, Refusal> {
-        let bytes =
-            antecedent_io::to_cbor(self).map_err(|error| Refusal::from(error.to_string()))?;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(refuse(
-                antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
-                "finite joint receipt exceeds bounds",
-            ));
-        }
-        Ok(bytes)
+        antecedent_io::to_cbor(self).map_err(|error| Refusal::from(error.to_string()))
     }
 
     /// Bind independently retained receipt bytes and replay all model, row and decision inputs.
@@ -792,12 +775,6 @@ impl DecisionReceipt {
         Refusal,
     > {
         use antecedent_design::decision_artifact::DecisionContractArtifact;
-        if bytes.len() > 16 * 1024 * 1024 {
-            return Err(refuse(
-                antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,
-                "finite joint receipt exceeds bounds",
-            ));
-        }
         antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
             refuse(
                 antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH,
@@ -966,5 +943,9 @@ mod tests {
         assert!(DecisionReceipt::consume_expecting(&changed, &retained, None, &ctx).is_err());
         request.rows[1].key = "a".into();
         assert!(evaluate(&request, &ExecutionContext::for_tests(0)).is_err());
+        // A work ceiling below what the declared tables imply refuses with the bounds detail.
+        request.rows[1].key = "b".into();
+        let limited = ctx.with_composition_work_limit(1);
+        assert!(evaluate(&request, &limited).err().unwrap().to_string().contains("exceeds"));
     }
 }
