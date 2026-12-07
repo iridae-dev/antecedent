@@ -458,6 +458,7 @@ struct Evaluation {
     ln_z: Vec<Vec<f64>>,
     /// Log posterior weight of each correlation node, up to a constant.
     ln_weight: Vec<f64>,
+    _lease: Option<antecedent_core::execution::AdmissionLease>,
 }
 
 fn evaluate(
@@ -465,6 +466,7 @@ fn evaluate(
     arms: &[ArmStats],
     nodes: &[(f64, f64)],
     cancelled: &dyn Fn() -> bool,
+    context: Option<&antecedent_core::ExecutionContext>,
 ) -> Result<Evaluation, Error> {
     let rho_lo = nodes.iter().map(|n| n.0).fold(f64::INFINITY, f64::min);
     let rho_hi = nodes.iter().map(|n| n.0).fold(f64::NEG_INFINITY, f64::max);
@@ -475,6 +477,21 @@ fn evaluate(
     let scales: Vec<f64> = located.iter().map(|w| w.1).collect();
     for attempt in 0..=MAX_WIDENINGS {
         let layout = build_layout(&windows, &scales)?;
+        let lease = if let Some(ctx) = context {
+            let densities = (nodes.len() as u64) * (arms.len() as u64);
+            // The one-node likelihood table builds two prefix tables and the final table.
+            // Charge those, the logit layout, and scratch for conditional projection.
+            let workspace_columns = 3 * (u64::from(request.responses) + 1) + 10;
+            let bytes = (densities + workspace_columns) * (layout.u.len() as u64) * 8
+                + densities * 64
+                + 4096;
+            Some(ctx.acquire_admission(0, bytes).map_err(|e| match e {
+                antecedent_core::execution::AdmissionError::Cancelled => Error::Cancelled,
+                _ => Error::Limit("participant posterior numerical memory admission"),
+            })?)
+        } else {
+            None
+        };
         let mut lw = Vec::with_capacity(nodes.len());
         let mut ln_z = Vec::with_capacity(nodes.len());
         let mut peaks = Vec::with_capacity(nodes.len());
@@ -526,7 +543,7 @@ fn evaluate(
             }
         }
         if widen.iter().all(|w| !w.0 && !w.1) {
-            return Ok(Evaluation { layout, lw, ln_z, ln_weight });
+            return Ok(Evaluation { layout, lw, ln_z, ln_weight, _lease: lease });
         }
         if attempt == MAX_WIDENINGS {
             break;
@@ -722,6 +739,15 @@ pub fn exact_posterior(
     request: &PosteriorRequest<'_>,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<ExactPosterior, Error> {
+    let (evaluation, nodes) = posterior_evaluation(request, cancelled, None)?;
+    assemble(request, &evaluation, &nodes)
+}
+
+fn posterior_evaluation(
+    request: &PosteriorRequest<'_>,
+    cancelled: &dyn Fn() -> bool,
+    context: Option<&antecedent_core::ExecutionContext>,
+) -> Result<(Evaluation, Vec<(f64, f64)>), Error> {
     if !(2..=MAX_RESPONSES).contains(&request.responses) {
         return Err(Error::InvalidParameter("responses per participant must lie in 2..=32"));
     }
@@ -744,7 +770,7 @@ pub fn exact_posterior(
                 return Err(Error::InvalidParameter("a correlation must lie in [0, 1)"));
             }
             let nodes = vec![(rho, 0.0)];
-            (evaluate(request, &arms, &nodes, cancelled)?, nodes)
+            (evaluate(request, &arms, &nodes, cancelled, context)?, nodes)
         }
         CorrelationModel::Estimated(prior) => {
             if !prior.is_valid() {
@@ -752,10 +778,151 @@ pub fn exact_posterior(
                     "a correlation prior needs Beta shapes between one and 10000",
                 ));
             }
-            settle_correlation(request, &arms, prior, cancelled)?
+            settle_correlation(request, &arms, prior, cancelled, context)?
         }
     };
-    assemble(request, &evaluation, &nodes)
+    Ok((evaluation, nodes))
+}
+
+/// Number of equal-probability representatives per arm and correlation node.
+pub const JOINT_RATE_CONDITIONAL_POINTS: usize = 32;
+/// Maximum number of weighted pairs returned by the projection.
+pub const MAX_JOINT_RATE_POINTS: usize = 65_536;
+
+/// One weighted pair of arm success probabilities.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct JointRatePoint {
+    /// Success probability of the first requested arm.
+    pub first: f64,
+    /// Success probability of the second requested arm.
+    pub second: f64,
+    /// Normalized posterior mass.
+    pub weight: f64,
+}
+
+/// A deterministic, bounded approximation to the joint posterior of two rates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct JointRateSupport {
+    /// Weighted joint support; weights sum to one up to floating point error.
+    pub points: Vec<JointRatePoint>,
+    /// Number of quadrature nodes used for correlation.
+    pub correlation_nodes: usize,
+    /// Equal-probability representatives for each arm conditional on correlation.
+    pub conditional_points_per_arm: usize,
+}
+
+/// Project the posterior onto two distinct arms, retaining their dependence through
+/// the shared correlation. At each correlation node, each conditional distribution
+/// is compressed into equal-mass bins whose representatives are conditional means.
+/// The result has at most 65,536 points.
+///
+/// # Errors
+/// Returns the same errors as [`exact_posterior`], or a shape error for invalid arms.
+pub fn joint_rate_support(
+    request: &PosteriorRequest<'_>,
+    first_arm: usize,
+    second_arm: usize,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<JointRateSupport, Error> {
+    joint_rate_support_inner(request, first_arm, second_arm, cancelled, None)
+}
+
+/// As [`joint_rate_support`], with numerical workspace admitted against the execution context.
+///
+/// # Errors
+/// Returns an error on cancellation, invalid input, or memory admission refusal.
+pub fn joint_rate_support_within(
+    request: &PosteriorRequest<'_>,
+    first_arm: usize,
+    second_arm: usize,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<JointRateSupport, Error> {
+    joint_rate_support_inner(
+        request,
+        first_arm,
+        second_arm,
+        &|| ctx.cancellation.is_cancelled(),
+        Some(ctx),
+    )
+}
+
+fn joint_rate_support_inner(
+    request: &PosteriorRequest<'_>,
+    first_arm: usize,
+    second_arm: usize,
+    cancelled: &dyn Fn() -> bool,
+    context: Option<&antecedent_core::ExecutionContext>,
+) -> Result<JointRateSupport, Error> {
+    if first_arm >= request.arms.len()
+        || second_arm >= request.arms.len()
+        || first_arm == second_arm
+    {
+        return Err(Error::Shape("joint posterior requires two distinct existing arms"));
+    }
+    let (evaluation, nodes) = posterior_evaluation(request, cancelled, context)?;
+    let q = normalized(&evaluation.ln_weight);
+    let active = q.iter().filter(|&&w| w > 0.0).count();
+    let mut bins = JOINT_RATE_CONDITIONAL_POINTS;
+    while active * bins * bins > MAX_JOINT_RATE_POINTS {
+        bins -= 1;
+    }
+    let mut points = Vec::with_capacity(active * bins * bins);
+    for (r, &rho_weight) in q.iter().enumerate() {
+        if cancelled() {
+            return Err(Error::Cancelled);
+        }
+        if rho_weight == 0.0 {
+            continue;
+        }
+        let first = conditional_bins(&evaluation, r, first_arm, bins);
+        let second = conditional_bins(&evaluation, r, second_arm, bins);
+        let weight = rho_weight / (bins * bins) as f64;
+        for &a in &first {
+            for &b in &second {
+                points.push(JointRatePoint { first: a, second: b, weight });
+            }
+        }
+    }
+    Ok(JointRateSupport {
+        points,
+        correlation_nodes: nodes.len(),
+        conditional_points_per_arm: bins,
+    })
+}
+
+fn conditional_bins(evaluation: &Evaluation, rho: usize, arm: usize, bins: usize) -> Vec<f64> {
+    let masses: Vec<f64> = evaluation.lw[rho][arm]
+        .iter()
+        .zip(&evaluation.layout.weight)
+        .map(|(&log_density, &weight)| weight * (log_density - evaluation.ln_z[rho][arm]).exp())
+        .collect();
+    let total: f64 = masses.iter().sum();
+    let target = total / bins as f64;
+    let mut result = Vec::with_capacity(bins);
+    let mut index = 0;
+    let mut remaining = masses[0];
+    for _ in 0..bins {
+        let mut need = target;
+        let mut moment = 0.0;
+        while need > 0.0 && index < masses.len() {
+            let take = need.min(remaining);
+            moment += take * evaluation.layout.mu[index];
+            need -= take;
+            remaining -= take;
+            if remaining <= 0.0 {
+                index += 1;
+                if index < masses.len() {
+                    remaining = masses[index];
+                }
+            }
+        }
+        // Roundoff at the last bin may leave an insignificant residual.
+        if need > 0.0 {
+            moment += need * evaluation.layout.mu[evaluation.layout.mu.len() - 1];
+        }
+        result.push(moment / target);
+    }
+    result
 }
 
 fn settle_correlation(
@@ -763,6 +930,7 @@ fn settle_correlation(
     arms: &[ArmStats],
     prior: CorrelationPrior,
     cancelled: &dyn Fn() -> bool,
+    context: Option<&antecedent_core::ExecutionContext>,
 ) -> Result<(Evaluation, Vec<(f64, f64)>), Error> {
     let mut window = (0.0, 1.0);
     let mut panels = RHO_PANELS_FIRST;
@@ -771,7 +939,7 @@ fn settle_correlation(
     let mut reach = (RHO_WINDOW_SIGMAS, RHO_WINDOW_SIGMAS);
     for _ in 0..MAX_RHO_PASSES {
         let nodes = correlation_nodes(prior, window, panels);
-        let evaluation = evaluate(request, arms, &nodes, cancelled)?;
+        let evaluation = evaluate(request, arms, &nodes, cancelled, context)?;
         let q = normalized(&evaluation.ln_weight);
         let mean: f64 = nodes.iter().zip(&q).map(|(n, w)| n.0 * w).sum();
         let variance: f64 = nodes.iter().zip(&q).map(|(n, w)| (n.0 - mean).powi(2) * w).sum();
@@ -919,6 +1087,91 @@ mod centered_variance_tests {
                     posterior.sd[arm].powi(2)
                 );
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod joint_support_tests {
+    use super::*;
+
+    #[test]
+    fn joint_support_respects_admission_and_cancellation() {
+        let arms = [
+            ArmEvidence { prior_alpha: 1.0, prior_beta: 1.0, counts: &[8, 1, 0] },
+            ArmEvidence { prior_alpha: 1.0, prior_beta: 1.0, counts: &[0, 3, 6] },
+        ];
+        let request = PosteriorRequest {
+            responses: 2,
+            correlation: CorrelationModel::Estimated(CorrelationPrior { alpha: 2.0, beta: 2.0 }),
+            arms: &arms,
+            exceedance_margin: None,
+        };
+        let limited = antecedent_core::ExecutionContext::for_tests(0).with_memory_limit(Some(32));
+        assert!(matches!(
+            joint_rate_support_within(&request, 0, 1, &limited),
+            Err(Error::Limit("participant posterior numerical memory admission"))
+        ));
+        assert_eq!(limited.admission().available().bytes(), 32);
+        limited.cancellation.cancel();
+        assert!(matches!(
+            joint_rate_support_within(&request, 0, 1, &limited),
+            Err(Error::Cancelled)
+        ));
+    }
+
+    #[test]
+    fn support_preserves_quadrature_moments_and_shared_correlation() {
+        let counts = [vec![8, 1, 0], vec![0, 3, 6], vec![5, 0, 5]];
+        let arms: Vec<_> = counts
+            .iter()
+            .map(|counts| ArmEvidence { prior_alpha: 1.0, prior_beta: 1.0, counts })
+            .collect();
+        for correlation in [
+            CorrelationModel::Declared(0.35),
+            CorrelationModel::Estimated(CorrelationPrior { alpha: 2.0, beta: 2.0 }),
+        ] {
+            let request = PosteriorRequest {
+                responses: 2,
+                correlation,
+                arms: &arms,
+                exceedance_margin: None,
+            };
+            let support = joint_rate_support(&request, 0, 1, &|| false).unwrap();
+            assert!(support.points.len() <= 65_536);
+            let (eval, _) = posterior_evaluation(&request, &|| false, None).unwrap();
+            let weights = normalized(&eval.ln_weight);
+            let mut expected = [0.0; 3];
+            for (r, &w) in weights.iter().enumerate() {
+                let means: Vec<f64> = (0..2)
+                    .map(|k| {
+                        eval.layout
+                            .mu
+                            .iter()
+                            .zip(&eval.layout.weight)
+                            .zip(&eval.lw[r][k])
+                            .map(|((&x, &dx), &l)| x * dx * (l - eval.ln_z[r][k]).exp())
+                            .sum()
+                    })
+                    .collect();
+                expected[0] += w * means[0];
+                expected[1] += w * means[1];
+                expected[2] += w * means[0] * means[1];
+            }
+            let got = support.points.iter().fold([0.0; 4], |mut acc, p| {
+                acc[0] += p.weight * p.first;
+                acc[1] += p.weight * p.second;
+                acc[2] += p.weight * p.first * p.second;
+                acc[3] += p.weight;
+                acc
+            });
+            for i in 0..3 {
+                assert!((got[i] - expected[i]).abs() < 1e-10, "{got:?} {expected:?}");
+            }
+            assert!((got[3] - 1.0).abs() < 1e-10);
+            assert!(support.points.iter().all(|p| (0.0..=1.0).contains(&p.first)
+                && (0.0..=1.0).contains(&p.second)
+                && p.weight > 0.0));
         }
     }
 }

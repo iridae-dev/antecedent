@@ -995,6 +995,81 @@ impl LookSnapshot<'_> {
 }
 
 impl ParticipantSpec {
+    /// Project the posterior for two arms from completed-participant histograms.
+    /// All arms contribute to the posterior of a shared estimated correlation.
+    ///
+    /// # Errors
+    /// Returns an error for invalid histogram shapes, arms, numerical limits, or cancellation.
+    pub fn joint_rate_support(
+        &self,
+        counts: &[Vec<u64>],
+        first_arm: usize,
+        second_arm: usize,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<super::participant_posterior::JointRateSupport, Error> {
+        if counts.len() != self.priors.len() {
+            return Err(Error::Shape("one participant histogram is required for each arm"));
+        }
+        let arms: Vec<ArmEvidence<'_>> = self
+            .priors
+            .iter()
+            .zip(counts)
+            .map(|(prior, counts)| ArmEvidence {
+                prior_alpha: prior.prior.alpha,
+                prior_beta: prior.prior.beta,
+                counts,
+            })
+            .collect();
+        super::participant_posterior::joint_rate_support(
+            &PosteriorRequest {
+                responses: self.responses,
+                correlation: self.correlation,
+                arms: &arms,
+                exceedance_margin: None,
+            },
+            first_arm,
+            second_arm,
+            cancelled,
+        )
+    }
+
+    /// As `joint_rate_support`, admitting numerical workspace against `ctx`.
+    ///
+    /// # Errors
+    /// Returns an error for invalid inputs, numerical limits, cancellation, or memory admission.
+    pub fn joint_rate_support_within(
+        &self,
+        counts: &[Vec<u64>],
+        first_arm: usize,
+        second_arm: usize,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<super::participant_posterior::JointRateSupport, Error> {
+        if counts.len() != self.priors.len() {
+            return Err(Error::Shape("one participant histogram is required for each arm"));
+        }
+        let arms: Vec<ArmEvidence<'_>> = self
+            .priors
+            .iter()
+            .zip(counts)
+            .map(|(prior, counts)| ArmEvidence {
+                prior_alpha: prior.prior.alpha,
+                prior_beta: prior.prior.beta,
+                counts,
+            })
+            .collect();
+        super::participant_posterior::joint_rate_support_within(
+            &PosteriorRequest {
+                responses: self.responses,
+                correlation: self.correlation,
+                arms: &arms,
+                exceedance_margin: None,
+            },
+            first_arm,
+            second_arm,
+            ctx,
+        )
+    }
+
     fn exact(
         &self,
         counts: &[Vec<u64>],

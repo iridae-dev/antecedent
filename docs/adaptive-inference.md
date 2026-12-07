@@ -254,6 +254,14 @@ true value to read its sensitivity to a wrong declaration. An estimated
 correlation costs more per look, and a simulation is charged sixteen responses'
 worth of work per response for it.
 
+A proposal can request an aligned posterior law from this same participant model.
+For a fixed correlation the arm rates are independent conditional on that value.
+For estimated correlation, each pair of arm rates in the delivered law shares
+the same posterior correlation node. Marginalizing the node separately for each
+arm would erase their dependence and change nonlinear decision values. The
+replayable decision uses weighted finite support from the native quadrature.
+See [adaptive study arrival](conformance/proposals__arrival.md#adaptive-randomized-trials).
+
 **Historical priors.** An arm's prior is an initial Beta prior updated by the
 power prior of each historical source `(successes, trials, discount a0 in [0,
 1])`: `alpha = alpha0 + sum a0 successes`, `beta = beta0 + sum a0 (trials -

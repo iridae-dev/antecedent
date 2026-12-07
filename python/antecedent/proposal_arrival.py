@@ -158,8 +158,10 @@ class AdaptiveArrivalPlan:
     ) -> ArrivalRequirement:
         """Bind this protocol and quantity into a prospective candidate.
 
-        ``joint_draws`` requests an approximate joint posterior parameter law and is
-        supported only for a procedure declaring zero response correlation.
+        ``joint_draws`` requests a finite approximation of the joint posterior of the
+        arm rates under the retained procedure's declared or estimated correlation model.
+        With estimated correlation, each row pairs both arms within the same shared
+        correlation node and carries that node's posterior mass.
         Optional active and control coordinates must be declared together; their
         order is active, control, then contrast when included. This law does
         not represent realized future outcomes.

@@ -1,5 +1,6 @@
 """An adaptive participant result replays into the decision it was proposed for."""
 
+import math
 from dataclasses import replace
 
 import numpy as np
@@ -13,6 +14,7 @@ from antecedent.joint_distribution import DistributionIdentity, JointDistributio
 from test_adaptive_binary_family import (
     RHO,
     TRUTH,
+    arm_log_density,
     declaration,
     exact_moments,
     histograms,
@@ -21,22 +23,61 @@ from test_adaptive_participant_source import proof
 from test_proposals import experiment, semantic_ids
 
 
+def shared_correlation_oracle(procedure, counts):
+    """Integrate the beta-binomial likelihood over all arms and the shared rho."""
+    log_weights, conditional = [], []
+    for rho in (np.arange(200) + 0.5) / 200:
+        total, per_arm = 0.0, []  # uniform Beta(1, 1) prior on rho
+        for arm in range(3):
+            p, log_density = arm_log_density(procedure.priors[arm], counts[arm], float(rho), 2001)
+            peak = log_density.max()
+            weight = np.exp(log_density - peak)
+            total += peak + math.log(weight.sum() / len(p))
+            weight /= weight.sum()
+            per_arm.append((float(weight @ p), float(weight @ (p * p))))
+        log_weights.append(total)
+        conditional.append(per_arm)
+    weights = np.exp(np.array(log_weights) - max(log_weights))
+    weights /= weights.sum()
+    conditional = np.array(conditional)
+    means = weights @ conditional[:, :, 0]
+    seconds = weights @ conditional[:, :, 1]
+    cross = weights @ (conditional[:, 0, 0] * conditional[:, 1, 0])
+    return means, seconds, float(cross)
+
+
 def adaptive_arrival_fixture(
-    early_stop=False, sample_count="exact", representation="mean", correlation=RHO, joint_arms=False
+    early_stop=False,
+    sample_count="exact",
+    representation="mean",
+    correlation=RHO,
+    joint_arms=False,
+    correlated_case=False,
 ):
     # Zero delay makes every participant's follow-up available at the final look.
-    cap = 300 if early_stop else 200
+    cap = 30 if correlated_case else (300 if early_stop else 200)
+    rho_prior = ai.CorrelationPrior(alpha=1.0, beta=1.0) if correlation is None else None
     procedure = ai.ParticipantProcedure.declare(
         declaration(
             lag_looks=0,
             correlation=correlation,
+            **({"correlation_prior": rho_prior} if rho_prior else {}),
+            **(
+                {"enrolment": (15, 15), "borrowing": (ai.ArmPrior(),) * 3}
+                if correlated_case
+                else {}
+            ),
             **({"enrolment": (150, 150)} if early_stop else {}),
             decisions=ai.ParticipantDecisions(
                 loss_threshold=0.01 if early_stop else 1e-12, participant_cap=cap
             ),
         )
     )
-    history = procedure.simulate_history((0.1, 0.9, 0.1) if early_stop else TRUTH, seed=12)
+    history = procedure.simulate_history(
+        (0.2, 0.8, 0.5) if correlated_case else ((0.1, 0.9, 0.1) if early_stop else TRUTH),
+        seed=2 if correlated_case else 12,
+        **({"true_correlation": 0.65} if correlation is None else {}),
+    )
     enrolled = 150 if early_stop else cap
     assert len(history.arms) == enrolled
     assert all(value is not None for value in history.successes)
@@ -50,9 +91,14 @@ def adaptive_arrival_fixture(
     # Independent quadrature over the declared beta-binomial likelihood checks
     # the numerical value, rather than merely copying the replayed reading.
     counts = histograms(history, len(history.batches) - 1, 0)
-    moments = [exact_moments(procedure.priors[arm], counts[arm], correlation) for arm in (0, 1)]
-    truth = [moment[0] for moment in moments]
-    assert contrast == pytest.approx(truth[1] - truth[0], abs=2e-6)
+    if correlation is None:
+        truth, second, cross = shared_correlation_oracle(procedure, counts)
+        moments = [(truth[i], math.sqrt(second[i] - truth[i] ** 2)) for i in (0, 1)]
+    else:
+        moments = [exact_moments(procedure.priors[arm], counts[arm], correlation) for arm in (0, 1)]
+        truth = [moment[0] for moment in moments]
+        cross = truth[0] * truth[1]
+    assert contrast == pytest.approx(truth[1] - truth[0], abs=2e-5)
 
     graph = Admg.from_edges(["x", "y"], [("x", "y")], [("x", "y")])
     failure = repair.HedgeContract(graph, "x", "y", "source", ["x", "y"])
@@ -78,15 +124,18 @@ def adaptive_arrival_fixture(
     assert repaired.classification(candidate.label) == "verified_sufficient"
     identifier = semantic_ids(repaired)[candidate.label]
     inputs = (active, control) if joint_arms else (quantity,)
+    utility = (
+        (decision.x(0) - truth[1]) * (decision.x(1) - truth[0])
+        if correlated_case
+        else (decision.x(0) * decision.x(1) + decision.x(0) * decision.x(0))
+    )
     terminal = decision.Contract(
         actions=(
             decision.Action("hold", inputs, decision.x(0) * 0.0),
             decision.Action(
                 "act",
                 inputs,
-                decision.x(0) * decision.x(1) + decision.x(0) * decision.x(0)
-                if joint_arms
-                else decision.x(0),
+                utility if joint_arms else decision.x(0),
             ),
         ),
         target_population="source",
@@ -109,7 +158,11 @@ def adaptive_arrival_fixture(
         )
         prospective = design.DesignDecision.from_contract(terminal, prior=prior, state=active)
         signal = design.SignalSpec(prospective.retained_prior_identity, active, active, ("prior",))
-        expected = truth[1] * truth[0] + truth[1] ** 2 + moments[1][1] ** 2
+        expected = (
+            (cross - truth[0] * truth[1])
+            if correlated_case
+            else (truth[1] * truth[0] + truth[1] ** 2 + moments[1][1] ** 2)
+        )
     else:
         prospective = design.DesignDecision.from_contract(
             terminal, prior=design.StatePrior.normal(0.2, 0.04)
@@ -162,9 +215,6 @@ def adaptive_arrival_fixture(
         pytest.param(False, "exact", "mean", None, id="exact-cap"),
         pytest.param(True, "up_to_planned", "mean", None, id="replayed-early-stop"),
         pytest.param(True, "exact", "mean", "planned enrollment", id="exact-requires-cap"),
-        pytest.param(
-            False, "exact", "joint_draws", "zero correlation", id="refuses-correlated-joint-draws"
-        ),
     ],
 )
 def test_adaptive_posterior_arrival_recomputes_and_replays_original_decision(
@@ -244,7 +294,8 @@ def test_independent_adaptive_joint_posterior_replays():
     )
 
 
-def test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay():
+@pytest.mark.parametrize("correlation", [0.0, RHO, None], ids=["zero", "fixed", "estimated"])
+def test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay(correlation):
     from antecedent import arrival_ledger
     from antecedent import evidence_ledger as el
     from antecedent.outcomes import require_success
@@ -260,7 +311,12 @@ def test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay():
         plan,
         _,
         enrolled,
-    ) = adaptive_arrival_fixture(representation="joint_draws", correlation=0.0, joint_arms=True)
+    ) = adaptive_arrival_fixture(
+        representation="joint_draws",
+        correlation=correlation,
+        joint_arms=True,
+        correlated_case=correlation != 0.0,
+    )
     assert plan.requirement(representation="joint_draws").quantities == (
         plan.active_quantity,
         plan.control_quantity,
@@ -274,7 +330,15 @@ def test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay():
     )
     updated = bundle.recompute_decision(identifier, arrived, terminal)
     values = {row.id: row.expected_utility for row in updated.decision.actions}
-    assert values["act"] == pytest.approx(oracle, abs=0.002)
+    if correlation is None:
+        # Independent marginal pairing would have zero centered cross moment.
+        assert oracle < -0.00015
+        assert updated.decision.choice == "hold"
+        assert values["act"] == pytest.approx(oracle, abs=0.00006)
+    elif correlation == 0.0:
+        assert values["act"] == pytest.approx(oracle, abs=0.002)
+    else:
+        assert values["act"] == pytest.approx(oracle, abs=0.00006)
     receipt = bytes(updated.export())
     replay = proposal_arrival.consume_arrival_decision(
         receipt, expected_proposal=bundle.identity, retained_identity=artifact_identity(receipt)

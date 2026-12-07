@@ -39,17 +39,25 @@ identity separately for `consume_arrival_decision`.
 The native adapter replays allocation, interim looks, stopping, and the final
 participant evidence. It requires completed outcome follow-up and data in both
 arms. The mean representation supplies a model-conditional contrast for
-affine expected utility. With `plan.requirement(representation="joint_draws")`
-and declared zero response correlation, the compiler reconstructs the independent
-Beta posteriors from replayed counts and priors. An ordered 32 by 32 quantile
-grid approximates the joint posterior deterministically. Declare both arm-rate
-coordinates to use them together in a nonlinear utility. The contrast is optional
-in that representation. These are posterior parameter values. Requests for
-realized outcomes or for a joint law under nonzero or estimated correlation
-receive a typed refusal. Historical replay records `not_checked` for currentness.
+affine expected utility. `plan.requirement(representation="joint_draws")`
+supplies paired arm-rate posteriors and an optional contrast to the original
+compiled decision. The retained procedure determines the correlation model.
+Declared zero correlation uses the original deterministic Beta quantile grid.
+Declared nonzero correlation uses the native beta-binomial quadrature at that
+correlation. Estimated correlation uses the native posterior mixture. Its node
+weights account for the marginal likelihood of every enrolled arm, and both
+reported rates in each row are evaluated at the same correlation node.
+
+For correlated models, the compiler compresses each conditional arm grid into
+equal-mass bins represented by their mean rates. It carries the product of the
+two bin masses and the correlation node's posterior mass as the weight of the
+aligned row. The contrast reads those same rates. Each row represents posterior
+parameter uncertainty. Realized-outcome demands receive a typed refusal, and
+historical replay records `not_checked` for currentness.
 The [adaptive acceptance test](../../python/tests/test_adaptive_proposal_arrival.py)
-checks the contrast and nonlinear utility against independent integration,
-exercises identity refusal, and checks current standing after withdrawal.
+checks the contrast, nonlinear utility, and dependence between the arm rates
+against independent integration. It also checks identity refusal, receipt replay,
+and current standing after withdrawal.
 
 ## Longitudinal joint arrival
 
