@@ -331,6 +331,10 @@ fn rollout_imputation_multiplier_interval() {
 
 // ------------------------------------------------------ covariate-adjusted two-period
 
+#[allow(
+    clippy::float_cmp,
+    reason = "The support diagnostics encode exact integer counts and a binary panel flag."
+)]
 fn adjusted_attempt(
     nuisance: DidNuisanceMethod,
     n: usize,
