@@ -77,6 +77,16 @@ If Aeneas cannot translate the chosen Rust code at a reasonable cost, use a dire
 
 ### Assess and reuse existing observations
 
+A reproducible preparation step turns timestamped records into inputs for the
+existing compiled longitudinal queries. Declare the unit and period, time origin,
+eligibility, available alternatives, assignment and its probability when known,
+actual exposure, observation windows and missingness or censoring. Retain the
+source snapshot and the preparation declaration. Verify ties and duplicate events,
+time-cutoff leakage, and the difference between no action, failed delivery and an
+unobserved outcome. One documented Python path should prepare the same records
+for both an observational comparison and a recorded randomized assignment, with
+each route checking its own assumptions. [Temporal designs](docs/guides/temporal-designs.md)
+
 A host can have observations before it has a study design. Start from a scientific
 question about two actions or two prespecified policies and an outcome. Declare the
 population, eligibility, the time at which each action can be taken, the information
@@ -129,6 +139,45 @@ Add Antecedent adapters where a step currently loses a premise or identity.
   Extend prospective valuation beyond the scalar-affine route only when a concrete
   decision requires it, with explicit utility, dependence and replay semantics.
   [Design ranking](docs/design-ranking.md) · [Composition verification](docs/composition-verification.md)
+
+### Evaluate and refresh intervention policies
+
+- **Give each answer its own scientific scope.** Demonstrate a descriptive index,
+  a fixed-horizon risk forecast and an intervention effect on the same records.
+  Carry distinct claim roles into the decision and refuse a forecast offered in
+  place of an interventional outcome law. Verify a case where an anomaly or strong
+  predictor points to the wrong intervention. Use the existing evidence-plan path
+  to describe a test when intervention evidence is missing.
+  [Predictive assessment](docs/predictive-assessment.md) · [Scientific interfaces](docs/guides/build/scientific-interfaces.md)
+- **Support a bounded action set.** Extend the lowered policy representation for
+  a finite set of named actions, including a declared baseline, and one bounded
+  numerical parameter where the action admits it. Bind actions to pre-action
+  history, feasibility, costs, and the compatible response model. Compare a
+  history-dependent rule with a fixed schedule on aligned draws and check unsupported
+  actions, unavailable history, and preferences that change the choice. Add one
+  finite shared-budget allocation case across target groups with explicit costs and
+  constraints. [Adaptive policies](docs/adaptive-policies.md) · [Decisions](docs/decisions.md)
+- **Reuse a checked policy and update when evidence changes.** Export, inspect and
+  evaluate one lowered policy in a fresh process with a separately retained identity.
+  Check scope and current evidence, and verify that applying it does no fitting or
+  search. Support one incremental likelihood update with disjoint new observations,
+  independent batch recomputation as an oracle, and explicit refusal or refit when
+  inputs, model assumptions or evidence identity change. Extend the existing transfer
+  case with checked hierarchical borrowing across groups and a conflicting target.
+  [Recalculation](docs/recalculation-capabilities.md) · [Evidence ledger](docs/evidence-ledger.md)
+- **Evaluate follow-up evidence and event outcomes.** Compose a bounded sequential
+  value-of-information case that compares stopping with collecting another declared
+  batch, accounting for cost and the current decision. Verify it by enumerating a
+  small case and exercise the applicable stopping procedure. Demonstrate the existing
+  randomized competing-risk route and add a scoped recurrent-event outcome with a
+  declared risk set, follow-up, and within-unit dependence. Distinguish a first-event
+  probability from a repeated-event count or rate.
+  [Adaptive inference](docs/adaptive-inference.md) · [Survival outcomes](docs/guides/designs/survival-outcomes.md)
+
+Each workflow goes through the compiler and is exposed and documented in Python.
+Verify both matched use and refusal. Use formal checks where the contract admits
+them, including action feasibility, evidence identity and publication boundaries.
+The host retains authority over source access, scheduling and intervention delivery.
 
 ### Run a scientific workflow across worker boundaries
 
