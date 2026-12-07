@@ -377,8 +377,8 @@ fn adjusted_attempt(
     let study = Study::tabular(data).query(query).build().map_err(|_| "study did not build")?;
     let result = study.run(&ExecutionContext::for_tests(seed)).map_err(|_| "study did not run")?;
     let rollout = result.quasi_rollout().ok_or("missing rollout")?;
-    let interval =
-        rollout.overall().and_then(|effect| effect.interval).ok_or("missing interval")?;
+    let overall = rollout.overall().ok_or("missing overall estimate")?;
+    let interval = overall.interval.ok_or("missing interval")?;
     if let Some(scored) =
         resampled(&study, &result, interval, ADJUSTED_TRUTH, Some(rollout.replicates_ok))
     {
@@ -394,7 +394,8 @@ fn adjusted_attempt(
     let control = rollout.diagnostic("never_treated_units").ok_or("missing comparison count")?;
     let rows = rollout.diagnostic("rows_read").ok_or("missing read count")?;
     let supplied = rollout.diagnostic("rows_supplied").ok_or("missing supplied count")?;
-    let otherwise_admitted = units >= 200.0
+    let otherwise_admitted = overall.standard_error.is_some()
+        && units >= 200.0
         && clusters == units
         && treated >= 85.0
         && control >= 85.0
