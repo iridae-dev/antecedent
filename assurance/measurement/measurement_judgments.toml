@@ -66535,6 +66535,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable"
+measurement_digest = "1c1141ee7da171921ce0fb3fb9c6fd35c5fad6b3a8cd9fc326628953dbe60e3a"
+measurement_receipt = "65c66cbca922feeaa1c1eab5e371ffb79011df9e3f4c12364d1413172ee45f24"
+chain = [
+  { from_fingerprint = "20720c037a36ee956eb6730d25a83a5dd1e757efc2c93d1648bc90d48bf6c174", to_fingerprint = "b975f3bba3599c417742d4f41023b7e619ec5478b858177048f41afa88bceb7d", reason = "The change fixes the separate composed-contrast assay to read its publisher. This temporal misclassification study, its data, seeds, returned output, scored interval and acceptance rule are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable"
+measurement_digest = "0cea7746cb17e71fa45918eede75adb0b8c9c4a3e4ce81d45d97b7777e27d3fb"
+measurement_receipt = "9965ed67f53786335337fbd0115870af3f8dae944892ee8c44ff225254def54e"
+chain = [
+  { from_fingerprint = "20720c037a36ee956eb6730d25a83a5dd1e757efc2c93d1648bc90d48bf6c174", to_fingerprint = "10ac853a4978b652fd1e4aec510c6b30c485d48b7d94e463ab8ee75b7588539f", reason = "The change fixes the separate composed-contrast assay to read its publisher. This temporal misclassification study, its data, seeds, returned output, scored interval and acceptance rule are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low"
 measurement_digest = "2896f21adcbbb029a416243dab1f84504c68f4ca3ff526c2030c5bf64ced31c1"
 measurement_receipt = "380034be20acee4b27b9358ab4a71576a8acb64b4dc9077d6f7e62a78b65b014"
@@ -67871,6 +67887,22 @@ chain = [
   { from_fingerprint = "710499dc7105872a26ec985d6c59594b28e07fc07c4d6b4f774f3bb41f00c368", to_fingerprint = "c51e2effdfc53bc02b2ba1433ec327bfde12a4ab03c6e89ed80bb1aae7c8f099", reason = "Equivalent dense bindings reuse their exact operand layout while every draw still supplies current cell values, result bits, errors and operation counts. Weighted mechanism refits keep their original QR and residual sum, without retaining unused residual vectors. The static change bootstrap selects families once on the same original populations and refits and allocates every seeded draw, matching all fresh change results bit for bit. Evidence retains the original scientific claim and result.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "c51e2effdfc53bc02b2ba1433ec327bfde12a4ab03c6e89ed80bb1aae7c8f099", to_fingerprint = "df71a5688dcfdc36bb2517d0629985f51d713850637389015a93378fd06144a9", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "df71a5688dcfdc36bb2517d0629985f51d713850637389015a93378fd06144a9", to_fingerprint = "f342b8f18d993092eb13e61ddedaa88ddbc5bad1d451e7d474901f862562b92b", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable"
+measurement_digest = "7e989ec2bacec21ea0d8603776a67d65d9b805c05e25749f06b60d3c9447d939"
+measurement_receipt = "30d7a4c1fd4ba8008418ee1b1ff729035158e43ca3279ebb96e6010b2ba6921c"
+chain = [
+  { from_fingerprint = "20720c037a36ee956eb6730d25a83a5dd1e757efc2c93d1648bc90d48bf6c174", to_fingerprint = "79da667717efad122f7589032c16145d6a8bc50657aa1cfc7c61532ddb15112a", reason = "The change fixes the separate composed-contrast assay to read its publisher. This temporal misclassification study, its data, seeds, returned output, scored interval and acceptance rule are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable"
+measurement_digest = "be95aa7a1f303c5fe7461069cd5995cd23abd00a3f544b6cc6f72b21d4bf7a50"
+measurement_receipt = "edba4284eb98328977a46023ecf349b3712ec1e0ded25894d04d3e94289e3c12"
+chain = [
+  { from_fingerprint = "20720c037a36ee956eb6730d25a83a5dd1e757efc2c93d1648bc90d48bf6c174", to_fingerprint = "8d524f40eb6a1dd44557de985b102d25499e50c3c2cd39489dd4a90857ace6b4", reason = "The change fixes the separate composed-contrast assay to read its publisher. This temporal misclassification study, its data, seeds, returned output, scored interval and acceptance rule are unchanged.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
