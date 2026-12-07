@@ -45,9 +45,7 @@ impl AlignedDecisionPriorWire {
     ) -> Result<(Vec<f64>, Vec<Vec<f64>>), Error> {
         let (states, utilities, weights, constraints) =
             self.lower_with_rows(contract_identity, units, action_ids, signal_state)?;
-        if !constraints.is_empty()
-            || weights.as_ref().is_some_and(|w| unequal_masses(w))
-        {
+        if !constraints.is_empty() || weights.as_ref().is_some_and(|w| unequal_masses(w)) {
             return Err(Error::InvalidWire("aligned prior needs weighted or constrained rows"));
         }
         Ok((states, utilities))

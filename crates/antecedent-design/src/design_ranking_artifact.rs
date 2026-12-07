@@ -76,8 +76,9 @@ mod replay;
 mod sealing;
 use consuming::rebuild_ranking;
 pub use consuming::{
-    consume, consume_expecting, consume_wire, consume_wire_with_limits, consume_wire_with_receipts,
-    consume_with_limits, consume_with_limits_expecting,
+    consume, consume_expecting, consume_expecting_with_work_limit, consume_wire,
+    consume_wire_with_limits, consume_wire_with_receipts, consume_wire_with_work_limit,
+    consume_with_limits, consume_with_limits_expecting, consume_with_work_limit,
 };
 use replay::{Baseline, baseline, is_native, recompute, rectangular};
 pub use sealing::{SealInputs, seal, seal_with_aligned_context, seal_with_context};

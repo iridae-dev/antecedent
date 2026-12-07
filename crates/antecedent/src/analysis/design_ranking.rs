@@ -77,6 +77,27 @@ pub fn consume(
 ) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
     antecedent_design::design_ranking_artifact::consume(bytes, expectation)
 }
+
+/// [`consume_expecting`] under the caller's `ctx`: a constrained Monte Carlo value is
+/// re-simulated only when its replicates times table fit `ctx.composition_work_limit()`;
+/// a larger replay is bound but reported as not replayed.
+///
+/// # Errors
+///
+/// As [`consume_expecting`].
+pub fn consume_expecting_in(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
+    antecedent_design::design_ranking_artifact::consume_expecting_with_work_limit(
+        bytes,
+        expectation,
+        retained,
+        ctx.composition_work_limit(),
+    )
+}
 pub use antecedent_design::ranking::{DesignRankingBasis, RankingRecord};
 pub use antecedent_design::signal::{SignalTrustLabel, SignalUpdateMode};
 

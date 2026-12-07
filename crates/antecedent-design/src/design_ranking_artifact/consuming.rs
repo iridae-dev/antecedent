@@ -322,6 +322,7 @@ fn verify_candidate(
     candidate: &EvsiCandidateWire,
     base: &Baseline,
     limits: &DesignRankingReadLimits,
+    work_limit: u64,
 ) -> Result<ConsumedCandidate> {
     let id = &candidate.semantic_id;
     let mismatch = |quantity: &'static str| DesignRankingArtifactError::ReplayMismatch {
@@ -361,7 +362,7 @@ fn verify_candidate(
         base,
         method,
         limits.max_states,
-        limits.max_cells,
+        work_limit,
         wire.rng_seed,
     )
     .map_err(|slot| DesignRankingArtifactError::SignalInconsistent {
@@ -583,6 +584,29 @@ pub fn consume_wire_with_limits(
     verified_candidates: &BTreeSet<String>,
     limits: &DesignRankingReadLimits,
 ) -> Result<ConsumedDesignRanking> {
+    consume_wire_with_work_limit(
+        wire,
+        expectation,
+        verified_candidates,
+        limits,
+        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+    )
+}
+
+/// [`consume_wire_with_limits`] charging each Monte Carlo replay (replicates times states,
+/// actions and constraints) against `work_limit` logical operations, normally the execution's
+/// `composition_work_limit()`. A replay above it is bound but not re-simulated.
+///
+/// # Errors
+///
+/// Those of [`consume_wire_with_limits`].
+pub fn consume_wire_with_work_limit(
+    wire: &DesignRankingArtifactWire,
+    expectation: &ConsumeExpectation,
+    verified_candidates: &BTreeSet<String>,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
     if wire.version != DESIGN_RANKING_ARTIFACT_VERSION {
         return Err(DesignRankingArtifactError::UnsupportedVersion(wire.version));
     }
@@ -647,7 +671,7 @@ pub fn consume_wire_with_limits(
     }
     let mut consumed = Vec::with_capacity(wire.candidates.len());
     for candidate in &wire.candidates {
-        let mut one = verify_candidate(wire, candidate, &base, limits)?;
+        let mut one = verify_candidate(wire, candidate, &base, limits, work_limit)?;
         if one.trust == SignalTrustLabel::ExactRequestVerified
             && !verified_candidates.contains(&candidate.semantic_id)
         {
@@ -731,6 +755,23 @@ pub fn consume_expecting(
     antecedent_io_core::load_expecting(bytes, retained, |bytes| consume(bytes, expectation))
 }
 
+/// [`consume_expecting`] charging each Monte Carlo replay against `work_limit` logical
+/// operations, normally the execution's `composition_work_limit()`.
+///
+/// # Errors
+///
+/// As [`consume_expecting`].
+pub fn consume_expecting_with_work_limit(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        consume_with_work_limit(bytes, expectation, &DesignRankingReadLimits::default(), work_limit)
+    })
+}
+
 /// [`consume`] accepting the container and table sizes `limits` allows instead of the defaults.
 ///
 /// # Errors
@@ -741,8 +782,28 @@ pub fn consume_with_limits(
     expectation: &ConsumeExpectation,
     limits: &DesignRankingReadLimits,
 ) -> Result<ConsumedDesignRanking> {
+    consume_with_work_limit(
+        bytes,
+        expectation,
+        limits,
+        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+    )
+}
+
+/// [`consume_with_limits`] charging each Monte Carlo replay against `work_limit` logical
+/// operations, normally the execution's `composition_work_limit()`.
+///
+/// # Errors
+///
+/// Those of [`consume_with_limits`].
+pub fn consume_with_work_limit(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
     let wire = DesignRankingArtifactWire::from_bytes_with_limits(bytes, limits)?;
-    consume_wire_with_limits(&wire, expectation, &BTreeSet::new(), limits)
+    consume_wire_with_work_limit(&wire, expectation, &BTreeSet::new(), limits, work_limit)
 }
 
 /// [`consume_with_limits`], admitting only the artifact the consumer retained: the bytes bind

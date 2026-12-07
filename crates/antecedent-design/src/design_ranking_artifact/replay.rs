@@ -251,9 +251,6 @@ pub(super) struct Recomputed {
     pub(super) error: Option<(f64, u64)>,
 }
 
-/// How many times the consumer's table bound a Monte Carlo replay may work through.
-const REPLAY_WORK_FACTOR: u64 = 16;
-
 /// Re-simulate a native Monte Carlo value over a constrained joint prior from the retained
 /// table, constraints, signal parameters, seed and replicate count. `None` when the value is
 /// not of that kind or is too large to replay within the consumer's bounds.
@@ -263,7 +260,7 @@ fn resimulate_constrained(
     base: &Baseline,
     noise_variance: f64,
     seed: u64,
-    max_cells: usize,
+    work_limit: u64,
 ) -> std::result::Result<Option<Recomputed>, &'static str> {
     let (Some((rows, k)), Some(constraints)) =
         (finite_rows(decision), aligned_constraints(decision).filter(|c| !c.is_empty()))
@@ -275,12 +272,13 @@ fn resimulate_constrained(
         return Ok(None);
     };
     // Each replicate values every action on every state and re-checks every constraint, so
-    // the work of the replay is replicates times that table, within a multiple of the
-    // consumer's table bound; a larger replay is bound but not re-simulated.
-    let table =
-        (rows.len() as u64).saturating_mul(k as u64).saturating_mul(constraints.len() as u64 + 1);
-    let budget = (max_cells as u64).saturating_mul(REPLAY_WORK_FACTOR);
-    if candidate.replicates == 0 || candidate.replicates.saturating_mul(table) > budget {
+    // the work of the replay is replicates times that table, charged in checked arithmetic
+    // against the execution's work ceiling; a larger replay is bound but not re-simulated.
+    let work = u128::from(candidate.replicates)
+        .saturating_mul(rows.len() as u128)
+        .saturating_mul(k as u128)
+        .saturating_mul(constraints.len() as u128 + 1);
+    if candidate.replicates == 0 || work > u128::from(work_limit) {
         return Ok(None);
     }
     let weights =
@@ -399,7 +397,7 @@ pub(super) fn recompute(
     base: &Baseline,
     method: IntegrationMethod,
     max_states: usize,
-    max_cells: usize,
+    work_limit: u64,
     seed: u64,
 ) -> std::result::Result<Recomputed, &'static str> {
     let n = candidate.sample_size;
@@ -426,9 +424,14 @@ pub(super) fn recompute(
             if !(noise_variance.is_finite() && *noise_variance > 0.0) || k == 0 {
                 return Err("law");
             }
-            if let Some(simulated) =
-                resimulate_constrained(candidate, decision, base, *noise_variance, seed, max_cells)?
-            {
+            if let Some(simulated) = resimulate_constrained(
+                candidate,
+                decision,
+                base,
+                *noise_variance,
+                seed,
+                work_limit,
+            )? {
                 return Ok(simulated);
             }
             Ok(Recomputed {
