@@ -11,7 +11,7 @@ implementation_deviations = [
   "Consumption reconstructs the original terminal contract and aligned prior and checks the numerical ranking using the same feasibility semantics.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_aligned_design_ranking.py", "python/tests/test_joint_measurement_bridge.py"]
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/common/design_composition.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_aligned_design_ranking.py", "python/tests/test_joint_measurement_bridge.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -20,28 +20,34 @@ rationale = "Finite Bayesian reweighting and posterior expected utility with the
 no_independent_algorithm = "Finite summation of provided signal probabilities and compiled terminal utilities."
 covered_by = ["planning.design_ranking", "structural.observation_posterior_update"]
 derivation = "For row i and signal y, the joint mass is w_i p(y|i). Sum over i to obtain p(y) and normalize the row masses for each p(y)>0. Compute each action's constraint probabilities from the same posterior rows. The preposterior score is the sum of p(y) times the best feasible utility at y, minus the best feasible utility under the prior. Perfect information uses a point mass at each supported prior row."
-record_sha256 = "0"
+record_sha256 = "ca1c0a6845a234100b2347fc58a95a32284575454c7a5453ba507b5f18ae1a6b"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
 items = ["fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions"]
-sha256 = "0"
+sha256 = "ccadd38adbba3e36dc413c03ddbfb9b183d34246447e741e860e6e55a7ccf699"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
 items = ["fn value_after"]
-sha256 = "0"
+sha256 = "2fa95406e3f006156f1a4db9936882f8a6aefd113e3f5aba49ae7ad423a1e9b7"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/design_composition_truth.rs"
-items = ["fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"]
-sha256 = "0"
+items = ["fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row", "fn a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_posterior"]
+sha256 = "93d84064020ce38a4090783c4eb2cc73e217f4472c9708bd201c6fdab1608fd6"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/common/design_composition.rs"
+items = ["fn finite_signal_provider", "fn finite_signal_evsi"]
+sha256 = "8c0f88f315d92e0dde5066d2894b5d118e72f9befe8e83d0fb428a73928f71c1"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn test_weighted_finite_joint_decision_can_rank_follow_up"]
-sha256 = "0"
+sha256 = "761885d8400b1bffb417f9ad76d2252e91158fda38e66abd70324c83643375cf"

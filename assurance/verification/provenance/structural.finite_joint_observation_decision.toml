@@ -21,22 +21,22 @@ rationale = "Finite marginalization, an existing finite Bayes update, and ordina
 no_independent_algorithm = "No new estimator or posterior approximation is introduced. This route owns the row, population and transport bindings and a finite change of observation representation."
 covered_by = ["structural.observation_posterior_update"]
 derivation = "For hypothesis h and an observed row r, let L_h(r) equal the sum of p_h(c) over full cells c agreeing with r on its observed fields. Multiplying L_h(r) by the same collection-mask and population factor for every h changes neither posterior ratios nor the normalized weights. The weight of h is then proportional to its prior weight times the product of L_h(r) over distinct participants. Read every decision coordinate and its utility at that same h before taking the weighted expectation."
-record_sha256 = "e0cb3f41f4be0a3c2503faaa9ad1b2d997ea96bc0efbffdb70cfaf12cb528f4d"
+record_sha256 = "0ae872be001903792d3af1ae8e4d8fb0431015a4c5112edc2ae381d2c5ed383f"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/finite_joint_observation.rs"
 items = ["module"]
-sha256 = "95de0bb57cee7954e68abcce21b220500d48410edbc87568c0c78ab078237527"
+sha256 = "778fc94fc03de781094ff1fd669a918ec962190168509b751ade85c99ae7d500"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn _posterior", "fn test_joint_measurement_bridge_replays_shared_participant_dependence"]
-sha256 = "1b6e4bc51d74e20a2a807ee826aa815334fc4ffc844ca8de6f148f4864f21735"
+sha256 = "148f14610b845ba6825595ffd7e0851279a8b024828353c0f2ce81350bb31be7"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/finite_joint_observation_exact.rs"
-items = ["fn partially_observed_participants_match_the_hand_enumeration"]
-sha256 = "0"
+items = ["fn partially_observed_participants_match_the_hand_enumeration", "fn participants_of_two_populations_use_their_own_joint_table", "fn a_measurement_binding_requires_its_rows_and_the_transport_invariance", "fn a_decision_receipt_replays_the_decision_and_refuses_a_changed_binding", "fn hand_weights", "fn measured_weights", "fn measurement_binding", "fn calibration_model"]
+sha256 = "b78864bbce5ef720e4ab8019ad81cf7c52d8ad2a2047592e3c2451987e58069d"

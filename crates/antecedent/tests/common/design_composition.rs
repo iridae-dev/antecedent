@@ -314,3 +314,37 @@ pub fn quadrature_evsi(constrained: bool) -> f64 {
     }
     total * h - value(&MASSES)
 }
+
+/// A two-valued finite signal about the three rows: the provider attests `P(y = 1 | row)` as
+/// `chance[row]` and `P(y = 0 | row)` as its complement, so Antecedent updates the retained
+/// masses natively over the enumerated observations.
+pub fn finite_signal_provider(chance: [f64; 3]) -> serde_json::Value {
+    engine_provider(
+        "finite-likelihood",
+        json!({
+            "mode": "likelihood",
+            "states": STATES,
+            "statistics": [0.0, 1.0],
+            "probabilities": [
+                chance.iter().map(|c| 1.0 - c).collect::<Vec<f64>>(),
+                chance.to_vec(),
+            ],
+        }),
+    )
+}
+
+/// EVSI of the two-valued finite signal with `P(y = 1 | row) = chance[row]`, by enumerating the
+/// two observations with the row masses reweighted by hand. With `constrained` set, `act` is
+/// feasible only while at least `MIN_SAFE` of the posterior sits on rows with `state <= 1`.
+pub fn finite_signal_evsi(chance: [f64; 3], constrained: bool) -> f64 {
+    let value = |joint: [f64; 3]| {
+        let predictive: f64 = joint.iter().sum();
+        let act: f64 = (0..3).map(|k| joint[k] * (STATES[k] * STATES[k] - 1.0)).sum();
+        let safe: f64 = (0..3).filter(|&k| STATES[k] <= 1.0).map(|k| joint[k]).sum();
+        // Unnormalised: the best feasible action's value times the predictive mass.
+        if !constrained || safe >= MIN_SAFE * predictive { act.max(0.0) } else { 0.0 }
+    };
+    let high: [f64; 3] = std::array::from_fn(|k| MASSES[k] * chance[k]);
+    let low: [f64; 3] = std::array::from_fn(|k| MASSES[k] * (1.0 - chance[k]));
+    value(high) + value(low) - value(MASSES)
+}
