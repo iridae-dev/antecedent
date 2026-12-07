@@ -1068,6 +1068,10 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// A hierarchical normal posterior updated exactly with disjoint new observations.
+            RecalculationHierarchicalUpdate => PropagationChain;
+            /// A Bayesian regression posterior kept as reweighted draws and updated with disjoint new observations.
+            RecalculationReweightedUpdate => PropagationChain;
         }
     };
 }

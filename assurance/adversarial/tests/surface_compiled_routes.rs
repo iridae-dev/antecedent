@@ -8,6 +8,10 @@ use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
 use antecedent::analysis::recalc_bayesian::PosteriorSummarySpec;
 use antecedent::analysis::recalc_joint_bayesian::{JointBayesianRequest, JointBayesianSession};
 use antecedent::analysis::recalc_receipt::UtilitySpec;
+use antecedent::analysis::recalc_update::{
+    UpdateModel, UpdateObservations, UpdateRequest, UpdateSession, UpdateStep,
+    execute_update_with_receipt,
+};
 use antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest;
 use antecedent::analysis::sample_split_analysis::SplitRule;
 use antecedent_core::{
@@ -181,6 +185,39 @@ fn joint_recalculation(malformed: bool, seed: u64) {
     assert_eq!(result.is_err(), malformed);
 }
 
+fn update_request(step: UpdateStep, ids: Vec<u64>, values: Vec<f64>, tau: f64) -> UpdateRequest {
+    let groups = ids.iter().map(|id| if id % 2 == 0 { "a" } else { "b" }.to_owned()).collect();
+    UpdateRequest {
+        model: UpdateModel::HierarchicalNormal {
+            within_variance: 1.0,
+            grand_mean_prior: None,
+            tau_support: vec![tau],
+            tau_probabilities: vec![1.0],
+            target: None,
+        },
+        lineage: "cohort".into(),
+        step,
+        observations: UpdateObservations::Grouped { ids, groups, values },
+        summary: PosteriorSummarySpec::default(),
+        utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.0 },
+    }
+}
+
+fn retained_update(malformed: bool, seed: u64) {
+    let context = ExecutionContext::production(seed, 1);
+    let mut session = UpdateSession::new();
+    let start = update_request(UpdateStep::Start, vec![0, 1], vec![2.0, 0.0], 1.0);
+    execute_update_with_receipt(&mut session, &start, &context).expect("a valid start");
+    // A reused identity (malformed) or a new one (well formed) on an append.
+    let id = if malformed { 1 } else { 2 };
+    let append = update_request(UpdateStep::Append, vec![id], vec![4.0], 1.0);
+    let result = execute_update_with_receipt(&mut session, &append, &context);
+    assert_eq!(result.is_err(), malformed);
+    if malformed {
+        assert_eq!(session.observation_ids().expect("the state is kept"), vec![0, 1]);
+    }
+}
+
 #[cfg(test)]
 #[test]
 fn compiled_participant_run_rejects_missing_arm_truth() {
@@ -207,6 +244,13 @@ fn compiled_sample_split_refuses_an_empty_analysis_partition() {
 fn compiled_joint_recalculation_refuses_zero_noise_variance() {
     joint_recalculation(false, 19);
     joint_recalculation(true, 19);
+}
+
+#[cfg(test)]
+#[test]
+fn compiled_retained_update_refuses_a_reused_observation_identity() {
+    retained_update(false, 23);
+    retained_update(true, 23);
 }
 
 fn cpdag_completions(cancel: bool, seed: u64) {
@@ -875,7 +919,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Some((&lane, payload)) = data.split_first() else { return };
     let seed = payload.iter().take(8).fold(0_u64, |acc, byte| (acc << 8) | u64::from(*byte));
     let unusual = payload.first().is_some_and(|byte| byte & 1 != 0);
-    match lane % 10 {
+    match lane % 11 {
         0 => participant(unusual, seed),
         1 => learned_regimes(unusual, seed),
         2 => split_discovery(unusual, seed),
@@ -886,6 +930,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         7 => measured_structure(unusual, seed),
         8 => statistical::estimate_statistical_retained(unusual, seed),
         9 => ranking::rank_unverified(seed),
+        10 => retained_update(unusual, seed),
         _ => unreachable!(),
     }
 });

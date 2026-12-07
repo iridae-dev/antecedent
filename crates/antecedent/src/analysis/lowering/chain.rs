@@ -3403,3 +3403,39 @@ crate::support::statement! {
         claims only what the recomputed nodes claim. A node whose recomputation disagrees \
         refuses. Nothing beyond the estimand and scope is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RecalculationHierarchicalUpdate,
+    states: "Can a hierarchical normal posterior over groups be updated exactly with disjoint \
+        new observations and agree with batch recomputation over every observation absorbed? \
+        Estimand: Posterior mean and standard deviation of the grand mean or of one named group \
+        effect, from per-group counts and sums with known within-group variance, a declared \
+        normal or flat prior on the grand mean and a declared finite prior on the between-group \
+        scale. Graph: No causal graph; exchangeable group effects as declared. Scope: One \
+        evidence lineage and one specification. An update is accepted only for observation \
+        identities not yet absorbed, under the same specification and lineage; reused \
+        identities, a changed specification or lineage, or an append without a retained state \
+        are refused and leave the session unchanged. A start with a retained state is a refit \
+        from the supplied observations. The posterior is the exact finite mixture of the \
+        existing normal-normal borrowing and equals the batch computation over the union of the \
+        observations. Point-only moments with not_measured calibration; no interval, coverage \
+        or population guarantee.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RecalculationReweightedUpdate,
+    states: "Can a Bayesian logistic or Poisson regression posterior kept as weighted draws be \
+        updated with disjoint new observations, with a typed refusal when the weights degenerate? \
+        Estimand: Posterior mean, standard deviation, quantiles and tail probability of one \
+        coefficient under a declared independent Gaussian prior. Graph: No causal graph; the \
+        supplied design matrix defines the regression. Scope: One evidence lineage and one \
+        specification. Draws come from the Laplace approximation of the first fit and carry \
+        self-normalized importance weights against the exact unnormalized posterior; an update \
+        multiplies each weight by the likelihood of the new observations. Reused observation \
+        identities, a changed specification or lineage, or an append without a retained state \
+        are refused. An update that leaves fewer effective draws than the declared fraction is \
+        refused as requiring a refit; a start with the supplied observations is the refit. The \
+        weights equal the batch weights at the same draws; agreement with a refit or exact \
+        enumeration holds to Monte Carlo error governed by the effective sample size. \
+        not_measured calibration; no coverage or posterior guarantee.",
+}

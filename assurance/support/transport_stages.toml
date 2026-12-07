@@ -9789,3 +9789,21 @@ route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
 record = "design_based.fixed_graph_conditional_mechanism_sensitivity"
+
+[[routes]]
+id = "propagation_chain.recalculation_hierarchical_update"
+route = "antecedent.recalc_update.UpdateSession.execute"
+graph = "No causal graph; exchangeable group effects as declared."
+evidence = "Grouped observations with known within-group variance, a declared grand-mean prior and a declared finite between-group scale prior."
+functional = "posterior mean and standard deviation of the grand mean or one group effect"
+guarantee = "exact_conjugate_update_equals_batch_recomputation_point_only"
+limits = "Disjoint new observation identities under the same specification and lineage; otherwise a typed refusal. Moments only, not_measured calibration, no interval."
+
+[[routes]]
+id = "propagation_chain.recalculation_reweighted_update"
+route = "antecedent.recalc_update.UpdateSession.execute"
+graph = "No causal graph; the supplied design matrix defines the regression."
+evidence = "Logistic or Poisson observations under a declared independent Gaussian prior, retained as Laplace-proposal draws with importance weights."
+functional = "posterior mean, standard deviation, quantiles and tail probability of one coefficient"
+guarantee = "weights_equal_batch_weights_and_agree_with_refit_to_monte_carlo_error_point_only"
+limits = "Disjoint new observation identities under the same specification and lineage; effective sample size below the declared fraction requires a refit; not_measured calibration."

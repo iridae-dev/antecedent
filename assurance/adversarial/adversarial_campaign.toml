@@ -6305,3 +6305,9 @@ id = "surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies
 kind = "invalid"
 runner = "rust"
 test = "compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
+
+[[cases]]
+id = "surface.compiled_retained_update_refuses_a_reused_observation_identity"
+kind = "invalid"
+runner = "rust"
+test = "compiled_retained_update_refuses_a_reused_observation_identity"

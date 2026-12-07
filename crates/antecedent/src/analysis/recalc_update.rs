@@ -136,6 +136,7 @@ impl UpdateObservations {
         }
     }
 
+    // Identity site design.recalc_update.UpdateObservations.bytes (assurance/identity/identity_sites.toml)
     fn bytes(&self) -> Vec<u8> {
         let mut fields = Fields::new().len(self.len());
         match self {
@@ -772,7 +773,14 @@ pub fn execute_update_with_receipt(
 ) -> Result<UpdateOutcome, RecalcRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        crate::planner::lowered::ProgramCell::RecalculationBayesian,
+        match request.model {
+            UpdateModel::HierarchicalNormal { .. } => {
+                crate::planner::lowered::ProgramCell::RecalculationHierarchicalUpdate
+            }
+            UpdateModel::ReweightedGlm { .. } => {
+                crate::planner::lowered::ProgramCell::RecalculationReweightedUpdate
+            }
+        },
         "antecedent.recalc_update.UpdateSession.execute",
     )?;
     if ctx.cancellation.is_cancelled() {
@@ -895,6 +903,97 @@ mod tests {
         }
     }
 
+    /// A start on one value in each of two groups and an append of a third value reach the
+    /// hand posterior of a point-mass between-group scale of 1 with within variance 1 and a
+    /// flat grand mean: group a (values 2 and 4, variance 1/2 for its mean, weight 2/3 on its
+    /// mean) and group b (value 0, variance 1, weight 1/2 on its value) give precisions 2/3 and
+    /// 1/2, a grand mean 12/7 with variance 6/7, and group a effect
+    /// 2/3 * 3 + 1/3 * 12/7 = 18/7 with variance 2/3 * 1/2 + (1/3)^2 * 6/7 = 3/7.
+    #[test]
+    fn hierarchical_update_matches_the_hand_posterior_over_all_observations() {
+        crate::evidence_unit!("capability", "propagation_chain.recalculation_hierarchical_update");
+        let ctx = antecedent_core::ExecutionContext::for_tests(3);
+        let point_mass = |step, ids: Vec<u64>, groups: &[&str], values: Vec<f64>, target| {
+            let mut request = hierarchical(step, ids, groups, values);
+            request.model = UpdateModel::HierarchicalNormal {
+                within_variance: 1.0,
+                grand_mean_prior: None,
+                tau_support: vec![1.0],
+                tau_probabilities: vec![1.0],
+                target,
+            };
+            request
+        };
+        let mut session = UpdateSession::new();
+        let started = execute_update_with_receipt(
+            &mut session,
+            &point_mass(UpdateStep::Start, vec![0, 1], &["a", "b"], vec![2.0, 0.0], None),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(started.receipt.totals().identifications, 1);
+        let grand = execute_update_with_receipt(
+            &mut session,
+            &point_mass(UpdateStep::Append, vec![2], &["a"], vec![4.0], None),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(grand.receipt.totals().identifications, 0);
+        assert_eq!(grand.receipt.totals().model_fits, 1);
+        assert_eq!((grand.work.observations_absorbed, grand.work.observations_total), (1, 3));
+        let UpdateLaw::ExactMixture { mean, standard_deviation, support_points } = grand.law else {
+            panic!("a hierarchical update summarizes an exact mixture");
+        };
+        assert_eq!(support_points, 1);
+        assert!((mean - 12.0 / 7.0).abs() < 1e-12, "{mean}");
+        assert!(
+            (standard_deviation - (6.0_f64 / 7.0).sqrt()).abs() < 1e-12,
+            "{standard_deviation}"
+        );
+        // The group-a effect, by the same retained statistics after a re-summary request.
+        let mut targeted = UpdateSession::new();
+        execute_update_with_receipt(
+            &mut targeted,
+            &point_mass(
+                UpdateStep::Start,
+                vec![0, 1],
+                &["a", "b"],
+                vec![2.0, 0.0],
+                Some("a".into()),
+            ),
+            &ctx,
+        )
+        .unwrap();
+        let group = execute_update_with_receipt(
+            &mut targeted,
+            &point_mass(UpdateStep::Append, vec![2], &["a"], vec![4.0], Some("a".into())),
+            &ctx,
+        )
+        .unwrap();
+        assert!((group.law.mean() - 18.0 / 7.0).abs() < 1e-12, "{}", group.law.mean());
+        assert!(
+            (group.law.standard_deviation() - (3.0_f64 / 7.0).sqrt()).abs() < 1e-12,
+            "{}",
+            group.law.standard_deviation()
+        );
+        session.check_against_batch().unwrap();
+    }
+
+    #[test]
+    fn observation_order_and_values_enter_the_snapshot_identity() {
+        let grouped =
+            |ids: Vec<u64>, groups: &[&str], values: Vec<f64>| UpdateObservations::Grouped {
+                ids,
+                groups: groups.iter().map(|g| (*g).to_owned()).collect(),
+                values,
+            };
+        let base = grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.0]);
+        assert_eq!(base.bytes(), grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.0]).bytes());
+        assert_ne!(base.bytes(), grouped(vec![1, 0], &["b", "a"], vec![2.0, 1.0]).bytes());
+        assert_ne!(base.bytes(), grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.5]).bytes());
+        assert_ne!(base.bytes(), grouped(vec![0, 1], &["a", "a"], vec![1.0, 2.0]).bytes());
+    }
+
     #[test]
     fn an_update_counts_no_identification_and_equals_the_batch_start() {
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
@@ -992,7 +1091,8 @@ mod glm_tests {
     }
 
     #[test]
-    fn a_reweighted_update_matches_batch_weights_and_exact_enumeration() {
+    fn reweighted_update_matches_batch_weights_and_exact_enumeration() {
+        crate::evidence_unit!("capability", "propagation_chain.recalculation_reweighted_update");
         let ctx = antecedent_core::ExecutionContext::for_tests(11);
         let mut session = UpdateSession::new();
         let started = execute_update_with_receipt(
