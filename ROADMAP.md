@@ -75,6 +75,61 @@ Done when:
 
 If Aeneas cannot translate the chosen Rust code at a reasonable cost, use a direct Rust verifier or verify a smaller kernel. Proof scope is not widened to justify a tool that does not fit.
 
+### Assess and reuse existing observations
+
+A host can have observations before it has a study design. Start from a scientific
+question about two actions or two prespecified policies and an outcome. Declare the
+population, eligibility, the time at which each action can be taken, the information
+available before it, and the outcome horizon. Use the existing compiled observational
+and longitudinal query routes to assess which parts of the question the observations
+can answer. Keep an observed group comparison, a causal estimate under declared
+premises, and an identification obligation distinct. Retain the source snapshot,
+adjustment and overlap diagnostics, and any material limits from missing history or
+follow-up. [Observational policies](docs/guides/heterogeneous-effects-and-policies.md#observational-policy-value)
+· [Longitudinal regimes](docs/guides/temporal-designs.md)
+
+Carry eligible evidence into the existing prior and study-ranking contracts. Require
+matching estimands and units, stable source observation identities, and an explicit
+transport or scientific mapping when the source and target differ. If an observation
+only supports an association, keep it available for hypothesis formation or an
+explicit sensitivity scenario and name the evidence needed for a causal reading.
+Retain the borrowing weight and provenance beside a weak-prior comparison. Let the
+host use the existing study ranking and decision criteria to choose a follow-up
+design, with a predeclared response to disagreement and a trial-only reading.
+[Prior transfer](docs/priors.md) · [Study ranking](docs/design-ranking.md)
+
+Deliver this first as a documented Python workflow and an end-to-end verification
+case composed from the existing contracts. The case should distinguish a misleading
+unadjusted comparison from a known causal effect, refuse a policy whose actions lack
+support in the relevant histories, and refuse a prior that changes the outcome
+horizon or reuses the same observations as new evidence. Exercise agreement and
+disagreement with independent follow-up evidence and verify that neither path changes
+the standing of the earlier claim. Add a typed adapter only where an existing
+producer cannot express a consumer's required binding.
+
+### Carry evidence across study and decision contracts
+
+Start with one decision that asks for evidence, accepts a supported study's result,
+and recomputes when that evidence changes. Use scientific quantities, existing
+producer and consumer artifacts, and the evidence ledger for that handoff.
+Add Antecedent adapters where a step currently loses a premise or identity.
+[Scientific interfaces](docs/guides/build/scientific-interfaces.md) · [Evidence ledger](docs/evidence-ledger.md)
+
+- **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
+  supported adaptive-inference route. Bind the assignment policy, probabilities at
+  assignment, exposures, outcome availability, looks and stopping rule to the delivered
+  evidence. Verify that replay preserves the interpretation and calibration of the
+  supported procedure. [Adaptive inference](docs/adaptive-inference.md)
+- **Transfer and measurement bridges.** Verify a source-to-target mapping on one
+  held-out hybrid study, and reuse its artifact only for matching populations, regimes
+  and outcomes. Preserve uncertainty and dependence when combining overlapping sources.
+  Treat export privacy and scientific overlap as independent checks. [Scientific bridges](docs/scientific-bridges.md)
+- **Externally produced decision inputs.** Exercise one retained joint predictive law
+  from a specialized simulator through a decision contract with action-specific outcomes.
+  Extend prospective valuation beyond the scalar-affine route only when a concrete
+  decision requires it, with explicit utility, dependence and replay semantics.
+  [Design ranking](docs/design-ranking.md) · [Composition verification](docs/composition-verification.md)
+
 ## 3.2: Scientific state and contracts
 
 3.2 applies the tools to the parts of Antecedent that track what a result is allowed to claim over time: the evidence ledger, reuse of prepared studies, and exported artifacts. These behave as state machines, so the main techniques are transition specifications and model checking, with generated traces replayed against the Rust code.
