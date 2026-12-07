@@ -164,22 +164,11 @@ Gaussian coefficient prior. The prior supplies no identifying premise.
 
 ## Regime survival
 
-Rows per subject run `0, 1, 2, ...` while at risk. Confounders are recorded at the start of the
-period, then treatment, then censoring during the period (`censored = 1`, event unobserved) or
-the event. The target is `S_1(K) - S_0(K)`. Sequential exchangeability of treatment and
-censoring given the measured history is declared. Positivity of both regimes is declared. The
-floor is `min_probability`. Consistency is declared. These are not checked. The frequentist
-estimate is the plug-in parametric g-formula. A pooled logistic hazard on the uncensored
-person-periods is fitted by maximum likelihood. A Gaussian linear confounder transition is
-fitted by maximum likelihood. Each subject's baseline confounders are carried forward under
-each regime on fixed random paths shared across regimes. The fitted hazards are multiplied
-out. The interval refits both models in every subject-bootstrap replicate. It takes the
-percentile interval. The model fits are inside it. The treatment model is fitted only to
-hold the regime probabilities to the floor. The Bayesian posterior factorizes the trajectory
-likelihood into a conjugate Gaussian confounder transition and Laplace pooled-logistic laws
-for treatment, censoring, and the hazard. It evaluates the parametric g-formula per draw with
-common random numbers across regimes. The treatment and censoring posteriors report the share
-of draws below the positivity floor.
+Rows for each subject run `0, 1, 2, ...` while at risk. In each period, confounders are recorded first, then treatment, followed by either censoring (`censored = 1`, event unobserved) or the event. The target is `S_1(K) - S_0(K)`. The analysis declares sequential exchangeability of treatment and censoring given measured history, positivity for both regimes with floor `min_probability`, and consistency. It does not check those premises.
+
+The Frequentist estimate is a plug-in parametric g-formula. Maximum likelihood fits a pooled logistic hazard on uncensored person-periods and a Gaussian linear confounder transition. Each subject's baseline confounders are carried forward under each regime on shared fixed random paths, and fitted hazards are multiplied out. A subject bootstrap refits both models in each replicate and uses a percentile interval; the treatment model is fitted only to enforce the regime-probability floor.
+
+The Bayesian posterior factorizes the trajectory likelihood into a conjugate Gaussian confounder transition and Laplace pooled-logistic laws for treatment, censoring and hazard. It evaluates the parametric g-formula per draw with common random numbers across regimes. Treatment and censoring posteriors report the share of draws below the positivity floor.
 
 ## Check whether a mechanism changed, and roll fitted dynamics forward
 

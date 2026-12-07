@@ -21,13 +21,9 @@ The [full refusal reference](../reference/refusal-codes.md) lists registered det
 
 ## Read a refusal in code
 
-Workflow operations such as `ant.analyze`, `ant.estimate` and `ant.load` return a
-scientific refusal as a value. `outcome.refusal` carries `code`, `detail`, `offending` and
-`remedy`. `require_success(outcome)` raises it when you prefer an exception (see
-[how a refusal reaches you](../concepts/refusals.md#how-a-refusal-reaches-you)). A stage
-function that returns its result directly raises a subclass of
-`antecedent.errors.StructuredRefusal`. That class exposes the same machine-readable fields on
-every subclass. Branch on `code` and `detail`, not on the message text:
+Workflow operations such as `ant.analyze`, `ant.estimate` and `ant.load` return a scientific refusal as a value. `outcome.refusal` carries its `code`, `detail`, `offending` field and `remedy`. Use `require_success(outcome)` if you prefer the refusal to raise; see [how a refusal reaches you](../concepts/refusals.md#how-a-refusal-reaches-you).
+
+A stage function that returns directly raises a subclass of `antecedent.errors.StructuredRefusal`, with the same machine-readable fields. Branch on `code` and `detail`, not the message text:
 
 ```python
 from antecedent import msm_sensitivity

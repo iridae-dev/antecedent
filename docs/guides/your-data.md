@@ -19,7 +19,9 @@ The recipe below writes a temporary CSV so that it runs without a shipped datase
 
 <!-- example: examples/python/your_data.py -->
 
-The simulated effect is 2. The script checks that the estimate lies within 0.3 of it. `study.inspect()` reports what preparation established before any fit. `result.answer.value` is the estimate. `result.inspect().calibration.status` says whether a measured coverage record supports its interval, and `result.measurement` what the records of its unit say about each product (see [read a result](../start/reading-a-result.md)). On your table the estimate is an effect only under the graph you declare. Nothing in the recipe tests that graph. The recipe stops at a missing required value. It does not fill or drop that value. For your data, choose and document an observation policy before preparing the analysis. See [the observation contract](../observation-contract.md).
+The simulated effect is 2, and the script checks that its estimate is within 0.3. `study.inspect()` shows what preparation established before fitting; `result.answer.value` gives the estimate. `result.inspect().calibration.status` describes whether a matching measurement supports the interval, and `result.measurement` reports the unit's product evidence. See [read a result](../start/reading-a-result.md).
+
+For your own data, an effect interpretation still depends on the declared graph; this recipe does not test that graph. It stops at a missing required value rather than filling or dropping it. Choose and document an observation policy before preparing your analysis; see [the observation contract](../observation-contract.md).
 
 Use numeric columns for this recipe. Inspect categorical encodings before generalizing it. See [Python workflow options](../python-options.md) for populations and data settings, and [preflight diagnostics](preflight-diagnostics.md) for fit-free checks.
 

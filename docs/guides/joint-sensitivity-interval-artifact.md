@@ -4,10 +4,7 @@ A [joint mechanism sensitivity range](joint-mechanism-sensitivity.md) describes 
 
 ## When to use it
 
-Use it when you report a sensitivity range from counted data and a reader, a reviewer or a later
-job needs to confirm the interval. The artifact holds the declared box, the seed, the replicate
-count and the level. A second party replays all of it from the bytes. They get either the same
-numbers or a refusal.
+Use this artifact when a reader, reviewer or later job needs to check an interval around a sensitivity range from counted data. It retains the declared box, seed, replicate count and level. The second party replays from the bytes and receives the same numbers or a refusal.
 
 If your source law is an exact supplied law with no counts, there is no sampling uncertainty.
 The interval refuses with `exact_supplied_law_no_sampling_uncertainty`.

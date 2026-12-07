@@ -96,14 +96,9 @@ and then the parent optimum puts `R_W` on `argmax_w D+(w)`:
 
     U = (1 - e_W) sum_w P_W(w) D+(w) + e_W max_w D+(w).
 
-The lower end is symmetric, with `D-(w) = (1 - e_Y) Delta(w) - e_Y (y_max - y_min)`
-and a min over `w`. The cost is O(strata x categories). The code computes the
-kernel stage with the unchanged one-factor `DiscreteKernelSensitivity` evaluator, which
-gives `A = sum_w P_W(w) D+(w)`, and then `U = A + e_W max(max_w D+(w) - A, 0)`.
-The clamp only removes rounding, since `max >= average` holds exactly. At
-`e_W = 0` the kernel stage is returned unchanged, so a single kernel factor is
-bit-equal to the one-factor output on every law the route accepts (the one-factor route also
-evaluates a law whose parent mass is far from one, which this route refuses).
+The lower end is symmetric: use `D-(w) = (1 - e_Y) Delta(w) - e_Y (y_max - y_min)` and take the minimum over `w`. The cost is O(strata × categories). The unchanged one-factor `DiscreteKernelSensitivity` evaluator computes `A = sum_w P_W(w) D+(w)`; the parent stage then gives `U = A + e_W max(max_w D+(w) - A, 0)`. The clamp removes rounding only, since the maximum is at least the average exactly.
+
+At `e_W = 0`, the kernel stage is returned unchanged. A single kernel factor is therefore bit-equal to the one-factor output for every law this route accepts. The one-factor route also accepts laws with parent mass far from one; this joint route refuses them.
 
 **Numerical check (not a proof).** The test
 `exact_range_equals_brute_force_vertex_enumeration`

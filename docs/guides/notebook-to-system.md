@@ -26,7 +26,9 @@ The script declares a graph, an average effect and a synthetic table. `ant.prepa
 
 ## 4. Prepare again when the scientific design changes
 
-The second study names randomized assignments and unit IDs by column. A changed assignment column makes `ant.rebind` refuse. The refusal names `ant.prepare` as the remedy. The preceding successful result stays intact. Outcome-only rebinding keeps the design. `ant.prepare(changed_design, ...)` creates a new study. It resolves the named declarations and repeats scientific checks. Reversing assignments reverses the effect in this example.
+The second study names randomized assignments and unit IDs by column. Changing the assignment column makes `ant.rebind` refuse and name `ant.prepare` as the remedy; the preceding successful result remains intact. Outcome-only rebinding, by contrast, retains the design.
+
+`ant.prepare(changed_design, ...)` creates a new study, resolves the named declarations and repeats scientific checks. In this example, reversing the assignments reverses the effect.
 
 ## 5. Bind a mean to a consumer's scientific quantity
 

@@ -56,7 +56,11 @@ The initial-state law may be shifted. The utility may be shifted when you supply
 
 ## Adaptive trial as a source
 
-The trial is analysed through its `AdaptiveDesignContract`. That contract holds the assignment history, realized probabilities, exposure history, outcome availability and delay, interim analyses and stopping rule. Without it the trial is refused. It is never analysed as if it were fixed. The request names the trial's own population (`trial_population`). That name is non-blank, different from the target, and the selection diagram's source population. A stratum law declared invariant is checked against the trial's own stratum law over its enrolled units (tolerance 1e-9). A declaration the trial contradicts is refused. The stratum law may be shifted. The outcome given stratum and arm must be invariant. For every target stratum with positive mass and both compared arms, the trial must hold units whose realized assignment probability is at or above the declared floor. The estimator is the self-normalized inverse-realized-probability mean per stratum and arm, standardized to the target law. There is no interval.
+The trial's `AdaptiveDesignContract` records assignment history, realized probabilities, exposure history, outcome availability and delay, interim analyses and stopping rule. Without it the trial is refused, not treated as a fixed design. The request names its non-blank `trial_population`, distinct from the target and equal to the selection diagram's source population.
+
+An invariant stratum-law declaration is checked against the trial's enrolled-unit law at tolerance 1e-9; a contradicted declaration is refused. The stratum law may shift, but the outcome given stratum and arm must be invariant. For every positive-mass target stratum and both compared arms, the trial must contain units whose realized assignment probability meets the declared floor.
+
+The estimator computes a self-normalized inverse-realized-probability mean within each stratum and arm, then standardizes to the target law. It returns no interval.
 
 ## Period shift
 
