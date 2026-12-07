@@ -34173,3 +34173,85 @@ role_allocation_note = "check_against_batch recomputes from the retained observa
 truth_grid_allocation = "Exact grid enumeration of the unnormalized posterior over both coefficients; agreement is to Monte Carlo error governed by the effective sample size."
 allocated_coverage_records = []
 inherited_coverage_records = []
+
+[[record]]
+id = "design_based.adaptive_choice_arrival"
+capability = "design_based.adaptive_choice_arrival"
+evidence_family = "A retained adaptive choice experiment: its declared design space, selection rule, stopping rule and participant namespace bound into the proposal, and the delivered task and response log."
+provider = "The declared Luce choice likelihood on a finite weight grid, the declared selection rule re-executed on the recorded history, and the original compiled decision."
+inference_claim = "point_only"
+owners = ["antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = []
+identity_inputs = ["canonical plan declaration", "retained task and response log bytes", "participant namespace and observation identities", "grid posterior masses and profile means"]
+wire_changes = ["No new retained wire format; the route reads artifacts and logs already retained by its checked arrival producer."]
+compatibility = "Additive: the route is entered as one compiled program by the checked arrival producer and does not change the decision compiler."
+search = false
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/adaptive_choice_arrival.rs"]
+surface_values = []
+refusals = []
+routes = [{ name = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", claim = "point_only", covers = ["design_based.adaptive_choice_arrival"] }]
+fixtures = [{ id = "design.adaptive_choice_arrival.hand_enumeration.truth", role = "truth", intent = "Two profiles, one task and responses first, first, second on the grid 1/4, 2/4, 3/4 give posterior masses 0.15, 0.4, 0.45 and mean weights 0.575, 0.425." }]
+surface_pyo3 = ["python/src/proposal_arrival_api.rs"]
+surface_exports = ["python/antecedent/proposal_arrival.py"]
+owned_exports = []
+
+[[record.inference_outputs]]
+fields = ["posterior mean values", "aligned posterior rows and masses"]
+method = "exact finite enumeration or fixed quantile quadrature"
+boundary = "Model-conditional point values. No standard error, interval or calibration is claimed."
+truth_design = "A hand enumeration in the source fixture."
+method_source = "registry positive numerical fixture"
+nominal_level = "not_applicable"
+id = "adaptive_choice_arrival.1"
+owner = "antecedent"
+operation_or_object = "adaptive_choice_arrival"
+public_producers = ["antecedent.proposals.ProposalBundle.recompute_decision"]
+closed_producers = []
+independent_consumers = ["antecedent.proposal_arrival.consume_arrival_decision"]
+truth_fixtures = ["crates/antecedent/tests/adaptive_choice_arrival_exact.rs::grid_posterior_matches_the_hand_enumeration"]
+acceptance_threshold = "Numerical verification at the fixture tolerance; no nominal error-rate threshold applies."
+role_allocation_note = "The producer is the checked arrival route; the consumer replays the retained receipt."
+truth_grid_allocation = "A single hand-enumerated fixture."
+allocated_coverage_records = []
+
+[[record]]
+id = "design_based.aligned_arrival_posterior"
+capability = "design_based.aligned_arrival_posterior"
+evidence_family = "A replayed adaptively allocated participant source and protocol with completed binary responses in the active and control arms."
+provider = "The retained procedure's participant posterior quadrature and the original compiled decision."
+inference_claim = "point_only"
+owners = ["antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = []
+identity_inputs = ["retained participant procedure identity", "participant rows by arm and success count", "arm and coordinate mapping", "posterior rows and masses"]
+wire_changes = ["No new retained wire format; the route reads artifacts and logs already retained by its checked arrival producer."]
+compatibility = "Additive: the route is entered as one compiled program by the checked arrival producer and does not change the decision compiler."
+search = false
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"]
+surface_values = []
+refusals = []
+routes = [{ name = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", claim = "point_only", covers = ["design_based.aligned_arrival_posterior"] }]
+fixtures = [{ id = "design.aligned_arrival_posterior.hand_enumeration.truth", role = "truth", intent = "Independent arms with Beta(5, 5) and Beta(8, 2) posteriors have mean rates 0.5 and 0.8, contrast 0.3 and mean product 0.4." }]
+surface_pyo3 = ["python/src/proposal_arrival_api.rs"]
+surface_exports = ["python/antecedent/proposal_arrival.py"]
+owned_exports = []
+
+[[record.inference_outputs]]
+fields = ["posterior mean values", "aligned posterior rows and masses"]
+method = "exact finite enumeration or fixed quantile quadrature"
+boundary = "Model-conditional point values. No standard error, interval or calibration is claimed."
+truth_design = "A hand enumeration in the source fixture."
+method_source = "registry positive numerical fixture"
+nominal_level = "not_applicable"
+id = "aligned_arrival_posterior.1"
+owner = "antecedent"
+operation_or_object = "aligned_arrival_posterior"
+public_producers = ["antecedent.proposals.ProposalBundle.recompute_decision"]
+closed_producers = []
+independent_consumers = ["antecedent.proposal_arrival.consume_arrival_decision"]
+truth_fixtures = ["crates/antecedent/tests/aligned_arrival_posterior_exact.rs::independent_arm_rates_match_the_beta_posterior_moments"]
+acceptance_threshold = "Numerical verification at the fixture tolerance; no nominal error-rate threshold applies."
+role_allocation_note = "The producer is the checked arrival route; the consumer replays the retained receipt."
+truth_grid_allocation = "A single hand-enumerated fixture."
+allocated_coverage_records = []

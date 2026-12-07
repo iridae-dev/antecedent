@@ -2355,6 +2355,13 @@ const PINNED: &[(C, R, &str, F)] = &[
         "JointParticipantInferenceDecision",
         F::Structural,
     ),
+    (C::AdaptiveChoiceArrival, R::AdaptiveChoiceArrival, "AdaptiveChoiceArrival", F::DesignBased),
+    (
+        C::AlignedArrivalPosterior,
+        R::AlignedArrivalPosterior,
+        "AlignedArrivalPosterior",
+        F::DesignBased,
+    ),
 ];
 
 #[test]

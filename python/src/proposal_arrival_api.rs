@@ -553,6 +553,105 @@ fn checked_adaptive_proposal_arrival_decision(
 }
 
 #[pyfunction]
+fn adaptive_choice_plan_identity(plan_json: &str) -> PyResult<String> {
+    if plan_json.len() > 256 * 1024 {
+        return Err(crate::CausalResourceError::new_err("choice plan exceeds bounds"));
+    }
+    let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
+        serde_json::from_str(plan_json).map_err(invalid)?;
+    plan.identity().map_err(value_err)
+}
+
+#[pyfunction]
+fn replay_adaptive_choice_observation_ids(
+    py: Python<'_>,
+    artifact: &[u8],
+    retained_id: &str,
+    plan_json: &str,
+    seed: u64,
+) -> PyResult<Vec<String>> {
+    if plan_json.len() > 256 * 1024 || artifact.len() > MAX_ARRIVAL_BYTES {
+        return Err(crate::CausalResourceError::new_err("choice log exceeds bounds"));
+    }
+    let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
+        serde_json::from_str(plan_json).map_err(invalid)?;
+    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_id)
+        .map_err(|e| value_err(e.to_string()))?;
+    let bytes = artifact.to_vec();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting(
+            &bytes, &retained, &plan, &ctx,
+        )
+        .map_err(value_err)
+    })
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn checked_adaptive_choice_proposal_arrival_decision(
+    py: Python<'_>,
+    repair: &[u8],
+    ranking: &[u8],
+    artifact: &[u8],
+    delivery_json: &str,
+    proposal: &str,
+    contract_json: &str,
+    seed: u64,
+) -> PyResult<(String, Vec<u8>, String)> {
+    use antecedent::analysis::checked_arrival_decision::{
+        AdaptiveChoiceArrivalRequest, CheckedArrivalDecisionReceipt,
+    };
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Delivery {
+        candidate_id: String,
+        plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan,
+        retained_artifact_identity: String,
+    }
+    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
+        || artifact.len() > antecedent::analysis::adaptive_choice_arrival::MAX_CHOICE_LOG_BYTES
+        || delivery_json.len() > 512 * 1024
+    {
+        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
+    }
+    let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
+        crate::repair_api::REPAIR_PREFIX,
+        repair,
+        "repair",
+    )?;
+    let stored = antecedent::analysis::repair::RepairReportArtifact::from_bytes(&repair_artifact)
+        .map_err(|error| value_err(error.to_string()))?;
+    crate::repair_api::check_schema_names(&stored, &names)?;
+    let delivery: Delivery = serde_json::from_str(delivery_json).map_err(invalid)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
+        .map_err(failure)?;
+    let request = AdaptiveChoiceArrivalRequest {
+        repair_artifact,
+        ranking_artifact: ranking.to_vec(),
+        candidate_id: delivery.candidate_id,
+        plan: delivery.plan,
+        artifact: artifact.to_vec(),
+        retained_artifact_identity: delivery.retained_artifact_identity,
+    };
+    let proposal = proposal.to_owned();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        let (receipt, result, source) =
+            CheckedArrivalDecisionReceipt::produce_adaptive_choice_expecting(
+                request, &proposal, contract, &ctx,
+            )
+            .map_err(checked_failure)?;
+        let (_, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        Ok((
+            checked_result(&result, &source)?,
+            receipt.to_bytes().map_err(checked_failure)?,
+            replay_metadata(&source, evidence)?,
+        ))
+    })
+}
+
+#[pyfunction]
 fn consume_checked_proposal_arrival_decision(
     py: Python<'_>,
     artifact: &[u8],
@@ -587,6 +686,9 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(checked_longitudinal_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(adaptive_arrival_plan_identity, m)?)?;
     m.add_function(wrap_pyfunction!(checked_adaptive_proposal_arrival_decision, m)?)?;
+    m.add_function(wrap_pyfunction!(adaptive_choice_plan_identity, m)?)?;
+    m.add_function(wrap_pyfunction!(replay_adaptive_choice_observation_ids, m)?)?;
+    m.add_function(wrap_pyfunction!(checked_adaptive_choice_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(consume_checked_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(estimate_proposal_arrival, m)?)?;

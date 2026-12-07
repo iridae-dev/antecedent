@@ -11,7 +11,7 @@ implementation_deviations = [
   "Declared zero correlation retains its original equally weighted Beta quantile grid. Correlated support retains each native quadrature node's posterior mass and compresses the conditional arm grids to equal-mass bins represented by conditional means within a total support bound of 65,536 rows.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_adaptive_proposal_arrival.py", "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"]
+test_sources = ["python/tests/test_adaptive_proposal_arrival.py", "crates/antecedent/tests/aligned_arrival_posterior_exact.rs", "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -25,7 +25,7 @@ record_sha256 = "4acca650c34a2d7249fb52dfdcee695ea109fd994c9fcf72cb0c609a9bafbeb
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
-items = ["fn replay_adaptive_arrival"]
+items = ["fn replay_adaptive_arrival", "fn aligned_arrival_posterior"]
 sha256 = "2de16791dd8b936775fce68643fcdceadcc479ff0f8ecacf5fb239230ba83f5d"
 
 [[non_algorithm_review.artifacts]]
@@ -39,3 +39,9 @@ role = "assertion"
 path = "python/tests/test_adaptive_proposal_arrival.py"
 items = ["fn shared_correlation_oracle", "fn test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay", "fn test_adaptive_arm_coordinates_refuse_realized_outcome_demand", "fn test_independent_adaptive_joint_posterior_replays"]
 sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
+items = ["fn independent_arm_rates_match_the_beta_posterior_moments"]
+sha256 = "0"

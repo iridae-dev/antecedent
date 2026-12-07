@@ -884,3 +884,11 @@ results = ["python/antecedent/regimes.py::GFormulaValue"]
 status = "caller_supplied_sequential_Q_and_probabilities"
 meaning = "A sequentially augmented regime value from caller-supplied Q scores and sequential probabilities; the library fits no nuisance, does not verify the cross-fitting, and makes no uncertainty claim."
 results = ["python/antecedent/regimes.py::DoublyRobustRegimeValue"]
+
+[[method_provenance]]
+unit = "design_based.adaptive_choice_arrival"
+records = ["adaptive_inference.adaptive_choice_arrival"]
+
+[[method_provenance]]
+unit = "design_based.aligned_arrival_posterior"
+records = ["adaptive_inference.aligned_arrival_posterior"]

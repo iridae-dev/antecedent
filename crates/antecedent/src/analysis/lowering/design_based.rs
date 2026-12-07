@@ -4116,3 +4116,38 @@ crate::support::statement! {
         network-dependent. The interval carries no measured coverage claim outside the earned \
         measurement record.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdaptiveChoiceArrival,
+    states: "What is the exact posterior of the profile weights of an adaptive choice experiment, \
+        given the task and response log it delivered against its declared plan? Estimand: the \
+        posterior mean choice weight of each declared profile and the aligned posterior over the \
+        declared finite weight grid. Graph: none; responses follow a Luce choice model over \
+        profile weights supported on positive multiples of one over the declared resolution, with \
+        Dirichlet-shaped prior mass. Scope: the log must follow its declaration: every presented \
+        task is in the declared design space and unseen by that participant, the recorded \
+        selection probabilities are positive, normalized and equal to the declared rule's \
+        probabilities on the recorded history, a deterministic rule selected the presented task, \
+        rows are unique and in enrolment order, and enrolment stopped at the first look where the \
+        declared margin was met or at the cap. Because each selection depends only on earlier \
+        recorded rows, the selection factors do not involve the weights and cancel in the \
+        posterior, so the fixed-design likelihood of the realized tasks is valid; selection that \
+        needs unrecorded information refuses. Participant rows, their snapshot and the draw of a \
+        randomized task are caller-attested. The posterior is model-conditional with calibration \
+        not_measured and no interval.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AlignedArrivalPosterior,
+    states: "What is the aligned posterior of the arm rates of an adaptively allocated \
+        participant trial, given its replayed participant source and protocol? Estimand: the \
+        posterior mean rate of each arm, their contrast and the finite aligned posterior over the \
+        arm rates. Graph: none; each participant's responses are binomial given the arm rate with \
+        the retained procedure's declared or estimated response correlation and resolved arm \
+        priors, and every arm informs an estimated shared correlation. Scope: the participant \
+        source and adaptive protocol are replayed by the original consumer; zero correlation uses \
+        the equally weighted Beta quantile grid and correlated support carries each quadrature \
+        node's posterior mass in at most 65,536 rows. The result is a deterministic finite \
+        approximation of posterior parameter uncertainty, not of realized outcomes, with \
+        calibration not_measured and no interval.",
+}

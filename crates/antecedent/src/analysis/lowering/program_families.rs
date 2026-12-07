@@ -1078,6 +1078,10 @@ macro_rules! program_families {
             RecalculationHierarchicalUpdate => PropagationChain;
             /// A Bayesian regression posterior kept as reweighted draws and updated with disjoint new observations.
             RecalculationReweightedUpdate => PropagationChain;
+            /// The exact posterior of an adaptive choice experiment's authenticated task and response log.
+            AdaptiveChoiceArrival => DesignBased;
+            /// The aligned posterior of an adaptively allocated participant trial's arm rates.
+            AlignedArrivalPosterior => DesignBased;
         }
     };
 }

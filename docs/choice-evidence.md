@@ -98,3 +98,7 @@ Hierarchical study ranking considers one new independent respondent making one o
 with within-respondent dependence retained. It refits the native hierarchical posterior for
 each possible count vector. It reports numerical diagnostics and marks pairwise ordering as
 uncertain; it does not establish a calibrated uncertainty claim.
+
+## Adaptive choice experiments
+
+Choice sets that depend on earlier responses (adaptive conjoint) are delivered through the proposal arrival route, not through the pooled Dirichlet contract above. A declared design space, selection rule, stopping rule and participant namespace are bound into the proposal; the delivered task and response log is authenticated by re-executing the rule on the recorded history, and its exact Luce-model posterior over a finite weight grid is replayed through the original decision with a current-use ledger check. Selection that depends only on recorded history leaves the choice likelihood unchanged; selection that needs unrecorded information is refused. See [arrived-study execution](conformance/proposals__arrival.md).

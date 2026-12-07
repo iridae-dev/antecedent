@@ -6508,3 +6508,27 @@ path = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMark
 source = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
 disposition = "forwarded"
 witness = "let step = self.advance_units(work, implementation, deliveries, ctx);"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_adaptive_choice_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let evidence = checked_adaptive_choice_arrival(request, expected_proposal, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
+source = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+disposition = "consumer"
+witness = "let authenticated = authenticate(plan, &parse_log(bytes)?)?;"
+
+[[row]]
+path = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
+disposition = "owner"
+unit = "AdaptiveChoiceArrival"
+route = "AdaptiveChoiceArrival"
+
+[[row]]
+path = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterior"
+disposition = "owner"
+unit = "AlignedArrivalPosterior"
+route = "AlignedArrivalPosterior"

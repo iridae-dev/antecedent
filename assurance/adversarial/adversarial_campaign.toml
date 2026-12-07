@@ -6365,3 +6365,15 @@ id = "surface.s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
 kind = "invalid"
 runner = "rust"
 test = "s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
+
+[[cases]]
+id = "surface.compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+kind = "invalid"
+runner = "rust"
+test = "compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+
+[[cases]]
+id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
+kind = "invalid"
+runner = "rust"
+test = "compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"

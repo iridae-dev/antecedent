@@ -9861,3 +9861,21 @@ evidence = "Logistic or Poisson observations under a declared independent Gaussi
 functional = "posterior mean, standard deviation, quantiles and tail probability of one coefficient"
 guarantee = "weights_equal_batch_weights_and_agree_with_refit_to_monte_carlo_error_point_only"
 limits = "Disjoint new observation identities under the same specification and lineage; effective sample size below the declared fraction requires a refit; not_measured calibration."
+
+[[routes]]
+id = "design_based.adaptive_choice_arrival"
+route = "antecedent.proposals.ProposalBundle.recompute_decision"
+graph = "None; a declared finite model of the responses."
+evidence = "A declared design space, selection rule, stopping rule and participant namespace, and a delivered task and response log that follows them."
+functional = "posterior mean choice weight of each profile and the aligned posterior over the declared weight grid"
+guarantee = "replayed_posterior_is_exact_or_fixed_quadrature_conditional_on_the_declared_model_point_only"
+limits = "Model-conditional posterior with calibration not_measured and no interval; participant rows and snapshot are caller-attested."
+
+[[routes]]
+id = "design_based.aligned_arrival_posterior"
+route = "antecedent.proposals.ProposalBundle.recompute_decision"
+graph = "None; a declared finite model of the responses."
+evidence = "A replayed adaptive participant source and protocol with completed binary responses in both arms."
+functional = "posterior mean arm rates, their contrast and the aligned finite posterior over the arm rates"
+guarantee = "replayed_posterior_is_exact_or_fixed_quadrature_conditional_on_the_declared_model_point_only"
+limits = "Model-conditional posterior with calibration not_measured and no interval; participant rows and snapshot are caller-attested."

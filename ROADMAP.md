@@ -153,8 +153,11 @@ rule. Fixed trials and adaptive posterior means replay against their original
 decision. A full-history observational delivery now independently replays its
 longitudinal posterior, verifies the episode count and supplies the aligned
 world means to the original decision. Its valuation retains the joint prior and
-reconstructs the original utility on each draw. Both fixed and adaptive trial
-results have a current-use ledger check. [Arrived-study execution](docs/conformance/proposals__arrival.md)
+reconstructs the original utility on each draw. An adaptive choice experiment
+binds its design space, selection rule, stopping rule and participant namespace
+to the proposal; its delivered task and response log is authenticated against that
+declaration, and the exact choice posterior is replayed through the original
+decision. Fixed and adaptive trial and choice results have a current-use ledger check. [Arrived-study execution](docs/conformance/proposals__arrival.md)
 
 - **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
   supported adaptive-inference route. Bind the assignment policy, probabilities at

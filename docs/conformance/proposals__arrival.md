@@ -86,6 +86,47 @@ Current-use registration requires a namespace bound in `LongitudinalArrivalPlan`
 and exact replayed episode membership. Withdrawal blocks current use and the
 historical receipt still replays.
 
+## Adaptive choice experiments
+
+`AdaptiveChoicePlan` declares an adaptive choice experiment before any respondent
+is enrolled: the attributes and profiles, the admissible choice sets (the design
+space), the tasks each participant answers, the task-selection rule, the looks and
+optional stopping margin, the participant namespace, and a finite prior over profile
+weights. Its `requirement()` is attached to the candidate before repair and ranking,
+so the plan identity is part of the proposal. `AdaptiveChoiceArrivedStudy` delivers
+the task and response log (`AdaptiveChoiceLog`) with its independently retained byte
+identity, and the original `ProposalBundle.recompute_decision` replays it through the
+unchanged decision contract. `consume_arrival_decision` replays the join.
+
+The native adapter authenticates the log against the declaration before it computes
+anything. It refuses a log with a missing selection record, a randomized selection
+whose recorded probabilities are not positive, normalized and equal to the rule's
+own probabilities on the recorded history, a task outside the design space or
+repeated within a participant, a response outside the presented task, duplicate,
+misordered or unmatched rows, a stop later than the first look at which the declared
+margin is met, a stop before the rule or the cap is reached, a plan that differs
+from the proposal protocol and a changed retained identity. A deterministic rule has
+one admissible selection, so a presented task that the rule would not have chosen
+from the recorded history is refused as selection that depends on unrecorded
+information; under a randomized rule any task in the recorded support is admissible
+and the draw itself is attested by the host.
+
+Because each selection depends only on earlier recorded rows, the selection factors
+of the joint probability of the realized path do not involve the profile weights.
+They cancel when the hypotheses are normalized, so the choice likelihood of the
+realized tasks is valid under the adaptive design. Responses follow a Luce choice
+model over profile weights supported on the grid of positive multiples of
+`1 / resolution`, so the posterior is an exact enumeration; `joint_draws` delivers
+its aligned rows and weights to the decision compiler and `mean` delivers the
+profile means. The acceptance test compares both against an enumeration that
+includes the recorded selection probabilities in the full path probability. The
+posterior is model-conditional, its calibration is not measured, source currentness
+is `not_checked`, and participant rows and their snapshot are caller-attested.
+Registration for current use requires the response identities
+`<participant>#<position>` of the replayed log in the plan's namespace, and
+withdrawing the source blocks current use while the historical receipt still replays.
+See the [acceptance test](../../python/tests/test_adaptive_choice_arrival.py).
+
 ## Expected summary
 
 Top-level keys: `active_mean, active_probabilities, arm0_counts, arm1_counts, calibration, contrast, control_mean, evidence_kind, evidence_proposition, evidence_roles, evidence_source, inference, limitations, oracle, python_sample_size, rust_sample_size, schema_version, scm` (18 fields).
