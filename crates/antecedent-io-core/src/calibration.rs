@@ -27,10 +27,6 @@
 //!   in the measurement and again in an independent re-measurement with fresh
 //!   seeds. There the slot is `calibrated`, governed by the worst of those
 //!   points. A matching but stale (non-attesting) record is never `calibrated`.
-//!   Replicates are matched by stratum: of the records covering the row count, the run is
-//!   governed by those measured at the largest replicate count not exceeding its own
-//!   (a run with fewer replicates than every covering record is `outside_measured_scope`).
-//!   This assumes coverage does not deteriorate as resampling replicates increase.
 //! - `outside_measured_scope`: a record measured the construction but the
 //!   execution is outside its scope (the reason names which bound), or the
 //!   covering record no longer attests the current code
@@ -603,39 +599,11 @@ pub(crate) fn longitudinal_unmeasured_receipt(slot: &CalibrationSlotWire) -> boo
     })
 }
 
-/// The records that govern a run among those that cover its row count: the nearest
-/// measured replicate stratum at or below the run's replicate count.
-///
-/// Records whose `replicates_min` exceeds `run` are dropped; of the rest, only those
-/// measured at the largest `replicates_min` are kept. When every covering record needs more
-/// replicates than the run has, all of them are returned so the caller reports
-/// [`REPLICATES_BELOW_MEASURED`] (or the boundary it already reported). With one replicate
-/// count among the covering records this is the identity.
-fn replicate_stratum<'a>(covering: &[&'a CoverageRecord], run: u32) -> Vec<&'a CoverageRecord> {
-    let eligible: Vec<&CoverageRecord> =
-        covering.iter().copied().filter(|record| record.replicates_min <= run).collect();
-    let Some(stratum) = eligible.iter().map(|record| record.replicates_min).max() else {
-        return covering.to_vec();
-    };
-    eligible.into_iter().filter(|record| record.replicates_min == stratum).collect()
-}
-
 /// [`calibration_slot_in`] with an explicit attestation predicate.
 ///
 /// `attests` decides whether a covering record may yield `calibrated`. A
 /// matching record that fails `attests` is `outside_measured_scope` with
 /// [`RECORD_NOT_ATTESTING`].
-///
-/// Replicate-aware matching: among the records covering the run's construction and row
-/// count, those whose `replicates_min` exceeds the run's replicate count are set aside; if
-/// no record remains the run is `outside_measured_scope` with
-/// [`REPLICATES_BELOW_MEASURED`]. Otherwise the run is governed only by the records measured
-/// at the largest replicate count not exceeding its own, and the worst-point and boundary
-/// rules apply within that stratum alone. The assumption, which the measurement design
-/// documents rather than proves, is that an interval's coverage does not deteriorate as
-/// bootstrap replicates increase, so a run with more replicates than the nearest measured
-/// stratum is no worse than that stratum. With one replicate count among the covering
-/// records this is exactly the single-stratum rule.
 #[must_use]
 #[allow(
     clippy::too_many_lines,
@@ -732,7 +700,7 @@ pub fn calibration_slot_with(
     {
         return not_measured(REPLICATES_BELOW_MEASURED);
     }
-    let row_covering: Vec<&CoverageRecord> = measured
+    let covering: Vec<&CoverageRecord> = measured
         .iter()
         .copied()
         .filter(|record| {
@@ -740,7 +708,6 @@ pub fn calibration_slot_with(
             lo <= scope.row_count && scope.row_count <= hi
         })
         .collect();
-    let covering = replicate_stratum(&row_covering, scope.replicates_ok.unwrap_or(0));
     let rows = scope.row_count;
     let Some(governing) = worst(&covering, rows) else {
         let nearest = measured
