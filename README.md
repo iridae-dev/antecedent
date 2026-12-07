@@ -26,43 +26,57 @@ cargo add antecedent
 
 [Installation](docs/start/installation.md) covers optional Rust learners, notebooks and source builds.
 
-A retailer wants to know whether an advertising experiment brought in enough extra orders to cover its cost. These simulated regions have a known effect, so you can check the answer:
+A retailer runs a randomized advertising experiment and wants to know whether the extra orders justify the spend. This simulated dataset has a known effect:
 
 ```python
 import numpy as np
-from antecedent import AverageEffect, analyze, decision
+import antecedent as ant
+from antecedent import decision
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
 
 # Simulated experiment: 20 regions advertise, 20 do not.
 advertised = np.repeat([0.0, 1.0], 20)
 orders = 12_000 + 1_000 * advertised + np.tile(np.arange(20) * 100, 2)
-result = require_success(analyze(
+result = require_success(ant.analyze(
     {"advertised": advertised, "orders": orders},
     graph=[("advertised", "orders")],
-    query=AverageEffect("advertised", "orders"),
+    query=ant.AverageEffect("advertised", "orders"),
 ))
 print(f"Extra orders per region: {result.estimate.ate:.0f}")
 
-# An order earns $25; advertising costs $20,000 per region.
+# Describe profit per region. `extra_orders` is the input to each action.
 effect = ScientificQuantity.from_effect(result, outcome_units="orders_per_region")
+extra_orders = decision.x(0)
 actions = (
-    decision.Action("continue", inputs=(effect,), utility=25 * decision.x(0) - 20_000),
-    decision.Action("stop", inputs=(effect,), utility=0 * decision.x(0)),
+    decision.Action("continue", inputs=(effect,), utility=25 * extra_orders - 20_000),
+    decision.Action("stop", inputs=(effect,), utility=0 * extra_orders),  # no campaign, no incremental profit,
 )
-def decide(criterion):
-    contract = decision.Contract(actions=actions, utility_units="usd",
-                                 criterion=criterion, target_population="target")
-    return require_success(contract.evaluate(result))
 
-print("Best on the estimated mean:", decide(decision.Criterion.expected_utility()).selected)
+def decide(criterion):
+    return require_success(decision.Contract(
+        actions=actions, utility_units="usd", criterion=criterion, target_population="target"
+    ).evaluate(result))
+
+choice = decide(decision.Criterion.expected_utility())
+print("Best on the estimated mean:", choice.selected[0])
+for action in choice.actions:
+    print(f"  {action.id}: ${action.expected_utility:,.0f} per region")
 try:
     decide(decision.Criterion.quantile(0.1))
 except decision.DecisionRefusal as refusal:
     print("Downside needs a distribution:", refusal.reason_code)
 ```
 
-The estimated effect is 1,000 extra orders per region, so continuing has the higher value **at that estimate**. The downside question needs a distribution over the effect; Antecedent refuses to invent one from a point estimate. [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) adds an explicit belief about uncertainty, considers risk, and values another study. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
+```text
+Extra orders per region: 1000
+Best on the estimated mean: continue
+  continue: $5,000 per region
+  stop: $0 per region
+Downside needs a distribution: decision_contract_unsatisfied
+```
+
+The decision uses the estimated mean; it does not say the campaign is certain to make money. A downside quantile needs a distribution over the effect, so Antecedent refuses to invent one. [Stop, continue or run longer](docs/tutorials/decide-under-uncertainty.md) adds an explicit belief about uncertainty, considers risk, and values another study. For the Rust form, see [your first analysis](docs/start/first-analysis.md).
 
 ## Tutorials and guides
 
