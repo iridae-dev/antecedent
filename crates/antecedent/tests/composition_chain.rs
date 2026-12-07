@@ -516,6 +516,10 @@ const STRUCTURE_EFFECT_UNIT: &str = "design_based.measured_exposure_structure_ef
 #[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[allow(
+    clippy::doc_markdown,
+    reason = "The measurement-assay doc attributes carry capability and coverage identifiers, not prose."
+)]
 fn pooled_imputation_posterior_interval() {
     let mut tally = CoverageTally::for_record(
         RecordKey {

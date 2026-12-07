@@ -658,6 +658,25 @@
       "review": "The repeated-measures design and batch statistic list are fixed at each test. Bias and variance comparisons use the predeclared design and closed-form variance, with the fixed 0.95 batch intervals."
     },
     {
+      "path": "crates/antecedent/tests/adaptive_choice_arrival_measurement.rs",
+      "sha256": "90cdb43246611e0f1da111a35d93ee098d854dab737bd1b3ca78cad9da2854d4",
+      "labelled_calls": [
+        {
+          "line": 92,
+          "call": ".labelled(",
+          "argument": "\"profile_weights\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 88,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"three_respondent_two_profile_grid\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed adaptive choice experiment: two profiles, one task and responses first, first, second on the grid 1/4, 2/4, 3/4 give posterior masses 0.15, 0.4 and 0.45 and mean weights 0.575 and 0.425. The label is that literal enumeration. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/adaptive_inference_measurement.rs",
       "sha256": "6cc318a139f67c807a0280ad1e4954c821a79ce851f187a3b1e39f4519b6645f",
       "labelled_calls": [
@@ -757,6 +776,25 @@
         }
       ],
       "review": "One source-fixed conditional ADMG transport: the target conditional is that publisher's normalization of the enumerated joint. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/aligned_arrival_posterior_measurement.rs",
+      "sha256": "c2de06d021e64ca027910bf0a5f37b7741f608a48261030b948ca7874056fc70",
+      "labelled_calls": [
+        {
+          "line": 98,
+          "call": ".labelled(",
+          "argument": "\"arm_rate_means\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 94,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"independent_beta_arms_from_the_uniform_prior\", interval: INTERVAL },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed adaptive trial: two independent arms with uniform priors, rates drawn from those priors, four participants per arm with two binary responses each, scored for coverage of the generating active-arm rate by the equal-tail 0.95 interval of the published draws. The label is the literal arm-rate coordinate. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/assessed_bridge_measurement.rs",
@@ -1414,27 +1452,27 @@
     },
     {
       "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
-      "sha256": "4af97bdf1ed542f6b62d05d2e5783a98c6e6d05a75e3cd8047a8f7f928c4f64a",
+      "sha256": "5fae6bc6aced9bb06393adae7a3c1aa677a0fe17572b5e565343a7c8b905c18f",
       "labelled_calls": [
         {
-          "line": 887,
+          "line": 891,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 961,
+          "line": 965,
           "call": ".labelled(",
           "argument": "\"choice_share\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 883,
+          "line": 887,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: \"choice_point_table\", dgp: label, interval: \"none\" },\n        measurement::REPORTED_LEVEL,"
         },
         {
-          "line": 953,
+          "line": 957,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"compiled_interval_table\",\n            dgp: \"dirichlet_prior_predictive_choice_shares\",\n            interval: \"posterior_quantile\",\n        },\n        measurement::REPORTED_LEVEL,"
         }
@@ -1529,11 +1567,11 @@
     },
     {
       "path": "crates/antecedent/tests/composition_chain.rs",
-      "sha256": "7f51ae08ab723085690f0f24fd57ed027bc88c2d85144e6d21699cfb0c97b7e6",
+      "sha256": "53991f54d71d38c39434e3b814606537523e6fa7afa589e921d1eb44a04c755c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 520,
+          "line": 524,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"pooled_imputation_posterior_interval\",\n            dgp: \"kernel_weighted_effect\",\n            interval: \"student_analytic\",\n        },\n        REPORTED_LEVEL,"
         }
@@ -1829,6 +1867,19 @@
       "review": "Six source-fixed two-cause randomized designs with independent delayed entry and either unweighted or fixed known censoring survival. Two score the pointwise 0.95 target-cause interval at horizon three, and four score the simultaneous 0.95 whole-grid bands for survival and incidence. A seventh source-fixed design scores the whole pre-entry standardized survival contrast under baseline-dependent entry and censoring at 1000, 2000 and 4000 observed subjects per arm, with exact source mixture weights and one censoring refit per same-subject bootstrap draw. The seven gates count every attempted study and treat absence of a supported publication as a miss. A prespecified closed-form curve at all observed grid points defines each binary whole-grid coverage event; no outcome selects a cause, horizon, method or record."
     },
     {
+      "path": "crates/antecedent/tests/dependent_policy_measurement.rs",
+      "sha256": "bb1de9374dad46941da58c5075b54cf5fa0c38c1d4fc883e84e7ec9bf76d28e5",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 126,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"dependent_policy_cluster_bootstrap_interval\",\n            dgp: \"cluster_random_effect_exposure_response\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "One source-fixed cluster-exposure construction: clusters of four, saturation levels 0..4 dealt in a balanced shuffled cycle, fixed policy 'half' (probability 0.5) and the literal truth BASE + (OWN + SPILL)/2. The label is the literal policy name and the frequentist percentile bootstrap interval; no label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/derivative_measurement.rs",
       "sha256": "7a70173af80f9a30a7d0506013463f63509eee2aa58de0aec28ddd5209a01674",
       "labelled_calls": [
@@ -2001,6 +2052,35 @@
         }
       ],
       "review": "Eleven source-fixed designs at the nominal 0.95 level with literal call-site labels. Ten are one-execution exact fixtures against values derived beside the generator, with literal EVSI and EVPI constants and a finite-action decision against hand expected utilities. One is a seeded-replicate performance rate: the adaptive paired-draw ranker (candidates n = 1 and n = 4, two-point prior) must pick the closed-form larger EVSI in a fixed share of independently seeded rankings. No label, target or threshold is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/design_composition_measurement.rs",
+      "sha256": "0c46e64464fe196eb304d2c0c1ff8d6b93c2bef00806c62ffc56c702f1b09f5f",
+      "labelled_calls": [
+        {
+          "line": 54,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 153,
+          "call": ".labelled(",
+          "argument": "\"constrained_evsi\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 53,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        },
+        {
+          "line": 145,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior\",\n            dgp: \"three_row_prior_with_a_chance_constraint\",\n            interval: INTERVAL,\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "Three source-fixed designs at the nominal 0.95 level with literal call-site labels. Two are one-execution exact fixtures against enumerated decision values (the four-row joint prior with EVSI 3/16 and EVPI 1/2, and the engine posterior rows worth 1/4, 1/2 and -9/40). One scores the Monte Carlo estimate over independent seeds, as a normal interval from its own reported standard error, for coverage of the trapezoid quadrature at 0.95. No label, target or threshold is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/diagnostic_fixture_measurement.rs",
@@ -2594,6 +2674,25 @@
         }
       ],
       "review": "One source-fixed factorized joint-cell mean: the cell means and frequencies are that publisher's fit of the counted table. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/finite_joint_observation_measurement.rs",
+      "sha256": "8aa33059fdc354a6d10afddaf3cd113e982e65c0235a9fa1282faafc14be6466",
+      "labelled_calls": [
+        {
+          "line": 79,
+          "call": ".labelled(",
+          "argument": "\"hand_enumerated_weights\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 75,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"partially_observed_pair\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed finite joint posterior: a fully observed participant and a behaviour-only participant give weights 4/11 and 7/11 and projected behaviour probabilities 0.5 and 0.7. The label is those literal weights. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/finite_scm_measurement.rs",
@@ -3430,6 +3529,25 @@
         }
       ],
       "review": "Source-fixed planted joint-panel designs: a saturating dose curve with a known interaction contrast of 24/49, scored by coverage of the published draw interval (percentile of Gaussian draws, or the Rubin t interval under imputation) at level 0.95, a planted program optimum for program search, and hand-valued selection and experiment-update fixtures. Truths, grids and seeds are fixed in source. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/joint_participant_inference_measurement.rs",
+      "sha256": "08a80170b373be6d7573069067a2e04eaee9b72b8598e7108bf9c12cae1379cc",
+      "labelled_calls": [
+        {
+          "line": 95,
+          "call": ".labelled(",
+          "argument": "\"shared_participant_weights\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 91,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"shared_participant_survey_and_log\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed joint participant posterior: a participant seen by a survey and a behaviour log contributes one joint term, so the weights are 0.4 and 0.6 and the projected state probabilities 0.5 and 0.75. The label is those literal weights. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/joint_response_measurement.rs",
@@ -4364,16 +4482,16 @@
     },
     {
       "path": "crates/antecedent/tests/mechanism_revision_measurement.rs",
-      "sha256": "823795b234efccfa0f35a68b321c633eb7a459a961f8309582c66e06263c43d9",
+      "sha256": "201b1a90dc4982ea77126f36a5b910ea5245e59e5d4e763b5ae9cdcc52aec068",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 194,
+          "line": 219,
           "call": "CoverageTally::for_record(",
-          "argument": "RecordKey { test, dgp, interval: \"delta_method_wald\" },\n        REPORTED_LEVEL,"
+          "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
       ],
-      "review": "Two source-fixed simulation designs with literal labels: a stacked contrast of two alternative structures with one true, and the pooled coefficient of a specialization under a known between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
+      "review": "Two source-fixed simulation designs with literal labels: a stack of two alternative structures with one true, each candidate fitted on its own sample and validated on an independent one (contrast interval, contrast Wald band under both candidate dependences, outcome interval), and the pooled coefficient of a specialization with every context fitted from n simulated rows under a declared between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/mechanism_selection_measurement.rs",
@@ -5588,6 +5706,35 @@
       "review": "One source-fixed recalculation point per publisher: the Verma means and the composite utilities are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/recalc_update_measurement.rs",
+      "sha256": "1636adaed6deadd50ced1eccc959c335724f95be8548e413b12b7ef5659ae257",
+      "labelled_calls": [
+        {
+          "line": 46,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        },
+        {
+          "line": 247,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 42,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"enumerated_law\", interval: \"none\" },\n        LEVEL,"
+        },
+        {
+          "line": 239,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"reweighted_update_interval_covers_the_enumerated_posterior_mean\",\n            dgp: \"enumerated_law\",\n            interval: INTERVAL,\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed updated posterior per publisher: the hierarchical moments are the hand posterior of a point-mass between-group scale, and the reweighted slope mean is the exact grid enumeration of the logistic posterior over every observation, scored for coverage by the published mean plus or minus 1.96 of its own standard errors over independent seeds. The label is that literal quantity. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/recalculation_capability_measurement.rs",
       "sha256": "a47aec2e75c469d9ac6f98a0b560a79ce7067a216b5904b5f0e813be1de3c9c8",
       "labelled_calls": [
@@ -5776,17 +5923,17 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_measurement.rs",
-      "sha256": "ece795bf0e084e6326ba6f22177eab67d0f69ceddab4600952adff7445d93c81",
+      "sha256": "340fc2379ce51f087f8c4eb8fb60e04e5d207598a318a7b23eb4cd30fb459df4",
       "labelled_calls": [
         {
-          "line": 38,
+          "line": 42,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 37,
+          "line": 41,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
         }
@@ -6636,6 +6783,25 @@
       "review": "Prespecified functional contrast labels at two source-fixed confidence levels."
     },
     {
+      "path": "crates/antecedent/tests/temporal_history_binding_measurement.rs",
+      "sha256": "f74c9a579840a33cd202934ea583fd05fdfa37480ff484b5bd903862ae28bb34",
+      "labelled_calls": [
+        {
+          "line": 188,
+          "call": ".labelled(",
+          "argument": "\"declared_retention\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 180,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"retention_weighted_ipw_coverage\",\n            dgp: \"fair_coin_decision_baseline_dependent_declared_retention_additive_gaussian\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "One source-fixed prepared-panel design: a fair-coin decision, a fair binary baseline L, declared retention 0.9 for L = 1 and 0.3 for L = 0 with retention drawn at those probabilities, and a terminal outcome 1 + 2A + 3L plus standard normal noise, prepared from timestamped events and bound to its longitudinal query. It scores the compiled 0.95 pointwise interval of the inverse-probability always-treat value against the literal truth 4.5 over 500/1000/2000 subjects. The label is the literal design name declared_retention; no label, level or probability is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/temporal_modality_measurement.rs",
       "sha256": "c11dc4063743b9c48c7364709e48f6b7ef27255a33dfda2982abd4672e85a224",
       "labelled_calls": [],
@@ -6839,7 +7005,7 @@
     },
     {
       "path": "crates/antecedent/tests/transport_statistical_measurement.rs",
-      "sha256": "6d6bd18fb385549cfdb2eb259e27657dda2894a0e577315750a600b457361fa0",
+      "sha256": "ee5f1ad59cf7db9242b4644a86d474b172095a30ba20b4a87b3817de4e6d5994",
       "labelled_calls": [
         {
           "line": 606,
@@ -6990,11 +7156,11 @@
     },
     {
       "path": "crates/antecedent/tests/typed_transported_mechanism_interval_measurement.rs",
-      "sha256": "5b6e82d70a3a4af83e9ccda2bb539e889d72fa89613658482429b83b4381d273",
+      "sha256": "a604f4ce6542ff6f645a67b5ddf18adff3e873f3733e0d612e921c028e68740d",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 247,
+          "line": 251,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"typed_transported_poisson_mechanism_first_order_interval\",\n            dgp: \"source_and_shifted_target_poisson_count_closed_form_interventional_mean\",\n            interval: \"delta_method_wald\",\n        },\n        REPORTED_LEVEL,"
         }

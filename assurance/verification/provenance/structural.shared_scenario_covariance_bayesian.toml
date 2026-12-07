@@ -25,7 +25,7 @@ rationale = "Normal-normal shrinkage of each shared scenario covariance entry to
 no_independent_algorithm = "covariance_entry_posterior shrinks each entry by tau^2 / (tau^2 + v); v is kappa * correction^2 / n_rows with kappa the weighted variance of the centred replicate products (entry_sampling_variances in scenario_covariance.rs, a plug-in fourth-moment variance of a covariance); the replicate covariance itself is the covered record. Borrowing the exact count-vector admission receipt preserves its stop classification and fallback without changing the entry variance or conjugate update."
 covered_by = ["estimate.posterior_mean_kernel", "structural.shared_scenario_covariance", "structural.declared_scenario_covariance"]
 derivation = "The sample covariance of centred products c_r has sampling variance Var(c)/n, estimated by kappa/n_rows with kappa = sum_r w_r (c_r - m)^2 and m = sum_r w_r c_r; the entry is then updated by the known-variance normal-normal rule point * tau^2 / (tau^2 + v). The scenario test recomputes kappa/n_rows by hand to 1e-12 and the kernel reference checks the update in exact rationals."
-record_sha256 = "b57c10847e91053ccf3788bd76041d024646ba4262bff6a937413c045fd0b054"
+record_sha256 = "a5f6dc64404a4fc96033b69771ee6ecfc75478136b0be9a64611b1e2ee7718fb"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -37,7 +37,7 @@ sha256 = "4d92ec840144292fc528750bee65061fc89dca05b4e2cb417d05c4db01db6fa1"
 role = "implementation"
 path = "crates/antecedent-estimate/src/scenario_covariance.rs"
 items = ["const COVARIANCE_INTERPRETATION", "const EXACT_ENUMERATION_HARD_CAP", "const MAX_EXACT_ROWS", "const MIN_REPLICATES", "const MIN_ROWS", "const PSD_RELATIVE_TOLERANCE", "const REPLICATE_DIGEST_TAG", "const ROW_DIGEST_TAG", "enum CovarianceMethod", "enum RowDependence", "fn check_cancel", "fn admit_count_vectors", "fn composition_count", "fn count_vector_bytes", "fn count_vectors_fit", "fn enumeration_arithmetic_fits", "fn search_receipt", "fn covariance_estimator_moments", "fn dependence", "fn dimension", "fn draw_counts", "fn entry", "fn entry_sampling_variances", "fn estimate", "fn evaluate_all", "fn exact_enumeration_covariance", "fn exact_or_bootstrap_covariance", "fn finish", "fn id", "fn invalid", "fn is_psd", "fn label", "fn moments", "fn new", "fn numerical", "fn position", "fn probability", "fn replicate_id", "fn seed_digest", "fn shared_row_bootstrap_covariance", "fn snapshot_digest", "fn unit_ids", "fn unknown_dependence", "fn validate_family", "fn visit", "fn walk", "fn widen", "fn with_dependence", "struct Enumerator", "struct ExactEnumerationOptions", "struct FamilyIdentity", "struct ScenarioCovariance", "struct ScenarioRowEstimator", "struct SharedRowBootstrapOptions", "struct Tally", "type RowEstimatorFn"]
-sha256 = "2b59dca89a489c86fd0e3cba01714f36310ff90fd3c821a6498b97b3bef7a4cc"
+sha256 = "69fc7853a661f268cdebdd9e3a74113fa3036595867d7f60fcaf86a0bad8fb7b"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

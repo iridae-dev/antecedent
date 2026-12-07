@@ -25,6 +25,7 @@ from .recalc_dr import DrSession
 from .recalc_external import ExternalCallbackSession
 from .recalc_static import MultiSourceSession, StaticResponseSession
 from .recalc_temporal import TemporalSession
+from .recalc_update import UpdateSession
 
 
 class Family(StrEnum):
@@ -63,6 +64,7 @@ class RetainedKind(StrEnum):
     LIVE_PROGRAM = "live_static_program"
     LIVE_DESIGN = "live_checked_design"
     LIVE_POSTERIOR = "live_native_posterior"
+    LIVE_LIKELIHOOD = "live_incremental_likelihood"
     LIVE_HISTORY = "live_checked_history"
     LIVE_EXTERNAL_OUTPUT = "live_attested_callback_output"
     SCORES = "verified_portable_scores"
@@ -281,6 +283,7 @@ _OBJECTS = {
     ),
     Family.BAYESIAN: (
         "Gaussian/basis fit",
+        "UpdateSession per-group sufficient statistics or importance-weighted draws",
         "aligned posterior draw artifact",
         "readable posterior result",
     ),
@@ -465,6 +468,14 @@ _BAYESIAN_RESUME = replace(
     rust_path="antecedent::analysis::recalc_bayesian::BayesianSession::resume",
     operation="fresh raw-data posterior refit",
 )
+_BAYESIAN_UPDATE = Adapter(
+    RetainedKind.LIVE_LIKELIHOOD,
+    UpdateSession,
+    "antecedent.recalc_update.UpdateSession.execute",
+    "antecedent::analysis::recalc_update::execute_update_with_receipt",
+    "incremental update of retained likelihood state with disjoint new observations",
+    "Hierarchical normal posterior kept as per-group sufficient statistics (exact) or logistic/Poisson posterior kept as importance-weighted draws (Monte Carlo, refused when the effective sample size falls below the declared fraction). New observation identities must be disjoint, and the model, prior and evidence lineage must be unchanged; otherwise the call refuses with a typed reason and a refit starts from the full data. Posterior summaries carry not_measured calibration.",
+)
 _TEMPORAL = Adapter(
     RetainedKind.LIVE_HISTORY,
     TemporalSession,
@@ -570,6 +581,9 @@ def capability_matrix() -> tuple[Capability, ...]:
                 ):
                     adapters = (_BAYESIAN,)
                     compatible = _BAYESIAN.scope
+                    if operation == Operation.DATA:
+                        adapters = (_BAYESIAN, _BAYESIAN_UPDATE)
+                        compatible = f"{_BAYESIAN.scope} {_BAYESIAN_UPDATE.scope}"
                 elif operation == Operation.RESUME:
                     adapters = (_BAYESIAN_RESUME,)
                     compatible = "Actual supplied raw data and checked prior configuration refit; historical posterior/result/receipt flags grant no executable session authority."
@@ -653,6 +667,9 @@ def retained_kind(state: object) -> RetainedKind:
     elif isinstance(state, BayesianSession):
         if isinstance(state._handle, _native.BayesianSessionHandle) and state._handle.is_live():
             return RetainedKind.LIVE_POSTERIOR
+    elif isinstance(state, UpdateSession):
+        if isinstance(state._handle, _native.UpdateSessionHandle) and state._handle.is_live():
+            return RetainedKind.LIVE_LIKELIHOOD
     elif isinstance(state, TemporalSession):
         if isinstance(state._handle, _native.TemporalSessionHandle) and state._handle.is_live():
             return RetainedKind.LIVE_HISTORY

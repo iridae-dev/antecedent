@@ -229,6 +229,16 @@ impl Artifact {
         let measured = bayesian_authority(&artifact)?;
         Ok((artifact, measured))
     }
+    /// Authorize the reported scalars of an already published posterior, as
+    /// [`Self::build_measured`] does after its fit.
+    ///
+    /// # Errors
+    /// As [`Self::build_measured`], less the fit.
+    #[doc(hidden)]
+    pub fn authorize_measured(&self) -> Result<MeasuredInference, IoError> {
+        label_scope(&self.point.graph.variables)?;
+        bayesian_authority(self)
+    }
     /// Independently replay the checked point and every posterior draw before support.
     /// # Errors
     /// Changed source/question/receipt, bounded native refusal, or nonattesting records.

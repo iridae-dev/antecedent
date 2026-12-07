@@ -21,6 +21,23 @@ pub const REASON_DETAILS: &[&str] = &[
     "accepted_preferences.set_undetermined",
     "accepted_preferences.version_exhausted",
     "accepted_preferences.version_invalid",
+    "adaptive_choice.cancelled",
+    "adaptive_choice.duplicate_or_misordered_rows",
+    "adaptive_choice.early_stop",
+    "adaptive_choice.inadmissible_response",
+    "adaptive_choice.inadmissible_task",
+    "adaptive_choice.invalid_log",
+    "adaptive_choice.invalid_plan",
+    "adaptive_choice.late_stop",
+    "adaptive_choice.log_too_large",
+    "adaptive_choice.participants",
+    "adaptive_choice.resource",
+    "adaptive_choice.route_not_supported",
+    "adaptive_choice.selection_differs_from_rule",
+    "adaptive_choice.selection_not_normalized",
+    "adaptive_choice.selection_record_missing",
+    "adaptive_choice.stop_not_at_look",
+    "adaptive_choice.unmatched_rows",
     "adaptive_inference.analysis_invalid",
     "adaptive_inference.analysis_route_mismatch",
     "adaptive_inference.anytime_premise_contexts",
@@ -740,6 +757,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "decision_structural.invalid_atoms",
     "decision_structural.invalid_probabilities",
     "decision_structural.probabilities_required",
+    "dependent_policy.edge_crosses_clusters",
+    "dependent_policy.exposure_outside_support",
+    "dependent_policy.invalid_declaration",
+    "dependent_policy.no_interference_model_for_network_response",
+    "dependent_policy.undeclared_cluster_structure",
+    "dependent_policy.undeclared_network_structure",
+    "dependent_policy.unit_resampling_under_clustering",
     "descriptive_comparison.admission_refused",
     "descriptive_comparison.arm_not_populated",
     "descriptive_comparison.arm_too_small",
@@ -1044,6 +1068,14 @@ pub const REASON_DETAILS: &[&str] = &[
     "finite_action_posterior.external_power_prior",
     "finite_action_posterior.mapped_prior",
     "finite_action_posterior.non_positive_scale",
+    "finite_joint_observation.bounds_exceeded",
+    "finite_joint_observation.cancelled",
+    "finite_joint_observation.duplicate_participant",
+    "finite_joint_observation.invalid_declaration",
+    "finite_joint_observation.measurement_mismatch",
+    "finite_joint_observation.projection_mismatch",
+    "finite_joint_observation.receipt_mismatch",
+    "finite_joint_observation.transport_invariance",
     "frozen_scores.identity_mismatch",
     "functional_inverse_posterior.band_not_constructed",
     "functional_inverse_posterior.empty_law",
@@ -1272,6 +1304,19 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_law_propagation.structure_not_verified",
     "joint_law_propagation.transport_pieces_incomplete",
     "joint_law_propagation.transported_dependence_required",
+    "joint_participant.bounds_exceeded",
+    "joint_participant.cancelled",
+    "joint_participant.duplicate_participant",
+    "joint_participant.exchangeability_missing",
+    "joint_participant.group_undeclared",
+    "joint_participant.impossible_data",
+    "joint_participant.inconsistent_participant",
+    "joint_participant.independent_pooling",
+    "joint_participant.invalid_declaration",
+    "joint_participant.namespace_undecidable",
+    "joint_participant.projection_mismatch",
+    "joint_participant.receipt_mismatch",
+    "joint_participant.unsupported_field_kind",
     "joint_response.reading_law_unavailable",
     "joint_response.reading_level_invalid",
     "joint_sensitivity.bounds_exceeded",
@@ -2512,6 +2557,16 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc.unknown_variable",
     "recalc.unsupported_aipw_score_configuration",
     "recalc.unsupported_request",
+    "recalc.update_invalid_model",
+    "recalc.update_invalid_observations",
+    "recalc.update_likelihood_not_finite",
+    "recalc.update_lineage_changed",
+    "recalc.update_no_retained_state",
+    "recalc.update_observations_reused",
+    "recalc.update_requires_refit",
+    "recalc.update_specification_changed",
+    "recalc.update_too_few_groups",
+    "recalc.update_too_many_groups",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -3016,6 +3071,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_panel.sequential_columns_mismatch",
+    "temporal_panel.survival_columns_mismatch",
+    "temporal_panel.survival_horizon_past_follow_up",
+    "temporal_panel.survival_observation_model_declared",
     "temporal_policy_transport.history_alphabet_incompatible",
     "temporal_policy_transport.horizon_mismatch",
     "temporal_policy_transport.initial_law_declared_invariant",
@@ -3217,6 +3276,13 @@ pub const REASON_DETAILS: &[&str] = &[
     "typed_mechanism_transport.transport_identity_mismatch",
     "typed_mechanism_transport.unknown_variable",
     "unit_change.outcome_without_parents",
+    "unit_checkpoint.binding_mismatch",
+    "unit_checkpoint.cancelled",
+    "unit_checkpoint.conflicting_delivery",
+    "unit_checkpoint.invalid_work",
+    "unit_checkpoint.malformed",
+    "unit_checkpoint.not_eligible",
+    "unit_checkpoint.resource_limit",
     "vector_posterior.band_not_constructed",
     "vector_posterior.external_power_prior",
     "vector_posterior.mapped_prior",
@@ -3282,6 +3348,23 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("accepted_preferences.set_undetermined", &["decision_contract_unsatisfied"]),
     ("accepted_preferences.version_exhausted", &["invalid_argument"]),
     ("accepted_preferences.version_invalid", &["invalid_argument"]),
+    ("adaptive_choice.cancelled", &["execution_cancelled"]),
+    ("adaptive_choice.duplicate_or_misordered_rows", &["invalid_argument"]),
+    ("adaptive_choice.early_stop", &["invalid_argument"]),
+    ("adaptive_choice.inadmissible_response", &["invalid_argument"]),
+    ("adaptive_choice.inadmissible_task", &["invalid_argument"]),
+    ("adaptive_choice.invalid_log", &["invalid_argument"]),
+    ("adaptive_choice.invalid_plan", &["invalid_argument"]),
+    ("adaptive_choice.late_stop", &["invalid_argument"]),
+    ("adaptive_choice.log_too_large", &["invalid_argument"]),
+    ("adaptive_choice.participants", &["invalid_argument"]),
+    ("adaptive_choice.resource", &["execution_resource_limit"]),
+    ("adaptive_choice.route_not_supported", &["route_not_supported"]),
+    ("adaptive_choice.selection_differs_from_rule", &["invalid_argument"]),
+    ("adaptive_choice.selection_not_normalized", &["invalid_argument"]),
+    ("adaptive_choice.selection_record_missing", &["invalid_argument"]),
+    ("adaptive_choice.stop_not_at_look", &["invalid_argument"]),
+    ("adaptive_choice.unmatched_rows", &["invalid_argument"]),
     ("adaptive_inference.analysis_invalid", &["invalid_argument"]),
     ("adaptive_inference.analysis_route_mismatch", &["adaptive_assumption_violated"]),
     ("adaptive_inference.anytime_premise_contexts", &["adaptive_assumption_violated"]),
@@ -4001,6 +4084,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("decision_structural.invalid_atoms", &["invalid_argument"]),
     ("decision_structural.invalid_probabilities", &["decision_contract_unsatisfied"]),
     ("decision_structural.probabilities_required", &["decision_contract_unsatisfied"]),
+    ("dependent_policy.edge_crosses_clusters", &["route_not_supported"]),
+    ("dependent_policy.exposure_outside_support", &["route_not_supported"]),
+    ("dependent_policy.invalid_declaration", &["route_not_supported"]),
+    ("dependent_policy.no_interference_model_for_network_response", &["route_not_supported"]),
+    ("dependent_policy.undeclared_cluster_structure", &["route_not_supported"]),
+    ("dependent_policy.undeclared_network_structure", &["route_not_supported"]),
+    ("dependent_policy.unit_resampling_under_clustering", &["route_not_supported"]),
     ("descriptive_comparison.admission_refused", &[]),
     ("descriptive_comparison.arm_not_populated", &["arm_not_populated"]),
     ("descriptive_comparison.arm_too_small", &["invalid_argument"]),
@@ -4305,6 +4395,14 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("finite_action_posterior.external_power_prior", &["route_not_supported"]),
     ("finite_action_posterior.mapped_prior", &["route_not_supported"]),
     ("finite_action_posterior.non_positive_scale", &["invalid_argument"]),
+    ("finite_joint_observation.bounds_exceeded", &["route_not_supported"]),
+    ("finite_joint_observation.cancelled", &["cancelled_no_claim"]),
+    ("finite_joint_observation.duplicate_participant", &["invalid_argument"]),
+    ("finite_joint_observation.invalid_declaration", &["invalid_argument"]),
+    ("finite_joint_observation.measurement_mismatch", &["invalid_argument"]),
+    ("finite_joint_observation.projection_mismatch", &["quantity_semantics_mismatch"]),
+    ("finite_joint_observation.receipt_mismatch", &["invalid_argument"]),
+    ("finite_joint_observation.transport_invariance", &["invalid_argument"]),
     ("frozen_scores.identity_mismatch", &["route_not_supported"]),
     ("functional_inverse_posterior.band_not_constructed", &["route_not_supported"]),
     ("functional_inverse_posterior.empty_law", &["invalid_argument"]),
@@ -4533,6 +4631,19 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_law_propagation.structure_not_verified", &["route_not_supported"]),
     ("joint_law_propagation.transport_pieces_incomplete", &["joint_law_required"]),
     ("joint_law_propagation.transported_dependence_required", &["joint_law_required"]),
+    ("joint_participant.bounds_exceeded", &["route_not_supported"]),
+    ("joint_participant.cancelled", &["cancelled_no_claim"]),
+    ("joint_participant.duplicate_participant", &["invalid_argument"]),
+    ("joint_participant.exchangeability_missing", &["invalid_argument"]),
+    ("joint_participant.group_undeclared", &["invalid_argument"]),
+    ("joint_participant.impossible_data", &["invalid_argument"]),
+    ("joint_participant.inconsistent_participant", &["invalid_argument"]),
+    ("joint_participant.independent_pooling", &["invalid_argument"]),
+    ("joint_participant.invalid_declaration", &["invalid_argument"]),
+    ("joint_participant.namespace_undecidable", &["invalid_argument"]),
+    ("joint_participant.projection_mismatch", &["quantity_semantics_mismatch"]),
+    ("joint_participant.receipt_mismatch", &["invalid_argument"]),
+    ("joint_participant.unsupported_field_kind", &["invalid_argument"]),
     ("joint_response.reading_law_unavailable", &["uncertainty_representation_insufficient"]),
     ("joint_response.reading_level_invalid", &["invalid_argument"]),
     ("joint_sensitivity.bounds_exceeded", &["route_not_supported"]),
@@ -5773,6 +5884,16 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.unknown_variable", &["invalid_argument"]),
     ("recalc.unsupported_aipw_score_configuration", &["invalid_argument"]),
     ("recalc.unsupported_request", &["route_not_supported"]),
+    ("recalc.update_invalid_model", &["invalid_argument"]),
+    ("recalc.update_invalid_observations", &["invalid_argument"]),
+    ("recalc.update_likelihood_not_finite", &["invalid_argument"]),
+    ("recalc.update_lineage_changed", &["invalid_argument"]),
+    ("recalc.update_no_retained_state", &["invalid_argument"]),
+    ("recalc.update_observations_reused", &["invalid_argument"]),
+    ("recalc.update_requires_refit", &["invalid_argument"]),
+    ("recalc.update_specification_changed", &["invalid_argument"]),
+    ("recalc.update_too_few_groups", &["invalid_argument"]),
+    ("recalc.update_too_many_groups", &["invalid_argument"]),
     ("recalc.weighted_overlap_failed", &["invalid_argument"]),
     ("recalc_receipt.counts_inconsistent", &["route_not_supported"]),
     ("recalc_receipt.fresh_process_reuse", &["score_table_unavailable"]),
@@ -6277,6 +6398,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("temporal_interval.unknown_units", &["route_not_supported"]),
     ("temporal_interval.unsupported_history", &["route_not_supported"]),
     ("temporal_linear_prediction.reentry", &["public_builder_reentry"]),
+    ("temporal_panel.sequential_columns_mismatch", &["invalid_argument"]),
+    ("temporal_panel.survival_columns_mismatch", &["invalid_argument"]),
+    ("temporal_panel.survival_horizon_past_follow_up", &["invalid_argument"]),
+    ("temporal_panel.survival_observation_model_declared", &["route_not_supported"]),
     ("temporal_policy_transport.history_alphabet_incompatible", &["transport_missing_evidence"]),
     ("temporal_policy_transport.horizon_mismatch", &["route_not_supported"]),
     ("temporal_policy_transport.initial_law_declared_invariant", &["invalid_argument"]),
@@ -6478,6 +6603,13 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("typed_mechanism_transport.transport_identity_mismatch", &["quantity_semantics_mismatch"]),
     ("typed_mechanism_transport.unknown_variable", &["mechanism_composition_incoherent"]),
     ("unit_change.outcome_without_parents", &["route_not_supported"]),
+    ("unit_checkpoint.binding_mismatch", &["invalid_argument"]),
+    ("unit_checkpoint.cancelled", &["cancelled_no_claim"]),
+    ("unit_checkpoint.conflicting_delivery", &["invalid_argument"]),
+    ("unit_checkpoint.invalid_work", &["invalid_argument"]),
+    ("unit_checkpoint.malformed", &["invalid_argument"]),
+    ("unit_checkpoint.not_eligible", &["route_not_supported"]),
+    ("unit_checkpoint.resource_limit", &["execution_resource_limit"]),
     ("vector_posterior.band_not_constructed", &["route_not_supported"]),
     ("vector_posterior.external_power_prior", &["route_not_supported"]),
     ("vector_posterior.mapped_prior", &["route_not_supported"]),
@@ -6567,6 +6699,44 @@ pub mod accepted_preferences {
     pub const VERSION_EXHAUSTED: &str = "accepted_preferences.version_exhausted";
     /// Detail `accepted_preferences.version_invalid`.
     pub const VERSION_INVALID: &str = "accepted_preferences.version_invalid";
+}
+
+/// Details in the `adaptive_choice` family.
+pub mod adaptive_choice {
+    /// Detail `adaptive_choice.cancelled`.
+    pub const CANCELLED: &str = "adaptive_choice.cancelled";
+    /// Detail `adaptive_choice.duplicate_or_misordered_rows`.
+    pub const DUPLICATE_OR_MISORDERED_ROWS: &str = "adaptive_choice.duplicate_or_misordered_rows";
+    /// Detail `adaptive_choice.early_stop`.
+    pub const EARLY_STOP: &str = "adaptive_choice.early_stop";
+    /// Detail `adaptive_choice.inadmissible_response`.
+    pub const INADMISSIBLE_RESPONSE: &str = "adaptive_choice.inadmissible_response";
+    /// Detail `adaptive_choice.inadmissible_task`.
+    pub const INADMISSIBLE_TASK: &str = "adaptive_choice.inadmissible_task";
+    /// Detail `adaptive_choice.invalid_log`.
+    pub const INVALID_LOG: &str = "adaptive_choice.invalid_log";
+    /// Detail `adaptive_choice.invalid_plan`.
+    pub const INVALID_PLAN: &str = "adaptive_choice.invalid_plan";
+    /// Detail `adaptive_choice.late_stop`.
+    pub const LATE_STOP: &str = "adaptive_choice.late_stop";
+    /// Detail `adaptive_choice.log_too_large`.
+    pub const LOG_TOO_LARGE: &str = "adaptive_choice.log_too_large";
+    /// Detail `adaptive_choice.participants`.
+    pub const PARTICIPANTS: &str = "adaptive_choice.participants";
+    /// Detail `adaptive_choice.resource`.
+    pub const RESOURCE: &str = "adaptive_choice.resource";
+    /// Detail `adaptive_choice.route_not_supported`.
+    pub const ROUTE_NOT_SUPPORTED: &str = "adaptive_choice.route_not_supported";
+    /// Detail `adaptive_choice.selection_differs_from_rule`.
+    pub const SELECTION_DIFFERS_FROM_RULE: &str = "adaptive_choice.selection_differs_from_rule";
+    /// Detail `adaptive_choice.selection_not_normalized`.
+    pub const SELECTION_NOT_NORMALIZED: &str = "adaptive_choice.selection_not_normalized";
+    /// Detail `adaptive_choice.selection_record_missing`.
+    pub const SELECTION_RECORD_MISSING: &str = "adaptive_choice.selection_record_missing";
+    /// Detail `adaptive_choice.stop_not_at_look`.
+    pub const STOP_NOT_AT_LOOK: &str = "adaptive_choice.stop_not_at_look";
+    /// Detail `adaptive_choice.unmatched_rows`.
+    pub const UNMATCHED_ROWS: &str = "adaptive_choice.unmatched_rows";
 }
 
 /// Details in the `adaptive_inference` family.
@@ -8215,6 +8385,24 @@ pub mod decision_structural {
     pub const PROBABILITIES_REQUIRED: &str = "decision_structural.probabilities_required";
 }
 
+/// Details in the `dependent_policy` family.
+pub mod dependent_policy {
+    /// Detail `dependent_policy.edge_crosses_clusters`.
+    pub const EDGE_CROSSES_CLUSTERS: &str = "dependent_policy.edge_crosses_clusters";
+    /// Detail `dependent_policy.exposure_outside_support`.
+    pub const EXPOSURE_OUTSIDE_SUPPORT: &str = "dependent_policy.exposure_outside_support";
+    /// Detail `dependent_policy.invalid_declaration`.
+    pub const INVALID_DECLARATION: &str = "dependent_policy.invalid_declaration";
+    /// Detail `dependent_policy.no_interference_model_for_network_response`.
+    pub const NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE: &str = "dependent_policy.no_interference_model_for_network_response";
+    /// Detail `dependent_policy.undeclared_cluster_structure`.
+    pub const UNDECLARED_CLUSTER_STRUCTURE: &str = "dependent_policy.undeclared_cluster_structure";
+    /// Detail `dependent_policy.undeclared_network_structure`.
+    pub const UNDECLARED_NETWORK_STRUCTURE: &str = "dependent_policy.undeclared_network_structure";
+    /// Detail `dependent_policy.unit_resampling_under_clustering`.
+    pub const UNIT_RESAMPLING_UNDER_CLUSTERING: &str = "dependent_policy.unit_resampling_under_clustering";
+}
+
 /// Details in the `descriptive_comparison` family.
 pub mod descriptive_comparison {
     /// Detail `descriptive_comparison.admission_refused`.
@@ -8931,6 +9119,26 @@ pub mod finite_action_posterior {
     pub const NON_POSITIVE_SCALE: &str = "finite_action_posterior.non_positive_scale";
 }
 
+/// Details in the `finite_joint_observation` family.
+pub mod finite_joint_observation {
+    /// Detail `finite_joint_observation.bounds_exceeded`.
+    pub const BOUNDS_EXCEEDED: &str = "finite_joint_observation.bounds_exceeded";
+    /// Detail `finite_joint_observation.cancelled`.
+    pub const CANCELLED: &str = "finite_joint_observation.cancelled";
+    /// Detail `finite_joint_observation.duplicate_participant`.
+    pub const DUPLICATE_PARTICIPANT: &str = "finite_joint_observation.duplicate_participant";
+    /// Detail `finite_joint_observation.invalid_declaration`.
+    pub const INVALID_DECLARATION: &str = "finite_joint_observation.invalid_declaration";
+    /// Detail `finite_joint_observation.measurement_mismatch`.
+    pub const MEASUREMENT_MISMATCH: &str = "finite_joint_observation.measurement_mismatch";
+    /// Detail `finite_joint_observation.projection_mismatch`.
+    pub const PROJECTION_MISMATCH: &str = "finite_joint_observation.projection_mismatch";
+    /// Detail `finite_joint_observation.receipt_mismatch`.
+    pub const RECEIPT_MISMATCH: &str = "finite_joint_observation.receipt_mismatch";
+    /// Detail `finite_joint_observation.transport_invariance`.
+    pub const TRANSPORT_INVARIANCE: &str = "finite_joint_observation.transport_invariance";
+}
+
 /// Details in the `frozen_scores` family.
 pub mod frozen_scores {
     /// Detail `frozen_scores.identity_mismatch`.
@@ -9465,6 +9673,36 @@ pub mod joint_law_propagation {
     pub const TRANSPORT_PIECES_INCOMPLETE: &str = "joint_law_propagation.transport_pieces_incomplete";
     /// Detail `joint_law_propagation.transported_dependence_required`.
     pub const TRANSPORTED_DEPENDENCE_REQUIRED: &str = "joint_law_propagation.transported_dependence_required";
+}
+
+/// Details in the `joint_participant` family.
+pub mod joint_participant {
+    /// Detail `joint_participant.bounds_exceeded`.
+    pub const BOUNDS_EXCEEDED: &str = "joint_participant.bounds_exceeded";
+    /// Detail `joint_participant.cancelled`.
+    pub const CANCELLED: &str = "joint_participant.cancelled";
+    /// Detail `joint_participant.duplicate_participant`.
+    pub const DUPLICATE_PARTICIPANT: &str = "joint_participant.duplicate_participant";
+    /// Detail `joint_participant.exchangeability_missing`.
+    pub const EXCHANGEABILITY_MISSING: &str = "joint_participant.exchangeability_missing";
+    /// Detail `joint_participant.group_undeclared`.
+    pub const GROUP_UNDECLARED: &str = "joint_participant.group_undeclared";
+    /// Detail `joint_participant.impossible_data`.
+    pub const IMPOSSIBLE_DATA: &str = "joint_participant.impossible_data";
+    /// Detail `joint_participant.inconsistent_participant`.
+    pub const INCONSISTENT_PARTICIPANT: &str = "joint_participant.inconsistent_participant";
+    /// Detail `joint_participant.independent_pooling`.
+    pub const INDEPENDENT_POOLING: &str = "joint_participant.independent_pooling";
+    /// Detail `joint_participant.invalid_declaration`.
+    pub const INVALID_DECLARATION: &str = "joint_participant.invalid_declaration";
+    /// Detail `joint_participant.namespace_undecidable`.
+    pub const NAMESPACE_UNDECIDABLE: &str = "joint_participant.namespace_undecidable";
+    /// Detail `joint_participant.projection_mismatch`.
+    pub const PROJECTION_MISMATCH: &str = "joint_participant.projection_mismatch";
+    /// Detail `joint_participant.receipt_mismatch`.
+    pub const RECEIPT_MISMATCH: &str = "joint_participant.receipt_mismatch";
+    /// Detail `joint_participant.unsupported_field_kind`.
+    pub const UNSUPPORTED_FIELD_KIND: &str = "joint_participant.unsupported_field_kind";
 }
 
 /// Details in the `joint_response` family.
@@ -12225,6 +12463,26 @@ pub mod recalc {
     pub const UNSUPPORTED_AIPW_SCORE_CONFIGURATION: &str = "recalc.unsupported_aipw_score_configuration";
     /// Detail `recalc.unsupported_request`.
     pub const UNSUPPORTED_REQUEST: &str = "recalc.unsupported_request";
+    /// Detail `recalc.update_invalid_model`.
+    pub const UPDATE_INVALID_MODEL: &str = "recalc.update_invalid_model";
+    /// Detail `recalc.update_invalid_observations`.
+    pub const UPDATE_INVALID_OBSERVATIONS: &str = "recalc.update_invalid_observations";
+    /// Detail `recalc.update_likelihood_not_finite`.
+    pub const UPDATE_LIKELIHOOD_NOT_FINITE: &str = "recalc.update_likelihood_not_finite";
+    /// Detail `recalc.update_lineage_changed`.
+    pub const UPDATE_LINEAGE_CHANGED: &str = "recalc.update_lineage_changed";
+    /// Detail `recalc.update_no_retained_state`.
+    pub const UPDATE_NO_RETAINED_STATE: &str = "recalc.update_no_retained_state";
+    /// Detail `recalc.update_observations_reused`.
+    pub const UPDATE_OBSERVATIONS_REUSED: &str = "recalc.update_observations_reused";
+    /// Detail `recalc.update_requires_refit`.
+    pub const UPDATE_REQUIRES_REFIT: &str = "recalc.update_requires_refit";
+    /// Detail `recalc.update_specification_changed`.
+    pub const UPDATE_SPECIFICATION_CHANGED: &str = "recalc.update_specification_changed";
+    /// Detail `recalc.update_too_few_groups`.
+    pub const UPDATE_TOO_FEW_GROUPS: &str = "recalc.update_too_few_groups";
+    /// Detail `recalc.update_too_many_groups`.
+    pub const UPDATE_TOO_MANY_GROUPS: &str = "recalc.update_too_many_groups";
     /// Detail `recalc.weighted_overlap_failed`.
     pub const WEIGHTED_OVERLAP_FAILED: &str = "recalc.weighted_overlap_failed";
 }
@@ -13391,6 +13649,18 @@ pub mod temporal_linear_prediction {
     pub const REENTRY: &str = "temporal_linear_prediction.reentry";
 }
 
+/// Details in the `temporal_panel` family.
+pub mod temporal_panel {
+    /// Detail `temporal_panel.sequential_columns_mismatch`.
+    pub const SEQUENTIAL_COLUMNS_MISMATCH: &str = "temporal_panel.sequential_columns_mismatch";
+    /// Detail `temporal_panel.survival_columns_mismatch`.
+    pub const SURVIVAL_COLUMNS_MISMATCH: &str = "temporal_panel.survival_columns_mismatch";
+    /// Detail `temporal_panel.survival_horizon_past_follow_up`.
+    pub const SURVIVAL_HORIZON_PAST_FOLLOW_UP: &str = "temporal_panel.survival_horizon_past_follow_up";
+    /// Detail `temporal_panel.survival_observation_model_declared`.
+    pub const SURVIVAL_OBSERVATION_MODEL_DECLARED: &str = "temporal_panel.survival_observation_model_declared";
+}
+
 /// Details in the `temporal_policy_transport` family.
 pub mod temporal_policy_transport {
     /// Detail `temporal_policy_transport.history_alphabet_incompatible`.
@@ -13867,6 +14137,24 @@ pub mod typed_mechanism_transport {
 pub mod unit_change {
     /// Detail `unit_change.outcome_without_parents`.
     pub const OUTCOME_WITHOUT_PARENTS: &str = "unit_change.outcome_without_parents";
+}
+
+/// Details in the `unit_checkpoint` family.
+pub mod unit_checkpoint {
+    /// Detail `unit_checkpoint.binding_mismatch`.
+    pub const BINDING_MISMATCH: &str = "unit_checkpoint.binding_mismatch";
+    /// Detail `unit_checkpoint.cancelled`.
+    pub const CANCELLED: &str = "unit_checkpoint.cancelled";
+    /// Detail `unit_checkpoint.conflicting_delivery`.
+    pub const CONFLICTING_DELIVERY: &str = "unit_checkpoint.conflicting_delivery";
+    /// Detail `unit_checkpoint.invalid_work`.
+    pub const INVALID_WORK: &str = "unit_checkpoint.invalid_work";
+    /// Detail `unit_checkpoint.malformed`.
+    pub const MALFORMED: &str = "unit_checkpoint.malformed";
+    /// Detail `unit_checkpoint.not_eligible`.
+    pub const NOT_ELIGIBLE: &str = "unit_checkpoint.not_eligible";
+    /// Detail `unit_checkpoint.resource_limit`.
+    pub const RESOURCE_LIMIT: &str = "unit_checkpoint.resource_limit";
 }
 
 /// Details in the `vector_posterior` family.

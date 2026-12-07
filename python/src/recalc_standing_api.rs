@@ -24,13 +24,14 @@ fn kind_of(name: &str) -> PyResult<RecalcSessionKind> {
         "temporal" => RecalcSessionKind::Temporal,
         "bayesian" => RecalcSessionKind::Bayesian,
         "joint_bayesian" => RecalcSessionKind::JointBayesian,
+        "incremental" => RecalcSessionKind::Incremental,
         "external" => RecalcSessionKind::External,
         "composite" => RecalcSessionKind::Composite,
         other => {
             return Err(crate::value_err(format!(
                 "unknown recalculation session kind {other:?}; use receipt, adjusted, cell, \
-                 design, doubly_robust, static, temporal, bayesian, joint_bayesian, external or \
-                 composite"
+                 design, doubly_robust, static, temporal, bayesian, joint_bayesian, incremental, \
+                 external or composite"
             )));
         }
     })

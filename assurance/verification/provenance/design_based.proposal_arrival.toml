@@ -21,7 +21,7 @@ record_sha256 = "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608e
 role = "implementation"
 path = "crates/antecedent/src/analysis/proposal_arrival.rs"
 items = ["const MAX_ARRIVAL_BYTES", "const MAX_EVALUATION_DEPTH", "enum Family", "fn base", "fn bind_arrival_program", "fn bounds", "fn budget", "fn consume", "fn consume_with_limits", "fn default", "fn digest", "fn execute_with_limits", "fn family", "fn from", "fn ids", "fn native_error", "fn produce", "fn produce_with_limits", "fn reference", "fn refused", "fn to_bytes", "fn to_bytes_with_limits", "fn unsupported", "fn validate_base_providers", "fn validate_delivery", "struct ArrivalArtifact", "struct ArrivalLimits", "struct ArrivalPoint", "struct ArrivalRequest", "struct ArrivalWork", "struct BoundArrivalProgram"]
-sha256 = "0994064556e4037fa05e3ef093d8a7660b8ec6a13cb9fe8d2b45dc3f65828ec2"
+sha256 = "4d74fbebded1dfc076a03153f447e14904c65f9bd61da4568f987946e5aaac4a"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

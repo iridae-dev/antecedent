@@ -11,7 +11,7 @@ implementation_deviations = [
   "Declared zero correlation retains its original equally weighted Beta quantile grid. Correlated support retains each native quadrature node's posterior mass and compresses the conditional arm grids to equal-mass bins represented by conditional means within a total support bound of 65,536 rows.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_adaptive_proposal_arrival.py", "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"]
+test_sources = ["python/tests/test_adaptive_proposal_arrival.py", "crates/antecedent/tests/aligned_arrival_posterior_exact.rs", "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -20,13 +20,13 @@ rationale = "Use the existing participant posterior quadrature for both fixed an
 no_independent_algorithm = "Reuses retained monitoring replay, the native correlation and arm density integrals, and the ordinary decision evaluator. Conditional grid compression is an explicitly approximate representation of the posterior for general functionals."
 covered_by = ["adaptive_inference.analysis_contract", "propagation_chain.adaptive_participant_procedure", "structural.observation_posterior_update"]
 derivation = "At a native correlation node r, the posterior node weight is proportional to the prior quadrature mass for r times the product of all arms' marginal likelihoods. Normalize each chosen arm's conditional quadrature at r. Compute conditional bin means by allocating the original quadrature masses to equal-mass bins. Each Cartesian pair of these bins at r carries the posterior node weight divided by the product of the bin counts. This preserves first moments and the mixed first moment within each component because the two rates are independent conditional on r. The mixture pairs the rates within each r and the contrast is evaluated on each aligned row."
-record_sha256 = "4acca650c34a2d7249fb52dfdcee695ea109fd994c9fcf72cb0c609a9bafbeb1"
+record_sha256 = "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe9"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
-items = ["fn replay_adaptive_arrival"]
-sha256 = "2de16791dd8b936775fce68643fcdceadcc479ff0f8ecacf5fb239230ba83f5d"
+items = ["fn replay_adaptive_arrival", "fn aligned_arrival_posterior"]
+sha256 = "9d643aa613ef4cc070e38e44ad78586d267cf7b9f97d27159201298d7c792e37"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -39,3 +39,9 @@ role = "assertion"
 path = "python/tests/test_adaptive_proposal_arrival.py"
 items = ["fn shared_correlation_oracle", "fn test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay", "fn test_adaptive_arm_coordinates_refuse_realized_outcome_demand", "fn test_independent_adaptive_joint_posterior_replays"]
 sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
+items = ["fn independent_arm_rates_match_the_beta_posterior_moments", "fn correlated_arm_rates_match_the_grid_posterior_means", "fn estimated_shared_correlation_arm_rates_match_the_numerical_integral", "fn arm_likelihood", "fn shared_correlation_moments"]
+sha256 = "c66cbee2c911f8530e7828496a43d81d11e86383d4aedac2518fde29808af386"

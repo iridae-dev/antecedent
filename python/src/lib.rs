@@ -94,6 +94,7 @@ mod decision_evidence_api;
 mod decision_reliability_api;
 #[cfg(test)]
 mod defaults;
+mod dependent_policy_api;
 mod derived_treatment_api;
 mod descriptive_api;
 mod design_api;
@@ -219,6 +220,7 @@ mod recalc_joint_bayesian_api;
 mod recalc_standing_api;
 mod recalc_static_api;
 mod recalc_temporal_api;
+mod recalc_update_api;
 mod recipe_logistic_api;
 mod recovery_api;
 mod recovery_chain_api;

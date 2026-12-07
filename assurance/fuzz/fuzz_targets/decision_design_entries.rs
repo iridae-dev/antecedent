@@ -905,6 +905,143 @@ fn prior_signal_adaptation(r: &mut Reader) {
     let _ = antecedent::design::prior_signal::adapt_prior_to_signal(&catalog, &target, &request);
 }
 
+fn dependent_policy(r: &mut Reader) {
+    use antecedent::analysis::dependent_policy::{
+        Dependence, Exposure, Neighborhood, Policy, Request, Resampling, ResponseModel, evaluate,
+    };
+    let n = 2 + r.count(10);
+    let quantity = ScientificQuantity {
+        variable_id: "p".into(),
+        variable_name: "p".into(),
+        role: QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let request = Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: (0..n).map(|_| r.wild()).collect(),
+        treatment: (0..n).map(|_| r.flag()).collect(),
+        clusters: r.flag().then(|| (0..n).map(|_| u32::from(r.byte() % 4)).collect()),
+        neighborhood: match r.byte() % 3 {
+            0 => None,
+            1 => Some(Neighborhood::WithinCluster),
+            _ => Some(Neighborhood::Edges(
+                (0..r.count(6)).map(|_| [usize::from(r.byte()), usize::from(r.byte())]).collect(),
+            )),
+        },
+        exposure: if r.flag() { Exposure::NeighborCount } else { Exposure::NeighborFraction },
+        dependence: if r.flag() {
+            Dependence::NetworkDependent
+        } else {
+            Dependence::NoInterference
+        },
+        response_model: match r.byte() % 3 {
+            0 => ResponseModel::NoInterference,
+            1 => ResponseModel::ExposureCells,
+            _ => ResponseModel::LinearExposure,
+        },
+        ignorability_assumption: "declared".into(),
+        resampling: if r.flag() { Resampling::Cluster } else { Resampling::Unit },
+        min_cell_units: u32::from(r.byte() % 3),
+        resamples: 20 + u32::from(r.byte() % 8),
+        seed: u64::from(r.byte()),
+        policies: vec![Policy {
+            id: "p".into(),
+            treatment_probability: (0..n).map(|_| r.wild()).collect(),
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let _ = evaluate(&request, &context());
+}
+
+fn dependent_policy_receipt(r: &mut Reader) {
+    use antecedent::analysis::dependent_policy::{
+        DecisionReceipt, Dependence, Exposure, Neighborhood, Policy, Request, Resampling,
+        ResponseModel,
+    };
+    use antecedent_design::decision_contract::{
+        ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
+        UtilityExpr,
+    };
+    let quantity = ScientificQuantity {
+        variable_id: "all".into(),
+        variable_name: "all".into(),
+        role: QuantityRole::Outcome,
+        units: "u".into(),
+        population_id: "p".into(),
+        regime_id: "policy".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let request = Request {
+        population: "p".into(),
+        outcome_units: "u".into(),
+        outcome: vec![1.0, 2.0, 1.5, 2.5, 1.0, 2.0, 1.5, 2.5],
+        treatment: vec![true, false, true, false, true, false, true, false],
+        clusters: Some(vec![0, 0, 1, 1, 2, 2, 3, 3]),
+        neighborhood: Some(Neighborhood::Edges(vec![[0, 1], [1, 0]])),
+        exposure: Exposure::NeighborCount,
+        dependence: Dependence::NetworkDependent,
+        response_model: ResponseModel::ExposureCells,
+        ignorability_assumption: "declared".into(),
+        resampling: Resampling::Cluster,
+        min_cell_units: 1,
+        resamples: 20,
+        seed: 1,
+        policies: vec![Policy {
+            id: "all".into(),
+            treatment_probability: vec![0.0; 8],
+            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+        }],
+    };
+    let contract = DecisionContract {
+        actions: vec![DecisionAction {
+            id: "all".into(),
+            kind: ActionKind::External,
+            inputs: vec![quantity],
+            utility: UtilityExpr::Input(0),
+        }],
+        utility_units: "u".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "p".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::Maximin,
+    };
+    let ctx = context();
+    let Ok((receipt, _, _)) = DecisionReceipt::produce(request, contract, &ctx) else {
+        return;
+    };
+    let Ok(original) = receipt.to_bytes() else {
+        return;
+    };
+    let mut bytes = original.clone();
+    for _ in 0..1 + r.count(3) {
+        let at = usize::from(r.byte()) * 256 + usize::from(r.byte());
+        if let Some(byte) = bytes.get_mut(at % original.len()) {
+            *byte ^= 1 << (r.byte() % 8);
+        }
+    }
+    if r.flag() {
+        bytes.truncate(usize::from(r.byte()) * 8 % (original.len() + 1));
+    }
+    let retained = if r.flag() {
+        antecedent_io::RetainedArtifactIdentity::of_bytes(&bytes)
+    } else {
+        antecedent_io::RetainedArtifactIdentity::of_bytes(&original)
+    };
+    let expected = r.flag().then(|| if r.flag() { "other" } else { receipt.structure_identity() });
+    let _ = DecisionReceipt::consume_expecting(&bytes, &retained, expected, &ctx);
+}
+
 fn proposal_arrival(r: &mut Reader) {
     let ctx = context();
     let mut dag = Dag::with_variables(3);
@@ -1297,6 +1434,85 @@ fn transported_source_decision(r: &mut Reader) {
         antecedent::analysis::evaluate_transported_decision(&contract, &response, demand, &policy);
 }
 
+/// A design engine's posterior rows over a two-row prior, valued by the facade ranking: any
+/// rows, masses and branch masses end as a ranking or a typed refusal, never a panic.
+fn design_ranking_composition(r: &mut Reader) {
+    let ctx = context();
+    let quantity = |id: &str| {
+        serde_json::to_value(antecedent_io::quantity_wire::ScientificQuantityWire::from(
+            &ScientificQuantity {
+                variable_id: id.into(),
+                variable_name: id.into(),
+                role: QuantityRole::Outcome,
+                units: "points".into(),
+                population_id: "target".into(),
+                regime_id: "active".into(),
+                horizon: 0,
+                functional_id: "mean".into(),
+                conditioning: vec![],
+                transform_id: "identity".into(),
+            },
+        ))
+        .unwrap_or_default()
+    };
+    // Mostly probabilities, sometimes the non-finite, negative and out-of-range values a
+    // hostile engine would send.
+    fn cell(r: &mut Reader) -> f64 {
+        if r.byte() % 4 == 0 { r.wild() } else { r.unit() }
+    }
+    let mass = cell(r);
+    let rows = 1 + r.count(3);
+    let posterior: Vec<Vec<f64>> = (0..rows).map(|_| vec![cell(r), cell(r)]).collect();
+    let statistics: Vec<f64> = (0..rows).map(|i| i as f64).collect();
+    let branch_masses = if r.flag() { Some(vec![cell(r); rows]) } else { None };
+    let second_state = if r.flag() { 1.0 } else { r.wild() };
+    let wire = serde_json::json!({
+        "decision": {
+            "contract_identity": "contract-1",
+            "utility_unit": "utility",
+            "action_ids": ["a", "b"],
+            "intercepts": [1.0, 0.0],
+            "slopes": [-1.0, 1.0],
+            "prior": {"kind": "draws", "states": [0.0, 1.0]},
+        },
+        "candidates": [{
+            "semantic_id": "engine",
+            "sample_size": 1 + r.count(3),
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": "prior-1",
+                "state_quantity": quantity("state"),
+                "observation_quantity": quantity("signal"),
+                "rng_seed": r.seed(),
+                "evidence_lineage": ["snapshot:a"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": {
+                "kind": "external",
+                "provider_id": "engine",
+                "object_id": "rows",
+                "version_id": "v1",
+                "snapshot_id": "snap",
+                "attestor": "lab",
+                "law": {
+                    "mode": "posterior_rows",
+                    "states": [0.0, second_state],
+                    "weights": [mass, 1.0 - mass],
+                    "statistics": statistics,
+                    "branch_masses": branch_masses,
+                    "posterior": posterior,
+                },
+            },
+        }],
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": r.seed(),
+    });
+    if let Ok(wire) = serde_json::from_value(wire) {
+        let _ = antecedent::analysis::design_ranking::evaluate(wire, &ctx);
+    }
+}
+
 fn decision_reliability_format(r: &mut Reader) {
     let ctx = context();
     let bytes = r.rest();
@@ -1310,12 +1526,131 @@ fn decision_reliability_format(r: &mut Reader) {
     );
 }
 
+fn joint_observation_entries(r: &mut Reader) {
+    use antecedent::analysis::{
+        finite_joint_observation as finite, joint_participant_inference as joint,
+    };
+    let ctx = context();
+    let wire = antecedent_io::quantity_wire::ScientificQuantityWire::from(&mean_quantity(0));
+    // Receipt bytes: the retained identity either matches the bytes or is foreign.
+    let bytes = r.rest();
+    let retained = antecedent_io::RetainedArtifactIdentity::of_bytes(bytes);
+    let foreign = antecedent_io::RetainedArtifactIdentity::of_bytes(b"foreign");
+    let _ = joint::DecisionReceipt::consume_expecting(bytes, &retained, &ctx);
+    let _ = joint::DecisionReceipt::consume_expecting(bytes, &foreign, &ctx);
+    let _ = finite::DecisionReceipt::consume_expecting(bytes, &retained, None, &ctx);
+    let _ = finite::DecisionReceipt::consume_expecting(bytes, &foreign, None, &ctx);
+    // A structured participant-identified joint declaration.
+    let fields = 1 + r.count(2);
+    let categorical: Vec<bool> = (0..fields).map(|_| r.flag()).collect();
+    let cells = categorical.iter().filter(|c| **c).fold(1_usize, |n, _| n * 2);
+    let gaussians = categorical.iter().filter(|c| !**c).count();
+    let joint_request = joint::Request {
+        target_population: "pop".into(),
+        iid_assumption: "iid".into(),
+        missingness_assumption: "ignorable".into(),
+        composition: if r.flag() { "joint_participants" } else { "independent_sources" }.into(),
+        disjoint_assumption: r.flag().then(|| "declared".into()),
+        parameters: vec![],
+        fields: categorical
+            .iter()
+            .enumerate()
+            .map(|(index, categorical)| joint::Field {
+                id: format!("f{index}"),
+                role: "outcome".into(),
+                kind: if *categorical { "categorical" } else { "gaussian" }.into(),
+                levels: if *categorical { vec!["0".into(), "1".into()] } else { vec![] },
+                units: (!*categorical).then(|| "u".into()),
+            })
+            .collect(),
+        sources: (0..1 + r.count(2))
+            .map(|source| joint::Source {
+                id: format!("s{source}"),
+                family: "behavioural_log".into(),
+                namespace: "people".into(),
+                fields: (0..fields).collect(),
+                rows: (0..1 + r.count(3))
+                    .map(|row| joint::SourceRow {
+                        key: format!("k{}", usize::from(r.byte() % 4) + row),
+                        group: None,
+                        values: (0..fields)
+                            .map(|_| match r.byte() % 4 {
+                                0 => None,
+                                1 => Some(joint::Observed::Measure(r.wild())),
+                                _ => Some(joint::Observed::Level(u16::from(r.byte() % 3))),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        support: (0..r.count(3))
+            .map(|_| joint::ParameterPoint {
+                parameters: vec![],
+                cells: (0..cells + r.count(1)).map(|_| r.unit()).collect(),
+                gaussians: (0..gaussians)
+                    .map(|_| (0..cells).map(|_| [r.val(), r.util()]).collect())
+                    .collect(),
+            })
+            .collect(),
+        prior: (0..r.count(3)).map(|_| r.unit()).collect(),
+        hierarchy: None,
+        projections: vec![match r.byte() % 3 {
+            0 => joint::Projection::Level {
+                field: usize::from(r.byte() % 3),
+                level: r.count(2),
+                quantity: wire.clone(),
+            },
+            1 => {
+                joint::Projection::Mean { field: usize::from(r.byte() % 3), quantity: wire.clone() }
+            }
+            _ => joint::Projection::Parameter { index: r.count(1), quantity: wire.clone() },
+        }],
+    };
+    let _ = joint::evaluate(&joint_request, &ctx);
+    // A structured finite joint declaration with partially observed rows.
+    let hypotheses = r.count(3);
+    let finite_request = finite::Request {
+        populations: vec!["pop".into()],
+        target_population: "pop".into(),
+        iid_assumption: "iid".into(),
+        missingness_assumption: "ignorable".into(),
+        transport_assumption: None,
+        variables: (0..1 + r.count(1))
+            .map(|index| finite::Variable {
+                id: format!("v{index}"),
+                role: "outcome".into(),
+                levels: vec!["0".into(), "1".into()],
+            })
+            .collect(),
+        rows: (0..r.count(4))
+            .map(|row| finite::Row {
+                population: "pop".into(),
+                namespace: "people".into(),
+                key: format!("k{}", usize::from(r.byte() % 4) + row),
+                values: (0..2).map(|_| r.flag().then(|| u16::from(r.byte() % 3))).collect(),
+            })
+            .collect(),
+        hypotheses: (0..hypotheses)
+            .map(|_| vec![(0..2 + 2 * r.count(2)).map(|_| r.unit()).collect()])
+            .collect(),
+        prior: (0..r.count(3)).map(|_| r.unit()).collect(),
+        projections: vec![finite::Projection {
+            variable: usize::from(r.byte() % 3),
+            level: r.count(2),
+            quantity: wire,
+        }],
+        measurement: None,
+    };
+    let _ = finite::evaluate(&finite_request, &ctx);
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&selector, rest)) = data.split_first() else {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 26 {
+    match selector % 30 {
         0 => adaptive_policy_search(&mut r),
         1 => supported_input_decision(&mut r),
         2 => contract_attached_decision(&mut r),
@@ -1340,6 +1675,10 @@ fuzz_target!(|data: &[u8]| {
         21 => supported_input_kernel(&mut r),
         22 | 23 => tradeoff_law_decisions(&mut r),
         24 => transported_source_decision(&mut r),
+        25 => design_ranking_composition(&mut r),
+        26 => dependent_policy(&mut r),
+        27 => joint_observation_entries(&mut r),
+        28 => dependent_policy_receipt(&mut r),
         _ => decision_reliability_format(&mut r),
     }
 });

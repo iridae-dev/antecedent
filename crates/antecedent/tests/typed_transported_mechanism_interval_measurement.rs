@@ -241,6 +241,10 @@ fn construction() -> Construction {
 #[doc = "antecedent-measurement-assay capability:structural.typed_transport_interval mean_contrast_do_x_0_5 cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
+#[allow(
+    clippy::doc_markdown,
+    reason = "The measurement-assay doc attributes carry capability and coverage identifiers, not prose."
+)]
 fn typed_transported_poisson_mechanism_first_order_interval() {
     let n = grid_n(BASE_ROWS);
     let truth = (0.5 + 0.2 * AT_X + 0.25 * AT_X * AT_X).exp();

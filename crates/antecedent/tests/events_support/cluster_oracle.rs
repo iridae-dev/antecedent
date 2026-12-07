@@ -3,6 +3,7 @@
 use antecedent::analysis::events::{Arrival, EventHistory, EventWindow};
 use antecedent_core::CausalRng;
 
+#[allow(dead_code, reason = "each including test binary uses only some oracle helpers")]
 pub fn branching_history(seed: u64, cutoff: f64, end: f64) -> (EventHistory, usize) {
     let mut rng = CausalRng::from_seed(seed);
     let mut times = Vec::new();

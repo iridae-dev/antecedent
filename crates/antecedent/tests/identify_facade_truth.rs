@@ -327,3 +327,43 @@ fn the_compiled_surrogate_bounds_are_the_exhaustive_coupling_extrema() {
     ));
     antecedent::evidence_unit!("capability", "design_based.patient_surrogate_identification");
 }
+
+/// A posterior run stopped after two of its four independently seeded chains, with chain
+/// states delivered twice, publishes the posterior and the measured scalars of the
+/// uninterrupted run bit for bit.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_resumed_nested_markov_posterior_equals_the_uninterrupted_run_bit_for_bit() {
+    use antecedent::analysis::kernel_programs::nested_markov::MeasuredPosteriorStep;
+    const IMPLEMENTATION: [u8; 32] = [9; 32];
+    antecedent::evidence_unit!("capability", "structural.nested_markov_posterior");
+    let ctx = ExecutionContext::for_tests(0);
+    let compiled = Study::compile_nested_markov_posterior(
+        observational(vec![1.0; 16]),
+        FitOptions::default(),
+        Prior::default(),
+        Options { seed: 817, ..Options::default() },
+        &ctx,
+    )
+    .unwrap();
+    let Ok((direct_artifact, direct)) = compiled.measure(&ctx) else {
+        return;
+    };
+    let Ok(MeasuredPosteriorStep::Pending(first)) =
+        compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx)
+    else {
+        panic!("two of four chains are held");
+    };
+    assert_eq!((first.completed, first.total), (2, 4));
+    let held = [
+        (first.bytes.as_slice(), first.identity.as_str()),
+        (first.bytes.as_slice(), first.identity.as_str()),
+    ];
+    let Ok(MeasuredPosteriorStep::Complete(artifact, resumed)) =
+        compiled.advance_measured(4, &IMPLEMENTATION, &held, &ctx)
+    else {
+        panic!("every chain is held");
+    };
+    assert_eq!(artifact.export().unwrap(), direct_artifact.export().unwrap());
+    assert_eq!(format!("{resumed:?}"), format!("{direct:?}"));
+}

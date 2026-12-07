@@ -311,10 +311,10 @@ caller-attested; this does not authenticate the named source. `columns` and `inp
 are conventional, unbound projections. The bound table can also be supplied to a
 `LongitudinalRegime` query: native compilation checks the subject IDs, binary
 assignments and assignment probabilities against the event-derived complete
-histories, and checks the named terminal outcome. This bounded route requires
-complete uncensored follow-up and censoring probabilities of one. A mismatch
-refuses; other temporal query families remain refused until their supplied histories
-can be checked. A fitted g-formula baseline must have been observed before each
+histories, and checks the named terminal outcome. Complete histories carry
+censoring probabilities of one. Survival and sequential-contrast queries bind through
+their own prepared tables (below); other temporal query families remain refused until
+their supplied histories can be checked. A mismatch refuses. A fitted g-formula baseline must have been observed before each
 subject's first decision, even if it is projected with a later period. These checks
 do not validate separately supplied policy inputs, dynamic-rule implementation,
 Q predictions or reward predictions, and do not establish that declared
@@ -333,3 +333,53 @@ failure before interpreting a downstream result. `panel.identity` binds the
 canonical declaration, raw event identities and values, source snapshot, origin
 and cutoff; it authenticates none of them. The retained `panel.rows` and
 `panel.events` can be inspected before choosing a downstream query.
+
+### Survival follow-up and two-decision contrasts
+
+`panel.survival_table(period, event)` projects the decision at `period` to the columns
+`assignment`, `duration` and `event`. The duration runs from the decision to the named
+outcome event, to a recorded censor event, or, with neither, to the earlier of the
+window end and the cutoff; `event` is the outcome's positive integer cause code, zero
+when censored. A `SurvivalOutcome` or `CompetingRisksOutcome` on that table must name
+exactly those columns, use no delayed entry or conditional-censoring column, and keep
+`tau` no later than the longest follow-up any unit actually records; otherwise compilation
+refuses. Follow-up
+never extends past the cutoff, and events after it are refused at preparation.
+`panel.sequential_table(outcome, baseline=..., intermediate=...)` projects exactly two
+decisions per unit to `first_assignment`, `second_assignment`, the terminal outcome,
+baseline covariates observed before the first decision and intermediate covariates
+observed between the decisions. A `SequentialContrast` on that table may name only
+those covariates in those roles. Both tables retain the source snapshot and
+preparation declaration in the data identity, so exported results replay and refuse a
+changed preparation.
+
+### Incomplete longitudinal histories
+
+A longitudinal study can keep subjects whose follow-up ended or whose terminal outcome
+is missing. Declare the caller's censoring model as a `retention` event at each
+decision: the probability in `(0, 1]` that the unit stays observed through that
+opportunity's window given its history before the decision (use 1 for a
+declaration that censoring is ignorable). `panel.longitudinal_inputs(outcome)` then
+returns `outcome_observed`, `observation_history` and `censoring_probabilities`
+beside the histories, and `panel.longitudinal_table(outcome)` binds the table, with
+a zero placeholder outcome for unobserved subjects that the query ignores. The
+existing longitudinal regime route weights each followed, observed history by the
+inverse of the product of its action and retention probabilities. Statuses stay
+distinct: `outcome_status` separates observed, censored and unobserved outcomes (an
+outcome whose window is still open at the cutoff refuses as pending), and
+`action_status` separates a declared no action (assignment 0), a delivered
+assignment, a failed delivery, an unrecorded delivery and a period after censoring.
+Periods after censoring hold placeholders that no weight reads, and events recorded
+after censoring refuse. The prepared binding includes digests of the retention
+probabilities and observed flags, so a query that changes them refuses.
+
+Refused without a declaration: censored or unobserved outcomes with no retention
+events (informative censoring needs a declared model); retention missing at any
+at-risk decision; irregular decision times or window ends, in an incomplete or
+censored panel, without a `PeriodGrid` declaring nominal times and a tolerance
+(complete histories need no grid); and eligibility that changes across a
+unit's periods unless every ineligible opportunity declares
+`eligibility_determined_at` no later than the unit's first decision. Such a unit
+leaves the target population, listed in `excluded_units`, and the restriction is not
+reweighted. The retention probabilities are inputs; the preparation does not fit or
+test them.

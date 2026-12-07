@@ -282,6 +282,25 @@ impl TableSnapshot {
         })
     }
 
+    /// Bind checked event preparation to exactly the projection `spec` names.
+    fn with_temporal_projection(&self, request: &str, spec: &str) -> PyResult<Self> {
+        if request.len() > 64 * 1024 * 1024 {
+            return Err(crate::value_err("panel input bounds exceeded"));
+        }
+        let raw: serde_json::Value =
+            serde_json::from_str(request).map_err(|e| crate::value_err(e.to_string()))?;
+        let spec: serde_json::Value =
+            serde_json::from_str(spec).map_err(|e| crate::value_err(e.to_string()))?;
+        let lineage =
+            antecedent::analysis::temporal_panel::bind_projection(&raw, &spec, &self.data)
+                .map_err(crate::value_err)?;
+        Ok(Self {
+            data: Arc::new((*self.data).clone().with_preparation_lineage(lineage)),
+            copied_bytes: self.copied_bytes,
+            borrowed_bytes: self.borrowed_bytes,
+        })
+    }
+
     fn column(&self, name: &str) -> PyResult<SnapshotColumn> {
         crate::catch_ffi(|| {
             let id = self

@@ -24,6 +24,11 @@ pub const DISCOVERY_STATISTICS: &str = "discovery_statistics";
 pub const SPILL: &str = "spill";
 /// Opaque provider artifact bytes.
 pub const PROVIDER_PAYLOAD: &str = "provider_payload";
+/// Completed work units of an unfinished checkpointed operation. It carries computation state
+/// and no claim.
+pub const CHECKPOINT: &str = "checkpoint";
+/// The canonical declaration a checkpointed operation resumes from.
+pub const OPERATION_DECLARATION: &str = "operation_declaration";
 /// Joint-law or propagation-chain artifact identity.
 pub const PROPAGATION: &str = "propagation";
 /// Evidence-ledger artifact identity.
@@ -38,7 +43,7 @@ pub const DISCOVERY: &str = "discovery";
 pub const RELIABILITY: &str = "reliability";
 
 /// Continuation payloads a compiled study stores as catalog roles.
-pub const CONTINUATION_ROLES: [&str; 9] = [
+pub const CONTINUATION_ROLES: [&str; 11] = [
     SOURCE_ROWS,
     FROZEN_SCORES,
     RETAINED_SUMMARY,
@@ -48,6 +53,8 @@ pub const CONTINUATION_ROLES: [&str; 9] = [
     DISCOVERY_STATISTICS,
     SPILL,
     PROVIDER_PAYLOAD,
+    CHECKPOINT,
+    OPERATION_DECLARATION,
 ];
 
 /// Producer artifact identities a bundle reference may bind.

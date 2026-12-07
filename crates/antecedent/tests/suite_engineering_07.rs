@@ -113,3 +113,5 @@ mod missing_policy_unmodelled_routes;
 mod mixture_interval_measurement_engineering;
 #[path = "mnar_sensitivity_facade.rs"]
 mod mnar_sensitivity_facade;
+#[path = "msm_sensitivity_decision.rs"]
+mod msm_sensitivity_decision;

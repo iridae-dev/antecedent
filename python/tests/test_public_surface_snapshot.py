@@ -434,6 +434,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "recalc_external",
         "recalc_static",
         "recalc_temporal",
+        "recalc_update",
         "source_evidence",
         "source_projection",
         "categorical_treatment",

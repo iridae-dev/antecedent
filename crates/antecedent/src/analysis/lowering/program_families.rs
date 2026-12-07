@@ -1068,6 +1068,26 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// The value of a policy over clustered units whose responses depend on others' treatment.
+            DependentPolicyEvaluation => DesignBased;
+            /// Exact joint posterior and decision over finite categorical hypotheses from row-identified partially observed participants.
+            FiniteJointObservationDecision => Structural;
+            /// Exact joint posterior and decision over continuous, hierarchical and mixed-outcome supports from participants composed across sources.
+            JointParticipantInferenceDecision => Structural;
+            /// A hierarchical normal posterior updated exactly with disjoint new observations.
+            RecalculationHierarchicalUpdate => PropagationChain;
+            /// A Bayesian regression posterior kept as reweighted draws and updated with disjoint new observations.
+            RecalculationReweightedUpdate => PropagationChain;
+            /// The exact posterior of an adaptive choice experiment's authenticated task and response log.
+            AdaptiveChoiceArrival => DesignBased;
+            /// The aligned posterior of an adaptively allocated participant trial's arm rates.
+            AlignedArrivalPosterior => DesignBased;
+            /// Posterior decisions over a retained joint prior whose rows a study signal updates.
+            AlignedPosteriorDecisions => Planning;
+            /// Constrained value of a continuous study signal over a retained joint prior.
+            DesignConstrainedContinuousSignal => Planning;
+            /// Posterior rows supplied by a design engine, valued under the decision's utilities and constraints.
+            DesignExternalPosteriorRows => Planning;
             /// Predictive stacking over alternative versions of a mechanism composition, with weight uncertainty.
             MechanismRevisionStackedComposition => Structural;
             /// Partial pooling of a parent mechanism and its contextual specializations under a declared exchangeability.

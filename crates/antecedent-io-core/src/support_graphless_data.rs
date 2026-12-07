@@ -437,6 +437,15 @@ pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[
     },
     GraphlessClaimRow {
         family: "longitudinal_regime",
+        design: "known_sequential_randomized_declared_retention",
+        method: "retention_weighted_sequential_ipw_scores",
+        inference_claim: "pointwise_95_normal_interval",
+        limitations: "Prespecified binary regime value under known sequential randomization with caller-declared action probabilities and caller-declared probabilities of remaining observed at each decision, one terminal outcome row per independent subject: the Horvitz-Thompson mean over every enrolled subject of the observed regime-following outcome divided by the cumulative product of its action and retention probabilities, with the pointwise 95% normal interval of the independent-subject scores. Requires at least 500 subjects, at least 50 observed subjects whose realized actions follow the regime, a Kish effective weighted sample size of at least 50, a finite positive score standard error and an actually published interval. Retention enters only through the declared probabilities: a censoring model is neither fitted nor tested, and censoring exchangeability given the declared probabilities, sequential randomization, positivity at the declared floor and independent subjects are declared, not derived. A prepared temporal panel table binds the query's histories, retention and outcome observation to its timestamped records before compilation. Fitted probabilities, simultaneous intervals over several regimes and the stabilized marginal structural model are not supported by this row. Admitted at run time only when the observed support meets the route's thresholds: fewest analyzed outcome rows: 500; fewest distinct published pointwise intervals: 1; smallest effective sample size across the fixed dose-policy windows: 50.",
+        tests: "crates/antecedent/tests/temporal_history_binding_exact.rs::exact_cell_retention_interval_equals_the_hand_subject_score_interval; crates/antecedent/tests/temporal_history_binding_exact.rs::exact_cell_retention_recovers_the_known_truth_where_complete_cases_are_biased; crates/antecedent/tests/temporal_history_binding_exact.rs::retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_observation",
+        retained: "crates/antecedent-io/tests/release_migration_consumers.rs::every_current_graphless_route_is_carried_into_the_next_release",
+    },
+    GraphlessClaimRow {
+        family: "longitudinal_regime",
         design: "known_sequential_randomized_four_period",
         method: "subject_excluded_q_sequential_dr_scores",
         inference_claim: "conditional_q_pointwise_95_normal_interval",

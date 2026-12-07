@@ -20,8 +20,8 @@
     }
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
-  "acceptance_sha256": "f7651b676f7df3b53646b6681bf5146c6c9e67c1c37f6367e2c4f3286f50fb0b",
-  "label_audit_sha256": "d0fef7525aa94788af6212d57f3b5b8929e52cfe4f61858baab314fe633d71ea",
+  "acceptance_sha256": "29c658ef6ce640d3bd1c947243ec5cb7046fa3f62bda492f40b4daef6c9466ba",
+  "label_audit_sha256": "040b8cf3a6d6ae7200db2616dd9818b2003a1f8edadd08c566a764ba468d5b1d",
   "groups": [
     {
       "index": 1,
@@ -13490,15 +13490,85 @@
     },
     {
       "index": 2694,
-      "label": "mechanism_revision_measurement: stacked_contrast_band_covers_the_true_contrast",
-      "grid": true
+      "label": "joint_participant_inference_measurement: shared_participant_posterior_matches_the_hand_weights",
+      "grid": false
     },
     {
       "index": 2695,
-      "label": "mechanism_revision_measurement: pooled_coefficient_band_covers_the_realized_coefficient",
+      "label": "finite_joint_observation_measurement: partial_observations_match_the_hand_weights",
+      "grid": false
+    },
+    {
+      "index": 2696,
+      "label": "dependent_policy_measurement: dependent_policy_cluster_bootstrap_interval",
+      "grid": true
+    },
+    {
+      "index": 2697,
+      "label": "recalc_update_measurement: hierarchical_update_matches_the_hand_posterior",
+      "grid": false
+    },
+    {
+      "index": 2698,
+      "label": "recalc_update_measurement: reweighted_update_interval_covers_the_enumerated_posterior_mean",
+      "grid": false
+    },
+    {
+      "index": 2699,
+      "label": "adaptive_choice_arrival_measurement: posterior_matches_hand_enumeration",
+      "grid": false
+    },
+    {
+      "index": 2700,
+      "label": "aligned_arrival_posterior_measurement: arm_rate_interval_covers_the_generating_rate",
+      "grid": false
+    },
+    {
+      "index": 2701,
+      "label": "design_composition_measurement: signal_on_one_coordinate_keeps_the_joint_row_utilities",
+      "grid": false
+    },
+    {
+      "index": 2702,
+      "label": "design_composition_measurement: gaussian_signal_value_interval_covers_the_quadrature_of_the_constrained_posterior",
+      "grid": false
+    },
+    {
+      "index": 2703,
+      "label": "design_composition_measurement: engine_posterior_rows_are_valued_by_enumeration",
+      "grid": false
+    },
+    {
+      "index": 2704,
+      "label": "temporal_history_binding_measurement: retention_weighted_ipw_coverage",
+      "grid": true
+    },
+    {
+      "index": 2705,
+      "label": "mechanism_revision_measurement: stacked_contrast_interval_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2706,
+      "label": "mechanism_revision_measurement: stacked_contrast_assumption_free_band_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2707,
+      "label": "mechanism_revision_measurement: stacked_contrast_declared_independent_band_covers_the_true_contrast",
+      "grid": true
+    },
+    {
+      "index": 2708,
+      "label": "mechanism_revision_measurement: stacked_outcome_interval_covers_a_new_unit",
+      "grid": true
+    },
+    {
+      "index": 2709,
+      "label": "mechanism_revision_measurement: pooled_interval_covers_the_context_coefficient_at_fixed_tau",
       "grid": true
     }
   ],
-  "source_groups_sha256": "931d0349cfa9f56ad86fd679c529046d74d893682e168f5011fadf19064f9e85",
+  "source_groups_sha256": "e10c03789baf3f566287d1d0fc955f6f6cb9e13a9c1760f28b488a51f9308515",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

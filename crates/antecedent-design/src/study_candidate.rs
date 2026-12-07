@@ -383,6 +383,10 @@ impl DurableStudyCandidate {
     /// # Errors
     /// `study_candidate.wrong_contract` (reason `design_signal_invalid`) naming
     /// the first failed rule.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "Each declared rule is checked in order so the first failed rule is named."
+    )]
     pub fn validate(&self) -> Result<(), StudyCandidateError> {
         let wrong = StudyCandidateError::wrong_contract;
         if is_blank(&self.label)

@@ -14,11 +14,15 @@ claim from another program or data snapshot is refused.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from . import _checkpoint
+from ._checkpoint import Checkpoint
 from ._native import open_compiled_study, write_compiled_study
+from .errors import CausalTypeError
 
 
 @dataclass(frozen=True)
@@ -125,4 +129,71 @@ def open_study(
         callback_live=loaded["callback_live"],
         invariant=bytes(invariant),
         bodies={role: bytes(body) for role, body in zip(roles, bodies, strict=True)},
+    )
+
+
+def save_checkpoint(checkpoint: Checkpoint) -> WrittenStudy:
+    """Store a checkpoint and the declaration it resumes from as a compiled study.
+
+    Retain ``expected_identity`` apart from ``data``: it binds the checkpoint's identity, the
+    declaration and the operation, so another process reopens exactly this state and no other.
+    The checkpoint carries computation state only, no result and no claim.
+    """
+    if not isinstance(checkpoint, Checkpoint):
+        raise CausalTypeError("checkpoint must be a Checkpoint")
+    invariant = _checkpoint._INVARIANT_MAGIC + _checkpoint.canonical(
+        {
+            "operation": checkpoint.operation,
+            "identity": checkpoint.identity,
+            "completed": checkpoint.completed,
+            "total": checkpoint.total,
+            "work_unit": checkpoint.work_unit,
+            "declaration": hashlib.sha256(checkpoint.declaration).hexdigest(),
+        }
+    )
+    return write(
+        invariant,
+        [
+            StudyBody("checkpoint", checkpoint.data),
+            StudyBody("operation_declaration", checkpoint.declaration),
+        ],
+    )
+
+
+def open_checkpoint(data: bytes, expected_identity: str) -> Checkpoint:
+    """Reopen a checkpoint saved by :func:`save_checkpoint` under its retained identity.
+
+    The container, its invariant and both bodies are checked, and the declaration must be the
+    one the invariant binds. Pass the result as ``checkpoint`` to the operation's ordinary entry
+    point with the same arguments; the state's bytes are checked against its checkpoint identity.
+    """
+    opened = open_study(bytes(data), expected_identity)
+    invariant = opened.invariant
+    bodies = opened.bodies
+    if (
+        opened.unresolved
+        or not invariant.startswith(_checkpoint._INVARIANT_MAGIC)
+        or "checkpoint" not in bodies
+        or "operation_declaration" not in bodies
+    ):
+        raise _checkpoint._refusal(
+            _checkpoint._BINDING_MISMATCH, "the saved study is not a checkpointed operation"
+        )
+    info = json.loads(invariant[len(_checkpoint._INVARIANT_MAGIC) :])
+    declaration = bodies["operation_declaration"]
+    if info["operation"] not in _checkpoint._STAGES or (
+        hashlib.sha256(declaration).hexdigest() != info["declaration"]
+    ):
+        raise _checkpoint._refusal(
+            _checkpoint._BINDING_MISMATCH, "the saved declaration is not the one the study binds"
+        )
+    return Checkpoint(
+        operation=info["operation"],
+        data=bytes(bodies["checkpoint"]),
+        identity=info["identity"],
+        completed=info["completed"],
+        total=info["total"],
+        work_unit=info["work_unit"],
+        stages=_checkpoint._STAGES[info["operation"]],
+        declaration=bytes(declaration),
     )

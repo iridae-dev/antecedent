@@ -44,7 +44,8 @@ fn check_bounds(wire: &DesignRankingArtifactWire, limits: &DesignRankingReadLimi
                 .and_then(|n| n.checked_add(1))
                 .ok_or(DesignRankingArtifactError::Bounds("support"))?,
             LawWire::FiniteLikelihood { statistics, .. }
-            | LawWire::FinitePosterior { statistics, .. } => statistics.len(),
+            | LawWire::FinitePosterior { statistics, .. }
+            | LawWire::PosteriorRows { statistics, .. } => statistics.len(),
             LawWire::DecisionValues { branch_probabilities, .. } => branch_probabilities.len(),
         };
         if support > limits.max_states || support.saturating_mul(states) > limits.max_cells {
@@ -67,14 +68,13 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
     if decision.admissible.len() != n_actions || !decision.admissible.iter().any(|ok| *ok) {
         return Err(bad("admissible actions"));
     }
-    if let PriorWire::WeightedDraws { states, weights } = &decision.prior {
-        if states.len() != weights.len()
+    if let PriorWire::WeightedDraws { states, weights } = &decision.prior
+        && (states.len() != weights.len()
             || weights.iter().any(|w| !w.is_finite() || *w < 0.0)
             || !weights.iter().sum::<f64>().is_finite()
-            || weights.iter().sum::<f64>() <= 0.0
-        {
-            return Err(bad("weighted decision prior"));
-        }
+            || weights.iter().sum::<f64>() <= 0.0)
+    {
+        return Err(bad("weighted decision prior"));
     }
     match (&decision.prior, &decision.utility) {
         (
@@ -108,7 +108,7 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
             state,
         )?;
         let expected_prior = match weights {
-            Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+            Some(weights) if super::aligned_prior::unequal_masses(&weights) => {
                 PriorWire::WeightedDraws { states, weights }
             }
             _ => PriorWire::Draws { states },
@@ -121,7 +121,7 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
         let masses = match &decision.prior {
             PriorWire::Draws { states } => vec![1.0; states.len()],
             PriorWire::WeightedDraws { weights, .. } => weights.clone(),
-            _ => return Err(bad("aligned prior")),
+            PriorWire::Normal { .. } => return Err(bad("aligned prior")),
         };
         let feasible =
             crate::preposterior::posterior_feasible_actions(&constraints, rows.len(), &masses)
@@ -237,7 +237,9 @@ fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, Sign
         LawWire::GaussianMean { .. } | LawWire::Binomial | LawWire::FiniteLikelihood { .. } => {
             SignalUpdateMode::NativeUpdate
         }
-        LawWire::FinitePosterior { .. } => SignalUpdateMode::ExternalPosterior,
+        LawWire::FinitePosterior { .. } | LawWire::PosteriorRows { .. } => {
+            SignalUpdateMode::ExternalPosterior
+        }
         LawWire::DecisionValues { .. } => SignalUpdateMode::ExternalDecisionValues,
     };
     if mode != law_mode {
@@ -266,7 +268,11 @@ fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, Sign
         let Some(provider) = &candidate.provider else {
             return Err(inconsistent("provider"));
         };
-        if trust == SignalTrustLabel::NativeSupported || candidate.family != "external_finite_law" {
+        let family = match &candidate.law {
+            LawWire::PosteriorRows { .. } => "external_posterior_rows",
+            _ => "external_finite_law",
+        };
+        if trust == SignalTrustLabel::NativeSupported || candidate.family != family {
             return Err(inconsistent("trust"));
         }
         if trust == SignalTrustLabel::ExternallyAttested
@@ -315,7 +321,8 @@ fn verify_candidate(
     wire: &DesignRankingArtifactWire,
     candidate: &EvsiCandidateWire,
     base: &Baseline,
-    max_states: usize,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
 ) -> Result<ConsumedCandidate> {
     let id = &candidate.semantic_id;
     let mismatch = |quantity: &'static str| DesignRankingArtifactError::ReplayMismatch {
@@ -349,10 +356,19 @@ fn verify_candidate(
     }
     let method = parse_method(&candidate.integration)
         .ok_or(DesignRankingArtifactError::InvalidWire("integration method"))?;
-    let recomputed =
-        recompute(candidate, &wire.decision, base, method, max_states).map_err(|slot| {
-            DesignRankingArtifactError::SignalInconsistent { candidate: id.clone(), slot }
-        })?;
+    let recomputed = recompute(
+        candidate,
+        &wire.decision,
+        base,
+        method,
+        limits.max_states,
+        work_limit,
+        wire.rng_seed,
+    )
+    .map_err(|slot| DesignRankingArtifactError::SignalInconsistent {
+        candidate: id.clone(),
+        slot,
+    })?;
     if !close(candidate.evpi, recomputed.evpi) {
         return Err(mismatch("evpi"));
     }
@@ -360,8 +376,25 @@ fn verify_candidate(
         if !close(candidate.evsi, evsi) {
             return Err(mismatch("evsi"));
         }
-        if candidate.stderr.abs() > 0.0 || candidate.replicates != 0 || candidate.ess.is_some() {
-            return Err(mismatch("integration_error"));
+        match recomputed.error {
+            None => {
+                if candidate.stderr.abs() > 0.0
+                    || candidate.replicates != 0
+                    || candidate.ess.is_some()
+                {
+                    return Err(mismatch("integration_error"));
+                }
+            }
+            Some((stderr, replicates)) => {
+                // The error of a recomputed Monte Carlo value is recomputed too.
+                if !close(candidate.stderr, stderr)
+                    || candidate.replicates != replicates
+                    || candidate.ess != Some(replicates as f64)
+                    || candidate.converged != (candidate.stderr <= wire.mc_error_tolerance)
+                {
+                    return Err(mismatch("integration_error"));
+                }
+            }
         }
     } else {
         // Monte Carlo: error and replicates retained. The EVSI bound is the shared
@@ -551,6 +584,29 @@ pub fn consume_wire_with_limits(
     verified_candidates: &BTreeSet<String>,
     limits: &DesignRankingReadLimits,
 ) -> Result<ConsumedDesignRanking> {
+    consume_wire_with_work_limit(
+        wire,
+        expectation,
+        verified_candidates,
+        limits,
+        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+    )
+}
+
+/// [`consume_wire_with_limits`] charging each Monte Carlo replay (replicates times states,
+/// actions and constraints) against `work_limit` logical operations, normally the execution's
+/// `composition_work_limit()`. A replay above it is bound but not re-simulated.
+///
+/// # Errors
+///
+/// Those of [`consume_wire_with_limits`].
+pub fn consume_wire_with_work_limit(
+    wire: &DesignRankingArtifactWire,
+    expectation: &ConsumeExpectation,
+    verified_candidates: &BTreeSet<String>,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
     if wire.version != DESIGN_RANKING_ARTIFACT_VERSION {
         return Err(DesignRankingArtifactError::UnsupportedVersion(wire.version));
     }
@@ -615,7 +671,7 @@ pub fn consume_wire_with_limits(
     }
     let mut consumed = Vec::with_capacity(wire.candidates.len());
     for candidate in &wire.candidates {
-        let mut one = verify_candidate(wire, candidate, &base, limits.max_states)?;
+        let mut one = verify_candidate(wire, candidate, &base, limits, work_limit)?;
         if one.trust == SignalTrustLabel::ExactRequestVerified
             && !verified_candidates.contains(&candidate.semantic_id)
         {
@@ -699,6 +755,23 @@ pub fn consume_expecting(
     antecedent_io_core::load_expecting(bytes, retained, |bytes| consume(bytes, expectation))
 }
 
+/// [`consume_expecting`] charging each Monte Carlo replay against `work_limit` logical
+/// operations, normally the execution's `composition_work_limit()`.
+///
+/// # Errors
+///
+/// As [`consume_expecting`].
+pub fn consume_expecting_with_work_limit(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        consume_with_work_limit(bytes, expectation, &DesignRankingReadLimits::default(), work_limit)
+    })
+}
+
 /// [`consume`] accepting the container and table sizes `limits` allows instead of the defaults.
 ///
 /// # Errors
@@ -709,8 +782,28 @@ pub fn consume_with_limits(
     expectation: &ConsumeExpectation,
     limits: &DesignRankingReadLimits,
 ) -> Result<ConsumedDesignRanking> {
+    consume_with_work_limit(
+        bytes,
+        expectation,
+        limits,
+        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+    )
+}
+
+/// [`consume_with_limits`] charging each Monte Carlo replay against `work_limit` logical
+/// operations, normally the execution's `composition_work_limit()`.
+///
+/// # Errors
+///
+/// Those of [`consume_with_limits`].
+pub fn consume_with_work_limit(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
+) -> Result<ConsumedDesignRanking> {
     let wire = DesignRankingArtifactWire::from_bytes_with_limits(bytes, limits)?;
-    consume_wire_with_limits(&wire, expectation, &BTreeSet::new(), limits)
+    consume_wire_with_work_limit(&wire, expectation, &BTreeSet::new(), limits, work_limit)
 }
 
 /// [`consume_with_limits`], admitting only the artifact the consumer retained: the bytes bind

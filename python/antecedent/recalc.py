@@ -204,6 +204,7 @@ SessionKind = Literal[
     "temporal",
     "bayesian",
     "joint_bayesian",
+    "incremental",
     "external",
     "composite",
 ]
@@ -219,6 +220,7 @@ _SESSION_KINDS = (
     "temporal",
     "bayesian",
     "joint_bayesian",
+    "incremental",
     "external",
     "composite",
 )

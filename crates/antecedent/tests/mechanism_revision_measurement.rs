@@ -453,7 +453,7 @@ fn stacked_construction(
     )
 }
 
-#[doc = "antecedent-measurement-group 2710 grid"]
+#[doc = "antecedent-measurement-group 2705 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_interval.1 cov.mechanism_stacked_contrast.dag.frequentist.stacked_mixture_central_interval.l95.stacked_contrast_interval_covers_the_true_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -477,7 +477,7 @@ fn stacked_contrast_interval_covers_the_true_contrast() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2711 grid"]
+#[doc = "antecedent-measurement-group 2706 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_uncertainty.1 cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_assumption_free_band_covers_the_true_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -501,7 +501,7 @@ fn stacked_contrast_assumption_free_band_covers_the_true_contrast() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2712 grid"]
+#[doc = "antecedent-measurement-group 2707 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.contrast_uncertainty.1 cov.mechanism_stacked_contrast.dag.frequentist.delta_method_wald.l95.stacked_contrast_declared_independent_band_covers_the_true_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -525,7 +525,7 @@ fn stacked_contrast_declared_independent_band_covers_the_true_contrast() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2713 grid"]
+#[doc = "antecedent-measurement-group 2708 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.outcome_interval.1 cov.mechanism_stacked_outcome.dag.frequentist.stacked_predictive_central_interval.l95.stacked_outcome_interval_covers_a_new_unit.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
@@ -650,7 +650,7 @@ fn pooled_band(n: usize, seed: u64) -> Option<Band> {
     Some((value - half, value + half, truth[1]))
 }
 
-#[doc = "antecedent-measurement-group 2714 grid"]
+#[doc = "antecedent-measurement-group 2709 grid"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_partial_pooling mechanism_revision.partial_pooling.interval.1 cov.mechanism_pooled_coefficient.dag.bayesian.posterior_normal_wald.l95.pooled_interval_covers_the_context_coefficient_at_fixed_tau.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]

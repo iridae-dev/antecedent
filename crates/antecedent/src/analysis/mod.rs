@@ -95,7 +95,10 @@ pub(crate) use string_enum;
 
 pub mod api;
 
-mod adaptive_arrival_adapter;
+#[doc(hidden)]
+pub mod adaptive_arrival_adapter;
+#[doc(hidden)]
+pub mod adaptive_choice_arrival;
 pub mod adaptive_inference;
 pub mod adaptive_participant_procedure;
 pub mod adaptive_procedure_declaration;
@@ -269,7 +272,9 @@ pub use joint_interval_artifact::{
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
 pub mod events;
+pub mod dependent_policy;
 pub mod finite_joint_observation;
+pub mod joint_participant_inference;
 pub mod fitted_dependent_measurement;
 pub mod latent_class_effects;
 pub mod latent_soft_intervention;
@@ -720,6 +725,8 @@ pub mod recalc_attempt;
 pub mod recalc_bayesian;
 pub mod recalc_external;
 pub mod recalc_joint_bayesian;
+/// Checked incremental update of a retained hierarchical or reweighted GLM likelihood state.
+pub mod recalc_update;
 /// Shared finite static response and multi-source transport recalculation.
 pub mod recalc_static;
 

@@ -34,7 +34,7 @@ record_sha256 = "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
 items = ["const ADAPTIVE_DESIGN_VERSION", "const MAX_CONTRACT_UNITS", "const PROBABILITY_ROW_TOLERANCE", "const STAGE_BIND", "enum BoundarySidedness", "enum DelayMechanism", "enum SpendingKind", "enum StoppingSpec", "fn admit_paradigm", "fn analysis_units", "fn arms", "fn as_str", "fn authorize_cell", "fn cell", "fn check_history", "fn check_monitoring", "fn check_rule", "fn check_shapes", "fn declaration", "fn declare_bind", "fn details", "fn identity", "fn identity_of", "fn invalid", "fn is_adaptive", "fn is_binary", "fn looks", "fn missing", "fn new", "fn participant_source", "fn required_elements", "fn units", "fn with_participant_source", "struct AdaptiveContractError", "struct AdaptiveDesignContract", "struct AdaptiveDesignDeclaration", "struct InterimAnalysis", "struct OutcomeAvailability", "struct ParticipantAggregateSource", "struct ParticipantSourceRow", "struct PolicyEpoch", "struct RouteAuthorization", "struct StoppingRuleDeclaration"]
-sha256 = "2896bee83f6beb466561705a5e50d5c30acc79e528c63ebf53983eb214b9d1c4"
+sha256 = "42d2a6588a453c72b163a773d23671eb0c16d58071b0ca1d8286eb4e3385598d"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

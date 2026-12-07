@@ -12,12 +12,14 @@ pub mod disk_retention;
 pub mod error;
 pub mod event;
 pub mod graph_score;
+pub mod hierarchical_update;
 pub mod invalidation;
 pub mod mechanism_diag;
 pub mod ols_refresh;
 pub mod particle_filter;
 pub mod refresh_contract;
 pub mod retention;
+pub mod reweighted_update;
 pub mod state;
 pub mod store;
 pub mod suff_stats;
@@ -27,11 +29,15 @@ pub use conjugate_block_refresh::ConjugateBlockRefresh;
 pub use conjugate_refresh::{ConjugateOlsPosterior, ConjugateOlsPrior, ConjugateOlsSummary};
 pub use covariance_refresh::{CovarianceRefresh, CovarianceRow, CovarianceSnapshot};
 pub use disk_retention::{SpillHandle, SpillRegistry, SpillStats, Spillable};
-pub use error::StateError;
+pub use error::{StateError, UpdateRefusal};
 pub use event::StateEvent;
 pub use graph_score::{
     DEFAULT_LOCAL_SCORE_CACHE_BYTES, GraphScoreCacheKey, GraphScoreData, GraphScoreFamily,
     LocalScoreCache, ParentSetOp, full_graph_score,
+};
+pub use hierarchical_update::{
+    GroupObservation, GroupPosterior, HierarchicalNormalSpec, HierarchicalNormalState,
+    HierarchicalSummary,
 };
 pub use invalidation::{
     ChangedInput, InvalidationEntry, InvalidationLog, InvalidationReason, InvalidationTarget,
@@ -46,6 +52,10 @@ pub use particle_filter::{
 };
 pub use refresh_contract::{RefreshChange, RefreshDisposition, RefreshRoute, route_contract};
 pub use retention::RetentionPolicy;
+pub use reweighted_update::{
+    GaussianProposal, GlmFamily, GlmObservation, ReweightedGlmSpec, ReweightedGlmState,
+    ReweightedSummary,
+};
 pub use state::{CausalState, ResultPublication, StateLimits};
 pub use store::{
     CachedResult, ConstraintId, DataBatchRef, DataCatalog, DataVersion, GraphConstraintRecord,

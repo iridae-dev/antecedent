@@ -6748,3 +6748,87 @@ rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.interference.evaluate_dependent_policies"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.interference.evaluate_dependent_policies"
+
+[[entry]]
+rust = "antecedent::analysis::dependent_policy::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.interference.consume_dependent_policy_evaluation"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.consume_joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+kind = "fn"
+status = "bound"
+python = "native:python/src/recalc_update_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::UpdateSession"
+kind = "type"
+status = "bound"
+python = "antecedent.recalc_update.UpdateSession"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::longitudinal_histories"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_panel.PreparedPanel.longitudinal_inputs"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::projection_columns"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_panel.PreparedPanel.longitudinal_table"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::bind_projection"
+kind = "fn"
+status = "bound"
+python = "native:python/src/data_snapshot.rs"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
+kind = "fn"
+status = "internal"
+reason = "the posterior is reached through checked_adaptive_choice_proposal_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterior"
+kind = "fn"
+status = "internal"
+reason = "the posterior is reached through the adaptive proposal arrival decision"

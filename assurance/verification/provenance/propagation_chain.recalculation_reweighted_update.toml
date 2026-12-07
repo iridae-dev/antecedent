@@ -1,0 +1,35 @@
+feature_id = "propagation_chain.recalculation_reweighted_update"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A Bayesian logistic or Poisson posterior is kept as draws from the Laplace approximation of the first fit with self-normalized importance weights against the exact unnormalized posterior of the declared Gaussian prior and likelihood. An update multiplies each weight by the likelihood of the new observations. The weights equal the batch weights at the same draws; against a refit and against exact enumeration the agreement is Monte Carlo and is stated by the effective sample size. An update that leaves fewer effective draws than the declared fraction is refused and requires a refit; a likelihood that is not finite at a retained draw is a typed refusal. The retained draw count is part of the specification, so an update that names a different count is a changed specification. One call is bounded in rows times draws times coefficients, and the draw loops poll the cancellation token.",
+  "An update is accepted only for observation identities the state has not absorbed, under the model assumptions, prior and evidence lineage the state was built under. Each broken premise is a typed request refusal and leaves the session as it was. Starting again with changed inputs is the refit.",
+  "The receipt counts one retained-state solve for an update and no identification; the draws are counted once, at the start that emits them, and an append counts none. The law is the summary of the target posterior with not_measured calibration; the result makes no coverage claim.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/recalc_update_exact.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Self-normalized importance weights over retained draws of the Laplace approximation; the update multiplies each weight by the likelihood of the new observations and is checked against batch weights and exact enumeration."
+no_independent_algorithm = "No new estimator or approximation is introduced. The route owns the observation-identity, specification and lineage premises of an update, the effective-sample-size refusal, and the binding of the update into the shared plan and receipt."
+covered_by = ["propagation_chain.recalculation_bayesian"]
+derivation = "For draws theta_s from a proposal q with weight w_s proportional to prior(theta_s) times the likelihood of the absorbed observations at theta_s divided by q(theta_s), the likelihood of disjoint observations factorizes, so the weight over the union is w_s times the likelihood of the new observations at theta_s; the weighted draws estimate the posterior expectation of any integrable function by self-normalization, and the effective sample size (sum w)^2 / sum w^2 bounds the Monte Carlo error."
+record_sha256 = "7091200d31e0d27a0864b201224bb67025142e02168beea1e2a83fe9f12c02c4"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/recalc_update.rs"
+items = ["fn execute_update_with_receipt", "fn start_glm", "fn law_of", "struct UpdateSession", "struct UpdateRequest"]
+sha256 = "4e9430b1667da6ffd1e0f05b147d0539de0e43f4b8b9df7e69c1d4d6b12f84cb"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/recalc_update_exact.rs"
+items = ["fn reweighted_update_matches_batch_weights_and_exact_enumeration", "fn poisson_reweighted_update_matches_batch_weights_and_exact_enumeration"]
+sha256 = "cd4798d4bcfe40679acee827a630395645d91ed94042b2a2d5b98216ad21341e"

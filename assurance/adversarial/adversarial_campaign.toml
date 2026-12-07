@@ -5724,6 +5724,12 @@ runner = "rust"
 test = "s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_schedule"
 
 [[cases]]
+id = "surface.s3_design_ranking_engine_rows_hostile_tables"
+kind = "invalid"
+runner = "rust"
+test = "s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent_masses"
+
+[[cases]]
 id = "surface.s3_contract_attached_decision_hostile_problem"
 kind = "invalid"
 runner = "rust"
@@ -5860,6 +5866,24 @@ id = "surface.s4_proposal_arrival_refuses_evidence_that_does_not_match_the_recei
 kind = "invalid"
 runner = "rust"
 test = "s4_proposal_arrival_refuses_evidence_that_does_not_match_the_receipt"
+
+[[cases]]
+id = "surface.s4_dependent_policy_refuses_a_network_that_leaves_its_cluster"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_refuses_a_network_that_leaves_its_cluster"
+
+[[cases]]
+id = "surface.s4_dependent_policy_receipt_refuses_altered_and_mismatched_bytes"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_receipt_refuses_altered_and_mismatched_bytes"
+
+[[cases]]
+id = "surface.s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound"
 
 [[cases]]
 id = "surface.s5_admg_conditional_transport_refuses_an_empty_conditioning_set"
@@ -6305,3 +6329,87 @@ id = "surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies
 kind = "invalid"
 runner = "rust"
 test = "compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
+
+[[cases]]
+id = "surface.joint_participant_produce_refuses_independent_pooling_of_a_shared_participant"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_produce_refuses_independent_pooling_of_a_shared_participant"
+
+[[cases]]
+id = "surface.joint_participant_receipt_refuses_changed_bytes_and_a_foreign_identity"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_receipt_refuses_changed_bytes_and_a_foreign_identity"
+
+[[cases]]
+id = "surface.joint_participant_evaluate_refuses_a_cancelled_context"
+kind = "invalid"
+runner = "rust"
+test = "joint_participant_evaluate_refuses_a_cancelled_context"
+
+[[cases]]
+id = "surface.finite_joint_produce_refuses_a_duplicate_participant"
+kind = "invalid"
+runner = "rust"
+test = "finite_joint_produce_refuses_a_duplicate_participant"
+
+[[cases]]
+id = "surface.finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"
+kind = "invalid"
+runner = "rust"
+test = "finite_joint_receipt_refuses_changed_bytes_and_a_foreign_identity"
+
+[[cases]]
+id = "surface.compiled_retained_update_refuses_a_reused_observation_identity"
+kind = "invalid"
+runner = "rust"
+test = "compiled_retained_update_refuses_a_reused_observation_identity"
+
+[[cases]]
+id = "surface.s9_unit_checkpoint_refuses_state_that_is_not_the_retained_state"
+kind = "invalid"
+runner = "rust"
+test = "s9_unit_checkpoint_refuses_state_that_is_not_the_retained_state"
+
+[[cases]]
+id = "surface.s9_unit_checkpoint_refuses_truncated_and_oversized_state"
+kind = "invalid"
+runner = "rust"
+test = "s9_unit_checkpoint_refuses_truncated_and_oversized_state"
+
+[[cases]]
+id = "surface.s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
+kind = "invalid"
+runner = "rust"
+test = "s9_unit_checkpoint_refuses_two_payloads_for_one_unit"
+
+[[cases]]
+id = "surface.s9_posterior_assembly_refuses_proposal_counts_that_overflow_or_exceed_the_limit"
+kind = "invalid"
+runner = "rust"
+test = "s9_posterior_assembly_refuses_proposal_counts_that_overflow_or_exceed_the_limit"
+
+[[cases]]
+id = "surface.nested_markov_chain_decoder_refuses_resealed_forged_payloads"
+kind = "invalid"
+runner = "facade"
+test = "adversarial_resealed_forged_chain_payloads_are_refused_typed"
+
+[[cases]]
+id = "surface.scenario_covariance_replicate_decoder_refuses_resealed_forged_payloads"
+kind = "invalid"
+runner = "facade"
+test = "adversarial_resealed_forged_replicate_payloads_are_refused_typed"
+
+[[cases]]
+id = "surface.compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+kind = "invalid"
+runner = "rust"
+test = "compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+
+[[cases]]
+id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
+kind = "invalid"
+runner = "rust"
+test = "compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"

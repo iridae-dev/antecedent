@@ -96,6 +96,108 @@ codes = ["invalid_argument"]
 meaning = "The accepted version is below one; supply a version of at least one."
 
 [[detail]]
+id = "adaptive_choice.cancelled"
+family = "adaptive_choice"
+codes = ["execution_cancelled"]
+meaning = "The caller cancelled the replay of a delivered adaptive choice log before a posterior was available; no result is produced."
+
+[[detail]]
+id = "adaptive_choice.duplicate_or_misordered_rows"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Rows do not follow enrolment order with consecutive positions and no repeats, or observation identities repeat; deliver one row per participant position in enrolment order."
+
+[[detail]]
+id = "adaptive_choice.early_stop"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Enrolment stopped before the declared stopping rule was met or the cap was reached; deliver the participants the declared design requires."
+
+[[detail]]
+id = "adaptive_choice.inadmissible_response"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The chosen profile was not in the presented task; every response must be one of the shown profiles."
+
+[[detail]]
+id = "adaptive_choice.inadmissible_task"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The presented task is outside the declared design space or repeats a task the participant already answered."
+
+[[detail]]
+id = "adaptive_choice.invalid_log"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered log does not parse as an adaptive choice log; deliver the declared log shape."
+
+[[detail]]
+id = "adaptive_choice.invalid_plan"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The adaptive choice declaration is invalid; correct the named field of the plan."
+
+[[detail]]
+id = "adaptive_choice.late_stop"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Enrolment continued after the declared stopping rule was met; deliver only the participants enrolled until the rule fired."
+
+[[detail]]
+id = "adaptive_choice.log_too_large"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered log exceeds its byte bound; no posterior is produced from a truncated log."
+
+[[detail]]
+id = "adaptive_choice.participants"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Participant identities are missing, repeated or empty; enrol each participant once under a nonempty identity."
+
+[[detail]]
+id = "adaptive_choice.resource"
+family = "adaptive_choice"
+codes = ["execution_resource_limit"]
+meaning = "The grid posterior exceeds the shared memory limit; reduce the grid resolution or profile count."
+
+[[detail]]
+id = "adaptive_choice.route_not_supported"
+family = "adaptive_choice"
+codes = ["route_not_supported"]
+meaning = "The compiled adaptive choice program is not available to this execution; no result is produced."
+
+[[detail]]
+id = "adaptive_choice.selection_differs_from_rule"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The presented task or its recorded selection probabilities differ from what the declared rule selects on the recorded history; selection depended on information that is not recorded."
+
+[[detail]]
+id = "adaptive_choice.selection_not_normalized"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Recorded selection probabilities are not positive and summing to one; record the rule's own selection distribution."
+
+[[detail]]
+id = "adaptive_choice.selection_record_missing"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "A randomized selection rule needs the recorded selection probabilities of every row; record them."
+
+[[detail]]
+id = "adaptive_choice.stop_not_at_look"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "The delivered participant count is not one of the declared looks; deliver the participants of a declared look."
+
+[[detail]]
+id = "adaptive_choice.unmatched_rows"
+family = "adaptive_choice"
+codes = ["invalid_argument"]
+meaning = "Rows do not match the enrolled participants and the declared tasks per participant; deliver exactly the declared number of rows for each enrolled participant."
+
+[[detail]]
 id = "adaptive_inference.analysis_invalid"
 family = "adaptive_inference"
 codes = ["invalid_argument"]
@@ -13923,7 +14025,7 @@ meaning = "The joint Bayesian recalculation fails outside the specifically named
 id = "recalc.limits_exceeded"
 family = "recalc"
 codes = ["invalid_argument"]
-meaning = "A request or artifact exceeds the bounded size of the Python bridge."
+meaning = "A request or artifact exceeds the bounded size of the Python bridge, or an incremental update asks for more reweighting work than one call admits."
 
 [[detail]]
 id = "recalc.memory_budget_exceeded"
@@ -14220,10 +14322,70 @@ codes = ["invalid_argument"]
 meaning = "The retained AIPW request asks for a non-homoskedastic score-table standard error or propensity trimming."
 
 [[detail]]
+id = "recalc.update_invalid_model"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's declared likelihood, prior or lineage is malformed; state a finite, positive-variance model and a non-empty evidence lineage."
+
+[[detail]]
+id = "recalc.update_invalid_observations"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's new observations are empty or malformed (non-finite, outside the likelihood's support, or mismatched in shape); offer a non-empty batch of valid observations."
+
+[[detail]]
+id = "recalc.update_likelihood_not_finite"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "A likelihood term of the incremental update is not finite at a retained draw: a new observation lies so far outside the retained posterior that its likelihood overflows. The retained draws cannot weight it; refit from the full data."
+
+[[detail]]
+id = "recalc.update_lineage_changed"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update names a different evidence lineage than the retained state; observations of another lineage are not new observations of this evidence, so refit under the new lineage."
+
+[[detail]]
+id = "recalc.update_no_retained_state"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update has no live retained state to extend in this session; start from the observations and the model."
+
+[[detail]]
+id = "recalc.update_observations_reused"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update offers observation identities the retained state already absorbed, or repeats an identity inside the batch; each observation enters the likelihood once, so offer only new identities."
+
+[[detail]]
+id = "recalc.update_requires_refit"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "Reweighting the retained draws leaves too few effective draws to describe the updated posterior; refit from the full data."
+
+[[detail]]
+id = "recalc.update_specification_changed"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update changes the model assumptions, prior or specification of the retained state; a different specification is a different posterior, so refit from the full data."
+
+[[detail]]
 id = "recalc.unsupported_request"
 family = "recalc"
 codes = ["route_not_supported"]
 meaning = "The requested operation is outside the declared route; the refusal names a separately supported route when one exists."
+
+[[detail]]
+id = "recalc.update_too_few_groups"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The hierarchical posterior needs observations in at least two groups; the update holds fewer, so no group or grand-mean posterior exists yet. Offer observations of a second group."
+
+[[detail]]
+id = "recalc.update_too_many_groups"
+family = "recalc"
+codes = ["invalid_argument"]
+meaning = "The incremental update's observations name more groups than the retained hierarchical state admits; merge or drop groups, or fit the model another way."
 
 [[detail]]
 id = "recalc.weighted_overlap_failed"
@@ -19475,6 +19637,240 @@ codes = ["cell_not_applicable"]
 meaning = "An Unknown tier background denotes the two-scenario average-effect envelope only."
 
 [[detail]]
+id = "dependent_policy.undeclared_cluster_structure"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "Clusters were not declared for a dependent policy evaluation; no value or resampling is produced."
+
+[[detail]]
+id = "dependent_policy.undeclared_network_structure"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "The neighbourhood (within_cluster or edges) was not declared; no exposure is computed."
+
+[[detail]]
+id = "dependent_policy.unit_resampling_under_clustering"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "Unit-level resampling was requested while clusters are declared; uncertainty must resample whole clusters."
+
+[[detail]]
+id = "dependent_policy.no_interference_model_for_network_response"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A no-interference response model was supplied for responses declared network-dependent; it would rank policies by own-treatment effect alone."
+
+[[detail]]
+id = "dependent_policy.exposure_outside_support"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A policy induces an own treatment and exposure that no observed cell supports for the fitted response, or too many cluster resamples leave a policy unsupported."
+
+[[detail]]
+id = "dependent_policy.edge_crosses_clusters"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A declared edge leaves its cluster, so resampling clusters would cut the network."
+
+[[detail]]
+id = "dependent_policy.invalid_declaration"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "The declared rows, policies, quantities, bounds or assumption are invalid or exceed the evaluation bounds."
+
+[[detail]]
+id = "joint_participant.invalid_declaration"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "The joint participant declaration, a field, the support, a source, a projection or a prior is malformed or incomplete."
+
+[[detail]]
+id = "joint_participant.independent_pooling"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Sources declared independent share participants and would count them more than once; compose them as joint participants."
+
+[[detail]]
+id = "joint_participant.namespace_undecidable"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Sources use different identity namespaces without a declared disjoint assumption, so overlap cannot be decided."
+
+[[detail]]
+id = "joint_participant.inconsistent_participant"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant's group or a shared field differs across the sources that observe it."
+
+[[detail]]
+id = "joint_participant.group_undeclared"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant group is missing, not declared by the hierarchy, or given without a hierarchy."
+
+[[detail]]
+id = "joint_participant.exchangeability_missing"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Hierarchical groups were declared without an exchangeability assumption."
+
+[[detail]]
+id = "joint_participant.unsupported_field_kind"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A field is neither categorical nor gaussian."
+
+[[detail]]
+id = "joint_participant.duplicate_participant"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant key repeats within a source."
+
+[[detail]]
+id = "joint_participant.impossible_data"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "The observed data have zero likelihood under every support point."
+
+[[detail]]
+id = "joint_participant.projection_mismatch"
+family = "joint_participant"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A projected quantity does not bind the declared event, parameter and target population."
+
+[[detail]]
+id = "joint_participant.bounds_exceeded"
+family = "joint_participant"
+codes = ["route_not_supported"]
+meaning = "The declaration, work or memory exceeds the route's bounds."
+
+[[detail]]
+id = "joint_participant.cancelled"
+family = "joint_participant"
+codes = ["cancelled_no_claim"]
+meaning = "The evaluation was cancelled before a result was formed."
+
+[[detail]]
+id = "joint_participant.receipt_mismatch"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A retained receipt's identity, request or replayed decision differs from the original."
+
+[[detail]]
+id = "finite_joint_observation.invalid_declaration"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "The finite joint declaration, variables, levels, tables or a projection are malformed or incomplete."
+
+[[detail]]
+id = "finite_joint_observation.duplicate_participant"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A participant key repeats or its observation shape is invalid."
+
+[[detail]]
+id = "finite_joint_observation.measurement_mismatch"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A retained survey or validation row differs from the joint source."
+
+[[detail]]
+id = "finite_joint_observation.transport_invariance"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A joint hypothesis violates the retained measurement transport invariance."
+
+[[detail]]
+id = "finite_joint_observation.projection_mismatch"
+family = "finite_joint_observation"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A projected quantity does not bind the declared event and target population."
+
+[[detail]]
+id = "finite_joint_observation.bounds_exceeded"
+family = "finite_joint_observation"
+codes = ["route_not_supported"]
+meaning = "The declaration, table or memory exceeds the route's bounds."
+
+[[detail]]
+id = "finite_joint_observation.cancelled"
+family = "finite_joint_observation"
+codes = ["cancelled_no_claim"]
+meaning = "The evaluation was cancelled before a result was formed."
+
+[[detail]]
+id = "finite_joint_observation.receipt_mismatch"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A retained receipt's identity, measurement binding or replayed decision differs from the original."
+
+[[detail]]
+id = "unit_checkpoint.not_eligible"
+family = "unit_checkpoint"
+codes = ["route_not_supported"]
+meaning = "An operation is not checkpointed because its work is not divided into indexed units, a unit draws from a stream shared with other units, or its reduction depends on completion order."
+
+[[detail]]
+id = "unit_checkpoint.binding_mismatch"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "Retained checkpoint state is not the state retained for this operation: its identity differs, or it is bound to another program, input, implementation, stream scheme or unit count."
+
+[[detail]]
+id = "unit_checkpoint.malformed"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "Checkpoint state does not decode, or holds a unit outside the operation, a repeated or reordered unit, an oversized payload or a payload of the wrong shape."
+
+[[detail]]
+id = "unit_checkpoint.conflicting_delivery"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "One unit was delivered twice with different payloads; an identical repeat contributes once."
+
+[[detail]]
+id = "unit_checkpoint.invalid_work"
+family = "unit_checkpoint"
+codes = ["invalid_argument"]
+meaning = "A step requested no work."
+
+[[detail]]
+id = "unit_checkpoint.cancelled"
+family = "unit_checkpoint"
+codes = ["cancelled_no_claim"]
+meaning = "Cancellation is observed before the operation publishes; the previously retained checkpoint is unchanged and no result is claimed."
+
+[[detail]]
+id = "unit_checkpoint.resource_limit"
+family = "unit_checkpoint"
+codes = ["execution_resource_limit"]
+meaning = "The retained units of an operation do not fit the execution's memory limit."
+
+[[detail]]
+id = "temporal_panel.survival_columns_mismatch"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A survival query on a prepared temporal panel table names other duration, event or treatment columns than the panel's survival projection; name the projected assignment, duration and event columns."
+
+[[detail]]
+id = "temporal_panel.survival_horizon_past_follow_up"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A survival query on a prepared temporal panel table asks for a horizon later than the longest follow-up any prepared unit records; choose a horizon inside the recorded follow-up."
+
+[[detail]]
+id = "temporal_panel.survival_observation_model_declared"
+family = "temporal_panel"
+codes = ["route_not_supported"]
+meaning = "A survival query on a prepared temporal panel table declares delayed entry or a supplied censoring model; the panel's survival projection starts follow-up at the decision and records its own censor events, so neither binds to it."
+
+[[detail]]
+id = "temporal_panel.sequential_columns_mismatch"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A sequential contrast on a prepared temporal panel table names other assignment or outcome columns than the panel's two-decision projection, or a covariate in a role the preparation did not observe it in (baseline before the first decision, intermediate between the decisions)."
+
+[[detail]]
 id = "mechanism_revision.cancelled"
 family = "mechanism_revision"
 codes = ["cancelled_no_claim"]
@@ -19545,3 +19941,4 @@ id = "mechanism_revision.claim_not_valid"
 family = "mechanism_revision"
 codes = ["claim_revalidation_required"]
 meaning = "A claim that rests on a mechanism lineage is not still valid after a revision: it must be recomputed or it is withdrawn."
+

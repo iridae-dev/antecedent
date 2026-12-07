@@ -1383,10 +1383,10 @@ fn validate_metadata(meta: &MeasurementModelMetadata) -> Result<(), IoError> {
     }
     let replay = replay_from_wire(&result.replay)?;
     let values = replay_values(&model, &replay)?;
-    if let MeasurementReplay::BinaryPrevalenceRows { source, .. } = &replay {
-        if source.identity()? != record.data_identity {
-            return Err(refused("binary observation rows differ from their data identity"));
-        }
+    if let MeasurementReplay::BinaryPrevalenceRows { source, .. } = &replay
+        && source.identity()? != record.data_identity
+    {
+        return Err(refused("binary observation rows differ from their data identity"));
     }
     let rows_ok = values.rows == 0 || values.rows == record.rows;
     // A posterior-mean substitution has no uncorrected counterpart: the fit on

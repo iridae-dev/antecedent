@@ -629,6 +629,10 @@ impl CompiledPolicyRollout {
     /// # Errors
     /// The route is unsupported, the checkpoint fails its independently retained identity,
     /// the program or executable has changed, the byte budget refuses, or execution fails.
+    ///
+    /// # Panics
+    /// Does not panic for a checkpoint that passed the header, length and identity checks;
+    /// the slicing and eight-byte chunk conversions rely on those checks.
     pub fn advance(
         &self,
         work: u64,

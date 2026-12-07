@@ -13734,3 +13734,180 @@ routes = [
   { route = "antecedent.PreparedSmoothedDose.estimate.serial_weighted", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
   { route = "antecedent.PreparedSmoothedDose.interval.serial_weighted", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
+
+[[record]]
+id = "design_based.dependent_policy_evaluation"
+lowered = true
+refusals = [
+  { code = "route_not_supported", detail = "dependent_policy.undeclared_cluster_structure" },
+  { code = "route_not_supported", detail = "dependent_policy.undeclared_network_structure" },
+  { code = "route_not_supported", detail = "dependent_policy.unit_resampling_under_clustering" },
+  { code = "route_not_supported", detail = "dependent_policy.no_interference_model_for_network_response" },
+  { code = "route_not_supported", detail = "dependent_policy.exposure_outside_support" },
+  { code = "route_not_supported", detail = "dependent_policy.edge_crosses_clusters" },
+  { code = "route_not_supported", detail = "dependent_policy.invalid_declaration" },
+]
+routes = [
+  { route = "antecedent.interference.evaluate_dependent_policies", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.interference.consume_dependent_policy_evaluation", stage = "consume", status = "supported", claim = "interval" },
+]
+
+[[record]]
+id = "structural.finite_joint_observation_decision"
+lowered = true
+refusals = [
+  { code = "invalid_argument", detail = "finite_joint_observation.invalid_declaration" },
+  { code = "invalid_argument", detail = "finite_joint_observation.duplicate_participant" },
+  { code = "invalid_argument", detail = "finite_joint_observation.measurement_mismatch" },
+  { code = "invalid_argument", detail = "finite_joint_observation.transport_invariance" },
+  { code = "quantity_semantics_mismatch", detail = "finite_joint_observation.projection_mismatch" },
+  { code = "route_not_supported", detail = "finite_joint_observation.bounds_exceeded" },
+  { code = "cancelled_no_claim", detail = "finite_joint_observation.cancelled" },
+  { code = "invalid_argument", detail = "finite_joint_observation.receipt_mismatch" },
+]
+routes = [
+  { route = "antecedent.scientific_bridge.finite_joint_decision", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.scientific_bridge.consume_finite_joint_decision", stage = "consume", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "structural.joint_participant_inference_decision"
+lowered = true
+refusals = [
+  { code = "invalid_argument", detail = "joint_participant.invalid_declaration" },
+  { code = "invalid_argument", detail = "joint_participant.independent_pooling" },
+  { code = "invalid_argument", detail = "joint_participant.namespace_undecidable" },
+  { code = "invalid_argument", detail = "joint_participant.inconsistent_participant" },
+  { code = "invalid_argument", detail = "joint_participant.group_undeclared" },
+  { code = "invalid_argument", detail = "joint_participant.exchangeability_missing" },
+  { code = "invalid_argument", detail = "joint_participant.unsupported_field_kind" },
+  { code = "invalid_argument", detail = "joint_participant.duplicate_participant" },
+  { code = "invalid_argument", detail = "joint_participant.impossible_data" },
+  { code = "quantity_semantics_mismatch", detail = "joint_participant.projection_mismatch" },
+  { code = "route_not_supported", detail = "joint_participant.bounds_exceeded" },
+  { code = "cancelled_no_claim", detail = "joint_participant.cancelled" },
+  { code = "invalid_argument", detail = "joint_participant.receipt_mismatch" },
+]
+routes = [
+  { route = "antecedent.scientific_bridge.joint_participant_decision", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.scientific_bridge.consume_joint_participant_decision", stage = "consume", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "propagation_chain.recalculation_hierarchical_update"
+lowered = true
+refusals = [
+  { code = "invalid_argument", detail = "recalc.update_invalid_model" },
+  { code = "invalid_argument", detail = "recalc.update_invalid_observations" },
+  { code = "invalid_argument", detail = "recalc.update_lineage_changed" },
+  { code = "invalid_argument", detail = "recalc.update_no_retained_state" },
+  { code = "invalid_argument", detail = "recalc.update_observations_reused" },
+  { code = "invalid_argument", detail = "recalc.update_requires_refit" },
+  { code = "invalid_argument", detail = "recalc.update_specification_changed" },
+  { code = "invalid_argument", detail = "recalc.update_too_few_groups" },
+  { code = "invalid_argument", detail = "recalc.update_too_many_groups" },
+]
+routes = [
+  { route = "antecedent.recalc_update.UpdateSession.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "planning.aligned_posterior_decisions"
+lowered = true
+refusals = [
+  { code = "design_signal_invalid", detail = "design_ranking.design_error" },
+  { code = "invalid_argument", detail = "design_ranking.invalid_request" },
+  { code = "design_signal_invalid", detail = "design_ranking.signal_mismatch" },
+  { code = "design_signal_invalid", detail = "design_ranking.replay_mismatch" },
+  { code = "design_signal_invalid", detail = "signal_provider.invalid_table" },
+  { code = "design_signal_invalid", detail = "signal_provider.law_incoherent" },
+  { code = "design_signal_invalid", detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { route = "antecedent.design.rank_designs", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "propagation_chain.recalculation_reweighted_update"
+lowered = true
+refusals = [
+  { code = "invalid_argument", detail = "recalc.limits_exceeded" },
+  { code = "invalid_argument", detail = "recalc.update_invalid_model" },
+  { code = "invalid_argument", detail = "recalc.update_invalid_observations" },
+  { code = "invalid_argument", detail = "recalc.update_likelihood_not_finite" },
+  { code = "invalid_argument", detail = "recalc.update_lineage_changed" },
+  { code = "invalid_argument", detail = "recalc.update_no_retained_state" },
+  { code = "invalid_argument", detail = "recalc.update_observations_reused" },
+  { code = "invalid_argument", detail = "recalc.update_requires_refit" },
+  { code = "invalid_argument", detail = "recalc.update_specification_changed" },
+]
+routes = [
+  { route = "antecedent.recalc_update.UpdateSession.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "planning.design_constrained_continuous_signal"
+lowered = true
+refusals = [
+  { code = "design_signal_invalid", detail = "design_ranking.design_error" },
+  { code = "invalid_argument", detail = "design_ranking.invalid_request" },
+  { code = "design_signal_invalid", detail = "design_ranking.signal_mismatch" },
+  { code = "design_signal_invalid", detail = "design_ranking.replay_mismatch" },
+  { code = "design_signal_invalid", detail = "signal_provider.invalid_table" },
+  { code = "design_signal_invalid", detail = "signal_provider.law_incoherent" },
+  { code = "design_signal_invalid", detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { route = "antecedent.design.rank_designs", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "design_based.adaptive_choice_arrival"
+lowered = true
+refusals = [
+  { code = "execution_cancelled", detail = "adaptive_choice.cancelled" },
+  { code = "invalid_argument", detail = "adaptive_choice.duplicate_or_misordered_rows" },
+  { code = "invalid_argument", detail = "adaptive_choice.early_stop" },
+  { code = "invalid_argument", detail = "adaptive_choice.inadmissible_response" },
+  { code = "invalid_argument", detail = "adaptive_choice.inadmissible_task" },
+  { code = "invalid_argument", detail = "adaptive_choice.invalid_log" },
+  { code = "invalid_argument", detail = "adaptive_choice.invalid_plan" },
+  { code = "invalid_argument", detail = "adaptive_choice.late_stop" },
+  { code = "invalid_argument", detail = "adaptive_choice.log_too_large" },
+  { code = "invalid_argument", detail = "adaptive_choice.participants" },
+  { code = "execution_resource_limit", detail = "adaptive_choice.resource" },
+  { code = "route_not_supported", detail = "adaptive_choice.route_not_supported" },
+  { code = "invalid_argument", detail = "adaptive_choice.selection_differs_from_rule" },
+  { code = "invalid_argument", detail = "adaptive_choice.selection_not_normalized" },
+  { code = "invalid_argument", detail = "adaptive_choice.selection_record_missing" },
+  { code = "invalid_argument", detail = "adaptive_choice.stop_not_at_look" },
+  { code = "invalid_argument", detail = "adaptive_choice.unmatched_rows" },
+]
+routes = [
+  { route = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "design_based.aligned_arrival_posterior"
+lowered = true
+refusals = [
+]
+routes = [
+  { route = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "planning.design_external_posterior_rows"
+lowered = true
+refusals = [
+  { code = "design_signal_invalid", detail = "design_ranking.design_error" },
+  { code = "invalid_argument", detail = "design_ranking.invalid_request" },
+  { code = "design_signal_invalid", detail = "design_ranking.signal_mismatch" },
+  { code = "design_signal_invalid", detail = "design_ranking.replay_mismatch" },
+  { code = "design_signal_invalid", detail = "signal_provider.invalid_table" },
+  { code = "design_signal_invalid", detail = "signal_provider.law_incoherent" },
+  { code = "design_signal_invalid", detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { route = "antecedent.design.rank_designs", stage = "evaluate", status = "supported", claim = "point_only" },
+]

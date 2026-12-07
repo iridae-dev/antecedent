@@ -83,7 +83,7 @@ fn draws_of(prior: &DecisionPrior<f64>) -> Vec<f64> {
     match prior {
         DecisionPrior::Draws(d) => d.clone(),
         DecisionPrior::WeightedDraws { .. } | DecisionPrior::Normal { .. } => {
-            panic!("expected equally weighted draws")
+            panic!("expected draws")
         }
     }
 }

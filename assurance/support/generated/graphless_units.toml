@@ -1146,6 +1146,17 @@ min_probability = 0.5
 all_reported_intervals = true
 
 [[unit]]
+route = "LongitudinalRegime"
+family = "longitudinal_regime"
+design = "known_sequential_randomized_declared_retention"
+method = "retention_weighted_sequential_ipw_scores"
+inference_claim = "pointwise_95_normal_interval"
+assignment_unit = "unit"
+min_rows = 500
+min_reported_intervals = 1
+min_effective_sample_size = 50.0
+
+[[unit]]
 route = "SequentialContrast"
 family = "sequential_contrast"
 design = "two_decision_always_versus_never"

@@ -7,11 +7,12 @@ copied_tests = false
 papers = []
 implementation_deviations = [
   "Longitudinal episode membership comes from native replay in the namespace retained by the proposal. The host declares the meaning of that namespace and the identity of the external participant keys.",
+  "Adaptive choice response membership comes from native authentication of the delivered log in the namespace declared by the plan. Each response row is one observation named by participant and position.",
   "Joint model registration binds the exact observation memberships replayed for the survey, calibration and additional observations. The transport is a ledger transformation of the calibration source with the retained transport identity.",
   "The existing native ledger owns repeated-use accounting and result standing. The adapter checks the independently retained receipt and binding and the trusted ledger head. The host serializes current publication against ledger changes.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_joint_measurement_bridge.py", "python/tests/test_longitudinal_proposal_arrival.py"]
+test_sources = ["python/tests/test_joint_measurement_bridge.py", "python/tests/test_longitudinal_proposal_arrival.py", "python/tests/test_adaptive_choice_arrival.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -19,7 +20,7 @@ kind = "contract"
 rationale = "Bind independently replayed producers to exact observation membership and an existing native ledger result before allowing current use."
 no_independent_algorithm = "The bindings compare canonical observation sets, retained receipt identities, transformation lineage, and the ledger revision. Decisions replay through the original compiled path."
 covered_by = ["evidence_ledger.repeated_observation_use", "evidence_ledger.revision"]
-record_sha256 = "ecad1d7a28766045a06791d8b175c258f51918139bea3c0c31708a51b41c89a0"
+record_sha256 = "570dc7c0585228beb7afe7fee923ac96ce42555c98918b98a66fa99998603bde"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -31,16 +32,28 @@ sha256 = "4a0ef881177819c110980cdd6b960b4c7c59cd1f4bb28fb442f14357e0eeff49"
 role = "implementation"
 path = "python/src/scientific_bridge_api.rs"
 items = ["fn finite_joint_decision_consume", "fn joint_evidence_membership"]
-sha256 = "167c3e2eeac475a8107950c15f421e846c5ac005e372ea4dc72f4ec0f2cea03f"
+sha256 = "993b55edb3c8882cb35fded44cfeba9043a3441289788cf9e8fb36df51f35426"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn test_joint_measurement_bridge_replays_shared_participant_dependence"]
-sha256 = "9d6ecbca8b0308522944088c3f866c5d4354a3c34302e56954f544f8d9809898"
+sha256 = "32eb2b3c18398c0d2830fbff3cacec90d099e6d2a5a3c5a6774d4cd3dd21b9ed"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_longitudinal_proposal_arrival.py"
 items = ["fn test_longitudinal_joint_arrival_replays_original_nonlinear_decision"]
 sha256 = "962d15cc61d495bbec730012add341bbf185b74e7aaaf9ecdd9b536abbf9a2a5"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+items = ["fn replay_adaptive_choice_observation_ids_expecting"]
+sha256 = "52ef3821c7788559ab633d30170a1c7164747d52ac584d7d50f6b21abda654c2"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_adaptive_choice_arrival.py"
+items = ["fn test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing"]
+sha256 = "c0ee6d2096dd9e9f53b9b79d2cdcad9368fd974fd343add589584d0b445b819d"

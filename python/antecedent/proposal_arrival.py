@@ -190,6 +190,143 @@ class AdaptiveArrivedStudy:
     retained_artifact: str
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdaptiveChoicePlan:
+    """Declared adaptive choice experiment: design space, selection rule, stopping and prior.
+
+    ``profiles`` maps each profile id to its level on every attribute. ``tasks`` are the
+    admissible choice sets as ascending profile indices; a participant answers each at most
+    once. Selection is ``"balanced"`` (least-presented task) or ``"contested_first"`` (closest
+    smoothed win rates among the participant's remaining tasks), each mixed with a uniform
+    ``exploration`` share. The next task depends only on earlier recorded rows, so the choice
+    likelihood is the fixed-design likelihood of the realized tasks; a log whose tasks need
+    other information is refused. Responses follow a Luce choice model whose profile weights
+    live on the grid of positive multiples of ``1 / prior_resolution`` with Dirichlet-shaped
+    prior mass. ``looks`` are participant counts at which ``leader_margin`` may stop the study;
+    the last look is the cap. ``quantities`` are the posterior-mean weight of each profile.
+    """
+
+    label: str
+    population: str
+    participant_namespace: str
+    attributes: Sequence[str]
+    profiles: Mapping[str, Sequence[str]]
+    tasks: Sequence[Sequence[int]]
+    tasks_per_participant: int
+    quantities: Sequence[ScientificQuantity]
+    looks: Sequence[int]
+    selection: Literal["balanced", "contested_first"] = "balanced"
+    exploration: float = 0.0
+    leader_margin: float | None = None
+    prior_resolution: int = 8
+    prior_concentration: Sequence[float] | None = None
+
+    def _wire(self) -> dict[str, Any]:
+        stopping: dict[str, Any] = {"looks": [int(n) for n in self.looks]}
+        if self.leader_margin is not None:
+            stopping["leader_margin"] = float(self.leader_margin)
+        concentration = (
+            [1.0] * len(self.profiles)
+            if self.prior_concentration is None
+            else [float(a) for a in self.prior_concentration]
+        )
+        return {
+            "label": self.label,
+            "population": self.population,
+            "participant_namespace": self.participant_namespace,
+            "attributes": list(self.attributes),
+            "profiles": [{"id": k, "levels": list(v)} for k, v in self.profiles.items()],
+            "tasks": [[int(i) for i in task] for task in self.tasks],
+            "tasks_per_participant": self.tasks_per_participant,
+            "selection": {"kind": self.selection, "exploration": float(self.exploration)},
+            "stopping": stopping,
+            "prior": {"resolution": self.prior_resolution, "concentration": concentration},
+            "quantities": [q._wire() for q in self.quantities],
+        }
+
+    @property
+    def identity(self) -> str:
+        return _native.adaptive_choice_plan_identity(json.dumps(self._wire(), allow_nan=False))
+
+    def requirement(
+        self,
+        *,
+        sample_count: Literal["exact", "up_to_planned"] = "exact",
+        representation: Literal["mean", "joint_draws"] = "mean",
+    ) -> ArrivalRequirement:
+        """Bind this experiment into a prospective candidate.
+
+        ``joint_draws`` delivers the exact posterior over the weight grid, aligned across
+        profiles; ``mean`` delivers its profile means. ``sample_count="up_to_planned"`` admits a
+        replayed early stop at a declared look; the planned count is the last look.
+        """
+        from .repair import ArrivalRequirement
+
+        return ArrivalRequirement(
+            protocol_identity=self.identity,
+            quantities=tuple(self.quantities),
+            representation=representation,
+            sample_count=sample_count,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ChoiceResponse:
+    """One presented task and the profile index chosen from it.
+
+    ``selection`` maps each task index the rule could have shown to its probability. It is
+    required when the plan randomizes and optional for a deterministic rule.
+    """
+
+    participant: str
+    position: int
+    task: int
+    chosen: int
+    selection: Mapping[int, float] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdaptiveChoiceLog:
+    """Participants in enrolment order and each of their task responses, in presentation order."""
+
+    participants: Sequence[str]
+    responses: Sequence[ChoiceResponse]
+
+    def to_bytes(self) -> bytes:
+        rows = []
+        for r in self.responses:
+            row: dict[str, Any] = {
+                "participant": r.participant,
+                "position": r.position,
+                "task": r.task,
+                "chosen": r.chosen,
+            }
+            if r.selection is not None:
+                row["selection"] = [
+                    {"task": int(t), "probability": float(p)} for t, p in sorted(r.selection.items())
+                ]
+            rows.append(row)
+        wire = {"participants": list(self.participants), "rows": rows}
+        return json.dumps(wire, allow_nan=False, separators=(",", ":")).encode()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdaptiveChoiceArrivedStudy:
+    """Delivered task and response log with its independently retained byte identity."""
+
+    plan: AdaptiveChoicePlan
+    artifact: bytes
+    retained_artifact: str
+
+    @classmethod
+    def from_log(cls, plan: AdaptiveChoicePlan, log: AdaptiveChoiceLog) -> AdaptiveChoiceArrivedStudy:
+        """Serialize a log and retain its identity; the host should keep that identity itself."""
+        from .artifacts import artifact_identity
+
+        data = log.to_bytes()
+        return cls(plan=plan, artifact=data, retained_artifact=artifact_identity(data))
+
+
 @dataclass(frozen=True, slots=True)
 class ArrivalResult:
     """Original checked atom masses, mean, source lineage and point-only status."""
@@ -305,6 +442,45 @@ def _recompute_longitudinal_decision(
     return ArrivalDecision(
         None, None, None, None, Decision(contract, source, json.loads(report)), bytes(artifact)
     )
+
+
+def _recompute_adaptive_choice_decision(
+    candidate_id: str,
+    study: AdaptiveChoiceArrivedStudy,
+    contract: Contract,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
+    execution: Execution | None,
+) -> ArrivalDecision:
+    from .decision import Contract, Decision
+
+    if not isinstance(study.plan, AdaptiveChoicePlan) or not isinstance(contract, Contract):
+        raise CausalTypeError("adaptive choice arrival needs an AdaptiveChoicePlan and decision.Contract")
+    policy = resolve_execution(execution)
+    _check_cancelled(policy)
+    ordinary = contract._ordinary()
+    delivery = {
+        "candidate_id": candidate_id,
+        "plan": study.plan._wire(),
+        "retained_artifact_identity": study.retained_artifact,
+    }
+    report, artifact, metadata = policy._call(
+        _native.checked_adaptive_choice_proposal_arrival_decision,
+        repair_artifact,
+        ranking_artifact,
+        container_bytes(study.artifact),
+        json.dumps(delivery, allow_nan=False),
+        expected_proposal,
+        json.dumps(ordinary._wire(), allow_nan=False),
+        policy.seed,
+    )
+    _check_cancelled(policy)
+    source = _replayed_source(json.loads(metadata))
+    result = Decision(
+        ordinary, source, json.loads(report), declared=None if ordinary is contract else contract
+    )
+    return ArrivalDecision(None, None, None, None, result, bytes(artifact))
 
 
 def _recompute_adaptive_decision(
@@ -647,6 +823,10 @@ def consume_arrival_decision(
 __all__ = [
     "AdaptiveArrivalPlan",
     "AdaptiveArrivedStudy",
+    "AdaptiveChoiceArrivedStudy",
+    "AdaptiveChoiceLog",
+    "AdaptiveChoicePlan",
+    "ChoiceResponse",
     "LongitudinalArrivalPlan",
     "LongitudinalArrivedStudy",
     "ArrivalDecision",

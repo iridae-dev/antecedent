@@ -990,6 +990,14 @@ graphless_routes! {
         min_probability: 0.5,
         all_reported_intervals: true,
     }
+    RetentionWeightedIpw in LongitudinalRegime per "unit" {
+        key: "longitudinal_regime" / "known_sequential_randomized_declared_retention"
+            / "retention_weighted_sequential_ipw_scores"
+            / "pointwise_95_normal_interval",
+        min_rows: 500,
+        min_reported_intervals: 1,
+        min_effective_sample_size: 50.0,
+    }
 
     // SequentialContrast
     CrossfitContrastWald in SequentialContrast per "unit" {
@@ -2711,6 +2719,26 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: GraphlessRoute::RetentionWeightedIpw,
+    states: "Prespecified binary regime value under known sequential randomization with \
+        caller-declared action probabilities and caller-declared probabilities of remaining \
+        observed at each decision, one terminal outcome row per independent subject: the \
+        Horvitz-Thompson mean over every enrolled subject of the observed regime-following \
+        outcome divided by the cumulative product of its action and retention probabilities, \
+        with the pointwise 95% normal interval of the independent-subject scores. Requires at \
+        least 500 subjects, at least 50 observed subjects whose realized actions follow the \
+        regime, a Kish effective weighted sample size of at least 50, a finite positive score \
+        standard error and an actually published interval. Retention enters only through the \
+        declared probabilities: a censoring model is neither fitted nor tested, and censoring \
+        exchangeability given the declared probabilities, sequential randomization, positivity \
+        at the declared floor and independent subjects are declared, not derived. A prepared \
+        temporal panel table binds the query's histories, retention and outcome observation to \
+        its timestamped records before compilation. Fitted probabilities, simultaneous \
+        intervals over several regimes and the stabilized marginal structural model are not \
+        supported by this row.",
+}
+
+crate::support::statement! {
     operation: GraphlessRoute::CrossfitContrastWald,
     states: "Observational two-decision panel, one row per independent subject: the contrast of \
         the regime that treats at both decisions against the regime that treats at neither, from \
@@ -3915,9 +3943,9 @@ fn survival(query: &SurvivalQuery) -> Vec<GraphlessRoute> {
 }
 
 /// The declared regime design: the sequential-DR horizon, the two-period fixed-Q g-formula,
-/// the additive MSM, a declared fitted-Q calibration law or the four-schedule study. A
-/// two-period study also selects the routes of the two-period design, which its posterior
-/// runs under.
+/// the additive MSM, a declared fitted-Q calibration law, the four-schedule study or the
+/// inverse-probability value under declared action and retention probabilities. A two-period
+/// study also selects the routes of the two-period design, which its posterior runs under.
 fn longitudinal_regime(query: &LongitudinalRegimeQuery) -> Vec<GraphlessRoute> {
     use antecedent_core::LongitudinalCalibrationDesign as Design;
     let two_period = "known_sequential_randomized_two_period";
@@ -3947,7 +3975,7 @@ fn longitudinal_regime(query: &LongitudinalRegimeQuery) -> Vec<GraphlessRoute> {
             _ => None,
         }),
         LongitudinalRegimeMethod::ScheduleFamily(family) => schedule_design(query, family),
-        LongitudinalRegimeMethod::Ipw => None,
+        LongitudinalRegimeMethod::Ipw => Some("known_sequential_randomized_declared_retention"),
     };
     let mut designs: Vec<&str> = design.into_iter().collect();
     if query.periods == 2 && !designs.contains(&two_period) {

@@ -970,3 +970,459 @@ fn external_values_do_not_hide_unnormalized_branch_mass_by_centering() {
     .unwrap_err();
     assert_eq!(error, EvsiError::DecisionValuesIncoherent(id.into()));
 }
+
+// -- constrained prospective valuation over a joint prior ----------------------------------
+
+mod constrained_posteriors {
+    use super::*;
+    use antecedent_design::design_ranking_artifact::{
+        ConsumeExpectation, ReplayKind, SealInputs, consume_wire, seal,
+    };
+    use antecedent_design::evsi::EvsiCandidateRow;
+    use antecedent_design::preposterior::{
+        GaussianMeanSignal, PreposteriorAnalysis, StatewiseConstraint,
+    };
+    use antecedent_design::signal::ExternalPosteriorRows;
+    use antecedent_design::{GridUtility, ScoreEvaluation};
+
+    const STATES: [f64; 3] = [-1.0, 0.5, 2.0];
+    const WEIGHTS: [f64; 3] = [0.1, 0.5, 0.4];
+    const SAFE: [bool; 3] = [false, true, true];
+    /// `act` is attractive exactly where it is unsafe, so the constraint binds.
+    const CONSTRAINED_ACT: [f64; 3] = [2.0, -0.5, 0.4];
+    const FREE_ACT: [f64; 3] = [-3.0, 0.5, 1.0];
+    const MIN_SAFE: f64 = 0.8;
+    const N: u64 = 4;
+    const NOISE: f64 = 1.0;
+
+    fn weighted_prior() -> DecisionPrior<f64> {
+        DecisionPrior::WeightedDraws { states: STATES.to_vec(), weights: WEIGHTS.to_vec() }
+    }
+
+    fn problem(act: [f64; 3], constrained: bool, with_hold: bool) -> DecisionProblem<usize, f64> {
+        let mut rows = Vec::new();
+        let mut holds = Vec::new();
+        if with_hold {
+            rows.push(vec![0.0; 3]);
+            holds.push(vec![true; 3]);
+        }
+        rows.push(act.to_vec());
+        holds.push(SAFE.to_vec());
+        let actions = (0..rows.len()).collect();
+        let mut problem = DecisionProblem::new(
+            actions,
+            Arc::new(GridUtility::new(STATES.to_vec(), rows).unwrap()),
+            vec![],
+        );
+        if constrained {
+            problem.statewise_constraints =
+                vec![StatewiseConstraint { min_probability: MIN_SAFE, holds }];
+        }
+        problem
+    }
+
+    /// Posterior over the three rows after a binary signal with `P(y = 1 | row) = p[row]`.
+    fn bayes(p: [f64; 3], y: bool) -> ([f64; 3], f64) {
+        let joint: Vec<f64> =
+            (0..3).map(|k| WEIGHTS[k] * if y { p[k] } else { 1.0 - p[k] }).collect();
+        let mass: f64 = joint.iter().sum();
+        ([joint[0] / mass, joint[1] / mass, joint[2] / mass], mass)
+    }
+
+    /// Value of the best feasible action under posterior `q`, written out directly.
+    fn oracle_value(act: [f64; 3], constrained: bool, q: &[f64; 3]) -> f64 {
+        let safe_mass: f64 = (0..3).filter(|&k| SAFE[k]).map(|k| q[k]).sum();
+        let act_value: f64 = (0..3).map(|k| q[k] * act[k]).sum();
+        if !constrained || safe_mass >= MIN_SAFE { act_value.max(0.0) } else { 0.0 }
+    }
+
+    fn prior_value(act: [f64; 3], constrained: bool) -> f64 {
+        oracle_value(act, constrained, &WEIGHTS)
+    }
+
+    /// EVSI by dense trapezoid quadrature of the Gaussian-mean predictive density.
+    fn quadrature_evsi(act: [f64; 3], constrained: bool) -> f64 {
+        let sd = (NOISE / N as f64).sqrt();
+        let (lo, hi, steps) = (-7.0_f64, 8.0_f64, 60_000_usize);
+        let h = (hi - lo) / steps as f64;
+        let density = |y: f64, k: usize| {
+            let z = (y - STATES[k]) / sd;
+            (-0.5 * z * z).exp() / (sd * std::f64::consts::TAU.sqrt())
+        };
+        let mut total = 0.0;
+        for i in 0..=steps {
+            let y = lo + h * i as f64;
+            let joint: Vec<f64> = (0..3).map(|k| WEIGHTS[k] * density(y, k)).collect();
+            let predictive: f64 = joint.iter().sum();
+            if predictive <= 0.0 {
+                continue;
+            }
+            let q = [joint[0] / predictive, joint[1] / predictive, joint[2] / predictive];
+            let edge = if i == 0 || i == steps { 0.5 } else { 1.0 };
+            total += edge * predictive * oracle_value(act, constrained, &q);
+        }
+        total * h - prior_value(act, constrained)
+    }
+
+    #[test]
+    fn continuous_signal_constrained_value_matches_quadrature_and_enforces_feasibility() {
+        let signal = GaussianMeanSignal::new(NOISE).unwrap();
+        let constrained_problem = problem(CONSTRAINED_ACT, true, true);
+        let prior = weighted_prior();
+        let analysis = PreposteriorAnalysis::new(&constrained_problem, &prior, &signal).unwrap();
+        assert_eq!(analysis.evaluation(N), ScoreEvaluation::MonteCarlo);
+        assert_eq!(analysis.exact_evsi(N).unwrap(), None);
+
+        let oracle = quadrature_evsi(CONSTRAINED_ACT, true);
+        let unconstrained = quadrature_evsi(CONSTRAINED_ACT, false);
+        // The constraint changes the answer: the unconstrained value of the same table differs.
+        assert!((oracle - unconstrained).abs() > 0.02, "{oracle} vs {unconstrained}");
+
+        let mut rng = CausalRng::from_seed(20_260);
+        let replicates = 60_000_u32;
+        let draws: Vec<f64> =
+            (0..replicates).map(|_| analysis.sample_evsi(N, &mut rng).unwrap()).collect();
+        let mean = draws.iter().sum::<f64>() / f64::from(replicates);
+        let variance =
+            draws.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / f64::from(replicates - 1);
+        let stderr = (variance / f64::from(replicates)).sqrt();
+        assert!((mean - oracle).abs() < 4.5 * stderr, "mc {mean} oracle {oracle} se {stderr}");
+
+        // The composed evaluation reports the same constrained estimate as Monte Carlo.
+        let provider: Arc<dyn SignalProvider> =
+            Arc::new(NativeGaussianMeanSignal::new(NOISE).unwrap());
+        let mut req =
+            request(&["hold", "act"], vec![candidate("gauss", N, provider, 0.0, "utility")], None);
+        req.rank_config.batch_size = 6_000;
+        let report = run(&constrained_problem, &prior, &req).unwrap();
+        let row: &EvsiCandidateRow = &report.candidates[0];
+        assert_eq!(row.integration.method, IntegrationMethod::MonteCarlo);
+        assert_eq!(row.integration.replicates, 24_000);
+        assert!(
+            (row.evsi - oracle).abs() < 4.5 * row.integration.stderr + 1e-4,
+            "evaluated {} oracle {oracle} se {}",
+            row.evsi,
+            row.integration.stderr
+        );
+    }
+
+    /// Two rows, two actions, each safe in one row: a posterior that is balanced between the
+    /// rows leaves neither action feasible, while the prior and both certain posteriors do.
+    fn fork() -> (DecisionProblem<usize, f64>, DecisionPrior<f64>) {
+        let mut problem = DecisionProblem::new(
+            vec![0, 1],
+            Arc::new(
+                GridUtility::new(vec![0.0, 1.0], vec![vec![1.0, -1.0], vec![0.0, 2.0]]).unwrap(),
+            ),
+            vec![],
+        );
+        problem.statewise_constraints = vec![StatewiseConstraint {
+            min_probability: 0.7,
+            holds: vec![vec![true, false], vec![false, true]],
+        }];
+        (problem, DecisionPrior::WeightedDraws { states: vec![0.0, 1.0], weights: vec![0.8, 0.2] })
+    }
+
+    #[test]
+    fn a_simulated_posterior_with_no_feasible_action_refuses_with_a_typed_error() {
+        let signal = GaussianMeanSignal::new(1.0).unwrap();
+        let (fork_problem, fork_prior) = fork();
+        let analysis = PreposteriorAnalysis::new(&fork_problem, &fork_prior, &signal).unwrap();
+        let mut rng = CausalRng::from_seed(9);
+        let mut refused = 0;
+        for _ in 0..4_000 {
+            match analysis.sample_evsi(1, &mut rng) {
+                Ok(_) => {}
+                Err(DesignError::NoAdmissibleAction(_)) => refused += 1,
+                Err(other) => panic!("unexpected {other:?}"),
+            }
+        }
+        assert!(refused > 0);
+        // A prior that already fails the constraint refuses before any signal is drawn.
+        let prior = weighted_prior();
+        let strict = {
+            let mut p = problem(CONSTRAINED_ACT, true, true);
+            p.statewise_constraints[0].min_probability = 0.95;
+            p.statewise_constraints[0].holds[0] = vec![false; 3];
+            p
+        };
+        assert!(matches!(
+            PreposteriorAnalysis::new(&strict, &prior, &signal),
+            Err(DesignError::NoAdmissibleAction(_))
+        ));
+    }
+
+    fn rows(p: [f64; 3]) -> ExternalPosteriorRows {
+        let (q0, m0) = bayes(p, false);
+        let (q1, m1) = bayes(p, true);
+        ExternalPosteriorRows {
+            states: STATES.to_vec(),
+            weights: WEIGHTS.to_vec(),
+            statistics: vec![0.0, 1.0],
+            branch_masses: Some(vec![m0, m1]),
+            posterior: vec![q0.to_vec(), q1.to_vec()],
+        }
+    }
+
+    fn provider(
+        id: &str,
+        n: u64,
+        law: ExternalPosteriorRows,
+        capabilities: Vec<ExternalCapability>,
+    ) -> Result<Arc<dyn SignalProvider>, SignalError> {
+        let req = signal_request(id, n);
+        let object = ExternalScientificObject::Signal(SignalProviderContract {
+            identity: ProviderObjectIdentity {
+                provider_id: "boed-engine".into(),
+                object_id: format!("design-{id}"),
+                version_id: "v1".into(),
+                snapshot_id: "snap".into(),
+                request_id: req.fingerprint(),
+            },
+            candidate_id: req.candidate_id.clone(),
+            prior_id: req.prior_id.clone(),
+            observation: req.observation_quantity.clone(),
+            capabilities,
+        });
+        let trust = ExternalTrustState::attest(&object, "lab-qa").unwrap();
+        let body = ExternalSignalBody {
+            sample_size: n,
+            state_quantity: req.state_quantity.clone(),
+            observation_quantity: req.observation_quantity.clone(),
+            law: ExternalLaw::PosteriorRows(law),
+        };
+        Ok(Arc::new(ExternalSignal::new(object, trust, body)?))
+    }
+
+    fn ranked_under(
+        problem: &DecisionProblem<usize, f64>,
+        prior: &DecisionPrior<f64>,
+        law: ExternalPosteriorRows,
+    ) -> Result<EvsiCandidateRow, EvsiError> {
+        let provider = provider("engine", 1, law, UPDATE.to_vec()).unwrap();
+        let req =
+            request(&["hold", "act"], vec![candidate("engine", 1, provider, 0.0, "utility")], None);
+        run(problem, prior, &req).map(|mut report| report.candidates.remove(0))
+    }
+
+    fn ranked(
+        problem: &DecisionProblem<usize, f64>,
+        law: ExternalPosteriorRows,
+    ) -> Result<EvsiCandidateRow, EvsiError> {
+        ranked_under(problem, &weighted_prior(), law)
+    }
+
+    const BINARY: [f64; 3] = [0.9, 0.5, 0.2];
+
+    #[test]
+    fn provider_posteriors_are_revalued_under_the_constraint_exactly_and_by_simulation() {
+        let constrained_problem = problem(CONSTRAINED_ACT, true, true);
+        let (q0, m0) = bayes(BINARY, false);
+        let (q1, m1) = bayes(BINARY, true);
+        let expected = m0 * oracle_value(CONSTRAINED_ACT, true, &q0)
+            + m1 * oracle_value(CONSTRAINED_ACT, true, &q1)
+            - prior_value(CONSTRAINED_ACT, true);
+        // y = 1 leaves too little safe mass for `act`: the constraint removes it there.
+        assert!(q1[1] + q1[2] < MIN_SAFE);
+
+        let exact = ranked(&constrained_problem, rows(BINARY)).unwrap();
+        assert!((exact.evsi - expected).abs() < 1e-12, "{} vs {expected}", exact.evsi);
+        assert_eq!(exact.integration.method, IntegrationMethod::Exact);
+        assert_eq!(exact.update_mode, SignalUpdateMode::ExternalPosterior);
+        assert_eq!(exact.provider_trust, SignalTrustLabel::ExternallyAttested);
+        assert_eq!(
+            exact.signal_receipt.provider_identity.as_ref().unwrap().provider_id,
+            "boed-engine"
+        );
+        assert_eq!(exact.signal_receipt.attestor.as_deref(), Some("lab-qa"));
+
+        // The same enumeration supplied as a likelihood, which Antecedent updates itself.
+        let likelihood = ExternalLaw::Likelihood {
+            states: STATES.to_vec(),
+            statistics: vec![0.0, 1.0],
+            probabilities: vec![BINARY.iter().map(|p| 1.0 - p).collect(), BINARY.to_vec()],
+        };
+        let native = external(&signal_request("engine", 1), FACTOR.to_vec(), likelihood);
+        let native_req =
+            request(&["hold", "act"], vec![candidate("engine", 1, native, 0.0, "utility")], None);
+        let native_row =
+            run(&constrained_problem, &weighted_prior(), &native_req).unwrap().candidates.remove(0);
+        assert!((native_row.evsi - exact.evsi).abs() < 1e-12);
+
+        // Provider-simulated signals: equally weighted draws of the predictive law.
+        let mut state = 12_345_u64;
+        let mut uniform = move || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        };
+        let draws: u32 = 4_000;
+        let mut statistics = Vec::new();
+        let mut posterior = Vec::new();
+        let mut values = Vec::new();
+        for _ in 0..draws {
+            let mut u = uniform();
+            let mut truth = 2;
+            for (k, w) in WEIGHTS.iter().enumerate() {
+                if u < *w {
+                    truth = k;
+                    break;
+                }
+                u -= w;
+            }
+            let y = uniform() < BINARY[truth];
+            let (q, _) = bayes(BINARY, y);
+            statistics.push(f64::from(u8::from(y)));
+            values
+                .push(oracle_value(CONSTRAINED_ACT, true, &q) - prior_value(CONSTRAINED_ACT, true));
+            posterior.push(q.to_vec());
+        }
+        let mean = values.iter().sum::<f64>() / f64::from(draws);
+        let sd =
+            (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / f64::from(draws - 1)).sqrt();
+        let simulated = ExternalPosteriorRows {
+            states: STATES.to_vec(),
+            weights: WEIGHTS.to_vec(),
+            statistics,
+            branch_masses: None,
+            posterior,
+        };
+        let row = ranked(&constrained_problem, simulated).unwrap();
+        assert_eq!(row.integration.method, IntegrationMethod::MonteCarlo);
+        assert_eq!(row.integration.replicates, u64::from(draws));
+        assert!((row.evsi - mean).abs() < 1e-12, "{} vs {mean}", row.evsi);
+        assert!((row.integration.stderr - sd / f64::from(draws).sqrt()).abs() < 1e-12);
+        // And it estimates the exact enumeration within its own error.
+        assert!((row.evsi - expected).abs() < 4.5 * row.integration.stderr);
+    }
+
+    #[test]
+    fn provider_posteriors_that_are_unnormalized_mismatched_or_infeasible_refuse() {
+        let constrained_problem = problem(CONSTRAINED_ACT, true, true);
+        let good = rows(BINARY);
+        let refuses = |law: ExternalPosteriorRows| {
+            provider("engine", 1, law, UPDATE.to_vec()).err().expect("refused at construction")
+        };
+
+        let mut unnormalized = good.clone();
+        unnormalized.posterior[0] = vec![0.5, 0.5, 0.5];
+        assert_eq!(refuses(unnormalized), SignalError::PosteriorIncoherent);
+
+        let mut nonfinite = good.clone();
+        nonfinite.posterior[1][0] = f64::NAN;
+        assert!(matches!(refuses(nonfinite), SignalError::InvalidTable(_)));
+
+        let mut incoherent = good.clone();
+        incoherent.branch_masses = Some(vec![0.5, 0.5]);
+        assert_eq!(refuses(incoherent), SignalError::PosteriorIncoherent);
+
+        let mut excluded = good.clone();
+        excluded.weights = vec![0.0, 0.6, 0.4];
+        excluded.branch_masses = None;
+        assert_eq!(refuses(excluded), SignalError::PosteriorIncoherent);
+
+        let mut ragged = good.clone();
+        ragged.posterior[1].pop();
+        assert!(matches!(refuses(ragged), SignalError::InvalidTable(_)));
+
+        // One simulated draw has no standard error to retain or replay.
+        let single = ExternalPosteriorRows {
+            statistics: vec![0.0],
+            branch_masses: None,
+            posterior: vec![good.posterior[0].clone()],
+            ..good.clone()
+        };
+        assert!(matches!(refuses(single), SignalError::InvalidTable(_)));
+
+        // An undeclared operation: a posterior needs the update capability.
+        let undeclared = provider("engine", 1, good.clone(), vec![ExternalCapability::Sample]);
+        assert!(matches!(undeclared, Err(SignalError::CapabilityMissing(_))));
+
+        // A law updated from other prior masses, or other rows, answers another problem.
+        let mut other_masses = good.clone();
+        other_masses.weights = vec![0.2, 0.4, 0.4];
+        other_masses.branch_masses = None;
+        other_masses.posterior = vec![vec![0.2, 0.4, 0.4]; 2];
+        other_masses.statistics = vec![0.0, 1.0];
+        assert_eq!(
+            ranked(&constrained_problem, other_masses).unwrap_err(),
+            EvsiError::PriorStatesMismatch("engine".into())
+        );
+        let mut other_rows = good.clone();
+        other_rows.states = vec![-1.0, 0.5, 2.5];
+        assert_eq!(
+            ranked(&constrained_problem, other_rows).unwrap_err(),
+            EvsiError::PriorStatesMismatch("engine".into())
+        );
+
+        // A posterior after which no action is feasible refuses rather than being skipped.
+        let (fork_problem, fork_prior) = fork();
+        let balanced = ExternalPosteriorRows {
+            states: vec![0.0, 1.0],
+            weights: vec![0.8, 0.2],
+            statistics: vec![0.0, 1.0],
+            branch_masses: None,
+            posterior: vec![vec![0.5, 0.5]; 2],
+        };
+        let error = ranked_under(&fork_problem, &fork_prior, balanced).unwrap_err();
+        assert!(
+            matches!(error, EvsiError::Design(DesignError::NoAdmissibleAction(_))),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn provider_posteriors_replay_from_the_sealed_artifact() {
+        let free_problem = problem(FREE_ACT, false, true);
+        let prior = weighted_prior();
+        let law = rows(BINARY);
+        let provider = provider("engine", 1, law.clone(), UPDATE.to_vec()).unwrap();
+        let req =
+            request(&["hold", "act"], vec![candidate("engine", 1, provider, 0.0, "utility")], None);
+        let report = run(&free_problem, &prior, &req).unwrap();
+        let (q0, m0) = bayes(BINARY, false);
+        let (q1, m1) = bayes(BINARY, true);
+        let expected = m0 * oracle_value(FREE_ACT, false, &q0)
+            + m1 * oracle_value(FREE_ACT, false, &q1)
+            - prior_value(FREE_ACT, false);
+        assert!(expected > 1e-3);
+        assert!((report.candidates[0].evsi - expected).abs() < 1e-12);
+
+        let wire = seal(&SealInputs {
+            problem: &free_problem,
+            prior: &prior,
+            request: &req,
+            report: &report,
+            source_digests: &[],
+        })
+        .unwrap();
+        let consumed = consume_wire(&wire, &ConsumeExpectation::default()).unwrap();
+        assert_eq!(consumed.candidates[0].replay, ReplayKind::AttestedLawArithmetic);
+        assert_eq!(consumed.candidates[0].update_mode, SignalUpdateMode::ExternalPosterior);
+        assert_eq!(consumed.candidates[0].trust, SignalTrustLabel::ExternallyAttested);
+
+        // A resealed artifact whose retained posterior was altered no longer reproduces the value.
+        let mut tampered = wire.clone();
+        let antecedent_design::design_ranking_artifact::LawWire::PosteriorRows {
+            posterior, ..
+        } = &mut tampered.candidates[0].law
+        else {
+            panic!("retained posterior rows");
+        };
+        posterior.swap(0, 1);
+        tampered.reseal().unwrap();
+        assert!(consume_wire(&tampered, &ConsumeExpectation::default()).is_err());
+
+        // So does one whose retained rows no longer sit in the decision prior's order.
+        let mut permuted = wire.clone();
+        let antecedent_design::design_ranking_artifact::LawWire::PosteriorRows { states, .. } =
+            &mut permuted.candidates[0].law
+        else {
+            panic!("retained posterior rows");
+        };
+        states.swap(0, 1);
+        permuted.reseal().unwrap();
+        assert!(consume_wire(&permuted, &ConsumeExpectation::default()).is_err());
+    }
+}

@@ -8,6 +8,11 @@
 //! that carry a summary apply it in [`crate::OlsRefresh`] and [`crate::WeightedOlsRefresh`]
 //! (least squares with count and real weights), [`crate::CovarianceRefresh`] (streaming
 //! scatter) and [`crate::ConjugateBlockRefresh`] (conjugate posterior over labelled blocks).
+//! [`crate::HierarchicalNormalState`] answers an append the same way and refuses a changed
+//! specification, lineage or reused observation identity. [`crate::ReweightedGlmState`]
+//! updates an append in place, exact at its retained draws, and refuses the same premise breaks;
+//! it also refuses an append whose reweighting leaves too few effective draws, which is the
+//! `UpdateOrRefit` disposition.
 //! Each one checks its cached result against a fresh reconstruction from the retained rows.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -22,6 +27,10 @@ pub enum RefreshRoute {
     /// Normal-inverse-gamma posterior of a Gaussian linear model, kept as additive natural
     /// parameters.
     ConjugateGaussianPosterior,
+    /// Hierarchical normal posterior kept as per-group sufficient statistics.
+    HierarchicalNormalPosterior,
+    /// Bayesian GLM posterior kept as importance-weighted draws.
+    ReweightedGlmDraws,
     /// Lagged sample-index metadata.
     LagIndexCache,
     /// Local graph-score slots.
@@ -32,10 +41,12 @@ pub enum RefreshRoute {
 
 impl RefreshRoute {
     /// Every route, in declaration order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::LinearOlsGram,
         Self::StreamingCovariance,
         Self::ConjugateGaussianPosterior,
+        Self::HierarchicalNormalPosterior,
+        Self::ReweightedGlmDraws,
         Self::LagIndexCache,
         Self::GraphScoreCache,
         Self::ParticleFilter,
@@ -90,6 +101,13 @@ pub enum RefreshDisposition {
     Unaffected,
     /// The route updates in place and equals a fresh reconstruction.
     ExactUpdate,
+    /// The route updates in place, exact at the draws it retains, and refuses the update when
+    /// its retained draws can no longer describe the posterior. The refusal leaves the state
+    /// as it was; a rebuild from the retained observations is the next attempt.
+    UpdateOrRefit {
+        /// When the update is refused and a refit is needed instead.
+        refit_when: &'static str,
+    },
     /// The route is dropped and rebuilt from the retained observations.
     InvalidateAndRecompute {
         /// Why no in-place update is claimed.
@@ -112,6 +130,8 @@ const NEW_PERIOD: &str = "a summary carried across periods asserts one mechanism
 const DATA_BOUND: &str = "the cache is bound to the data it was filled from";
 const REUSE_PREMISE: &str = "each observation enters a route once";
 const REUSE_NEXT: &str = "drop the duplicate block, or rebuild the route from the distinct blocks";
+const DEGENERATE_WEIGHTS: &str = "the reweighted draws leave too few effective draws to describe \
+                                  the posterior";
 const PRIOR_PREMISE: &str = "a posterior is the prior times the likelihood of the observations \
                              used; a different prior is a different posterior";
 const PRIOR_NEXT: &str = "rebuild from every retained block under the new prior";
@@ -133,7 +153,17 @@ pub const fn route_contract(route: RefreshRoute, change: RefreshChange) -> Refre
             C::PriorChanged => D::Unaffected,
             C::ObservationsReused => D::Refuse { premise: REUSE_PREMISE, next_attempt: REUSE_NEXT },
         },
-        R::ConjugateGaussianPosterior => match change {
+        R::ReweightedGlmDraws => match change {
+            C::AppendRows | C::AppendWindow => D::UpdateOrRefit { refit_when: DEGENERATE_WEIGHTS },
+            C::EvictRow => D::InvalidateAndRecompute { reason: NO_DOWNDATE },
+            C::WeightChange | C::MaskChange => D::InvalidateAndRecompute { reason: WEIGHT_MASK },
+            C::ColumnInserted => D::InvalidateAndRecompute { reason: WIDER_DESIGN },
+            C::SourceChanged => D::InvalidateAndRecompute { reason: NEW_SOURCE },
+            C::PeriodChanged => D::InvalidateAndRecompute { reason: NEW_PERIOD },
+            C::PriorChanged => D::Refuse { premise: PRIOR_PREMISE, next_attempt: PRIOR_NEXT },
+            C::ObservationsReused => D::Refuse { premise: REUSE_PREMISE, next_attempt: REUSE_NEXT },
+        },
+        R::ConjugateGaussianPosterior | R::HierarchicalNormalPosterior => match change {
             C::AppendRows | C::AppendWindow => D::ExactUpdate,
             C::EvictRow => D::InvalidateAndRecompute { reason: NO_DOWNDATE },
             C::WeightChange | C::MaskChange => D::InvalidateAndRecompute { reason: WEIGHT_MASK },
@@ -167,10 +197,25 @@ mod tests {
                     RefreshRoute::LinearOlsGram
                         | RefreshRoute::StreamingCovariance
                         | RefreshRoute::ConjugateGaussianPosterior
+                        | RefreshRoute::HierarchicalNormalPosterior
                 );
                 assert_eq!(exact, append && summary, "{route:?} {change:?}");
             }
         }
+    }
+
+    #[test]
+    fn reweighted_draws_update_in_place_unless_they_degenerate() {
+        for change in [RefreshChange::AppendRows, RefreshChange::AppendWindow] {
+            assert!(matches!(
+                route_contract(RefreshRoute::ReweightedGlmDraws, change),
+                RefreshDisposition::UpdateOrRefit { .. }
+            ));
+        }
+        assert_eq!(
+            route_contract(RefreshRoute::HierarchicalNormalPosterior, RefreshChange::AppendRows),
+            RefreshDisposition::ExactUpdate
+        );
     }
 
     #[test]

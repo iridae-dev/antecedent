@@ -100,7 +100,9 @@ fn external_posterior(req: &SignalRequest) -> ExternalSignal {
 fn likelihood(prepared: PreparedSignal) -> Arc<dyn DecisionSignal<f64>> {
     match prepared.law {
         PreparedLaw::Likelihood(signal) => signal,
-        PreparedLaw::DecisionValues(_) => panic!("expected a likelihood"),
+        PreparedLaw::DecisionValues(_) | PreparedLaw::PosteriorRows(_) => {
+            panic!("expected a likelihood")
+        }
     }
 }
 

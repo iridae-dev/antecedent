@@ -1471,7 +1471,7 @@ impl RepairReportArtifact {
         again.premises.limits = stored;
         // The numeric replay cannot derive names; their ordered declaration is sealed
         // in the premises and compared against the independently retained identity.
-        again.premises.variable_schema = self.premises.variable_schema.clone();
+        again.premises.variable_schema.clone_from(&self.premises.variable_schema);
         first_difference("contract", &again.premises.family, &self.premises.family)?;
         first_difference("objective", &again.premises.objective, &self.premises.objective)?;
         first_difference("candidates", &again.premises.candidates, &self.premises.candidates)?;

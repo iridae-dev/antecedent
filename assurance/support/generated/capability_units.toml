@@ -52,9 +52,11 @@ units = [
   "cyclic.external_feedback_equilibrium",
   "cyclic.external_feedback_fit",
   "cyclic.local_cyclic_callback",
+  "design_based.adaptive_choice_arrival",
   "design_based.adaptive_regime_evidence",
   "design_based.adaptive_result_interval",
   "design_based.admg_conditional_transport_identification",
+  "design_based.aligned_arrival_posterior",
   "design_based.batch_joint_family_inference",
   "design_based.batch_retarget_covariance",
   "design_based.batch_retarget_covariance_bayesian",
@@ -77,6 +79,7 @@ units = [
   "design_based.counterfactual_transport_evaluation",
   "design_based.counterfactual_transport_identification",
   "design_based.decision_reliability_selection_aware_evaluation",
+  "design_based.dependent_policy_evaluation",
   "design_based.descriptive_comparison",
   "design_based.detection_dependent_prevalence_draws",
   "design_based.discovered_class_transport",
@@ -222,10 +225,13 @@ units = [
   "joint_panel.joint_panel_response",
   "joint_panel.joint_panel_time_varying",
   "planning.adaptive_policy_search",
+  "planning.aligned_posterior_decisions",
   "planning.choice_study_ranking",
   "planning.conditional_study_ranking",
   "planning.contract_bound_design_ranking",
   "planning.decision_margin_interval_candidates",
+  "planning.design_constrained_continuous_signal",
+  "planning.design_external_posterior_rows",
   "planning.design_external_signal",
   "planning.design_ranking",
   "planning.design_ranking_evaluation",
@@ -372,6 +378,8 @@ units = [
   "propagation_chain.recalculation_doubly_robust",
   "propagation_chain.recalculation_frozen_scores",
   "propagation_chain.recalculation_frozen_scores_artifact",
+  "propagation_chain.recalculation_hierarchical_update",
+  "propagation_chain.recalculation_reweighted_update",
   "propagation_chain.recalculation_selective",
   "propagation_chain.recalculation_static_response",
   "propagation_chain.recalculation_temporal",
@@ -453,6 +461,7 @@ units = [
   "structural.discretized_linear_gaussian_scm",
   "structural.event_process",
   "structural.exact_law_transport",
+  "structural.finite_joint_observation_decision",
   "structural.fitted_dependent_measured_observation",
   "structural.fitted_mechanism_query",
   "structural.fitted_mechanism_transport",
@@ -468,6 +477,7 @@ units = [
   "structural.intrinsic_influence_attribution",
   "structural.joint_bayesian_transport",
   "structural.joint_measured_observation",
+  "structural.joint_participant_inference_decision",
   "structural.joint_transport_effect_decision",
   "structural.joint_transport_predictive_decision",
   "structural.joint_z_transport_mechanism_sensitivity",
@@ -557,6 +567,7 @@ units = [
 [routes]
 AdaptiveAnytimeExclusion = "propagation_chain.adaptive_anytime_exclusion"
 AdaptiveBayesianMartingaleGap = "propagation_chain.adaptive_bayesian_martingale_gap"
+AdaptiveChoiceArrival = "design_based.adaptive_choice_arrival"
 AdaptiveDecisionReport = "propagation_chain.adaptive_decision_report"
 AdaptiveLiveBayesianPosterior = "propagation_chain.adaptive_live_bayesian_posterior"
 AdaptiveLiveConfidenceSequence = "propagation_chain.adaptive_live_confidence_sequence"
@@ -576,7 +587,9 @@ AdaptiveWeightingSimulation = "propagation_chain.adaptive_weighting_simulation"
 AdmgConditionalBayesian = "structural.admg_conditional_bayesian"
 AdmgConditionalTransport = "structural.admg_conditional_transport"
 AdmgConditionalTransportIdentification = "design_based.admg_conditional_transport_identification"
+AlignedArrivalPosterior = "design_based.aligned_arrival_posterior"
 AlignedDrawMoments = "propagation_chain.aligned_draw_moments"
+AlignedPosteriorDecisions = "planning.aligned_posterior_decisions"
 ArtifactStalenessReport = "associational.artifact_staleness_report"
 AssessedBridgePosteriorDecision = "structural.assessed_bridge_posterior_decision"
 AssessedBridgePosteriorNodeDecisionBundleRecomputation = "propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation"
@@ -676,7 +689,10 @@ DecisionStructuralPolicy = "propagation_chain.decision_structural_policy"
 DeclaredObservation = "structural.declared_observation"
 DeclaredScenarioCovariance = "structural.declared_scenario_covariance"
 DependentMeasuredObservation = "structural.dependent_measured_observation"
+DependentPolicyEvaluation = "design_based.dependent_policy_evaluation"
 DescriptiveComparison = "design_based.descriptive_comparison"
+DesignConstrainedContinuousSignal = "planning.design_constrained_continuous_signal"
+DesignExternalPosteriorRows = "planning.design_external_posterior_rows"
 DesignExternalSignal = "planning.design_external_signal"
 DesignRanking = "planning.design_ranking"
 DesignRankingEvaluation = "planning.design_ranking_evaluation"
@@ -732,6 +748,7 @@ FiniteActionDecision = "propagation_chain.finite_action_decision"
 FiniteActionInverse = "propagation_chain.finite_action_inverse"
 FiniteActionInverseBayesian = "propagation_chain.finite_action_inverse_bayesian"
 FiniteDiscreteContrastEstimate = "static_effect.finite_discrete_contrast_estimate"
+FiniteJointObservationDecision = "structural.finite_joint_observation_decision"
 FittedDependentMeasuredObservation = "structural.fitted_dependent_measured_observation"
 FittedMechanismQuery = "structural.fitted_mechanism_query"
 FittedMechanismTransport = "structural.fitted_mechanism_transport"
@@ -810,6 +827,7 @@ JointPanelProgramSearch = "joint_panel.joint_panel_program_search"
 JointPanelProgramSelection = "joint_panel.joint_panel_program_selection"
 JointPanelResponse = "joint_panel.joint_panel_response"
 JointPanelTimeVarying = "joint_panel.joint_panel_time_varying"
+JointParticipantInferenceDecision = "structural.joint_participant_inference_decision"
 JointScenarioAttachedDecision = "propagation_chain.joint_scenario_attached_decision"
 JointStaticRegimeBootstrapEvidence = "design_based.joint_static_regime_bootstrap_evidence"
 JointStaticRegimeEvidence = "design_based.joint_static_regime_evidence"
@@ -929,6 +947,8 @@ RecalculationDesignSpecific = "propagation_chain.recalculation_design_specific"
 RecalculationDoublyRobust = "propagation_chain.recalculation_doubly_robust"
 RecalculationFrozenScores = "propagation_chain.recalculation_frozen_scores"
 RecalculationFrozenScoresArtifact = "propagation_chain.recalculation_frozen_scores_artifact"
+RecalculationHierarchicalUpdate = "propagation_chain.recalculation_hierarchical_update"
+RecalculationReweightedUpdate = "propagation_chain.recalculation_reweighted_update"
 RecalculationSelective = "propagation_chain.recalculation_selective"
 RecalculationStaticResponse = "propagation_chain.recalculation_static_response"
 RecalculationTemporal = "propagation_chain.recalculation_temporal"

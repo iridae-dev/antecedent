@@ -6433,12 +6433,6 @@ disposition = "forwarded"
 witness = ".derive_with_standard_error("
 
 [[rust_result]]
-path = "antecedent::analysis::finite_joint_observation::evaluate"
-source = "crates/antecedent/src/analysis/finite_joint_observation.rs"
-disposition = "forwarded"
-witness = "let claim = finite_posterior("
-
-[[rust_result]]
 path = "antecedent::analysis::finite_joint_observation::DecisionReceipt::produce"
 source = "crates/antecedent/src/analysis/finite_joint_observation.rs"
 disposition = "forwarded"
@@ -6460,3 +6454,87 @@ path = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 source = "crates/antecedent/src/analysis/longitudinal_arrival_adapter.rs"
 disposition = "consumer"
 witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())"
+
+[[rust_result]]
+path = "antecedent::analysis::dependent_policy::evaluate"
+source = "crates/antecedent/src/analysis/dependent_policy.rs"
+disposition = "forwarded"
+witness = "DistributionArtifact::new("
+
+[[rust_result]]
+path = "antecedent::analysis::dependent_policy::DecisionReceipt::produce"
+source = "crates/antecedent/src/analysis/dependent_policy.rs"
+disposition = "forwarded"
+witness = "compile_contract_decision(contract, ContractSource::Law(evaluation.law.clone()), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::dependent_policy::DecisionReceipt::consume_expecting"
+source = "crates/antecedent/src/analysis/dependent_policy.rs"
+disposition = "consumer"
+witness = "Self::produce(receipt.request.clone(), contract, ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_participant_inference::DecisionReceipt::produce"
+source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+disposition = "forwarded"
+witness = "compile_contract_decision(contract, ContractSource::Law(source.law.clone()), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting"
+source = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+disposition = "consumer"
+witness = "Self::produce(receipt.request.clone(), contract, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "forwarded"
+witness = "retained.update(&spec, &request.lineage, &request.observations, &cancelled)?"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::UpdateSession::check_against_batch"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "consumer"
+witness = "state.check_against_fresh()"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::scenario_covariance::CompiledScenarioCovariance::advance"
+source = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
+disposition = "forwarded"
+witness = "let step = self.advance_units(work, implementation, deliveries, ctx);"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance"
+source = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
+disposition = "forwarded"
+witness = "let step = self.advance_units(work, implementation, deliveries, ctx);"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_adaptive_choice_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let evidence = checked_adaptive_choice_arrival(request, expected_proposal, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
+source = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+disposition = "consumer"
+witness = "let authenticated = authenticate(plan, &parse_log(bytes)?)?;"
+
+[[row]]
+path = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
+disposition = "owner"
+unit = "AdaptiveChoiceArrival"
+route = "AdaptiveChoiceArrival"
+
+[[row]]
+path = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterior"
+disposition = "owner"
+unit = "AlignedArrivalPosterior"
+route = "AlignedArrivalPosterior"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::nested_markov::CompiledNestedMarkovPosterior::advance_measured"
+source = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
+disposition = "forwarded"
+witness = "self.advance_units(work, implementation, deliveries, ctx).and_then(|step| match step {"

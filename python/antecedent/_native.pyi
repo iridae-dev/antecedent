@@ -9596,6 +9596,19 @@ def checked_adaptive_proposal_arrival_decision(
     contract_json: str,
     seed: int,
 ) -> tuple[str, bytes, str]: ...
+def adaptive_choice_plan_identity(plan_json: str) -> str: ...
+def replay_adaptive_choice_observation_ids(
+    artifact: bytes, retained_id: str, plan_json: str, seed: int
+) -> list[str]: ...
+def checked_adaptive_choice_proposal_arrival_decision(
+    repair: bytes,
+    ranking: bytes,
+    artifact: bytes,
+    delivery_json: str,
+    proposal: str,
+    contract_json: str,
+    seed: int,
+) -> tuple[str, bytes, str]: ...
 def checked_proposal_arrival_decision(
     active: bytes,
     control: bytes,
@@ -10042,6 +10055,24 @@ def finite_joint_decision_consume(
     *,
     with_evidence: bool = False,
 ) -> tuple[str, str, JointDistributionArtifact, str | None]: ...
+def dependent_policy_produce(
+    request_json: str,
+    contract_json: str,
+    seed: int,
+) -> tuple[str, str, JointDistributionArtifact, str, list[int]]: ...
+def dependent_policy_consume(
+    bytes: bytes,
+    retained_text: str,
+    seed: int,
+    expected_structure: str | None = None,
+) -> tuple[str, str, JointDistributionArtifact, str]: ...
+
+def joint_participant_decision_produce(
+    request_json: str, contract_json: str, seed: int,
+) -> tuple[str, str, JointDistributionArtifact, bytes, str]: ...
+def joint_participant_decision_consume(
+    receipt: bytes, retained_identity: str, seed: int,
+) -> tuple[str, str, JointDistributionArtifact, str]: ...
 
 class PreparedBridgeHandle:
     def contract_json(self) -> str: ...
@@ -13705,6 +13736,10 @@ class _TableSnapshot:
     @property
     def bytes_borrowed(self) -> int: ...
     def column(self, name: str) -> _SnapshotColumn: ...
+    def with_temporal_preparation(
+        self, request: str, period: int, outcome: str, covariates: list[str]
+    ) -> _TableSnapshot: ...
+    def with_temporal_projection(self, request: str, spec: str) -> _TableSnapshot: ...
 
 class _SnapshotColumn:
     def __len__(self) -> int: ...
@@ -15114,6 +15149,8 @@ def integrated_schedule_decision_consume(
     memory_bytes: int | None = None,
 ) -> tuple[str | None, str | None]: ...
 def prepare_temporal_panel(request: str) -> str: ...
+def temporal_longitudinal_histories(request: str, outcome: str) -> str: ...
+def temporal_projection_columns(request: str, spec: str) -> str: ...
 def recurrent_table(
     names: Sequence[str],
     columns: Sequence[Sequence[float]],
@@ -15129,3 +15166,45 @@ def recurrent_table(
     outcome_name: str,
     source_snapshot: str,
 ) -> tuple[_TableSnapshot, str, int, int, float, float]: ...
+
+class UpdateSessionHandle:
+    def __init__(self) -> None: ...
+    @staticmethod
+    def resume(previous_json: str, resume_json: str) -> UpdateSessionHandle: ...
+    def is_live(self) -> bool: ...
+    def identities_json(self) -> str: ...
+    def capabilities_json(self) -> str: ...
+    def observation_ids(self) -> list[int] | None: ...
+    def check_against_batch(self) -> str | None: ...
+    def execute(
+        self,
+        specification: str,
+        *,
+        seed: int = 1,
+        threads: int | None = None,
+        memory_limit_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, bytes | None, str | None]: ...
+
+def scenario_covariance_step(
+    spec_json: str,
+    work: int,
+    implementation: tuple[int, ...],
+    *,
+    deliveries: list[tuple[bytes, str]] | None = None,
+) -> tuple[str | None, bytes | None, ScenarioCovarianceRun | None, str | None]: ...
+def nested_markov_posterior_step(
+    variables: list[str],
+    directed: list[tuple[int, int]],
+    bidirected: list[tuple[int, int]],
+    regimes: list[tuple[list[int] | None, list[int], list[float]]],
+    max_iterations: int,
+    tolerance: float,
+    alpha: list[float],
+    beta: list[float],
+    seed: int,
+    work: int,
+    implementation: tuple[int, ...],
+    *,
+    deliveries: list[tuple[bytes, str]] | None = None,
+) -> tuple[str | None, bytes | None, NativeMeasuredInference | None, str | None]: ...

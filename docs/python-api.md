@@ -279,6 +279,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `recalc_external` | Executing bounded foreign mean callbacks under exact declared dependencies | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_static` | Selective finite ADMG response and multi-source exact-law transport | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc_temporal` | Checked empirical binary two-step histories; point-only temporal recalculation | [recalculation-capabilities.md](recalculation-capabilities.md) |
+| `recalc_update` | Checked incremental update of retained hierarchical normal and reweighted GLM likelihood state | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recalc` | Selective recalculation with a visible receipt | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `recipe_glm` | A logistic g-computation run through admitted recipes | [guides/build/scientific-interfaces.md](guides/build/scientific-interfaces.md) |
 | `recovery_chain` | Ordered-response observation recovery: a response chain `R -> R` | [guides/missing-data.md](guides/missing-data.md) |

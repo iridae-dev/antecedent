@@ -15,7 +15,7 @@ fn close(actual: f64, expected: f64) {
     assert!((actual - expected).abs() < 1e-10, "{actual} != {expected}");
 }
 
-fn publication(evidence: RawNativeEvidence, expected_id: &str) {
+fn publication(evidence: &RawNativeEvidence, expected_id: &str) {
     assert_eq!(evidence.id, expected_id);
     assert_eq!(evidence.interval, "no_interval_reported");
 }
@@ -31,7 +31,7 @@ fn difference_in_differences_matches_the_independent_reference() {
     .unwrap();
     // Treated means 10 and 47/3, control means 4 and 6.
     close(point, (47. / 3. - 10.) - (6. - 4.));
-    publication(evidence, "raw_native.difference_in_differences");
+    publication(&evidence, "raw_native.difference_in_differences");
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn group_time_att_matches_the_independent_reference() {
         assert_eq!((point.treated_subjects, point.comparison_subjects, point.clusters), (2, 2, 4));
         close(point.standard_error, (4_f64 / 3. * score_sum_squares).sqrt());
     }
-    publication(evidence, "raw_native.group_time_att");
+    publication(&evidence, "raw_native.group_time_att");
 }
 
 fn paired_network() -> NetworkData {
@@ -91,7 +91,7 @@ fn estimate_network_interference_matches_the_independent_reference() {
     close(result.minimum_exposure_probability, 0.25);
     assert_eq!(result.from_probability_method, antecedent_stats::ExposureProbabilityMethod::Exact);
     assert_eq!(result.to_probability_method, antecedent_stats::ExposureProbabilityMethod::Exact);
-    publication(evidence, "raw_native.estimate_network_interference");
+    publication(&evidence, "raw_native.estimate_network_interference");
 }
 
 #[test]
@@ -119,7 +119,7 @@ fn estimate_observational_network_exposure_matches_the_independent_reference() {
     close(result.cluster_robust_variance, 2. * (20_f64.powi(2) + 20_f64.powi(2)) / 16.);
     assert_eq!((result.from_exposed_units, result.to_exposed_units), (2, 2));
     assert_eq!((result.from_exposed_clusters, result.to_exposed_clusters), (1, 1));
-    publication(evidence, "raw_native.estimate_observational_network_exposure");
+    publication(&evidence, "raw_native.estimate_observational_network_exposure");
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn estimate_saturation_interference_matches_the_independent_reference() {
         close(point.estimate.contrast.hajek, expected);
         close(point.estimate.contrast.horvitz_thompson, ht);
     }
-    publication(evidence, "raw_native.estimate_saturation_interference");
+    publication(&evidence, "raw_native.estimate_saturation_interference");
 }
 
 fn known_censoring() -> KnownCensoring<'static> {
@@ -201,7 +201,7 @@ fn randomized_survival_ipcw_matches_the_independent_reference() {
     close(result.rmst_treated.unwrap(), 2.);
     assert_eq!(result.minimum_event_risk_set_by_arm, [Some(3), Some(2)]);
     close(min_g, 0.5);
-    publication(evidence, "raw_native.randomized_survival_ipcw");
+    publication(&evidence, "raw_native.randomized_survival_ipcw");
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
     close(result.treated[2], 1. / 3.);
     assert_eq!(result.minimum_event_risk_set_by_arm, [Some(2), Some(2)]);
     close(min_g, 0.5);
-    publication(evidence, "raw_native.randomized_cumulative_incidence_ipcw");
+    publication(&evidence, "raw_native.randomized_cumulative_incidence_ipcw");
 }
 
 #[test]
@@ -242,12 +242,12 @@ fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
     )
     .unwrap();
     // Policy scores are [6+2*(7-6)-1, 4-1], reference scores are [3, 5+(2-5)/.75].
-    close(result.policy_value, (7. + 3.) / 2.);
-    close(result.reference_value, (3. + 1.) / 2.);
+    close(result.policy_value, f64::midpoint(7., 3.));
+    close(result.reference_value, f64::midpoint(3., 1.));
     close(result.incremental_value, 3.);
     close(result.relative_value_gap, -3.);
     close(result.incremental_standard_error, 1.);
-    publication(evidence, "raw_native.evaluate_binary_policy_doubly_robust");
+    publication(&evidence, "raw_native.evaluate_binary_policy_doubly_robust");
 }
 
 #[test]
@@ -271,7 +271,7 @@ fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
     close(result.effective_sample_size, 2.);
     close(result.matched_observed_fraction, 0.5);
     close(result.maximum_weight, 8.);
-    publication(evidence, "raw_native.evaluate_longitudinal_regime_value");
+    publication(&evidence, "raw_native.evaluate_longitudinal_regime_value");
 }
 
 #[test]
@@ -290,7 +290,7 @@ fn evaluate_sequential_gformula_matches_the_independent_reference() {
     close(result.value, ((2. + 4.) + (1. + 9.)) / 2.);
     close(result.minimum_action_probability, 1. - 0.75);
     close(result.minimum_censoring_probability, 0.5);
-    publication(evidence, "raw_native.evaluate_sequential_gformula");
+    publication(&evidence, "raw_native.evaluate_sequential_gformula");
 }
 
 #[test]
@@ -315,10 +315,10 @@ fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
     .unwrap();
     // First row: Q2* = 4 + (10-4)/.25 = 28, Q1* = 2 + (28-2)/.5 = 54.
     // Second row deviates at period 2: Q2* = 3, Q1* = 1 + (3-1)/.5 = 5.
-    close(result.value, (54. + 5.) / 2.);
+    close(result.value, f64::midpoint(54., 5.));
     close(result.minimum_action_probability, 0.5);
     close(result.minimum_censoring_probability, 0.5);
-    publication(evidence, "raw_native.evaluate_sequential_doubly_robust");
+    publication(&evidence, "raw_native.evaluate_sequential_doubly_robust");
 }
 
 #[test]
@@ -336,7 +336,7 @@ fn estimate_switchback_effect_matches_the_independent_reference() {
     close(result.standard_error, (2. * (2_f64.powi(2) + 2_f64.powi(2)) / 16.).sqrt());
     close(result.minimum_probability, 0.5);
     assert_eq!(result.sequences, 2);
-    publication(evidence, "raw_native.estimate_switchback_effect");
+    publication(&evidence, "raw_native.estimate_switchback_effect");
 }
 
 #[test]
@@ -354,7 +354,7 @@ fn estimate_cuped_effect_matches_the_independent_reference() {
     close(result.effect, 4.);
     close(result.beta, 2.);
     close(result.standard_error, (4. * 8_f64.powi(2) / 12.).sqrt());
-    publication(evidence, "raw_native.estimate_cuped_effect");
+    publication(&evidence, "raw_native.estimate_cuped_effect");
 }
 
 #[test]
@@ -380,7 +380,7 @@ fn estimate_ancova_effect_matches_the_independent_reference() {
         .map(|(y, pred)| (y - pred).powi(2))
         .sum::<f64>();
     close(result.hc0_variance, residual_sum / 16.);
-    publication(evidence, "raw_native.estimate_ancova_effect");
+    publication(&evidence, "raw_native.estimate_ancova_effect");
 }
 
 #[test]
@@ -394,7 +394,7 @@ fn exact_randomization_test_matches_the_independent_reference() {
     close(result.observed, 1.);
     close(result.p_value, 1.);
     assert_eq!(result.allocations, 4);
-    publication(evidence, "raw_native.exact_randomization_test");
+    publication(&evidence, "raw_native.exact_randomization_test");
     let (extreme, _) = exact_randomization_test(&[2., 3.], &[true, true], &[0.25, 0.5]).unwrap();
     close(extreme.observed, 7.);
     close(extreme.p_value, 0.125);

@@ -790,6 +790,14 @@ name = "recalc_exact_measurement"
 path = "tests/recalc_exact_measurement.rs"
 
 [[test]]
+name = "recalc_update_measurement"
+path = "tests/recalc_update_measurement.rs"
+
+[[test]]
+name = "recalc_update_exact"
+path = "tests/recalc_update_exact.rs"
+
+[[test]]
 name = "evidence_synthesis_measurement"
 path = "tests/evidence_synthesis_measurement.rs"
 
@@ -1850,6 +1858,14 @@ name = "design_facade_truth"
 path = "tests/design_facade_truth.rs"
 
 [[test]]
+name = "design_composition_replay"
+path = "tests/design_composition_replay.rs"
+
+[[test]]
+name = "design_composition_truth"
+path = "tests/design_composition_truth.rs"
+
+[[test]]
 name = "estimate_facade_truth"
 path = "tests/estimate_facade_truth.rs"
 
@@ -1976,6 +1992,10 @@ path = "tests/composition_capability_measurement.rs"
 [[test]]
 name = "design_capability_measurement"
 path = "tests/design_capability_measurement.rs"
+
+[[test]]
+name = "design_composition_measurement"
+path = "tests/design_composition_measurement.rs"
 
 [[test]]
 name = "gcm_capability_measurement"
@@ -2204,6 +2224,54 @@ path = "tests/joint_panel_facade_truth.rs"
 [[test]]
 name = "temporal_discovery_facade_truth"
 path = "tests/temporal_discovery_facade_truth.rs"
+
+[[test]]
+name = "dependent_policy_exact"
+path = "tests/dependent_policy_exact.rs"
+
+[[test]]
+name = "dependent_policy_measurement"
+path = "tests/dependent_policy_measurement.rs"
+
+[[test]]
+name = "joint_participant_inference_exact"
+path = "tests/joint_participant_inference_exact.rs"
+
+[[test]]
+name = "finite_joint_observation_exact"
+path = "tests/finite_joint_observation_exact.rs"
+
+[[test]]
+name = "joint_participant_inference_measurement"
+path = "tests/joint_participant_inference_measurement.rs"
+
+[[test]]
+name = "finite_joint_observation_measurement"
+path = "tests/finite_joint_observation_measurement.rs"
+
+[[test]]
+name = "temporal_history_binding_exact"
+path = "tests/temporal_history_binding_exact.rs"
+
+[[test]]
+name = "temporal_history_binding_measurement"
+path = "tests/temporal_history_binding_measurement.rs"
+
+[[test]]
+name = "adaptive_choice_arrival_exact"
+path = "tests/adaptive_choice_arrival_exact.rs"
+
+[[test]]
+name = "adaptive_choice_arrival_measurement"
+path = "tests/adaptive_choice_arrival_measurement.rs"
+
+[[test]]
+name = "aligned_arrival_posterior_exact"
+path = "tests/aligned_arrival_posterior_exact.rs"
+
+[[test]]
+name = "aligned_arrival_posterior_measurement"
+path = "tests/aligned_arrival_posterior_measurement.rs"
 
 [[test]]
 name = "suite_engineering_01"

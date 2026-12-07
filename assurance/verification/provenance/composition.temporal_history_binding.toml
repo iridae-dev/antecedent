@@ -1,0 +1,60 @@
+feature_id = "composition.temporal_history_binding"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A prepared panel carries the caller's declared probability of remaining observed at each decision. Inverse-probability-of-censoring weights come from those declared probabilities through the existing longitudinal regime route; the preparation does not fit, test or validate a censoring model, and informative censoring without a declared model refuses.",
+  "A unit whose eligibility differs across periods is accepted only when every ineligible opportunity declares a determination no later than the unit's first decision. The unit then leaves the target population; the preparation does not model or reweight that restriction.",
+  "Survival follow-up is the time from the decision to the named event, to a declared censor event, or to the earlier of the window end and the declared cutoff. A unit with no event and no censor record is treated as event free through that stop time. A survival horizon binds only up to the longest follow-up some unit actually records.",
+  "Irregular observation times are accepted only inside a declared nominal grid with a stated tolerance; the preparation does not align, interpolate or resample times.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_temporal_histories.py", "crates/antecedent/tests/temporal_history_binding_exact.rs", "crates/antecedent/tests/temporal_history_binding_measurement.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Deterministic arrangement and equality checking of declared timestamped records against the columns and histories supplied to existing compiled queries. The numerical products are the existing inverse-probability, Kaplan-Meier and cross-fit contrast routes, checked here against hand-computed values, batch recomputation on equivalent unbound columns, and an exact-cell simulation with known truth."
+no_independent_algorithm = "No new estimator is introduced. The route owns the per-period eligibility, retention, censoring and follow-up arrangement and the digest that binds a query to its preparation."
+covered_by = ["estimate.longitudinal.ipw_regime", "estimate.survival.product_limit"]
+derivation = "For subject i with terminal outcome observed (O_i = 1), regime-following indicator F_i and declared per-decision action probabilities p_it and retention probabilities c_it, the regime value is the mean over all N subjects of O_i F_i Y_i divided by the product over t of p_it c_it. With retention depending only on a baseline covariate L and action randomized with probability one half, the expectation of that score equals E[Y(1)] because E[O_i | L, A] equals c. In the exact-cell fixture L has two levels with retention 0.9 and 0.3, 100 units per cell, y = 1 + 2A + 3L with balanced symmetric noise: the weighted sum is (90 * 6 / 0.45 + 30 * 3 / 0.15) / 400 = 4.5, while the mean of observed treated outcomes is (90 * 6 + 30 * 3) / 120 = 5.25. At 200 units per cell (800 subjects) the subject scores are 110/9 and 130/9 (90 each), 50/3 and 70/3 (30 each) and zero otherwise, so the value is 4.5 and the independent-subject standard error is sqrt((512000/9 - 800 * 4.5^2) / (800 * 799)) = sqrt(366200 / 5752800); the published pointwise interval is the value plus or minus the 0.975 normal quantile times that error."
+record_sha256 = "881bc8f88bf4b058da50ed0f64c97cb092b934ff19718336de231e7200ef88b8"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/temporal_panel/incomplete.rs"
+items = ["fn histories", "fn longitudinal", "fn survival", "fn sequential", "fn bind_projection"]
+sha256 = "d1243a48fe695168e5a35b7ff1e82a7897138077570cb23882e0f9ffbf5a53d9"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/temporal_panel.rs"
+items = ["fn prepare", "fn period_grid", "fn longitudinal_binding", "fn longitudinal_binding_for", "fn baseline_before_first_decision"]
+sha256 = "e109eb81fe03176d82e521218bbd3893190f8ce64661c58d431fd168e17cb012"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/contract/compile.rs"
+items = ["fn verify_temporal_panel_binding", "fn temporal_panel_refusal"]
+sha256 = "5ba29894547b969bc3a4b4dad27774218d31339b5fd78b560e1a1cc20225768b"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/identity/snapshot.rs"
+items = ["fn longitudinal_history_digest", "fn longitudinal_observation_digest", "fn temporal_observation_binding_matches", "fn temporal_survival_binding_matches", "fn temporal_sequential_binding_matches"]
+sha256 = "2e6e28fd4fad380422aa34040c10a45dcaf80283e6613457c635a58cdf05455c"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_temporal_histories.py"
+items = ["fn test_exact_cell_simulation_recovers_truth_where_complete_case_is_biased", "fn test_censored_subject_is_inverse_probability_weighted_to_the_hand_value", "fn test_survival_table_matches_hand_kaplan_meier_and_binds_source_identity", "fn test_sequential_table_matches_the_unbound_contrast_and_the_pinned_reference"]
+sha256 = "d2d8582fc1898bd6980febc04efe3e203524e9b420a34182978ecf43ad1a5b95"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/temporal_history_binding_exact.rs"
+items = ["fn retention_weighted_regime_value_equals_the_hand_value_and_refuses_altered_observation", "fn exact_cell_retention_recovers_the_known_truth_where_complete_cases_are_biased", "fn exact_cell_retention_interval_equals_the_hand_subject_score_interval"]
+sha256 = "2e3c8fa830347854e6c2a04fe9dd766912be2c18321d08024881bed8e4df464b"

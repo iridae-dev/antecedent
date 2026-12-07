@@ -2665,6 +2665,31 @@ crate::support::statement! {
         beyond the estimand and scope is claimed.",
 }
 
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FiniteJointObservationDecision,
+    states: "What is the exact posterior over a declared finite set of joint categorical \
+        hypotheses given row-identified, partially observed participants, with each participant \
+        contributing one joint likelihood term? Estimand: posterior weights over the declared \
+        hypotheses, aligned with the named event probabilities projected from each hypothesis. \
+        Graph: A declared finite joint law per population; no causal graph is claimed. Scope: \
+        Conditional on the declared sampling, missingness and transport premises; fields absent \
+        from a participant are marginalized, and nothing beyond the declared model is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointParticipantInferenceDecision,
+    states: "What is the exact posterior over a declared support of continuous parameter \
+        points, optionally under exchangeable group-level parameters, given participants \
+        composed by stable identity across evidence sources, with mixed categorical and Gaussian \
+        fields and one joint likelihood term per participant? Estimand: posterior weights over \
+        the support, or over hyperparameter and support pairs for a target or new group, aligned \
+        with the projected event probabilities, Gaussian means and parameters. Graph: A declared \
+        joint law per support point; no causal graph is claimed. Scope: Conditional on the \
+        declared sampling, missingness, disjointness and exchangeability premises; sources that \
+        share a participant compose into one row, and independent pooling of shared \
+        participants is refused.",
+}
+
 #[cfg(test)]
 #[path = "structural_tests.rs"]
 mod tests;

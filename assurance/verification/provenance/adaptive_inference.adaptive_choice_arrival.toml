@@ -1,0 +1,41 @@
+feature_id = "adaptive_inference.adaptive_choice_arrival"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Responses follow a Luce choice model over profile weights restricted to a declared finite grid of positive multiples of one over the resolution, with prior mass proportional to a Dirichlet density at each grid point. The posterior is therefore an exact enumeration of that finite hypothesis set and is not a continuous posterior.",
+  "The declared selection rule is a deterministic choice among the tasks a participant has not answered, mixed with a uniform exploration share. The authenticator recomputes the rule's probabilities on the recorded history and compares them with the recorded probabilities. The draw of a randomized task is caller-attested.",
+  "Participant rows, their snapshot and the external truth of the responses are caller-attested. The log is authenticated against its declaration only. The result is model-conditional with calibration not measured and currentness not checked.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_adaptive_choice_arrival.py", "crates/antecedent/tests/adaptive_choice_arrival_exact.rs", "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "The posterior is a finite Bayes update of the Luce likelihood on a declared grid, and the decision is the ordinary compiled decision. The new content is the authentication of the task and response log against its declaration. An independent complete enumeration of the realized adaptive path probability checks the numerical result."
+no_independent_algorithm = "No new estimator or approximation is introduced. The route re-executes a declared deterministic selection rule on the recorded history, checks recorded selection probabilities and stopping, and enumerates a finite hypothesis set."
+covered_by = ["adaptive_inference.analysis_contract", "structural.observation_posterior_update"]
+derivation = "Let h index a grid weight vector w and let the realized path be tasks S_1..S_n with choices c_1..c_n. The path probability under h is the product over t of q_t(S_t given the history before t) and w_{c_t} divided by the sum of w_j over j in S_t. Each q_t is determined by the recorded history through the declared rule and does not involve w. The posterior weight of h is proportional to its prior mass times the path probability, and the factors q_t cancel in the normalization. The posterior therefore equals the posterior of a fixed design that presents the realized tasks. This holds only when each selection is a function of recorded earlier rows, which the authenticator checks for a deterministic rule and by comparing recorded probabilities for a randomized rule."
+record_sha256 = "0577657b96e7049cb14b37fde9834b3dac3d19007b2626cc4f5215ca5a9262c1"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+items = ["fn adaptive_choice_posterior", "fn authenticate", "fn grid_posterior", "fn selection_distribution", "fn check_selection"]
+sha256 = "44d3eb2c251cf99685011a76f34d44c0e817fc8b7bd90fdab18594c2b4dc9ba0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_adaptive_choice_arrival.py"
+items = ["fn oracle", "fn test_randomized_adaptive_choice_replays_exact_posterior_and_ledger_standing", "fn test_selection_records_and_proposal_bindings_are_enforced", "fn test_deterministic_rule_refuses_selection_that_uses_unrecorded_information", "fn test_declared_stopping_is_honoured_early_and_refused_when_violated", "fn test_mean_representation_delivers_the_exact_posterior_means"]
+sha256 = "6b90604701a1499bb26aa1064bfdd32217aa90d6d031671f41d59473d44d8858"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/adaptive_choice_arrival_exact.rs"
+items = ["fn grid_posterior_matches_the_hand_enumeration", "fn randomized_selection_terms_cancel_in_the_posterior", "fn a_stopping_rule_that_fires_at_the_first_look_is_honoured"]
+sha256 = "2fa2a97951e76e0fccf5b5a9aeb0d5163f91e30c7b9526014a62504b417d6152"

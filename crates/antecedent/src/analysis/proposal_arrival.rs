@@ -339,6 +339,10 @@ fn validate_base_providers(r: &ArrivalRequest, f: &Family) -> Result<(), IoError
     }
     Ok(())
 }
+#[allow(
+    clippy::too_many_lines,
+    reason = "One flat sequence of independent delivery checks, each returning its own refusal."
+)]
 fn validate_delivery(
     r: &ArrivalRequest,
     f: &Family,
@@ -392,6 +396,10 @@ fn validate_delivery(
                 antecedent_core::reason_details::proposal_arrival::FAMILY_NOT_SUPPORTED,
             ));
         }
+        #[allow(
+            clippy::float_cmp,
+            reason = "A binary outcome is exactly 0 or 1; any other float is refused."
+        )]
         let binary = |v: &ValueWire| match v {
             ValueWire::Float64(x) if *x == 0.0 => Some(false),
             ValueWire::Float64(x) if *x == 1.0 => Some(true),
@@ -579,6 +587,10 @@ pub fn execute_with_limits(
     publication.finish(evaluate_arrival(r, ctx, limits))
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential arrival evaluation that shares its locals across validation and law construction."
+)]
 fn evaluate_arrival(
     r: &ArrivalRequest,
     ctx: &ExecutionContext,

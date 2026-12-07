@@ -45,9 +45,7 @@ impl AlignedDecisionPriorWire {
     ) -> Result<(Vec<f64>, Vec<Vec<f64>>), Error> {
         let (states, utilities, weights, constraints) =
             self.lower_with_rows(contract_identity, units, action_ids, signal_state)?;
-        if !constraints.is_empty()
-            || weights.as_ref().is_some_and(|w| w.windows(2).any(|p| p[0] != p[1]))
-        {
+        if !constraints.is_empty() || weights.as_ref().is_some_and(|w| unequal_masses(w)) {
             return Err(Error::InvalidWire("aligned prior needs weighted or constrained rows"));
         }
         Ok((states, utilities))
@@ -63,7 +61,7 @@ impl AlignedDecisionPriorWire {
         units: &str,
         action_ids: &[String],
         signal_state: &ScientificQuantityWire,
-    ) -> Result<(Vec<f64>, Vec<Vec<f64>>, Option<Vec<f64>>, Vec<StatewiseConstraint>), Error> {
+    ) -> Result<AlignedRows, Error> {
         let invalid = Error::InvalidWire;
         if self.contract.len() > MAX_CONTRACT_BYTES || self.artifact.len() > MAX_SOURCE_BYTES {
             return Err(Error::Bounds("aligned prior"));
@@ -177,4 +175,16 @@ impl AlignedDecisionPriorWire {
         }
         Ok((states, utilities, meta.weights.clone(), constraints))
     }
+}
+
+/// Row states, per-action utilities, optional original prior masses and the statewise constraints.
+pub(crate) type AlignedRows = (Vec<f64>, Vec<Vec<f64>>, Option<Vec<f64>>, Vec<StatewiseConstraint>);
+
+/// Whether prior masses are not all identical; equal masses are the equally weighted prior.
+#[allow(
+    clippy::float_cmp,
+    reason = "Masses that differ in any bit are a weighted prior; identical masses are equal weights."
+)]
+pub(crate) fn unequal_masses(weights: &[f64]) -> bool {
+    weights.windows(2).any(|w| w[0] != w[1])
 }

@@ -9789,3 +9789,120 @@ route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
 record = "design_based.fixed_graph_conditional_mechanism_sensitivity"
+
+[[routes]]
+id = "design_based.dependent_policy_evaluation"
+route = "antecedent.interference.evaluate_dependent_policies"
+graph = "No graph; interference is confined to declared clusters and a declared within-cluster neighbourhood."
+evidence = "Observed outcomes and treatments of clustered units, a declared exposure mapping and ignorability assumption, and per-unit policy treatment probabilities."
+functional = "mean outcome under each policy with its exact per-unit exposure law, and a percentile cluster-bootstrap interval"
+guarantee = "exposure_response_policy_value_with_cluster_bootstrap_interval_under_declared_ignorability"
+limits = "Exposure cells or a line in exposure fitted to observed rows; a policy inducing an exposure no cell supports refuses; undeclared structure, unit-level resampling and no-interference models for network responses refuse. Bounded units, degree, policies and resamples."
+
+[[routes]]
+id = "design_based.dependent_policy_evaluation"
+route = "antecedent.interference.consume_dependent_policy_evaluation"
+graph = "No graph; interference is confined to declared clusters and a declared within-cluster neighbourhood."
+evidence = "Independently retained receipt bytes binding the request, policies, contract and declaration identity."
+functional = "replayed policy values, cluster-bootstrap interval and decision"
+guarantee = "retained_receipt_replays_every_exposure_law_fit_resample_and_decision"
+limits = "Changed bytes, changed declaration identity or a replay that differs refuses; receipt bounded to 16 MiB."
+
+[[routes]]
+id = "structural.finite_joint_observation_decision"
+route = "antecedent.scientific_bridge.finite_joint_decision"
+graph = "A declared finite joint law per population; no causal graph."
+evidence = "Row-identified, partially observed categorical participants and a finite set of declared joint hypotheses."
+functional = "posterior weights over hypotheses aligned with projected event probabilities"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Conditional on declared sampling, missingness and transport premises; at most five variables, 4096 rows and 128 hypotheses."
+
+[[routes]]
+id = "structural.finite_joint_observation_decision"
+route = "antecedent.scientific_bridge.consume_finite_joint_decision"
+graph = "A declared finite joint law per population; no causal graph."
+evidence = "Row-identified, partially observed categorical participants and a finite set of declared joint hypotheses."
+functional = "posterior weights over hypotheses aligned with projected event probabilities"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Conditional on declared sampling, missingness and transport premises; at most five variables, 4096 rows and 128 hypotheses."
+
+[[routes]]
+id = "structural.joint_participant_inference_decision"
+route = "antecedent.scientific_bridge.joint_participant_decision"
+graph = "A declared joint law per support point; no causal graph."
+evidence = "Participants identified by stable keys across sources, with categorical and Gaussian fields and an optional exchangeable group layer."
+functional = "posterior weights over support or hyperparameter and support pairs aligned with projected probabilities, means and parameters"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Shared participants compose into one row and independent pooling of them is refused; at most 4096 participant rows, 100000 posterior rows and 8 sources."
+
+[[routes]]
+id = "structural.joint_participant_inference_decision"
+route = "antecedent.scientific_bridge.consume_joint_participant_decision"
+graph = "A declared joint law per support point; no causal graph."
+evidence = "Participants identified by stable keys across sources, with categorical and Gaussian fields and an optional exchangeable group layer."
+functional = "posterior weights over support or hyperparameter and support pairs aligned with projected probabilities, means and parameters"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Shared participants compose into one row and independent pooling of them is refused; at most 4096 participant rows, 100000 posterior rows and 8 sources."
+
+[[routes]]
+id = "propagation_chain.recalculation_hierarchical_update"
+route = "antecedent.recalc_update.UpdateSession.execute"
+graph = "No causal graph; exchangeable group effects as declared."
+evidence = "Grouped observations with known within-group variance, a declared grand-mean prior and a declared finite between-group scale prior."
+functional = "posterior mean and standard deviation of the grand mean or one group effect"
+guarantee = "exact_conjugate_update_equals_batch_recomputation_point_only"
+limits = "Disjoint new observation identities under the same specification and lineage; otherwise a typed refusal. Moments only, not_measured calibration, no interval."
+
+[[routes]]
+id = "propagation_chain.recalculation_reweighted_update"
+route = "antecedent.recalc_update.UpdateSession.execute"
+graph = "No causal graph; the supplied design matrix defines the regression."
+evidence = "Logistic or Poisson observations under a declared independent Gaussian prior, retained as Laplace-proposal draws with importance weights."
+functional = "posterior mean, standard deviation, quantiles and tail probability of one coefficient"
+guarantee = "weights_equal_batch_weights_and_agree_with_refit_to_monte_carlo_error_point_only"
+limits = "Disjoint new observation identities under the same specification and lineage; effective sample size below the declared fraction requires a refit; not_measured calibration."
+
+[[routes]]
+id = "design_based.adaptive_choice_arrival"
+route = "antecedent.proposals.ProposalBundle.recompute_decision"
+graph = "None; a declared finite model of the responses."
+evidence = "A declared design space, selection rule, stopping rule and participant namespace, and a delivered task and response log that follows them."
+functional = "posterior mean choice weight of each profile and the aligned posterior over the declared weight grid"
+guarantee = "replayed_posterior_is_exact_or_fixed_quadrature_conditional_on_the_declared_model_point_only"
+limits = "Model-conditional posterior with calibration not_measured and no interval; participant rows and snapshot are caller-attested."
+
+[[routes]]
+id = "design_based.aligned_arrival_posterior"
+route = "antecedent.proposals.ProposalBundle.recompute_decision"
+graph = "None; a declared finite model of the responses."
+evidence = "A replayed adaptive participant source and protocol with completed binary responses in both arms."
+functional = "posterior mean arm rates, their contrast and the aligned finite posterior over the arm rates"
+guarantee = "replayed_posterior_is_exact_or_fixed_quadrature_conditional_on_the_declared_model_point_only"
+limits = "Model-conditional posterior with calibration not_measured and no interval; participant rows and snapshot are caller-attested."
+
+[[routes]]
+route = "antecedent.design.rank_designs"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "four_row_response_and_benefit_joint_prior_with_a_binomial_signal_on_the_response"
+functional = "preposterior_evsi_and_evpi_with_the_terminal_utilities_replayed_on_every_posterior_row"
+guarantee = "exact_enumeration_over_retained_rows_under_the_retained_terminal_decision_point_only"
+limits = "Point-only: prior value 1/4, EVSI 3/16 and EVPI 1/2; a signal naming another retained prior, a differing terminal contract or a missing coordinate refuses; no causal or interval claim."
+notes = "A study signal updates the retained joint prior rows while the terminal utilities and constraints stay on the original rows."
+
+[[routes]]
+route = "antecedent.design.rank_designs"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "three_row_joint_prior_with_a_chance_constraint_and_a_gaussian_mean_signal"
+functional = "preposterior_constrained_evsi_by_importance_weighted_reweighting_with_a_standard_error"
+guarantee = "monte_carlo_estimate_with_standard_error_within_quadrature_point_only"
+limits = "Point-only: the estimate agrees with trapezoid quadrature within 4.5 reported standard errors, can be negative and is not bounded by perfect information; a posterior with no feasible action refuses; no causal or interval claim."
+notes = "A continuous signal valued under the original constraint on each simulated posterior and replayed by re-simulation from the retained seed."
+
+[[routes]]
+route = "antecedent.design.rank_designs"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "two_state_guess_and_three_row_constrained_decision_with_a_design_engine_supplying_posterior_rows"
+functional = "expected_value_of_sample_information_of_supplied_posterior_rows_under_the_decisions_own_utilities_and_constraints"
+guarantee = "exact_enumeration_or_sample_mean_with_standard_error_externally_attested_never_native_point_only"
+limits = "Point-only: EVSI 1/4 and EVPI 1/2 on the guess, -9/40 on the constrained decision; an engine table that does not normalize, differs from the prior rows or leaves no feasible action refuses; the engine's model is never verified and its trust is never native; no causal or interval claim."
+notes = "Posterior rows supplied by a design engine are re-optimized under the original decision; the engine's identity, attestor and trust label travel with the receipt."

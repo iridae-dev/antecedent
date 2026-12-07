@@ -184,6 +184,13 @@ fn law_wire(
             prepared.bound_states.as_deref(),
             sample_size,
         ),
+        PreparedLaw::PosteriorRows(rows) => Ok(LawWire::PosteriorRows {
+            states: rows.states.clone(),
+            weights: rows.weights.clone(),
+            statistics: rows.statistics.clone(),
+            branch_masses: rows.branch_masses.clone(),
+            posterior: rows.posterior.clone(),
+        }),
         PreparedLaw::DecisionValues(values) => Ok(LawWire::DecisionValues {
             branch_probabilities: values.branch_probabilities.clone(),
             action_ids: values.action_ids.clone(),
@@ -308,7 +315,7 @@ pub fn seal_with_aligned_context<A: Clone>(
     }
     let mut wire = seal_with_laws(inputs, Some(&evaluation.laws), Some(&ctx.cancellation))?;
     let prior = match weights {
-        Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+        Some(weights) if super::aligned_prior::unequal_masses(&weights) => {
             PriorWire::WeightedDraws { states, weights }
         }
         _ => PriorWire::Draws { states },

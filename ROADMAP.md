@@ -94,7 +94,10 @@ source snapshot and the preparation declaration in the compiler's data identity
 and in exported results. Rust owns timing, eligibility, exposure, and censoring
 semantics. Python marshals the declarations and reads the prepared result. Verify
 ties and duplicate events, time-cutoff leakage, and the difference between no action, failed delivery and an
-unobserved outcome. One documented Python path should prepare the same records
+unobserved outcome. Longitudinal regime, survival, competing-risk and
+sequential-contrast queries bind to prepared timestamped tables, and longitudinal
+regimes keep censored and unobserved subjects under a declared retention model,
+a declared period grid and baseline-fixed eligibility. One documented Python path should prepare the same records
 for both an observational comparison and a recorded randomized assignment, with
 each route checking its own assumptions. [Temporal designs](docs/guides/temporal-designs.md)
 
@@ -150,8 +153,11 @@ rule. Fixed trials and adaptive posterior means replay against their original
 decision. A full-history observational delivery now independently replays its
 longitudinal posterior, verifies the episode count and supplies the aligned
 world means to the original decision. Its valuation retains the joint prior and
-reconstructs the original utility on each draw. Both fixed and adaptive trial
-results have a current-use ledger check. [Arrived-study execution](docs/conformance/proposals__arrival.md)
+reconstructs the original utility on each draw. An adaptive choice experiment
+binds its design space, selection rule, stopping rule and participant namespace
+to the proposal; its delivered task and response log is authenticated against that
+declaration, and the exact choice posterior is replayed through the original
+decision. Fixed and adaptive trial and choice results have a current-use ledger check. [Arrived-study execution](docs/conformance/proposals__arrival.md)
 
 - **Adaptive study arrival.** Connect the proposal and decision lifecycle to an existing
   supported adaptive-inference route. Bind the assignment policy, probabilities at
@@ -170,10 +176,17 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
   the original decision. Within the declared hypotheses, a participant observed
   across sources contributes one joint likelihood term. Replay preserves aligned
   measurement and behavioral uncertainty through the compiled utility.
+  The joint participant model extends this to continuous parameters on retained draws or
+  exact grids, exchangeable group-level parameters, and mixed Gaussian and categorical
+  fields. It composes measurement, behavior, trial and choice sources by stable participant
+  identity through one joint likelihood and refuses independent pooling of shared participants.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
-  Extend prospective valuation beyond the scalar-affine route only when a concrete
-  decision requires it, with explicit utility, dependence and replay semantics.
+  Prospective valuation under nonlinear utility and statewise constraints covers finite
+  signals, continuous signals (Monte Carlo reweighting of the joint prior rows, replayed
+  from the retained seed) and a design engine's own posteriors over the prior rows, which
+  the sealed artifact retains with the provider's identity and trust. Further routes
+  beyond that need a concrete decision, with explicit utility, dependence and replay semantics.
   [Design ranking](docs/design-ranking.md) · [Composition verification](docs/composition-verification.md)
 
 ### Evaluate and refresh intervention policies
@@ -192,7 +205,10 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
   history-dependent rule with a fixed schedule on aligned draws and check unsupported
   actions, unavailable history, and preferences that change the choice. Add one
   finite shared-budget allocation case across target groups with explicit costs and
-  constraints. [Adaptive policies](docs/adaptive-policies.md) · [Decisions](docs/decisions.md)
+  constraints. A policy over clustered units whose responses depend on others' treatment
+  is valued through a declared exposure mapping and fitted exposure-response, with
+  cluster-bootstrap uncertainty, and decided through the ordinary contract.
+  [Adaptive policies](docs/adaptive-policies.md) · [Decisions](docs/decisions.md)
 - **Reuse a checked policy and update when evidence changes.** Export, inspect and
   evaluate one lowered policy in a fresh process with a separately retained identity.
   Check scope and current evidence, and verify that applying it does no fitting or
@@ -268,7 +284,7 @@ operation needs streaming, wire its native events into the existing Python event
 types and declare the supported stages. The host supplies storage, retry policy and
 process termination.
 
-Sequential rollout now exercises cancellation during native resume, lease release,
+Shared-row bootstrap covariance and nested-Markov posterior chains report unit progress and declared stages through `Execution` and `aio`. Sequential rollout also exercises cancellation during native resume, lease release,
 and deterministic continuation from the retained checkpoint in a fresh worker.
 [Sequential evaluation](docs/sequential-evaluation.md)
 
@@ -283,6 +299,8 @@ input snapshot, implementation and assurance requirements, and random streams.
 Retain completed work by stable unit identity and reduce it in the original order
 before publishing a result. Expose inspection and verified resume through Python
 using the existing execution and artifact contracts.
+
+The shared-row bootstrap covariance and the nested-Markov posterior checkpoint by replicate and chain, and a saved checkpoint resumes in a fresh process under a separately retained identity. [Saved studies](docs/guides/saved-studies.md)
 
 Verify a deliberately interrupted run against uninterrupted execution. Cover a worker
 restart, a duplicate delivery, incompatible or tampered state, and cancellation before

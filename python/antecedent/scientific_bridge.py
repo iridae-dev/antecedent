@@ -129,6 +129,10 @@ from .outcomes import Answer, Outcome, outcome_operation
 __all__ = [
     "finite_joint_decision",
     "consume_finite_joint_decision",
+    "joint_participant_decision",
+    "consume_joint_participant_decision",
+    "ParticipantComposition",
+    "JointParticipantDecision",
     "FiniteJointEvidenceBinding",
     "register_finite_joint_decision",
     "current_finite_joint_decision",
@@ -571,6 +575,109 @@ def current_finite_joint_decision(
     if ledger.head != expected_head:
         raise CausalValueError("ledger head changed during current-use check")
     return decision
+
+
+@dataclass(frozen=True)
+class ParticipantComposition:
+    """How evidence sources were merged into participants before the likelihood was formed."""
+
+    participants: int
+    contributions: int
+    overlaps: tuple[tuple[str, str, int], ...]
+
+
+@dataclass(frozen=True)
+class JointParticipantDecision:
+    """An original decision on an exact joint posterior, its retained receipt and composition."""
+
+    decision: Decision
+    receipt: bytes
+    composition: ParticipantComposition
+
+
+def _composition(text: str) -> ParticipantComposition:
+    body = json.loads(text)
+    return ParticipantComposition(
+        participants=int(body["participants"]),
+        contributions=int(body["contributions"]),
+        overlaps=tuple((o["first"], o["second"], int(o["shared"])) for o in body["overlaps"]),
+    )
+
+
+def joint_participant_decision(
+    request: Mapping[str, Any],
+    contract: Contract,
+    *,
+    execution: Execution | None = None,
+) -> JointParticipantDecision:
+    """Evaluate an original decision on an exact joint posterior over mixed evidence.
+
+    ``request`` declares ``fields`` (``kind`` ``categorical`` with ordered ``levels``, or
+    ``gaussian`` with ``units``), ``sources`` and a ``support`` of retained prior draws or an
+    exactly weighted grid. Each support point gives its continuous ``parameters``, the joint
+    ``cells`` of the categorical fields in lexicographic order, and for every Gaussian field a
+    ``[mean, sd]`` pair per cell. ``prior`` weights the points. Optionally a ``hierarchy``
+    names exchangeable ``groups``, an ``exchangeability_assumption`` and, for each
+    hyperparameter point, a ``population`` law over support points; the ``prior`` then weights
+    the hyperparameter points and the delivered rows are (hyperparameter, support point) pairs
+    for ``target_group``, or for a new group when none is named.
+
+    Each source names its ``family`` (``measurement_survey``, ``behavioural_log``,
+    ``trial_arm``, ``choice_responses`` or ``validation_sample``), identity ``namespace``,
+    the model ``fields`` it records and its ``rows`` (``key``, optional ``group``, ``values``).
+    The evidence ledger decides participant overlap by stable identity. With
+    ``composition="joint_participants"`` a participant seen by several sources contributes one
+    joint likelihood term; ``"independent_sources"`` refuses whenever sources share
+    participants. Sources in different namespaces need a ``disjoint_assumption``. A participant
+    row that disagrees across sources, a group that is not declared, a hierarchy without an
+    exchangeability assumption and an unsupported field kind are refused.
+
+    Gaussian fields are conditionally independent given the categorical cell: a participant's
+    observed measurements multiply their per-cell densities. Categorical levels are JSON
+    integers; a value written ``1.0`` is read as a measurement and refused as an observed level
+    outside the declared variable.
+
+    Projections read ``level`` probabilities of categorical fields, ``mean`` of Gaussian
+    fields or declared ``parameter`` values; every aligned row carries the values of one
+    support point, so nonlinear utilities use their joint uncertainty. The posterior is exact
+    given the declared model and makes no calibration claim. Retain the identity of the
+    returned receipt independently for fresh-process replay.
+    """
+    from .decision import Contract, Decision
+    from .joint_distribution import JointDistributionArtifact
+
+    if not isinstance(request, Mapping) or not isinstance(contract, Contract):
+        raise CausalTypeError("joint participant decision requires a request mapping and decision.Contract")
+    policy = resolve_execution(execution)
+    ordinary = contract._ordinary()
+    report, _, source, receipt, composition = policy._call(
+        _native.joint_participant_decision_produce, _dumps(request), _dumps(ordinary._wire()), policy.seed
+    )
+    law = JointDistributionArtifact._from_native(source)
+    result = Decision(ordinary, law, json.loads(report), declared=None if ordinary is contract else contract)
+    return JointParticipantDecision(result, bytes(receipt), _composition(composition))
+
+
+def consume_joint_participant_decision(
+    receipt: bytes, *, retained_identity: str, execution: Execution | None = None,
+) -> JointParticipantDecision:
+    """Replay sources, participant composition, joint posterior and decision from a receipt."""
+    from .decision import Contract, Decision
+    from .joint_distribution import JointDistributionArtifact
+
+    data = container_bytes(receipt)
+    if len(data) > 16 * 1024 * 1024:
+        raise CausalValueError("joint participant receipt exceeds bounds")
+    policy = resolve_execution(execution)
+    report, contract_json, source, composition = policy._call(
+        _native.joint_participant_decision_consume, data, retained_identity, policy.seed
+    )
+    result = Decision(
+        Contract._from_wire(json.loads(contract_json)),
+        JointDistributionArtifact._from_native(source),
+        json.loads(report),
+    )
+    return JointParticipantDecision(result, data, _composition(composition))
 
 
 class ScientificBridgeRefusal(StructuredRefusal):

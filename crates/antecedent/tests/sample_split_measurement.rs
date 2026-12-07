@@ -23,6 +23,10 @@ const LEVEL: f64 = 0.95;
 const TEST: &str = "sample_split_effect_matches_the_fixture";
 const ROWS: usize = 500;
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Each argument names one independent coordinate of the scored measurement cell."
+)]
 fn score_components(
     label: &'static str,
     unit: &'static str,
@@ -60,7 +64,8 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in [compute()] {
+    {
+        let returned = compute();
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
@@ -235,6 +240,14 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
 #[doc = "antecedent-measurement-assay capability:design_based.sample_split_effect_cluster discovery.sample_split_analysis_effect_cluster.product.1 cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[allow(
+    clippy::doc_markdown,
+    reason = "The measurement-assay doc attributes carry capability and coverage identifiers, not prose."
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential measurement over the fixture's components that shares its locals."
+)]
 fn sample_split_effect_matches_the_fixture() {
     let doc = doc();
     let weighted_want = &doc["weighted"];
@@ -363,7 +376,7 @@ fn sample_split_effect_matches_the_fixture() {
     .unwrap();
     let x = split.analysis_rows().float64_values(v(0)).unwrap();
     let y = split.analysis_rows().float64_values(v(1)).unwrap();
-    let groups: Vec<u32> = (0..x.len()).map(|i| (i % 10) as u32).collect();
+    let groups: Vec<u32> = (0..x.len()).map(|i| u32::try_from(i % 10).unwrap()).collect();
     let n = x.len() as f64;
     let x_mean = x.iter().sum::<f64>() / n;
     let y_mean = y.iter().sum::<f64>() / n;
@@ -387,7 +400,7 @@ fn sample_split_effect_matches_the_fixture() {
         ROWS as u64,
         || {
             let ctx = ExecutionContext::for_tests(8_675);
-            let groups: Vec<u32> = (0..x.len()).map(|i| (i % 10) as u32).collect();
+            let groups: Vec<u32> = (0..x.len()).map(|i| u32::try_from(i % 10).unwrap()).collect();
             let clustered = discover_on_split(
                 &generated_contract("parcorr"),
                 &generated_table(10),

@@ -2092,6 +2092,10 @@ pub(in crate::contract_section) fn verify_stored_payloads(
 
 // A retained event-panel declaration must agree with the stored longitudinal
 // query, even if a caller re-seals a mutated artifact.
+#[allow(
+    clippy::too_many_lines,
+    reason = "The retained declaration is compared field by field in one ordered match."
+)]
 fn temporal_preparation_matches(contract: &AnalysisResultContractWire) -> bool {
     let Some(preparation) =
         contract.data_snapshot.as_ref().and_then(|snapshot| snapshot.preparation.as_ref())
@@ -2144,16 +2148,70 @@ fn temporal_preparation_matches(contract: &AnalysisResultContractWire) -> bool {
                 && Some(name) == declaration["outcome"].as_str()
                 && binding["periods"].as_u64() == u64::try_from(query.periods).ok()
                 && binding["history_digest"].as_str() == Some(digest.as_str())
-                && query.outcome_observed.iter().all(|value| *value)
-                && query.censoring_probabilities.iter().all(|value| *value == 1.0)
-                && query.observation_history.iter().all(|value| *value)
+                && crate::identity::temporal_observation_binding_matches(
+                    binding,
+                    query.periods,
+                    &query.subject_ids,
+                    &query.censoring_probabilities,
+                    &query.outcome_observed,
+                    &query.observation_history,
+                )
         }
-        CausalQueryWire::SequentialContrast(_)
-        | CausalQueryWire::HistoryMatch(_)
+        CausalQueryWire::Survival(query) => {
+            let name = |id: u32| {
+                usize::try_from(id)
+                    .ok()
+                    .and_then(|i| contract.target.schema.variables.get(i))
+                    .map(|v| v.name.as_str())
+            };
+            match (name(query.duration), name(query.event), name(query.treatment)) {
+                (Some(duration), Some(event), Some(treatment)) => {
+                    crate::identity::temporal_survival_binding_matches(
+                        &declaration,
+                        duration,
+                        event,
+                        treatment,
+                        query.tau,
+                        query.delayed_entry.is_some()
+                            || !query.censoring_columns.is_empty()
+                            || query.stratified_censoring.is_some(),
+                    )
+                }
+                _ => false,
+            }
+        }
+        CausalQueryWire::SequentialContrast(query) => {
+            let name = |id: u32| {
+                usize::try_from(id)
+                    .ok()
+                    .and_then(|i| contract.target.schema.variables.get(i))
+                    .map(|v| v.name.as_str())
+            };
+            let names = |ids: &[u32]| ids.iter().map(|id| name(*id)).collect::<Option<Vec<_>>>();
+            match (
+                name(query.outcome),
+                name(query.first_treatment),
+                name(query.second_treatment),
+                names(&query.baseline),
+                names(&query.intermediate),
+            ) {
+                (Some(outcome), Some(first), Some(second), Some(baseline), Some(intermediate)) => {
+                    crate::identity::temporal_sequential_binding_matches(
+                        &declaration,
+                        outcome,
+                        first,
+                        second,
+                        &baseline,
+                        &intermediate,
+                    )
+                }
+                _ => false,
+            }
+        }
+        CausalQueryWire::HistoryMatch(_)
         | CausalQueryWire::TemporalEffect { .. }
         | CausalQueryWire::TemporalDesign(_)
         | CausalQueryWire::PanelDid(_)
-        | CausalQueryWire::Survival(_)
         | CausalQueryWire::SyntheticControl(_) => false,
         _ => true,
     }

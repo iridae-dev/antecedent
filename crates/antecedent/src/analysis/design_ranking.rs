@@ -39,8 +39,9 @@ use antecedent_design::evsi::{
 };
 use antecedent_design::ranking::{RankingError, StructuralCandidate};
 use antecedent_design::signal::{
-    ExternalDecisionValues, ExternalLaw, ExternalSignal, ExternalSignalBody, NativeBinomialSignal,
-    NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider, SignalRequest,
+    ExternalDecisionValues, ExternalLaw, ExternalPosteriorRows, ExternalSignal, ExternalSignalBody,
+    NativeBinomialSignal, NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider,
+    SignalRequest,
 };
 use antecedent_design::{
     AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
@@ -49,7 +50,7 @@ use antecedent_design::{
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::Deserialize;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
@@ -75,6 +76,27 @@ pub fn consume(
     expectation: &ConsumeExpectation,
 ) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
     antecedent_design::design_ranking_artifact::consume(bytes, expectation)
+}
+
+/// [`consume_expecting`] under the caller's `ctx`: a constrained Monte Carlo value is
+/// re-simulated only when its replicates times table fit `ctx.composition_work_limit()`;
+/// a larger replay is bound but reported as not replayed.
+///
+/// # Errors
+///
+/// As [`consume_expecting`].
+pub fn consume_expecting_in(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
+    antecedent_design::design_ranking_artifact::consume_expecting_with_work_limit(
+        bytes,
+        expectation,
+        retained,
+        ctx.composition_work_limit(),
+    )
 }
 pub use antecedent_design::ranking::{DesignRankingBasis, RankingRecord};
 pub use antecedent_design::signal::{SignalTrustLabel, SignalUpdateMode};
@@ -198,6 +220,9 @@ pub struct SignalDeclWire {
 
 impl SignalDeclWire {
     /// Validate and fingerprint a candidate-specific signal request before supplying a law.
+    ///
+    /// # Errors
+    /// A malformed declaration or a request the candidate cannot admit is refused.
     pub fn fingerprint(
         self,
         candidate_id: String,
@@ -253,6 +278,23 @@ pub enum ExternalLawDeclWire {
         /// Predictive probability of each observation.
         predictive: Vec<f64>,
         /// `posterior[y][k] = P(state_k | statistic_y)`.
+        posterior: Vec<Vec<f64>>,
+    },
+    /// Externally computed posteriors over the original prior rows, one per enumerated or
+    /// simulated observation; the terminal decision is re-optimized on each one under the
+    /// decision's utilities and statewise constraints.
+    PosteriorRows {
+        /// Signal state of every prior row, in the prior's order.
+        states: Vec<f64>,
+        /// Prior mass of every row the provider updated.
+        weights: Vec<f64>,
+        /// The observation behind each posterior.
+        statistics: Vec<f64>,
+        /// Predictive mass of each observation of an exhaustive enumeration; absent for
+        /// equally weighted simulated draws of the predictive law.
+        #[serde(default)]
+        branch_masses: Option<Vec<f64>>,
+        /// `posterior[r][k] = P(row_k | observation_r)`.
         posterior: Vec<Vec<f64>>,
     },
     /// Externally computed per-branch decision values.
@@ -512,7 +554,7 @@ impl ExternalLawDeclWire {
                 ExternalCapability::Factor,
                 ExternalCapability::Update,
             ],
-            Self::Posterior { .. } | Self::DecisionValues { .. } => {
+            Self::Posterior { .. } | Self::PosteriorRows { .. } | Self::DecisionValues { .. } => {
                 vec![ExternalCapability::Sample, ExternalCapability::Update]
             }
         }
@@ -528,6 +570,19 @@ impl From<ExternalLawDeclWire> for ExternalLaw {
             ExternalLawDeclWire::Posterior { states, statistics, predictive, posterior } => {
                 Self::Posterior { states, statistics, predictive, posterior }
             }
+            ExternalLawDeclWire::PosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            } => Self::PosteriorRows(ExternalPosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            }),
             ExternalLawDeclWire::DecisionValues { branch_probabilities, action_ids, values } => {
                 Self::DecisionValues(ExternalDecisionValues {
                     branch_probabilities,
@@ -747,6 +802,10 @@ impl TryFrom<DecisionDeclWire> for Decision {
                 .map_err(|e| invalid(format!("utility: {e}")))?;
             DecisionProblem::new(actions, Arc::new(utility), vec![])
         };
+        #[allow(
+            clippy::float_cmp,
+            reason = "Exactly equal weights select the equal-weight construction; any difference at all selects weighted draws."
+        )]
         let prior = match prior {
             PriorDeclWire::Draws { states } => match aligned_weights {
                 Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
@@ -777,6 +836,28 @@ struct Prepared {
     source_digests: Vec<String>,
     state_quantity: Option<ScientificQuantity>,
     aligned_prior: Option<AlignedDecisionPriorWire>,
+    /// The routes whose valuation the ranking performs, published once it returns.
+    valuations: Vec<ProgramCell>,
+}
+
+impl Prepared {
+    /// Pass the support gate of every valuation route the ranking performs.
+    fn enter_valuations(&self) -> Result<Vec<FamilyPublication>, DesignRankingError> {
+        self.valuations
+            .iter()
+            .map(|cell| crate::analysis::supplied_terminal::nested_family(None, *cell))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(DesignRankingError::from)
+    }
+}
+
+/// Publish the valuation routes when the ranking they belong to returned a value.
+fn publish_valuations<T, E>(valuations: Vec<FamilyPublication>, result: &Result<T, E>) {
+    if result.is_ok() {
+        for publication in valuations {
+            publication.returned();
+        }
+    }
 }
 
 impl TryFrom<DesignRankingRequestWire> for Prepared {
@@ -805,6 +886,15 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             state_quantity,
             aligned_prior,
         } = Decision::try_from(decision)?;
+        let continuous_signal =
+            candidates.iter().any(|c| matches!(c.provider, ProviderDeclWire::GaussianMean { .. }));
+        let posterior_rows = candidates.iter().any(|c| {
+            matches!(
+                &c.provider,
+                ProviderDeclWire::External(external)
+                    if matches!(external.law, ExternalLawDeclWire::PosteriorRows { .. })
+            )
+        });
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
         if let Some(state) = &state_quantity {
@@ -844,7 +934,29 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             tie_tolerance,
             max_candidates,
         };
-        Ok(Self { problem, prior, request, source_digests, state_quantity, aligned_prior })
+        // A signal over a retained joint prior is the aligned posterior decision; a continuous
+        // signal under the retained decision's constraints and posterior rows valued under the
+        // decision's own utilities are valued by their own routes. Each route is published only
+        // once its valuation has returned.
+        let mut valuations = Vec::new();
+        if aligned_prior.is_some() {
+            valuations.push(ProgramCell::AlignedPosteriorDecisions);
+            if continuous_signal && !problem.statewise_constraints.is_empty() {
+                valuations.push(ProgramCell::DesignConstrainedContinuousSignal);
+            }
+        }
+        if posterior_rows {
+            valuations.push(ProgramCell::DesignExternalPosteriorRows);
+        }
+        Ok(Self {
+            problem,
+            prior,
+            request,
+            source_digests,
+            state_quantity,
+            aligned_prior,
+            valuations,
+        })
     }
 }
 
@@ -922,7 +1034,10 @@ pub fn evaluate(
         rendered_question("antecedent.design_ranking_evaluation.v1", &[&wire]),
     )?;
     let prepared = Prepared::try_from(wire)?;
-    publication.finish(evaluate_prepared(&prepared, ctx, None))
+    let valuations = prepared.enter_valuations()?;
+    let result = evaluate_prepared(&prepared, ctx, None);
+    publish_valuations(valuations, &result);
+    publication.finish(result)
 }
 
 pub(super) fn evaluate_for_evidence_plan(
@@ -934,7 +1049,11 @@ pub(super) fn evaluate_for_evidence_plan(
         &SupportKey::Unit(UnitId::new("planning.design_ranking_evaluation")),
         "evidence_plan ranking dependency",
     )?;
-    evaluate_prepared(&Prepared::try_from(wire)?, ctx, None)
+    let prepared = Prepared::try_from(wire)?;
+    let valuations = prepared.enter_valuations()?;
+    let result = evaluate_prepared(&prepared, ctx, None);
+    publish_valuations(valuations, &result);
+    result
 }
 
 /// Compile `study` as the state belief of the declared EVSI evaluation.
@@ -999,6 +1118,7 @@ pub fn evaluate_for_study(
             ))
         })?;
     let identity = lowered.identity();
+    let valuations = prepared.enter_valuations()?;
     let (evaluation, _) =
         DeferredPublications::capture(|| compiled.execute(&prepared.problem, &prepared.prior, ctx));
     let evaluation = evaluation.map_err(|error| match error {
@@ -1009,7 +1129,9 @@ pub fn evaluate_for_study(
             DesignRankingError::from(error)
         }
     })?;
-    publication.finish(seal_prepared(&prepared, evaluation, ctx, Some(identity)))
+    let result = seal_prepared(&prepared, evaluation, ctx, Some(identity));
+    publish_valuations(valuations, &result);
+    publication.finish(result)
 }
 
 fn evaluate_prepared(
@@ -1058,7 +1180,7 @@ fn seal_prepared(
     };
     if let Some(state) = &prepared.state_quantity {
         artifact.decision.state_quantity = Some(ScientificQuantityWire::from(state));
-        artifact.decision.aligned_prior = prepared.aligned_prior.clone();
+        artifact.decision.aligned_prior.clone_from(&prepared.aligned_prior);
         artifact.reseal().map_err(DesignRankingArtifactError::from)?;
     }
     let ranking = RankingRecord::from_evsi(report, &prepared.source_digests)?;

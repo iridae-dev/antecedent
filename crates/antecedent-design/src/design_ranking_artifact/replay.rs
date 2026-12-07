@@ -3,7 +3,12 @@
 use antecedent_kernels::numeric::CompensatedSum;
 
 use crate::evsi::{IntegrationMethod, coherent_action_means, coherent_affine_branches};
-use crate::preposterior::{StatewiseConstraint, expected_max_affine, posterior_constrained_value};
+use crate::preposterior::{
+    ConstrainedBelief, GaussianMeanSignal, StatewiseConstraint, constrained_monte_carlo_value,
+    expected_max_affine, posterior_constrained_value, update_finite_belief,
+};
+use crate::signal::state_key;
+use antecedent_stats::Welford;
 
 use super::{
     DecisionWire, EvsiCandidateWire, LawWire, MASS_TOLERANCE, PriorWire, ReplayKind, UtilityWire,
@@ -242,6 +247,144 @@ pub(super) struct Recomputed {
     pub(super) evsi: Option<f64>,
     pub(super) evpi: f64,
     pub(super) replay: ReplayKind,
+    /// Standard error and replicate count of a recomputed Monte Carlo value.
+    pub(super) error: Option<(f64, u64)>,
+}
+
+/// Re-simulate a native Monte Carlo value over a constrained joint prior from the retained
+/// table, constraints, signal parameters, seed and replicate count. `None` when the value is
+/// not of that kind or is too large to replay within the consumer's bounds.
+fn resimulate_constrained(
+    candidate: &EvsiCandidateWire,
+    decision: &DecisionWire,
+    base: &Baseline,
+    noise_variance: f64,
+    seed: u64,
+    work_limit: u64,
+) -> std::result::Result<Option<Recomputed>, &'static str> {
+    let (Some((rows, k)), Some(constraints)) =
+        (finite_rows(decision), aligned_constraints(decision).filter(|c| !c.is_empty()))
+    else {
+        return Ok(None);
+    };
+    let (PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. }) = &decision.prior
+    else {
+        return Ok(None);
+    };
+    // Each replicate values every action on every state and re-checks every constraint, so
+    // the work of the replay is replicates times that table, charged in checked arithmetic
+    // against the execution's work ceiling; a larger replay is bound but not re-simulated.
+    let work = u128::from(candidate.replicates)
+        .saturating_mul(rows.len() as u128)
+        .saturating_mul(k as u128)
+        .saturating_mul(constraints.len() as u128 + 1);
+    if candidate.replicates == 0 || work > u128::from(work_limit) {
+        return Ok(None);
+    }
+    let weights =
+        update_finite_belief(&prior_weights(decision, k), &vec![0.0; k]).map_err(|_| "law")?;
+    let signal = GaussianMeanSignal::new(noise_variance).map_err(|_| "law")?;
+    let belief =
+        ConstrainedBelief { states, utilities: rows, constraints: &constraints, weights: &weights };
+    let (mean, stderr) = constrained_monte_carlo_value(
+        &belief,
+        &signal,
+        candidate.sample_size,
+        seed,
+        candidate.replicates,
+    )
+    .map_err(|_| "law")?;
+    Ok(Some(Recomputed {
+        evsi: Some(mean),
+        evpi: base.evpi,
+        replay: ReplayKind::MonteCarloRecomputed,
+        error: Some((stderr, candidate.replicates)),
+    }))
+}
+
+/// EVSI of retained provider posteriors over the original prior rows: the terminal decision is
+/// re-optimized on each posterior under the original utilities and statewise constraints.
+/// Also returns the standard error and replicate count of a simulated (non-enumerated) value.
+fn posterior_rows_value(
+    decision: &DecisionWire,
+    base: &Baseline,
+    states: &[f64],
+    weights: &[f64],
+    n_statistics: usize,
+    branch_masses: Option<&[f64]>,
+    posterior: &[Vec<f64>],
+) -> Option<(f64, Option<(f64, u64)>)> {
+    let (rows, k) = finite_rows(decision)?;
+    let prior = prior_weights(decision, k);
+    // The posterior columns are the decision prior's rows, in its order.
+    let (PriorWire::Draws { states: prior_states }
+    | PriorWire::WeightedDraws { states: prior_states, .. }) = &decision.prior
+    else {
+        return None;
+    };
+    if states.len() != k
+        || states.iter().zip(prior_states).any(|(a, b)| state_key(*a) != state_key(*b))
+        || weights.len() != k
+        || !probabilities(weights)
+        || weights.iter().zip(&prior).any(|(a, b)| (a - b).abs() > 1e-9)
+        || n_statistics == 0
+        || !rectangular(posterior, n_statistics, k)
+        || !posterior.iter().all(|row| probabilities(row))
+        || !posterior.iter().all(|row| (row.iter().sum::<f64>() - 1.0).abs() <= MASS_TOLERANCE)
+        || posterior.iter().any(|row| row.iter().zip(&prior).any(|(q, w)| *w <= 0.0 && *q > 0.0))
+    {
+        return None;
+    }
+    if let Some(masses) = branch_masses {
+        if masses.len() != n_statistics
+            || !probabilities(masses)
+            || (masses.iter().sum::<f64>() - 1.0).abs() > MASS_TOLERANCE
+        {
+            return None;
+        }
+        for (col, w) in prior.iter().enumerate() {
+            let recovered: f64 = masses.iter().zip(posterior).map(|(p, row)| p * row[col]).sum();
+            if (recovered - w).abs() > MASS_TOLERANCE {
+                return None;
+            }
+        }
+    }
+    let constraints = aligned_constraints(decision).filter(|c| !c.is_empty());
+    let adm = admissible_indices(decision);
+    let value = |q: &[f64]| -> Option<f64> {
+        if let Some(constraints) = &constraints {
+            return Some(
+                posterior_constrained_value(rows, constraints, q).ok()?.1 - base.prior_best,
+            );
+        }
+        Some(
+            adm.iter()
+                .map(|&a| {
+                    rows[a]
+                        .iter()
+                        .zip(&rows[base.bayes])
+                        .zip(q)
+                        .map(|((u, best), p)| (u - best) * p)
+                        .sum::<f64>()
+                })
+                .fold(0.0, f64::max),
+        )
+    };
+    if let Some(masses) = branch_masses {
+        let mut total = 0.0;
+        for (mass, q) in masses.iter().zip(posterior) {
+            if *mass > 0.0 {
+                total += mass * value(q)?;
+            }
+        }
+        Some((total, None))
+    } else {
+        let mut acc = Welford::new();
+        for q in posterior {
+            acc.push(value(q)?);
+        }
+        Some((acc.mean(), Some((acc.stderr_of_mean(), acc.count()))))
+    }
 }
 
 pub(super) fn is_native(law: &LawWire) -> bool {
@@ -254,6 +397,8 @@ pub(super) fn recompute(
     base: &Baseline,
     method: IntegrationMethod,
     max_states: usize,
+    work_limit: u64,
+    seed: u64,
 ) -> std::result::Result<Recomputed, &'static str> {
     let n = candidate.sample_size;
     let k = finite_rows(decision).map_or(0, |(_, k)| k);
@@ -272,22 +417,35 @@ pub(super) fn recompute(
                 evsi: Some(after),
                 evpi: base.evpi,
                 replay: ReplayKind::NativeExactRecomputed,
+                error: None,
             })
         }
         (LawWire::GaussianMean { noise_variance }, IntegrationMethod::MonteCarlo) => {
             if !(noise_variance.is_finite() && *noise_variance > 0.0) || k == 0 {
                 return Err("law");
             }
+            if let Some(simulated) = resimulate_constrained(
+                candidate,
+                decision,
+                base,
+                *noise_variance,
+                seed,
+                work_limit,
+            )? {
+                return Ok(simulated);
+            }
             Ok(Recomputed {
                 evsi: None,
                 evpi: base.evpi,
                 replay: ReplayKind::MonteCarloNotReplayed,
+                error: None,
             })
         }
         (LawWire::Binomial, IntegrationMethod::Exact) => {
-            let states = match &decision.prior {
-                PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. } => states,
-                _ => return Err("law"),
+            let (PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. }) =
+                &decision.prior
+            else {
+                return Err("law");
             };
             let Ok(n_us) = usize::try_from(n) else {
                 return Err("law");
@@ -301,6 +459,7 @@ pub(super) fn recompute(
                 evsi: Some(gain),
                 evpi: base.evpi,
                 replay: ReplayKind::NativeExactRecomputed,
+                error: None,
             })
         }
         (
@@ -319,6 +478,7 @@ pub(super) fn recompute(
                 evsi: Some(gain),
                 evpi: base.evpi,
                 replay: ReplayKind::AttestedLawArithmetic,
+                error: None,
             })
         }
         (
@@ -338,6 +498,31 @@ pub(super) fn recompute(
                 evsi: Some(gain),
                 evpi: base.evpi,
                 replay: ReplayKind::AttestedLawArithmetic,
+                error: None,
+            })
+        }
+        (
+            LawWire::PosteriorRows { states, weights, statistics, branch_masses, posterior },
+            IntegrationMethod::Exact | IntegrationMethod::MonteCarlo,
+        ) => {
+            if branch_masses.is_some() != (method == IntegrationMethod::Exact) {
+                return Err("integration");
+            }
+            let (evsi, error) = posterior_rows_value(
+                decision,
+                base,
+                states,
+                weights,
+                statistics.len(),
+                branch_masses.as_deref(),
+                posterior,
+            )
+            .ok_or("law")?;
+            Ok(Recomputed {
+                evsi: Some(evsi),
+                evpi: base.evpi,
+                replay: ReplayKind::AttestedLawArithmetic,
+                error,
             })
         }
         (
@@ -400,6 +585,7 @@ pub(super) fn recompute(
                 evsi: Some(after - prior_best),
                 evpi: base.evpi,
                 replay: ReplayKind::AttestedValuesCombined,
+                error: None,
             })
         }
         _ => Err("integration"),

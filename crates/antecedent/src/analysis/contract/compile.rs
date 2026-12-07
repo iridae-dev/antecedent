@@ -323,7 +323,25 @@ pub(super) fn cross_product_moments_wire(
     Ok(None)
 }
 
+/// A query on a prepared temporal panel table that does not bind to the panel's projection,
+/// with the registered detail naming why, so a caller reads the cause rather than the text.
+fn temporal_panel_refusal(code: &'static str, detail: &str, message: &str) -> CausalError {
+    CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail_with_fields(
+        code,
+        detail,
+        message,
+        antecedent_estimate::RefusalFields {
+            reason: Some(message.to_owned()),
+            ..antecedent_estimate::RefusalFields::default()
+        },
+    ))
+}
+
 /// Recheck a temporal panel's input-history binding before compiling or estimating.
+#[allow(
+    clippy::too_many_lines,
+    reason = "One sequential recheck of every temporal-panel input binding that shares its locals."
+)]
 pub(crate) fn verify_temporal_panel_binding(
     study: &Study,
     data: &antecedent_data::TabularData,
@@ -369,15 +387,18 @@ pub(crate) fn verify_temporal_panel_binding(
                 if !baseline_safe {
                     return Err(CausalError::Compile { message: "fitted longitudinal baseline must be observed before the first decision".into() });
                 }
+                let observation_history = query.observation_history.as_deref().unwrap_or(&[]);
                 if outcome_name != declaration["outcome"].as_str()
                     || binding["periods"].as_u64() != u64::try_from(query.periods).ok()
                     || binding["history_digest"].as_str() != Some(digest.as_str())
-                    || query.outcome_observed.iter().any(|observed| !observed)
-                    || query.censoring_probabilities.iter().any(|probability| *probability != 1.0)
-                    || query
-                        .observation_history
-                        .as_ref()
-                        .is_some_and(|history| history.iter().any(|observed| !observed))
+                    || !antecedent_io::temporal_observation_binding_matches(
+                        binding,
+                        query.periods,
+                        &subjects,
+                        &query.censoring_probabilities,
+                        &query.outcome_observed,
+                        observation_history,
+                    )
                 {
                     return Err(CausalError::Compile {
                         message: "longitudinal histories do not match temporal panel preparation"
@@ -385,12 +406,103 @@ pub(crate) fn verify_temporal_panel_binding(
                     });
                 }
             }
-            antecedent_core::CausalQuery::SequentialContrast(_)
-            | antecedent_core::CausalQuery::HistoryMatch(_)
+            antecedent_core::CausalQuery::Survival(query) => {
+                use antecedent_core::reason_details::temporal_panel as detail;
+                let name = |id: antecedent_core::VariableId| {
+                    data.schema().get(id).ok().map(|variable| &*variable.name)
+                };
+                let observation_model = query.delayed_entry.is_some()
+                    || query.known_censoring.is_some()
+                    || query.stratified_censoring.is_some();
+                let columns = (name(query.duration), name(query.event), name(query.treatment));
+                let matches = match columns {
+                    (Some(duration), Some(event), Some(treatment)) => {
+                        antecedent_io::temporal_survival_binding_matches(
+                            &declaration,
+                            duration,
+                            event,
+                            treatment,
+                            query.tau,
+                            observation_model,
+                        )
+                    }
+                    _ => false,
+                };
+                if !matches {
+                    // The shared predicate decides; the cause it refused for names the detail.
+                    let binding = &declaration["survival"];
+                    let columns_match = matches!(
+                        columns,
+                        (Some(duration), Some(event), Some(treatment))
+                            if binding["duration_column"].as_str() == Some(duration)
+                                && binding["event_column"].as_str() == Some(event)
+                                && binding["treatment_column"].as_str() == Some(treatment)
+                    );
+                    return Err(if observation_model {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("route_not_supported"),
+                            detail::SURVIVAL_OBSERVATION_MODEL_DECLARED,
+                            "delayed entry and supplied censoring models do not bind to a \
+                             temporal panel survival projection",
+                        )
+                    } else if columns_match {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("invalid_argument"),
+                            detail::SURVIVAL_HORIZON_PAST_FOLLOW_UP,
+                            "survival horizon lies past the longest follow-up the temporal \
+                             panel preparation records",
+                        )
+                    } else {
+                        temporal_panel_refusal(
+                            antecedent_core::reason_code!("invalid_argument"),
+                            detail::SURVIVAL_COLUMNS_MISMATCH,
+                            "survival columns do not match temporal panel preparation",
+                        )
+                    });
+                }
+            }
+            antecedent_core::CausalQuery::SequentialContrast(query) => {
+                let name = |id: antecedent_core::VariableId| {
+                    data.schema().get(id).ok().map(|variable| &*variable.name)
+                };
+                let names = |ids: &[antecedent_core::VariableId]| {
+                    ids.iter().map(|id| name(*id)).collect::<Option<Vec<_>>>()
+                };
+                let matches = match (
+                    name(query.outcome),
+                    name(query.first_treatment),
+                    name(query.second_treatment),
+                    names(&query.baseline),
+                    names(&query.intermediate),
+                ) {
+                    (
+                        Some(outcome),
+                        Some(first),
+                        Some(second),
+                        Some(baseline),
+                        Some(intermediate),
+                    ) => antecedent_io::temporal_sequential_binding_matches(
+                        &declaration,
+                        outcome,
+                        first,
+                        second,
+                        &baseline,
+                        &intermediate,
+                    ),
+                    _ => false,
+                };
+                if !matches {
+                    return Err(temporal_panel_refusal(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        antecedent_core::reason_details::temporal_panel::SEQUENTIAL_COLUMNS_MISMATCH,
+                        "sequential contrast columns do not match temporal panel preparation",
+                    ));
+                }
+            }
+            antecedent_core::CausalQuery::HistoryMatch(_)
             | antecedent_core::CausalQuery::TemporalEffect(_)
             | antecedent_core::CausalQuery::TemporalDesign(_)
             | antecedent_core::CausalQuery::PanelDid(_)
-            | antecedent_core::CausalQuery::Survival(_)
             | antecedent_core::CausalQuery::SyntheticControl(_) => {
                 return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
             }
