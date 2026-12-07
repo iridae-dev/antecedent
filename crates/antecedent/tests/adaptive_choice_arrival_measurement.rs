@@ -274,7 +274,7 @@ fn replicate(seed: u64) -> Option<((f64, f64), f64)> {
     Some(((quantile(0.025), quantile(0.975)), truth[0]))
 }
 
-#[doc = "antecedent-measurement-group 2710 once"]
+#[doc = "antecedent-measurement-group 2714 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.adaptive_choice_arrival adaptive_choice_arrival.1 cov.adaptive_choice_arrival.not_applicable.bayesian.posterior_equal_tail.l95.weight_interval_covers_the_generating_weight_under_randomized_selection.v2_validation_not_applicable.profile_weight_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
