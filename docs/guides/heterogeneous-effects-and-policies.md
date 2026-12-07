@@ -1,6 +1,6 @@
 # Estimate heterogeneous effects and evaluate treatment policies
 
-Ask who benefits, and what a rule that treats some units and not others would be worth. This page covers four analyses: a pointwise conditional effect (CATE) at a covariate profile, a conditional dose-response at chosen doses, the value of a fixed policy under randomized assignment, and the value of a policy when assignment was observational. They share one discipline. The interval or standard error describes the quantity named in the table. None carries a coverage measurement.
+Who benefits from a treatment, and what would a rule that treats only some people be worth? This guide covers a conditional effect at a covariate profile, a conditional dose response, and the value of a fixed policy under randomized or observational assignment. Each uncertainty statement concerns its named quantity; the routes described here do not claim a coverage measurement.
 
 | You want | Route | Needs |
 |---|---|---|

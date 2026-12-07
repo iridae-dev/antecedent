@@ -1,6 +1,6 @@
 # Search and certify intervention programs
 
-Choose among coordinated intervention programs under budgets and restrictions. Use a fitted joint response. The fitted response supplies the objective. You declare which controls may move. You declare their bounds, their costs and any hard restrictions. Antecedent then ranks a finite candidate set, or searches a continuous schedule space. The result reports what the search establishes.
+Which coordinated intervention should you choose under a budget and other restrictions? Start with a fitted joint response, then declare which controls can change, their bounds and costs, and any hard constraints. Antecedent can rank a finite candidate set or search a continuous schedule space; the result states what the search establishes.
 
 Start from a retained `PanelResult` (see [fit and compare coordinated intervention programs](joint-intervention-responses.md)). Every call below evaluates that frozen fit without refitting. In the snippets, `result` is that `PanelResult` over three channels `a`, `b` and `c` scheduled for 24 weeks. `Execution` is `antecedent.Execution`. A runnable ranking under a budget is in [`beyond_marketing_mix.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/beyond_marketing_mix.py).
 

@@ -1,6 +1,6 @@
 # Model feedback loops and ask about equilibria
 
-Ask what an intervention does in a system whose variables influence each other in a loop: supply and price, a thermostat and a room, interacting populations. A directed acyclic graph cannot state these systems. With `antecedent.cyclic` you declare simultaneous equations. You solve their equilibrium under named intervention worlds. When you have clamp experiments, you fit the mechanisms from data.
+Supply and price, a thermostat and a room, or two interacting populations can influence one another in a loop. A directed acyclic graph cannot express that feedback. With `antecedent.cyclic`, declare simultaneous equations, solve their equilibrium under named interventions, and fit mechanisms when clamp experiments are available.
 
 If you are new to feedback models, work through [one feedback system, three questions](../tutorials/feedback-three-questions.md) first. It derives by hand why observing, clamping, and shocking give different answers. It runs the linear model through `LinearCyclicModel`. For what a world is, see [interventions and worlds](../concepts/interventions-and-worlds.md). This page covers the rest of the surface.
 

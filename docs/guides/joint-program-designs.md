@@ -1,6 +1,6 @@
 # Update a joint response with experiments and designs
 
-Declare the design that assigned whole programs. Then use an experiment's result to update a retained joint response and decide what to study next. A fitted curve can evaluate any schedule. Whether that evaluation is the causal effect of the whole program depends on how programs were assigned. This page covers the designs that identify whole-program contrasts. It also covers how an experiment on those quantities updates a retained Bayesian joint law.
+A model can predict many intervention schedules, but a prediction is not automatically a causal comparison of whole programs. This guide explains which assignment designs identify program contrasts, how an experiment can update a retained Bayesian joint response, and how to use that updated response to consider the next study.
 
 Both start from the objects in [fit and compare coordinated intervention programs](joint-intervention-responses.md). The conceptual route from an experiment to a next study is in the [experiment-to-next-study tutorial](../tutorials/experiment-to-next-study.md).
 

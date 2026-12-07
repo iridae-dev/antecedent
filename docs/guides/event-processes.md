@@ -1,6 +1,6 @@
 # Event forecasts and stochastic decisions
 
-An event forecast represents arrivals by type on a named continuous clock. The arrivals can come from a finite fixture, a verified external object, or a fixed-decay linear Hawkes model. The same arrival law can drive several intervention worlds. The SDE runs the worlds for the same arrival path and the same Brownian increments. The joint output can answer decisions driven by pathwise risk or nonlinear utility.
+An event forecast describes arrivals by type on a continuous clock. It can use a finite fixture, a verified external object or a fixed-decay linear Hawkes model. One arrival law can drive several intervention worlds, with the same arrival path and Brownian increments across worlds. The joint output supports comparisons involving pathwise risk or nonlinear utility.
 
 Choose the observation window. Record the complete history from an explicit empty origin. The likelihood treats the forecast cutoff as the first instant outside the observed window. Gaps and ties in native timestamps need a separate observation model. Branching and decay arrays use target rows and source columns. Excitation describes predictive association. World effects come from the declared causal equations and bindings.
 

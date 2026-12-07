@@ -1,6 +1,6 @@
 # Estimate joint binary interventions on cross-sectional data
 
-You have several binary treatments. You want the mean outcome under each joint setting of them, and a contrast between settings, such as their interaction. A joint setting can use up to {{bound:design_based.factorized_joint_cells.max_components}} treatments.
+When several binary treatments can be given together, you may want the mean under each combination and contrasts between them, such as an interaction. A joint setting can contain up to {{bound:design_based.factorized_joint_cells.max_components}} treatments.
 
 Declare how the joint treatment is built from its columns with `DerivedTreatment`. Then call `factorized_joint_cells`. You get a point for each cell and each contrast. There is no interval. The result's claim is `point_only`.
 

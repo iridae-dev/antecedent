@@ -1,9 +1,6 @@
 # Ask which actions reach a target
 
-`antecedent.inverse.inverse_outcome` asks the forward question backwards over a list
-you enumerate: *which of these interventions reach a target mean?* The answer is a point classification of each action you list. Nothing outside the list is excluded. The goal is
-`E[Y^do(a)] >= threshold` (or `<=`) for the outcome, population and horizon of an
-existing, supported forward response. The claim is `point_only`.
+Which of the interventions you are considering could reach a target outcome? `antecedent.inverse.inverse_outcome` works backwards from an existing, supported forward response and classifies each action in your list against a mean threshold. The result is `point_only`: it does not rule out interventions you did not enumerate.
 
 Use it when you already have a forward response curve (a `ResponseCurve` or a temporal
 dose-by-horizon surface) and want to know which of a finite list of candidate doses meets a

@@ -1,6 +1,6 @@
 # Choose a composition workflow
 
-Start with the decision or scientific question you have. The examples below connect the data, the model and the final result in one inspectable program. Each walkthrough states what it assumes. It states what the result can tell you.
+A scientific question often crosses several steps: a model informs a decision, a new observation updates it, or a result becomes input to another analysis. These walkthroughs connect those steps in inspectable programs and show what each composition assumes and what its result can establish.
 
 | If you want to… | Start here | Example API |
 | --- | --- | --- |

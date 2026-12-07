@@ -1,6 +1,6 @@
 # Assumption ranges and revalidation
 
-You can ask how far a transported value moves if its shared-mechanism premise is wrong. You can ask whether a held transported claim is still valid after the target, the evidence, the diagram or the support changes. Every transported value rests on a premise the data cannot test. These two calls say what follows when the premise fails or the situation changes. Neither measures anything.
+A transported result relies on assumptions about what remains shared between populations. What if that premise is wrong, or the target or evidence later changes? This guide explains how to examine a range of departures from the premise and revalidate a retained claim. Neither operation measures the departure itself.
 
 | Route | Rust surface | Label |
 | --- | --- | --- |

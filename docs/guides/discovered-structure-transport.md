@@ -1,6 +1,6 @@
 # Transport through uncertain or discovered structure
 
-You can transport an effect when the graph is itself an estimate: a CPDAG or PAG from discovery, a temporal class from a lagged discovery method, or a set of candidate graphs you enumerate. A discovered structure is a graph estimate, not a selection diagram, so Antecedent keeps the two apart. It checks the transport question in every member of the class and reports what the members agree on, never picking one member for you.
+How far can an effect travel when you are uncertain about the graph itself? This guide covers CPDAGs and PAGs from discovery, temporal classes and explicitly enumerated candidates. A discovered structure is a graph estimate, not a selection diagram; Antecedent keeps them separate, checks transport across class members and reports where their conclusions agree without choosing a graph for you.
 
 You declare the selection targets, the variables whose mechanisms may differ between populations. They are never inferred from differences between per-population discoveries.
 
