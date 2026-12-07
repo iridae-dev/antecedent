@@ -5919,6 +5919,9 @@
     "construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": "calibrated",
     "construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": "calibrated",
     "construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": "calibrated",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": "calibrated",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": "calibrated",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": "calibrated",
     "construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": "calibrated",
     "construction:Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval": "calibrated",
     "construction:Counterfactual/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval": "calibrated",
@@ -8294,9 +8297,9 @@
     "construction:ChangeAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval": "owed",
     "construction:ChangeAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval": "owed",
     "construction:ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval": "owed",
-    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": "owed",
-    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": "owed",
-    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": "owed",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": "current",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": "current",
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": "current",
     "construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": "current",
     "construction:Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval": "current",
     "construction:Counterfactual/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval": "current",
@@ -13941,13 +13944,13 @@
       "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none": "owed"
     },
     "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": {
-      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior": "current"
     },
     "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": {
-      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior": "owed"
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior": "current"
     },
     "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": {
-      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior": "owed"
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior": "current"
     },
     "construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": {
       "cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted": "current"

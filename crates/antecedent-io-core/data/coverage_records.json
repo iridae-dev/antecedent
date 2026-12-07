@@ -66937,6 +66937,186 @@
       "measurement_sha": "3e3daf5a2ec876188cb4df65f2bb0aacbb18ed6b"
     },
     {
+      "id": "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior",
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "gcm.fit",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "change_attribution.mechanism_total",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1000,
+      "n_max": 4000,
+      "replicates_min": 200,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9625",
+      "mcse": "0.009499177595981663",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 1000,
+          "n_max": 1000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 2000,
+          "n_max": 2000,
+          "observed": "0.965",
+          "mcse": "0.009188987974744557",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 4000,
+          "n_max": 4000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "cheap",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_intercept_shift",
+      "test": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
+      "measurement_sha": "8411eacfb15af04f52495c40e0b9c750e59712be"
+    },
+    {
+      "id": "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior",
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "gcm.fit",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "change_attribution.mechanism_total",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1000,
+      "n_max": 4000,
+      "replicates_min": 200,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9625",
+      "mcse": "0.009499177595981663",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 1000,
+          "n_max": 1000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 2000,
+          "n_max": 2000,
+          "observed": "0.965",
+          "mcse": "0.009188987974744557",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 4000,
+          "n_max": 4000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "full",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_intercept_shift",
+      "test": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
+      "measurement_sha": "8411eacfb15af04f52495c40e0b9c750e59712be"
+    },
+    {
+      "id": "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior",
+      "query": "ChangeAttribution",
+      "graph_class": "Dag",
+      "structure": "graph_posterior",
+      "modality": "tabular",
+      "inference": "Frequentist",
+      "estimator": "gcm.fit",
+      "interval_method": "bootstrap_se",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "",
+      "functional": "change_attribution.mechanism_total",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 1000,
+      "n_max": 4000,
+      "replicates_min": 200,
+      "posterior_draws_min": 0,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9625",
+      "mcse": "0.009499177595981663",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 1000,
+          "n_max": 1000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 2000,
+          "n_max": 2000,
+          "observed": "0.965",
+          "mcse": "0.009188987974744557",
+          "replicates": 400,
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 4000,
+          "n_max": 4000,
+          "observed": "0.9625",
+          "mcse": "0.009499177595981663",
+          "replicates": 400,
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "none",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_intercept_shift",
+      "test": "crates/antecedent/tests/static_mechanism_bootstrap_measurement.rs::change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
+      "measurement_sha": "8411eacfb15af04f52495c40e0b9c750e59712be"
+    },
+    {
       "id": "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published",
       "query": "ChangeAttribution",
       "graph_class": "Pag",
@@ -362476,6 +362656,9 @@
     "cov.chain_robust.not_applicable.frequentist.none.l95.chain_robust_matches_the_fixture.v2_validation_not_applicable.dominance",
     "cov.chain_values.not_applicable.frequentist.none.l95.chain_values_match_the_hand_algebra.v2_validation_not_applicable.hand_value",
     "cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none",
+    "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior",
+    "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior",
+    "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior",
     "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published",
     "cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published",
     "cov.checked_study_claim.not_applicable.frequentist.none.l95.checked_study_claim_combines_the_parent_points.v2_validation_not_applicable.hand_value",
@@ -369032,6 +369215,15 @@
     ],
     "construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": [
       "cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"
+    ],
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval": [
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior"
+    ],
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval": [
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior"
+    ],
+    "construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval": [
+      "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"
     ],
     "construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": [
       "cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"
