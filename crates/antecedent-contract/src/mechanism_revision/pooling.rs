@@ -188,3 +188,288 @@ pub fn check_pooling_admission(
     children.sort();
     Ok(PoolingAdmission { parent: parent.version, children, evidence: sources, assumption_id })
 }
+
+// ------------------------------------------------------------------------ joint pooling
+
+/// One parameter coordinate of a joint pooling: the output variable of a mechanism and one
+/// parameter term of it (`"intercept"` or `"coefficient:<parent>"`). The coordinates of a joint
+/// pooling are an ordered list of these; the order is part of the pooling's identity.
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct JointPoolingCoordinate {
+    /// Output variable of the mechanism that owns the parameter.
+    pub variable: String,
+    /// The parameter term.
+    pub term: String,
+}
+
+/// How the between-context covariance of a joint pooling is obtained. The three are different
+/// scientific claims and are never substituted for one another.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JointBetweenKind {
+    /// A covariance the analyst declares; the pooled posterior is exact given it.
+    Fixed,
+    /// A diagonal plug-in estimated coordinate by coordinate; no coverage is claimed for it.
+    EstimatedDiagonal,
+    /// Uncertainty over the covariance, or an unrestricted covariance estimate: not represented,
+    /// always refused.
+    Uncertain,
+}
+
+/// What is declared about the dependence between the evidence of the contexts.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum JointEvidenceDependence {
+    /// The contexts' estimates are independent given their parameters, which is what the
+    /// ledger's pairwise-independent admission establishes.
+    Independent,
+    /// The contexts' evidence is declared dependent; the pooling likelihood does not represent
+    /// it, so the pooling is refused.
+    Declared {
+        /// What the dependence is.
+        description: String,
+    },
+}
+
+/// One context of a joint pooling: a version of every pooled variable in one population or
+/// regime.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct JointPoolingMember {
+    /// The versions, one per pooled variable.
+    pub versions: Vec<MechanismVersionId>,
+    /// The output quantity of each version, aligned with [`Self::versions`].
+    pub outputs: Vec<ScientificQuantity>,
+    /// The ledger sources the context's fit rests on (a source behind several of its versions is
+    /// the context's own evidence and counts once).
+    pub evidence: Vec<SourceId>,
+    /// The coordinates the context's versions supply.
+    pub coordinates: Vec<JointPoolingCoordinate>,
+    /// Whether the within-context covariance of the context is declared (supplied, or derived
+    /// with its cross-variable blocks or a justified independence).
+    pub within_declared: bool,
+    /// What is declared about the dependence of this context's evidence on the others'.
+    pub dependence: JointEvidenceDependence,
+}
+
+/// What a joint pooling declares beyond the parent/specialization structure.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct JointPoolingDeclaration {
+    /// The ordered coordinates.
+    pub coordinates: Vec<JointPoolingCoordinate>,
+    /// How the between-context covariance is obtained.
+    pub between: JointBetweenKind,
+    /// Identity of the declared between-context covariance (blank only for an estimated one).
+    pub covariance_id: String,
+}
+
+/// A joint pooling the gate admitted.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct JointPoolingAdmission {
+    /// What the ledger admission granted (parent and specializations by their first version).
+    pub admission: PoolingAdmission,
+    /// The ordered coordinates.
+    pub coordinates: Vec<JointPoolingCoordinate>,
+    /// How the between-context covariance is obtained.
+    pub between: JointBetweenKind,
+    /// Identity of the declared between-context covariance.
+    pub covariance_id: String,
+    /// Every version of every member, parent first, in the order given.
+    pub versions: Vec<Vec<MechanismVersionId>>,
+}
+
+impl JointPoolingAdmission {
+    /// Canonical identity of the admission. The order of the coordinates and of the members is
+    /// part of it.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        let mut w = CanonicalWriter::new("antecedent.mechanism_revision.joint_pooling");
+        w.word(MECHANISM_REVISION_VERSION)
+            .bytes(self.admission.identity().as_bytes())
+            .text(&self.covariance_id)
+            .word(match self.between {
+                JointBetweenKind::Fixed => 0,
+                JointBetweenKind::EstimatedDiagonal => 1,
+                JointBetweenKind::Uncertain => 2,
+            })
+            .word(self.coordinates.len() as u64);
+        for coordinate in &self.coordinates {
+            w.text(&coordinate.variable).text(&coordinate.term);
+        }
+        w.word(self.versions.len() as u64);
+        for member in &self.versions {
+            w.word(member.len() as u64);
+            for version in member {
+                w.bytes(version.as_bytes());
+            }
+        }
+        SemanticDigest::from_bytes(w.finish())
+    }
+}
+
+/// Whether a parent and its contextual specializations may be pooled jointly.
+///
+/// Every condition of [`check_pooling_admission`] holds unchanged (it is run on the first
+/// version of every member and on the members' evidence, each source once per member). In
+/// addition the gate requires:
+///
+/// * a between-context covariance that is represented (fixed, or an estimated diagonal) and, for
+///   a fixed one, a named covariance declaration;
+/// * non-empty, distinct coordinates that every member supplies exactly, whatever the order of
+///   its versions;
+/// * every variable of the parent present in every specialization as the same quantity in
+///   another population or regime;
+/// * a within-context covariance declared for every member;
+/// * contexts whose evidence is declared independent.
+///
+/// # Errors
+/// Every refusal found.
+pub fn check_joint_pooling_admission(
+    ledger: &EvidenceLedger,
+    parent: &JointPoolingMember,
+    children: &[JointPoolingMember],
+    exchangeability: &Exchangeability,
+    declaration: &JointPoolingDeclaration,
+) -> Result<JointPoolingAdmission, Refusals> {
+    let mut refusals: Vec<MechanismRevisionRefusal> = Vec::new();
+    let subject = parent.versions.first().map_or_else(String::new, MechanismVersionId::to_hex);
+    match declaration.between {
+        JointBetweenKind::Uncertain => refusals.push(refuse!(
+            "route_not_supported",
+            JOINT_POOLING_COVARIANCE_TREATMENT_UNSUPPORTED,
+            subject.clone(),
+            "declare a fixed between-context covariance, or a plug-in diagonal estimate"
+        )),
+        JointBetweenKind::Fixed if declaration.covariance_id.trim().is_empty() => {
+            refusals.push(refuse!(
+                "joint_law_required",
+                JOINT_POOLING_COVARIANCE_MISSING,
+                subject.clone(),
+                "name the declared between-context covariance"
+            ));
+        }
+        _ => {}
+    }
+    let declared: BTreeSet<&JointPoolingCoordinate> = declaration.coordinates.iter().collect();
+    if declaration.coordinates.is_empty() || declared.len() != declaration.coordinates.len() {
+        refusals.push(refuse!(
+            "quantity_semantics_mismatch",
+            JOINT_POOLING_COORDINATES_INCOMPATIBLE,
+            subject.clone(),
+            "declare each coordinate once, covering every parameter of every pooled mechanism"
+        ));
+    }
+    let mut versions_seen: BTreeSet<MechanismVersionId> = BTreeSet::new();
+    for member in std::iter::once(parent).chain(children) {
+        let member_subject =
+            member.versions.first().map_or_else(String::new, MechanismVersionId::to_hex);
+        if member.versions.is_empty() || member.versions.len() != member.outputs.len() {
+            refusals.push(refuse!(
+                "invalid_argument",
+                POOLING_NO_CHILDREN,
+                member_subject.clone(),
+                "name one version and one output quantity for each pooled variable of the context"
+            ));
+            continue;
+        }
+        let supplied: BTreeSet<&JointPoolingCoordinate> = member.coordinates.iter().collect();
+        if supplied != declared || supplied.len() != member.coordinates.len() {
+            refusals.push(refuse!(
+                "quantity_semantics_mismatch",
+                JOINT_POOLING_COORDINATES_INCOMPATIBLE,
+                member_subject.clone(),
+                "give every context the same coordinates: each intercept and coefficient of each pooled mechanism"
+            ));
+        }
+        for (position, version) in member.versions.iter().enumerate() {
+            // The first version of a member is checked by the scalar gate below.
+            if position > 0 && !versions_seen.insert(*version) {
+                refusals.push(refuse!(
+                    "invalid_argument",
+                    POOLING_MEMBER_REPEATED,
+                    version.to_hex(),
+                    "list each version once"
+                ));
+            }
+        }
+        if !member.within_declared {
+            refusals.push(refuse!(
+                "joint_law_required",
+                JOINT_POOLING_COVARIANCE_MISSING,
+                member_subject.clone(),
+                "supply the within-context covariance, or its cross-variable blocks or a justified independence"
+            ));
+        }
+        if let JointEvidenceDependence::Declared { description } = &member.dependence {
+            refusals.push(
+                refuse!(
+                    "evidence_double_counted",
+                    JOINT_POOLING_DEPENDENCE_UNSUPPORTED,
+                    member_subject,
+                    "pool contexts fitted on independent evidence"
+                )
+                .with_supplied(description.clone()),
+            );
+        }
+    }
+    // Every other variable of the parent is the same quantity in each specialization, moved to
+    // another population or regime.
+    for child in children {
+        let child_subject =
+            child.versions.first().map_or_else(String::new, MechanismVersionId::to_hex);
+        for output in parent.outputs.iter().skip(1) {
+            let matched = child.outputs.iter().find(|o| o.variable_id == output.variable_id);
+            let compatible = matched.is_some_and(|candidate| {
+                let mut moved = candidate.clone();
+                moved.population_id.clone_from(&output.population_id);
+                moved.regime_id.clone_from(&output.regime_id);
+                output.require_same_coordinate(&moved).is_ok()
+            });
+            if !compatible {
+                refusals.push(refuse!(
+                    "quantity_semantics_mismatch",
+                    POOLING_COORDINATE_MISMATCH,
+                    child_subject.clone(),
+                    "pool only contexts of one quantity"
+                ));
+            }
+        }
+        if child.outputs.len() != parent.outputs.len() {
+            refusals.push(refuse!(
+                "quantity_semantics_mismatch",
+                JOINT_POOLING_COORDINATES_INCOMPATIBLE,
+                child_subject,
+                "pool the same variables in every context"
+            ));
+        }
+    }
+    let scalar = |member: &JointPoolingMember| {
+        let mut evidence = member.evidence.clone();
+        evidence.sort();
+        evidence.dedup();
+        PoolingMember {
+            version: member.versions.first().copied().unwrap_or(parent.versions[0]),
+            output: member.outputs.first().cloned().unwrap_or_else(|| parent.outputs[0].clone()),
+            evidence,
+        }
+    };
+    let admission = if parent.versions.is_empty() || parent.outputs.is_empty() {
+        None
+    } else {
+        let scalar_children: Vec<PoolingMember> = children.iter().map(scalar).collect();
+        match check_pooling_admission(ledger, &scalar(parent), &scalar_children, exchangeability) {
+            Ok(admission) => Some(admission),
+            Err(found) => {
+                refusals.extend(found);
+                None
+            }
+        }
+    };
+    match admission {
+        Some(admission) if refusals.is_empty() => Ok(JointPoolingAdmission {
+            admission,
+            coordinates: declaration.coordinates.clone(),
+            between: declaration.between,
+            covariance_id: declaration.covariance_id.clone(),
+            versions: std::iter::once(parent).chain(children).map(|m| m.versions.clone()).collect(),
+        }),
+        _ => Err(refusals),
+    }
+}

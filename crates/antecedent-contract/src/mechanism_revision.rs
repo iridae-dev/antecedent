@@ -68,7 +68,11 @@ pub use obligations::{
     IdentificationBasis, IdentificationObligation, IdentificationReuse, MechanismPremises,
     RevisionOutcome, UnresolvedRevisionIssue, assess_revision, check_identification_reuse,
 };
-pub use pooling::{Exchangeability, PoolingAdmission, PoolingMember, check_pooling_admission};
+pub use pooling::{
+    Exchangeability, JointBetweenKind, JointEvidenceDependence, JointPoolingAdmission,
+    JointPoolingCoordinate, JointPoolingDeclaration, JointPoolingMember, PoolingAdmission,
+    PoolingMember, check_joint_pooling_admission, check_pooling_admission,
+};
 pub use revalidation::{
     MechanismRevisionRevalidation, MechanismRevisionScene, RevisionClaim, RevisionClaimKind,
     RevisionClaimRevalidation, RevisionReason, revalidate_mechanism_revision,
