@@ -1975,7 +1975,7 @@
     },
     {
       "path": "crates/antecedent/tests/design_capability_measurement.rs",
-      "sha256": "f15782c7baa5dfab83bb46c8550b9df397e3e0cad22ca4907b881be830d0b0e1",
+      "sha256": "c0df907e7ac74c11e592af94e9ab1f976169a2a5d61eaf7e6688cd05d83c41ef",
       "labelled_calls": [
         {
           "line": 104,
@@ -1983,7 +1983,7 @@
           "argument": "label"
         },
         {
-          "line": 1225,
+          "line": 1230,
           "call": ".labelled(",
           "argument": "\"separated\""
         }
@@ -1995,7 +1995,7 @@
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 1221,
+          "line": 1226,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"two_point_prior_gaussian_mean\", interval: \"none\" },\n        LEVEL,"
         }
@@ -4037,7 +4037,7 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_composition_measurement.rs",
-      "sha256": "7f5273909def9075d172b068bdb853c95c4c1677b63670af0ac9dcd9c506bd70",
+      "sha256": "d400178ad17dff60fbc48d4906c2e9d1adac9a0c5c8f41a4710b06b351aecae8",
       "labelled_calls": [
         {
           "line": 172,
@@ -5380,17 +5380,17 @@
     },
     {
       "path": "crates/antecedent/tests/proposal_arrival_measurement.rs",
-      "sha256": "9222790c572b4d463d13f65f147938be0d5a32b309cab0188475bcb7095b80a4",
+      "sha256": "f722d192119b2c5e15cd9d6239dc6dcf3b50b79445b0b7c7d510052b47b773d2",
       "labelled_calls": [
         {
-          "line": 251,
+          "line": 252,
           "call": ".labelled(",
           "argument": "\"arm_proportions\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 247,
+          "line": 248,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"unequal_delivered_arms\", interval: \"none\" },\n        LEVEL,"
         }

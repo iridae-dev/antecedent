@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "0a4e4e95fa5856eeaf4189f73b59e72203da971daef27a3787be286f3fe1f5b4",
-  "label_audit_sha256": "1e337bcd2c0e8005959fb4f8f6bcf3cdb40c038a5f508bbb655a4a5d68346c7d",
+  "label_audit_sha256": "ba4ba06fbf15def2722f25455342d5f46a674f386a32cfb086569741e597d08f",
   "groups": [
     {
       "index": 1,
