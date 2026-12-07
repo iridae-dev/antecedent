@@ -26,6 +26,26 @@ class accepted_preferences:  # noqa: N801
     VERSION_INVALID: Final = "accepted_preferences.version_invalid"
 
 
+class adaptive_choice:  # noqa: N801
+    CANCELLED: Final = "adaptive_choice.cancelled"
+    DUPLICATE_OR_MISORDERED_ROWS: Final = "adaptive_choice.duplicate_or_misordered_rows"
+    EARLY_STOP: Final = "adaptive_choice.early_stop"
+    INADMISSIBLE_RESPONSE: Final = "adaptive_choice.inadmissible_response"
+    INADMISSIBLE_TASK: Final = "adaptive_choice.inadmissible_task"
+    INVALID_LOG: Final = "adaptive_choice.invalid_log"
+    INVALID_PLAN: Final = "adaptive_choice.invalid_plan"
+    LATE_STOP: Final = "adaptive_choice.late_stop"
+    LOG_TOO_LARGE: Final = "adaptive_choice.log_too_large"
+    PARTICIPANTS: Final = "adaptive_choice.participants"
+    RESOURCE: Final = "adaptive_choice.resource"
+    ROUTE_NOT_SUPPORTED: Final = "adaptive_choice.route_not_supported"
+    SELECTION_DIFFERS_FROM_RULE: Final = "adaptive_choice.selection_differs_from_rule"
+    SELECTION_NOT_NORMALIZED: Final = "adaptive_choice.selection_not_normalized"
+    SELECTION_RECORD_MISSING: Final = "adaptive_choice.selection_record_missing"
+    STOP_NOT_AT_LOOK: Final = "adaptive_choice.stop_not_at_look"
+    UNMATCHED_ROWS: Final = "adaptive_choice.unmatched_rows"
+
+
 class adaptive_inference:  # noqa: N801
     ANALYSIS_INVALID: Final = "adaptive_inference.analysis_invalid"
     ANALYSIS_ROUTE_MISMATCH: Final = "adaptive_inference.analysis_route_mismatch"
@@ -3139,11 +3159,14 @@ class recalc:  # noqa: N801
     UNSUPPORTED_REQUEST: Final = "recalc.unsupported_request"
     UPDATE_INVALID_MODEL: Final = "recalc.update_invalid_model"
     UPDATE_INVALID_OBSERVATIONS: Final = "recalc.update_invalid_observations"
+    UPDATE_LIKELIHOOD_NOT_FINITE: Final = "recalc.update_likelihood_not_finite"
     UPDATE_LINEAGE_CHANGED: Final = "recalc.update_lineage_changed"
     UPDATE_NO_RETAINED_STATE: Final = "recalc.update_no_retained_state"
     UPDATE_OBSERVATIONS_REUSED: Final = "recalc.update_observations_reused"
     UPDATE_REQUIRES_REFIT: Final = "recalc.update_requires_refit"
     UPDATE_SPECIFICATION_CHANGED: Final = "recalc.update_specification_changed"
+    UPDATE_TOO_FEW_GROUPS: Final = "recalc.update_too_few_groups"
+    UPDATE_TOO_MANY_GROUPS: Final = "recalc.update_too_many_groups"
     WEIGHTED_OVERLAP_FAILED: Final = "recalc.weighted_overlap_failed"
 
 
@@ -3795,6 +3818,15 @@ class temporal_linear_prediction:  # noqa: N801
     REENTRY: Final = "temporal_linear_prediction.reentry"
 
 
+class temporal_panel:  # noqa: N801
+    SEQUENTIAL_COLUMNS_MISMATCH: Final = "temporal_panel.sequential_columns_mismatch"
+    SURVIVAL_COLUMNS_MISMATCH: Final = "temporal_panel.survival_columns_mismatch"
+    SURVIVAL_HORIZON_PAST_FOLLOW_UP: Final = "temporal_panel.survival_horizon_past_follow_up"
+    SURVIVAL_OBSERVATION_MODEL_DECLARED: Final = (
+        "temporal_panel.survival_observation_model_declared"
+    )
+
+
 class temporal_policy_transport:  # noqa: N801
     HISTORY_ALPHABET_INCOMPATIBLE: Final = "temporal_policy_transport.history_alphabet_incompatible"
     HORIZON_MISMATCH: Final = "temporal_policy_transport.horizon_mismatch"
@@ -4164,6 +4196,23 @@ ALL: Final[tuple[str, ...]] = (
     "accepted_preferences.set_undetermined",
     "accepted_preferences.version_exhausted",
     "accepted_preferences.version_invalid",
+    "adaptive_choice.cancelled",
+    "adaptive_choice.duplicate_or_misordered_rows",
+    "adaptive_choice.early_stop",
+    "adaptive_choice.inadmissible_response",
+    "adaptive_choice.inadmissible_task",
+    "adaptive_choice.invalid_log",
+    "adaptive_choice.invalid_plan",
+    "adaptive_choice.late_stop",
+    "adaptive_choice.log_too_large",
+    "adaptive_choice.participants",
+    "adaptive_choice.resource",
+    "adaptive_choice.route_not_supported",
+    "adaptive_choice.selection_differs_from_rule",
+    "adaptive_choice.selection_not_normalized",
+    "adaptive_choice.selection_record_missing",
+    "adaptive_choice.stop_not_at_look",
+    "adaptive_choice.unmatched_rows",
     "adaptive_inference.analysis_invalid",
     "adaptive_inference.analysis_route_mismatch",
     "adaptive_inference.anytime_premise_contexts",
@@ -6624,11 +6673,14 @@ ALL: Final[tuple[str, ...]] = (
     "recalc.unsupported_request",
     "recalc.update_invalid_model",
     "recalc.update_invalid_observations",
+    "recalc.update_likelihood_not_finite",
     "recalc.update_lineage_changed",
     "recalc.update_no_retained_state",
     "recalc.update_observations_reused",
     "recalc.update_requires_refit",
     "recalc.update_specification_changed",
+    "recalc.update_too_few_groups",
+    "recalc.update_too_many_groups",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -7133,6 +7185,10 @@ ALL: Final[tuple[str, ...]] = (
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_panel.sequential_columns_mismatch",
+    "temporal_panel.survival_columns_mismatch",
+    "temporal_panel.survival_horizon_past_follow_up",
+    "temporal_panel.survival_observation_model_declared",
     "temporal_policy_transport.history_alphabet_incompatible",
     "temporal_policy_transport.horizon_mismatch",
     "temporal_policy_transport.initial_law_declared_invariant",
@@ -7405,6 +7461,23 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "accepted_preferences.set_undetermined": ("decision_contract_unsatisfied",),
     "accepted_preferences.version_exhausted": ("invalid_argument",),
     "accepted_preferences.version_invalid": ("invalid_argument",),
+    "adaptive_choice.cancelled": ("execution_cancelled",),
+    "adaptive_choice.duplicate_or_misordered_rows": ("invalid_argument",),
+    "adaptive_choice.early_stop": ("invalid_argument",),
+    "adaptive_choice.inadmissible_response": ("invalid_argument",),
+    "adaptive_choice.inadmissible_task": ("invalid_argument",),
+    "adaptive_choice.invalid_log": ("invalid_argument",),
+    "adaptive_choice.invalid_plan": ("invalid_argument",),
+    "adaptive_choice.late_stop": ("invalid_argument",),
+    "adaptive_choice.log_too_large": ("invalid_argument",),
+    "adaptive_choice.participants": ("invalid_argument",),
+    "adaptive_choice.resource": ("execution_resource_limit",),
+    "adaptive_choice.route_not_supported": ("route_not_supported",),
+    "adaptive_choice.selection_differs_from_rule": ("invalid_argument",),
+    "adaptive_choice.selection_not_normalized": ("invalid_argument",),
+    "adaptive_choice.selection_record_missing": ("invalid_argument",),
+    "adaptive_choice.stop_not_at_look": ("invalid_argument",),
+    "adaptive_choice.unmatched_rows": ("invalid_argument",),
     "adaptive_inference.analysis_invalid": ("invalid_argument",),
     "adaptive_inference.analysis_route_mismatch": ("adaptive_assumption_violated",),
     "adaptive_inference.anytime_premise_contexts": ("adaptive_assumption_violated",),
@@ -9964,11 +10037,14 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.unsupported_request": ("route_not_supported",),
     "recalc.update_invalid_model": ("invalid_argument",),
     "recalc.update_invalid_observations": ("invalid_argument",),
+    "recalc.update_likelihood_not_finite": ("invalid_argument",),
     "recalc.update_lineage_changed": ("invalid_argument",),
     "recalc.update_no_retained_state": ("invalid_argument",),
     "recalc.update_observations_reused": ("invalid_argument",),
     "recalc.update_requires_refit": ("invalid_argument",),
     "recalc.update_specification_changed": ("invalid_argument",),
+    "recalc.update_too_few_groups": ("invalid_argument",),
+    "recalc.update_too_many_groups": ("invalid_argument",),
     "recalc.weighted_overlap_failed": ("invalid_argument",),
     "recalc_receipt.counts_inconsistent": ("route_not_supported",),
     "recalc_receipt.fresh_process_reuse": ("score_table_unavailable",),
@@ -10481,6 +10557,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "temporal_interval.unknown_units": ("route_not_supported",),
     "temporal_interval.unsupported_history": ("route_not_supported",),
     "temporal_linear_prediction.reentry": ("public_builder_reentry",),
+    "temporal_panel.sequential_columns_mismatch": ("invalid_argument",),
+    "temporal_panel.survival_columns_mismatch": ("invalid_argument",),
+    "temporal_panel.survival_horizon_past_follow_up": ("invalid_argument",),
+    "temporal_panel.survival_observation_model_declared": ("route_not_supported",),
     "temporal_policy_transport.history_alphabet_incompatible": ("transport_missing_evidence",),
     "temporal_policy_transport.horizon_mismatch": ("route_not_supported",),
     "temporal_policy_transport.initial_law_declared_invariant": ("invalid_argument",),
