@@ -51,7 +51,7 @@ Guides are grouped in the navigation by the question you have. Each row names th
 
 | Your question | Guide group | Start with |
 | --- | --- | --- |
-| How do I bring my table, files, weights or missing values? | Data and inputs | [Bring your own table](guides/your-data.md), [missing values](guides/missing-data.md) |
+| How do I bring my table, files, weights or missing values? | Data and inputs | [Data ingestion and scale](guides/data-ingestion.md), [missing values](guides/missing-data.md) |
 | Which question and estimator fit my data, and how do I check the answer? | Estimate effects | [Choose a question and an estimator](supported-analyses.md), [probe sensitivity to assumptions](sensitivity-and-robustness.md) |
 | How do I analyze an experiment, a panel, a discontinuity or a survival outcome? | Experiments and study designs | [Randomized and factorial experiments](guides/designs/randomized-experiments.md), [panel designs](guides/designs/panel-designs.md) |
 | I do not know the graph, or I am not sure of it. | Structure and discovery | [Discover, then estimate](selective-discovery.md), [check a graph against data](guides/graph-falsification.md) |
@@ -60,7 +60,7 @@ Guides are grouped in the navigation by the question you have. Each row names th
 | Does this effect hold in another population? | Transport | [Carry an effect to another population](guides/transport/carry-an-effect.md), [when transport fails](guides/transport-failure.md) |
 | Which action should I take, and which study should I run next? | Decisions and study planning | [Evaluate actions with a decision contract](decisions.md), [rank further studies](design-ranking.md) |
 | How do I combine external evidence, measurement models and several sources? | Evidence and composition | [External evidence and study synthesis](evidence-ledger.md), [compose sources into a decision](composition.md) |
-| How do I inspect a plan, reuse a study, or recover from a refusal? | Prepare, branch and reuse | [Inspect a plan and read a report](guides/plan-view.md), [detect stale results](guides/staleness.md), [recover from refusals](guides/refusal-recipes.md) |
+| How do I inspect a plan, reuse a study, or recover from a refusal? | Prepare, branch and reuse | [Saved studies, identity and invalidation](guides/saved-studies.md), [inspect a plan](guides/plan-view.md), [recover from refusals](guides/refusal-recipes.md) |
 | How do I embed Antecedent in software or exchange results with other tools? | Build with Antecedent | [Embed Antecedent in an application](guides/build/embedding.md), [from a notebook to a system](guides/notebook-to-system.md), [coming from DoWhy](interop_dowhy.md) |
 
 ## Concepts

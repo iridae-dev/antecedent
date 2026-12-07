@@ -60,6 +60,7 @@ nav:
   - When outside events interrupt a launch: tutorials/event-driven-launch.md
 - Guides:
   - Data and inputs:
+    - Data ingestion and scale: guides/data-ingestion.md
     - Bring your own table: guides/your-data.md
     - Parquet, Arrow IPC and large tables: guides/large-tables.md
     - Missing values: guides/missing-data.md
@@ -155,6 +156,7 @@ nav:
     - Detect stale results: guides/staleness.md
     - Retained refresh: guides/retained-refresh.md
     - Recalculate without refitting: recalculation-capabilities.md
+    - Saved studies, identity and invalidation: guides/saved-studies.md
     - From a notebook to a system: guides/notebook-to-system.md
     - Recover from refusals: guides/refusal-recipes.md
   - Build with Antecedent:
