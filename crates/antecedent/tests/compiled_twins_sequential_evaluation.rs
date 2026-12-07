@@ -291,6 +291,44 @@ fn compiled_rollout_matches_rollout_policy() {
 }
 
 #[test]
+fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
+    use antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep;
+
+    let execution = ctx();
+    let config = RolloutConfig { seed: 11, rollouts: 8 };
+    let first = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
+    let implementation = [7; 32];
+    let PolicyRolloutStep::Pending { bytes, identity, completed: 3 } =
+        first.advance(3, &implementation, None, &execution).unwrap()
+    else {
+        panic!("a bounded advance yields a checkpoint");
+    };
+    let second = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
+    let checkpoint = Some((bytes.as_slice(), identity.as_str()));
+    assert!(second.advance(2, &[8; 32], checkpoint, &execution).is_err());
+    let mut tampered = bytes.clone();
+    *tampered.last_mut().unwrap() ^= 1;
+    assert!(second.advance(2, &implementation, Some((&tampered, &identity)), &execution).is_err());
+    let PolicyRolloutStep::Pending { bytes: next, identity: next_id, completed: 5 } =
+        second.advance(2, &implementation, checkpoint, &execution).unwrap()
+    else {
+        panic!("only two subsequent streams were requested");
+    };
+    let PolicyRolloutStep::Pending { bytes: retry, identity: retry_id, .. } =
+        second.advance(2, &implementation, checkpoint, &execution).unwrap()
+    else {
+        panic!("a duplicate delivery performs the same work range");
+    };
+    assert_eq!((next.as_slice(), next_id.as_str()), (retry.as_slice(), retry_id.as_str()));
+    let PolicyRolloutStep::Complete(resumed) =
+        second.advance(10, &implementation, Some((&next, &next_id)), &execution).unwrap()
+    else {
+        panic!("the remaining streams have been computed");
+    };
+    assert_eq!(resumed, first.evaluate(&execution).unwrap());
+}
+
+#[test]
 fn compiled_comparison_matches_compare_policies() {
     let model = model();
     let specs = vec![

@@ -24,10 +24,10 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, NotSupported};
 use antecedent_design::sequential_evaluation::{
     ActionSpec, ActionSupport, ComparisonReport, ComparisonSpec, ContingentPolicy,
     EvaluationLimits, FiniteSequentialModel, HistoryStep, LoggedStep, LoggedTrajectory,
-    ObservationChannel, OffPolicyEstimate, PolicyEvaluation, PolicySpec, RolloutConfig,
-    RolloutEstimate, SequentialEvaluationError, SequentialRequest, SequentialResult,
-    StoppingBoundary, VoiCheck, VoiRequest, compare_policies, evaluate_off_policy, evaluate_policy,
-    rollout_policy, value_of_collecting_evidence,
+    ObservationChannel, OffPolicyEstimate, PolicyEvaluation, PolicySpec, RolloutAdvance,
+    RolloutConfig, RolloutEstimate, SequentialEvaluationError, SequentialRequest, SequentialResult,
+    StoppingBoundary, VoiCheck, VoiRequest, advance_rollout_policy, compare_policies,
+    evaluate_off_policy, evaluate_policy, rollout_policy, value_of_collecting_evidence,
 };
 use antecedent_design::sequential_evaluation_artifact::{
     OffPolicyInput, SequentialEvaluationArtifact,
@@ -547,6 +547,34 @@ pub struct CompiledPolicyRollout {
     program: KernelProgram<RolloutProgram>,
 }
 
+const CHECKPOINT_TAG: &str = "antecedent.execution.ordered_checkpoint.v1";
+const CHECKPOINT_HEADER_BYTES: usize = 32;
+
+/// A bounded policy rollout either returns a portable checkpoint or its final estimate.
+#[derive(Clone, Debug)]
+pub enum PolicyRolloutStep {
+    /// Opaque checkpoint bytes and the identity to retain independently of those bytes.
+    Pending {
+        /// Portable computation state. The state carries no scientific claim.
+        bytes: Vec<u8>,
+        /// Content digest under the checkpoint format's identity domain.
+        identity: String,
+        /// Number of completed rollout streams.
+        completed: usize,
+    },
+    /// Every declared rollout contributed in stream order.
+    Complete(RolloutEstimate),
+}
+
+fn checkpoint_error(message: &str) -> SequentialEvaluationError {
+    SequentialEvaluationError {
+        code: "invalid_argument",
+        detail: "sequential_evaluation.identity_mismatch".to_owned(),
+        message: message.to_owned(),
+        remedy: "resume the checkpoint using its retained identity and original program",
+    }
+}
+
 impl Study {
     /// Compile `rollout_policy` for `model`, `policy` and `config`. Compiling executes nothing.
     ///
@@ -594,6 +622,75 @@ impl CompiledPolicyRollout {
         let publication = self.program.gate(ctx).map_err(|refusal| evaluation_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(rollout_policy(&input.model, &input.policy, input.config, ctx))
+    }
+
+    /// Execute at most `work` streams of the compiled rollout, resuming a retained prefix.
+    /// `implementation` identifies the executable that produced the checkpoint.
+    /// # Errors
+    /// The route is unsupported, the checkpoint fails its independently retained identity,
+    /// the program or executable has changed, the byte budget refuses, or execution fails.
+    pub fn advance(
+        &self,
+        work: u64,
+        implementation: &[u8; 32],
+        checkpoint: Option<(&[u8], &str)>,
+        ctx: &ExecutionContext,
+    ) -> SequentialResult<PolicyRolloutStep> {
+        let publication = self.program.gate(ctx).map_err(|refusal| evaluation_refusal(&refusal))?;
+        let program = self.plan_view().identity();
+        let binding = CanonicalWriter::new(CHECKPOINT_TAG)
+            .bytes(program.as_bytes())
+            .bytes(implementation)
+            .finish();
+        let input = self.program.input();
+        let prefix_limit =
+            input.config.rollouts.min(antecedent_design::sequential_evaluation::MAX_ROLLOUTS);
+        let max_len = CHECKPOINT_HEADER_BYTES as u64 + prefix_limit * 8;
+        let prefix = if let Some((bytes, expected)) = checkpoint {
+            if bytes.len() as u64 > max_len
+                || bytes.get(..CHECKPOINT_HEADER_BYTES) != Some(binding.as_slice())
+                || bytes.len() % 8 != 0
+                || CanonicalWriter::digest_bytes_hex(CHECKPOINT_TAG, bytes) != expected
+            {
+                return Err(checkpoint_error("the checkpoint does not match the retained rollout"));
+            }
+            &bytes[CHECKPOINT_HEADER_BYTES..]
+        } else {
+            &[]
+        };
+        let next = (prefix.len() as u64 / 8).saturating_add(work).min(prefix_limit);
+        let bytes = next.saturating_mul(16).saturating_add(CHECKPOINT_HEADER_BYTES as u64);
+        let _memory =
+            ctx.acquire_admission(1, bytes).map_err(|error| SequentialEvaluationError {
+                code: "execution_resource_limit",
+                detail: "sequential_evaluation.limit_exceeded".to_owned(),
+                message: error.to_string(),
+                remedy: "increase execution memory or reduce the rollout size",
+            })?;
+        let utilities = prefix
+            .chunks_exact(8)
+            .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("eight bytes"))))
+            .collect();
+        let step =
+            advance_rollout_policy(&input.model, &input.policy, input.config, utilities, work, ctx)
+                .map(|step| match step {
+                    RolloutAdvance::Pending(utilities) => {
+                        let completed = utilities.len();
+                        let mut bytes = Vec::with_capacity(CHECKPOINT_HEADER_BYTES + completed * 8);
+                        bytes.extend_from_slice(&binding);
+                        for value in utilities {
+                            bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+                        }
+                        let identity = CanonicalWriter::digest_bytes_hex(CHECKPOINT_TAG, &bytes);
+                        PolicyRolloutStep::Pending { bytes, identity, completed }
+                    }
+                    RolloutAdvance::Complete(result) => PolicyRolloutStep::Complete(result),
+                });
+        if matches!(step, Ok(PolicyRolloutStep::Pending { .. })) {
+            publication.finish_without_product(step)
+        } else {
+            publication.finish(step)
+        }
     }
 }
 

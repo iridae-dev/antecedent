@@ -20,6 +20,27 @@
 # record whose receipt is missing or no longer current as owed.
 
 [[records]]
+id = "execution.ordered_checkpoint_prefix"
+proposition = "A retained prefix followed by an advance is exactly the uninterrupted ordered work range through the new endpoint. No completed work unit occurs in the suffix."
+scope = "Natural-number indexing for independent work units. The rollout kernel uses this prefix and folds complete utilities in original stream order."
+trusted = ["the Lean 4 kernel", "the correspondence between natural-number ranges and the bounded Rust stream indexes"]
+limitations = ["Artifact integrity, implementation binding, cancellation and floating-point reduction are checked by production conformance tests, separately from this model."]
+operations = ["antecedent_design::sequential_evaluation::rollout::advance_rollout_policy"]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/OrderedCheckpoint.lean"]
+theorems = [
+    "Antecedent.OrderedCheckpoint.advance_preserves_order",
+    "Antecedent.OrderedCheckpoint.suffix_disjoint",
+    "Antecedent.OrderedCheckpoint.completion_has_full_range",
+]
+model_items = [
+    { file = "crates/antecedent-design/src/sequential_evaluation/rollout.rs", items = ["fn:advance_rollout_policy#0"] },
+]
+
+[[records]]
 id = "design.external_values_affine_constraints"
 proposition = "All affine action values after a branch are determined by the same weighted first moment. Nonnegative posterior weights keep this moment within weighted prior support. The positive part of each centered branch moment is bounded by the weighted moment of the positive parts."
 scope = "Exact integer representatives for affine action utilities and finite posterior weights, before dividing by their mass. The Rust validator uses these constraints to check scalar affine branch values and upper-tail expectations at their knots."

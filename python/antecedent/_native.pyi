@@ -11375,6 +11375,17 @@ def sequential_rollout(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
+def sequential_rollout_step(
+    model_json: str,
+    policy_json: str,
+    seed: int,
+    rollouts: int,
+    work: int,
+    implementation: tuple[int, ...],
+    *,
+    checkpoint: bytes | None = None,
+    retained: str | None = None,
+) -> tuple[str | None, bytes | None, str | None]: ...
 def sequential_value_of_evidence(
     model_json: str,
     voi_request_json: str,

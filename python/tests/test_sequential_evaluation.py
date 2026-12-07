@@ -32,9 +32,10 @@ import json
 import subprocess
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
-from antecedent import Execution, _native
+from antecedent import CancellationToken, Execution, _native
 from antecedent import _reason_details as reason_details
 from antecedent import measurement_models as mm
 from antecedent import sequential_evaluation as se
@@ -202,6 +203,62 @@ def test_compare_stopping_with_selective_follow_up_under_budget():
     )
     assert forced.actions == ((SHIP, 1.0),)
     assert forced.forced_by == 1
+
+
+def test_partial_rollout_checkpoint_resumes_in_a_fresh_process(tmp_path):
+    problem = model()
+    policy = det("checkpoint test", POLICIES["inspect_then_act"][0])
+    request = {"seed": 31, "rollouts": 19}
+    first = se.rollout_step(problem, policy, work=6, **request)
+    assert isinstance(first, se.RolloutCheckpoint)
+    assert first.completed == 6
+    path = tmp_path / "checkpoint.bin"
+    path.write_bytes(first.data)
+    raw = {"checkpoint": first.data, "retained_identity": first.identity}
+    assert se.rollout_step(problem, policy, work=6, **request) == first
+    with pytest.raises(se.SequentialEvaluationRefusal, match="retained rollout"):
+        se.rollout_step(problem, policy, work=3, seed=32, rollouts=19, **raw)
+    with pytest.raises(se.SequentialEvaluationRefusal, match="retained rollout"):
+        se.rollout_step(
+            problem,
+            policy,
+            work=3,
+            **request,
+            checkpoint=first.data + b"\x00" * 8,
+            retained_identity=first.identity,
+        )
+    token = CancellationToken()
+    token.cancel()
+    with pytest.raises(se.SequentialEvaluationRefusal) as cancelled:
+        se.rollout_step(
+            problem, policy, work=3, **request, **raw, execution=Execution(cancel=token)
+        )
+    assert cancelled.value.reason_code == "cancelled_no_claim"
+
+    script = """
+import json
+import sys
+from dataclasses import asdict
+from pathlib import Path
+sys.path.insert(0, sys.argv[3])
+from test_sequential_evaluation import model, det, POLICIES
+from antecedent import sequential_evaluation as se
+policy = det('checkpoint test', POLICIES['inspect_then_act'][0])
+result = se.rollout_step(model(), policy, seed=31, rollouts=19, work=13,
+                         checkpoint=Path(sys.argv[1]).read_bytes(), retained_identity=sys.argv[2])
+assert isinstance(result, se.RolloutEstimate)
+print(json.dumps(asdict(result)))
+"""
+    resumed = subprocess.run(
+        [sys.executable, "-c", script, str(path), first.identity, str(Path(__file__).parent)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    assert se.RolloutEstimate(**json.loads(resumed.stdout)) == se.rollout(
+        problem, policy, **request
+    )
 
 
 # --------------------------------------------------------------------------- the oracle

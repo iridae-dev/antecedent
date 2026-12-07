@@ -59,11 +59,12 @@ the registered ``reason_code`` and the ``detail`` slot.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
@@ -105,6 +106,7 @@ __all__ = [
     "PolicyEvaluation",
     "ReweightedStaticScores",
     "RolloutEstimate",
+    "RolloutCheckpoint",
     "SequentialEvaluationRefusal",
     "StoppingBoundary",
     "SupportOverride",
@@ -117,6 +119,7 @@ __all__ = [
     "request_interval",
     "resolve_policy",
     "rollout",
+    "rollout_step",
     "seal",
     "stream_uniform",
     "value_of_collecting_evidence",
@@ -702,6 +705,15 @@ class RolloutEstimate:
 
 
 @dataclass(frozen=True, slots=True)
+class RolloutCheckpoint:
+    """Unfinished computation. Store ``data`` and retain ``identity`` separately."""
+
+    data: bytes
+    identity: str
+    completed: int
+
+
+@dataclass(frozen=True, slots=True)
 class ValueOfEvidence:
     """The value of one observation scored by the design ranker and checked by enumeration."""
 
@@ -892,6 +904,49 @@ def rollout(
             cancel=execution.cancel,
         )
     )
+    return RolloutEstimate(**wire)
+
+
+@cache
+def _rollout_implementation() -> tuple[int, ...]:
+    with open(_native.__file__, "rb") as extension:
+        return tuple(hashlib.file_digest(extension, "sha256").digest())
+
+
+def rollout_step(
+    model: FiniteModel,
+    policy: Policy,
+    *,
+    seed: int,
+    rollouts: int,
+    work: int,
+    checkpoint: bytes | None = None,
+    retained_identity: str | None = None,
+    execution: Execution | None = None,
+) -> RolloutCheckpoint | RolloutEstimate:
+    """Advance a compiled rollout and return a checkpoint or its final estimate.
+
+    The checkpoint is a prefix of indexed streams. Resume with the separately
+    retained identity, original model, policy, seed, total and exact native build.
+    ``work`` is the maximum new stream count. Checks and reduction run in Rust.
+    """
+    execution = resolve_execution(execution)
+    report, data, refusal = execution._call(
+        _native.sequential_rollout_step,
+        _dumps(model.to_wire()),
+        _dumps(policy.to_wire()),
+        _count(seed, "seed"),
+        _count(rollouts, "rollouts"),
+        _count(work, "work"),
+        _rollout_implementation(),
+        checkpoint=checkpoint,
+        retained=retained_identity,
+    )
+    raise_refusal(refusal, SequentialEvaluationRefusal)
+    assert report is not None
+    wire = json.loads(report)
+    if data is not None:
+        return RolloutCheckpoint(data, wire["identity"], wire["completed"])
     return RolloutEstimate(**wire)
 
 

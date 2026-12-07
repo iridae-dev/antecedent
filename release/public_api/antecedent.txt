@@ -1660,6 +1660,7 @@ impl core::clone::Clone for antecedent::analysis::kernel_programs::sequential_ev
 impl core::clone::Clone for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout
 impl core::clone::Clone for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal
 impl core::clone::Clone for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence
+impl core::clone::Clone for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep
 impl core::clone::Clone for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect
 impl core::clone::Clone for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect
 impl core::clone::Clone for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge
@@ -4548,6 +4549,7 @@ impl core::fmt::Debug for antecedent::analysis::kernel_programs::sequential_eval
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence
+impl core::fmt::Debug for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge
@@ -6426,6 +6428,7 @@ impl core::marker::Freeze for antecedent::analysis::kernel_programs::sequential_
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::marker::Freeze for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -7984,6 +7987,7 @@ impl core::marker::Send for antecedent::analysis::kernel_programs::sequential_ev
 impl core::marker::Send for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::marker::Send for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -10272,6 +10276,7 @@ impl core::marker::Sync for antecedent::analysis::kernel_programs::sequential_ev
 impl core::marker::Sync for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::marker::Sync for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -11837,6 +11842,7 @@ impl core::marker::Unpin for antecedent::analysis::kernel_programs::sequential_e
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::marker::Unpin for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -13345,6 +13351,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_pr
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -14818,6 +14825,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_progr
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::CompiledValueOfCollectingEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::split_effect::CompiledParentSetEffect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::split_effect::CompiledSplitEffect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::surrogate_bridge::CompiledSurrogateBridge [auto]
@@ -16304,6 +16312,7 @@ pub enum antecedent::analysis::joint_transport_predictive_decision::JointTranspo
 pub enum antecedent::analysis::kernel_programs::bridge_images::ExactImageError
 pub enum antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError
 pub enum antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError
+pub enum antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep
 pub enum antecedent::analysis::latent_soft_intervention::VersionEvidence
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
@@ -23586,6 +23595,7 @@ pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPo
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyEvaluation>::fn model(&self) -> &antecedent_design::sequential_evaluation::model::FiniteSequentialModel
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyEvaluation>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyEvaluation>::fn policy(&self) -> &antecedent_design::sequential_evaluation::policy::ContingentPolicy
+pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout>::fn advance(&self, work: u64, implementation: &[u8; 32], checkpoint: core::option::Option<(&[u8], &str)>, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep>
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout>::fn config(&self) -> antecedent_design::sequential_evaluation::rollout::RolloutConfig
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::rollout::RolloutEstimate>
 pub fn <antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyRollout>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -34017,6 +34027,8 @@ pub variant antecedent::analysis::kernel_programs::sampling_bridge::SamplingBrid
 pub variant antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError::Compile(antecedent::CausalError)
 pub variant antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError::Scientific(antecedent::ScientificBridgeRefusal)
+pub variant antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep::Complete(antecedent_design::sequential_evaluation::rollout::RolloutEstimate)
+pub variant antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep::Pending { bytes: alloc::vec::Vec<u8>, identity: alloc::string::String, completed: usize }
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::SplitUnresolved
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsPreferred
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsUnresolved

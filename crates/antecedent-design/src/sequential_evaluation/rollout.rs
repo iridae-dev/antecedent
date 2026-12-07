@@ -100,6 +100,15 @@ pub struct RolloutEstimate {
     pub inference: &'static str,
 }
 
+/// A bounded advance of an ordered rollout computation.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RolloutAdvance {
+    /// Completed utility prefix in semantic stream order, with no published estimate.
+    Pending(Vec<f64>),
+    /// Every declared work unit has contributed to the estimate.
+    Complete(RolloutEstimate),
+}
+
 /// Index of the interval of cumulative probability containing `u`.
 fn pick(probabilities: &[f64], u: f64) -> usize {
     let mut cumulative = 0.0;
@@ -293,6 +302,30 @@ pub fn rollout_policy(
     config: RolloutConfig,
     ctx: &ExecutionContext,
 ) -> SequentialResult<RolloutEstimate> {
+    let RolloutAdvance::Complete(result) =
+        advance_rollout_policy(model, policy, config, Vec::new(), config.rollouts, ctx)?
+    else {
+        unreachable!("an uninterrupted rollout has enough work for its entire range");
+    };
+    Ok(result)
+}
+
+/// Advance a rollout from a utility prefix checked by its compiled caller.
+///
+/// This kernel takes no artifact authority. Its caller must bind the supplied prefix to
+/// the same compiled program and independently retained checkpoint before reuse.
+/// # Errors
+/// As for [`rollout_policy`], plus an invalid prefix or work limit.
+#[doc(hidden)]
+#[allow(clippy::cast_possible_truncation, reason = "the rollout count is at most MAX_ROLLOUTS")]
+pub fn advance_rollout_policy(
+    model: &FiniteSequentialModel,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    mut utilities: Vec<f64>,
+    work: u64,
+    ctx: &ExecutionContext,
+) -> SequentialResult<RolloutAdvance> {
     let compiled = model.compile()?;
     policy.validate()?;
     if config.rollouts == 0 {
@@ -306,15 +339,39 @@ pub fn rollout_policy(
     if config.rollouts > MAX_ROLLOUTS {
         return Err(limit_exceeded("the number of rollouts", MAX_ROLLOUTS));
     }
-    let mut utilities = Vec::with_capacity(config.rollouts as usize);
-    let mut mean = 0.0;
-    let mut sum_squares = 0.0;
-    for index in 0..config.rollouts {
+    let start = utilities.len() as u64;
+    if start >= config.rollouts || work == 0 || utilities.iter().any(|value| !value.is_finite()) {
+        return Err(refusal!(
+            "invalid_argument",
+            "sequential_evaluation.rollouts",
+            "the checkpoint prefix or work limit is invalid",
+            "resume from a compatible unfinished rollout and request positive work",
+        ));
+    }
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    let end = start.saturating_add(work).min(config.rollouts);
+    utilities.reserve_exact((end - start) as usize);
+    for index in start..end {
         if index % 1024 == 0 && ctx.cancellation.is_cancelled() {
             return Err(cancelled());
         }
         let total = Rollout { compiled: &compiled, policy, seed: config.seed, index }.simulate()?;
         utilities.push(total);
+    }
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    if end < config.rollouts {
+        return Ok(RolloutAdvance::Pending(utilities));
+    }
+    let mut mean = 0.0;
+    let mut sum_squares = 0.0;
+    for (index, &total) in utilities.iter().enumerate() {
+        if index % 1024 == 0 && ctx.cancellation.is_cancelled() {
+            return Err(cancelled());
+        }
         let delta = total - mean;
         mean += delta / (index + 1) as f64;
         sum_squares += delta * (total - mean);
@@ -325,7 +382,10 @@ pub fn rollout_policy(
     } else {
         0.0
     };
-    Ok(RolloutEstimate {
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    Ok(RolloutAdvance::Complete(RolloutEstimate {
         utilities,
         mean,
         monte_carlo_standard_error: standard_error,
@@ -337,5 +397,5 @@ pub fn rollout_policy(
         policy_identity: policy.identity_hex(),
         model_identity: compiled.identity.clone(),
         inference: SEQUENTIAL_EVALUATION_INFERENCE,
-    })
+    }))
 }

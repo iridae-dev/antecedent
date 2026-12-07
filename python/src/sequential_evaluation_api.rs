@@ -7,6 +7,7 @@
 //! structured JSON (`code`, `detail`, `offending`, `remedy`) for the Python layer
 //! to raise as its own exception type. A malformed declaration is an input error.
 
+use antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep;
 use antecedent::analysis::sequential_evaluation as seq;
 use antecedent::design::sequential_evaluation_artifact::StepWire;
 use antecedent::io::IoError;
@@ -579,19 +580,81 @@ fn sequential_rollout(
         }
     })?;
     Ok(match outcome {
-        Ok(e) => ok_json(&json!({
-            "mean": e.mean,
-            "monte_carlo_standard_error": e.monte_carlo_standard_error,
-            "rollouts": e.rollouts,
-            "seed": e.seed,
-            "stream_scheme": e.stream_scheme,
-            "error_label": e.error_label,
-            "policy_version": e.policy_version,
-            "policy_identity": e.policy_identity,
-            "model_identity": e.model_identity,
-            "inference": e.inference,
-        })),
+        Ok(e) => ok_json(&rollout_json(&e)),
         Err(text) => refused_pair(text),
+    })
+}
+
+fn rollout_json(e: &seq::RolloutEstimate) -> Json {
+    json!({
+        "mean": e.mean,
+        "monte_carlo_standard_error": e.monte_carlo_standard_error,
+        "rollouts": e.rollouts,
+        "seed": e.seed,
+        "stream_scheme": e.stream_scheme,
+        "error_label": e.error_label,
+        "policy_version": e.policy_version,
+        "policy_identity": e.policy_identity,
+        "model_identity": e.model_identity,
+        "inference": e.inference,
+    })
+}
+
+type RolloutStepWire = (Option<String>, Option<Py<PyBytes>>, Option<String>);
+
+#[pyfunction]
+#[pyo3(signature = (model_json, policy_json, seed, rollouts, work, implementation, *, checkpoint=None, retained=None))]
+#[allow(clippy::too_many_arguments)]
+fn sequential_rollout_step(
+    py: Python<'_>,
+    model_json: &str,
+    policy_json: &str,
+    seed: u64,
+    rollouts: u64,
+    work: u64,
+    implementation: [u8; 32],
+    checkpoint: Option<&[u8]>,
+    retained: Option<&str>,
+) -> PyResult<RolloutStepWire> {
+    let checkpoint = match (checkpoint, retained) {
+        (None, None) => None,
+        (Some(bytes), Some(expected)) => Some((bytes, expected)),
+        _ => {
+            return Err(crate::value_err(
+                "resume needs both checkpoint bytes and the retained identity",
+            ));
+        }
+    };
+    let model = model_of(model_json)?;
+    let wire: PolicyIn = declaration(policy_json, "sequential policy")?;
+    let policy = match policy_from(wire) {
+        Ok(policy) => policy,
+        Err(error) => return Ok((None, None, Some(refusal(&error)))),
+    };
+    let ctx = crate::execution_api::context(seed);
+    let outcome = crate::detach_catch(py, move || {
+        match open_evaluation(antecedent::Study::compile_rollout_policy(
+            model,
+            policy,
+            seq::RolloutConfig { seed, rollouts },
+            &ctx,
+        ))? {
+            Ok(compiled) => Ok(compiled
+                .advance(work, &implementation, checkpoint, &ctx)
+                .map_err(|error| refusal(&error))),
+            Err(text) => Ok(Err(text)),
+        }
+    })?;
+    Ok(match outcome {
+        Ok(PolicyRolloutStep::Complete(estimate)) => {
+            (Some(rollout_json(&estimate).to_string()), None, None)
+        }
+        Ok(PolicyRolloutStep::Pending { bytes, identity, completed }) => (
+            Some(json!({"identity": identity, "completed": completed}).to_string()),
+            Some(PyBytes::new(py, &bytes).unbind()),
+            None,
+        ),
+        Err(text) => (None, None, Some(text)),
     })
 }
 
@@ -1156,6 +1219,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sequential_evaluate, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_off_policy, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_rollout, m)?)?;
+    m.add_function(wrap_pyfunction!(sequential_rollout_step, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_value_of_evidence, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_compare, m)?)?;
     m.add_function(wrap_pyfunction!(sequential_check_request, m)?)?;

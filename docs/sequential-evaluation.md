@@ -142,6 +142,32 @@ same unit at the same time and a policy differing only at histories it never
 reaches is bit-identical. The estimate is a diagnostic of the enumeration with
 an uncalibrated Monte Carlo standard error.
 
+### Resume a rollout across processes
+
+`rollout_step` uses the compiled rollout with an explicit work limit. A pending
+step returns `RolloutCheckpoint`, with an opaque byte body, its separate content
+identity, and a completed-stream count. Store the bytes and keep the identity
+in separate trusted metadata. Resume with the same model, policy, seed, total
+rollout count, and native build. The current support gate is checked again on
+every step. Work can be retried from the same checkpoint without accumulating a
+duplicate contribution because the prefix determines the next stream index.
+
+```python
+pending = se.rollout_step(model, policy, seed=7, rollouts=1000, work=400)
+assert isinstance(pending, se.RolloutCheckpoint)
+result = se.rollout_step(
+    model, policy, seed=7, rollouts=1000, work=600,
+    checkpoint=pending.data, retained_identity=pending.identity,
+)
+assert isinstance(result, se.RolloutEstimate)
+```
+
+An unfinished checkpoint carries no estimate. The final reduction uses original
+stream order and agrees with the uninterrupted rollout. A cancelled step returns
+no result. A host can retain the previously completed checkpoint and resume on a
+new worker. Execution guards the bounded native compute; storage and atomic
+checkpoint replacement are host responsibilities.
+
 ## Comparisons and the value of collecting evidence
 
 `compare` (Rust `compare_policies`) evaluates named policies and checks each implements its

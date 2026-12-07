@@ -25,6 +25,7 @@
 #[doc(hidden)] pub fn antecedent_design::decision_artifact::bound_mean_result_to_bytes(result: &antecedent_design::decision_eval::DecisionResult, source_binding: &str, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<(antecedent_design::inverse_query_artifact::InverseQueryMeta, alloc::vec::Vec<u8>, alloc::vec::Vec<u8>), antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::encode_parts(meta: &antecedent_design::inverse_query_artifact::InverseQueryMeta, contract: &[u8], data: &[u8], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn antecedent_design::sequential_evaluation::advance_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, utilities: alloc::vec::Vec<f64>, work: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::RolloutAdvance>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_from_wire_body(wire: &antecedent_design::sequential_evaluation_artifact::ModelWire) -> core::result::Result<antecedent_design::sequential_evaluation::FiniteSequentialModel, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_to_wire_body(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel) -> antecedent_design::sequential_evaluation_artifact::ModelWire
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::policy_from_wire(wire: &antecedent_design::sequential_evaluation_artifact::PolicyWire) -> core::result::Result<antecedent_design::sequential_evaluation::ContingentPolicy, antecedent_io_core::error::IoError>
@@ -965,6 +966,7 @@ impl core::clone::Clone for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::clone::Clone for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::clone::Clone for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::clone::Clone for antecedent_design::sequential_evaluation::PolicySpec
+impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::clone::Clone for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -2118,6 +2120,7 @@ impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::OffPolic
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::PolicySpec
+impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -3189,6 +3192,7 @@ impl core::fmt::Debug for antecedent_design::sequential_evaluation::OffPolicyEst
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::PolicySpec
+impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -4446,6 +4450,7 @@ impl core::marker::Freeze for antecedent_design::sequential_evaluation::OffPolic
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -5361,6 +5366,7 @@ impl core::marker::Send for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::marker::Send for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -6158,6 +6164,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluat
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::PolicySpec
+impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -7067,6 +7074,7 @@ impl core::marker::Sync for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::marker::Sync for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -7983,6 +7991,7 @@ impl core::marker::Unpin for antecedent_design::sequential_evaluation::OffPolicy
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -8888,6 +8897,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_e
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -9791,6 +9801,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_eval
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::PolicySpec [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -10963,6 +10974,7 @@ pub enum antecedent_design::scientific_source::ScientificSourcePayload
 pub enum antecedent_design::sensitivity_decision::SamplingReport
 pub enum antecedent_design::sensitivity_decision::ScenarioCoverage
 pub enum antecedent_design::sequential_evaluation::PolicySpec
+pub enum antecedent_design::sequential_evaluation::RolloutAdvance
 pub enum antecedent_design::signal::ExternalLaw
 pub enum antecedent_design::signal::PreparedLaw
 pub enum antecedent_design::signal::SignalTrustLabel
@@ -17580,6 +17592,8 @@ pub variant antecedent_design::sequential_evaluation::NodeKind::Horizon
 pub variant antecedent_design::sequential_evaluation::PolicySpec::Contingent(antecedent_design::sequential_evaluation::ContingentPolicy)
 pub variant antecedent_design::sequential_evaluation::PolicySpec::LearnedFromEvaluationData { rule: alloc::string::String }
 pub variant antecedent_design::sequential_evaluation::PolicySpec::ReweightedStaticScores { scores: alloc::vec::Vec<f64>, weights: alloc::vec::Vec<f64> }
+pub variant antecedent_design::sequential_evaluation::RolloutAdvance::Complete(antecedent_design::sequential_evaluation::RolloutEstimate)
+pub variant antecedent_design::sequential_evaluation::RolloutAdvance::Pending(alloc::vec::Vec<f64>)
 pub variant antecedent_design::sequential_evaluation::StreamRole::InitialState
 pub variant antecedent_design::sequential_evaluation::StreamRole::Observation
 pub variant antecedent_design::sequential_evaluation::StreamRole::PolicyChoice
