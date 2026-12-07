@@ -216,6 +216,7 @@ impl CheckedSurvivalOperation {
             result.record_graphless_route(unit);
             // The band is a separate returned product even when a scalar interval
             // owns the result's primary support unit.
+            #[cfg(feature = "evidence-trace")]
             crate::support::trace_unit_returned(unit);
         }
         if result.extras.unit.is_none() {
