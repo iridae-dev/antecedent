@@ -3384,7 +3384,7 @@
     },
     {
       "path": "crates/antecedent/tests/joint_panel_producers_measurement.rs",
-      "sha256": "12b03d90e32dc68b328b38870f068f5fd4725c8f6f6a6509c9fa48abb7d43c99",
+      "sha256": "4c754ab8ea44363a71f2a0d79acd20c2a55dd29085837d9789ed9aab38bd0507",
       "labelled_calls": [
         {
           "line": 112,
@@ -3397,12 +3397,12 @@
           "argument": "label"
         },
         {
-          "line": 434,
+          "line": 471,
           "call": ".labelled(",
           "argument": "\"interaction_contrast\""
         },
         {
-          "line": 505,
+          "line": 543,
           "call": ".labelled(",
           "argument": "\"planted_optimum\""
         }
@@ -3419,12 +3419,12 @@
           "argument": "RecordKey { test, dgp: \"lag_zero_saturating_panel\", interval: DRAW_INTERVAL },\n        LEVEL,"
         },
         {
-          "line": 430,
+          "line": 467,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"lag_zero_saturating_panel\", interval: RUBIN_INTERVAL },\n        LEVEL,"
         },
         {
-          "line": 501,
+          "line": 539,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"lag_zero_saturating_panel\", interval: \"none\" },\n        LEVEL,"
         }
