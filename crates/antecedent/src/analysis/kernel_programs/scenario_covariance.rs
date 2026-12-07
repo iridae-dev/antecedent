@@ -455,6 +455,7 @@ mod checkpoint_tests {
 
     #[test]
     fn interrupted_and_resumed_equals_uninterrupted_bit_for_bit() {
+        crate::evidence_unit!("capability", "structural.shared_scenario_covariance");
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
         let direct = compiled.covariance(&ctx).unwrap();
@@ -477,6 +478,7 @@ mod checkpoint_tests {
 
     #[test]
     fn a_duplicate_delivery_contributes_once() {
+        crate::evidence_unit!("capability", "structural.shared_scenario_covariance");
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
         let direct = compiled.covariance(&ctx).unwrap();

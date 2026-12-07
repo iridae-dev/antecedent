@@ -687,6 +687,7 @@ mod checkpoint_tests {
 
     #[test]
     fn chains_interrupted_and_resumed_equal_the_uninterrupted_posterior() {
+        crate::evidence_unit!("capability", "structural.nested_markov_posterior");
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let direct = compiled.fit(&ctx).unwrap();
@@ -707,6 +708,30 @@ mod checkpoint_tests {
         };
         assert_eq!(resumed.export().unwrap(), direct.export().unwrap());
         assert_eq!(resumed.posterior, direct.posterior);
+    }
+
+    #[test]
+    fn resumed_measured_scalars_equal_the_uninterrupted_measured_scalars() {
+        crate::evidence_unit!("capability", "structural.nested_markov_posterior");
+        let ctx = ExecutionContext::for_tests(0);
+        let compiled = compiled(&ctx);
+        let (_, direct) = compiled.measure(&ctx).unwrap();
+        let first = pending_measured(compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx).unwrap());
+        assert_eq!((first.completed, first.total), (2, 4));
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let MeasuredPosteriorStep::Complete(_, resumed) =
+            compiled.advance_measured(4, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every chain is held");
+        };
+        assert_eq!(format!("{resumed:?}"), format!("{direct:?}"));
+    }
+
+    fn pending_measured(step: MeasuredPosteriorStep) -> PendingUnits {
+        match step {
+            MeasuredPosteriorStep::Pending(pending) => pending,
+            MeasuredPosteriorStep::Complete(..) => panic!("chains remain"),
+        }
     }
 
     #[test]
