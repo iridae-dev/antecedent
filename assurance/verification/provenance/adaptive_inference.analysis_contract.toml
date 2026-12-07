@@ -13,11 +13,13 @@ papers = [
 implementation_deviations = [
  "The contract cannot verify that recorded assignment probabilities are the ones the policy used; it checks that they are distributions, that the assigned arm had positive probability and that a fixed-randomization declaration has constant probabilities.",
  "Noncompliance and outcome-dependent delay are recorded and refused, not modelled.",
+ "A bound aggregate source authenticates ordered participant IDs, assigned arms, and completed success counts against the replayed contract, without attesting raw response order or external source truth.",
 ]
 upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-contract/tests/adaptive_design.rs",
  "crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs",
+ "python/tests/test_adaptive_participant_source.py",
 ]
 
 [non_algorithm_review]
@@ -26,19 +28,19 @@ kind = "contract"
 rationale = "Retained analysis contract of an adaptive experiment: arms, units, looks and monitoring declarations, completeness and consistency checks and a canonical identity."
 no_independent_algorithm = "Declarations and checks. The single square root in the module is a validation of a declared quantity, not an estimator; inference procedures are other records."
 covered_by = ["adaptive_inference.procedure_matrix"]
-record_sha256 = "d85c442309e39e96190665df5772826868c9402d4290c3a3aa1b3c5cf04fcccf"
+record_sha256 = "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364e"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
-items = ["const ADAPTIVE_DESIGN_VERSION", "const MAX_CONTRACT_UNITS", "const PROBABILITY_ROW_TOLERANCE", "const STAGE_BIND", "enum BoundarySidedness", "enum DelayMechanism", "enum SpendingKind", "enum StoppingSpec", "fn admit_paradigm", "fn analysis_units", "fn arms", "fn as_str", "fn authorize_cell", "fn cell", "fn check_history", "fn check_monitoring", "fn check_rule", "fn check_shapes", "fn declaration", "fn declare_bind", "fn details", "fn identity", "fn identity_of", "fn invalid", "fn is_adaptive", "fn is_binary", "fn looks", "fn missing", "fn new", "fn required_elements", "fn units", "struct AdaptiveContractError", "struct AdaptiveDesignContract", "struct AdaptiveDesignDeclaration", "struct InterimAnalysis", "struct OutcomeAvailability", "struct PolicyEpoch", "struct RouteAuthorization", "struct StoppingRuleDeclaration"]
-sha256 = "eb369ff5dcf7253386b89f99562e1a029297d19d688ecff10947dd453c02816c"
+items = ["const ADAPTIVE_DESIGN_VERSION", "const MAX_CONTRACT_UNITS", "const PROBABILITY_ROW_TOLERANCE", "const STAGE_BIND", "enum BoundarySidedness", "enum DelayMechanism", "enum SpendingKind", "enum StoppingSpec", "fn admit_paradigm", "fn analysis_units", "fn arms", "fn as_str", "fn authorize_cell", "fn cell", "fn check_history", "fn check_monitoring", "fn check_rule", "fn check_shapes", "fn declaration", "fn declare_bind", "fn details", "fn identity", "fn identity_of", "fn invalid", "fn is_adaptive", "fn is_binary", "fn looks", "fn missing", "fn new", "fn participant_source", "fn required_elements", "fn units", "fn with_participant_source", "struct AdaptiveContractError", "struct AdaptiveDesignContract", "struct AdaptiveDesignDeclaration", "struct InterimAnalysis", "struct OutcomeAvailability", "struct ParticipantAggregateSource", "struct ParticipantSourceRow", "struct PolicyEpoch", "struct RouteAuthorization", "struct StoppingRuleDeclaration"]
+sha256 = "2896bee83f6beb466561705a5e50d5c30acc79e528c63ebf53983eb214b9d1c4"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/accounting.rs"
 items = ["const INTERIM_REUSE_STAGE", "fn interim_evidence", "fn ledger_refusal", "fn observation_id", "fn refuse_independent_pooling_of_looks", "struct InterimEvidence"]
-sha256 = "7c802e692f54c202eb6cabf38859cccf492749b790d35be26537f0f06ab55ffd"
+sha256 = "8148846c7ce0c35ce6970e8de8664d6008a3ff78c646c7661b2050df2f288c10"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -51,3 +53,9 @@ role = "assertion"
 path = "crates/antecedent-contract/tests/adaptive_design.rs"
 items = ["fn a_choice_outcome_has_no_assignment_among_arms", "fn a_complete_declaration_is_accepted", "fn a_futility_rule_has_its_own_spec_with_parameters_in_range_and_part_of_the_identity", "fn a_paradigm_never_transfers_to_a_cell_it_is_not_supported_for", "fn cell", "fn declaration", "fn delayed_outcomes_enter_the_analysis_only_when_observed", "fn delays_change_the_accounting_by_the_sizes_of_the_nested_looks", "fn details", "fn digest", "fn every_cell_is_classified_from_the_analyzer_declarations_with_registered_text", "fn every_missing_element_is_its_own_typed_refusal", "fn exactly_the_delivered_cells_are_supported_with_their_own_paradigms", "fn fixed_sample_inference_of_adaptive_data_is_refused", "fn futility_declaration", "fn identity_is_deterministic_and_sensitive_to_every_element", "fn incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details", "fn inconsistent_records_are_refused_with_distinct_details", "fn interim_looks_count_each_observation_once", "fn noncompliance_and_outcome_dependent_delay_are_refused_before_any_number", "fn observation_identities_are_stable_per_contract_and_unit", "fn rule_for", "fn the_looks_are_never_pooled_as_independent_evidence", "fn the_matrix_lists_every_combination_once_and_classifies_each", "fn thompson", "fn thompson_cell"]
 sha256 = "d3fa6451e24e798f84067918590be6746d3eb7a46a51ccbe4dec6eb74b54a087"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_adaptive_participant_source.py"
+items = ["fn test_source_proof_replays_and_keeps_stable_observation_ids", "fn test_source_rejects_duplicate_and_unmatched_rows"]
+sha256 = "b3ea8c967aa995af2fd6f766734d7c1e899ac82c64d0aadf1a0862ebaba46369"

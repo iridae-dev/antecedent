@@ -34,7 +34,8 @@ pub use antecedent_contract::adaptive_design::{
 };
 pub use antecedent_contract::adaptive_design::{
     AdaptiveDesignContract, AdaptiveDesignDeclaration, InferenceParadigm, InterimEvidence,
-    ProcedureCell, StoppingRuleDeclaration, procedure_status,
+    ParticipantAggregateSource, ParticipantSourceRow, ProcedureCell, StoppingRuleDeclaration,
+    procedure_status,
 };
 pub use antecedent_contract::adaptive_design::{
     AssignmentFamily, BoundarySidedness, CellStatus, DelayMechanism, InterimAnalysis,

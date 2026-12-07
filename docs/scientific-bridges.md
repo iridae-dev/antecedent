@@ -495,8 +495,51 @@ existing typed refusal.
 The existing shared-trial bootstrap is a different supported dependence route. It retains
 caller-supplied pairs of trial-level surrogate and terminal effects in the bridge contract,
 resamples the same trial pairs for the source mean and fitted line, and checks their replicate
-alignment on replay. Those input pairs are declared trial summaries; they do not carry the
-individual survey and validation-row provenance in this example. Applying that route here
-would require a producer that actually fits and binds a joint measurement-and-behavior law
-from the relevant rows, plus a checked mapping from that law into the decision's quantities.
-A standard error or a list of disjoint row IDs alone does not supply such a joint law.
+alignment on replay. Those input pairs are declared trial summaries. The participant-level route below uses
+original survey, validation, and behavior observations.
+
+## Joint inference from shared measurement and behavior observations
+
+Use `finite_joint_decision` when the evidence includes original partially observed
+categorical rows and the model has an explicit finite set of joint hypotheses.
+Give each hypothesis one complete joint probability table per population and a
+prior weight. A participant contributes one row with a stable namespace and key.
+For example, one participant can carry both a paired validation response and a
+behavioral outcome in that row. The compiler sums the full joint probabilities
+compatible with each row's observed fields, under the declared sampling and
+missingness premises.
+
+When providing the measurement bridge receipt, pass its independently retained
+byte identity and a mapping from the reference construct and recorded indicator
+to the joint table's variables and levels. The compiler replays measurement and
+transport, reconciles the original survey and paired validation rows, and requires
+each hypothesis to preserve the transported conditional measurement rates. Each
+population keeps its own joint table. Rates and outcome probabilities may vary
+across hypotheses, which share one set of posterior weights.
+
+The decision reads the named event probabilities as aligned posterior parameters.
+Each row contains the probabilities from the same hypothesis, so evaluating a
+nonlinear utility uses their joint uncertainty. This is inference under the
+declared finite observational model. Retain the returned receipt bytes and their
+identity separately. `consume_finite_joint_decision` replays the original transport,
+measurements, joint posterior, and compiled decision in a fresh worker. The
+[conformance case](../python/tests/test_joint_measurement_bridge.py) checks this
+workflow against independent enumeration and exercises changed transport, duplicate
+participant, changed observation, and receipt-integrity refusals.
+
+For current use, pass the independently retained decision receipt and existing
+ledger sources to `register_finite_joint_decision`. A measurement-backed model
+requires `survey` and `calibration` sources for their exact replayed participants.
+Its `transport` source uses `Lineage.transform(calibration, transport_identity)`
+with the identity from the retained transport receipt. Supply an `observations`
+source for participants who contribute fields outside the survey and calibration
+records. A participant in both calibration and behavior appears in both source
+declarations. The ledger records shared observations as reuse and the joint
+likelihood still accounts for that participant once. A model without a measurement
+receipt uses only `observations`.
+
+Retain the returned binding identity separately and call
+`current_finite_joint_decision` with the trusted ledger head. The check refuses
+when a required source is withdrawn or superseded. The host serializes the
+current-use check and publication with ledger writes. Historical consumption of
+the retained receipt remains available after withdrawal.

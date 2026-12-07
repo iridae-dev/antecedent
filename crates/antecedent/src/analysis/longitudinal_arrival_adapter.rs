@@ -20,6 +20,37 @@ use serde::{Deserialize, Serialize};
 
 use super::joint_panel::designs::{DesignArtifactLimits, replay_native_joint_design_execution};
 
+/// Replay a retained longitudinal execution and return its independent episode IDs.
+/// The caller declares the ledger namespace for these IDs separately.
+pub fn replay_longitudinal_observation_ids_expecting(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    namespace: &str,
+    ctx: &ExecutionContext,
+) -> Result<Vec<String>, String> {
+    if namespace.trim().is_empty() || namespace.len() > 1024 {
+        return Err("longitudinal observation namespace is empty or exceeds bounds".into());
+    }
+    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
+    let replayed =
+        replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())
+            .map_err(|e| e.to_string())?;
+    let JointDesignRecipe::Longitudinal { episodes, .. } = replayed.prepared().recipe() else {
+        return Err("producer is not a compiled longitudinal episode design".into());
+    };
+    let ids = episodes
+        .iter()
+        .map(|episode| {
+            super::evidence_ledger::ObservationId::from_key(namespace, episode.id.as_bytes())
+                .to_hex()
+        })
+        .collect::<Vec<_>>();
+    if ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len() {
+        return Err("longitudinal episode identities are not unique".into());
+    }
+    Ok(ids)
+}
+
 /// The producer declaration fixed before the new episode data arrive.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +66,9 @@ pub struct LongitudinalArrivalPlan {
     /// Ordered scientific meanings of the world means. The outcome name and
     /// units are caller-attested because the numeric source does not name them.
     pub quantities: Vec<ScientificQuantityWire>,
+    /// Ledger namespace for the original episode IDs, when current use is intended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observation_namespace: Option<String>,
 }
 
 impl LongitudinalArrivalPlan {
@@ -49,6 +83,10 @@ impl LongitudinalArrivalPlan {
 
     fn coordinates(&self) -> Result<Vec<ScientificQuantity>, String> {
         if self.treatment_variable.trim().is_empty()
+            || self
+                .observation_namespace
+                .as_ref()
+                .is_some_and(|namespace| namespace.trim().is_empty() || namespace.len() > 1024)
             || self.history_variables.is_empty()
             || self.history_variables.iter().any(|name| name.trim().is_empty())
             || self

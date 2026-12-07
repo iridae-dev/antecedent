@@ -3,7 +3,7 @@
 use antecedent_kernels::numeric::CompensatedSum;
 
 use crate::evsi::{IntegrationMethod, coherent_action_means, coherent_affine_branches};
-use crate::preposterior::expected_max_affine;
+use crate::preposterior::{StatewiseConstraint, expected_max_affine, posterior_constrained_value};
 
 use super::{
     DecisionWire, EvsiCandidateWire, LawWire, MASS_TOLERANCE, PriorWire, ReplayKind, UtilityWire,
@@ -20,11 +20,36 @@ pub(super) struct Baseline {
 
 fn finite_rows(decision: &DecisionWire) -> Option<(&[Vec<f64>], usize)> {
     match (&decision.prior, &decision.utility) {
-        (PriorWire::Draws { states }, UtilityWire::Table { rows }) => {
-            Some((rows.as_slice(), states.len()))
-        }
+        (
+            PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. },
+            UtilityWire::Table { rows },
+        ) => Some((rows.as_slice(), states.len())),
         _ => None,
     }
+}
+
+fn prior_weights(decision: &DecisionWire, k: usize) -> Vec<f64> {
+    match &decision.prior {
+        PriorWire::WeightedDraws { weights, .. } => {
+            let sum: f64 = weights.iter().sum();
+            weights.iter().map(|w| w / sum).collect()
+        }
+        _ => vec![1.0 / k as f64; k],
+    }
+}
+
+pub(super) fn aligned_constraints(decision: &DecisionWire) -> Option<Vec<StatewiseConstraint>> {
+    let aligned = decision.aligned_prior.as_ref()?;
+    let state = decision.state_quantity.as_ref()?;
+    aligned
+        .lower_with_rows(
+            &decision.contract_identity,
+            &decision.utility_unit,
+            &decision.action_ids,
+            state,
+        )
+        .ok()
+        .map(|(_, _, _, constraints)| constraints)
 }
 
 fn admissible_indices(decision: &DecisionWire) -> Vec<usize> {
@@ -33,12 +58,28 @@ fn admissible_indices(decision: &DecisionWire) -> Vec<usize> {
 
 pub(super) fn baseline(decision: &DecisionWire) -> Baseline {
     if let Some((rows, k)) = finite_rows(decision) {
-        let kf = k as f64;
+        let weights = prior_weights(decision, k);
+        if let Some(constraints) = aligned_constraints(decision).filter(|c| !c.is_empty()) {
+            let (bayes, prior_best) = posterior_constrained_value(rows, &constraints, &weights)
+                .expect("validated prior feasibility");
+            let mut perfect = 0.0;
+            for (i, weight) in weights.iter().enumerate() {
+                if *weight > 0.0 {
+                    let mut point = vec![0.0; k];
+                    point[i] = 1.0;
+                    perfect += weight
+                        * posterior_constrained_value(rows, &constraints, &point)
+                            .expect("validated perfect-information feasibility")
+                            .1;
+                }
+            }
+            return Baseline { bayes, prior_best, evpi: perfect - prior_best, lines: Vec::new() };
+        }
         let adm = admissible_indices(decision);
         let mut bayes = adm[0];
         let mut prior_best = f64::NEG_INFINITY;
         for &a in &adm {
-            let eu = rows[a].iter().sum::<f64>() / kf;
+            let eu = rows[a].iter().zip(&weights).map(|(u, w)| u * w).sum::<f64>();
             if eu > prior_best {
                 prior_best = eu;
                 bayes = a;
@@ -46,12 +87,13 @@ pub(super) fn baseline(decision: &DecisionWire) -> Baseline {
         }
         let evpi = (0..k)
             .map(|draw| {
-                adm.iter()
-                    .map(|&a| rows[a][draw] - rows[bayes][draw])
-                    .fold(f64::NEG_INFINITY, f64::max)
+                weights[draw]
+                    * adm
+                        .iter()
+                        .map(|&a| rows[a][draw] - rows[bayes][draw])
+                        .fold(f64::NEG_INFINITY, f64::max)
             })
-            .sum::<f64>()
-            / kf;
+            .sum::<f64>();
         return Baseline { bayes, prior_best, evpi, lines: Vec::new() };
     }
     let (PriorWire::Normal { mean, variance }, UtilityWire::Affine { coefficients }) =
@@ -118,12 +160,27 @@ fn probabilities(values: &[f64]) -> bool {
 /// the same form); `bayes` is the Bayes action of [`baseline`].
 fn value_after(decision: &DecisionWire, likelihood: &[Vec<f64>], bayes: usize) -> Option<f64> {
     let (rows, k) = finite_rows(decision)?;
-    let kf = k as f64;
+    let weights = prior_weights(decision, k);
+    if let Some(constraints) = aligned_constraints(decision).filter(|c| !c.is_empty()) {
+        let current = posterior_constrained_value(rows, &constraints, &weights).ok()?.1;
+        let mut total = 0.0;
+        let mut mass = 0.0;
+        for likelihood_row in likelihood {
+            let joint: Vec<f64> = likelihood_row.iter().zip(&weights).map(|(p, w)| p * w).collect();
+            let probability: f64 = joint.iter().sum();
+            if probability > 0.0 {
+                total +=
+                    probability * posterior_constrained_value(rows, &constraints, &joint).ok()?.1;
+                mass += probability;
+            }
+        }
+        return ((mass - 1.0).abs() <= MASS_TOLERANCE).then_some(total - current);
+    }
     let adm = admissible_indices(decision);
     let mut total = 0.0;
     let mut mass = 0.0;
     for prow in likelihood {
-        mass += prow.iter().sum::<f64>() / kf;
+        mass += prow.iter().zip(&weights).map(|(p, w)| p * w).sum::<f64>();
         total += adm
             .iter()
             .map(|&a| {
@@ -131,9 +188,9 @@ fn value_after(decision: &DecisionWire, likelihood: &[Vec<f64>], bayes: usize) -
                     .iter()
                     .zip(&rows[bayes])
                     .zip(prow)
-                    .map(|((u, best), p)| (u - best) * p)
+                    .zip(&weights)
+                    .map(|(((u, best), p), w)| (u - best) * p * w)
                     .sum::<f64>()
-                    / kf
             })
             .fold(f64::NEG_INFINITY, f64::max);
     }
@@ -149,11 +206,11 @@ fn column_masses_ok(likelihood: &[Vec<f64>], k: usize) -> bool {
 
 /// Likelihood `[y][k]` implied by an attested posterior, with coherence checked.
 fn posterior_to_likelihood(
-    k: usize,
+    prior: &[f64],
     predictive: &[f64],
     posterior: &[Vec<f64>],
 ) -> Option<Vec<Vec<f64>>> {
-    let kf = k as f64;
+    let k = prior.len();
     if !probabilities(predictive)
         || !rectangular(posterior, predictive.len(), k)
         || !posterior.iter().all(|row| probabilities(row))
@@ -164,7 +221,7 @@ fn posterior_to_likelihood(
     }
     for col in 0..k {
         let recovered: f64 = predictive.iter().zip(posterior).map(|(p, row)| p * row[col]).sum();
-        if (recovered - 1.0 / kf).abs() > MASS_TOLERANCE {
+        if (recovered - prior[col]).abs() > MASS_TOLERANCE {
             return None;
         }
     }
@@ -172,7 +229,9 @@ fn posterior_to_likelihood(
         predictive
             .iter()
             .zip(posterior)
-            .map(|(p, row)| row.iter().map(|q| kf * p * q).collect())
+            .map(|(p, row)| {
+                row.iter().zip(prior).map(|(q, w)| if *w > 0.0 { p * q / w } else { 0.0 }).collect()
+            })
             .collect(),
     )
 }
@@ -226,8 +285,9 @@ pub(super) fn recompute(
             })
         }
         (LawWire::Binomial, IntegrationMethod::Exact) => {
-            let PriorWire::Draws { states } = &decision.prior else {
-                return Err("law");
+            let states = match &decision.prior {
+                PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. } => states,
+                _ => return Err("law"),
             };
             let Ok(n_us) = usize::try_from(n) else {
                 return Err("law");
@@ -265,10 +325,14 @@ pub(super) fn recompute(
             LawWire::FinitePosterior { statistics, predictive, posterior },
             IntegrationMethod::Exact,
         ) => {
+            if matches!(decision.prior, PriorWire::WeightedDraws { .. }) {
+                return Err("weighted_external_posterior");
+            }
             if statistics.len() != predictive.len() || statistics.is_empty() {
                 return Err("law");
             }
-            let table = posterior_to_likelihood(k, predictive, posterior).ok_or("law")?;
+            let table = posterior_to_likelihood(&prior_weights(decision, k), predictive, posterior)
+                .ok_or("law")?;
             let gain = value_after(decision, &table, base.bayes).ok_or("law")?;
             Ok(Recomputed {
                 evsi: Some(gain),

@@ -1473,6 +1473,12 @@ impl core::clone::Clone for antecedent::analysis::fallback::FailureCapabilityPar
 impl core::clone::Clone for antecedent::analysis::file_table::GaussianSummarySpec
 impl core::clone::Clone for antecedent::analysis::file_table::RowFault
 impl core::clone::Clone for antecedent::analysis::file_table::SummaryMissing
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::DecisionReceipt
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::MeasurementBinding
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::Projection
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::Request
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::Row
+impl core::clone::Clone for antecedent::analysis::finite_joint_observation::Variable
 impl core::clone::Clone for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement
 impl core::clone::Clone for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
 impl core::clone::Clone for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport
@@ -2800,6 +2806,7 @@ impl core::cmp::PartialEq for antecedent::analysis::evidence_ledger::PooledInter
 impl core::cmp::PartialEq for antecedent::analysis::file_table::GaussianSummarySpec
 impl core::cmp::PartialEq for antecedent::analysis::file_table::RowFault
 impl core::cmp::PartialEq for antecedent::analysis::file_table::SummaryMissing
+impl core::cmp::PartialEq for antecedent::analysis::finite_joint_observation::MeasurementBinding
 impl core::cmp::PartialEq for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
 impl core::cmp::PartialEq for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport
 impl core::cmp::PartialEq for antecedent::analysis::graph_imputation::GraphImputationExpectation
@@ -4362,6 +4369,12 @@ impl core::fmt::Debug for antecedent::analysis::file_table::GaussianSummarySpec
 impl core::fmt::Debug for antecedent::analysis::file_table::PushdownCheckError
 impl core::fmt::Debug for antecedent::analysis::file_table::RowFault
 impl core::fmt::Debug for antecedent::analysis::file_table::SummaryMissing
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::DecisionReceipt
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::MeasurementBinding
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::Projection
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::Request
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::Row
+impl core::fmt::Debug for antecedent::analysis::finite_joint_observation::Variable
 impl core::fmt::Debug for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement
 impl core::fmt::Debug for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError
 impl core::fmt::Debug for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
@@ -6252,6 +6265,13 @@ impl core::marker::Freeze for antecedent::analysis::file_table::FileTableError [
 impl core::marker::Freeze for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::marker::Freeze for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::marker::Freeze for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::marker::Freeze for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::marker::Freeze for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::marker::Freeze for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::marker::Freeze for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -7803,6 +7823,13 @@ impl core::marker::Send for antecedent::analysis::file_table::FileTableError [au
 impl core::marker::Send for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::marker::Send for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::marker::Send for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::marker::Send for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::marker::Send for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::marker::Send for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::marker::Send for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -8933,6 +8960,7 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::evidence_ledger
 impl core::marker::StructuralPartialEq for antecedent::analysis::file_table::GaussianSummarySpec
 impl core::marker::StructuralPartialEq for antecedent::analysis::file_table::RowFault
 impl core::marker::StructuralPartialEq for antecedent::analysis::file_table::SummaryMissing
+impl core::marker::StructuralPartialEq for antecedent::analysis::finite_joint_observation::MeasurementBinding
 impl core::marker::StructuralPartialEq for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
 impl core::marker::StructuralPartialEq for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport
 impl core::marker::StructuralPartialEq for antecedent::analysis::graph_imputation::GraphImputationExpectation
@@ -10102,6 +10130,13 @@ impl core::marker::Sync for antecedent::analysis::file_table::FileTableError [au
 impl core::marker::Sync for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::marker::Sync for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::marker::Sync for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::marker::Sync for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::marker::Sync for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::marker::Sync for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::marker::Sync for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -11677,6 +11712,13 @@ impl core::marker::Unpin for antecedent::analysis::file_table::FileTableError [a
 impl core::marker::Unpin for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::marker::Unpin for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::marker::Unpin for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::marker::Unpin for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::marker::Unpin for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::marker::Unpin for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::marker::Unpin for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -13219,6 +13261,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_tabl
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -14702,6 +14751,13 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::GaussianSummarySpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::PushdownCheckError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::SummaryMissing [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::DecisionReceipt [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::MeasurementBinding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::Projection [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::Request [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::ResultLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::Row [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::finite_joint_observation::Variable [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval [auto]
@@ -15566,6 +15622,12 @@ impl serde_core::ser::Serialize for antecedent::analysis::events::ReleaseCompari
 impl serde_core::ser::Serialize for antecedent::analysis::events::ReleaseComparisonRequest
 impl serde_core::ser::Serialize for antecedent::analysis::events::ReliabilityBin
 impl serde_core::ser::Serialize for antecedent::analysis::events::StructuralReading
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::DecisionReceipt
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::MeasurementBinding
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::Projection
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::Request
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::Row
+impl serde_core::ser::Serialize for antecedent::analysis::finite_joint_observation::Variable
 impl serde_core::ser::Serialize for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
 impl serde_core::ser::Serialize for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport
 impl serde_core::ser::Serialize for antecedent::analysis::graph_imputation_effect_decision::GaussianPredictivePolicy
@@ -15927,6 +15989,12 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::events::Pat
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::events::ReleaseComparisonRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::evidence_plan::EvidenceValueRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::evidence_plan::StudyValueWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::DecisionReceipt
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::MeasurementBinding
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::Projection
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::Request
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::Row
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::finite_joint_observation::Variable
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::graph_imputation_effect_decision::GaussianPredictivePolicy
@@ -18051,7 +18119,10 @@ pub field antecedent::analysis::categorical_posterior_candidate::CategoricalPost
 pub field antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise::design: antecedent_core::sampling_design::SamplingDesign
 pub field antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise::subject_ids: alloc::vec::Vec<alloc::string::String>
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::active_arm: usize
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::active_quantity: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::control_arm: usize
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::control_quantity: core::option::Option<antecedent_io_core::quantity_wire::ScientificQuantityWire>
+pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::include_contrast: bool
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::participant_cap: u32
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::participant_namespace: alloc::string::String
 pub field antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire::procedure_identity: alloc::string::String
@@ -18851,6 +18922,37 @@ pub field antecedent::analysis::file_table::GaussianSummarySpec::intercept: bool
 pub field antecedent::analysis::file_table::GaussianSummarySpec::missing: antecedent::analysis::file_table::SummaryMissing
 pub field antecedent::analysis::file_table::GaussianSummarySpec::response: alloc::string::String
 pub field antecedent::analysis::file_table::GaussianSummarySpec::weight: core::option::Option<alloc::string::String>
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::artifact: alloc::vec::Vec<u8>
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::model_identity: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::recorded_levels: [u16; 2]
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::recorded_variable: usize
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::reference_levels: [u16; 2]
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::reference_variable: usize
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::retained_identity: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::MeasurementBinding::validation_population: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Projection::level: usize
+pub field antecedent::analysis::finite_joint_observation::Projection::quantity: antecedent_io_core::quantity_wire::ScientificQuantityWire
+pub field antecedent::analysis::finite_joint_observation::Projection::variable: usize
+pub field antecedent::analysis::finite_joint_observation::Request::hypotheses: alloc::vec::Vec<alloc::vec::Vec<alloc::vec::Vec<f64>>>
+pub field antecedent::analysis::finite_joint_observation::Request::iid_assumption: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Request::measurement: core::option::Option<antecedent::analysis::finite_joint_observation::MeasurementBinding>
+pub field antecedent::analysis::finite_joint_observation::Request::missingness_assumption: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Request::populations: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::finite_joint_observation::Request::prior: alloc::vec::Vec<f64>
+pub field antecedent::analysis::finite_joint_observation::Request::projections: alloc::vec::Vec<antecedent::analysis::finite_joint_observation::Projection>
+pub field antecedent::analysis::finite_joint_observation::Request::rows: alloc::vec::Vec<antecedent::analysis::finite_joint_observation::Row>
+pub field antecedent::analysis::finite_joint_observation::Request::target_population: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Request::transport_assumption: core::option::Option<alloc::string::String>
+pub field antecedent::analysis::finite_joint_observation::Request::variables: alloc::vec::Vec<antecedent::analysis::finite_joint_observation::Variable>
+pub field antecedent::analysis::finite_joint_observation::ResultLaw::law: antecedent_io_core::distribution_artifact::DistributionArtifact
+pub field antecedent::analysis::finite_joint_observation::ResultLaw::source_identity: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Row::key: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Row::namespace: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Row::population: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Row::values: alloc::vec::Vec<core::option::Option<u16>>
+pub field antecedent::analysis::finite_joint_observation::Variable::id: alloc::string::String
+pub field antecedent::analysis::finite_joint_observation::Variable::levels: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::finite_joint_observation::Variable::role: alloc::string::String
 pub field antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval::calibration: alloc::string::String
 pub field antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval::lower: f64
 pub field antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval::nominal_level: f64
@@ -19391,6 +19493,7 @@ pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::source
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRequest::varying: &'a str
 pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::design: antecedent_estimate::joint_design::longitudinal::LongitudinalJointDesign
 pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::history_variables: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::observation_namespace: core::option::Option<alloc::string::String>
 pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::prior: antecedent_estimate::joint_design::longitudinal::LongitudinalDirichletPrior
 pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::quantities: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>
 pub field antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan::treatment_variable: alloc::string::String
@@ -23173,6 +23276,11 @@ pub fn <antecedent::analysis::file_table::GaussianSummarySpec>::fn design_column
 pub fn <antecedent::analysis::file_table::GaussianSummarySpec>::fn new(covariates: alloc::vec::Vec<alloc::string::String>, response: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent::analysis::file_table::SummaryMissing>::const fn as_str(self) -> &'static str
 pub fn <antecedent::analysis::file_table::SummaryMissing>::fn from_name(name: &str) -> core::option::Option<Self>
+pub fn <antecedent::analysis::finite_joint_observation::DecisionReceipt>::const fn request(&self) -> &antecedent::analysis::finite_joint_observation::Request
+pub fn <antecedent::analysis::finite_joint_observation::DecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_measurement: core::option::Option<&antecedent::analysis::finite_joint_observation::MeasurementBinding>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent_io_core::distribution_artifact::DistributionArtifact), alloc::string::String>
+pub fn <antecedent::analysis::finite_joint_observation::DecisionReceipt>::fn contract(&self) -> core::result::Result<antecedent_design::decision_contract::DecisionContract, alloc::string::String>
+pub fn <antecedent::analysis::finite_joint_observation::DecisionReceipt>::fn produce(request: antecedent::analysis::finite_joint_observation::Request, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent_io_core::distribution_artifact::DistributionArtifact), alloc::string::String>
+pub fn <antecedent::analysis::finite_joint_observation::DecisionReceipt>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
 pub fn <antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement>::fn calibration_basis(&self, outcome_level: &str, level: f64) -> core::result::Result<antecedent_io_core::calibration::CalibrationBasisWire, antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError>
 pub fn <antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement>::fn consume(&self, bytes: &[u8], expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport, antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError>
 pub fn <antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementReport, antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementError>
@@ -25328,6 +25436,7 @@ pub fn antecedent::analysis::file_table::checked_projection(closure: &antecedent
 pub fn antecedent::analysis::file_table::checked_push_filter(closure: &antecedent_data::column_closure::ColumnClosure, frame: &antecedent_data::column_closure::ObservationFrame, filter: &antecedent_data::column_closure::ColumnFilter) -> core::result::Result<antecedent_data::column_closure::Cohort, antecedent::analysis::file_table::PushdownCheckError>
 pub fn antecedent::analysis::file_table::summarize_weighted_gaussian(file: &antecedent_data::file_source::TableFile, spec: &antecedent::analysis::file_table::GaussianSummarySpec, control: antecedent_io_core::capacity_account::weighted_gaussian_capacity::CapacityControl, options: &antecedent_io_core::capacity_account::weighted_gaussian_capacity::CapacityOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::file_table::FileGaussianSummary, antecedent::analysis::file_table::FileTableError>
 pub fn antecedent::analysis::finite_discrete_contrast(counts: [u64; 8], draws: impl core::iter::traits::collect::IntoIterator<Item = ([u64; 8], f64)>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FiniteDiscreteContrast, antecedent::CausalError>
+pub fn antecedent::analysis::finite_joint_observation::evaluate(request: &antecedent::analysis::finite_joint_observation::Request, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::finite_joint_observation::ResultLaw, alloc::string::String>
 pub fn antecedent::analysis::forecast_law_from_sample(output: &antecedent_contract::callback_protocol::query::ValidatedOutput) -> core::result::Result<antecedent_validate::predictive_assessment::law::ForecastLaw, antecedent_contract::external_refusal::ExternalRefusal>
 pub fn antecedent::analysis::graph_imputation::consume(bytes: &[u8], expected: antecedent::analysis::graph_imputation::GraphImputationExpectation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::graph_imputation::GraphImputationPoint, antecedent::analysis::graph_imputation::GraphImputationError>
 pub fn antecedent::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision(producer: antecedent::analysis::graph_imputation::CompiledGraphImputation, target: antecedent_io::measured_inference::graph_candidate::TransportStandardization, quantities: [antecedent_contract::quantity::ScientificQuantity; 2], decision: antecedent_design::decision_contract::DecisionContract) -> core::result::Result<antecedent::analysis::graph_imputation_effect_decision::CompiledGraphImputationWorldDecision, antecedent::analysis::graph_imputation_effect_decision::GraphImputationEffectDecisionError>
@@ -25441,6 +25550,7 @@ pub fn antecedent::analysis::kernel_programs::patient_surrogate::consume_patient
 pub fn antecedent::analysis::latent_soft_intervention::replay_forecast(bytes: &[u8], expected: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention, antecedent::CausalError>
 pub fn antecedent::analysis::learned_joint_scope::learned_joint_transport_scope_refusal(request: &antecedent::analysis::learned_joint_scope::LearnedJointRequest<'_>) -> core::option::Option<antecedent::analysis::learned_joint_scope::LearnedJointRefusal>
 pub fn antecedent::analysis::legacy_posterior::convert_legacy_posterior(legacy: &antecedent_io_core::container::EncodedArtifact, expected: antecedent_io_core::distribution_artifact::DistributionIdentity, bindings: &[antecedent_io_core::distribution_artifact::LegacyPosteriorBinding]) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
+pub fn antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_observation_ids_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, namespace: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, alloc::string::String>
 pub fn antecedent::analysis::longitudinal_joint_sensitivity::compile_longitudinal_joint_sensitivity(spec: antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivitySpec, rows: impl core::convert::Into<alloc::sync::Arc<[antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSubject]>>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
 pub fn antecedent::analysis::longitudinal_joint_sensitivity::consume_longitudinal_joint_sensitivity(bytes: &[u8], expected: antecedent_core::identity::SemanticDigest, expected_program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
 pub fn antecedent::analysis::matching_posterior_refusal::matching_posterior_refusal(setting: antecedent::analysis::matching_posterior_refusal::MatchingSetting) -> antecedent::CausalError
@@ -25933,6 +26043,7 @@ pub mod antecedent::analysis::evidence_ledger
 pub mod antecedent::analysis::evidence_plan
 pub mod antecedent::analysis::fallback
 pub mod antecedent::analysis::file_table
+pub mod antecedent::analysis::finite_joint_observation
 pub mod antecedent::analysis::fitted_dependent_measurement
 pub mod antecedent::analysis::graph_falsification
 pub mod antecedent::analysis::graph_imputation
@@ -27211,6 +27322,14 @@ pub struct antecedent::analysis::evidence_plan::StudyValueWire
 pub struct antecedent::analysis::fallback::FailureCapabilityParts
 pub struct antecedent::analysis::file_table::FileGaussianSummary
 pub struct antecedent::analysis::file_table::GaussianSummarySpec
+pub struct antecedent::analysis::finite_joint_observation::DecisionReceipt
+pub struct antecedent::analysis::finite_joint_observation::DecisionReceipt has private fields
+pub struct antecedent::analysis::finite_joint_observation::MeasurementBinding
+pub struct antecedent::analysis::finite_joint_observation::Projection
+pub struct antecedent::analysis::finite_joint_observation::Request
+pub struct antecedent::analysis::finite_joint_observation::ResultLaw
+pub struct antecedent::analysis::finite_joint_observation::Row
+pub struct antecedent::analysis::finite_joint_observation::Variable
 pub struct antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement
 pub struct antecedent::analysis::fitted_dependent_measurement::CompiledFittedDependentMeasurement has private fields
 pub struct antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementInterval
@@ -28595,6 +28714,8 @@ pub use antecedent::analysis::adaptive_inference::InterimEvidence = antecedent_c
 pub use antecedent::analysis::adaptive_inference::MonitoringStrategy = antecedent_contract::adaptive_design::MonitoringStrategy
 pub use antecedent::analysis::adaptive_inference::OutcomeAvailability = antecedent_contract::adaptive_design::OutcomeAvailability
 pub use antecedent::analysis::adaptive_inference::OutcomeStructure = antecedent_contract::adaptive_design::OutcomeStructure
+pub use antecedent::analysis::adaptive_inference::ParticipantAggregateSource = antecedent_contract::adaptive_design::ParticipantAggregateSource
+pub use antecedent::analysis::adaptive_inference::ParticipantSourceRow = antecedent_contract::adaptive_design::ParticipantSourceRow
 pub use antecedent::analysis::adaptive_inference::PolicyEpoch = antecedent_contract::adaptive_design::PolicyEpoch
 pub use antecedent::analysis::adaptive_inference::ProcedureCell = antecedent_contract::adaptive_design::ProcedureCell
 pub use antecedent::analysis::adaptive_inference::ProcedureComponent = antecedent_contract::adaptive_design::ProcedureComponent
@@ -30946,6 +31067,7 @@ pub use antecedent::contract::check_rows_pairable_across = antecedent_contract::
 pub use antecedent::contract::claim::ClaimFreshness = antecedent_contract::claim::ClaimFreshness
 pub use antecedent::contract::evidence_ledger::EffectiveObservations = antecedent_contract::evidence_ledger::EffectiveObservations
 pub use antecedent::contract::evidence_ledger::ResultId = antecedent_contract::evidence_ledger::ResultId
+pub use antecedent::contract::evidence_ledger::SynthesisOperation = antecedent_contract::evidence_ledger::SynthesisOperation
 pub use antecedent::contract::evidence_ledger::parse_digest_hex = antecedent_contract::evidence_ledger::parse_digest_hex
 pub use antecedent::contract::interval_refusal = antecedent_contract::interval_refusal
 pub use antecedent::contract::label_coordinates = antecedent_contract::label_coordinates
@@ -31012,6 +31134,10 @@ pub use antecedent::data::MissingnessAssumption = antecedent_data::MissingnessAs
 pub use antecedent::data::OwnedColumn = antecedent_data::OwnedColumn
 pub use antecedent::data::OwnedColumnarStorage = antecedent_data::OwnedColumnarStorage
 pub use antecedent::data::PreparationLineage = antecedent_data::preparation_lineage::PreparationLineage
+pub use antecedent::data::PreparedRecurrent = antecedent_data::recurrent::PreparedRecurrent
+pub use antecedent::data::RecurrentError = antecedent_data::recurrent::RecurrentError
+pub use antecedent::data::RecurrentEstimand = antecedent_data::recurrent::RecurrentEstimand
+pub use antecedent::data::RecurrentInput = antecedent_data::recurrent::RecurrentInput
 pub use antecedent::data::RowAccounting = antecedent_data::RowAccounting
 pub use antecedent::data::SamplingRegularity = antecedent_data::SamplingRegularity
 pub use antecedent::data::TableView = antecedent_data::TableView
@@ -31028,6 +31154,7 @@ pub use antecedent::data::arrow_c::FfiArrowArray = antecedent_data::FfiArrowArra
 pub use antecedent::data::arrow_c::FfiArrowArrayStream = antecedent_data::arrow_ffi::FfiArrowArrayStream
 pub use antecedent::data::arrow_c::FfiArrowSchema = antecedent_data::FfiArrowSchema
 pub use antecedent::data::arrow_c::load_numeric_columns = antecedent_data::arrow_adapter::load_numeric_columns
+pub use antecedent::data::prepare_recurrent = antecedent_data::recurrent::prepare_recurrent
 pub use antecedent::decision_evidence::JointClusterContrast = antecedent_estimate::randomized_joint::JointClusterContrast
 pub use antecedent::design::AdaptivePolicyError = antecedent_design::adaptive_policy::AdaptivePolicyError
 pub use antecedent::design::AdaptivePolicyFamily = antecedent_design::adaptive_policy::AdaptivePolicyFamily

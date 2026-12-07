@@ -1,0 +1,41 @@
+feature_id = "adaptive_inference.aligned_arrival_posterior"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The aligned route replays the participant source and adaptive protocol, then uses the retained declared or estimated response correlation and resolved arm priors. All arms inform an estimated shared correlation even when the decision reads only two arm rates.",
+  "The result is a deterministic finite approximation over posterior arm rates, with an optional contrast evaluated on the same row. Its semantic role is posterior parameter uncertainty. Standalone replay is historical and calibration remains unmeasured.",
+  "Declared zero correlation retains its original equally weighted Beta quantile grid. Correlated support retains each native quadrature node's posterior mass and compresses the conditional arm grids to equal-mass bins represented by conditional means within a total support bound of 65,536 rows.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_adaptive_proposal_arrival.py", "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Use the existing participant posterior quadrature for both fixed and estimated response correlation. The projection preserves the correlated model's first moments and mixed first moment of two rates up to the arithmetic of the original quadrature. Independent numerical integration checks a nonlinear decision, including a nonzero centered cross moment under shared estimated correlation."
+no_independent_algorithm = "Reuses retained monitoring replay, the native correlation and arm density integrals, and the ordinary decision evaluator. Conditional grid compression is an explicitly approximate representation of the posterior for general functionals."
+covered_by = ["adaptive_inference.analysis_contract", "propagation_chain.adaptive_participant_procedure", "structural.observation_posterior_update"]
+derivation = "At a native correlation node r, the posterior node weight is proportional to the prior quadrature mass for r times the product of all arms' marginal likelihoods. Normalize each chosen arm's conditional quadrature at r. Compute conditional bin means by allocating the original quadrature masses to equal-mass bins. Each Cartesian pair of these bins at r carries the posterior node weight divided by the product of the bin counts. This preserves first moments and the mixed first moment within each component because the two rates are independent conditional on r. The mixture pairs the rates within each r and the contrast is evaluated on each aligned row."
+record_sha256 = "4acca650c34a2d7249fb52dfdcee695ea109fd994c9fcf72cb0c609a9bafbeb1"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
+items = ["fn replay_adaptive_arrival"]
+sha256 = "2de16791dd8b936775fce68643fcdceadcc479ff0f8ecacf5fb239230ba83f5d"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"
+items = ["fn conditional_bins", "fn joint_rate_support_inner", "fn joint_rate_support_within", "fn support_preserves_quadrature_moments_and_shared_correlation", "fn joint_support_respects_admission_and_cancellation"]
+sha256 = "f51344d27015f85b678c3e8cf43f7f13b170ad27ce7783eab439ddea98cd0a82"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_adaptive_proposal_arrival.py"
+items = ["fn shared_correlation_oracle", "fn test_adaptive_aligned_arm_rates_support_nonlinear_decision_and_replay", "fn test_adaptive_arm_coordinates_refuse_realized_outcome_demand", "fn test_independent_adaptive_joint_posterior_replays"]
+sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"

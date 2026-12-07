@@ -9577,20 +9577,39 @@ def estimate_proposal_arrival(
 def require_arrival_variable_schema(repair: bytes, graph_names: list[str]) -> None: ...
 def adaptive_arrival_plan_identity(plan_json: str) -> str: ...
 def longitudinal_arrival_plan_identity(plan_json: str) -> str: ...
+def replay_longitudinal_episode_ids(artifact: bytes, retained_id: str, namespace: str, seed: int) -> list[str]: ...
 def checked_longitudinal_proposal_arrival_decision(
-    repair: bytes, ranking: bytes, artifact: bytes, delivery_json: str,
-    proposal: str, contract_json: str, seed: int,
+    repair: bytes,
+    ranking: bytes,
+    artifact: bytes,
+    delivery_json: str,
+    proposal: str,
+    contract_json: str,
+    seed: int,
 ) -> tuple[str, bytes, str]: ...
 def checked_adaptive_proposal_arrival_decision(
-    repair: bytes, ranking: bytes, artifact: bytes, delivery_json: str,
-    proposal: str, contract_json: str, seed: int,
+    repair: bytes,
+    ranking: bytes,
+    artifact: bytes,
+    delivery_json: str,
+    proposal: str,
+    contract_json: str,
+    seed: int,
 ) -> tuple[str, bytes, str]: ...
 def checked_proposal_arrival_decision(
-    active: bytes, control: bytes, active_id: str, control_id: str,
-    proposal: str, contract_json: str, seed: int,
+    active: bytes,
+    control: bytes,
+    active_id: str,
+    control_id: str,
+    proposal: str,
+    contract_json: str,
+    seed: int,
 ) -> tuple[str, bytes, str]: ...
 def consume_checked_proposal_arrival_decision(
-    artifact: bytes, retained_id: str, proposal: str, seed: int,
+    artifact: bytes,
+    retained_id: str,
+    proposal: str,
+    seed: int,
 ) -> tuple[str, str, str]: ...
 def consume_proposal_arrival(artifact: bytes, expected_proposal: str, seed: int) -> str: ...
 def review_effect_constancy(artifact: bytes, identity_json: str, request_json: str) -> str: ...
@@ -10008,6 +10027,21 @@ def compile_transport_response_grid(
     weighting: str = "observed",
     seed: int = 0,
 ) -> NativeCompiledTransportResponseGrid: ...
+def finite_joint_decision_produce(
+    request_json: str,
+    contract_json: str,
+    seed: int,
+    bridge_receipt: bytes | None = None,
+    bridge_retained: str | None = None,
+    mapping_json: str | None = None,
+) -> tuple[str, str, JointDistributionArtifact, list[int]]: ...
+def finite_joint_decision_consume(
+    receipt: bytes,
+    retained_identity: str,
+    seed: int,
+    *,
+    with_evidence: bool = False,
+) -> tuple[str, str, JointDistributionArtifact, str | None]: ...
 
 class PreparedBridgeHandle:
     def contract_json(self) -> str: ...
@@ -10015,12 +10049,19 @@ class PreparedBridgeHandle:
     def transported(self) -> bool: ...
     def derive(self, source_json: str) -> tuple[BridgedClaimHandle | None, str | None]: ...
     def derive_measurement(
-        self, artifact: bytes, retained_identity: str, model_identity: str,
-        models_json: str, structure_json: str | None, binding_json: str,
+        self,
+        artifact: bytes,
+        retained_identity: str,
+        model_identity: str,
+        models_json: str,
+        structure_json: str | None,
+        binding_json: str,
         transport_identity: str,
     ) -> tuple[BridgedClaimHandle, list[int]]: ...
     def consume_measurement(
-        self, receipt: bytes, retained_identity: str,
+        self,
+        receipt: bytes,
+        retained_identity: str,
     ) -> BridgedClaimHandle: ...
     def with_contract(
         self, contract_json: str
@@ -10628,6 +10669,10 @@ class EvidenceLedgerHandle:
         self, source: str, label: str, kind: str, observation_ids: list[str]
     ) -> bool: ...
     def result_matches_repeat(self, result: str, label: str, source: str) -> bool: ...
+    def result_matches_repeated_sources(
+        self, result: str, label: str, sources: list[str]
+    ) -> bool: ...
+    def source_matches_transform(self, source: str, parent: str, identity: str) -> bool: ...
     def result_json(self, result: str) -> str | None: ...
     def standing(self, result: str) -> str | None: ...
     def add_source(self, declaration_json: str) -> tuple[str | None, str | None]: ...
@@ -10756,7 +10801,8 @@ def adaptive_inference_prepare(
     declaration_json: str,
 ) -> tuple[AdaptiveInferenceHandle | None, str | None]: ...
 def adaptive_monitoring_contract_consume(
-    artifact: bytes, expected_identity: str | None = None,
+    artifact: bytes,
+    expected_identity: str | None = None,
     expected_source_identity: str | None = None,
 ) -> tuple[ConsumedMonitoringContractHandle | None, str | None]: ...
 def adaptive_inference_result_consume(
@@ -14896,14 +14942,19 @@ def integrated_schedule_decision_consume(
     cancel: CancellationToken | None = None,
     memory_bytes: int | None = None,
 ) -> tuple[str | None, str | None]: ...
-
-
 def prepare_temporal_panel(request: str) -> str: ...
-
-
 def recurrent_table(
-    names: Sequence[str], columns: Sequence[Sequence[float]], units: Sequence[str], boundaries: Sequence[float],
-    counts: Sequence[Sequence[int]], at_risk: Sequence[Sequence[bool]], observed: Sequence[Sequence[bool]],
-    independent_units: bool, risk_is_outcome: bool, within_unit_dependence: str, estimand: str, outcome_name: str,
+    names: Sequence[str],
+    columns: Sequence[Sequence[float]],
+    units: Sequence[str],
+    boundaries: Sequence[float],
+    counts: Sequence[Sequence[int]],
+    at_risk: Sequence[Sequence[bool]],
+    observed: Sequence[Sequence[bool]],
+    independent_units: bool,
+    risk_is_outcome: bool,
+    within_unit_dependence: str,
+    estimand: str,
+    outcome_name: str,
     source_snapshot: str,
 ) -> tuple[_TableSnapshot, str, int, int, float, float]: ...

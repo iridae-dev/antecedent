@@ -331,7 +331,10 @@ class DesignDecision:
         A joint prior uses the contract utility evaluated on each aligned draw.
         Set ``state`` to the coordinate the study's signal measures. The ranker
         retains the complete prior and decision so replay can reconstruct every
-        utility, including when several rows share the signal state.
+        utility, including when several rows share the signal state. Unequal prior
+        weights and hard constraints remain paired with those rows. A constrained
+        ranking requires a finite likelihood signal and feasible actions for every
+        positive-probability posterior and perfect-information state.
 
         A scalar prior values information about one state on which every action's
         utility is affine, ``intercept + slope * state``. This reads each action's
@@ -343,8 +346,8 @@ class DesignDecision:
         Raises:
             CausalTypeError: ``contract`` is not a ``decision.Contract`` or ``prior`` is not
                 a :class:`StatePrior` or :class:`JointDistributionArtifact`.
-            CausalValueError: the criterion is not ``expected_utility``; the contract has hard
-                constraints (study ranking does not carry them); ``state`` cannot be inferred;
+            CausalValueError: the criterion is not ``expected_utility``; a scalar prior is used
+                with hard constraints; ``state`` cannot be inferred;
                 or an action's utility is not affine in the state (the message names the
                 action and why: a nonlinear product, a ``max``/``min`` of the state, or an
                 input that is not the state quantity).
@@ -360,7 +363,7 @@ class DesignDecision:
             raise CausalValueError(
                 f"study ranking values expected utility; the contract's criterion is {criterion!r}"
             )
-        if contract.constraints:
+        if contract.constraints and not isinstance(prior, JointDistributionArtifact):
             raise CausalValueError(
                 "study ranking does not carry hard constraints; the contract declares "
                 f"{[c.id for c in contract.constraints]}"
@@ -381,10 +384,18 @@ class DesignDecision:
                 raise CausalValueError("an aligned decision prior needs joint draws")
             if ordinary.identity != contract.identity:
                 raise CausalValueError("the aligned prior needs the ordinary terminal contract")
+            if prior.semantic not in _BELIEF_MEANINGS:
+                raise CausalValueError("an aligned decision prior must be a belief")
+            if prior.supported is not None and not all(prior.supported):
+                raise CausalValueError("draws marked unsupported cannot form a state prior")
+            if state not in prior.quantities:
+                raise CausalValueError("the state is not one of the distribution's quantities")
             return cls(
                 contract=ordinary,
                 actions=(),
-                prior=StatePrior.from_distribution(prior, state),
+                prior=StatePrior.draws(
+                    [float(v) for v in np.asarray(prior)[:, prior.quantities.index(state)]]
+                ),
                 state=state,
                 _aligned_prior=prior,
             )

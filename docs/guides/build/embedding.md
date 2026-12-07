@@ -331,6 +331,12 @@ the original repair and ranking artifacts and the monitoring artifact's byte,
 contract, and participant-source identities. Bind the plan to the candidate
 before ranking. See [adaptive randomized trial arrival](../../conformance/proposals__arrival.md#adaptive-randomized-trials).
 
+For longitudinal observations, retain the aligned prior from the original ranking,
+the native longitudinal evidence artifact and its separate byte identity. Declare
+the observation namespace in the plan before ranking. Register the arrival with its
+exact replayed episode membership to enable the same current-use check. See
+[longitudinal joint arrival](../../conformance/proposals__arrival.md#longitudinal-joint-arrival).
+
 For current publication of fixed and adaptive trial results, use the binding from
 `arrival_ledger.register_arrival_decision` and retain its identity separately.
 Pass the trusted current ledger head to `current_arrival_decision`. Check the
@@ -339,6 +345,22 @@ Withdrawal blocks current publication while the historical receipt remains
 replayable. The host supplies the ledger observation keys. For adaptive delivery,
 registration verifies their exact membership against the replayed participant
 source. See [proposal arrival and current standing](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives).
+
+### Hand off preparation, scientific bridges, and policies
+
+Keep the original timestamped source snapshot with its preparation identity when
+a compiled study uses a prepared table or history. For a finite joint decision
+from shared measurement and behavior observations, retain the original
+measurement bridge receipt and its identity before producing the decision. A
+receiving worker can replay the decision with `consume_finite_joint_decision`
+and the independently retained identity of the new receipt. See
+[timestamped observation preparation](../temporal-designs.md#prepare-timestamped-observations)
+and [joint measurement and behavior observations](../../scientific-bridges.md#joint-inference-from-shared-measurement-and-behavior-observations).
+
+For retained policy deployment, keep the evaluated policy identity, expected
+model, and evidence binding. Check `decision_at` with the trusted ledger head in
+the same host transaction as publication. See
+[retained policy decisions](../../sequential-evaluation.md#artifact).
 
 ### Resume from a retained checkpoint after worker termination
 

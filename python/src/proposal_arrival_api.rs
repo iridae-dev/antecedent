@@ -376,6 +376,27 @@ fn longitudinal_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
 }
 
 #[pyfunction]
+fn replay_longitudinal_episode_ids(
+    py: Python<'_>,
+    artifact: &[u8],
+    retained_id: &str,
+    namespace: &str,
+    seed: u64,
+) -> PyResult<Vec<String>> {
+    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_id)
+        .map_err(|e| value_err(e.to_string()))?;
+    let bytes = artifact.to_vec();
+    let namespace = namespace.to_owned();
+    let ctx = crate::execution_api::context(seed);
+    detach_catch(py, move || {
+        antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_observation_ids_expecting(
+            &bytes, &retained, &namespace, &ctx,
+        )
+        .map_err(value_err)
+    })
+}
+
+#[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn checked_longitudinal_proposal_arrival_decision(
     py: Python<'_>,
@@ -561,6 +582,7 @@ fn consume_checked_proposal_arrival_decision(
     })
 }
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(replay_longitudinal_episode_ids, m)?)?;
     m.add_function(wrap_pyfunction!(longitudinal_arrival_plan_identity, m)?)?;
     m.add_function(wrap_pyfunction!(checked_longitudinal_proposal_arrival_decision, m)?)?;
     m.add_function(wrap_pyfunction!(adaptive_arrival_plan_identity, m)?)?;

@@ -835,6 +835,7 @@ impl core::clone::Clone for antecedent_design::preference_set_learning::SetLearn
 impl core::clone::Clone for antecedent_design::preference_set_learning::SetLearningResult
 impl core::clone::Clone for antecedent_design::preference_set_learning::SetOutcome
 impl core::clone::Clone for antecedent_design::preference_set_learning::UndeterminedSet
+impl core::clone::Clone for antecedent_design::preposterior::StatewiseConstraint
 impl core::clone::Clone for antecedent_design::prior_signal::CandidateSignalPrior
 impl core::clone::Clone for antecedent_design::prior_signal::CandidateSignalSource
 impl core::clone::Clone for antecedent_design::prior_signal::NativeSignalFamily
@@ -2026,6 +2027,7 @@ impl core::cmp::PartialEq for antecedent_design::preference_set_learning::SetLea
 impl core::cmp::PartialEq for antecedent_design::preference_set_learning::SetLearningResult
 impl core::cmp::PartialEq for antecedent_design::preference_set_learning::SetOutcome
 impl core::cmp::PartialEq for antecedent_design::preference_set_learning::UndeterminedSet
+impl core::cmp::PartialEq for antecedent_design::preposterior::StatewiseConstraint
 impl core::cmp::PartialEq for antecedent_design::prior_signal::NativeSignalFamily
 impl core::cmp::PartialEq for antecedent_design::prior_signal::PriorSignalDiagnostics
 impl core::cmp::PartialEq for antecedent_design::prior_signal::PriorSignalError
@@ -3078,6 +3080,7 @@ impl core::fmt::Debug for antecedent_design::preference_set_learning::SetLearnin
 impl core::fmt::Debug for antecedent_design::preference_set_learning::SetLearningResult
 impl core::fmt::Debug for antecedent_design::preference_set_learning::SetOutcome
 impl core::fmt::Debug for antecedent_design::preference_set_learning::UndeterminedSet
+impl core::fmt::Debug for antecedent_design::preposterior::StatewiseConstraint
 impl core::fmt::Debug for antecedent_design::prior_signal::CandidateSignalPrior
 impl core::fmt::Debug for antecedent_design::prior_signal::NativeSignalFamily
 impl core::fmt::Debug for antecedent_design::prior_signal::PriorSignalDiagnostics
@@ -4342,6 +4345,7 @@ impl core::marker::Freeze for antecedent_design::preference_set_learning::SetLea
 impl core::marker::Freeze for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::marker::Freeze for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::marker::Freeze for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::marker::Freeze for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::marker::Freeze for antecedent_design::prior_signal::CandidateSignalPrior [auto]
 impl core::marker::Freeze for antecedent_design::prior_signal::CandidateSignalSource [auto]
 impl core::marker::Freeze for antecedent_design::prior_signal::NativeSignalFamily [auto]
@@ -5264,6 +5268,7 @@ impl core::marker::Send for antecedent_design::preference_set_learning::SetLearn
 impl core::marker::Send for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::marker::Send for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::marker::Send for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::marker::Send for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::marker::Send for antecedent_design::prior_signal::CandidateSignalPrior [auto]
 impl core::marker::Send for antecedent_design::prior_signal::CandidateSignalSource [auto]
 impl core::marker::Send for antecedent_design::prior_signal::NativeSignalFamily [auto]
@@ -6097,6 +6102,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::preference_set_lea
 impl core::marker::StructuralPartialEq for antecedent_design::preference_set_learning::SetLearningResult
 impl core::marker::StructuralPartialEq for antecedent_design::preference_set_learning::SetOutcome
 impl core::marker::StructuralPartialEq for antecedent_design::preference_set_learning::UndeterminedSet
+impl core::marker::StructuralPartialEq for antecedent_design::preposterior::StatewiseConstraint
 impl core::marker::StructuralPartialEq for antecedent_design::prior_signal::NativeSignalFamily
 impl core::marker::StructuralPartialEq for antecedent_design::prior_signal::PriorSignalDiagnostics
 impl core::marker::StructuralPartialEq for antecedent_design::prior_signal::PriorSignalError
@@ -6984,6 +6990,7 @@ impl core::marker::Sync for antecedent_design::preference_set_learning::SetLearn
 impl core::marker::Sync for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::marker::Sync for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::marker::Sync for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::marker::Sync for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::marker::Sync for antecedent_design::prior_signal::CandidateSignalPrior [auto]
 impl core::marker::Sync for antecedent_design::prior_signal::CandidateSignalSource [auto]
 impl core::marker::Sync for antecedent_design::prior_signal::NativeSignalFamily [auto]
@@ -7907,6 +7914,7 @@ impl core::marker::Unpin for antecedent_design::preference_set_learning::SetLear
 impl core::marker::Unpin for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::marker::Unpin for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::marker::Unpin for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::marker::Unpin for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::marker::Unpin for antecedent_design::prior_signal::CandidateSignalPrior [auto]
 impl core::marker::Unpin for antecedent_design::prior_signal::CandidateSignalSource [auto]
 impl core::marker::Unpin for antecedent_design::prior_signal::NativeSignalFamily [auto]
@@ -8824,6 +8832,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::preference_s
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::prior_signal::NativeSignalFamily [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::prior_signal::PriorSignalDiagnostics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::prior_signal::PriorSignalError [auto]
@@ -9734,6 +9743,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::preference_set_
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::preference_set_learning::SetLearningResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::preference_set_learning::SetOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::preference_set_learning::UndeterminedSet [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::preposterior::StatewiseConstraint [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::prior_signal::NativeSignalFamily [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::prior_signal::PriorSignalDiagnostics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::prior_signal::PriorSignalError [auto]
@@ -11111,6 +11121,7 @@ pub field antecedent_design::DecisionEvaluation::posterior_regret: f64
 pub field antecedent_design::DecisionProblem::actions: alloc::vec::Vec<A>
 pub field antecedent_design::DecisionProblem::chance_threshold: f64
 pub field antecedent_design::DecisionProblem::constraints: alloc::vec::Vec<alloc::sync::Arc<dyn antecedent_design::DecisionConstraint<A, O>>>
+pub field antecedent_design::DecisionProblem::statewise_constraints: alloc::vec::Vec<antecedent_design::preposterior::StatewiseConstraint>
 pub field antecedent_design::DecisionProblem::utility: alloc::sync::Arc<dyn antecedent_design::Utility<A, O>>
 pub field antecedent_design::DecisionRegistry::prior: antecedent_design::DecisionPrior<O>
 pub field antecedent_design::DecisionRegistry::problems: alloc::vec::Vec<core::option::Option<antecedent_design::DecisionProblem<A, O>>>
@@ -13109,6 +13120,8 @@ pub field antecedent_design::preference_set_learning::UndeterminedSet::n_records
 pub field antecedent_design::preference_set_learning::UndeterminedSet::records_digest: alloc::string::String
 pub field antecedent_design::preference_set_learning::UndeterminedSet::region: antecedent_design::preference_set_learning::LearnedRegion
 pub field antecedent_design::preference_set_learning::UndeterminedSet::tolerance: f64
+pub field antecedent_design::preposterior::StatewiseConstraint::holds: alloc::vec::Vec<alloc::vec::Vec<bool>>
+pub field antecedent_design::preposterior::StatewiseConstraint::min_probability: f64
 pub field antecedent_design::prior_signal::CandidateSignalPrior::diagnostics: antecedent_design::prior_signal::PriorSignalDiagnostics
 pub field antecedent_design::prior_signal::CandidateSignalPrior::prior: antecedent_design::DecisionPrior<f64>
 pub field antecedent_design::prior_signal::CandidateSignalPrior::prior_id: alloc::string::String
@@ -14456,6 +14469,7 @@ pub fn <antecedent_design::decision_transported_source::TransportedResponse>::fn
 pub fn <antecedent_design::decision_transported_source::TransportedResponse>::fn merge_points(responses: &[Self]) -> core::result::Result<Self, antecedent_design::decision_transported_source::TransportedRefusal>
 pub fn <antecedent_design::decision_transported_source::TransportedRoute>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire>::fn lower(&self, contract_identity: &str, units: &str, action_ids: &[alloc::string::String], signal_state: &antecedent_io_core::quantity_wire::ScientificQuantityWire) -> core::result::Result<(alloc::vec::Vec<f64>, alloc::vec::Vec<alloc::vec::Vec<f64>>), antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+pub fn <antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire>::fn lower_with_rows(&self, contract_identity: &str, units: &str, action_ids: &[alloc::string::String], signal_state: &antecedent_io_core::quantity_wire::ScientificQuantityWire) -> core::result::Result<(alloc::vec::Vec<f64>, alloc::vec::Vec<alloc::vec::Vec<f64>>, core::option::Option<alloc::vec::Vec<f64>>, alloc::vec::Vec<antecedent_design::preposterior::StatewiseConstraint>), antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn <antecedent_design::design_ranking_artifact::ConsumedCandidate>::const fn natively_replayed(&self) -> bool
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>::fn compute_digest(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
@@ -15032,6 +15046,7 @@ pub fn antecedent_design::design_ranking_artifact::consume_with_limits(bytes: &[
 pub fn antecedent_design::design_ranking_artifact::consume_with_limits_expecting(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::design_ranking_calibration() -> &'static str
 pub fn antecedent_design::design_ranking_artifact::seal<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+pub fn antecedent_design::design_ranking_artifact::seal_with_aligned_context<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>, evaluation: &antecedent_design::evsi::EvaluatedEvsi, ctx: &antecedent_core::execution::context::ExecutionContext, state: antecedent_io_core::quantity_wire::ScientificQuantityWire, aligned: antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::seal_with_context<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>, evaluation: &antecedent_design::evsi::EvaluatedEvsi, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::evsi::evaluate_evsi<A: core::clone::Clone + core::marker::Sync>(problem: &antecedent_design::DecisionProblem<A, f64>, prior: &antecedent_design::DecisionPrior<f64>, request: &antecedent_design::evsi::EvsiRequest, cancellation: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent_design::evsi::EvsiReport, antecedent_design::evsi::EvsiError>
 pub fn antecedent_design::evsi::evaluate_evsi_with_context<A: core::clone::Clone + core::marker::Sync>(problem: &antecedent_design::DecisionProblem<A, f64>, prior: &antecedent_design::DecisionPrior<f64>, request: &antecedent_design::evsi::EvsiRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::evsi::EvaluatedEvsi, antecedent_design::evsi::EvsiError>
@@ -15109,6 +15124,8 @@ pub fn antecedent_design::preference_set_learning::learn_compatible_set(model: &
 pub fn antecedent_design::preference_set_learning::learn_compatible_set_with_context(model: &antecedent_design::preference_model::ValueModel, records: &antecedent_design::choice_record::ChoiceRecordSet, options: antecedent_design::preference_set_learning::SetLearningOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::preference_set_learning::SetLearningResult, antecedent_design::preference_set_learning::SetLearningError>
 pub fn antecedent_design::preference_set_learning::uninformative_records(features: &antecedent_design::choice_record::ChoiceFeatures) -> alloc::vec::Vec<alloc::string::String>
 pub fn antecedent_design::preposterior::evsi_replicate_rng(rng: &antecedent_core::execution::rng::RngFactory, replicate: u64) -> antecedent_core::execution::rng::CausalRng
+pub fn antecedent_design::preposterior::posterior_constrained_value(utilities: &[alloc::vec::Vec<f64>], constraints: &[antecedent_design::preposterior::StatewiseConstraint], weights: &[f64]) -> core::result::Result<(usize, f64), antecedent_design::DesignError>
+pub fn antecedent_design::preposterior::posterior_feasible_actions(constraints: &[antecedent_design::preposterior::StatewiseConstraint], n_actions: usize, weights: &[f64]) -> core::result::Result<alloc::vec::Vec<usize>, antecedent_design::DesignError>
 pub fn antecedent_design::preposterior::update_finite_belief(prior: &[f64], log_likelihood: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_design::DesignError>
 pub fn antecedent_design::prior_signal::adapt_prior_to_signal(catalog: &antecedent_io_core::prior_bank::PriorCatalog, target: &antecedent_io_core::prior_bank::TargetDesign, request: &antecedent_design::prior_signal::PriorSignalRequest) -> core::result::Result<antecedent_design::prior_signal::CandidateSignalPrior, antecedent_design::prior_signal::PriorSignalError>
 pub fn antecedent_design::program_search::selection::procedure::execute_heldout_selection<D: core::clone::Clone, P: antecedent_design::program_search::selection::procedure::ProgramSelectionProcedure<D>>(owner: &P, training: &[antecedent_design::program_search::selection::procedure::SelectionDataBlock<'_, D>], validation: &[antecedent_design::program_search::selection::procedure::SelectionDataBlock<'_, D>], required_gap: u64, repetitions: usize, tie_tolerance: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::program_search::selection::procedure::WholeProcedureSelection<<P as antecedent_design::program_search::selection::procedure::ProgramSelectionProcedure>::Action>, antecedent_design::program_search::ProgramSearchError>
@@ -15794,6 +15811,7 @@ pub struct antecedent_design::preference_set_learning::RegionCell
 pub struct antecedent_design::preference_set_learning::SetLearningOptions
 pub struct antecedent_design::preference_set_learning::SetLearningResult
 pub struct antecedent_design::preference_set_learning::UndeterminedSet
+pub struct antecedent_design::preposterior::StatewiseConstraint
 pub struct antecedent_design::prior_signal::CandidateSignalPrior
 pub struct antecedent_design::prior_signal::PriorSignalDiagnostics
 pub struct antecedent_design::prior_signal::PriorSignalRequest
@@ -16411,6 +16429,7 @@ pub variant antecedent_design::DecisionFunctional::TailExpectation { p: f64, tai
 pub variant antecedent_design::DecisionFunctional::Variance
 pub variant antecedent_design::DecisionPrior::Draws(alloc::vec::Vec<O>)
 pub variant antecedent_design::DecisionPrior::Normal { mean: f64, variance: f64 }
+pub variant antecedent_design::DecisionPrior::WeightedDraws { states: alloc::vec::Vec<O>, weights: alloc::vec::Vec<f64> }
 pub variant antecedent_design::DesignError::Callback { name: alloc::string::String, message: alloc::string::String }
 pub variant antecedent_design::DesignError::CallbackFailed { name: alloc::string::String, failure: antecedent_core::callback::CallbackFailure }
 pub variant antecedent_design::DesignError::Cancelled
@@ -17159,6 +17178,7 @@ pub variant antecedent_design::design_ranking_artifact::LawWire::FinitePosterior
 pub variant antecedent_design::design_ranking_artifact::LawWire::GaussianMean { noise_variance: f64 }
 pub variant antecedent_design::design_ranking_artifact::PriorWire::Draws { states: alloc::vec::Vec<f64> }
 pub variant antecedent_design::design_ranking_artifact::PriorWire::Normal { mean: f64, variance: f64 }
+pub variant antecedent_design::design_ranking_artifact::PriorWire::WeightedDraws { states: alloc::vec::Vec<f64>, weights: alloc::vec::Vec<f64> }
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::AttestedLawArithmetic
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::AttestedValuesCombined
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::MonteCarloNotReplayed

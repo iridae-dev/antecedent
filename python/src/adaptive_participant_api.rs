@@ -14,7 +14,9 @@
 //! claim in separate, labelled fields, and every result is labelled
 //! `derived_not_measured`.
 
-use antecedent::analysis::adaptive_inference::AdaptiveInferenceSession;
+use antecedent::analysis::adaptive_inference::{
+    AdaptiveInferenceSession, ParticipantAggregateSource, ParticipantSourceRow,
+};
 use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
 use antecedent::inference::adaptive_inference::{
     AnytimeSettings, ArmPrior, BetaPrior, BorrowingPlan, CorrelationPrior, DecisionRules,
@@ -183,9 +185,7 @@ struct ParticipantSourceRowDecl {
     successes: Option<u32>,
 }
 
-fn source_of(
-    text: &str,
-) -> PyResult<antecedent_contract::adaptive_design::ParticipantAggregateSource> {
+fn source_of(text: &str) -> PyResult<ParticipantAggregateSource> {
     crate::bridge::check_declared_size(
         text,
         crate::bridge::MAX_DATA_DECLARATION_BYTES,
@@ -193,14 +193,14 @@ fn source_of(
     )?;
     let source: ParticipantSourceDecl = serde_json::from_str(text)
         .map_err(|error| crate::value_err(format!("invalid participant source: {error}")))?;
-    Ok(antecedent_contract::adaptive_design::ParticipantAggregateSource {
+    Ok(ParticipantAggregateSource {
         namespace: source.namespace,
         snapshot: source.snapshot,
         responses: source.responses,
         rows: source
             .rows
             .into_iter()
-            .map(|row| antecedent_contract::adaptive_design::ParticipantSourceRow {
+            .map(|row| ParticipantSourceRow {
                 participant_id: row.participant_id,
                 enrolment_index: row.enrolment_index,
                 arm: row.arm,

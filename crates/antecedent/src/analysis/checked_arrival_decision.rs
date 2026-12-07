@@ -81,6 +81,8 @@ enum CheckedProducer {
     Adaptive {
         request: AdaptiveArrivalRequest,
         mean: MeanSource,
+        law: Option<antecedent_io::distribution_artifact::DistributionArtifact>,
+        _law_lease: Option<Arc<AdmissionLease>>,
     },
     Longitudinal {
         request: LongitudinalArrivalRequest,
@@ -122,12 +124,30 @@ pub struct AdaptiveArrivalPlanWire {
     pub active_arm: usize,
     /// Scientific meaning of the posterior mean contrast.
     pub quantity: ScientificQuantityWire,
+    /// Optional active-arm posterior mean coordinate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_quantity: Option<ScientificQuantityWire>,
+    /// Optional control-arm posterior mean coordinate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control_quantity: Option<ScientificQuantityWire>,
+    /// Include the contrast alongside the two arm means.
+    #[serde(default = "adaptive_include_contrast", skip_serializing_if = "is_true")]
+    pub include_contrast: bool,
+}
+
+fn adaptive_include_contrast() -> bool {
+    true
+}
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
 impl AdaptiveArrivalPlanWire {
     fn plan<'a>(
         &'a self,
         quantity: &'a ScientificQuantity,
+        active_quantity: Option<&'a ScientificQuantity>,
+        control_quantity: Option<&'a ScientificQuantity>,
     ) -> super::adaptive_arrival_adapter::AdaptiveArrivalPlan<'a> {
         super::adaptive_arrival_adapter::AdaptiveArrivalPlan {
             procedure_identity: &self.procedure_identity,
@@ -136,6 +156,9 @@ impl AdaptiveArrivalPlanWire {
             control_arm: self.control_arm,
             active_arm: self.active_arm,
             quantity,
+            active_quantity,
+            control_quantity,
+            include_contrast: self.include_contrast,
         }
     }
 
@@ -146,7 +169,19 @@ impl AdaptiveArrivalPlanWire {
     pub fn identity(&self) -> Result<String, CheckedArrivalError> {
         let quantity =
             ScientificQuantity::try_from(self.quantity.clone()).map_err(artifact_error)?;
-        self.plan(&quantity).identity().map_err(artifact_error)
+        let active = self
+            .active_quantity
+            .clone()
+            .map(ScientificQuantity::try_from)
+            .transpose()
+            .map_err(artifact_error)?;
+        let control = self
+            .control_quantity
+            .clone()
+            .map(ScientificQuantity::try_from)
+            .transpose()
+            .map_err(artifact_error)?;
+        self.plan(&quantity, active.as_ref(), control.as_ref()).identity().map_err(artifact_error)
     }
 }
 
@@ -442,6 +477,29 @@ fn checked_adaptive_arrival(
             "adaptive source quantity differs from the original trial outcome contrast",
         ));
     }
+    let active = request
+        .plan
+        .active_quantity
+        .clone()
+        .map(ScientificQuantity::try_from)
+        .transpose()
+        .map_err(artifact_error)?;
+    let control = request
+        .plan
+        .control_quantity
+        .clone()
+        .map(ScientificQuantity::try_from)
+        .transpose()
+        .map_err(artifact_error)?;
+    if let (Some(active), Some(control)) = (&active, &control) {
+        if active.regime_id != format!("do({treatment}=1)")
+            || control.regime_id != format!("do({treatment}=0)")
+        {
+            return Err(bad(
+                "adaptive arm quantities differ from the original trial interventions",
+            ));
+        }
+    }
     let retained = RetainedArtifactIdentity::from_hex(&request.retained_artifact_identity)
         .map_err(artifact_error)?;
     let replayed = super::adaptive_arrival_adapter::replay_adaptive_arrival(
@@ -449,11 +507,22 @@ fn checked_adaptive_arrival(
         &request.monitoring_identity,
         &request.source_identity,
         &retained,
-        &request.plan.plan(&quantity),
+        &request.plan.plan(&quantity, active.as_ref(), control.as_ref()),
         requirement,
         proposal.cost.sample_size,
+        ctx,
     )
-    .map_err(artifact_error)?;
+    .map_err(|error| match error {
+        super::adaptive_arrival_adapter::AdaptiveReplayError::Artifact(error) => {
+            artifact_error(error)
+        }
+        super::adaptive_arrival_adapter::AdaptiveReplayError::Resource => {
+            CheckedArrivalError::Resource
+        }
+        super::adaptive_arrival_adapter::AdaptiveReplayError::Cancelled => {
+            CheckedArrivalError::Cancelled
+        }
+    })?;
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedArrivalError::Cancelled);
     }
@@ -463,8 +532,54 @@ fn checked_adaptive_arrival(
         .text(&request.retained_artifact_identity)
         .word(u64::from(replayed.enrolled))
         .finish_hex();
+    let (law, law_lease) = if let Some(posterior) = replayed.posterior {
+        use antecedent_io::distribution_artifact::{
+            DistributionArtifact, DistributionCalibration, DistributionIdentity,
+            DistributionMetadata, DistributionProvenance, DistributionTrust,
+        };
+        use antecedent_io::quantity_wire::DistributionMeaningWire;
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::CausalFunctionalPosterior,
+            &replayed.quantities,
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: request.source_identity.clone(),
+                provider_id: provider_id.clone(),
+                rng_id: posterior.integration.into(),
+                snapshot_id: replayed.snapshot.clone(),
+                causal_contract_id: proposal.base_failure.contract.clone(),
+            },
+        )
+        .map_err(artifact_error)?;
+        (
+            Some(
+                DistributionArtifact::new(
+                    DistributionMetadata {
+                        version: 1,
+                        identity,
+                        axes: ["draw".into(), "quantity".into()],
+                        shape: [
+                            posterior.draws.len() / replayed.quantities.len(),
+                            replayed.quantities.len(),
+                        ],
+                        weights: posterior.weights,
+                        supported: Some(vec![true; replayed.quantities.len()]),
+                        calibration: DistributionCalibration::NotMeasured,
+                        trust: DistributionTrust::NativeSupported,
+                        legacy_posterior: None,
+                        legacy_bindings: None,
+                    },
+                    posterior.draws,
+                )
+                .map_err(artifact_error)?,
+            ),
+            posterior.lease,
+        )
+    } else {
+        (None, None)
+    };
     let mean = MeanSource {
-        coordinates: vec![replayed.quantity],
+        coordinates: vec![quantity],
         means: vec![replayed.mean],
         estimate: MeanEstimate::Posterior,
         provider_id,
@@ -480,7 +595,7 @@ fn checked_adaptive_arrival(
         causal_contract_identity: proposal.base_failure.contract,
         currentness: ArrivalCurrentness::NotChecked,
         _lease: lease,
-        producer: CheckedProducer::Adaptive { request, mean },
+        producer: CheckedProducer::Adaptive { request, mean, law, _law_lease: law_lease },
     })
 }
 
@@ -713,7 +828,10 @@ impl CheckedArrivalEvidence {
                     rng_id: "none:checked_arrival".into(),
                 })
             }
-            CheckedProducer::Adaptive { mean, .. } => ContractSource::Means(mean.clone()),
+            CheckedProducer::Adaptive { mean, law, .. } => match law {
+                Some(law) => ContractSource::Law(law.clone()),
+                None => ContractSource::Means(mean.clone()),
+            },
             CheckedProducer::Longitudinal { law, .. } => ContractSource::Law(law.clone()),
         };
         validate_source_coordinates(&contract, &source)?;

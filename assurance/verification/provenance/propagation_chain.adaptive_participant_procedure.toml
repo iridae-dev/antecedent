@@ -49,8 +49,8 @@ record_sha256 = "a574e54bd3e94e55d67644bdc9418c0ec10d375f599b933902db4c0e9b6bef3
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs"
-items = ["const CANCEL_STRIDE", "const EDGE_LOG_TOLERANCE", "const MAX_ARMS", "const MAX_PANELS", "const MAX_RESPONSES", "const MAX_RHO_PASSES", "const MAX_WIDENINGS", "const NEGLIGIBLE_WEIGHT_LOG", "const NODES", "const PANEL_SIGMAS", "const RHO_PANELS_FIRST", "const RHO_PANELS_MAX", "const RHO_PANELS_REFINED", "const RHO_PANEL_SIGMAS", "const RHO_WINDOW_SIGMAS", "const RULE", "const TAIL_DECAY", "const U_LIMIT", "const WINDOW_SIGMAS", "enum CorrelationModel", "fn arm_log_density", "fn assemble", "fn at", "fn build_layout", "fn build_rule", "fn cdf_at_nodes", "fn correlation_nodes", "fn design_effect", "fn evaluate", "fn exact_posterior", "fn is_valid", "fn ln_sigmoid", "fn log_pmf_table", "fn log_sum_exp_weighted", "fn mean", "fn new", "fn node_functionals", "fn normalized", "fn rule", "fn settle_correlation", "fn whole", "fn window", "struct ArmEvidence", "struct ArmStats", "struct Cdf", "struct CorrelationPrior", "struct Evaluation", "struct ExactPosterior", "struct Layout", "struct NodeFunctionals", "struct PosteriorRequest", "struct Rule"]
-sha256 = "496f2dfb1c0abb60e6857f65060f7a503a4fee457380aa79b342014985535a5d"
+items = ["const CANCEL_STRIDE", "const EDGE_LOG_TOLERANCE", "const MAX_ARMS", "const MAX_PANELS", "const MAX_RESPONSES", "const MAX_RHO_PASSES", "const MAX_WIDENINGS", "const NEGLIGIBLE_WEIGHT_LOG", "const NODES", "const PANEL_SIGMAS", "const RHO_PANELS_FIRST", "const RHO_PANELS_MAX", "const RHO_PANELS_REFINED", "const RHO_PANEL_SIGMAS", "const RHO_WINDOW_SIGMAS", "const RULE", "const TAIL_DECAY", "const U_LIMIT", "const WINDOW_SIGMAS", "enum CorrelationModel", "fn arm_log_density", "fn assemble", "fn at", "fn build_layout", "fn build_rule", "fn cdf_at_nodes", "fn correlation_nodes", "fn design_effect", "fn evaluate", "fn exact_posterior", "fn is_valid", "fn ln_sigmoid", "fn log_pmf_table", "fn log_sum_exp_weighted", "fn mean", "fn new", "fn node_functionals", "fn normalized", "fn posterior_evaluation", "fn rule", "fn settle_correlation", "fn whole", "fn window", "struct ArmEvidence", "struct ArmStats", "struct Cdf", "struct CorrelationPrior", "struct Evaluation", "struct ExactPosterior", "struct Layout", "struct NodeFunctionals", "struct PosteriorRequest", "struct Rule"]
+sha256 = "0d6d4556ecb33237b4494afb10253197241d2cb1d02103a3a2a0c3b9c1063b45"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -85,7 +85,7 @@ sha256 = "571c1ccdbb1afe316020f1abae7a2567cdbf424d29355e0b9da9c809ddf610b6"
 [[method_review.artifacts]]
 role = "reference"
 path = "crates/antecedent-stats/tests/oracle_data/participant_exact_reference.py"
-sha256 = "4fcffc3495a7a6a0fc3e2ff895eb4585f6d4376609eff7304f116d96e083eefe"
+sha256 = "c0a172078033c1eebd4ddd89fb85917dbb8bae12e4434f92ec02d6ca8f78cb77"
 
 [[method_review.artifacts]]
 role = "fixture"

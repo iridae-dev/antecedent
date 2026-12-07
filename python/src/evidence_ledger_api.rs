@@ -16,7 +16,7 @@ use antecedent::analysis::evidence_ledger::{
     SourceStatus, TransportIdentity,
 };
 use antecedent::analysis::sequential_evaluation::EvidenceLedger;
-use antecedent::contract::evidence_ledger::EffectiveObservations;
+use antecedent::contract::evidence_ledger::{EffectiveObservations, SynthesisOperation};
 use antecedent::inference::synthesis::{BetweenStudyMethod, MeanPrior, TauPrior};
 use antecedent::{
     BetweenStudy, BorrowingRequest, ConsumedEvidenceLedger, DependenceRangeRequest,
@@ -640,16 +640,41 @@ impl EvidenceLedgerHandle {
 
     /// Check the exact native repeat declaration used by an idempotent retry.
     fn result_matches_repeat(&self, result: &str, label: &str, source: &str) -> PyResult<bool> {
-        let source = source_id(source)?;
+        self.result_matches_repeated_sources(result, label, vec![source.to_owned()])
+    }
+
+    fn result_matches_repeated_sources(
+        &self,
+        result: &str,
+        label: &str,
+        sources: Vec<String>,
+    ) -> PyResult<bool> {
+        let mut expected =
+            sources.iter().map(|value| source_id(value)).collect::<PyResult<Vec<_>>>()?;
+        expected.sort_unstable();
         let Some(record) = self.inner.result(result_id(result)?) else {
             return Ok(false);
         };
         Ok(record.label == label
             && matches!(
                 &record.operation,
-                antecedent_contract::evidence_ledger::SynthesisOperation::RepeatedObservationUse { sources, stage }
-                    if sources.as_slice() == [source] && stage == "decision"
+                SynthesisOperation::RepeatedObservationUse { sources, stage }
+                    if *sources == expected && stage == "decision"
             ))
+    }
+
+    fn source_matches_transform(
+        &self,
+        source: &str,
+        parent: &str,
+        identity: &str,
+    ) -> PyResult<bool> {
+        let parent = source_id(parent)?;
+        let Some(source) = self.inner.ledger().source(source_id(source)?) else {
+            return Ok(false);
+        };
+        Ok(matches!(&source.declaration.lineage, Lineage::Transform { of, transform }
+            if *of == parent && transform.to_hex() == identity))
     }
 
     /// The ledger's record of one result, valid or not.

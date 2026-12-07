@@ -27,7 +27,7 @@ fn check_bounds(wire: &DesignRankingArtifactWire, limits: &DesignRankingReadLimi
         return Err(DesignRankingArtifactError::Bounds("actions"));
     }
     let states = match &wire.decision.prior {
-        PriorWire::Draws { states } => states.len(),
+        PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. } => states.len(),
         PriorWire::Normal { .. } => 1,
     };
     if states == 0
@@ -67,8 +67,20 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
     if decision.admissible.len() != n_actions || !decision.admissible.iter().any(|ok| *ok) {
         return Err(bad("admissible actions"));
     }
+    if let PriorWire::WeightedDraws { states, weights } = &decision.prior {
+        if states.len() != weights.len()
+            || weights.iter().any(|w| !w.is_finite() || *w < 0.0)
+            || !weights.iter().sum::<f64>().is_finite()
+            || weights.iter().sum::<f64>() <= 0.0
+        {
+            return Err(bad("weighted decision prior"));
+        }
+    }
     match (&decision.prior, &decision.utility) {
-        (PriorWire::Draws { states }, UtilityWire::Table { rows }) => {
+        (
+            PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. },
+            UtilityWire::Table { rows },
+        ) => {
             if !states.iter().all(|s| s.is_finite())
                 || !rectangular(rows, n_actions, states.len())
                 || !rows.iter().all(|row| row.iter().all(|u| u.is_finite()))
@@ -89,17 +101,43 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
     }
     if let Some(aligned) = &decision.aligned_prior {
         let state = decision.state_quantity.as_ref().ok_or_else(|| bad("aligned signal state"))?;
-        let (states, rows) = aligned.lower(
+        let (states, rows, weights, constraints) = aligned.lower_with_rows(
             &decision.contract_identity,
             &decision.utility_unit,
             &decision.action_ids,
             state,
         )?;
-        if decision.prior != (PriorWire::Draws { states })
-            || decision.utility != (UtilityWire::Table { rows })
-            || decision.admissible.iter().any(|ok| !ok)
+        let expected_prior = match weights {
+            Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+                PriorWire::WeightedDraws { states, weights }
+            }
+            _ => PriorWire::Draws { states },
+        };
+        if decision.prior != expected_prior
+            || decision.utility != (UtilityWire::Table { rows: rows.clone() })
         {
             return Err(bad("aligned prior utility replay differs"));
+        }
+        let masses = match &decision.prior {
+            PriorWire::Draws { states } => vec![1.0; states.len()],
+            PriorWire::WeightedDraws { weights, .. } => weights.clone(),
+            _ => return Err(bad("aligned prior")),
+        };
+        let feasible =
+            crate::preposterior::posterior_feasible_actions(&constraints, rows.len(), &masses)
+                .map_err(|_| bad("aligned prior feasibility"))?;
+        if decision.admissible.iter().enumerate().any(|(a, ok)| *ok != feasible.contains(&a)) {
+            return Err(bad("aligned prior admissibility differs"));
+        }
+        if !constraints.is_empty() {
+            for (i, weight) in masses.iter().enumerate() {
+                if *weight > 0.0 {
+                    let mut point = vec![0.0; masses.len()];
+                    point[i] = 1.0;
+                    crate::preposterior::posterior_constrained_value(&rows, &constraints, &point)
+                        .map_err(|_| bad("aligned perfect information feasibility"))?;
+                }
+            }
         }
     }
     Ok(())
@@ -337,7 +375,9 @@ fn verify_candidate(
             return Err(mismatch("converged"));
         }
     }
-    if !evsi_bound_ok(candidate.evsi, candidate.evpi, candidate.stderr) {
+    if super::replay::aligned_constraints(&wire.decision).is_none_or(|c| c.is_empty())
+        && !evsi_bound_ok(candidate.evsi, candidate.evpi, candidate.stderr)
+    {
         return Err(mismatch("evsi_bounds"));
     }
     match &wire.cost_map {

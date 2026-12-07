@@ -23,6 +23,10 @@ pub use antecedent_data::TableView;
 pub use antecedent_data::TimeDummyEncoding;
 /// Native source and preparation provenance bound to a table.
 pub use antecedent_data::preparation_lineage::PreparationLineage;
+/// Checked native preparation of recurrent trajectories.
+pub use antecedent_data::recurrent::{
+    PreparedRecurrent, RecurrentError, RecurrentEstimand, RecurrentInput, prepare_recurrent,
+};
 /// Columnar storage and typed column views.
 pub use antecedent_data::{
     BooleanColumn, Float64Column, Int64Column, OwnedColumn, TimestampColumn, ValidityBitmap,

@@ -692,17 +692,25 @@ impl TryFrom<DecisionDeclWire> for Decision {
             prior,
         } = decision;
         let actions: Vec<usize> = (0..action_ids.len()).collect();
+        let mut aligned_weights = None;
         let problem: DecisionProblem<usize, f64> = if let Some(aligned) = &aligned_prior {
             if !intercepts.is_empty() || !slopes.is_empty() || utility_table.is_some() {
                 return Err(invalid("aligned priors require compiler-derived utilities"));
             }
             let state = state_quantity.as_ref().ok_or_else(|| invalid("missing signal state"))?;
-            let (signal_states, rows) =
-                aligned.lower(&contract_identity, &utility_unit, &action_ids, state)?;
+            let (signal_states, rows, weights, constraints) =
+                aligned.lower_with_rows(&contract_identity, &utility_unit, &action_ids, state)?;
             if !matches!(&prior, PriorDeclWire::Draws { states } if *states == signal_states) {
                 return Err(invalid("signal states differ from the aligned prior rows"));
             }
-            DecisionProblem::new(actions, Arc::new(AlignedUtility { signal_states, rows }), vec![])
+            aligned_weights = weights;
+            let mut problem = DecisionProblem::new(
+                actions,
+                Arc::new(AlignedUtility { signal_states, rows }),
+                vec![],
+            );
+            problem.statewise_constraints = constraints;
+            problem
         } else if let Some(table) = utility_table {
             if !intercepts.is_empty() || !slopes.is_empty() {
                 return Err(invalid(
@@ -724,7 +732,12 @@ impl TryFrom<DecisionDeclWire> for Decision {
             DecisionProblem::new(actions, Arc::new(utility), vec![])
         };
         let prior = match prior {
-            PriorDeclWire::Draws { states } => DecisionPrior::Draws(states),
+            PriorDeclWire::Draws { states } => match aligned_weights {
+                Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+                    DecisionPrior::WeightedDraws { states, weights }
+                }
+                _ => DecisionPrior::Draws(states),
+            },
             PriorDeclWire::Normal { mean, variance } => DecisionPrior::Normal { mean, variance },
         };
         let state_quantity = state_quantity.map(quantity).transpose()?;
@@ -1007,17 +1020,32 @@ fn seal_prepared(
     lowered_program: Option<SemanticDigest>,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
     let report = evaluation.report();
-    let mut artifact = antecedent_design::design_ranking_artifact::seal_with_context(
-        &SealInputs {
-            problem: &prepared.problem,
-            prior: &prepared.prior,
-            request: &prepared.request,
-            report,
-            source_digests: &prepared.source_digests,
-        },
-        &evaluation,
-        ctx,
-    )?;
+    let seal_inputs = SealInputs {
+        problem: &prepared.problem,
+        prior: &prepared.prior,
+        request: &prepared.request,
+        report,
+        source_digests: &prepared.source_digests,
+    };
+    let mut artifact = if prepared.problem.statewise_constraints.is_empty() {
+        antecedent_design::design_ranking_artifact::seal_with_context(
+            &seal_inputs,
+            &evaluation,
+            ctx,
+        )?
+    } else {
+        let state =
+            prepared.state_quantity.as_ref().ok_or_else(|| invalid("missing aligned state"))?;
+        let aligned =
+            prepared.aligned_prior.clone().ok_or_else(|| invalid("missing aligned prior"))?;
+        antecedent_design::design_ranking_artifact::seal_with_aligned_context(
+            &seal_inputs,
+            &evaluation,
+            ctx,
+            ScientificQuantityWire::from(state),
+            aligned,
+        )?
+    };
     if let Some(state) = &prepared.state_quantity {
         artifact.decision.state_quantity = Some(ScientificQuantityWire::from(state));
         artifact.decision.aligned_prior = prepared.aligned_prior.clone();

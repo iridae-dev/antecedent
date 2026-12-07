@@ -1,0 +1,36 @@
+feature_id = "structural.finite_joint_observation_decision"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Each hypothesis is one joint categorical law per population. A participant contributes once to the likelihood, through the sum of the joint cells consistent with the fields observed for that participant.",
+  "A hypothesis-invariant distribution over collection masks and population tags normalizes the categorical likelihood required by the existing finite-posterior kernel. Those common factors cancel in posterior odds. The artificial alphabet is not used to report the probability of the original evidence.",
+  "Population and paired calibration membership are checked against the independently retained transport and measurement evidence. Linked hypotheses preserve the conditional recorded-response law given each reference level across the source and target. The original measurements appear only as reconciled participant rows in the joint likelihood.",
+  "Each posterior row projects the named marginal event probabilities of the same hypothesis. The ordinary compiled decision uses these aligned rows and their exact posterior weights for nonlinear expected utility. The result is model-conditional, without an identification or measured calibration claim.",
+]
+upstream_implementations_observed = []
+test_sources = ["python/tests/test_joint_measurement_bridge.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Finite marginalization, an existing finite Bayes update, and ordinary decision evaluation. The numerical products are checked by an independent complete enumeration on retained measurement and shared observation rows."
+no_independent_algorithm = "No new estimator or posterior approximation is introduced. This route owns the row, population and transport bindings and a finite change of observation representation."
+covered_by = ["structural.observation_posterior_update"]
+derivation = "For hypothesis h and an observed row r, let L_h(r) equal the sum of p_h(c) over full cells c agreeing with r on its observed fields. Multiplying L_h(r) by the same collection-mask and population factor for every h changes neither posterior ratios nor the normalized weights. The weight of h is then proportional to its prior weight times the product of L_h(r) over distinct participants. Read every decision coordinate and its utility at that same h before taking the weighted expectation."
+record_sha256 = "e0cb3f41f4be0a3c2503faaa9ad1b2d997ea96bc0efbffdb70cfaf12cb528f4d"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/finite_joint_observation.rs"
+items = ["module"]
+sha256 = "95de0bb57cee7954e68abcce21b220500d48410edbc87568c0c78ab078237527"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_joint_measurement_bridge.py"
+items = ["fn _posterior", "fn test_joint_measurement_bridge_replays_shared_participant_dependence"]
+sha256 = "1b6e4bc51d74e20a2a807ee826aa815334fc4ffc844ca8de6f148f4864f21735"

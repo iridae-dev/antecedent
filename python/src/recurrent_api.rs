@@ -3,9 +3,8 @@
 
 use std::sync::Arc;
 
-use antecedent_data::TabularData;
-use antecedent_data::preparation_lineage::PreparationLineage;
-use antecedent_data::recurrent::{RecurrentEstimand, RecurrentInput, prepare_recurrent};
+use antecedent::data::{PreparationLineage, RecurrentEstimand, RecurrentInput, prepare_recurrent};
+use antecedent::prelude::TabularData;
 use pyo3::prelude::*;
 use pyo3::types::PyString;
 

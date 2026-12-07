@@ -170,7 +170,7 @@ decide today: continue is worth 45.0 million dollars
 best study twenty-more-pairs: expected value 17.1, net 13.1
 ```
 
-The ranking values expected utility only. It carries neither a hard constraint nor a quantile, and a contract that declares one is refused (`DesignDecision.from_contract` names the hard constraints). So the loss policy shapes which action is admissible today, and the ranking tells you what information is worth for the expected-value decision. They answer different questions.
+This ranking uses a scalar normal prior and values expected utility. That route refuses hard constraints and quantiles. An aligned joint prior can carry hard constraints through a finite-likelihood study; see [design ranking](../design-ranking.md) for its scope.
 
 If monitoring or early stopping is part of the experimental design, the inference must account for that procedure. Looking repeatedly until a conventional threshold is crossed is a different procedure from the single analysis here.
 

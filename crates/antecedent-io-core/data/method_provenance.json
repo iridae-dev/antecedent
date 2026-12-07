@@ -2470,9 +2470,10 @@
   {
    "deviations": [
     "The contract cannot verify that recorded assignment probabilities are the ones the policy used; it checks that they are distributions, that the assigned arm had positive probability and that a fixed-randomization declaration has constant probabilities.",
-    "Noncompliance and outcome-dependent delay are recorded and refused, not modelled."
+    "Noncompliance and outcome-dependent delay are recorded and refused, not modelled.",
+    "A bound aggregate source authenticates ordered participant IDs, assigned arms, and completed success counts against the replayed contract, without attesting raw response order or external source truth."
    ],
-   "digest": "d85c442309e39e96190665df5772826868c9402d4290c3a3aa1b3c5cf04fcccf",
+   "digest": "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364e",
    "id": "adaptive_inference.analysis_contract",
    "review": "non_algorithm_review",
    "scope_limits": [],

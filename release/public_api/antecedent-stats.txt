@@ -2,6 +2,7 @@
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::const fn shared_design_least_squares<'a>(&self, x_colmajor: &'a [f64], nrows: usize, ncols: usize) -> antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
+#[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::fn least_squares_coefficients_and_rss(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64]) -> core::result::Result<(alloc::vec::Vec<f64>, f64), antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::faer_backend::SharedDesignLeastSquares<'_>>::fn coefficients(&mut self, y: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn antecedent_stats::survival::bootstrap_support_count(draws: usize, requested: u32, minimum: u32, overflow_error: &'static str, support_error: &'static str) -> core::result::Result<u32, &'static str>
 #[doc(hidden)] pub fn antecedent_stats::survival::for_each_resampled_subject(arms: &[alloc::vec::Vec<usize>; 2], rng: &mut u64, visit: impl core::ops::function::FnMut(usize, bool))
@@ -9,6 +10,7 @@
 #[doc(hidden)] pub fn antecedent_stats::survival::randomized_survival_bootstrap_intervals_controlled(rows: &antecedent_stats::survival::SurvivalRows<'_>, known_censoring: core::option::Option<&antecedent_stats::survival::KnownCensoring<'_>>, tau: f64, endpoint: antecedent_stats::survival::SurvivalEndpoint, replicates: u32, seed: u64, cancelled: impl core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::survival::SurvivalBootstrapIntervals, &'static str>
 #[doc(hidden)] pub fn antecedent_stats::survival::survival_event_code(value: f64) -> core::option::Option<i64>
 #[doc(hidden)] pub struct antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
+#[doc(hidden)] pub struct antecedent_stats::gam::PreparedFixedWeightedGam<'a>
 #[non_exhaustive] pub enum antecedent_stats::BasisKind
 #[non_exhaustive] pub enum antecedent_stats::ChainError
 #[non_exhaustive] pub enum antecedent_stats::IdentifiedSetIntervalMethod
@@ -313,6 +315,8 @@ impl core::clone::Clone for antecedent_stats::adaptive_inference::UnitAssignment
 impl core::clone::Clone for antecedent_stats::adaptive_inference::UnitSummary
 impl core::clone::Clone for antecedent_stats::adaptive_inference::WeightScheme
 impl core::clone::Clone for antecedent_stats::adaptive_inference::WithinUnitCorrelation
+impl core::clone::Clone for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
+impl core::clone::Clone for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport
 impl core::clone::Clone for antecedent_stats::ci::AttainableP
 impl core::clone::Clone for antecedent_stats::ci::GpdcExactQuote
 impl core::clone::Clone for antecedent_stats::continuous_error::CalibratedFit
@@ -656,6 +660,8 @@ impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::UnitAssignme
 impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::UnitSummary
 impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::WeightScheme
 impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::WithinUnitCorrelation
+impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
+impl core::cmp::PartialEq for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport
 impl core::cmp::PartialEq for antecedent_stats::ci::AttainableP
 impl core::cmp::PartialEq for antecedent_stats::ci::GpdcExactQuote
 impl core::cmp::PartialEq for antecedent_stats::continuous_error::CalibratedFit
@@ -1046,6 +1052,8 @@ impl core::fmt::Debug for antecedent_stats::adaptive_inference::UnitAssignment
 impl core::fmt::Debug for antecedent_stats::adaptive_inference::UnitSummary
 impl core::fmt::Debug for antecedent_stats::adaptive_inference::WeightScheme
 impl core::fmt::Debug for antecedent_stats::adaptive_inference::WithinUnitCorrelation
+impl core::fmt::Debug for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
+impl core::fmt::Debug for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport
 impl core::fmt::Debug for antecedent_stats::ci::AttainableP
 impl core::fmt::Debug for antecedent_stats::ci::GpdcExactQuote
 impl core::fmt::Debug for antecedent_stats::continuous_error::CalibratedFit
@@ -1278,6 +1286,7 @@ impl core::marker::Copy for antecedent_stats::adaptive_inference::UncertaintyPar
 impl core::marker::Copy for antecedent_stats::adaptive_inference::UnitSummary
 impl core::marker::Copy for antecedent_stats::adaptive_inference::WeightScheme
 impl core::marker::Copy for antecedent_stats::adaptive_inference::WithinUnitCorrelation
+impl core::marker::Copy for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
 impl core::marker::Copy for antecedent_stats::ci::AttainableP
 impl core::marker::Copy for antecedent_stats::ci::GpdcExactQuote
 impl core::marker::Copy for antecedent_stats::continuous_error::OutcomeFamily
@@ -1557,6 +1566,8 @@ impl core::marker::Freeze for antecedent_stats::adaptive_inference::UnitAssignme
 impl core::marker::Freeze for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::marker::Freeze for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::marker::Freeze for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::marker::Freeze for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::marker::Freeze for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::marker::Freeze for antecedent_stats::ci::AttainableP [auto]
 impl core::marker::Freeze for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::marker::Freeze for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -1884,6 +1895,8 @@ impl core::marker::Send for antecedent_stats::adaptive_inference::UnitAssignment
 impl core::marker::Send for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::marker::Send for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::marker::Send for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::marker::Send for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::marker::Send for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::marker::Send for antecedent_stats::ci::AttainableP [auto]
 impl core::marker::Send for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::marker::Send for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -2168,6 +2181,8 @@ impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference:
 impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference::UnitSummary
 impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference::WeightScheme
 impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference::WithinUnitCorrelation
+impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
+impl core::marker::StructuralPartialEq for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport
 impl core::marker::StructuralPartialEq for antecedent_stats::ci::AttainableP
 impl core::marker::StructuralPartialEq for antecedent_stats::ci::GpdcExactQuote
 impl core::marker::StructuralPartialEq for antecedent_stats::continuous_error::CalibratedFit
@@ -2490,6 +2505,8 @@ impl core::marker::Sync for antecedent_stats::adaptive_inference::UnitAssignment
 impl core::marker::Sync for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::marker::Sync for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::marker::Sync for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::marker::Sync for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::marker::Sync for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::marker::Sync for antecedent_stats::ci::AttainableP [auto]
 impl core::marker::Sync for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::marker::Sync for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -2818,6 +2835,8 @@ impl core::marker::Unpin for antecedent_stats::adaptive_inference::UnitAssignmen
 impl core::marker::Unpin for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::marker::Unpin for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::marker::Unpin for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::marker::Unpin for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::marker::Unpin for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::marker::Unpin for antecedent_stats::ci::AttainableP [auto]
 impl core::marker::Unpin for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::marker::Unpin for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -3147,6 +3166,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_infe
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::ci::AttainableP [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -3474,6 +3495,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inferen
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inference::UnitSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inference::WeightScheme [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inference::WithinUnitCorrelation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::ci::AttainableP [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::ci::GpdcExactQuote [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::continuous_error::CalibratedFit [auto]
@@ -3598,6 +3621,7 @@ impl<'a> core::fmt::Debug for antecedent_stats::adaptive_inference::ArmEvidence<
 impl<'a> core::fmt::Debug for antecedent_stats::adaptive_inference::PosteriorRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_stats::adaptive_inference::RepeatedMeasuresPosteriorRequest<'a>
 impl<'a> core::fmt::Debug for antecedent_stats::adaptive_inference::UnitRecord<'a>
+impl<'a> core::fmt::Debug for antecedent_stats::gam::PreparedFixedWeightedGam<'a>
 impl<'a> core::fmt::Debug for antecedent_stats::gram::ColumnMajorDesign<'a>
 impl<'a> core::fmt::Debug for antecedent_stats::gram::DesignRow<'a>
 impl<'a> core::fmt::Debug for antecedent_stats::longitudinal_regime::SequentialDrInputs<'a>
@@ -3864,7 +3888,9 @@ pub const antecedent_stats::adaptive_inference::QUADRATURE_ERROR_LIMIT: f64
 pub const antecedent_stats::adaptive_inference::REPEATED_MEASURES_POSTERIOR_LIKELIHOOD: &str
 pub const antecedent_stats::adaptive_inference::REPLAY_TOLERANCE: f64
 pub const antecedent_stats::adaptive_inference::SELECTION_IGNORABILITY_PREMISE: &str
+pub const antecedent_stats::adaptive_inference::participant_posterior::JOINT_RATE_CONDITIONAL_POINTS: usize
 pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_ARMS: usize
+pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_JOINT_RATE_POINTS: usize
 pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_RESPONSES: u32
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_LAMBDAS: [f64; 4]
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_REPLICATES: u32
@@ -4721,6 +4747,12 @@ pub field antecedent_stats::adaptive_inference::TerminalAtom::rule_stopped: bool
 pub field antecedent_stats::adaptive_inference::UnitRecord::arm: usize
 pub field antecedent_stats::adaptive_inference::UnitRecord::assignment_probability: f64
 pub field antecedent_stats::adaptive_inference::UnitRecord::measurements: &'a [f64]
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint::first: f64
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint::second: f64
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint::weight: f64
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport::conditional_points_per_arm: usize
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport::correlation_nodes: usize
+pub field antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport::points: alloc::vec::Vec<antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint>
 pub field antecedent_stats::ci::GpdcExactQuote::cache_slots: usize
 pub field antecedent_stats::ci::GpdcExactQuote::conditioning_columns: u64
 pub field antecedent_stats::ci::GpdcExactQuote::factorizations: u64
@@ -5297,6 +5329,8 @@ pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn cell(&self) -
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn design_effect(&self) -> core::option::Option<f64>
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn enrolment(&self) -> &[u32]
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn identity(&self) -> alloc::string::String
+pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn joint_rate_support(&self, counts: &[alloc::vec::Vec<u64>], first_arm: usize, second_arm: usize, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
+pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn joint_rate_support_within(&self, counts: &[alloc::vec::Vec<u64>], first_arm: usize, second_arm: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn new(declaration: antecedent_stats::adaptive_inference::ParticipantDeclaration) -> core::result::Result<Self, antecedent_stats::adaptive_inference::ProcedureContractError>
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn posterior(&self, counts: &[alloc::vec::Vec<u64>], margin: core::option::Option<f64>, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::ExactPosterior, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::fn priors(&self) -> &[antecedent_stats::adaptive_inference::ResolvedArmPrior]
@@ -5384,6 +5418,8 @@ pub fn <antecedent_stats::faer_scope::FaerScope>::fn admit_scratch(self, parent:
 pub fn <antecedent_stats::faer_scope::FaerScope>::fn parallelism(self) -> faer::Par
 pub fn <antecedent_stats::faer_scope::FaerScope>::fn scratch_buffer(self, parent: &antecedent_core::execution::admission::AdmissionLease, required: dyn_stack::stack_req::StackReq) -> core::result::Result<antecedent_stats::faer_scope::FaerScratch, antecedent_stats::faer_scope::FaerScopeError>
 pub fn <antecedent_stats::faer_scope::FaerScratch>::fn buffer_mut(&mut self) -> &mut dyn_stack::mem::MemBuffer
+pub fn <antecedent_stats::gam::PreparedFixedWeightedGam<'a>>::fn fit(&self, y: &[f64], workspace: &mut antecedent_stats::GamWorkspace) -> core::result::Result<core::option::Option<antecedent_stats::GamFit>, antecedent_stats::StatsError>
+pub fn <antecedent_stats::gam::PreparedFixedWeightedGam<'a>>::fn prepare(design: &'a antecedent_stats::AdditiveDesign, weights: core::option::Option<&[f64]>) -> core::result::Result<core::option::Option<Self>, antecedent_stats::StatsError>
 pub fn <antecedent_stats::gram::ColumnMajorDesign<'a>>::const fn ncols(self) -> usize
 pub fn <antecedent_stats::gram::ColumnMajorDesign<'a>>::const fn nrows(self) -> usize
 pub fn <antecedent_stats::gram::ColumnMajorDesign<'a>>::const fn x(self) -> &'a [f64]
@@ -5454,6 +5490,8 @@ pub fn antecedent_stats::adaptive_inference::group_sequential::stagewise_upper_p
 pub fn antecedent_stats::adaptive_inference::inversion_interval(spec: &antecedent_stats::adaptive_inference::ProcedureSpec, observed: &antecedent_stats::adaptive_inference::ObservedTerminal, grid: &antecedent_stats::adaptive_inference::InversionGrid, alpha: f64, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::InversionInterval, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::inversion_interval_in(spec: &antecedent_stats::adaptive_inference::ProcedureSpec, observed: &antecedent_stats::adaptive_inference::ObservedTerminal, grid: &antecedent_stats::adaptive_inference::InversionGrid, alpha: f64, cancelled: &dyn core::ops::function::Fn() -> bool, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::adaptive_inference::InversionInterval, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::ordering_p_values(law: &antecedent_stats::adaptive_inference::ProcedureLaw, plus: usize, minus: usize, observed: &antecedent_stats::adaptive_inference::ObservedTerminal) -> core::result::Result<antecedent_stats::adaptive_inference::OrderingPValues, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
+pub fn antecedent_stats::adaptive_inference::participant_posterior::joint_rate_support(request: &antecedent_stats::adaptive_inference::PosteriorRequest<'_>, first_arm: usize, second_arm: usize, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
+pub fn antecedent_stats::adaptive_inference::participant_posterior::joint_rate_support_within(request: &antecedent_stats::adaptive_inference::PosteriorRequest<'_>, first_arm: usize, second_arm: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::participant_procedure::invalid_reason_code() -> &'static str
 pub fn antecedent_stats::adaptive_inference::participant_procedure::premise_reason_code() -> &'static str
 pub fn antecedent_stats::adaptive_inference::participant_procedure::run_participant_procedure_within(spec: &antecedent_stats::adaptive_inference::ParticipantSpec, truth: &[f64], true_correlation: core::option::Option<f64>, seed: u64, budget: &antecedent_stats::adaptive_inference::ResourceBudget, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::ParticipantRun, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
@@ -6011,6 +6049,8 @@ pub struct antecedent_stats::adaptive_inference::StagewiseLook
 pub struct antecedent_stats::adaptive_inference::StopFractions
 pub struct antecedent_stats::adaptive_inference::TerminalAtom
 pub struct antecedent_stats::adaptive_inference::UnitRecord<'a>
+pub struct antecedent_stats::adaptive_inference::participant_posterior::JointRatePoint
+pub struct antecedent_stats::adaptive_inference::participant_posterior::JointRateSupport
 pub struct antecedent_stats::ci::CovarianceCiSession has private fields
 pub struct antecedent_stats::ci::CovarianceCiSession<'a>
 pub struct antecedent_stats::ci::GpdcExactQuote
@@ -6034,6 +6074,7 @@ pub struct antecedent_stats::faer_scope::FaerScratch
 pub struct antecedent_stats::faer_scope::FaerScratch has private fields
 pub struct antecedent_stats::fitted_regime_q::FittedRegimeQSummary
 pub struct antecedent_stats::fitted_regime_q::FittedRegimeRows<'a>
+pub struct antecedent_stats::gam::PreparedFixedWeightedGam has private fields
 pub struct antecedent_stats::gram::ColumnMajorDesign has private fields
 pub struct antecedent_stats::gram::ColumnMajorDesign<'a>
 pub struct antecedent_stats::gram::DesignRow has private fields
