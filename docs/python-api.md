@@ -142,6 +142,12 @@ async def report(study):
 early. To limit concurrent investigations, wrap calls in an `asyncio.Semaphore`.
 The `Execution.threads` setting controls parallelism inside each call.
 
+`aio.stream_operation(callable, *args, execution=policy, stages=True)` applies the
+same worker lifecycle to synchronous operations that take `execution=`. It reuses
+`Progress` and `Stage`. The final `aio.OperationResult.value` has the operation's
+original return type. The operation declares which progress and scientific stages
+it can emit. [Streaming execution across operations](guides/build/embedding.md#streaming-execution-across-operations)
+
 ## Every public module
 
 Each module below is reachable as `antecedent.<name>` after `import antecedent`, except `cohort_pushdown`, `finite_discrete`, `horizon_composition`, `host`, `mixed_decision`, `mnar_fixed_shift`, `recipe_glm` and `temporal_model`, which need `import antecedent.<name>`. The last column is the page that covers it by task.

@@ -75,6 +75,15 @@ Done when:
 
 If Aeneas cannot translate the chosen Rust code at a reasonable cost, use a direct Rust verifier or verify a smaller kernel. Proof scope is not widened to justify a tool that does not fit.
 
+Scientific composition depends on the meanings, evidence and assumptions of the
+inputs. An operation declares the capabilities it consumes. The compiler checks
+them against the producer's contract and reports unmet obligations. A producer's
+graph class, inference method or artifact family constrains a consumer when it
+changes a scientific premise or a required execution capability. Verification
+cases can focus on concrete routes. For a reusable boundary, exercise distinct
+compatible producers where available and refuse an incompatible one. New producers
+that satisfy the same contract should compose through the existing consumer API.
+
 ### Assess and reuse existing observations
 
 A reproducible preparation step turns timestamped records into inputs for the
@@ -199,8 +208,9 @@ process termination.
 
 ### Checkpoint one compiled operation
 
-Start with a pilot around an expensive, deterministic operation with independent
-work units, such as a fixed set of bootstrap replicates. Exercise the existing
+Define checkpoint eligibility by the lowered operation's work-unit, random-stream
+and reduction guarantees. Verify the contract on an expensive, deterministic
+operation with independent work units, such as a fixed set of bootstrap replicates. Exercise the existing
 compiled selective discovery resume path across worker processes first to establish
 the artifact and replay pattern. Bind the checkpoint to the lowered program,
 input snapshot, implementation and assurance requirements, and random streams.

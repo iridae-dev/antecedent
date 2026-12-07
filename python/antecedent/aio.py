@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncGenerator, Callable
+from contextlib import aclosing
 from contextvars import copy_context
 from dataclasses import dataclass, replace
 from functools import partial
@@ -19,7 +20,18 @@ from .exposure_measurement import MeasuredAnalysis, PreparedMeasuredAnalysis
 from .outcomes import Outcome
 from .prepared import PreparedAnalysis
 
-__all__ = ["Progress", "Result", "Stage", "analyze", "estimate", "prepare", "run", "stream"]
+__all__ = [
+    "OperationResult",
+    "Progress",
+    "Result",
+    "Stage",
+    "analyze",
+    "estimate",
+    "prepare",
+    "run",
+    "stream",
+    "stream_operation",
+]
 
 T = TypeVar("T")
 _PreparedStudy = PreparedAnalysis[Any] | PreparedBatch | PreparedMeasuredAnalysis
@@ -49,6 +61,13 @@ class Result(Generic[T]):
     """The final outcome, including any scientific refusal."""
 
     outcome: Outcome[T]
+
+
+@dataclass(frozen=True, slots=True)
+class OperationResult(Generic[T]):
+    """The result of a streamed callable, in its original return type."""
+
+    value: T
 
 
 class _Events:
@@ -286,9 +305,39 @@ async def stream(
     stopping iteration early to cancel and drain its worker.
     """
     execution = _study_execution(study)
+    operation = partial(_estimate, study, retained=execution)
+    async with aclosing(_stream(operation, execution, stages=stages)) as events:
+        async for event in events:
+            yield Result(event.value) if isinstance(event, OperationResult) else event
+
+
+def stream_operation(
+    operation: Callable[..., T],
+    /,
+    *args: Any,
+    execution: Execution | None = None,
+    stages: bool = False,
+    **kwargs: Any,
+) -> AsyncGenerator[Progress | Stage | OperationResult[T], None]:
+    """Stream a synchronous callable that accepts an ``execution`` keyword.
+
+    The operation controls which events it emits. The final event retains its original
+    result type. Close the generator when stopping early to cancel and drain the worker.
+    """
+    policy = resolve_execution(execution)
+
+    def invoke(controls: Execution) -> T:
+        return operation(*args, execution=controls, **kwargs)
+
+    return _stream(invoke, policy, stages=stages)
+
+
+async def _stream(
+    operation: Callable[[Execution], T], execution: Execution, *, stages: bool
+) -> AsyncGenerator[Progress | Stage | OperationResult[T], None]:
     events = _Events()
     controls, token = _controls(execution, events, stages=stages)
-    worker, started = _submit(partial(_estimate, study, retained=execution), controls, token)
+    worker, started = _submit(operation, controls, token)
     worker.add_done_callback(lambda _: events.ready.set())
     try:
         while not worker.done():
@@ -297,11 +346,11 @@ async def stream(
                 yield event
         for event in events.take():
             yield event
-        outcome = worker.result()
+        value = worker.result()
     finally:
         events.close()
         await _stop(worker, token, started)
-    yield Result(outcome)
+    yield OperationResult(value)
 
 
 def _restore_execution(outcome: Outcome[Any], execution: Execution) -> Outcome[Any]:

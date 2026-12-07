@@ -266,6 +266,23 @@ cancellation therefore takes effect at the next boundary, not instantly.
   and is what the caller sees. `except CausalError` does not swallow it.
 * A provider that cannot be interrupted is admitted as isolated or refused. See below.
 
+### Streaming execution across operations
+
+Use `aio.stream(study, stages=True)` for a prepared study and
+`aio.stream_operation(operation, *args, execution=policy, stages=True)` for a
+synchronous callable that accepts `execution=`. Both stream `aio.Progress` and,
+where the operation emits them, `aio.Stage`. A prepared-study stream finishes with
+`aio.Result(outcome)`. A callable stream finishes with `aio.OperationResult(value)`
+in the callable's original return type. Operational exceptions still raise. Close
+the generator with `contextlib.aclosing` when stopping early so its worker can
+observe cancellation and return its lease before the caller moves on.
+
+For `ProposalBundle.recompute_decision`, the scientific stages record validation
+of the retained proposal, evaluation of the arrived arms, the lowered contrast,
+and the recomputed decision. Their payloads carry identities for correlation.
+The final result is where the checked decision and replayable results are returned.
+[Fixed trial recomputation](../../design-ranking.md#bind-a-repair-and-a-ranking-into-proposals-and-read-a-study-when-it-arrives)
+
 ### Callbacks
 
 A callback (a provider, an intervention program, a design utility) is code the host runs

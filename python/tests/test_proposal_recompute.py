@@ -1,11 +1,23 @@
 """A fixed randomized study changes the decision whose proposal valued it."""
 
+import asyncio
 from dataclasses import replace
 
 import pytest
-from antecedent import Admg, decision, design, propagation_chain, proposals, repair
+from antecedent import (
+    Admg,
+    CancellationToken,
+    Execution,
+    ResourceLimits,
+    aio,
+    decision,
+    design,
+    propagation_chain,
+    proposals,
+    repair,
+)
 from antecedent.artifacts import artifact_identity
-from antecedent.errors import CausalUnsupportedError, CausalValueError
+from antecedent.errors import CausalCancelledError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.proposal_arrival import consume_arrival
 
@@ -91,6 +103,59 @@ def test_fixed_trial_recomputes_the_original_point_decision():
     assert updated.contrast == pytest.approx(EXPECTED["contrast"])
     assert updated.decision.choice == "delay"
     assert updated.decision.source.evidence == (updated.active.identity, updated.control.identity)
+
+    async def stream_recomputation():
+        # Replay must admit the original repair's declared memory bound.
+        execution = Execution(threads=1, limits=ResourceLimits(memory_bytes=256 * 1024 * 1024))
+        events = [
+            event
+            async for event in aio.stream_operation(
+                bundle.recompute_decision,
+                identifier,
+                study,
+                terminal,
+                execution=execution,
+                stages=True,
+            )
+        ]
+        stages = [event for event in events if isinstance(event, aio.Stage)]
+        assert [event.name for event in stages] == [
+            "proposal_arrival.validated",
+            "proposal_arrival.estimated",
+            "proposal_arrival.contrast",
+            "proposal_arrival.decision",
+        ]
+        assert stages[0].payload == {"proposal_identity": bundle.identity}
+        assert any(isinstance(event, aio.Progress) and event.fraction == 1 for event in events)
+        assert isinstance(events[-1], aio.OperationResult)
+        assert events[-1].value.contrast == updated.contrast
+        assert events[-1].value.decision.choice == updated.decision.choice
+
+        token = CancellationToken()
+
+        def cancel_after_estimation(name, payload):
+            if name == "proposal_arrival.estimated":
+                assert payload["active_identity"] == updated.active.identity
+                token.cancel()
+
+        cancelled = []
+        cancelling = Execution(
+            cancel=token, limits=execution.limits, on_stage=cancel_after_estimation
+        )
+        available = cancelling._handle.available_memory_bytes
+        with pytest.raises(CausalCancelledError):
+            async for event in aio.stream_operation(
+                bundle.recompute_decision,
+                identifier,
+                study,
+                terminal,
+                execution=cancelling,
+            ):
+                cancelled.append(event)
+        assert not any(isinstance(event, aio.OperationResult) for event in cancelled)
+        assert cancelling._handle.available_memory_bytes == available
+
+    asyncio.run(stream_recomputation())
     for arm in (updated.active, updated.control):
         stored = bytes(arm.export())
         replay = consume_arrival(

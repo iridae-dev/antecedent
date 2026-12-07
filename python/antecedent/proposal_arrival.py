@@ -22,7 +22,13 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
+from .errors import (
+    CausalCancelledError,
+    CausalError,
+    CausalTypeError,
+    CausalUnsupportedError,
+    CausalValueError,
+)
 from .execution import Execution, resolve_execution
 from .graph import Admg
 from .transport._impl import EvidenceCatalog, ExactDiscreteLaw
@@ -92,6 +98,11 @@ class ArrivalDecision:
     decision: Decision
 
 
+def _check_cancelled(execution: Execution) -> None:
+    if execution.cancel is not None and execution.cancel.is_cancelled():
+        raise CausalCancelledError("proposal arrival cancelled")
+
+
 def _recompute_decision(
     bundle: ProposalBundle,
     candidate_id: str,
@@ -108,6 +119,16 @@ def _recompute_decision(
     from .repair import HedgeContract
     from .results.sources import MeanSource
 
+    policy = resolve_execution(execution)
+
+    def completed(fraction: float, stage: str, **payload: str) -> None:
+        _check_cancelled(policy)
+        name = f"proposal_arrival.{stage}"
+        policy._report_stage(name, payload)
+        policy._report_progress(fraction, name)
+        _check_cancelled(policy)
+
+    _check_cancelled(policy)
     if not isinstance(study, ArrivedStudy) or not isinstance(contract, Contract):
         raise CausalTypeError("recompute_decision needs an ArrivedStudy and a decision.Contract")
     if not isinstance(study.catalog, EvidenceCatalog):
@@ -175,13 +196,15 @@ def _recompute_decision(
             candidate_id,
             replace(study, assignment={failure.treatment: level}),
             bundle.identity,
-            execution,
+            policy,
         )
 
+    completed(0.25, "validated", proposal_identity=bundle.identity)
     active, control = arm(1.0), arm(0.0)
     active_mean, control_mean = active.mean, control.mean
     if active_mean is None or control_mean is None:
         raise CausalValueError("the arrived arms must each have one checked outcome mean")
+    completed(0.5, "estimated", active_identity=active.identity, control_identity=control.identity)
     contrast_program = require_success(
         propagation_chain.propagate(
             [
@@ -198,10 +221,11 @@ def _recompute_decision(
             ],
             output="contrast",
             reading="point",
-            execution=execution,
+            execution=policy,
         )
     )
     contrast = contrast_program.answer.value("mean")
+    completed(0.75, "contrast", program_identity=contrast_program.identity)
     source = MeanSource(
         coordinates=(state,),
         means=(contrast,),
@@ -210,9 +234,10 @@ def _recompute_decision(
         causal_contract_id=failure.contract_id,
         evidence=(active.identity, control.identity),
     )
-    result = require_success(contract.evaluate(source, execution=execution))
+    result = require_success(contract.evaluate(source, execution=policy))
     if not isinstance(result, Decision):
         raise CausalValueError("the trial contrast requires an ordinary affine decision")
+    completed(1.0, "decision", decision_identity=contract.identity)
     return ArrivalDecision(active, control, contrast, contrast_program, result)
 
 
@@ -260,17 +285,24 @@ def _estimate(
         "independent_fixed_assignment": study.independent_fixed_assignment,
     }
     execution = resolve_execution(execution)
-    report, artifact = execution._call(
-        _native.estimate_proposal_arrival,
-        study.graph,
-        study.catalog,
-        list(study.base_laws),
-        list(study.arrived_laws),
-        repair_artifact,
-        ranking_artifact,
-        json.dumps(request, allow_nan=False),
-        execution.seed,
-    )
+    _check_cancelled(execution)
+    try:
+        report, artifact = execution._call(
+            _native.estimate_proposal_arrival,
+            study.graph,
+            study.catalog,
+            list(study.base_laws),
+            list(study.arrived_laws),
+            repair_artifact,
+            ranking_artifact,
+            json.dumps(request, allow_nan=False),
+            execution.seed,
+        )
+    except CausalError as error:
+        if not getattr(error, "_antecedent_operational_callback", False):
+            _check_cancelled(execution)
+        raise
+    _check_cancelled(execution)
     value = ArrivalResult(str(json.loads(report)["identity"]), report, bytes(artifact))
     if value.proposal_identity != expected_proposal:
         raise CausalValueError(

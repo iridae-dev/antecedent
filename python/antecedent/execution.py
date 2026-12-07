@@ -339,6 +339,14 @@ class Execution:
                 object.__setattr__(error, "_antecedent_operational_callback", True)
                 raise
 
+    def _report_stage(self, name: str, payload: dict[str, Any]) -> None:
+        if self.on_stage is not None:
+            try:
+                self.on_stage(name, payload)
+            except BaseException as error:
+                object.__setattr__(error, "_antecedent_operational_callback", True)
+                raise
+
 
 def resolve_execution(execution: Execution | None) -> Execution:
     """The execution a public entry runs under: the supplied one, else the default."""
