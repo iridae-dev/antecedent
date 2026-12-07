@@ -2513,9 +2513,9 @@
     "The declared selection rule is a deterministic choice among the tasks a participant has not answered, mixed with a uniform exploration share. The authenticator recomputes the rule's probabilities on the recorded history and compares them with the recorded probabilities. The draw of a randomized task is caller-attested.",
     "Participant rows, their snapshot and the external truth of the responses are caller-attested. The log is authenticated against its declaration only. The result is model-conditional with calibration not measured and currentness not checked."
    ],
-   "digest": "0577657b96e7049cb14b37fde9834b3dac3d19007b2626cc4f5215ca5a9262c1",
+   "digest": "29b764728d6d4309e651dd2b959c70142c58c476614b9bc1f493774903d56e7f",
    "id": "adaptive_inference.adaptive_choice_arrival",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2527,7 +2527,7 @@
    ],
    "digest": "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe9",
    "id": "adaptive_inference.aligned_arrival_posterior",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3512,7 +3512,7 @@
    ],
    "digest": "881bc8f88bf4b058da50ed0f64c97cb092b934ff19718336de231e7200ef88b8",
    "id": "composition.temporal_history_binding",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4721,7 +4721,7 @@
    ],
    "digest": "8534142645a176f24e2954f770161a5a11015f75d412398e3d1a36476368b944",
    "id": "design_based.dependent_policy_evaluation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12532,7 +12532,7 @@
    ],
    "digest": "ca1c0a6845a234100b2347fc58a95a32284575454c7a5453ba507b5f18ae1a6b",
    "id": "planning.aligned_posterior_decisions",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12634,7 +12634,7 @@
    ],
    "digest": "97dc8792bdc737369e8132c5d2e49ac899980f8190f450d478ea6fdc220d9357",
    "id": "planning.design_external_posterior_rows",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -18573,7 +18573,7 @@
    ],
    "digest": "9ba1da0824bd1aa864980fff849307a8ddcab8ad16340e14eae5e22a04adf8cc",
    "id": "structural.joint_participant_inference_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -18913,7 +18913,7 @@
    ],
    "digest": "151241509f321991ca29fa0ea3ecbd9600d559e64b2678938883bfb69f769fca",
    "id": "structural.mechanism_partial_pooling",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
    ],
@@ -18957,14 +18957,14 @@
     "Stacking maximizes the held-out log score only: there is no leave-one-out cross-validation, no Pareto-smoothed importance sampling and no other scoring rule. The predictive densities are evaluated on validation rows that the evidence ledger shows to be disjoint from the fit, selection and proposal evidence, so the held-out score replaces the leave-one-out score of the paper.",
     "The stacked weights maximize the score by an expectation-maximization iteration started from the uniform weights; when the optimum is not unique the iteration returns the weights it reaches from that start, and the fit reports whether it converged.",
     "Weight uncertainty is a Bayesian bootstrap over the validation units (Dirichlet(1..1) unit weights renormalized to mean one, the stacking optimum recomputed for each draw); the paper stacks a single point weight vector and does not carry weight uncertainty this way. A replicate that does not converge is counted and reported, not dropped.",
-    "The variance of a stacked contrast is the variance of the weighted candidate points over the bootstrap weights plus the weighted first-order parameter variance of the candidates. The two are combined without an assumption on the dependence between candidates and the result is an assumption-free upper bound on the variance across candidates, not an interval and not a sampling variance.",
+    "The variance of a stacked contrast is the variance of the weighted candidate points over the bootstrap weights plus the weighted first-order parameter variance of the candidates. The two are combined without an assumption on the dependence between candidates and the result is an assumption-free upper bound on the variance across candidates; it is a variance, and the intervals the unit publishes are described separately.",
     "A stack is a predictive mixture on the validation rows. It is not a posterior model probability and claims nothing about which structure is true.",
     "The unit claims its published intervals at the nominal level: the equal-tailed interval of the stacked contrast (the mixture of normals at each candidate's contrast and its delta-method variance, weighted by the stacking weights) and the equal-tailed interval of the stacked outcome law. The claim is made when the candidates were fitted on disjoint evidence and one candidate's structure is the generating one; with no correctly specified candidate no coverage is claimed.",
     "The contrast uncertainty is the law of total variance: the first-order (delta-method) parameter variance of each candidate, which omits second-order terms, plus the variance of the stacked contrast over the Bayesian-bootstrap weights. The within-candidate part is combined under the assumption-free bound (the square of the weighted standard deviations, attained at perfectly correlated candidate errors) or, when the caller declares the candidates' errors independent, as the sum of squared weights times variances (DeclaredIndependent). The first is conservative; the second is not valid for candidates fitted to overlapping data.",
     "The Bayesian bootstrap carries the selection uncertainty of the weights only through resampling of the validation units: it does not include the uncertainty of the candidates' fits in the weights and does not carry the uncertainty about which structures were proposed.",
     "The outcome interval is the equal-tailed interval of the stacked mixture of the candidates' interventional normal laws taken as exact given their declared mechanisms: it is the interval for a new unit's outcome and omits the candidates' parameter uncertainty, so it is narrower than an interval for the outcome's mean would be."
    ],
-   "digest": "84b8a6416c53ef9627dfaac23e4b2cde3c9deee98f555af2b6631b0d373ab5ed",
+   "digest": "335669b9930fb50f96f06fdff5895aabc7b365d67d7fe521fba55ceb64bfc409",
    "id": "structural.mechanism_revision_stacked_composition",
    "review": "none",
    "scope_limits": [
@@ -18972,11 +18972,20 @@
    ],
    "sources": [
     {
+     "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+     ],
+     "doi": "10.1214/17-BA1091",
+     "doi_verified": true,
      "sections": [
       "Section 2: the stacking weights maximize the leave-one-out (here held-out) log score of the weighted predictive mixture over the simplex",
       "Section 3: stacking of predictive distributions is a predictive mixture, not a posterior model probability"
      ],
-     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)"
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)",
+     "year": 2018
     },
     {
      "authors": [

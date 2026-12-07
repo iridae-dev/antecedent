@@ -30,13 +30,17 @@ class adaptive_choice:  # noqa: N801
     CANCELLED: Final = "adaptive_choice.cancelled"
     DUPLICATE_OR_MISORDERED_ROWS: Final = "adaptive_choice.duplicate_or_misordered_rows"
     EARLY_STOP: Final = "adaptive_choice.early_stop"
+    IDENTITY_MISMATCH: Final = "adaptive_choice.identity_mismatch"
     INADMISSIBLE_RESPONSE: Final = "adaptive_choice.inadmissible_response"
     INADMISSIBLE_TASK: Final = "adaptive_choice.inadmissible_task"
     INVALID_LOG: Final = "adaptive_choice.invalid_log"
     INVALID_PLAN: Final = "adaptive_choice.invalid_plan"
     LATE_STOP: Final = "adaptive_choice.late_stop"
+    LEDGER_IDENTITY_MISMATCH: Final = "adaptive_choice.ledger_identity_mismatch"
     LOG_TOO_LARGE: Final = "adaptive_choice.log_too_large"
+    NO_POSTERIOR_MASS: Final = "adaptive_choice.no_posterior_mass"
     PARTICIPANTS: Final = "adaptive_choice.participants"
+    PLAN_MISMATCH: Final = "adaptive_choice.plan_mismatch"
     RESOURCE: Final = "adaptive_choice.resource"
     ROUTE_NOT_SUPPORTED: Final = "adaptive_choice.route_not_supported"
     SELECTION_DIFFERS_FROM_RULE: Final = "adaptive_choice.selection_differs_from_rule"
@@ -228,6 +232,12 @@ class admg_transport:  # noqa: N801
     PROVEN_NON_TRANSPORTABLE: Final = "admg_transport.proven_non_transportable"
     REPLAY_MISMATCH: Final = "admg_transport.replay_mismatch"
     SUPPORT_FAILURE: Final = "admg_transport.support_failure"
+
+
+class aligned_arrival:  # noqa: N801
+    COORDINATE_MISMATCH: Final = "aligned_arrival.coordinate_mismatch"
+    INVALID_ARMS: Final = "aligned_arrival.invalid_arms"
+    OUTCOME_OUT_OF_RANGE: Final = "aligned_arrival.outcome_out_of_range"
 
 
 class aligned_joint_draws:  # noqa: N801
@@ -1252,6 +1262,7 @@ class evsi:  # noqa: N801
     EXECUTION_RESOURCE_LIMIT: Final = "evsi.execution_resource_limit"
     INVALID_COST: Final = "evsi.invalid_cost"
     INVALID_REQUEST: Final = "evsi.invalid_request"
+    NO_FEASIBLE_ACTION: Final = "evsi.no_feasible_action"
     PRIOR_STATES_MISMATCH: Final = "evsi.prior_states_mismatch"
     RECEIPT_MISMATCH: Final = "evsi.receipt_mismatch"
     SAMPLE_SIZE_MISMATCH: Final = "evsi.sample_size_mismatch"
@@ -2369,7 +2380,6 @@ class nested_markov:  # noqa: N801
     BAYESIAN_ARTIFACT: Final = "nested_markov.bayesian_artifact"
     BAYESIAN_ARTIFACT_LIMITS: Final = "nested_markov.bayesian_artifact_limits"
     BAYESIAN_IDENTITY_MISMATCH: Final = "nested_markov.bayesian_identity_mismatch"
-    BAYESIAN_INVALID_OPTIONS: Final = "nested_markov.bayesian_invalid_options"
     BAYESIAN_INVALID_PRIOR: Final = "nested_markov.bayesian_invalid_prior"
     BAYESIAN_SAMPLER_SCOPE: Final = "nested_markov.bayesian_sampler_scope"
     CANCELLED: Final = "nested_markov.cancelled"
@@ -3250,7 +3260,6 @@ class recalc:  # noqa: N801
     UPDATE_REQUIRES_REFIT: Final = "recalc.update_requires_refit"
     UPDATE_SPECIFICATION_CHANGED: Final = "recalc.update_specification_changed"
     UPDATE_TOO_FEW_GROUPS: Final = "recalc.update_too_few_groups"
-    UPDATE_TOO_MANY_GROUPS: Final = "recalc.update_too_many_groups"
     WEIGHTED_OVERLAP_FAILED: Final = "recalc.weighted_overlap_failed"
 
 
@@ -3903,6 +3912,9 @@ class temporal_linear_prediction:  # noqa: N801
 
 
 class temporal_panel:  # noqa: N801
+    INDEPENDENT_HISTORIES_UNSUPPORTED: Final = "temporal_panel.independent_histories_unsupported"
+    LONGITUDINAL_BASELINE_NOT_PRIOR: Final = "temporal_panel.longitudinal_baseline_not_prior"
+    LONGITUDINAL_HISTORIES_MISMATCH: Final = "temporal_panel.longitudinal_histories_mismatch"
     SEQUENTIAL_COLUMNS_MISMATCH: Final = "temporal_panel.sequential_columns_mismatch"
     SURVIVAL_COLUMNS_MISMATCH: Final = "temporal_panel.survival_columns_mismatch"
     SURVIVAL_HORIZON_PAST_FOLLOW_UP: Final = "temporal_panel.survival_horizon_past_follow_up"
@@ -4283,13 +4295,17 @@ ALL: Final[tuple[str, ...]] = (
     "adaptive_choice.cancelled",
     "adaptive_choice.duplicate_or_misordered_rows",
     "adaptive_choice.early_stop",
+    "adaptive_choice.identity_mismatch",
     "adaptive_choice.inadmissible_response",
     "adaptive_choice.inadmissible_task",
     "adaptive_choice.invalid_log",
     "adaptive_choice.invalid_plan",
     "adaptive_choice.late_stop",
+    "adaptive_choice.ledger_identity_mismatch",
     "adaptive_choice.log_too_large",
+    "adaptive_choice.no_posterior_mass",
     "adaptive_choice.participants",
+    "adaptive_choice.plan_mismatch",
     "adaptive_choice.resource",
     "adaptive_choice.route_not_supported",
     "adaptive_choice.selection_differs_from_rule",
@@ -4441,6 +4457,9 @@ ALL: Final[tuple[str, ...]] = (
     "admg_transport.proven_non_transportable",
     "admg_transport.replay_mismatch",
     "admg_transport.support_failure",
+    "aligned_arrival.coordinate_mismatch",
+    "aligned_arrival.invalid_arms",
+    "aligned_arrival.outcome_out_of_range",
     "aligned_joint_draws.identity_expected",
     "aligned_joint_draws.legacy_binding",
     "aligned_joint_draws.legacy_source",
@@ -5251,6 +5270,7 @@ ALL: Final[tuple[str, ...]] = (
     "evsi.execution_resource_limit",
     "evsi.invalid_cost",
     "evsi.invalid_request",
+    "evsi.no_feasible_action",
     "evsi.prior_states_mismatch",
     "evsi.receipt_mismatch",
     "evsi.sample_size_mismatch",
@@ -6075,7 +6095,6 @@ ALL: Final[tuple[str, ...]] = (
     "nested_markov.bayesian_artifact",
     "nested_markov.bayesian_artifact_limits",
     "nested_markov.bayesian_identity_mismatch",
-    "nested_markov.bayesian_invalid_options",
     "nested_markov.bayesian_invalid_prior",
     "nested_markov.bayesian_sampler_scope",
     "nested_markov.cancelled",
@@ -6825,7 +6844,6 @@ ALL: Final[tuple[str, ...]] = (
     "recalc.update_requires_refit",
     "recalc.update_specification_changed",
     "recalc.update_too_few_groups",
-    "recalc.update_too_many_groups",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -7330,6 +7348,9 @@ ALL: Final[tuple[str, ...]] = (
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_panel.independent_histories_unsupported",
+    "temporal_panel.longitudinal_baseline_not_prior",
+    "temporal_panel.longitudinal_histories_mismatch",
     "temporal_panel.sequential_columns_mismatch",
     "temporal_panel.survival_columns_mismatch",
     "temporal_panel.survival_horizon_past_follow_up",
@@ -7609,13 +7630,17 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "adaptive_choice.cancelled": ("execution_cancelled",),
     "adaptive_choice.duplicate_or_misordered_rows": ("invalid_argument",),
     "adaptive_choice.early_stop": ("invalid_argument",),
+    "adaptive_choice.identity_mismatch": ("invalid_argument",),
     "adaptive_choice.inadmissible_response": ("invalid_argument",),
     "adaptive_choice.inadmissible_task": ("invalid_argument",),
     "adaptive_choice.invalid_log": ("invalid_argument",),
     "adaptive_choice.invalid_plan": ("invalid_argument",),
     "adaptive_choice.late_stop": ("invalid_argument",),
+    "adaptive_choice.ledger_identity_mismatch": ("invalid_argument",),
     "adaptive_choice.log_too_large": ("invalid_argument",),
+    "adaptive_choice.no_posterior_mass": ("invalid_argument",),
     "adaptive_choice.participants": ("invalid_argument",),
+    "adaptive_choice.plan_mismatch": ("invalid_argument",),
     "adaptive_choice.resource": ("execution_resource_limit",),
     "adaptive_choice.route_not_supported": ("route_not_supported",),
     "adaptive_choice.selection_differs_from_rule": ("invalid_argument",),
@@ -7773,6 +7798,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "admg_transport.proven_non_transportable": ("transport_proven_non_transportable",),
     "admg_transport.replay_mismatch": ("transport_not_certified",),
     "admg_transport.support_failure": ("transport_support_failure",),
+    "aligned_arrival.coordinate_mismatch": ("invalid_argument",),
+    "aligned_arrival.invalid_arms": ("invalid_argument",),
+    "aligned_arrival.outcome_out_of_range": ("invalid_argument",),
     "aligned_joint_draws.identity_expected": ("quantity_semantics_mismatch",),
     "aligned_joint_draws.legacy_binding": ("quantity_semantics_mismatch",),
     "aligned_joint_draws.legacy_source": ("quantity_semantics_mismatch",),
@@ -8585,6 +8613,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "evsi.execution_resource_limit": ("execution_resource_limit",),
     "evsi.invalid_cost": ("invalid_argument",),
     "evsi.invalid_request": ("invalid_argument",),
+    "evsi.no_feasible_action": ("design_signal_invalid",),
     "evsi.prior_states_mismatch": ("design_signal_invalid",),
     "evsi.receipt_mismatch": ("design_signal_invalid",),
     "evsi.sample_size_mismatch": ("design_signal_invalid",),
@@ -9450,7 +9479,6 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "nested_markov.bayesian_artifact": ("invalid_argument",),
     "nested_markov.bayesian_artifact_limits": ("invalid_argument",),
     "nested_markov.bayesian_identity_mismatch": ("invalid_argument",),
-    "nested_markov.bayesian_invalid_options": ("invalid_argument",),
     "nested_markov.bayesian_invalid_prior": ("invalid_argument",),
     "nested_markov.bayesian_sampler_scope": ("route_not_supported",),
     "nested_markov.cancelled": ("transport_budget_cancel",),
@@ -10253,7 +10281,6 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc.update_requires_refit": ("invalid_argument",),
     "recalc.update_specification_changed": ("invalid_argument",),
     "recalc.update_too_few_groups": ("invalid_argument",),
-    "recalc.update_too_many_groups": ("invalid_argument",),
     "recalc.weighted_overlap_failed": ("invalid_argument",),
     "recalc_receipt.counts_inconsistent": ("route_not_supported",),
     "recalc_receipt.fresh_process_reuse": ("score_table_unavailable",),
@@ -10766,6 +10793,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "temporal_interval.unknown_units": ("route_not_supported",),
     "temporal_interval.unsupported_history": ("route_not_supported",),
     "temporal_linear_prediction.reentry": ("public_builder_reentry",),
+    "temporal_panel.independent_histories_unsupported": ("route_not_supported",),
+    "temporal_panel.longitudinal_baseline_not_prior": ("invalid_argument",),
+    "temporal_panel.longitudinal_histories_mismatch": ("invalid_argument",),
     "temporal_panel.sequential_columns_mismatch": ("invalid_argument",),
     "temporal_panel.survival_columns_mismatch": ("invalid_argument",),
     "temporal_panel.survival_horizon_past_follow_up": ("invalid_argument",),

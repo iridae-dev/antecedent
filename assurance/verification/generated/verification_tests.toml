@@ -830,6 +830,12 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
+evidence_assertion = "estimated_shared_correlation_arm_rates_match_the_numerical_integral"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
 evidence_assertion = "independent_arm_rates_match_the_beta_posterior_moments"
 basis = ["declares"]
 fixtures = []
@@ -2844,6 +2850,12 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
+evidence_assertion = "a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_composition_truth.rs"
 evidence_assertion = "a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"
 basis = ["declares"]
 fixtures = []
@@ -2911,17 +2923,17 @@ why = "Candidate C observes the joint (Y, Z) under do(A = 1) in population T wit
 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
-evidence_assertion = "design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi"
-basis = ["declares", "returns"]
-fixtures = []
-why = "A belief of weighted draws has EVPI 1/10 and one binomial trial EVSI 3/80 by enumeration, and a candidate naming another belief is refused."
-
-[[test]]
-evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
 evidence_assertion = "design_ranking_orders_by_net_value_matching_the_enumerated_evsi_and_cost"
 basis = ["declares", "returns"]
 fixtures = []
 why = "Signals A (`f = theta`, EVSI 3/25), B (a step, 4/25) and C (`1/4 + theta/2`, 3/50) cost 1/50, 9/100 and 1/100: the nets 1/10, 7/100 and 1/20 order them A, B, C, whereas EVSI alone orders them B, A, C. EVPI is 1/5. The declaration order does not change the ranking."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
+evidence_assertion = "design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi"
+basis = ["declares"]
+fixtures = []
+why = "A belief of weighted draws: `theta` is 1/4 with weight 3/5 and 3/4 with weight 2/5. Abstain pays 0 and bet pays `theta - 1/2`. The prior mean 9/20 puts the prior value at 0, so EVPI is 2/5 * 1/4 = 1/10. One binomial trial has P(1) = 9/20 and E[theta^2] = 21/80, so after a success the posterior mean is 7/12 and betting is worth 9/20 * 1/12 = 3/80, whereas after a failure the posterior mean 15/44 does not bet: EVSI = 3/80. A candidate that names another belief is refused."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/design_facade_truth.rs"
@@ -3650,7 +3662,25 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/finite_joint_observation_exact.rs"
+evidence_assertion = "a_decision_receipt_replays_the_decision_and_refuses_a_changed_binding"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/finite_joint_observation_exact.rs"
+evidence_assertion = "a_measurement_binding_requires_its_rows_and_the_transport_invariance"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/finite_joint_observation_exact.rs"
 evidence_assertion = "partially_observed_participants_match_the_hand_enumeration"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/finite_joint_observation_exact.rs"
+evidence_assertion = "participants_of_two_populations_use_their_own_joint_table"
 basis = ["declares"]
 fixtures = []
 
@@ -5013,19 +5043,61 @@ why = "The two newly compiled validation suites keep the mechanism-refit interva
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
-evidence_assertion = "a_fixed_tau_pools_the_coefficients_to_the_hand_computed_posterior"
+evidence_assertion = "a_bootstrap_of_rows_that_all_favour_one_candidate_has_no_weight_variance"
 basis = ["declares"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
-evidence_assertion = "the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis"
+evidence_assertion = "a_finite_stack_has_the_exact_mixture_distribution_and_event_probability"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "a_finite_stack_seals_into_an_artifact_that_replays_bit_for_bit"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "a_gaussian_stack_seals_into_an_artifact_that_replays_bit_for_bit"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "a_tampered_or_mismatched_stacked_artifact_is_refused_by_name"
 basis = ["declares"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
 evidence_assertion = "asymmetric_validation_rows_stack_to_the_closed_form_weight"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "bootstrap_weights_follow_the_dirichlet_reweighting_of_two_rows"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "sampling_the_stack_draws_from_the_mixture_and_degenerate_weights_reproduce_a_candidate"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "stacking_refuses_invalid_candidates_and_invalid_validation_rows"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "stacking_refuses_unindependent_missing_or_undecidable_validation_evidence"
 basis = ["declares"]
 fixtures = []
 
@@ -5038,6 +5110,42 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
 evidence_assertion = "symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "the_contrast_uncertainty_is_the_law_of_total_variance_over_the_weight_replicates"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "the_outcome_and_contrast_intervals_are_the_quantiles_of_the_stacked_mixtures"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "the_stack_decides_over_its_structures_with_the_weights_as_probabilities"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
+evidence_assertion = "without_replicates_the_contrast_variance_is_the_point_weight_combination"
 basis = ["declares"]
 fixtures = []
 

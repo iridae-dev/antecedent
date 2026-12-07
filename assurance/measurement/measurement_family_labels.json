@@ -659,22 +659,32 @@
     },
     {
       "path": "crates/antecedent/tests/adaptive_choice_arrival_measurement.rs",
-      "sha256": "90cdb43246611e0f1da111a35d93ee098d854dab737bd1b3ca78cad9da2854d4",
+      "sha256": "b8f96847b85930d61de9c973c6acfd0b35bd2c62a7f2b4f6ef2074e25e003a50",
       "labelled_calls": [
         {
-          "line": 92,
+          "line": 102,
           "call": ".labelled(",
           "argument": "\"profile_weights\""
+        },
+        {
+          "line": 292,
+          "call": ".labelled(",
+          "argument": "\"profile_weight_posterior\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 88,
+          "line": 98,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"three_respondent_two_profile_grid\", interval: \"none\" },\n        LEVEL,"
+        },
+        {
+          "line": 284,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"grid_prior_weights_under_randomized_contested_first_selection\",\n            interval: INTERVAL,\n        },\n        LEVEL,"
         }
       ],
-      "review": "One source-fixed adaptive choice experiment: two profiles, one task and responses first, first, second on the grid 1/4, 2/4, 3/4 give posterior masses 0.15, 0.4 and 0.45 and mean weights 0.575 and 0.425. The label is that literal enumeration. No label is chosen from outcomes."
+      "review": "Two source-fixed designs. The exact fixture: two profiles, one task and responses first, first, second on the grid 1/4, 2/4, 3/4 give posterior masses 0.15, 0.4 and 0.45 and mean weights 0.575 and 0.425, and its label is that literal enumeration. The coverage design: weights of three profiles drawn from the flat prior on the grid of multiples of 1/8, four participants answering two of three pair tasks under the declared contested-first rule with exploration 0.25, and the label is the equal-tail 0.95 interval of the first profile's published weight posterior scored against the drawn weight. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/adaptive_inference_measurement.rs",
@@ -2026,7 +2036,7 @@
     },
     {
       "path": "crates/antecedent/tests/design_capability_measurement.rs",
-      "sha256": "c0df907e7ac74c11e592af94e9ab1f976169a2a5d61eaf7e6688cd05d83c41ef",
+      "sha256": "21c6f79badf30d659aa41e988b43e62faa99fe59db9600d7599c56d34702bc2d",
       "labelled_calls": [
         {
           "line": 104,
@@ -2034,7 +2044,7 @@
           "argument": "label"
         },
         {
-          "line": 1230,
+          "line": 1273,
           "call": ".labelled(",
           "argument": "\"separated\""
         }
@@ -2046,12 +2056,12 @@
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 1226,
+          "line": 1269,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"two_point_prior_gaussian_mean\", interval: \"none\" },\n        LEVEL,"
         }
       ],
-      "review": "Eleven source-fixed designs at the nominal 0.95 level with literal call-site labels. Ten are one-execution exact fixtures against values derived beside the generator, with literal EVSI and EVPI constants and a finite-action decision against hand expected utilities. One is a seeded-replicate performance rate: the adaptive paired-draw ranker (candidates n = 1 and n = 4, two-point prior) must pick the closed-form larger EVSI in a fixed share of independently seeded rankings. No label, target or threshold is chosen from outcomes."
+      "review": "Twelve source-fixed designs at the nominal 0.95 level with literal call-site labels. Eleven are one-execution exact fixtures against values derived beside the generator, with literal EVSI and EVPI constants, a weighted-draws belief valued by enumeration, and a finite-action decision against hand expected utilities. One is a seeded-replicate performance rate: the adaptive paired-draw ranker (candidates n = 1 and n = 4, two-point prior) must pick the closed-form larger EVSI in a fixed share of independently seeded rankings. No label, target or threshold is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/design_composition_measurement.rs",
@@ -4482,16 +4492,27 @@
     },
     {
       "path": "crates/antecedent/tests/mechanism_revision_measurement.rs",
-      "sha256": "201b1a90dc4982ea77126f36a5b910ea5245e59e5d4e763b5ae9cdcc52aec068",
-      "labelled_calls": [],
-      "constructor_calls": [
+      "sha256": "a953ac4baebaf119872746e8fbef8ba8ea16826e639f29d2b233430ae48ca5af",
+      "labelled_calls": [
         {
-          "line": 219,
-          "call": "CoverageTally::for_record(",
-          "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
+          "line": 709,
+          "call": ".labelled(",
+          "argument": "label"
         }
       ],
-      "review": "Two source-fixed simulation designs with literal labels: a stack of two alternative structures with one true, each candidate fitted on its own sample and validated on an independent one (contrast interval, contrast Wald band under both candidate dependences, outcome interval), and the pooled coefficient of a specialization with every context fitted from n simulated rows under a declared between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
+      "constructor_calls": [
+        {
+          "line": 231,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
+        },
+        {
+          "line": 708,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, REPORTED_LEVEL"
+        }
+      ],
+      "review": "Two source-fixed simulation designs and three exact hand-value fixtures with literal labels. The exact fixtures score the finite stack (weight 7/9 and the mixture event probabilities), the weighted decision values and the decision belief against their enumerations. The simulation designs: a stack of two alternative structures with one true, each candidate fitted on its own sample and validated on an independent one (contrast interval, contrast Wald band under both candidate dependences, outcome interval), and the pooled coefficient of a specialization with every context fitted from n simulated rows under a declared between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/mechanism_selection_measurement.rs",

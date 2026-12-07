@@ -1055,7 +1055,6 @@ refusals = [
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_options" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
   { code = "invalid_argument", detail = "nested_markov.fisher_artifact_limits" },
@@ -1093,7 +1092,6 @@ refusals = [
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_options" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
   { code = "invalid_argument", detail = "nested_markov.fisher_artifact_limits" },
@@ -4206,7 +4204,6 @@ refusals = [
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_options" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
   { code = "invalid_argument", detail = "nested_markov.fisher_artifact_limits" },
@@ -13805,7 +13802,6 @@ refusals = [
   { code = "invalid_argument", detail = "recalc.update_requires_refit" },
   { code = "invalid_argument", detail = "recalc.update_specification_changed" },
   { code = "invalid_argument", detail = "recalc.update_too_few_groups" },
-  { code = "invalid_argument", detail = "recalc.update_too_many_groups" },
 ]
 routes = [
   { route = "antecedent.recalc_update.UpdateSession.execute", stage = "evaluate", status = "supported", claim = "point_only" },
@@ -13868,13 +13864,17 @@ refusals = [
   { code = "execution_cancelled", detail = "adaptive_choice.cancelled" },
   { code = "invalid_argument", detail = "adaptive_choice.duplicate_or_misordered_rows" },
   { code = "invalid_argument", detail = "adaptive_choice.early_stop" },
+  { code = "invalid_argument", detail = "adaptive_choice.identity_mismatch" },
   { code = "invalid_argument", detail = "adaptive_choice.inadmissible_response" },
   { code = "invalid_argument", detail = "adaptive_choice.inadmissible_task" },
   { code = "invalid_argument", detail = "adaptive_choice.invalid_log" },
   { code = "invalid_argument", detail = "adaptive_choice.invalid_plan" },
   { code = "invalid_argument", detail = "adaptive_choice.late_stop" },
+  { code = "invalid_argument", detail = "adaptive_choice.ledger_identity_mismatch" },
   { code = "invalid_argument", detail = "adaptive_choice.log_too_large" },
+  { code = "invalid_argument", detail = "adaptive_choice.no_posterior_mass" },
   { code = "invalid_argument", detail = "adaptive_choice.participants" },
+  { code = "invalid_argument", detail = "adaptive_choice.plan_mismatch" },
   { code = "execution_resource_limit", detail = "adaptive_choice.resource" },
   { code = "route_not_supported", detail = "adaptive_choice.route_not_supported" },
   { code = "invalid_argument", detail = "adaptive_choice.selection_differs_from_rule" },
@@ -13891,6 +13891,9 @@ routes = [
 id = "design_based.aligned_arrival_posterior"
 lowered = true
 refusals = [
+  { code = "invalid_argument", detail = "aligned_arrival.coordinate_mismatch" },
+  { code = "invalid_argument", detail = "aligned_arrival.invalid_arms" },
+  { code = "invalid_argument", detail = "aligned_arrival.outcome_out_of_range" },
 ]
 routes = [
   { route = "antecedent.proposals.ProposalBundle.recompute_decision", stage = "evaluate", status = "supported", claim = "point_only" },

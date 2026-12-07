@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "a58acd2f73aa08f1bb0a00d225f811e81ca31fe24631b5693d1ff39f4daead6d",
   "acceptance_sha256": "29c658ef6ce640d3bd1c947243ec5cb7046fa3f62bda492f40b4daef6c9466ba",
-  "label_audit_sha256": "040b8cf3a6d6ae7200db2616dd9818b2003a1f8edadd08c566a764ba468d5b1d",
+  "label_audit_sha256": "cfcee8a0e1619eea1cc709d99741151736cb6ad9802a143cafb9f8f41e8c0f8b",
   "groups": [
     {
       "index": 1,
@@ -13587,8 +13587,13 @@
       "index": 2713,
       "label": "design_capability_measurement: ranking_values_a_weighted_draws_belief_by_enumeration",
       "grid": false
+    },
+    {
+      "index": 2714,
+      "label": "adaptive_choice_arrival_measurement: weight_interval_covers_the_generating_weight_under_randomized_selection",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "e10c03789baf3f566287d1d0fc955f6f6cb9e13a9c1760f28b488a51f9308515",
+  "source_groups_sha256": "ca3b0180a8b94a9938bfec28c229ed64aaf1427b4b85d15e58608d6fb91fa9ac",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

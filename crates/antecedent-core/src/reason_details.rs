@@ -24,13 +24,17 @@ pub const REASON_DETAILS: &[&str] = &[
     "adaptive_choice.cancelled",
     "adaptive_choice.duplicate_or_misordered_rows",
     "adaptive_choice.early_stop",
+    "adaptive_choice.identity_mismatch",
     "adaptive_choice.inadmissible_response",
     "adaptive_choice.inadmissible_task",
     "adaptive_choice.invalid_log",
     "adaptive_choice.invalid_plan",
     "adaptive_choice.late_stop",
+    "adaptive_choice.ledger_identity_mismatch",
     "adaptive_choice.log_too_large",
+    "adaptive_choice.no_posterior_mass",
     "adaptive_choice.participants",
+    "adaptive_choice.plan_mismatch",
     "adaptive_choice.resource",
     "adaptive_choice.route_not_supported",
     "adaptive_choice.selection_differs_from_rule",
@@ -182,6 +186,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "admg_transport.proven_non_transportable",
     "admg_transport.replay_mismatch",
     "admg_transport.support_failure",
+    "aligned_arrival.coordinate_mismatch",
+    "aligned_arrival.invalid_arms",
+    "aligned_arrival.outcome_out_of_range",
     "aligned_joint_draws.identity_expected",
     "aligned_joint_draws.legacy_binding",
     "aligned_joint_draws.legacy_source",
@@ -992,6 +999,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "evsi.execution_resource_limit",
     "evsi.invalid_cost",
     "evsi.invalid_request",
+    "evsi.no_feasible_action",
     "evsi.prior_states_mismatch",
     "evsi.receipt_mismatch",
     "evsi.sample_size_mismatch",
@@ -1816,7 +1824,6 @@ pub const REASON_DETAILS: &[&str] = &[
     "nested_markov.bayesian_artifact",
     "nested_markov.bayesian_artifact_limits",
     "nested_markov.bayesian_identity_mismatch",
-    "nested_markov.bayesian_invalid_options",
     "nested_markov.bayesian_invalid_prior",
     "nested_markov.bayesian_sampler_scope",
     "nested_markov.cancelled",
@@ -2566,7 +2573,6 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc.update_requires_refit",
     "recalc.update_specification_changed",
     "recalc.update_too_few_groups",
-    "recalc.update_too_many_groups",
     "recalc.weighted_overlap_failed",
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
@@ -3071,6 +3077,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "temporal_interval.unknown_units",
     "temporal_interval.unsupported_history",
     "temporal_linear_prediction.reentry",
+    "temporal_panel.independent_histories_unsupported",
+    "temporal_panel.longitudinal_baseline_not_prior",
+    "temporal_panel.longitudinal_histories_mismatch",
     "temporal_panel.sequential_columns_mismatch",
     "temporal_panel.survival_columns_mismatch",
     "temporal_panel.survival_horizon_past_follow_up",
@@ -3351,13 +3360,17 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("adaptive_choice.cancelled", &["execution_cancelled"]),
     ("adaptive_choice.duplicate_or_misordered_rows", &["invalid_argument"]),
     ("adaptive_choice.early_stop", &["invalid_argument"]),
+    ("adaptive_choice.identity_mismatch", &["invalid_argument"]),
     ("adaptive_choice.inadmissible_response", &["invalid_argument"]),
     ("adaptive_choice.inadmissible_task", &["invalid_argument"]),
     ("adaptive_choice.invalid_log", &["invalid_argument"]),
     ("adaptive_choice.invalid_plan", &["invalid_argument"]),
     ("adaptive_choice.late_stop", &["invalid_argument"]),
+    ("adaptive_choice.ledger_identity_mismatch", &["invalid_argument"]),
     ("adaptive_choice.log_too_large", &["invalid_argument"]),
+    ("adaptive_choice.no_posterior_mass", &["invalid_argument"]),
     ("adaptive_choice.participants", &["invalid_argument"]),
+    ("adaptive_choice.plan_mismatch", &["invalid_argument"]),
     ("adaptive_choice.resource", &["execution_resource_limit"]),
     ("adaptive_choice.route_not_supported", &["route_not_supported"]),
     ("adaptive_choice.selection_differs_from_rule", &["invalid_argument"]),
@@ -3509,6 +3522,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("admg_transport.proven_non_transportable", &["transport_proven_non_transportable"]),
     ("admg_transport.replay_mismatch", &["transport_not_certified"]),
     ("admg_transport.support_failure", &["transport_support_failure"]),
+    ("aligned_arrival.coordinate_mismatch", &["invalid_argument"]),
+    ("aligned_arrival.invalid_arms", &["invalid_argument"]),
+    ("aligned_arrival.outcome_out_of_range", &["invalid_argument"]),
     ("aligned_joint_draws.identity_expected", &["quantity_semantics_mismatch"]),
     ("aligned_joint_draws.legacy_binding", &["quantity_semantics_mismatch"]),
     ("aligned_joint_draws.legacy_source", &["quantity_semantics_mismatch"]),
@@ -4319,6 +4335,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("evsi.execution_resource_limit", &["execution_resource_limit"]),
     ("evsi.invalid_cost", &["invalid_argument"]),
     ("evsi.invalid_request", &["invalid_argument"]),
+    ("evsi.no_feasible_action", &["design_signal_invalid"]),
     ("evsi.prior_states_mismatch", &["design_signal_invalid"]),
     ("evsi.receipt_mismatch", &["design_signal_invalid"]),
     ("evsi.sample_size_mismatch", &["design_signal_invalid"]),
@@ -5143,7 +5160,6 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("nested_markov.bayesian_artifact", &["invalid_argument"]),
     ("nested_markov.bayesian_artifact_limits", &["invalid_argument"]),
     ("nested_markov.bayesian_identity_mismatch", &["invalid_argument"]),
-    ("nested_markov.bayesian_invalid_options", &["invalid_argument"]),
     ("nested_markov.bayesian_invalid_prior", &["invalid_argument"]),
     ("nested_markov.bayesian_sampler_scope", &["route_not_supported"]),
     ("nested_markov.cancelled", &["transport_budget_cancel"]),
@@ -5893,7 +5909,6 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc.update_requires_refit", &["invalid_argument"]),
     ("recalc.update_specification_changed", &["invalid_argument"]),
     ("recalc.update_too_few_groups", &["invalid_argument"]),
-    ("recalc.update_too_many_groups", &["invalid_argument"]),
     ("recalc.weighted_overlap_failed", &["invalid_argument"]),
     ("recalc_receipt.counts_inconsistent", &["route_not_supported"]),
     ("recalc_receipt.fresh_process_reuse", &["score_table_unavailable"]),
@@ -6398,6 +6413,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("temporal_interval.unknown_units", &["route_not_supported"]),
     ("temporal_interval.unsupported_history", &["route_not_supported"]),
     ("temporal_linear_prediction.reentry", &["public_builder_reentry"]),
+    ("temporal_panel.independent_histories_unsupported", &["route_not_supported"]),
+    ("temporal_panel.longitudinal_baseline_not_prior", &["invalid_argument"]),
+    ("temporal_panel.longitudinal_histories_mismatch", &["invalid_argument"]),
     ("temporal_panel.sequential_columns_mismatch", &["invalid_argument"]),
     ("temporal_panel.survival_columns_mismatch", &["invalid_argument"]),
     ("temporal_panel.survival_horizon_past_follow_up", &["invalid_argument"]),
@@ -6709,6 +6727,8 @@ pub mod adaptive_choice {
     pub const DUPLICATE_OR_MISORDERED_ROWS: &str = "adaptive_choice.duplicate_or_misordered_rows";
     /// Detail `adaptive_choice.early_stop`.
     pub const EARLY_STOP: &str = "adaptive_choice.early_stop";
+    /// Detail `adaptive_choice.identity_mismatch`.
+    pub const IDENTITY_MISMATCH: &str = "adaptive_choice.identity_mismatch";
     /// Detail `adaptive_choice.inadmissible_response`.
     pub const INADMISSIBLE_RESPONSE: &str = "adaptive_choice.inadmissible_response";
     /// Detail `adaptive_choice.inadmissible_task`.
@@ -6719,10 +6739,16 @@ pub mod adaptive_choice {
     pub const INVALID_PLAN: &str = "adaptive_choice.invalid_plan";
     /// Detail `adaptive_choice.late_stop`.
     pub const LATE_STOP: &str = "adaptive_choice.late_stop";
+    /// Detail `adaptive_choice.ledger_identity_mismatch`.
+    pub const LEDGER_IDENTITY_MISMATCH: &str = "adaptive_choice.ledger_identity_mismatch";
     /// Detail `adaptive_choice.log_too_large`.
     pub const LOG_TOO_LARGE: &str = "adaptive_choice.log_too_large";
+    /// Detail `adaptive_choice.no_posterior_mass`.
+    pub const NO_POSTERIOR_MASS: &str = "adaptive_choice.no_posterior_mass";
     /// Detail `adaptive_choice.participants`.
     pub const PARTICIPANTS: &str = "adaptive_choice.participants";
+    /// Detail `adaptive_choice.plan_mismatch`.
+    pub const PLAN_MISMATCH: &str = "adaptive_choice.plan_mismatch";
     /// Detail `adaptive_choice.resource`.
     pub const RESOURCE: &str = "adaptive_choice.resource";
     /// Detail `adaptive_choice.route_not_supported`.
@@ -7049,6 +7075,16 @@ pub mod admg_transport {
     pub const REPLAY_MISMATCH: &str = "admg_transport.replay_mismatch";
     /// Detail `admg_transport.support_failure`.
     pub const SUPPORT_FAILURE: &str = "admg_transport.support_failure";
+}
+
+/// Details in the `aligned_arrival` family.
+pub mod aligned_arrival {
+    /// Detail `aligned_arrival.coordinate_mismatch`.
+    pub const COORDINATE_MISMATCH: &str = "aligned_arrival.coordinate_mismatch";
+    /// Detail `aligned_arrival.invalid_arms`.
+    pub const INVALID_ARMS: &str = "aligned_arrival.invalid_arms";
+    /// Detail `aligned_arrival.outcome_out_of_range`.
+    pub const OUTCOME_OUT_OF_RANGE: &str = "aligned_arrival.outcome_out_of_range";
 }
 
 /// Details in the `aligned_joint_draws` family.
@@ -8933,6 +8969,8 @@ pub mod evsi {
     pub const INVALID_COST: &str = "evsi.invalid_cost";
     /// Detail `evsi.invalid_request`.
     pub const INVALID_REQUEST: &str = "evsi.invalid_request";
+    /// Detail `evsi.no_feasible_action`.
+    pub const NO_FEASIBLE_ACTION: &str = "evsi.no_feasible_action";
     /// Detail `evsi.prior_states_mismatch`.
     pub const PRIOR_STATES_MISMATCH: &str = "evsi.prior_states_mismatch";
     /// Detail `evsi.receipt_mismatch`.
@@ -10849,8 +10887,6 @@ pub mod nested_markov {
     pub const BAYESIAN_ARTIFACT_LIMITS: &str = "nested_markov.bayesian_artifact_limits";
     /// Detail `nested_markov.bayesian_identity_mismatch`.
     pub const BAYESIAN_IDENTITY_MISMATCH: &str = "nested_markov.bayesian_identity_mismatch";
-    /// Detail `nested_markov.bayesian_invalid_options`.
-    pub const BAYESIAN_INVALID_OPTIONS: &str = "nested_markov.bayesian_invalid_options";
     /// Detail `nested_markov.bayesian_invalid_prior`.
     pub const BAYESIAN_INVALID_PRIOR: &str = "nested_markov.bayesian_invalid_prior";
     /// Detail `nested_markov.bayesian_sampler_scope`.
@@ -12481,8 +12517,6 @@ pub mod recalc {
     pub const UPDATE_SPECIFICATION_CHANGED: &str = "recalc.update_specification_changed";
     /// Detail `recalc.update_too_few_groups`.
     pub const UPDATE_TOO_FEW_GROUPS: &str = "recalc.update_too_few_groups";
-    /// Detail `recalc.update_too_many_groups`.
-    pub const UPDATE_TOO_MANY_GROUPS: &str = "recalc.update_too_many_groups";
     /// Detail `recalc.weighted_overlap_failed`.
     pub const WEIGHTED_OVERLAP_FAILED: &str = "recalc.weighted_overlap_failed";
 }
@@ -13651,6 +13685,12 @@ pub mod temporal_linear_prediction {
 
 /// Details in the `temporal_panel` family.
 pub mod temporal_panel {
+    /// Detail `temporal_panel.independent_histories_unsupported`.
+    pub const INDEPENDENT_HISTORIES_UNSUPPORTED: &str = "temporal_panel.independent_histories_unsupported";
+    /// Detail `temporal_panel.longitudinal_baseline_not_prior`.
+    pub const LONGITUDINAL_BASELINE_NOT_PRIOR: &str = "temporal_panel.longitudinal_baseline_not_prior";
+    /// Detail `temporal_panel.longitudinal_histories_mismatch`.
+    pub const LONGITUDINAL_HISTORIES_MISMATCH: &str = "temporal_panel.longitudinal_histories_mismatch";
     /// Detail `temporal_panel.sequential_columns_mismatch`.
     pub const SEQUENTIAL_COLUMNS_MISMATCH: &str = "temporal_panel.sequential_columns_mismatch";
     /// Detail `temporal_panel.survival_columns_mismatch`.

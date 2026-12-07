@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "inverse_composition_refusals_facade.rs"]
-mod inverse_composition_refusals_facade;
 #[path = "inverse_forward_sources_facade_engineering.rs"]
 mod inverse_forward_sources_facade_engineering;
 #[path = "joint_class_response.rs"]
