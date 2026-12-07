@@ -1082,6 +1082,12 @@ macro_rules! program_families {
             AdaptiveChoiceArrival => DesignBased;
             /// The aligned posterior of an adaptively allocated participant trial's arm rates.
             AlignedArrivalPosterior => DesignBased;
+            /// Posterior decisions over a retained joint prior whose rows a study signal updates.
+            AlignedPosteriorDecisions => Planning;
+            /// Constrained value of a continuous study signal over a retained joint prior.
+            DesignConstrainedContinuousSignal => Planning;
+            /// Posterior rows supplied by a design engine, valued under the decision's utilities and constraints.
+            DesignExternalPosteriorRows => Planning;
         }
     };
 }

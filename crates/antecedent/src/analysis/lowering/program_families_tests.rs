@@ -2362,6 +2362,24 @@ const PINNED: &[(C, R, &str, F)] = &[
         "AlignedArrivalPosterior",
         F::DesignBased,
     ),
+    (
+        C::AlignedPosteriorDecisions,
+        R::AlignedPosteriorDecisions,
+        "AlignedPosteriorDecisions",
+        F::Planning,
+    ),
+    (
+        C::DesignConstrainedContinuousSignal,
+        R::DesignConstrainedContinuousSignal,
+        "DesignConstrainedContinuousSignal",
+        F::Planning,
+    ),
+    (
+        C::DesignExternalPosteriorRows,
+        R::DesignExternalPosteriorRows,
+        "DesignExternalPosteriorRows",
+        F::Planning,
+    ),
 ];
 
 #[test]

@@ -21,8 +21,14 @@
 //!   retained attested table, never the provider ([`ReplayKind::AttestedLawArithmetic`]);
 //! * **external decision values** are only checked for coherence against the prior and
 //!   combined ([`ReplayKind::AttestedValuesCombined`]);
-//! * a **Monte Carlo** value is bound and bounds-checked but not re-simulated
-//!   ([`ReplayKind::MonteCarloNotReplayed`]).
+//! * **external posteriors over the prior rows** (enumerated or simulated by the provider's
+//!   own engine) have the terminal decision re-optimized on every retained posterior, under
+//!   the original nonlinear utilities and statewise constraints
+//!   ([`ReplayKind::AttestedLawArithmetic`]);
+//! * a native **Monte Carlo** value over a constrained joint prior is re-simulated from
+//!   the retained table, constraints, signal parameters, seed and replicate count
+//!   ([`ReplayKind::MonteCarloRecomputed`]); any other Monte Carlo value is bound and
+//!   bounds-checked but not re-simulated ([`ReplayKind::MonteCarloNotReplayed`]).
 //!
 //! Only the first is ever reported as natively replayed. Source overlap, cost-unit
 //! incompatibility, a signal request whose fingerprint no longer matches, a trust/mode
@@ -289,6 +295,19 @@ pub enum LawWire {
         /// Predictive probability of each observation.
         predictive: Vec<f64>,
         /// `posterior[y][k] = P(state_k | statistic_y)`.
+        posterior: Vec<Vec<f64>>,
+    },
+    /// Attested posteriors over every original prior row, computed externally for each
+    /// enumerated (`branch_masses`) or simulated observation.
+    PosteriorRows {
+        /// Prior mass of every row the provider updated.
+        weights: Vec<f64>,
+        /// The observation behind each posterior.
+        statistics: Vec<f64>,
+        /// Predictive mass of each observation of an exhaustive enumeration; absent for
+        /// equally weighted simulated draws.
+        branch_masses: Option<Vec<f64>>,
+        /// `posterior[r][k]`: posterior mass of prior row `k` given observation `r`.
         posterior: Vec<Vec<f64>>,
     },
     /// Attested per-branch decision values, computed externally.
@@ -742,6 +761,9 @@ pub enum ReplayKind {
     AttestedValuesCombined,
     /// Native Monte Carlo value bound and bounds-checked, not re-simulated.
     MonteCarloNotReplayed,
+    /// Native Monte Carlo value recomputed from the retained decision table,
+    /// constraints, signal parameters, seed and replicate count.
+    MonteCarloRecomputed,
 }
 
 impl ReplayKind {
@@ -753,6 +775,7 @@ impl ReplayKind {
             Self::AttestedLawArithmetic => "attested_law_arithmetic",
             Self::AttestedValuesCombined => "attested_values_combined",
             Self::MonteCarloNotReplayed => "monte_carlo_not_replayed",
+            Self::MonteCarloRecomputed => "monte_carlo_recomputed",
         }
     }
 }
@@ -775,11 +798,12 @@ pub struct ConsumedCandidate {
 }
 
 impl ConsumedCandidate {
-    /// Whether Antecedent recomputed the value from a natively reconstructed law. Only a
-    /// native exact-integration signal is ever natively replayed.
+    /// Whether Antecedent recomputed the value from a natively reconstructed law: a native
+    /// exact-integration signal, or a native Monte Carlo signal re-simulated from its
+    /// retained seed and replicate count.
     #[must_use]
     pub const fn natively_replayed(&self) -> bool {
-        matches!(self.replay, ReplayKind::NativeExactRecomputed)
+        matches!(self.replay, ReplayKind::NativeExactRecomputed | ReplayKind::MonteCarloRecomputed)
     }
 }
 

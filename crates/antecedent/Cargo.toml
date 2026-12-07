@@ -1852,6 +1852,10 @@ name = "design_facade_truth"
 path = "tests/design_facade_truth.rs"
 
 [[test]]
+name = "design_composition_truth"
+path = "tests/design_composition_truth.rs"
+
+[[test]]
 name = "estimate_facade_truth"
 path = "tests/estimate_facade_truth.rs"
 
@@ -1970,6 +1974,10 @@ path = "tests/composition_capability_measurement.rs"
 [[test]]
 name = "design_capability_measurement"
 path = "tests/design_capability_measurement.rs"
+
+[[test]]
+name = "design_composition_measurement"
+path = "tests/design_composition_measurement.rs"
 
 [[test]]
 name = "gcm_capability_measurement"

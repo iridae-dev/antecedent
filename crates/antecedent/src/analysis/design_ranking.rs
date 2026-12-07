@@ -39,8 +39,9 @@ use antecedent_design::evsi::{
 };
 use antecedent_design::ranking::{RankingError, StructuralCandidate};
 use antecedent_design::signal::{
-    ExternalDecisionValues, ExternalLaw, ExternalSignal, ExternalSignalBody, NativeBinomialSignal,
-    NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider, SignalRequest,
+    ExternalDecisionValues, ExternalLaw, ExternalPosteriorRows, ExternalSignal, ExternalSignalBody,
+    NativeBinomialSignal, NativeGaussianMeanSignal, SignalError, SignalLimits, SignalProvider,
+    SignalRequest,
 };
 use antecedent_design::{
     AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
@@ -253,6 +254,23 @@ pub enum ExternalLawDeclWire {
         /// Predictive probability of each observation.
         predictive: Vec<f64>,
         /// `posterior[y][k] = P(state_k | statistic_y)`.
+        posterior: Vec<Vec<f64>>,
+    },
+    /// Externally computed posteriors over the original prior rows, one per enumerated or
+    /// simulated observation; the terminal decision is re-optimized on each one under the
+    /// decision's utilities and statewise constraints.
+    PosteriorRows {
+        /// Signal state of every prior row, in the prior's order.
+        states: Vec<f64>,
+        /// Prior mass of every row the provider updated.
+        weights: Vec<f64>,
+        /// The observation behind each posterior.
+        statistics: Vec<f64>,
+        /// Predictive mass of each observation of an exhaustive enumeration; absent for
+        /// equally weighted simulated draws of the predictive law.
+        #[serde(default)]
+        branch_masses: Option<Vec<f64>>,
+        /// `posterior[r][k] = P(row_k | observation_r)`.
         posterior: Vec<Vec<f64>>,
     },
     /// Externally computed per-branch decision values.
@@ -496,7 +514,7 @@ impl ExternalLawDeclWire {
                 ExternalCapability::Factor,
                 ExternalCapability::Update,
             ],
-            Self::Posterior { .. } | Self::DecisionValues { .. } => {
+            Self::Posterior { .. } | Self::PosteriorRows { .. } | Self::DecisionValues { .. } => {
                 vec![ExternalCapability::Sample, ExternalCapability::Update]
             }
         }
@@ -512,6 +530,19 @@ impl From<ExternalLawDeclWire> for ExternalLaw {
             ExternalLawDeclWire::Posterior { states, statistics, predictive, posterior } => {
                 Self::Posterior { states, statistics, predictive, posterior }
             }
+            ExternalLawDeclWire::PosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            } => Self::PosteriorRows(ExternalPosteriorRows {
+                states,
+                weights,
+                statistics,
+                branch_masses,
+                posterior,
+            }),
             ExternalLawDeclWire::DecisionValues { branch_probabilities, action_ids, values } => {
                 Self::DecisionValues(ExternalDecisionValues {
                     branch_probabilities,
@@ -564,6 +595,16 @@ fn external_provider(
         None,
         crate::planner::lowered::ProgramCell::DesignExternalSignal,
     )?;
+    // Posterior rows are valued under the decision's own utilities and constraints, which is
+    // the valuation of its own unit.
+    let rows_valuation = if matches!(law, ExternalLawDeclWire::PosteriorRows { .. }) {
+        Some(crate::analysis::supplied_terminal::nested_family(
+            None,
+            crate::planner::lowered::ProgramCell::DesignExternalPosteriorRows,
+        )?)
+    } else {
+        None
+    };
     let capabilities = law.capabilities();
     // The attested payload is bound to the exact request it is evaluated for: the request
     // fingerprint is computed here, never supplied by the provider.
@@ -590,6 +631,9 @@ fn external_provider(
     };
     let signal = ExternalSignal::new(object, trust, body)?;
     publication.returned();
+    if let Some(valuation) = rows_valuation {
+        valuation.returned();
+    }
     Ok(Arc::new(signal))
 }
 
@@ -789,6 +833,8 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             state_quantity,
             aligned_prior,
         } = Decision::try_from(decision)?;
+        let continuous_signal =
+            candidates.iter().any(|c| matches!(c.provider, ProviderDeclWire::GaussianMean { .. }));
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
         if let Some(state) = &state_quantity {
@@ -834,6 +880,22 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             tie_tolerance,
             max_candidates,
         };
+        // A signal over a retained joint prior is the aligned posterior decision; a continuous
+        // signal under the retained decision's constraints is valued by its own route.
+        if aligned_prior.is_some() {
+            crate::analysis::supplied_terminal::nested_family(
+                None,
+                ProgramCell::AlignedPosteriorDecisions,
+            )?
+            .returned();
+            if continuous_signal && !problem.statewise_constraints.is_empty() {
+                crate::analysis::supplied_terminal::nested_family(
+                    None,
+                    ProgramCell::DesignConstrainedContinuousSignal,
+                )?
+                .returned();
+            }
+        }
         Ok(Self { problem, prior, request, source_digests, state_quantity, aligned_prior })
     }
 }

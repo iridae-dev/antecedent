@@ -1,0 +1,66 @@
+feature_id = "planning.design_external_posterior_rows"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A design engine supplies the posterior over every original prior row for each observation it enumerated or simulated. Antecedent does not run, verify or re-derive the engine's observation model or update; it checks that each posterior is a normalized, finite probability vector on the prior's support and, for an exhaustive enumeration, that the posteriors average back to the prior masses.",
+  "The terminal decision is re-optimized on every supplied posterior under the original nonlinear utilities and statewise constraints, using the same feasibility semantics as a native signal. A posterior with no feasible action refuses the valuation.",
+  "An enumeration with predictive masses is valued exactly. Simulated observations are equally weighted draws of the predictive law and are valued by their sample mean with a standard error; the estimate is as good as the engine's draws and no coverage is claimed.",
+  "The provider identity, attestor and externally attested trust are retained on the receipt and the sealed artifact and are never upgraded. The artifact retains the posteriors and the consumer recomputes the value from them under the retained decision; the engine is not run again.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Re-evaluation of the terminal decision on supplied posteriors: normalization and averaging checks, then the existing constrained posterior value. Independent enumeration and a simulation computed directly in the tests check the numbers."
+no_independent_algorithm = "Validation of supplied tables and a finite or sample-mean sum of terminal posterior values; the posterior update itself is the provider's."
+covered_by = ["planning.aligned_posterior_decisions", "planning.design_external_signal"]
+derivation = "Let q_r be the supplied posterior over prior rows for observation r and V(q) the best feasible posterior expected utility. For an enumeration with predictive masses m_r the preposterior value is sum_r m_r V(q_r) minus V(w) for prior masses w, and the posteriors must satisfy sum_r m_r q_r = w. For R equally weighted draws of the predictive law the same value is estimated by the mean of V(q_r) minus V(w), with standard error s/sqrt(R)."
+record_sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/signal.rs"
+items = ["fn validate_posterior_rows", "struct ExternalPosteriorRows"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/preposterior.rs"
+items = ["fn for_supplied_posteriors", "fn supplied_posterior_row", "fn supplied_posterior_value", "struct SuppliedPosteriorValue", "struct SuppliedPosteriors"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/evsi.rs"
+items = ["fn posterior_rows_value", "fn prior_masses"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
+items = ["fn posterior_rows_value"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-design/tests/evsi_engineering.rs"
+items = ["fn provider_posteriors_are_revalued_under_the_constraint_exactly_and_by_simulation", "fn provider_posteriors_replay_from_the_sealed_artifact", "fn provider_posteriors_that_are_unnormalized_mismatched_or_infeasible_refuse"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "python/tests/test_constrained_design_composition.py"
+items = ["fn _engine", "fn _engine_posteriors", "fn test_engine_enumeration_is_exact", "fn test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact", "fn test_engine_posteriors_that_do_not_match_the_decision_refuse"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_composition_truth.rs"
+items = ["fn engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly", "fn simulated_engine_posteriors_are_averaged_over_their_best_feasible_values"]
+sha256 = "0"

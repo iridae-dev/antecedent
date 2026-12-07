@@ -44,7 +44,8 @@ fn check_bounds(wire: &DesignRankingArtifactWire, limits: &DesignRankingReadLimi
                 .and_then(|n| n.checked_add(1))
                 .ok_or(DesignRankingArtifactError::Bounds("support"))?,
             LawWire::FiniteLikelihood { statistics, .. }
-            | LawWire::FinitePosterior { statistics, .. } => statistics.len(),
+            | LawWire::FinitePosterior { statistics, .. }
+            | LawWire::PosteriorRows { statistics, .. } => statistics.len(),
             LawWire::DecisionValues { branch_probabilities, .. } => branch_probabilities.len(),
         };
         if support > limits.max_states || support.saturating_mul(states) > limits.max_cells {
@@ -237,7 +238,9 @@ fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, Sign
         LawWire::GaussianMean { .. } | LawWire::Binomial | LawWire::FiniteLikelihood { .. } => {
             SignalUpdateMode::NativeUpdate
         }
-        LawWire::FinitePosterior { .. } => SignalUpdateMode::ExternalPosterior,
+        LawWire::FinitePosterior { .. } | LawWire::PosteriorRows { .. } => {
+            SignalUpdateMode::ExternalPosterior
+        }
         LawWire::DecisionValues { .. } => SignalUpdateMode::ExternalDecisionValues,
     };
     if mode != law_mode {
@@ -266,7 +269,11 @@ fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, Sign
         let Some(provider) = &candidate.provider else {
             return Err(inconsistent("provider"));
         };
-        if trust == SignalTrustLabel::NativeSupported || candidate.family != "external_finite_law" {
+        let family = match &candidate.law {
+            LawWire::PosteriorRows { .. } => "external_posterior_rows",
+            _ => "external_finite_law",
+        };
+        if trust == SignalTrustLabel::NativeSupported || candidate.family != family {
             return Err(inconsistent("trust"));
         }
         if trust == SignalTrustLabel::ExternallyAttested
@@ -350,9 +357,9 @@ fn verify_candidate(
     let method = parse_method(&candidate.integration)
         .ok_or(DesignRankingArtifactError::InvalidWire("integration method"))?;
     let recomputed =
-        recompute(candidate, &wire.decision, base, method, max_states).map_err(|slot| {
-            DesignRankingArtifactError::SignalInconsistent { candidate: id.clone(), slot }
-        })?;
+        recompute(candidate, &wire.decision, base, method, max_states, wire.rng_seed).map_err(
+            |slot| DesignRankingArtifactError::SignalInconsistent { candidate: id.clone(), slot },
+        )?;
     if !close(candidate.evpi, recomputed.evpi) {
         return Err(mismatch("evpi"));
     }
@@ -360,8 +367,25 @@ fn verify_candidate(
         if !close(candidate.evsi, evsi) {
             return Err(mismatch("evsi"));
         }
-        if candidate.stderr.abs() > 0.0 || candidate.replicates != 0 || candidate.ess.is_some() {
-            return Err(mismatch("integration_error"));
+        match recomputed.error {
+            None => {
+                if candidate.stderr.abs() > 0.0
+                    || candidate.replicates != 0
+                    || candidate.ess.is_some()
+                {
+                    return Err(mismatch("integration_error"));
+                }
+            }
+            Some((stderr, replicates)) => {
+                // The error of a recomputed Monte Carlo value is recomputed too.
+                if !close(candidate.stderr, stderr)
+                    || candidate.replicates != replicates
+                    || candidate.ess != Some(replicates as f64)
+                    || candidate.converged != (candidate.stderr <= wire.mc_error_tolerance)
+                {
+                    return Err(mismatch("integration_error"));
+                }
+            }
         }
     } else {
         // Monte Carlo: error and replicates retained. The EVSI bound is the shared

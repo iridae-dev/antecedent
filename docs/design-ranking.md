@@ -213,15 +213,22 @@ study signal depends on its declared coordinate. Rows can share a signal value
 and still carry different utility. The ranking artifact retains the full
 decision and ordered prior, and its consumer reconstructs the table before
 replaying the ranking. Expected-utility plans can use nonlinear utility. For an aligned prior with hard
-constraints, a finite-likelihood signal re-evaluates the original constraints on
-each posterior and chooses among the actions feasible for that posterior. The
-ranking refuses a positive-mass posterior or perfect-information state with no
-feasible action. Since feasibility can change after information arrives, gross
-value and the perfect-information comparison can be negative; the usual
-unconstrained EVSI bounds do not apply. Continuous signals and externally
-supplied decision values do not support this constrained route. Externally supplied
-posterior tables require equally weighted priors; weighted priors can use a
-likelihood signal, which is updated against the retained weights.
+constraints, the original constraints are re-evaluated on each posterior and the
+terminal action is chosen among the actions feasible for that posterior. A finite
+signal is enumerated exactly. A continuous signal, such as `design.GaussianMeanSignal`,
+is valued by Monte Carlo over the joint prior: each replicate draws a prior row,
+simulates the signal from its state, reweights every prior row by the signal
+likelihood (normalized importance weights), and re-optimizes the feasible action under
+nonlinear utility. The row reports `monte_carlo` integration with its standard error,
+and the artifact consumer re-simulates the value from the retained table, constraints,
+signal parameters, seed and replicate count (`monte_carlo_recomputed`,
+`natively_replayed`). The ranking refuses a positive-mass posterior or
+perfect-information state with no feasible action. Since feasibility can change after
+information arrives, gross value and the perfect-information comparison can be
+negative; the usual unconstrained EVSI bounds do not apply. Externally supplied
+decision values do not support this constrained route, because their per-branch
+values cannot be rechecked against row-level constraints. An external design
+engine's posteriors do (`ExternalLaw.posterior_rows`, below).
 
 ### External signals
 
@@ -255,6 +262,37 @@ Attested candidate, prior or sample-size identities that do not match the reques
 refuse (`signal_provider.candidate_mismatch`, `.prior_mismatch`,
 `.sample_size_mismatch`); an incoherent posterior or law refuses
 (`signal_provider.posterior_incoherent`, `.law_incoherent`).
+
+### A design engine's own observation model and update
+
+A specialist experimental-design engine can supply the observation model and the
+Bayesian update itself, for any prior masses, nonlinear utility and statewise
+constraints. It returns the posterior over the original prior rows for each
+observation it enumerated or simulated:
+
+```python
+law = design.ExternalLaw.posterior_rows(
+    states=joint_states, weights=prior_weights, statistics=simulated_signals,
+    posterior=engine_posteriors,           # posterior[r][k]: row k given signal r
+)                                          # add branch_masses= for an exhaustive enumeration
+external = design.ExternalSignal("engine", "design-object", "v3", "snap", "lab-qa", law)
+```
+
+Antecedent re-optimizes the terminal decision on every supplied posterior, rechecking
+each constraint, so the engine never has to know the utility or the constraints.
+With `branch_masses` (the predictive mass of each enumerated observation) the sum is
+exact and the posteriors must average back to the prior; without it the observations
+are equally weighted draws of the predictive law and the value is a Monte Carlo mean
+with its standard error and replicate count. The provider identity, attestor and
+`externally_attested` trust are retained on the row and the artifact and are never
+upgraded to native. The declaration is refused when a posterior is not normalized,
+non-finite, puts mass on a prior row the prior excludes, or does not average back to
+the prior; when its states or prior masses differ from the decision's prior rows
+(`evsi.prior_states_mismatch`); when the provider did not declare the update
+operation; and when any posterior leaves no feasible action. The artifact retains
+the posteriors and the consumer re-optimizes the original decision on them
+(`attested_law_arithmetic`): the engine is never run again and its claim is not
+verified.
 
 ### The identification gate
 
@@ -359,7 +397,8 @@ all(entry.natively_replayed for entry in consumed.entries)
   EVPI and net value recomputed (`natively_replayed`); an external likelihood or
   posterior has only the arithmetic recomputed from the retained attested table; an
   external decision value is checked for coherence and combined; a Monte Carlo
-  value is bound but not re-simulated. Corruption, truncation and unknown versions
+  value over a constrained joint prior is re-simulated from its retained seed
+  (`natively_replayed`); any other Monte Carlo value is bound but not re-simulated. Corruption, truncation and unknown versions
   raise `CausalSerializationError`.
 
 `ranking.lineage`, `consumed.lineage` and `ranking.stages_behind()` name every stage

@@ -5724,6 +5724,12 @@ runner = "rust"
 test = "s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_schedule"
 
 [[cases]]
+id = "surface.s3_design_ranking_engine_rows_hostile_tables"
+kind = "invalid"
+runner = "rust"
+test = "s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent_masses"
+
+[[cases]]
 id = "surface.s3_contract_attached_decision_hostile_problem"
 kind = "invalid"
 runner = "rust"

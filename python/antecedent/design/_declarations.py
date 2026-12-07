@@ -31,8 +31,9 @@ refusal as :class:`DesignRankingRefusal`, a
 namespaced ``detail`` (``signal_provider.*``, ``evsi.*`` or ``design_ranking.*``).
 
 An external signal is at most ``externally_attested`` and is never reported as natively
-replayed: ``natively_replayed`` is ``True`` only for a native signal with exact integration
-whose law the consumer rebuilt and recomputed. A study cost is compared with a value only
+replayed: ``natively_replayed`` is ``True`` only for a native signal whose law the consumer
+rebuilt and recomputed, with exact integration or, over a constrained joint prior, by
+re-simulating the retained Monte Carlo streams. A study cost is compared with a value only
 through an explicit :class:`CostMap` into the decision's utility unit; without one, value and
 cost are reported separately and an incompatible unit refuses. An exact-integration EVSI is a
 point value; the calibration of Monte Carlo error coverage and rank guarantees is
@@ -333,8 +334,12 @@ class DesignDecision:
         retains the complete prior and decision so replay can reconstruct every
         utility, including when several rows share the signal state. Unequal prior
         weights and hard constraints remain paired with those rows. A constrained
-        ranking requires a finite likelihood signal and feasible actions for every
-        positive-probability posterior and perfect-information state.
+        ranking re-optimizes the feasible terminal action on every posterior: a finite
+        signal is enumerated exactly, a continuous one (for example a Gaussian sample
+        mean) is valued by Monte Carlo reweighting of the prior rows for each simulated
+        signal, and a design engine's own posteriors (:meth:`ExternalLaw.posterior_rows`)
+        are revalued the same way. Every positive-probability posterior and
+        perfect-information state needs a feasible action, or the ranking refuses.
 
         A scalar prior values information about one state on which every action's
         utility is affine, ``intercept + slope * state``. This reads each action's
@@ -828,7 +833,7 @@ class BinomialSignal(SignalProvider):
 class ExternalLaw:
     """The values an external provider attests, one constructor per update mode."""
 
-    mode: Literal["likelihood", "posterior", "decision_values"]
+    mode: Literal["likelihood", "posterior", "posterior_rows", "decision_values"]
     payload: Mapping[str, Any]
 
     @classmethod
@@ -863,6 +868,39 @@ class ExternalLaw:
                 "states": _floats(states, "states"),
                 "statistics": _floats(statistics, "statistics"),
                 "predictive": _floats(predictive, "predictive"),
+                "posterior": _matrix(posterior, "posterior"),
+            },
+        )
+
+    @classmethod
+    def posterior_rows(
+        cls,
+        states: Sequence[float],
+        weights: Sequence[float],
+        statistics: Sequence[float],
+        posterior: Sequence[Sequence[float]],
+        branch_masses: Sequence[float] | None = None,
+    ) -> ExternalLaw:
+        """Posteriors over the original prior rows from a design engine's own observation model.
+
+        ``states`` and ``weights`` are the prior rows and masses the engine updated, in the
+        decision's order; ``posterior[r][k]`` is the posterior mass of row ``k`` given the
+        observation ``statistics[r]``. Pass ``branch_masses`` (the predictive mass of each
+        observation) for an exhaustive enumeration, valued exactly. Omit it for observations
+        the engine simulated from its predictive law: they are weighted equally and valued by
+        Monte Carlo with a standard error. The terminal decision, with its nonlinear utilities
+        and statewise constraints, is re-optimized on every posterior; a posterior with no
+        feasible action refuses.
+        """
+        return cls(
+            "posterior_rows",
+            {
+                "states": _floats(states, "states"),
+                "weights": _floats(weights, "weights"),
+                "statistics": _floats(statistics, "statistics"),
+                "branch_masses": None
+                if branch_masses is None
+                else _floats(branch_masses, "branch_masses"),
                 "posterior": _matrix(posterior, "posterior"),
             },
         )

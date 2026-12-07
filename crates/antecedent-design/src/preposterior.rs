@@ -32,6 +32,13 @@
 //!   simulates the statistic, updates the draws exactly, and scores the regret
 //!   reduction; the mean over draws is unbiased for EVSI —
 //!   [`ScoreEvaluation::MonteCarlo`].
+//! * Statewise constraints with a continuous signal: each replicate samples a row of
+//!   the joint prior, simulates the statistic, reweights every prior row by the
+//!   signal likelihood (importance weights, normalized with log-sum-exp), and
+//!   re-optimizes the terminal action over the actions feasible under that
+//!   posterior. The mean over replicates is unbiased for the constrained EVSI —
+//!   [`ScoreEvaluation::MonteCarlo`]. A simulated posterior with no feasible action
+//!   refuses with [`DesignError::NoAdmissibleAction`].
 //!
 //! References: H. Raiffa and R. Schlaifer, *Applied Statistical Decision Theory*
 //! (Harvard, 1961), ch. 1 (preposterior analysis), ch. 4 (opportunity loss, EVPI and
@@ -775,8 +782,11 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
     pub fn evaluation(&self, n: u64) -> ScoreEvaluation {
         match &self.model {
             Model::Normal { .. } => ScoreEvaluation::Exact,
-            Model::Constrained { .. } => ScoreEvaluation::Exact,
-            Model::Draws { .. } if n == 0 => ScoreEvaluation::Exact,
+            Model::Constrained { .. } | Model::Draws { .. } if n == 0 => ScoreEvaluation::Exact,
+            Model::Constrained { .. } if self.signal.finite_support(n).is_some() => {
+                ScoreEvaluation::Exact
+            }
+            Model::Constrained { .. } => ScoreEvaluation::MonteCarlo,
             Model::Draws { .. } if self.signal.finite_support(n).is_some() => {
                 ScoreEvaluation::Exact
             }
@@ -797,12 +807,9 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         }
         match &self.model {
             Model::Constrained { states, utilities, constraints, weights, prior_value } => {
-                let support = self.signal.finite_support(n).ok_or_else(|| {
-                    DesignError::Config(
-                        "constrained prospective ranking requires a finite likelihood signal"
-                            .into(),
-                    )
-                })?;
+                let Some(support) = self.signal.finite_support(n) else {
+                    return Ok(None);
+                };
                 let mut likelihood = vec![0.0; states.len()];
                 let mut total = 0.0;
                 let mut mass = 0.0;
@@ -961,10 +968,25 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         log_lik: &mut Vec<f64>,
         weights: &mut Vec<f64>,
     ) -> Result<f64, DesignError> {
-        let Model::Draws { states, gaps, n_admissible, prior_weights } = &self.model else {
-            return Err(DesignError::Config(
-                "draw_evsi_replicate is the Monte Carlo path; the normal model is exact".into(),
-            ));
+        let (states, gaps, n_admissible, prior_weights) = match &self.model {
+            Model::Draws { states, gaps, n_admissible, prior_weights } => {
+                (states, gaps, n_admissible, prior_weights)
+            }
+            Model::Constrained { states, utilities, constraints, weights, prior_value } => {
+                return constrained_replicate(
+                    &ConstrainedBelief { states, utilities, constraints, weights },
+                    self.signal,
+                    n,
+                    rng,
+                    log_lik,
+                )
+                .map(|value| value - prior_value);
+            }
+            Model::Normal { .. } => {
+                return Err(DesignError::Config(
+                    "draw_evsi_replicate is the Monte Carlo path; the normal model is exact".into(),
+                ));
+            }
         };
         let k = states.len();
         #[allow(
@@ -1012,6 +1034,203 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             *w /= sum_w;
         }
         Ok(best_gap(gaps, *n_admissible, weights))
+    }
+}
+
+/// A finite belief with tabulated utilities and statewise constraints.
+pub(crate) struct ConstrainedBelief<'a, O> {
+    /// Signal state of every prior row.
+    pub(crate) states: &'a [O],
+    /// `utilities[action][row]`.
+    pub(crate) utilities: &'a [Vec<f64>],
+    /// Original terminal constraints, aligned to the rows.
+    pub(crate) constraints: &'a [StatewiseConstraint],
+    /// Normalized prior mass of every row.
+    pub(crate) weights: &'a [f64],
+}
+
+/// One Monte Carlo replicate of the constrained preposterior value: the posterior
+/// constrained value after one simulated signal.
+///
+/// A prior row is drawn by its mass, the statistic is simulated from that row's
+/// state, every prior row is reweighted by the signal likelihood of the statistic
+/// (the importance weights of the prior draws, normalized in log space), and the
+/// terminal action is re-optimized over the actions feasible under that posterior.
+fn constrained_replicate<O>(
+    belief: &ConstrainedBelief<'_, O>,
+    signal: &dyn DecisionSignal<O>,
+    n: u64,
+    rng: &mut CausalRng,
+    log_lik: &mut Vec<f64>,
+) -> Result<f64, DesignError> {
+    let ConstrainedBelief { states, utilities, constraints, weights } = belief;
+    let uniform = rng.next_f64();
+    let mut cumulative = 0.0;
+    let mut truth = None;
+    for (row, &weight) in weights.iter().enumerate() {
+        if weight > 0.0 {
+            truth = Some(row);
+            cumulative += weight;
+            if cumulative > uniform {
+                break;
+            }
+        }
+    }
+    let truth = truth.ok_or(DesignError::EmptyPosterior)?;
+    let statistic = signal.sample_statistic(&states[truth], n, rng)?;
+    log_lik.clear();
+    log_lik.resize(states.len(), 0.0);
+    signal.log_likelihood(statistic, n, states, log_lik)?;
+    let posterior = update_finite_belief(weights, log_lik)?;
+    Ok(posterior_constrained_value(utilities, constraints, &posterior)?.1)
+}
+
+/// Mean and standard error of the constrained preposterior value over replicates
+/// `0..replicates` of the run stream `seed`, minus the current belief's value.
+///
+/// This is the evaluation the analysis performs for a continuous signal, exposed so
+/// a consumer that retains the table, constraints, weights and signal parameters can
+/// recompute the retained number from the same replicate streams.
+///
+/// # Errors
+/// Signal failures, an unnormalizable posterior, or no feasible terminal action.
+pub(crate) fn constrained_monte_carlo_value<O>(
+    belief: &ConstrainedBelief<'_, O>,
+    signal: &dyn DecisionSignal<O>,
+    n: u64,
+    seed: u64,
+    replicates: u64,
+) -> Result<(f64, f64), DesignError> {
+    let prior_value =
+        posterior_constrained_value(belief.utilities, belief.constraints, belief.weights)?.1;
+    let factory = RngFactory::from_seed(seed);
+    let mut acc = Welford::new();
+    let mut log_lik = Vec::new();
+    for replicate in 0..replicates {
+        let mut rng = evsi_replicate_rng(&factory, replicate);
+        acc.push(constrained_replicate(belief, signal, n, &mut rng, &mut log_lik)? - prior_value);
+    }
+    Ok((acc.mean(), acc.stderr_of_mean()))
+}
+
+/// Signal slot of an analysis whose posteriors are supplied rather than derived from a
+/// likelihood: it carries no observation model of its own.
+struct SuppliedPosteriors;
+
+impl<O> DecisionSignal<O> for SuppliedPosteriors {
+    fn name(&self) -> &'static str {
+        "supplied_posteriors"
+    }
+
+    fn log_likelihood(
+        &self,
+        _statistic: f64,
+        _n: u64,
+        _states: &[O],
+        _out: &mut [f64],
+    ) -> Result<(), DesignError> {
+        Err(DesignError::Config("supplied posteriors define no likelihood".into()))
+    }
+
+    fn sample_statistic(
+        &self,
+        _state: &O,
+        _n: u64,
+        _rng: &mut CausalRng,
+    ) -> Result<f64, DesignError> {
+        Err(DesignError::Config("supplied posteriors define no sampling model".into()))
+    }
+}
+
+static SUPPLIED_POSTERIORS: SuppliedPosteriors = SuppliedPosteriors;
+
+/// Value of information of a set of externally supplied posteriors.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct SuppliedPosteriorValue {
+    /// EVSI.
+    pub(crate) mean: f64,
+    /// Standard error of the mean (zero for an exhaustive enumeration).
+    pub(crate) stderr: f64,
+    /// Equally weighted posteriors averaged (zero for an exhaustive enumeration).
+    pub(crate) replicates: u64,
+}
+
+impl<'a, O> PreposteriorAnalysis<'a, O> {
+    /// Prepare `problem` under `prior` for posteriors a provider supplies.
+    ///
+    /// # Errors
+    /// As [`Self::new`], and a normal belief (posteriors are over prior rows).
+    pub(crate) fn for_supplied_posteriors<A>(
+        problem: &DecisionProblem<A, O>,
+        prior: &'a DecisionPrior<O>,
+    ) -> Result<Self, DesignError> {
+        if matches!(prior, DecisionPrior::Normal { .. }) {
+            return Err(DesignError::Config(
+                "supplied posteriors are defined over prior rows, not a normal belief".into(),
+            ));
+        }
+        Self::new(problem, prior, &SUPPLIED_POSTERIORS)
+    }
+
+    /// Value of one supplied posterior over the prior rows: the posterior constrained
+    /// value less the current belief's, or the regret reduction without constraints.
+    fn supplied_posterior_row(&self, posterior: &[f64]) -> Result<f64, DesignError> {
+        match &self.model {
+            Model::Constrained { utilities, constraints, prior_value, weights, .. } => {
+                if posterior.len() != weights.len() {
+                    return Err(DesignError::Shape(
+                        "posterior does not cover the prior rows".into(),
+                    ));
+                }
+                Ok(posterior_constrained_value(utilities, constraints, posterior)?.1 - prior_value)
+            }
+            Model::Draws { states, gaps, n_admissible, .. } => {
+                if posterior.len() != states.len() {
+                    return Err(DesignError::Shape(
+                        "posterior does not cover the prior rows".into(),
+                    ));
+                }
+                Ok(best_gap(gaps, *n_admissible, posterior))
+            }
+            Model::Normal { .. } => Err(DesignError::Config(
+                "supplied posteriors are defined over prior rows, not a normal belief".into(),
+            )),
+        }
+    }
+
+    /// EVSI of supplied posteriors: with `branch_masses` the exact sum over an exhaustive
+    /// enumeration, otherwise the mean over equally weighted draws of the predictive law.
+    /// The terminal action is re-optimized, with every constraint rechecked, on each
+    /// posterior; a posterior with no feasible action refuses.
+    ///
+    /// # Errors
+    /// Shape or feasibility failures.
+    pub(crate) fn supplied_posterior_value(
+        &self,
+        branch_masses: Option<&[f64]>,
+        posteriors: &[Vec<f64>],
+    ) -> Result<SuppliedPosteriorValue, DesignError> {
+        if posteriors.is_empty() || branch_masses.is_some_and(|m| m.len() != posteriors.len()) {
+            return Err(DesignError::Shape("supplied posterior and mass counts differ".into()));
+        }
+        if let Some(masses) = branch_masses {
+            let mut total = 0.0;
+            for (mass, posterior) in masses.iter().zip(posteriors) {
+                if *mass > 0.0 {
+                    total += mass * self.supplied_posterior_row(posterior)?;
+                }
+            }
+            return Ok(SuppliedPosteriorValue { mean: total, stderr: 0.0, replicates: 0 });
+        }
+        let mut acc = Welford::new();
+        for posterior in posteriors {
+            acc.push(self.supplied_posterior_row(posterior)?);
+        }
+        Ok(SuppliedPosteriorValue {
+            mean: acc.mean(),
+            stderr: acc.stderr_of_mean(),
+            replicates: acc.count(),
+        })
     }
 }
 

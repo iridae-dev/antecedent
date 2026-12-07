@@ -78,7 +78,7 @@ fn returned() -> Vec<f64> {
     values
 }
 
-#[doc = "antecedent-measurement-group 2691 once"]
+#[doc = "antecedent-measurement-group 2794 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.adaptive_choice_arrival adaptive_choice_arrival.1 cov.adaptive_choice_arrival.not_applicable.bayesian.none.l95.posterior_matches_hand_enumeration.v2_validation_not_applicable.profile_weights"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

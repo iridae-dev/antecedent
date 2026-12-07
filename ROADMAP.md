@@ -182,8 +182,11 @@ decision. Fixed and adaptive trial and choice results have a current-use ledger 
   identity through one joint likelihood and refuses independent pooling of shared participants.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
-  Extend prospective valuation beyond the scalar-affine route only when a concrete
-  decision requires it, with explicit utility, dependence and replay semantics.
+  Prospective valuation under nonlinear utility and statewise constraints covers finite
+  signals, continuous signals (Monte Carlo reweighting of the joint prior rows, replayed
+  from the retained seed) and a design engine's own posteriors over the prior rows, which
+  the sealed artifact retains with the provider's identity and trust. Further routes
+  beyond that need a concrete decision, with explicit utility, dependence and replay semantics.
   [Design ranking](docs/design-ranking.md) · [Composition verification](docs/composition-verification.md)
 
 ### Evaluate and refresh intervention policies

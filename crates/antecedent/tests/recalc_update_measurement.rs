@@ -97,7 +97,7 @@ fn hierarchical(
     }
 }
 
-#[doc = "antecedent-measurement-group 2691 once"]
+#[doc = "antecedent-measurement-group 2792 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_hierarchical_update hierarchical_update.1 cov.recalculation_point.not_applicable.frequentist.none.l95.hierarchical_update_matches_the_hand_posterior.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -197,7 +197,7 @@ fn grid_slope(n: u64) -> (f64, f64) {
     (mean, (second / total - mean * mean).sqrt())
 }
 
-#[doc = "antecedent-measurement-group 2692 once"]
+#[doc = "antecedent-measurement-group 2793 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_reweighted_update reweighted_update.1 cov.recalculation_point.not_applicable.frequentist.none.l95.reweighted_update_matches_the_enumerated_posterior.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
