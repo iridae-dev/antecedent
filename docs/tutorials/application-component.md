@@ -30,7 +30,7 @@ def observed_request(data):
     return Request(data, graph, ant.AverageEffect("reminder", "sessions"))
 ```
 
-Antecedent uses the graph you supply to determine whether it can estimate the effect. Here it can compare users who did and did not receive reminders, accounting for prior activity. The person who specified the graph is responsible for whether it describes the service.
+Antecedent uses the supplied graph to determine whether the effect is identified. Here the plan compares users who did and did not receive reminders, accounting for prior activity. The application still needs someone to judge whether that graph describes the service.
 
 The request contains data, a graph and a question. Antecedent selects the code that runs.
 
@@ -100,7 +100,7 @@ def execute(study):
     return response, outcome
 ```
 
-`ant.estimate` returns an `Outcome`. It either holds a result or holds a typed scientific refusal, and the host asks which with `outcome.accepted`. An operational failure (a cancellation, a resource limit, a corrupt artifact) is different: it raises an exception and never becomes an answer.
+`ant.estimate` returns an `Outcome` containing either a result or a typed scientific refusal; the host checks `outcome.accepted` to distinguish them. Operational failures, such as cancellation, a resource limit or a corrupt artifact, raise exceptions instead. They are not scientific answers.
 
 For a successful outcome the host reads four things.
 
@@ -177,7 +177,7 @@ branch = ant.rebind(study, data=changed)
 branch_response, _ = execute(branch)
 ```
 
-In the new table, each user who received a reminder has one more session. The estimated effect therefore rises by exactly one. Each branch has a distinct program identity because the identity includes a digest of the data. You can still estimate the original study and recover its earlier value.
+The example adds one session for every reminded user in the new table, so its estimated effect rises by one. The new branch has a distinct program identity because the identity includes a data digest. The original study and its earlier estimate remain available.
 
 A changed *design* is a different question and needs a new `ant.prepare`: `ant.rebind` refuses to carry a randomized-assignment declaration across changed assignments.
 

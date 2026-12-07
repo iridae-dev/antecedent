@@ -57,7 +57,7 @@ Read the attempts and their `next_attempt` fields before executing. They state w
 
 The simulation declares a future demand path for each market; this is a scenario input, not a fitted demand forecast.
 
-The script prints fitted isolated response curves at exposures 0, 1, 2, 3 and 4, as well as fitted lag weights and geographic intercepts. These curves are the fitted mean response to lag-weighted exposure, with the other channels at zero. Read them alongside the search–video interaction: search's incremental contribution with video running includes an additional interaction term. Adding the two isolated curves misses that term.
+The script prints response curves at exposures 0 through 4, lag weights and geographic intercepts. Each isolated curve is the fitted mean response to lag-weighted exposure with the other channels held at zero. When search and video run together, search also contributes an interaction term. Adding the isolated curves would miss that interaction.
 
 A pulse of spending contributes exposure in its own week and the next two weeks. A sustained program accumulates those contributions; after two weeks its exposure equals its constant spending level because the lag weights sum to one. Saturation then makes a second unit of exposure worth less than the first. Neither that shape nor the geographic intercepts establish causal identification.
 
@@ -85,7 +85,7 @@ assert ranked["exhaustive"] and not ranked["global_certificate"]
 assert prepared.inspect()["fits_performed"] == 1
 ```
 
-The cache lets all three proposals reuse the same fit. Choose the proposal with the highest predicted week-24 revenue among those in the table. A different split of the budget might do better. For searches over a continuous range of allocations, see the [program search guide](../guides/joint-program-search.md).
+All three proposals reuse the same cached fit. The choice is the highest predicted week-24 revenue **among those proposals**; it does not establish that no other budget split would do better. For a search over a continuous range of allocations, see the [program search guide](../guides/joint-program-search.md).
 
 Every proposed program and its baseline share each complete parameter draw. The script checks that `scheduled_contrast` equals the draw-by-draw difference and verifies
 
@@ -105,7 +105,7 @@ The script asserts that arithmetic to `1e-12`, then checks the selected program'
 
 We have a fitted allocation winner. What would make its incremental effect causal?
 
-Managers spend more when they expect higher demand. The model accounts for the demand indicator, but the panel supplies no assignment probabilities for complete spending schedules. Look at `identified` in the selected result. Here it is `False`. The plan lists the evidence each identification attempt would require.
+Managers spend more when they expect higher demand. Although the model accounts for the observed demand indicator, the panel supplies no assignment probabilities for complete spending schedules. The selected result therefore reports `identified=False`. Its plan names the evidence each identification attempt would require; the prediction remains conditional on the fitted model.
 
 The next step is concrete: obtain known, positive-probability assignments of complete programs to independent units with matching histories and pretreatment context, or supply an accepted unrolled graph and an identification proof whose functional the computation reproduces. Weekly randomization alone does not identify a sustained trajectory. The smaller [joint-intervention tutorial](joint-interventions.md) executes that distinction and shows the corresponding design declarations.
 
