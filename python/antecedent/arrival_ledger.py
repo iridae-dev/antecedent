@@ -1,0 +1,269 @@
+"""Bind a checked arrived decision to an evidence-ledger generation.
+
+The host supplies row identities and separately retains the binding and ledger head. This
+adapter checks the native proposal and arrival computations; it cannot establish that the
+host's row identities are the actual rows in the delivered snapshot.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from . import evidence_ledger as el
+from .artifacts import artifact_identity
+from .decision import Contract, Decision
+from .errors import CausalTypeError, CausalValueError
+from .evidence_generation import (
+    EvidenceGenerationBinding,
+    check_evidence_generation,
+    register_evidence_generation,
+)
+from .execution import Execution
+from .outcomes import require_success
+from .propagation_chain import consume_propagation_chain
+from .proposal_arrival import ArrivalDecision, ArrivedStudy, consume_arrival
+from .proposals import ProposalBundle
+from .repair import HedgeContract
+from .results.sources import MeanSource
+
+__all__ = ["ArrivalLedgerBinding", "current_arrival_decision", "register_arrival_decision"]
+
+
+def _digest(value: Mapping[str, Any]) -> str:
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class ArrivalLedgerBinding:
+    """Versioned host-retained binding to a ledger source and result."""
+
+    generation: str
+    source: str
+    result: str
+    proposal: str
+    decision_contract: str
+    failure_contract: str
+    active_artifact: str
+    control_artifact: str
+    contrast_artifact: str
+    active_identity: str
+    control_identity: str
+    contrast_identity: str
+    choice: str
+    snapshot: str
+    version: int = 1
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a portable declaration, to be retained with its separate identity."""
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, wire: Mapping[str, Any]) -> ArrivalLedgerBinding:
+        """Read a binding; :func:`current_arrival_decision` verifies it on use."""
+        try:
+            value = cls(**dict(wire))
+        except (TypeError, ValueError) as error:
+            raise CausalValueError(f"invalid arrival ledger binding: {error}") from error
+        if value.version != 1:
+            raise CausalValueError("unsupported arrival ledger binding version")
+        return value
+
+    @property
+    def identity(self) -> str:
+        """Digest to retain independently of this binding."""
+        return _digest(self.to_dict())
+
+
+def register_arrival_decision(
+    ledger: el.EvidenceLedger,
+    bundle: ProposalBundle,
+    candidate_id: str,
+    study: ArrivedStudy,
+    decision: Contract,
+    *,
+    failure: HedgeContract,
+    repair_artifact: bytes,
+    ranking_artifact: bytes,
+    expected_proposal: str,
+    retained_repair: str,
+    retained_ranking: str,
+    observations: Sequence[tuple[str, el.ObservationKey]],
+    execution: Execution | None = None,
+) -> tuple[ArrivalLedgerBinding, ArrivalDecision]:
+    """Recompute the checked trial decision and register its declared rows with the ledger.
+
+    The proposal and producer artifacts are independently retained by the caller. ``observations``
+    are the host's row identities for the delivered trial; their count and uniqueness are checked,
+    but their association with the snapshot is a host assertion. Registration is two native ledger
+    operations; callers must serialize writes to the ledger.
+    """
+    if not isinstance(ledger, el.EvidenceLedger) or not isinstance(bundle, ProposalBundle):
+        raise CausalTypeError("registration needs an EvidenceLedger and ProposalBundle")
+    if bundle.identity != expected_proposal:
+        raise CausalValueError("proposal identity differs from the retained identity")
+    if (
+        artifact_identity(repair_artifact) != retained_repair
+        or artifact_identity(ranking_artifact) != retained_ranking
+    ):
+        raise CausalValueError("producer artifact differs from its retained identity")
+    arrived = bundle.recompute_decision(
+        candidate_id,
+        study,
+        decision,
+        failure=failure,
+        repair_artifact=repair_artifact,
+        ranking_artifact=ranking_artifact,
+        execution=execution,
+    )
+    if arrived.decision.choice is None:
+        raise CausalValueError("arrived decision has no selected action")
+    active, control = arrived.active.to_dict(), arrived.control.to_dict()
+    if active["snapshot"] != control["snapshot"] or active["sample_size"] != control["sample_size"]:
+        raise CausalValueError("arrived arms do not share a trial snapshot and sample size")
+    rows = tuple(observations)
+    ids = tuple(el.observation_id(domain, key) for domain, key in rows)
+    if len(ids) != active["sample_size"] or len(set(ids)) != len(ids):
+        raise CausalValueError(
+            "declared trial row identities must be unique and match the sample size"
+        )
+    active_artifact = artifact_identity(bytes(arrived.active.export()))
+    control_artifact = artifact_identity(bytes(arrived.control.export()))
+    contrast_artifact = artifact_identity(bytes(arrived.contrast_program.export()))
+    declaration = {
+        "proposal": expected_proposal,
+        "candidate": candidate_id,
+        "decision_contract": decision.identity,
+        "active_artifact": active_artifact,
+        "control_artifact": control_artifact,
+        "contrast_artifact": contrast_artifact,
+        "active_identity": arrived.active.identity,
+        "control_identity": arrived.control.identity,
+        "contrast_identity": arrived.contrast_program.identity,
+        "choice": arrived.decision.choice,
+        "snapshot": active["snapshot"],
+        "observations": sorted(ids),
+    }
+    generation = _digest(declaration)
+    native_binding = register_evidence_generation(
+        ledger,
+        authority_identity=generation,
+        source_kind="experiment",
+        observations=rows,
+        expected_count=active["sample_size"],
+    )
+    binding = ArrivalLedgerBinding(
+        generation=generation,
+        source=native_binding.source,
+        result=native_binding.result,
+        proposal=expected_proposal,
+        decision_contract=decision.identity,
+        failure_contract=failure.contract_id,
+        active_artifact=active_artifact,
+        control_artifact=control_artifact,
+        contrast_artifact=contrast_artifact,
+        active_identity=arrived.active.identity,
+        control_identity=arrived.control.identity,
+        contrast_identity=arrived.contrast_program.identity,
+        choice=arrived.decision.choice,
+        snapshot=active["snapshot"],
+    )
+    return binding, arrived
+
+
+def current_arrival_decision(
+    ledger: el.EvidenceLedger,
+    binding: ArrivalLedgerBinding,
+    arrived: ArrivalDecision,
+    *,
+    retained_binding: str,
+    expected_head: str,
+    execution: Execution | None = None,
+) -> Decision:
+    """Return the decision only if the retained binding and current ledger standing agree.
+
+    ``expected_head`` must come from the host's trusted current revision, not the artifact. The
+    host must make this check and publication atomic with respect to ledger writes.
+    """
+    if (
+        not isinstance(ledger, el.EvidenceLedger)
+        or not isinstance(binding, ArrivalLedgerBinding)
+        or not isinstance(arrived, ArrivalDecision)
+    ):
+        raise CausalTypeError("current use needs a ledger, binding and arrived decision")
+    if binding.version != 1:
+        raise CausalValueError("unsupported arrival ledger binding version")
+    if binding.identity != retained_binding:
+        raise CausalValueError("arrival binding differs from its retained identity")
+    native_binding = EvidenceGenerationBinding(
+        binding.generation, binding.source, binding.result, "experiment"
+    )
+    check_evidence_generation(
+        ledger,
+        native_binding,
+        retained_binding=native_binding.identity,
+        expected_authority=binding.generation,
+        expected_head=expected_head,
+    )
+    if (
+        arrived.active.identity != binding.active_identity
+        or arrived.control.identity != binding.control_identity
+        or arrived.contrast_program.identity != binding.contrast_identity
+        or artifact_identity(bytes(arrived.active.export())) != binding.active_artifact
+        or artifact_identity(bytes(arrived.control.export())) != binding.control_artifact
+        or artifact_identity(bytes(arrived.contrast_program.export())) != binding.contrast_artifact
+        or arrived.active.proposal_identity != binding.proposal
+        or arrived.control.proposal_identity != binding.proposal
+        or arrived.active.to_dict()["snapshot"] != binding.snapshot
+        or arrived.control.to_dict()["snapshot"] != binding.snapshot
+        or arrived.decision.choice != binding.choice
+        or arrived.decision._contract.identity != binding.decision_contract
+        or tuple(arrived.decision.source.evidence)
+        != (binding.active_identity, binding.control_identity)
+    ):
+        raise CausalValueError("arrived decision differs from the retained generation")
+    active = consume_arrival(
+        bytes(arrived.active.export()),
+        expected_proposal=binding.proposal,
+        retained_identity=binding.active_artifact,
+        execution=execution,
+    )
+    control = consume_arrival(
+        bytes(arrived.control.export()),
+        expected_proposal=binding.proposal,
+        retained_identity=binding.control_artifact,
+        execution=execution,
+    )
+    program = require_success(
+        consume_propagation_chain(
+            bytes(arrived.contrast_program.export()),
+            expected_identity=binding.contrast_identity,
+            retained_identity=binding.contrast_artifact,
+            execution=execution,
+        )
+    )
+    contract = arrived.decision._contract
+    state = arrived.decision.source.coordinates
+    if len(state) != 1:
+        raise CausalValueError("arrived decision has no single state coordinate")
+    source = MeanSource(
+        coordinates=state,
+        means=(program.answer.value("mean"),),
+        provider_id="antecedent.proposal_arrival",
+        snapshot_id=binding.snapshot,
+        causal_contract_id=binding.failure_contract,
+        evidence=(active.identity, control.identity),
+    )
+    recomputed = require_success(contract.evaluate(source, execution=execution))
+    if not isinstance(recomputed, Decision):
+        raise CausalValueError("replayed decision is not an ordinary decision")
+    if recomputed.choice != binding.choice:
+        raise CausalValueError("replayed decision differs from the retained generation")
+    if ledger.head != expected_head:
+        raise CausalValueError("ledger head changed during current-use check")
+    return recomputed

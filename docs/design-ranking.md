@@ -478,12 +478,22 @@ asserts that design property; the reserved assignment declaration travels in the
 and does not itself prove a study was conducted.
 
 Retain an expected identity separately when passing artifacts to another worker. A worker can
-verify the historical result against that identity and the original inputs. Current use also
-requires checking the evidence revision at publication or reuse. The evidence ledger tracks
-standing for combinations registered in it and refuses stale syntheses. The proposal and
-arrived-decision APIs currently leave that registration to the caller. The
-[cross-worker roadmap](../ROADMAP.md#run-a-scientific-workflow-across-worker-boundaries)
-covers connecting those results to the ledger.
+verify the historical result against that identity and the original inputs. For current use,
+`antecedent.evidence_generation` links a producer-attested authority identity and a positive set of
+declared row identities to a ledger source and result. `check_evidence_generation` checks the separately
+retained binding, expected authority, trusted current ledger head and native result standing.
+The producer or host asserts that the row identities belong to the generation. The adapter checks row uniqueness, and the ledger checks
+lineage and standing; neither proves that host assertion. Registration performs two ledger
+operations and is not atomic; serialize ledger writes. An exact retry checks the existing source's
+full original declaration and result before reusing them, including after a partial failure.
+
+For a fixed trial, `antecedent.arrival_ledger.register_arrival_decision` first recomputes the
+proposal's decision from retained producer artifacts and checked arrived counts, then registers
+its generation. Retain the returned binding identity separately. `current_arrival_decision`
+checks the binding and ledger standing, replays the arrived artifacts and reevaluates the decision.
+Withdrawal denies current use while historical artifact replay remains available. The host must
+compare the trusted current head and publish atomically with respect to ledger writes: the check
+alone cannot prevent a concurrent withdrawal after it returns.
 
 **Candidate templates.** `repair.candidate_templates(contract)` restates the verified
 obligations as unfinished studies. The kind, population, hard interventions, measured

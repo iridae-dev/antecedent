@@ -609,6 +609,49 @@ impl EvidenceLedgerHandle {
         ledger_json(self.inner.ledger()).to_string()
     }
 
+    /// Compare a source's original declaration without exposing its observation identities.
+    fn source_matches_original(
+        &self,
+        source: &str,
+        label: &str,
+        kind: &str,
+        observation_ids: Vec<String>,
+    ) -> PyResult<bool> {
+        let expected = observation_ids
+            .iter()
+            .map(|id| {
+                ObservationId::from_hex(id)
+                    .ok_or_else(|| crate::value_err("invalid observation identity"))
+            })
+            .collect::<PyResult<std::collections::BTreeSet<_>>>()?;
+        let Some(source) = self.inner.ledger().source(source_id(source)?) else {
+            return Ok(false);
+        };
+        let declaration = &source.declaration;
+        let ObservationBasis::Declared(rows) = &declaration.observations else {
+            return Ok(false);
+        };
+        Ok(declaration.label == label
+            && declaration.kind.as_str() == kind
+            && matches!(declaration.lineage, Lineage::Original)
+            && declaration.transport.is_none()
+            && rows.iter().copied().collect::<std::collections::BTreeSet<_>>() == expected)
+    }
+
+    /// Check the exact native repeat declaration used by an idempotent retry.
+    fn result_matches_repeat(&self, result: &str, label: &str, source: &str) -> PyResult<bool> {
+        let source = source_id(source)?;
+        let Some(record) = self.inner.result(result_id(result)?) else {
+            return Ok(false);
+        };
+        Ok(record.label == label
+            && matches!(
+                &record.operation,
+                antecedent_contract::evidence_ledger::SynthesisOperation::RepeatedObservationUse { sources, stage }
+                    if sources.as_slice() == [source] && stage == "decision"
+            ))
+    }
+
     /// The ledger's record of one result, valid or not.
     fn result_json(&self, result: &str) -> PyResult<Option<String>> {
         Ok(self.inner.result(result_id(result)?).map(|r| record_json(r).to_string()))
