@@ -13,7 +13,7 @@ implementation_deviations = [
   "The posterior is conditional on the declared model and carries no identification or calibration claim.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_joint_participant_inference.py"]
+test_sources = ["crates/antecedent/tests/joint_participant_inference_exact.rs", "python/tests/test_joint_participant_inference.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -34,4 +34,10 @@ sha256 = "0"
 role = "assertion"
 path = "python/tests/test_joint_participant_inference.py"
 items = ["fn test_overlapping_sources_compose_through_one_joint_term_per_participant", "fn test_hierarchical_groups_integrate_group_parameters_exactly", "fn test_unidentified_inconsistent_and_unsupported_evidence_is_refused"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/joint_participant_inference_exact.rs"
+items = ["fn shared_participant_contributes_once_and_mixed_fields_match_the_closed_form", "fn hierarchy_integrates_group_parameters_to_the_hand_values"]
 sha256 = "0"

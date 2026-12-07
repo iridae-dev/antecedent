@@ -17,6 +17,8 @@
 //! merged into one row so each contributes a single likelihood term; declaring the sources
 //! independent while they share participants is refused.
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use super::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, ObservationId, Overlap, SourceDeclaration, SourceKind,
 };
@@ -663,6 +665,17 @@ fn normalize_log(log_weights: &[f64]) -> Result<Vec<f64>, String> {
 /// Invalid model, overlap without stable identity, inconsistent participants, impossible data,
 /// resource bound or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
+    let (ctx, publication) = enter_family(
+        ctx,
+        ProgramCell::JointParticipantInferenceDecision,
+        "antecedent.analysis.joint_participant_inference.evaluate",
+        rendered_question("antecedent.joint_participant_inference.evaluate.v1", &[request]),
+    )
+    .map_err(|refusal| refusal.message().to_string())?;
+    publication.finish(evaluate_declared(request, &ctx))
+}
+
+fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
     if !text_ok(&request.target_population, 256)
         || !text_ok(&request.iid_assumption, 4096)
         || !text_ok(&request.missingness_assumption, 4096)

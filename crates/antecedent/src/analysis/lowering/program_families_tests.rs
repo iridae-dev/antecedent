@@ -2326,6 +2326,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         "CyclicEvidenceJointLaw",
         F::PropagationChain,
     ),
+    (
+        C::FiniteJointObservationDecision,
+        R::FiniteJointObservationDecision,
+        "FiniteJointObservationDecision",
+        F::Structural,
+    ),
+    (
+        C::JointParticipantInferenceDecision,
+        R::JointParticipantInferenceDecision,
+        "JointParticipantInferenceDecision",
+        F::Structural,
+    ),
 ];
 
 #[test]

@@ -33914,3 +33914,91 @@ nominal_level = "0.95"
 boundary = "Pointwise coverage of psi_h at dose 2 with h = 0.5 under the declared rows, both nuisance families correctly specified and the dose density known. Smoothing bias is outside the claim."
 acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal or a withheld interval counts as a miss."
 truth_grid_allocation = "One size: 2100 nested-cohort rows, 1200 expected in the trial; 199 bootstrap replicates; n_sim datasets."
+
+
+[[record]]
+id = "structural.finite_joint_observation_decision"
+capability = "structural.finite_joint_observation_decision"
+evidence_family = "Row-identified partially observed categorical participants under a declared finite set of joint hypotheses, optionally with an independently retained measurement binding."
+provider = "Existing finite posterior owner and the ordinary compiled contract decision."
+inference_claim = "point_only"
+owners = ["antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = ["structural.observation_posterior_update", "propagation_chain.contract_law_decision"]
+prerequisite_reason = "The aligned weighted law is evaluated by the ordinary compiled contract decision; this route owns only the participant likelihood and composition."
+identity_inputs = ["complete declared model, support and prior", "participant rows with stable identities and their sources", "original decision contract, program identity and result identity"]
+wire_changes = ["Additive bounded CBOR decision receipt that retains the complete request and original decision contract; replay recomputes the posterior and the compiled decision and compares their identities."]
+compatibility = "Additive route. The posterior is conditional on the declared model and carries no identification or calibration claim. Resource bounds and cancellation are checked before and during evaluation."
+search = false
+bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
+surface_rust = ["crates/antecedent/src/analysis/finite_joint_observation.rs"]
+surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
+refusals = []
+routes = [{ name = "antecedent.scientific_bridge.finite_joint_decision", stage = "evaluate", claim = "point_only", covers = ["evaluate", "DecisionReceipt.produce"] }, { name = "antecedent.scientific_bridge.consume_finite_joint_decision", stage = "consume", claim = "point_only", covers = ["DecisionReceipt.consume_expecting"] }]
+fixtures = [{ id = "structural.finite_joint_observation_decision.hand_enumeration.truth", role = "truth", intent = "Two hypotheses with one fully observed and one behaviour-only participant give weights 4/11 and 7/11 and projected probabilities 0.5 and 0.7." }, { id = "structural.finite_joint_observation_decision.python_oracle.positive", role = "positive", intent = "Independent enumeration in the Python conformance test matches the weights, the aligned rows and the decision value." }, { id = "structural.finite_joint_observation_decision.refusals.negative", role = "negative", intent = "A duplicate participant, a changed measurement value and a violated transport invariance are refused." }, { id = "structural.finite_joint_observation_decision.receipt_replay.artifact", role = "artifact", intent = "A retained receipt replays in a fresh process, and a changed byte or retained identity is refused." }]
+surface_pyo3 = ["python/src/scientific_bridge_api.rs"]
+surface_exports = ["python/antecedent/scientific_bridge.py"]
+owned_exports = ["finite_joint_decision", "consume_finite_joint_decision"]
+
+[[record.inference_outputs]]
+fields = ["posterior weights over the declared support", "aligned projected event probabilities, means and parameters"]
+method = "exact finite summation over the declared support with closed-form categorical and Gaussian terms"
+boundary = "Point-only values conditional on the declared model. No standard error, interval, posterior calibration or population coverage is implied."
+truth_design = "Hand enumeration on a support small enough to sum exactly."
+method_source = "exact finite Bayesian summation"
+nominal_level = "not_applicable"
+id = "finite_joint_observation.1"
+owner = "antecedent"
+operation_or_object = "finite_joint_observation"
+public_producers = ["antecedent.scientific_bridge.finite_joint_decision"]
+closed_producers = []
+independent_consumers = ["python/tests/test_joint_measurement_bridge.py::test_joint_measurement_bridge_replays_shared_participant_dependence"]
+truth_fixtures = ["crates/antecedent/tests/finite_joint_observation_exact.rs::partially_observed_participants_match_the_hand_enumeration"]
+acceptance_threshold = "Numerical equality with the hand values at 1e-12; no nominal error-rate threshold applies."
+role_allocation_note = "The receipt consumer replays the posterior and decision independently of the producer."
+truth_grid_allocation = "Hand enumeration on a support small enough to sum exactly."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+
+[[record]]
+id = "structural.joint_participant_inference_decision"
+capability = "structural.joint_participant_inference_decision"
+evidence_family = "Participants identified by stable keys across measurement, behaviour, trial and choice sources, with categorical and Gaussian fields, continuous parameter supports and optional exchangeable groups."
+provider = "Evidence ledger overlap decision, exact finite summation and the ordinary compiled contract decision."
+inference_claim = "point_only"
+owners = ["antecedent", "antecedent-py", "python/antecedent"]
+prerequisite_records = ["structural.observation_posterior_update", "propagation_chain.contract_law_decision"]
+prerequisite_reason = "The aligned weighted law is evaluated by the ordinary compiled contract decision; this route owns only the participant likelihood and composition."
+identity_inputs = ["complete declared model, support and prior", "participant rows with stable identities and their sources", "original decision contract, program identity and result identity"]
+wire_changes = ["Additive bounded CBOR decision receipt that retains the complete request and original decision contract; replay recomputes the posterior and the compiled decision and compares their identities."]
+compatibility = "Additive route. The posterior is conditional on the declared model and carries no identification or calibration claim. Resource bounds and cancellation are checked before and during evaluation."
+search = false
+bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
+surface_rust = ["crates/antecedent/src/analysis/joint_participant_inference.rs"]
+surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
+refusals = []
+routes = [{ name = "antecedent.scientific_bridge.joint_participant_decision", stage = "evaluate", claim = "point_only", covers = ["evaluate", "DecisionReceipt.produce"] }, { name = "antecedent.scientific_bridge.consume_joint_participant_decision", stage = "consume", claim = "point_only", covers = ["DecisionReceipt.consume_expecting"] }]
+fixtures = [{ id = "structural.joint_participant_inference_decision.hand_enumeration.truth", role = "truth", intent = "A participant seen by two sources contributes one term, giving weights 0.4 and 0.6; a two-group hierarchy gives 2/9, 1/3, 0 and 4/9 for the east group." }, { id = "structural.joint_participant_inference_decision.python_oracle.positive", role = "positive", intent = "Independent enumeration in the Python conformance test matches the weights, the aligned rows and the decision value." }, { id = "structural.joint_participant_inference_decision.refusals.negative", role = "negative", intent = "Independent pooling of shared participants, undeclared namespaces, inconsistent rows, undeclared groups and missing exchangeability are refused." }, { id = "structural.joint_participant_inference_decision.receipt_replay.artifact", role = "artifact", intent = "A retained receipt replays in a fresh process, and a changed byte or retained identity is refused." }]
+surface_pyo3 = ["python/src/scientific_bridge_api.rs"]
+surface_exports = ["python/antecedent/scientific_bridge.py"]
+owned_exports = ["joint_participant_decision", "consume_joint_participant_decision"]
+
+[[record.inference_outputs]]
+fields = ["posterior weights over the declared support", "aligned projected event probabilities, means and parameters"]
+method = "exact finite summation over the declared support with closed-form categorical and Gaussian terms"
+boundary = "Point-only values conditional on the declared model. No standard error, interval, posterior calibration or population coverage is implied."
+truth_design = "Hand enumeration on a support small enough to sum exactly."
+method_source = "exact finite Bayesian summation"
+nominal_level = "not_applicable"
+id = "joint_participant_inference.1"
+owner = "antecedent"
+operation_or_object = "joint_participant_inference"
+public_producers = ["antecedent.scientific_bridge.joint_participant_decision"]
+closed_producers = []
+independent_consumers = ["python/tests/test_joint_participant_inference.py::test_overlapping_sources_compose_through_one_joint_term_per_participant"]
+truth_fixtures = ["crates/antecedent/tests/joint_participant_inference_exact.rs::shared_participant_contributes_once_and_mixed_fields_match_the_closed_form"]
+acceptance_threshold = "Numerical equality with the hand values at 1e-12; no nominal error-rate threshold applies."
+role_allocation_note = "The receipt consumer replays the posterior and decision independently of the producer."
+truth_grid_allocation = "Hand enumeration on a support small enough to sum exactly."
+allocated_coverage_records = []
+inherited_coverage_records = []

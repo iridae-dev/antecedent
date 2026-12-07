@@ -1,6 +1,8 @@
 //! Exact finite posterior from row-identified, partially observed joint data.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::observation_posterior::{FiniteBayesInput, finite_posterior};
+use super::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_contract::InferenceBasis;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_io::distribution_artifact::{
@@ -110,6 +112,25 @@ pub struct ResultLaw {
 /// # Errors
 /// Invalid model, duplicate participant, incompatible coordinates, impossible data or cancellation.
 pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
+    let (ctx, publication) = enter_family(
+        ctx,
+        ProgramCell::FiniteJointObservationDecision,
+        "antecedent.analysis.finite_joint_observation.evaluate",
+        rendered_question(
+            "antecedent.finite_joint_observation.evaluate.v1",
+            &[
+                &request.target_population,
+                &request.rows.len(),
+                &request.hypotheses.len(),
+                &request.measurement.as_ref().map(|binding| &binding.retained_identity),
+            ],
+        ),
+    )
+    .map_err(|refusal| refusal.message().to_string())?;
+    publication.finish(evaluate_declared(request, &ctx))
+}
+
+fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<ResultLaw, String> {
     if request.populations.is_empty()
         || request.populations.len() > 8
         || request.populations.iter().any(|name| name.len() > 256)

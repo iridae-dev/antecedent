@@ -2238,3 +2238,19 @@ path = "tests/suite_engineering_11.rs"
 [[test]]
 name = "suite_engineering_12"
 path = "tests/suite_engineering_12.rs"
+
+[[test]]
+name = "joint_participant_inference_exact"
+path = "tests/joint_participant_inference_exact.rs"
+
+[[test]]
+name = "finite_joint_observation_exact"
+path = "tests/finite_joint_observation_exact.rs"
+
+[[test]]
+name = "joint_participant_inference_measurement"
+path = "tests/joint_participant_inference_measurement.rs"
+
+[[test]]
+name = "finite_joint_observation_measurement"
+path = "tests/finite_joint_observation_measurement.rs"

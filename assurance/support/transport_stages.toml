@@ -9789,3 +9789,39 @@ route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
 record = "design_based.fixed_graph_conditional_mechanism_sensitivity"
+
+[[routes]]
+id = "structural.finite_joint_observation_decision"
+route = "antecedent.scientific_bridge.finite_joint_decision"
+graph = "A declared finite joint law per population; no causal graph."
+evidence = "Row-identified, partially observed categorical participants and a finite set of declared joint hypotheses."
+functional = "posterior weights over hypotheses aligned with projected event probabilities"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Conditional on declared sampling, missingness and transport premises; at most five variables, 4096 rows and 128 hypotheses."
+
+[[routes]]
+id = "structural.finite_joint_observation_decision"
+route = "antecedent.scientific_bridge.consume_finite_joint_decision"
+graph = "A declared finite joint law per population; no causal graph."
+evidence = "Row-identified, partially observed categorical participants and a finite set of declared joint hypotheses."
+functional = "posterior weights over hypotheses aligned with projected event probabilities"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Conditional on declared sampling, missingness and transport premises; at most five variables, 4096 rows and 128 hypotheses."
+
+[[routes]]
+id = "structural.joint_participant_inference_decision"
+route = "antecedent.scientific_bridge.joint_participant_decision"
+graph = "A declared joint law per support point; no causal graph."
+evidence = "Participants identified by stable keys across sources, with categorical and Gaussian fields and an optional exchangeable group layer."
+functional = "posterior weights over support or hyperparameter and support pairs aligned with projected probabilities, means and parameters"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Shared participants compose into one row and independent pooling of them is refused; at most 4096 participant rows, 100000 posterior rows and 8 sources."
+
+[[routes]]
+id = "structural.joint_participant_inference_decision"
+route = "antecedent.scientific_bridge.consume_joint_participant_decision"
+graph = "A declared joint law per support point; no causal graph."
+evidence = "Participants identified by stable keys across sources, with categorical and Gaussian fields and an optional exchangeable group layer."
+functional = "posterior weights over support or hyperparameter and support pairs aligned with projected probabilities, means and parameters"
+guarantee = "exact_finite_posterior_conditional_on_the_declared_model_point_only"
+limits = "Shared participants compose into one row and independent pooling of them is refused; at most 4096 participant rows, 100000 posterior rows and 8 sources."

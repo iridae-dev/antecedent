@@ -1068,6 +1068,10 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// Exact joint posterior and decision over finite categorical hypotheses from row-identified partially observed participants.
+            FiniteJointObservationDecision => Structural;
+            /// Exact joint posterior and decision over continuous, hierarchical and mixed-outcome supports from participants composed across sources.
+            JointParticipantInferenceDecision => Structural;
         }
     };
 }
