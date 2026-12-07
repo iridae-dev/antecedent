@@ -295852,6 +295852,81 @@
       "measurement_sha": "52504008c80f91152b885239bb0b9fa8f4c1a36e"
     },
     {
+      "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_twenty_donors.v2_validation_not_applicable",
+      "query": "SyntheticControl",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.synthetic_control",
+      "interval_method": "posterior_quantile",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "conjugate_gaussian.gaussian_identity.prior_scale=10",
+      "functional": "synthetic_control/posterior_average+donors=20+post_periods=5",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 30,
+      "n_max": 80,
+      "replicates_min": 0,
+      "posterior_draws_min": 2000,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.94",
+      "mcse": "0.011874342087037922",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 30,
+          "n_max": 30,
+          "observed": "0.9447236180904522",
+          "mcse": "0.011454619167949572",
+          "replicates": 398,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 376,
+            "returned": 398
+          },
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 40,
+          "n_max": 40,
+          "observed": "0.955",
+          "mcse": "0.010365206220813944",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 382,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 80,
+          "n_max": 80,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 376,
+            "returned": 400
+          },
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
+      "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_posterior_interval_twenty_donors",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable",
       "query": "SyntheticControl",
       "graph_class": "RandomizedTrial",
@@ -296077,6 +296152,81 @@
       "measurement_sha": "52504008c80f91152b885239bb0b9fa8f4c1a36e"
     },
     {
+      "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_twenty_donors.v2_validation_not_applicable",
+      "query": "SyntheticControl",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.synthetic_control",
+      "interval_method": "posterior_quantile",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "conjugate_gaussian.gaussian_identity.prior_scale=10",
+      "functional": "synthetic_control/predictive_path_average+donors=20+post_periods=5",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 30,
+      "n_max": 80,
+      "replicates_min": 0,
+      "posterior_draws_min": 2000,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9375",
+      "mcse": "0.012103072956898178",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 30,
+          "n_max": 30,
+          "observed": "0.9375",
+          "mcse": "0.012103072956898178",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 375,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 40,
+          "n_max": 40,
+          "observed": "0.94",
+          "mcse": "0.011874342087037922",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 376,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 80,
+          "n_max": 80,
+          "observed": "0.9598997493734336",
+          "mcse": "0.009822002374375503",
+          "replicates": 399,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 383,
+            "returned": 399
+          },
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
+      "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_predictive_path_average_interval_twenty_donors",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
+    },
+    {
       "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable",
       "query": "SyntheticControl",
       "graph_class": "RandomizedTrial",
@@ -296225,6 +296375,81 @@
       "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
       "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors",
       "measurement_sha": "52504008c80f91152b885239bb0b9fa8f4c1a36e"
+    },
+    {
+      "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors.v2_validation_not_applicable",
+      "query": "SyntheticControl",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.synthetic_control",
+      "interval_method": "posterior_quantile",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "conjugate_gaussian.gaussian_identity.prior_scale=10",
+      "functional": "synthetic_control/predictive_path_average+donors=20+post_periods=5+period=1",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 30,
+      "n_max": 80,
+      "replicates_min": 0,
+      "posterior_draws_min": 2000,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.935",
+      "mcse": "0.012326293035621046",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 30,
+          "n_max": 30,
+          "observed": "0.9624060150375939",
+          "mcse": "0.009522520103177504",
+          "replicates": 399,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 384,
+            "returned": 399
+          },
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 40,
+          "n_max": 40,
+          "observed": "0.9575",
+          "mcse": "0.010086345968684594",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 383,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 80,
+          "n_max": 80,
+          "observed": "0.935",
+          "mcse": "0.012326293035621046",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 374,
+            "returned": 400
+          },
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
+      "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods.v2_validation_not_applicable",
@@ -296450,6 +296675,81 @@
       "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
       "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors",
       "measurement_sha": "52504008c80f91152b885239bb0b9fa8f4c1a36e"
+    },
+    {
+      "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors.v2_validation_not_applicable",
+      "query": "SyntheticControl",
+      "graph_class": "RandomizedTrial",
+      "structure": "design",
+      "modality": "tabular",
+      "inference": "Bayesian",
+      "estimator": "bayesian.synthetic_control",
+      "interval_method": "posterior_quantile",
+      "se_kind": "",
+      "dependence": "iid",
+      "posterior": "conjugate_gaussian.gaussian_identity.prior_scale=10",
+      "functional": "synthetic_control/predictive_path_average+donors=20+post_periods=5+period=5",
+      "identification": "point",
+      "nominal": "0.95",
+      "n_min": 30,
+      "n_max": 80,
+      "replicates_min": 0,
+      "posterior_draws_min": 2000,
+      "unidentified_mass_max": "0.0",
+      "observed": "0.9475",
+      "mcse": "0.01115165346484547",
+      "replicates": 400,
+      "boundary": false,
+      "grid": [
+        {
+          "point": 0,
+          "n_min": 30,
+          "n_max": 30,
+          "observed": "0.9525",
+          "mcse": "0.010635289135702893",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 381,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 1,
+          "n_min": 40,
+          "n_max": 40,
+          "observed": "0.9475",
+          "mcse": "0.01115165346484547",
+          "replicates": 400,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 379,
+            "returned": 400
+          },
+          "boundary": false
+        },
+        {
+          "point": 2,
+          "n_min": 80,
+          "n_max": 80,
+          "observed": "0.9573934837092731",
+          "mcse": "0.010111062585963972",
+          "replicates": 399,
+          "interval_counts": {
+            "attempted": 400,
+            "covered": 382,
+            "returned": 399
+          },
+          "boundary": false
+        }
+      ],
+      "validation_schema": 2,
+      "validation": "not_applicable",
+      "role": "gated",
+      "dgp": "crates/antecedent/tests/graphless_wider_range_measurement.rs::convex_donor_panel_iid_noise",
+      "test": "crates/antecedent/tests/graphless_wider_range_measurement.rs::bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors",
+      "measurement_sha": "4a935167937c34a239bf0ff35a3dd0c697209e38"
     },
     {
       "id": "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods.v2_validation_not_applicable",
@@ -340720,14 +341020,18 @@
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_forty_donors.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_one_post_period.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_three_post_periods.v2_validation_not_applicable",
+    "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_twenty_donors.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_forty_donors.v2_validation_not_applicable",
+    "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_twenty_donors.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors.v2_validation_not_applicable",
+    "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors.v2_validation_not_applicable",
+    "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_average_interval.v2_validation_not_applicable",
     "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_period_interval.v2_validation_not_applicable",
@@ -343412,16 +343716,20 @@
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_forty_donors.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_one_post_period.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_three_post_periods.v2_validation_not_applicable",
+      "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_twenty_donors.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable"
     ],
     "graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals": [
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_forty_donors.v2_validation_not_applicable",
+      "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_twenty_donors.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors.v2_validation_not_applicable",
+      "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors.v2_validation_not_applicable",
+      "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_average_interval.v2_validation_not_applicable",
       "cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_period_interval.v2_validation_not_applicable",
