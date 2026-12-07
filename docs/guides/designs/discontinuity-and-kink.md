@@ -1,8 +1,8 @@
 # Estimate an effect at a threshold: regression discontinuity and kink
 
-Estimate the effect of a treatment that switches on, or changes its dependence on a score, at a cutoff of a running variable: an eligibility score, an age, a date. Use a sharp design when crossing the cutoff sets treatment exactly. Use a fuzzy design when crossing it only shifts the probability of treatment. Use a kink design when what changes at the cutoff is the slope of the treatment with respect to the running variable.
+An eligibility score, age or date can put an otherwise similar pair of people on opposite sides of a treatment rule. Regression discontinuity uses that cutoff to ask about the effect near the threshold. Use a **sharp** design when crossing it determines treatment, a **fuzzy** design when it changes the probability of treatment, and a **kink** design when it changes how treatment varies with the score.
 
-You need a table with an outcome column, a treatment column, and a running-variable column. You need the cutoff `c`. You need a bandwidth `h`, the half-width of the window around `c` that the fit reads. The answer is local. It describes units near the cutoff. For a fuzzy design it describes the units whose treatment the cutoff changes (local compliers). Antecedent does not extend it to the rest of the range.
+Supply outcome, treatment and running-variable columns, a cutoff `c`, and a bandwidth `h`: the half-width of the window used for the fit. The target is local to the cutoff. For a fuzzy design it concerns local compliers—units whose treatment changes because they cross the threshold. It is not automatically an effect for people far from it.
 
 Runnable example: [`examples/python/discontinuity_and_iv.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/discontinuity_and_iv.py) simulates a sharp jump of 2, a fuzzy design with a treatment effect of 3 and a kink with a dose effect of 3, and checks each estimate against its known value.
 

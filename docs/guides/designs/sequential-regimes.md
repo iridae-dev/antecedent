@@ -1,10 +1,10 @@
 # Evaluate a treatment regime over several periods
 
-Estimate the mean reward you would get if every subject followed a treatment regime over several periods. A regime can be a fixed schedule ("treat in period 2 only"). It can be a history-adaptive rule ("treat if the last reward was low"). You supply the conditional predictions from your own models. You supply the assignment and censoring probabilities from your own models. Antecedent combines them into a regime value. It reports the positivity diagnostics.
+What outcome would you expect if everyone followed the same treatment rule over time? The rule might be a fixed schedule, such as treating only in period 2, or adapt to each subject's history. You supply conditional predictions and assignment and censoring probabilities from your models; Antecedent combines them into a regime value and reports positivity diagnostics.
 
 The target is the value of regime `g`: the mean outcome had every subject followed it. For the g-formula that is the expected total reward `E[sum_t Y_t(g)]`, where `Y_t(g)` is the period-`t` reward under the regime. For the doubly robust estimator it is the expected terminal outcome `E[Y(g)]`. The value is identified when, at every period, three conditions hold. The regime's action is unconfounded given the observed history (sequential exchangeability). The action has positive probability given that history (sequential positivity). Each subject's observed reward equals the potential reward under the actions it actually received (consistency).
 
-Two estimators are available in `antecedent.regimes`. The sequential g-formula sums period-specific conditional reward predictions. The sequential doubly robust estimator adds a backward-recursive correction. That correction uses assignment and censoring probabilities as well. Both read subject-level matrices with one row per unique subject and one column per period.
+`antecedent.regimes` offers two estimators. The sequential g-formula sums period-specific conditional reward predictions; the sequential doubly robust estimator adds a backward-recursive correction using assignment and censoring probabilities. Both take subject-level matrices with one row per unique subject and one column per period.
 
 If you want Antecedent to fit the treatment and outcome models, see [Sequentially randomized designs and regime survival](../temporal-designs.md). Its observational regime contrast fits them. It puts the fits inside the interval.
 

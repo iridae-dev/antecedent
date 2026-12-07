@@ -1,8 +1,8 @@
 # Analyze a randomized or factorial experiment
 
-Estimate the effect of an assignment you randomized, with uncertainty taken from the randomization itself. Use this guide when you know how units were assigned (a coin flip per account, a fixed number of treated clusters, a 2x2 grid of two messages) and want the intention-to-treat effect, the main effects and interaction of two factors, or contrasts among several actions.
+A randomized experiment lets you compare outcomes under assignments made by a known rule. This guide covers intention-to-treat effects, factorial main effects and interactions, and contrasts among several actions. The examples include a coin flip per account, a fixed number of treated clusters, and a 2×2 experiment with two messages.
 
-The recorded assignment law is what identifies the effect: assignment `Z` is drawn by a known mechanism with every unit's assignment probabilities strictly between 0 and 1, independently of the potential outcomes, and one unit's assignment does not change another unit's outcome. Antecedent reads that law from an `ExperimentDesign` and does not infer it from the data. The assignment laws (`BernoulliAssignment`, `CompleteRandomization`, `ClusterRandomization`) live in `antecedent.interference`; the designs, queries and the other laws live in `antecedent.experiment`.
+The assignment law is central to the claim: assignment `Z` must follow the declared mechanism, with probabilities strictly between 0 and 1, independently of potential outcomes. The stated identification also requires one unit's assignment not to change another's outcome. Antecedent reads the law from `ExperimentDesign`; it cannot infer from the table that the experiment was actually conducted that way. The assignment laws (`BernoulliAssignment`, `CompleteRandomization`, `ClusterRandomization`) live in `antecedent.interference`; the designs, queries and the other laws live in `antecedent.experiment`.
 
 ## Estimate an intention-to-treat effect
 

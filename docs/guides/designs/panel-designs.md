@@ -1,8 +1,8 @@
 # Estimate a policy effect from panel data
 
-Estimate what a rollout, launch or policy did when you observed treated and untreated units before and after the change and nothing randomized who was treated. This guide covers difference-in-differences on a two-period panel, event studies for staggered adoption, and the synthetic control family for one or a few treated units. For a threshold rule on a running variable, see [Regression discontinuity and kink](discontinuity-and-kink.md).
+A policy rolls out without random assignment, but you have observations of treated and untreated units before and after the change. What can those comparisons tell you? This guide covers two-period difference-in-differences, event studies for staggered adoption, and synthetic controls for one or a few treated units. For treatment assigned at a score threshold, see [regression discontinuity and kink](discontinuity-and-kink.md).
 
-These designs identify an effect only through assumptions you declare. Antecedent cannot test them. You declare that the treated units would have followed the comparison units' trend without the change. You declare that nothing responded before adoption. You declare that units do not affect each other.
+The comparisons become causal effects only under assumptions about the unobserved alternative: for example, that treated units would have followed the comparison trend without the policy, that outcomes did not respond before adoption, and that units do not affect one another. The relevant assumptions depend on the design. Antecedent records them; a good pre-period fit or flat pre-trend cannot prove them.
 
 The [graphless support matrix](../../graphless-support-matrix.md) has a row for each of these:
 
@@ -13,7 +13,7 @@ The [graphless support matrix](../../graphless-support-matrix.md) has a row for 
 - the augmented panel's bootstrap interval, when the supplied predictions are known functions rather than estimates
 - for synthetic control: the conformal sets, the placebo-variance interval of a staggered rollout, and the donor-weight posterior with its predictive path
 
-Each row states the sizes, options, and replicate or draw counts it was measured at. A fit outside its row runs. The result says that fit is unsupported. Every other interval on this page runs and is unsupported. Those intervals are dynamic aggregations, group aggregations, and calendar aggregations. They are also group-time cells, pre-trend leads, simultaneous bands, and unbalanced panels. The plain synthetic control publishes a point, a descriptive placebo rank, and an exact randomization tail. It is supported as exactly that. Every result carries its support status. Every interval carries its calibration status in `result.inspect().calibration`. The result lists the assumptions it rests on. A good pre-period fit or a flat pre-trend is a reason to look harder, not a verification of the assumption.
+Each row states the relevant scope and, where available, the settings in which a product was measured. Check the row and the result's support and measurement evidence before interpreting an interval: an estimate, a dynamic aggregation and a simultaneous band make different claims. Plain synthetic control reports a point, a descriptive placebo rank and an exact randomization tail; those are not interchangeable with a measured interval. A release build can refuse a route when required evidence is missing or flagged. The [assurance guide](../scientific-verification.md#what-support-and-release-standing-mean) explains the distinction between support, release standing and measurement.
 
 ## Two-period difference-in-differences
 

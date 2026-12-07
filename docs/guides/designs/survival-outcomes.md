@@ -1,8 +1,8 @@
 # Estimate a treatment effect on time to an event
 
-Compare event times between a treated and a control group when follow-up ends early for some subjects (right-censoring). You get arm-specific Kaplan-Meier curves. You get the restricted mean survival time (RMST) up to a horizon you choose. You get the survival probability at that horizon. The same guide covers delayed entry. It covers competing events. It covers the case where treatment was observed rather than randomized.
+How does treatment change the time until an event when some participants leave before the event is observed? This guide compares treatment arms with Kaplan–Meier curves, survival probabilities and restricted mean survival time (RMST). It also covers delayed entry, competing events and observational treatment. The interpretation depends on the treatment and censoring assumptions you declare.
 
-Name the horizon `tau` first. A survival curve is not an effect until a time is named. Every call here asks for one. With `T(a)` the event time under arm `a` and `S_a(t) = P(T(a) > t)`, one contrast is the survival difference `S_1(tau) - S_0(tau)`. The other is the RMST difference `RMST_1(tau) - RMST_0(tau)`, where `RMST_a(tau) = E[min(T(a), tau)]`, the area under `S_a` from 0 to `tau`.
+Choose a horizon `tau` for the contrasts in this guide. With `T(a)` the event time under arm `a` and `S_a(t) = P(T(a) > t)`, the survival difference at that horizon is `S_1(tau) - S_0(tau)`. The RMST contrast compares `RMST_a(tau) = E[min(T(a), tau)]`: the area under each survival curve up to `tau`. A different horizon answers a different question.
 
 ## Randomized two-arm studies
 
