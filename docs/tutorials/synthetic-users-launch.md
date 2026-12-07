@@ -86,7 +86,7 @@ predicted human redesign performance
 
 For checkout, the seeded data give about `0.800 + 0.976 − 0.900 = 0.876`. This mapping assumes that the old-site human–agent gap remains applicable to the redesign's effect. It also assumes comparable tasks and a stable recent human population, traffic mix and measurement process. A version-by-population interaction can break it even when the old-site comparison looked satisfactory.
 
-Keep two uncertainties separate. Sampling variance comes from the three datasets. Transfer variance describes uncertainty about the human–agent mapping. The example adds a declared transfer standard deviation of 0.025 for checkout, and 0.04 for navigation and discovery. These are assumptions supplied by the researcher. Increasing the number of agent sessions cannot remove them.
+Separate uncertainty from finite data from uncertainty about transfer. Sampling variance comes from the three datasets; transfer variance represents uncertainty in how the human–agent relationship carries to the redesign. The researcher declares transfer standard deviations of 0.025 for checkout and 0.04 for navigation and discovery. More agent sessions can reduce sampling uncertainty, but they cannot by themselves remove uncertainty about that mapping.
 
 `priors.compose_external_priors` combines the transferred Gaussian summary with a broad human-centered baseline, at weights 0.8 and 0.2. Omitting the cross-population `TransportPolicy` refuses; supplying `invariant_effect_modifiers()` records the assumption. The example independently checks the mixture mean and variance to `1e-12`.
 
@@ -108,7 +108,7 @@ Of the three initial cohorts, 16 people offer the greatest expected gain after e
 
 Here “smallest” refers to the cohorts and stopping rules the team actually considered. Change the cost of exposing the redesign and a different cohort may be worth recruiting.
 
-At each checkpoint, update the **original** mixture with all observations collected so far:
+At each checkpoint, update the **original** mixture with all human observations collected so far:
 
 ```text
 posterior weight(component, hypothesis)

@@ -43,9 +43,9 @@ The estimate is -0.79 against a simulated -0.8; the example asserts it is within
 rerun = require_success(ant.estimate(ant.rebind(study, data=april)))    # -0.36
 ```
 
-Rebinding repeats January's analysis on April's rows: the same graph, the same adjustment set. It returns -0.36, and the example asserts a move of more than 0.3. More than half the effect appears to have gone.
+Rebinding applies January's graph and adjustment set to April's rows. The new estimate is −0.36, and the example checks that it moved by more than 0.3. On its face, more than half the effect appears to have disappeared.
 
-It has not. The simulated effect is still -0.8. The estimate moved because customers on the failing integration are both more engaged and more likely to cancel, and nothing in the adjustment set accounts for them. No error is raised, because no computation failed. An estimate cannot report that its own graph is out of date.
+In the simulation the effect is still −0.8. The estimate moved because the unobserved failing integration affects both engagement and cancellation, and the adjustment set does not account for it. No computation failed, so no error is raised. A numerical estimate cannot establish that the graph used to obtain it is still appropriate.
 
 ## Three checks, three different questions
 

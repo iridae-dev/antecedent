@@ -36,7 +36,7 @@ Cov(A, B)  = 1.25 × 0.625 + 0.5 × 1.25 = 1.40625
 slope      = 1.40625 / 1.8125 ≈ 0.776
 ```
 
-The slope exceeds both interventional answers below because A also carries information about `U_B`: a high `U_B` raises B, and B feeds back into A. A regression of B on A mixes the two routes.
+The observational slope is larger than either intervention effect. A high `U_B` raises B and, through feedback, also raises A, so observing A tells us something about a disturbance that began in B. Regressing B on A mixes that association with the effect of changing A.
 
 **Clamp: what is the mean change in B when A is set from 0 to 1?** With A held at `a`, its equation is gone and `B = 0.5 a + U_B`, so the mean of B is `0.5 a`. Moving the clamp from 0 to 1 changes the mean of B by 0.5. The disturbance `U_B` does not depend on `a`, and there is no route from B back to a clamped A.
 
@@ -112,7 +112,7 @@ assert worlds[3].solved_by["method"] == "strongly_connected_blocks"
 assert all(world.certified and world.failed_mass == 0.0 for world in worlds.values())
 ```
 
-A clamp turns the cyclic system into an acyclic one: A is fixed, then B follows. A shock leaves A and B in one strongly connected block that must be solved together. Each world also carries a certificate. With `K` the matrix of direct effects, the certificate Antecedent checks for these linear worlds is that the spectral radius of `|K|` is below one, which shows the equilibrium is unique. Here it is √0.2 ≈ 0.45. Every answer in this family is certified, with failed mass zero.
+A clamp fixes A, leaving B to follow without feeding back into A. A shock leaves both variables in a strongly connected block that must be solved together. Each world also carries a certificate: for these linear worlds, Antecedent checks that the spectral radius of `|K|`, the absolute direct-effects matrix, is below one. That condition establishes a unique equilibrium. Here it is √0.2 ≈ 0.45, so each answer in this family is certified with failed mass zero.
 
 ## An intervention with no solution
 

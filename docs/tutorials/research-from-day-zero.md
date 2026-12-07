@@ -32,7 +32,7 @@ Declare the primary target more narrowly:
 
 > What is the mean effect of assignment to the complete explanation interface on participants' accuracy when AI advice is incorrect?
 
-Randomize **participants**, with fixed arm sizes. Keep their individual task records, then pass one accuracy summary per participant to the primary estimator. Twenty repeated task responses do not make one person into 20 independent participants.
+Randomize **participants**, with fixed arm sizes. Retain the individual task records, but pass one accuracy summary per participant to the primary estimator. Repeated tasks provide information about a participant; they do not turn one person into 20 independent participants.
 
 The example records the outcome, target, population, randomization, secondary outcomes, analysis and fixed enrollment in a protocol object. These declarations determine what the first study is intended to establish.
 
@@ -64,7 +64,7 @@ The example computes:
 
 The baseline plan assigns 64 participants per arm. Its analytic power is about 0.801; the simulation gives 0.803 with Monte Carlo standard error 0.018. The script checks their agreement and verifies that one participant fewer falls below the requested analytic target.
 
-The power calculation tells you how often this design would detect the assumed effect. Look at the sensitivity table before setting a recruitment target. If participant accuracy varies more than you expect, the same number of participants gives you less power.
+Power describes how often the design would detect the assumed effect if its planning assumptions held. Examine the sensitivity table before choosing a recruitment target: more participant-to-participant variation, for example, reduces power at the same sample size.
 
 ### Preserve the original research commitment
 

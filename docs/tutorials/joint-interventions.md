@@ -53,7 +53,7 @@ assert report["fits_performed"] == 1
 contrast = result.scheduled_contrast("terminal_mean", level=0.95)
 ```
 
-Look for `fits_performed` in the report. Antecedent fits the model once, draws 100 parameter vectors, and uses each vector to predict both programs. `EstimatorSampling` means the draws approximate sampling uncertainty using a group-cluster sandwich estimator. A failed draw keeps its slot.
+The `fits_performed` field shows that Antecedent fits the model once. It draws 100 parameter vectors and uses each to predict both programs. `EstimatorSampling` identifies the uncertainty as an approximation based on a group-cluster sandwich estimator. A failed draw keeps its slot rather than silently disappearing.
 
 `contrast["point"]` is the fitted joint-minus-baseline change in the last week, and `contrast["standard_error"]` and `contrast["interval"]` come from the contrast computed draw by draw. The interval is nominal. The example prints `report["diagnostics"]["calibration"]`; unless it reports a matching measurement, do not read the interval as demonstrated coverage.
 
@@ -76,7 +76,7 @@ independent_se = math.sqrt(statistics.variance(program) + statistics.variance(ba
 assert shared_se < independent_se
 ```
 
-The independent combination reports a larger standard error here, because the shared terms cancel in the difference. With a negative covariance it would understate the uncertainty instead. In either case only the number that keeps the dependence between estimated responses describes the contrast. The example also asserts the identity `shared_se² = Var(joint) + Var(baseline) − 2 Cov` and that `scheduled_contrast` agrees with the per-draw differences.
+Here the independent combination gives a larger standard error because shared terms cancel in the difference. With negative covariance, ignoring dependence would instead understate uncertainty. The example checks the full identity `shared_se² = Var(joint) + Var(baseline) − 2 Cov` and verifies that `scheduled_contrast` agrees with the per-draw differences.
 
 ## What the assignment design establishes
 

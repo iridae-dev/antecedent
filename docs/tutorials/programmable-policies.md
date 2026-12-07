@@ -49,7 +49,7 @@ from antecedent.intervention_programs import generated, maximum, transform
 floor = transform("price", maximum(10, 0.85 * generated()))
 ```
 
-`assign` replaces the node's mechanism. `transform` first lets that mechanism generate a value, including its parents and disturbance, then changes the result. Here the policy discounts the generated price by 15%, subject to a floor of 10. The example checks its output against `np.maximum(10, 0.85 * original_price)` on matching draws.
+`assign` replaces the node's mechanism with the assigned value. `transform` first generates the node's value from its original mechanism—including its parents and disturbance—then changes that value. Here the transform discounts the generated price by 15%, subject to a floor of 10. The example checks the result against `np.maximum(10, 0.85 * original_price)` on matching draws.
 
 That distinction matters for the causal question. A fixed price removes the influence of inventory on price. A transform preserves that influence and the price disturbance, then applies the declared rule.
 
@@ -68,7 +68,7 @@ conditional = transform(
 
 `var("inventory")` reads the current world's inventory, after any intervention on it. The floor applies to the discount branch; otherwise the original generated price remains. `where` builds an expression for the executor rather than executing a Python `if` over the simulated rows.
 
-The compiler checks whether those reads can be evaluated. Inventory precedes price in this model, so the rule is valid. Reading current sales from the price rule would close a cycle through price, demand and sales:
+The compiler checks whether a rule's reads are available when it runs. Inventory precedes price in this model, so the conditional discount is valid. Reading current sales to set the current price would instead close a cycle through price, demand and sales:
 
 ```python
 circular = assign("price", var("sales"))
