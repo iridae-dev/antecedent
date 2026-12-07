@@ -24,7 +24,8 @@ use antecedent_design::evsi::IntegrationMethod;
 use antecedent_design::signal::{SignalTrustLabel, SignalUpdateMode};
 use common::design_composition::{
     MASSES, N, NOISE, STATES, best_value, candidate, constrained_fixture, engine_provider,
-    gaussian_provider, product_fixture, quadrature_evsi, request,
+    finite_signal_evsi, finite_signal_provider, gaussian_provider, product_fixture,
+    quadrature_evsi, request,
 };
 use serde_json::json;
 
@@ -52,6 +53,53 @@ fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row()
     assert_eq!(row.provider_trust, SignalTrustLabel::NativeSupported);
     // A signal that does not name the retained prior refuses.
     let mut foreign = candidate(&fixture, "study", 1, json!({"kind": "binomial"}));
+    foreign["signal"]["prior_id"] = json!("another-prior");
+    assert!(evaluate(request(&fixture, vec![foreign], 8), &ctx()).is_err());
+}
+
+#[test]
+fn a_finite_signal_over_weighted_rows_keeps_the_terminal_constraint_on_each_posterior() {
+    antecedent::evidence_unit!("capability", "planning.aligned_posterior_decisions");
+    let fixture = constrained_fixture();
+    let evaluate_with = |chance: [f64; 3]| {
+        let wire = request(
+            &fixture,
+            vec![candidate(&fixture, "finite", N, finite_signal_provider(chance))],
+            8,
+        );
+        evaluate(wire, &ctx()).unwrap()
+    };
+    // Rows -1, 1/2, 2 with masses 3/10, 1/2, 1/5: `act` pays 0, -3/4, 3, so it is worth
+    // 1/2 * -3/4 + 1/5 * 3 = 9/40 now and is feasible because 4/5 of the belief is safe.
+
+    // P(y = 1 | row) = 1/2, 1/10, 1/2. After y = 1 (mass 3/10) the joint masses are
+    // 3/20, 1/20, 1/10, so the posterior is 1/2, 1/6, 1/3: 2/3 of it is safe, `act` is
+    // feasible and worth -1/8 + 1 = 7/8. After y = 0 (mass 7/10) the posterior is
+    // 3/14, 9/14, 1/7, where `act` is worth -27/56 + 3/7 < 0, so `hold` wins with 0. Then
+    // EVSI = 3/10 * 7/8 - 9/40 = 3/80.
+    let evaluated = evaluate_with([0.5, 0.1, 0.5]);
+    let row = &evaluated.report().candidates[0];
+    close(evaluated.report().prior_expected_utility, 0.225, 1e-12, "prior expected utility");
+    close(row.evsi, 3.0 / 80.0, 1e-12, "feasible finite-signal EVSI");
+    close(row.evsi, finite_signal_evsi([0.5, 0.1, 0.5], true), 1e-12, "enumerated EVSI");
+    assert_eq!(row.integration.method, IntegrationMethod::Exact);
+    assert_eq!(row.update_mode, SignalUpdateMode::NativeUpdate);
+    assert_eq!(row.provider_trust, SignalTrustLabel::ExternallyAttested);
+
+    // P(y = 1 | row) = 2/5, 1/10, 4/5. After y = 1 (mass 33/100) the joint masses are
+    // 12/100, 5/100, 16/100, so only 17/33 of the posterior is safe: below 65%, `act` is
+    // infeasible and `hold` is worth 0, although `act` alone would be worth 59/44 there.
+    // After y = 0 (mass 67/100) `act` is worth -87/268 < 0, so `hold` again. The constrained
+    // gain is the signed value 0 - 9/40 = -9/40; ignoring the constraint it would be
+    // 0.4425 - 0.225 = 87/400.
+    let evaluated = evaluate_with([0.4, 0.1, 0.8]);
+    let row = &evaluated.report().candidates[0];
+    close(row.evsi, -0.225, 1e-12, "infeasible finite-signal EVSI");
+    close(row.evsi, finite_signal_evsi([0.4, 0.1, 0.8], true), 1e-12, "enumerated EVSI");
+    close(finite_signal_evsi([0.4, 0.1, 0.8], false), 0.2175, 1e-12, "unconstrained EVSI");
+    assert_eq!(row.integration.method, IntegrationMethod::Exact);
+    // A signal that does not name the retained prior refuses.
+    let mut foreign = candidate(&fixture, "finite", N, finite_signal_provider([0.4, 0.1, 0.8]));
     foreign["signal"]["prior_id"] = json!("another-prior");
     assert!(evaluate(request(&fixture, vec![foreign], 8), &ctx()).is_err());
 }

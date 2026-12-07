@@ -2509,7 +2509,7 @@
    ],
    "digest": "0577657b96e7049cb14b37fde9834b3dac3d19007b2626cc4f5215ca5a9262c1",
    "id": "adaptive_inference.adaptive_choice_arrival",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2521,7 +2521,7 @@
    ],
    "digest": "141c75a5b388939e2c06345d3b4dc492427359fa26ed06c15d1c5078ff101fe9",
    "id": "adaptive_inference.aligned_arrival_posterior",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2533,7 +2533,7 @@
    ],
    "digest": "1b970312a152ae35bc1dec4e93758b38205ff7d25ccf9f66c6c3653bb566364e",
    "id": "adaptive_inference.analysis_contract",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3506,7 +3506,7 @@
    ],
    "digest": "881bc8f88bf4b058da50ed0f64c97cb092b934ff19718336de231e7200ef88b8",
    "id": "composition.temporal_history_binding",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4715,7 +4715,7 @@
    ],
    "digest": "8534142645a176f24e2954f770161a5a11015f75d412398e3d1a36476368b944",
    "id": "design_based.dependent_policy_evaluation",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5959,7 +5959,7 @@
    ],
    "digest": "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608ee",
    "id": "design_based.proposal_arrival",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -6118,7 +6118,7 @@
    ],
    "digest": "f910b465e050186fbff84480fb866c3bf4e1c8bea59d0d8a3c68cc218ad36152",
    "id": "design_based.repair_search_receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -10608,7 +10608,7 @@
    ],
    "digest": "238d3501c6292bdc3c1e149ecd5247d030872817320f2553646878eb8eec877d",
    "id": "estimate.randomized_ipow_modular",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12524,9 +12524,9 @@
     "Chance feasibility is checked under each posterior; a sure constraint requires every positive-mass row to satisfy the predicate. The gain can be signed when information changes feasibility. Absence of a feasible action in a required state or posterior refuses the valuation.",
     "Consumption reconstructs the original terminal contract and aligned prior and checks the numerical ranking using the same feasibility semantics."
    ],
-   "digest": "50e179832e7c6b7fc3835c29c08867ae897514d756bd3f9fe5eeab94fc91b210",
+   "digest": "ca1c0a6845a234100b2347fc58a95a32284575454c7a5453ba507b5f18ae1a6b",
    "id": "planning.aligned_posterior_decisions",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12540,7 +12540,7 @@
    ],
    "digest": "2304b81c9e5dd7c5bd08a13a855fcb5170af423c6c141d154c1dd93544ce8160",
    "id": "planning.choice_study_ranking",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the finite-enumeration route, the externally supplied decision-value route, the Monte Carlo route, the cost-to-utility map, source-overlap diagnostics or the ranking artifact"
    ],
@@ -12615,7 +12615,7 @@
    ],
    "digest": "90a8b9058662ea31c5538f1b7414a1f06e37a487499b4fb0cb3395319b32b8e6",
    "id": "planning.design_constrained_continuous_signal",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12628,7 +12628,7 @@
    ],
    "digest": "97dc8792bdc737369e8132c5d2e49ac899980f8190f450d478ea6fdc220d9357",
    "id": "planning.design_external_posterior_rows",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12649,7 +12649,7 @@
    ],
    "digest": "9e13c4e11b493b7d970146d0a50021a27e8115534306f8b02b32693395cb9228",
    "id": "planning.design_external_signal",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12675,7 +12675,7 @@
    ],
    "digest": "ed82a9ee214b7f129e69cd93c05284efbddec4c5ded2f3823242eca56f4e08f5",
    "id": "planning.design_ranking_evaluation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the canonical encoding and digest, the graded replay of externally attested laws and decision values, the rank and search receipts, the cost mapping, or the corruption and version handling, which the existing hand-constant tests cover"
    ],
@@ -12691,7 +12691,7 @@
    ],
    "digest": "dfef967ea905cec1e4c7942bc3461a489c807e84f5d640f20aa76428f29edc23",
    "id": "planning.design_study_candidate",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12813,7 +12813,7 @@
    ],
    "digest": "f96ff6a0e4c98f49027f9364b0e8b2275da53f34e4cdf231a2592edd7fa6a5bc",
    "id": "planning.prior_signal_adaptation",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14614,7 +14614,7 @@
    ],
    "digest": "7de06302937f3aa5fbc67b4650a4e1174394b4953eafdeb9cb99d01b7d7d5aee",
    "id": "propagation_chain.evsi_attached_decision",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the finite-enumeration route, the externally supplied decision-value route, the Monte Carlo route, the cost-to-utility map, source-overlap diagnostics or the ranking artifact"
    ],
@@ -14687,7 +14687,7 @@
    ],
    "digest": "b359e2086845ceaaab90318b7d05b7cba5a2ccd290e32b73ac6bb320a9b93aed",
    "id": "propagation_chain.finite_action_decision",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the finite-enumeration route, the externally supplied decision-value route, the Monte Carlo route, the cost-to-utility map, source-overlap diagnostics or the ranking artifact"
    ],
@@ -16200,7 +16200,7 @@
    ],
    "digest": "609c00e2f3a0edf80ff48a17a4051bf3d4d1455fa5304a85cce2adc151a64ef5",
    "id": "propagation_chain.recalculation_hierarchical_update",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -16212,7 +16212,7 @@
    ],
    "digest": "7091200d31e0d27a0864b201224bb67025142e02168beea1e2a83fe9f12c02c4",
    "id": "propagation_chain.recalculation_reweighted_update",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -16229,7 +16229,7 @@
    ],
    "digest": "6b8f267c680d267946d7c0c9da900f43a36225e3be5fb790ec3c566345681e56",
    "id": "propagation_chain.recalculation_selective",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -17902,7 +17902,7 @@
    ],
    "digest": "f55076edae36d8797060b68910fa3438894178e52532e058c4b57da8934ccae2",
    "id": "structural.declared_scenario_covariance",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the NIG, posterior or interval layers built on top, not the statistical calibration of the entry sampling variance, not artifact IO"
    ],
@@ -18112,7 +18112,7 @@
    ],
    "digest": "0ae872be001903792d3af1ae8e4d8fb0431015a4c5112edc2ae381d2c5ed383f",
    "id": "structural.finite_joint_observation_decision",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -18567,7 +18567,7 @@
    ],
    "digest": "9ba1da0824bd1aa864980fff849307a8ddcab8ad16340e14eae5e22a04adf8cc",
    "id": "structural.joint_participant_inference_decision",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -19436,7 +19436,7 @@
    ],
    "digest": "09d330d28ca7382a70784a4476ef70484ab6e53aa9d92c21046a9ae1f52d6bd8",
    "id": "structural.shared_scenario_covariance",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the NIG, posterior or interval layers built on top, not the statistical calibration of the entry sampling variance, not artifact IO"
    ],
@@ -19456,7 +19456,7 @@
    ],
    "digest": "a5f6dc64404a4fc96033b69771ee6ecfc75478136b0be9a64611b1e2ee7718fb",
    "id": "structural.shared_scenario_covariance_bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },

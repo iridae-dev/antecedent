@@ -38,5 +38,5 @@ sha256 = "148f14610b845ba6825595ffd7e0851279a8b024828353c0f2ce81350bb31be7"
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/finite_joint_observation_exact.rs"
-items = ["fn partially_observed_participants_match_the_hand_enumeration"]
-sha256 = "45021ac100526994f8de7f4084faaa1e956fd1799a9225e3af231ab078297805"
+items = ["fn partially_observed_participants_match_the_hand_enumeration", "fn participants_of_two_populations_use_their_own_joint_table", "fn a_measurement_binding_requires_its_rows_and_the_transport_invariance", "fn a_decision_receipt_replays_the_decision_and_refuses_a_changed_binding", "fn hand_weights", "fn measured_weights", "fn measurement_binding", "fn calibration_model"]
+sha256 = "b78864bbce5ef720e4ab8019ad81cf7c52d8ad2a2047592e3c2451987e58069d"

@@ -43,5 +43,5 @@ sha256 = "949d0a79a1ff925246282747feefeaddb68e4ba324297b79879dcb12cec884b2"
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
-items = ["fn independent_arm_rates_match_the_beta_posterior_moments", "fn correlated_arm_rates_match_the_grid_posterior_means"]
-sha256 = "b882926aafa3946d805993d4f9375c10997174d111da5648d95ca692a86e348d"
+items = ["fn independent_arm_rates_match_the_beta_posterior_moments", "fn correlated_arm_rates_match_the_grid_posterior_means", "fn estimated_shared_correlation_arm_rates_match_the_numerical_integral", "fn arm_likelihood", "fn shared_correlation_moments"]
+sha256 = "c66cbee2c911f8530e7828496a43d81d11e86383d4aedac2518fde29808af386"
