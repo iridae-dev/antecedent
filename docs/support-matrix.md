@@ -67,9 +67,9 @@ whether it runs.
 The headline counts matrix cells with current credited verification evidence. The Cartesian
 product describes the dimensions of the matrix.
 
-Interval calibration of the 3006 matrix cells: 1621 have coverage records; 1032 across 356 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 353 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.measurement`).
+Interval calibration of the 3006 matrix cells: 1632 have coverage records; 1021 across 352 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 353 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.measurement`).
 
-1739 declared product units need current performance measurements on synthetic
+1602 declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.
 
 Static Frequentist `ResponseCurve` cells, and Frequentist `TemporalDag`
