@@ -9,7 +9,7 @@ from typing import Any, Literal, Protocol, cast
 
 import numpy as np
 
-from . import _direct_evidence, _direct_status
+from . import _direct_evidence, _direct_status, _native
 from ._columns import hold_unresolved, scalar_or_values
 from ._data import as_columns
 from ._deprecation import direct_path_deprecated
@@ -952,6 +952,212 @@ def _observed_exposure(
     return levels
 
 
+@dataclass(frozen=True, slots=True)
+class DependentPolicyEvaluation:
+    """Policy values under an exposure-response, decided through the ordinary contract.
+
+    ``values`` are the policy values fitted to the observed rows; ``standard_errors`` are
+    cluster-bootstrap standard deviations and ``intervals`` the 95% percentile
+    cluster-bootstrap intervals (resampling summaries, not a measured-coverage claim). ``decision`` is the ordinary decision of the
+    contract on the aligned bootstrap law, so its expected utilities are bootstrap means.
+    ``receipt`` and ``retained_identity`` replay every exposure law, fit, resample and
+    decision with :func:`consume_dependent_policy_evaluation`.
+    """
+
+    decision: Any
+    values: dict[str, float]
+    standard_errors: dict[str, float]
+    intervals: dict[str, tuple[float, float]]
+    kept_resamples: int
+    dropped_resamples: int
+    structure_identity: str
+    receipt: bytes
+    retained_identity: str
+
+
+def policy_value_quantity(policy_id: str, *, population: str, units: str) -> Any:
+    """The scientific coordinate of one policy's value: an outcome mean in regime ``policy``."""
+    from .joint_distribution import ScientificQuantity
+
+    return ScientificQuantity.outcome(
+        policy_id, units=units, population=population, regime="policy", functional="mean"
+    )
+
+
+def _dependent_policy_result(
+    produced: tuple[str, str, Any, str], *, receipt: bytes, retained: str
+) -> DependentPolicyEvaluation:
+    import json
+
+    from .decision import Contract, Decision
+    from .joint_distribution import JointDistributionArtifact
+
+    result_json, contract_json, law, summary = produced
+    report = json.loads(summary)
+    decision = Decision(
+        Contract._from_wire(json.loads(contract_json)),
+        JointDistributionArtifact._from_native(law),
+        json.loads(result_json),
+    )
+    ids = report["policies"]
+    return DependentPolicyEvaluation(
+        decision=decision,
+        values=dict(zip(ids, report["value"], strict=True)),
+        standard_errors=dict(zip(ids, report["standard_error"], strict=True)),
+        intervals={
+            name: (float(low), float(high))
+            for name, (low, high) in zip(ids, report["interval"], strict=True)
+        },
+        kept_resamples=int(report["kept_resamples"]),
+        dropped_resamples=int(report["dropped_resamples"]),
+        structure_identity=str(report["structure_identity"]),
+        receipt=receipt,
+        retained_identity=retained,
+    )
+
+
+def evaluate_dependent_policies(
+    *,
+    population: str,
+    outcome_units: str,
+    outcome: Sequence[float],
+    treatment: Sequence[bool],
+    policies: Mapping[str, float | Sequence[float]],
+    exposure: Literal["neighbor_count", "neighbor_fraction"],
+    response_model: Literal["no_interference", "exposure_cells", "linear_exposure"],
+    ignorability_assumption: str,
+    dependence: Literal["network_dependent", "no_interference"] = "network_dependent",
+    clusters: Sequence[int] | None = None,
+    neighborhood: Literal["within_cluster"] | Mapping[str, Sequence[Sequence[int]]] | None = None,
+    resampling: Literal["cluster", "unit"] = "cluster",
+    min_cell_units: int = 1,
+    resamples: int = 400,
+    seed: int = 0,
+    contract: Any = None,
+    execution: Execution | None = None,
+) -> DependentPolicyEvaluation:
+    """Value and rank policies when a unit's response depends on the treatment of others.
+
+    ``policies`` maps a policy name to the probability each unit is treated (one number
+    for every unit, or one per unit; zero and one are deterministic). ``clusters`` labels
+    each unit's cluster and ``neighborhood`` is ``"within_cluster"`` (every other member
+    is a neighbour) or ``{"edges": [[source, target], ...]}``; both must be declared, and
+    an edge may not leave its cluster. ``exposure`` summarises a unit's neighbours' treatment
+    as a count or fraction. ``response_model`` maps own treatment and exposure to the
+    expected outcome: ``exposure_cells`` is the mean in every observed cell,
+    ``linear_exposure`` a line in exposure within each own-treatment arm. Under
+    ``dependence="network_dependent"`` a ``no_interference`` model is refused.
+
+    Each policy's exposure law is exact (the Poisson-binomial count of treated neighbours),
+    so a policy that induces an exposure no observed row supports is refused. Uncertainty
+    resamples whole clusters; ``resampling="unit"`` is refused. ``contract`` is a
+    :class:`antecedent.decision.Contract` over the coordinates from
+    :func:`policy_value_quantity`; by default the policy with the highest expected value
+    is chosen. Retain the returned receipt's identity independently for replay.
+    """
+    import json
+
+    from . import decision
+    from ._retained import artifact_identity
+    from .execution import resolve_execution
+
+    if not isinstance(policies, Mapping) or not policies:
+        raise CausalTypeError("policies must be a non-empty mapping")
+    n = len(outcome)
+    declared = []
+    for name, probability in policies.items():
+        values = (
+            [float(probability)] * n
+            if isinstance(probability, Real)
+            else [float(value) for value in probability]
+        )
+        declared.append(
+            {
+                "id": str(name),
+                "treatment_probability": values,
+                "quantity": policy_value_quantity(
+                    str(name), population=population, units=outcome_units
+                )._wire(),
+            }
+        )
+    if contract is None:
+        coordinates = tuple(
+            policy_value_quantity(str(name), population=population, units=outcome_units)
+            for name in policies
+        )
+        contract = decision.Contract(
+            actions=tuple(
+                decision.Action(str(name), (coordinate,), decision.x(0))
+                for name, coordinate in zip(policies, coordinates, strict=True)
+            ),
+            target_population=population,
+            utility_units=outcome_units,
+            criterion=decision.Criterion.expected_utility(),
+        )
+    elif not isinstance(contract, decision.Contract):
+        raise CausalTypeError("contract must be a decision.Contract")
+    request = {
+        "population": population,
+        "outcome_units": outcome_units,
+        "outcome": [float(value) for value in outcome],
+        "treatment": [bool(value) for value in treatment],
+        "clusters": None if clusters is None else [int(value) for value in clusters],
+        "neighborhood": (
+            None
+            if neighborhood is None
+            else neighborhood
+            if isinstance(neighborhood, str)
+            else {"edges": [[int(a), int(b)] for a, b in neighborhood["edges"]]}
+        ),
+        "exposure": exposure,
+        "dependence": dependence,
+        "response_model": response_model,
+        "ignorability_assumption": ignorability_assumption,
+        "resampling": resampling,
+        "min_cell_units": int(min_cell_units),
+        "resamples": int(resamples),
+        "seed": int(seed),
+        "policies": declared,
+    }
+    policy = resolve_execution(execution)
+    ordinary = contract._ordinary()
+    *produced, receipt = policy._call(
+        _native.dependent_policy_produce,
+        json.dumps(request),
+        json.dumps(ordinary._wire()),
+        policy.seed,
+    )
+    data = bytes(receipt)
+    return _dependent_policy_result(
+        tuple(produced),  # type: ignore[arg-type]
+        receipt=data,
+        retained=artifact_identity(data),
+    )
+
+
+def consume_dependent_policy_evaluation(
+    receipt: bytes,
+    *,
+    retained_identity: str,
+    structure_identity: str | None = None,
+    execution: Execution | None = None,
+) -> DependentPolicyEvaluation:
+    """Replay a retained receipt: the exposure mapping, cluster and neighbourhood
+    declaration, response model, every fit, resample and the decision.
+
+    ``structure_identity``, when given, is the identity the caller retained for the
+    declaration; a receipt whose declaration differs is refused.
+    """
+    from .execution import resolve_execution
+
+    policy = resolve_execution(execution)
+    data = bytes(receipt)
+    produced = policy._call(
+        _native.dependent_policy_consume, data, retained_identity, policy.seed, structure_identity
+    )
+    return _dependent_policy_result(produced, receipt=data, retained=retained_identity)
+
+
 __all__ = [
     "BernoulliAssignment",
     "ClusterRandomization",
@@ -977,4 +1183,8 @@ __all__ = [
     "estimate",
     "estimate_saturation_effects",
     "estimate_observational_network_exposure",
+    "DependentPolicyEvaluation",
+    "policy_value_quantity",
+    "evaluate_dependent_policies",
+    "consume_dependent_policy_evaluation",
 ]

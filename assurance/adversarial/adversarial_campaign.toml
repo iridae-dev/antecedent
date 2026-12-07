@@ -5862,6 +5862,12 @@ runner = "rust"
 test = "s4_proposal_arrival_refuses_evidence_that_does_not_match_the_receipt"
 
 [[cases]]
+id = "surface.s4_dependent_policy_refuses_a_network_that_leaves_its_cluster"
+kind = "invalid"
+runner = "rust"
+test = "s4_dependent_policy_refuses_a_network_that_leaves_its_cluster"
+
+[[cases]]
 id = "surface.s5_admg_conditional_transport_refuses_an_empty_conditioning_set"
 kind = "invalid"
 runner = "rust"

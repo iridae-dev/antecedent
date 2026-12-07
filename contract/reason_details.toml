@@ -19179,3 +19179,45 @@ id = "support_recipe.unknown_tier_query"
 family = "support_recipe"
 codes = ["cell_not_applicable"]
 meaning = "An Unknown tier background denotes the two-scenario average-effect envelope only."
+
+[[detail]]
+id = "dependent_policy.undeclared_cluster_structure"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "Clusters were not declared for a dependent policy evaluation; no value or resampling is produced."
+
+[[detail]]
+id = "dependent_policy.undeclared_network_structure"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "The neighbourhood (within_cluster or edges) was not declared; no exposure is computed."
+
+[[detail]]
+id = "dependent_policy.unit_resampling_under_clustering"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "Unit-level resampling was requested while clusters are declared; uncertainty must resample whole clusters."
+
+[[detail]]
+id = "dependent_policy.no_interference_model_for_network_response"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A no-interference response model was supplied for responses declared network-dependent; it would rank policies by own-treatment effect alone."
+
+[[detail]]
+id = "dependent_policy.exposure_outside_support"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A policy induces an own treatment and exposure that no observed cell supports for the fitted response, or too many cluster resamples leave a policy unsupported."
+
+[[detail]]
+id = "dependent_policy.edge_crosses_clusters"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "A declared edge leaves its cluster, so resampling clusters would cut the network."
+
+[[detail]]
+id = "dependent_policy.invalid_declaration"
+family = "dependent_policy"
+codes = ["route_not_supported"]
+meaning = "The declared rows, policies, quantities, bounds or assumption are invalid or exceed the evaluation bounds."

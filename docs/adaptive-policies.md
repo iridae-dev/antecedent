@@ -109,6 +109,60 @@ study design supplies neither, `held_out="required"` refuses
 
 The three refusal codes are described under [other registered refusal codes](reference/refusal-codes.md#other-registered-refusal-codes).
 
+## Policies when responses depend on others
+
+A policy over clustered or networked units cannot be valued from each unit's own treatment
+when a unit's outcome also depends on how its neighbours are treated.
+`antecedent.interference.evaluate_dependent_policies` values and ranks policies under a
+declared exposure-response and decides among them through an ordinary decision contract.
+
+Declare, for every evaluation:
+
+* `clusters`, one label per unit, and `neighborhood`: `"within_cluster"` (every other cluster
+  member is a neighbour) or `{"edges": [[source, target], ...]}`. An edge may not leave its
+  cluster, so resampling clusters never cuts the network.
+* `exposure`: `"neighbor_count"` or `"neighbor_fraction"` of treated neighbours.
+* `dependence`: `"network_dependent"` or `"no_interference"`, and a `response_model`
+  consistent with it: `"exposure_cells"` (mean outcome in each observed own-treatment and
+  exposure cell), `"linear_exposure"` (a line in exposure within each own-treatment arm), or
+  `"no_interference"` (own treatment only).
+* `policies`: for each name, the probability each unit is treated (zero and one are
+  deterministic), and an `ignorability_assumption` stating why observed exposures are
+  independent of potential outcomes given the cell.
+
+A policy's exposure law for a unit is exact: the number of treated neighbours is
+Poisson-binomial in the neighbours' probabilities, so the value is the mean over units of the
+fitted response weighted by that law. Uncertainty resamples whole clusters, refits the
+response and re-evaluates every policy on the same resample, which gives an aligned law that
+the ordinary contract decision reads (expected utilities are bootstrap means). Each value reports a 95% percentile cluster-bootstrap interval; its coverage is measured against a
+known-truth clustered exposure-response and applies to that construction. A resample that leaves a policy
+unsupported is dropped for every policy, counted in `dropped_resamples` and bound into the law's identity; more
+than 5% dropped refuses. The retained
+receipt binds the exposure mapping, the cluster and neighbourhood declaration, the response
+model, the rows, the policies and the contract; `consume_dependent_policy_evaluation` replays
+all of them from independently retained identities and refuses a changed declaration.
+
+The evaluation is refused when:
+
+* the clusters or the neighbourhood are not declared
+  (`dependent_policy.undeclared_cluster_structure`, `dependent_policy.undeclared_network_structure`);
+* resampling is requested per unit while clusters are declared
+  (`dependent_policy.unit_resampling_under_clustering`);
+* a no-interference model is used for responses declared network-dependent
+  (`dependent_policy.no_interference_model_for_network_response`), since it would rank
+  policies by their own-treatment contrast alone and can reverse the ranking;
+* a policy gives positive probability to an own treatment and exposure that no observed cell
+  supports, or a linear response is asked outside the exposure range observed in its arm
+  (`dependent_policy.exposure_outside_support`), including when more than 5% of cluster
+  resamples leave a policy unsupported;
+* an edge leaves its cluster (`dependent_policy.edge_crosses_clusters`).
+
+The identification premise is the declared ignorability assumption; it is not verified, and the
+bootstrap law carries no measured calibration claim.
+The [conformance case](../python/tests/test_dependent_policy_evaluation.py) checks values against
+brute-force enumeration of every cluster assignment, the standard error against an
+independent cluster bootstrap, and shows the no-interference ranking reversing the truth.
+
 ## Independent reference
 
 `assurance/verification/conformance/design/adaptive_policy_search/reference.py` derives two closed forms and

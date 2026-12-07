@@ -2238,3 +2238,11 @@ path = "tests/suite_engineering_11.rs"
 [[test]]
 name = "suite_engineering_12"
 path = "tests/suite_engineering_12.rs"
+
+[[test]]
+name = "dependent_policy_exact"
+path = "tests/dependent_policy_exact.rs"
+
+[[test]]
+name = "dependent_policy_measurement"
+path = "tests/dependent_policy_measurement.rs"

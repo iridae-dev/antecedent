@@ -1068,6 +1068,8 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// The value of a policy over clustered units whose responses depend on others' treatment.
+            DependentPolicyEvaluation => DesignBased;
         }
     };
 }

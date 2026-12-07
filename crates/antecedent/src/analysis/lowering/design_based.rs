@@ -4100,3 +4100,19 @@ crate::support::statement! {
     states: "The effect estimated on the analysis part of a seeded split. Nothing beyond the \
         estimand and scope is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DependentPolicyEvaluation,
+    states: "What is the mean outcome under each declared treatment policy when a unit's response \
+        depends on the treatment of others, and how uncertain is it across clusters? Estimand: \
+        the mean over units of the fitted exposure-response under each policy's exact exposure \
+        law, with a percentile cluster-bootstrap interval. Graph: None; interference is confined \
+        to declared clusters and a declared within-cluster neighbourhood, and an edge leaving a \
+        cluster is refused. Scope: the response model (exposure cells or a line in exposure \
+        within each own-treatment arm) is fitted to the observed rows under a declared \
+        ignorability assumption that is not verified. A policy that induces an own treatment and \
+        exposure no observed cell supports is refused, as are undeclared clusters or \
+        neighbourhood, unit-level resampling, and a no-interference model for responses declared \
+        network-dependent. The interval carries no measured coverage claim outside the earned \
+        measurement record.",
+}

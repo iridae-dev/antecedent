@@ -192,7 +192,10 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
   history-dependent rule with a fixed schedule on aligned draws and check unsupported
   actions, unavailable history, and preferences that change the choice. Add one
   finite shared-budget allocation case across target groups with explicit costs and
-  constraints. [Adaptive policies](docs/adaptive-policies.md) · [Decisions](docs/decisions.md)
+  constraints. A policy over clustered units whose responses depend on others' treatment
+  is valued through a declared exposure mapping and fitted exposure-response, with
+  cluster-bootstrap uncertainty, and decided through the ordinary contract.
+  [Adaptive policies](docs/adaptive-policies.md) · [Decisions](docs/decisions.md)
 - **Reuse a checked policy and update when evidence changes.** Export, inspect and
   evaluate one lowered policy in a fresh process with a separately retained identity.
   Check scope and current evidence, and verify that applying it does no fitting or
