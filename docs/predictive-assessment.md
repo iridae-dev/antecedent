@@ -232,6 +232,16 @@ validity is `predictive_assessment.not_a_causal_claim`. Causal validity needs
 an identification argument and refutation; the probability of a claim needs a
 declared prior and likelihood.
 
+The same records can answer three distinct questions. In a simulated
+seven-step outcome with selection into treatment, the observed mean difference
+is positive and an observational forecast has the correct Gaussian log score.
+The estimated effect is negative after adjustment for the measured common
+cause. Under a graph that leaves a confounding path open, the analysis returns
+the association alongside the identification refusal and a plan for a
+randomized study. Use the predictive target and its horizon to interpret
+the score, and the intervention query and its premises to interpret the effect.
+See [descriptive fallback](guides/fallback.md).
+
 ## Python
 
 `antecedent.predictive_assessment` builds the declarations and presents the

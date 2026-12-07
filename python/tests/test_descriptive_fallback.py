@@ -11,10 +11,13 @@ budget stopped is never converted, and the association never ranks actions.
 
 from __future__ import annotations
 
+import math
+
 import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import host, repair
+from antecedent import predictive_assessment as pa
 from antecedent.descriptive import AssociationEstimate
 from antecedent.errors import (
     CausalCancelled,
@@ -207,6 +210,70 @@ def test_a_hedge_returns_the_refusal_the_description_and_a_ranked_plan():
     survey = next(o for o in plan.options if o.labels == ("bigger survey",))
     assert survey.gate != "verified_sufficient"
     assert any(a["id"].startswith("run_experiment:") for a in needs.next_actions)
+
+
+def test_high_predictive_accuracy_and_association_can_point_to_the_wrong_action():
+    rng = np.random.default_rng(42)
+    z = rng.normal(size=320)
+    treatment = (z + rng.normal(size=len(z)) > 0).astype(float)
+    forecast_mean = 3.0 * z - treatment
+    outcomes = forecast_mean + rng.normal(scale=0.25, size=len(z))
+    data = {"z": z, "t": treatment, "y": outcomes}
+    query = ant.AverageEffect("t", "y")
+
+    # The same cases are evaluated as an observed association, a seven-step
+    # observational forecast given information at assignment, and an effect.
+    incomplete = ant.Admg.from_edges(["t", "y"], [("t", "y")], [("t", "y")])
+    reported = _describe(
+        ant.analyze(
+            {"t": treatment, "y": outcomes},
+            graph=incomplete,
+            query=query,
+            on_refusal="describe",
+            evidence_candidates=[_trial()],
+        )
+    )
+    coefficient = _association(reported).terms[1]
+    assert coefficient.estimate == pytest.approx(
+        outcomes[treatment == 1].mean() - outcomes[treatment == 0].mean()
+    )
+    assert coefficient.estimate > 1.0 and reported.ranks_actions is False
+    needs = reported.evidence_plan
+    assert isinstance(needs, EvidenceNeeds)
+    plan = needs.plan
+    assert plan is not None and not isinstance(plan, FallbackUnavailable)
+    assert plan.best is not None and plan.best.labels == ("randomized trial",)
+
+    target = pa.Target("y", "study", "units", horizon_steps=7)
+    predictive = pa.assess(
+        pa.Observations(target, pa.keys("study", range(len(z))), "real", outcomes),
+        [
+            pa.Predictor(
+                "observed-regime",
+                [pa.Gaussian(float(mean), 0.25) for mean in forecast_mean],
+                target,
+                fit=pa.FitDeclaration.not_fitted(),
+            )
+        ],
+        pa.ValidationDesign.held_out_split(),
+        scores=("log_score",),
+        dependence=pa.Dependence.iid(),
+        require_held_out=True,
+    )
+    predictor = predictive.report.predictor("observed-regime")
+    expected_log_score = math.log(0.25 * math.sqrt(2.0 * math.pi)) + float(
+        np.mean((outcomes - forecast_mean) ** 2) / (2 * 0.25**2)
+    )
+    assert predictor.score("log_score").mean == pytest.approx(expected_log_score)
+    replay = pa.consume_predictive_assessment_artifact(
+        bytes(predictive.export("fixed-horizon")), predictive.identity
+    )
+    assert replay.report == predictive.report
+
+    adjusted = require_success(
+        ant.analyze(data, graph=[("z", "t"), ("z", "y"), ("t", "y")], query=query, refute=False)
+    )
+    assert adjusted.estimate.ate == pytest.approx(-1.0, abs=0.12)
 
 
 def test_a_conditional_effect_holds_its_modifier_fixed():
