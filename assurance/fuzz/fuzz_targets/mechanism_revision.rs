@@ -1,7 +1,9 @@
 //! Fuzz the mechanism revision entries and the `mechanism_revision_v1` artifact. The first byte
 //! selects one entry: the artifact decoders, a partial pooling of a parent mechanism and one
 //! specialization whose estimates, variances and between-context variance come from the input
-//! (any float, finite or not), a stacking of two alternatives on validation rows built from the
+//! (any float, finite or not), a joint pooling of the same with covariance matrices of any shape
+//! from the input (an admitted one has a symmetric posterior and is drawn from, sealed and
+//! consumed again), a stacking of two alternatives on validation rows built from the
 //! input (any float, ragged or missing columns, finite level rows against a Gaussian stack,
 //! any replicate count), or each session entry (refit, specialize, merge, supersede, retire,
 //! revalidate) with numbers and version choices from the input. Every input is refused with a
@@ -10,7 +12,8 @@
 #![no_main]
 
 use antecedent::analysis::mechanism_revision::{
-    FiniteValidationRows, StackedQueryWire, consume_mechanism_revision_artifact,
+    FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
+    StackedQueryWire, consume_mechanism_revision_artifact,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
@@ -193,12 +196,123 @@ fn pooling(r: &mut Reader) {
         assumption_id: (flags & 8 == 0).then(|| "exchangeable".to_owned()),
         tau,
         continuity: ContinuityHandling::Refuse,
+        joint: None,
     };
     let Ok(pooled) = session.pool(&pooling, &ledger, &ctx) else {
         return;
     };
     let _ = pooled.parent_input();
     let _ = pooled.child_input(0);
+    if let Ok(export) = pooled.export(&ctx) {
+        let _ = consume_mechanism_revision_artifact(
+            &export.bytes,
+            Some(&export.premises_digest),
+            Some(&ledger),
+            &ctx,
+        );
+    }
+}
+
+/// A joint pooling of a parent mechanism and one specialization whose estimates, covariances and
+/// between-context covariance come from the input (any float, any shape of covariance), with the
+/// treatment and exchangeability from the flags. A pooling that is admitted is read, drawn from,
+/// sealed and consumed again; its posterior must be symmetric.
+fn joint_pooling(r: &mut Reader) {
+    let ctx = ExecutionContext::production_default(0);
+    let mut ledger = antecedent::StudyBuilder::evidence_ledger();
+    let parent_rows = add(&mut ledger, "parent rows", 0..50);
+    let child_rows = add(&mut ledger, "context rows", 50..100);
+    let root_rows = add(&mut ledger, "root rows", 100..150);
+    let flags = r.byte();
+    let covariance = |r: &mut Reader| {
+        let length = if flags & 16 == 0 { 4 } else { usize::from(r.byte() % 7) };
+        (0..length).map(|_| r.float()).collect::<Vec<f64>>()
+    };
+    let (within_parent, within_child) = (covariance(r), covariance(r));
+    let mut with_law = |population: &str, artifact: &str, rows, within: &[f64]| {
+        let mut input = outcome(population, r.float(), r.float(), 1.0, artifact, rows);
+        if let Some(law) = input.uncertainty.as_mut() {
+            if within.len() == 4 {
+                law.covariance = within.to_vec();
+            }
+        }
+        input
+    };
+    let parent = with_law("pop", "fit:Y", parent_rows, &within_parent);
+    let child = with_law("pop_b", "fit:Y:b", child_rows, &within_child);
+    let request = MechanismCompositionRequest {
+        target_population_id: "pop".into(),
+        target_regime_id: "observational".into(),
+        mechanisms: vec![root(root_rows), parent],
+        edges: vec![("X".into(), "Y".into())],
+        admissions: Vec::new(),
+        dependence: DependenceInput::IndependentByDesign {
+            justification: "estimated from disjoint evidence".into(),
+        },
+        admit_declared_mechanisms: false,
+    };
+    let Ok(composition) = StudyBuilder::mechanism_composition(request, &ctx) else {
+        return;
+    };
+    let Ok(mut session) = MechanismRevisionSession::introduce(composition) else {
+        return;
+    };
+    let Some(parent_version) = session.version_of("Y") else {
+        return;
+    };
+    let context =
+        RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
+    let Ok(report) = session.specialize("Y", context, child, &RevisionOptions::default()) else {
+        return;
+    };
+    let Some(&child_version) = report.versions().first() else {
+        return;
+    };
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let between = covariance(r);
+    let joint_member = |within: Vec<f64>| JointMemberSpec {
+        more_versions: Vec::new(),
+        within: JointWithinSpec::Supplied(within),
+        evidence_dependence: (flags & 32 != 0).then(|| "shared protocol".to_owned()),
+    };
+    let pooling = MechanismPoolingRequest {
+        parent: member(parent_version, parent_rows),
+        children: vec![member(child_version, child_rows)],
+        exchangeability: if flags & 4 == 0 {
+            Exchangeability::ParentAndChildren
+        } else {
+            Exchangeability::ChildrenAroundParent
+        },
+        assumption_id: (flags & 8 == 0).then(|| "exchangeable".to_owned()),
+        tau: TauTreatment::Reml,
+        continuity: ContinuityHandling::Refuse,
+        joint: Some(JointPoolingSpec {
+            coordinates: None,
+            between: match flags % 4 {
+                0 => JointBetweenSpec::Fixed(between),
+                1 => JointBetweenSpec::EstimatedReml,
+                2 => JointBetweenSpec::EstimatedDersimonianLaird,
+                _ => JointBetweenSpec::Uncertain,
+            },
+            covariance_id: "between".into(),
+            members: vec![joint_member(within_parent), joint_member(within_child)],
+        }),
+    };
+    let Ok(pooled) = session.pool(&pooling, &ledger, &ctx) else {
+        return;
+    };
+    for member in 0..2 {
+        if let Some((_, covariance)) = pooled.joint_posterior(member) {
+            assert!((covariance[1] - covariance[2]).abs() <= 1e-9 * (1.0 + covariance[1].abs()));
+        }
+    }
+    let _ = pooled.member_mechanisms(0);
+    let _ = pooled.joint_law(&[0], usize::from(r.byte()), &ctx);
     if let Ok(export) = pooled.export(&ctx) {
         let _ = consume_mechanism_revision_artifact(
             &export.bytes,
@@ -418,7 +532,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let ctx = ExecutionContext::production_default(0);
-    match selector % 5 {
+    match selector % 6 {
         0 => {
             if let Ok(wire) = MechanismRevisionArtifactWire::decode(body) {
                 let _ = wire.export();
@@ -430,6 +544,7 @@ fuzz_target!(|data: &[u8]| {
         }
         2 => pooling(&mut Reader(body)),
         3 => stacking(&mut Reader(body)),
+        4 => joint_pooling(&mut Reader(body)),
         _ => session_entries(&mut Reader(body)),
     }
 });
