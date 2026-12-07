@@ -94,7 +94,10 @@ source snapshot and the preparation declaration in the compiler's data identity
 and in exported results. Rust owns timing, eligibility, exposure, and censoring
 semantics. Python marshals the declarations and reads the prepared result. Verify
 ties and duplicate events, time-cutoff leakage, and the difference between no action, failed delivery and an
-unobserved outcome. One documented Python path should prepare the same records
+unobserved outcome. Longitudinal regime, survival, competing-risk and
+sequential-contrast queries bind to prepared timestamped tables, and longitudinal
+regimes keep censored and unobserved subjects under a declared retention model,
+a declared period grid and baseline-fixed eligibility. One documented Python path should prepare the same records
 for both an observational comparison and a recorded randomized assignment, with
 each route checking its own assumptions. [Temporal designs](docs/guides/temporal-designs.md)
 

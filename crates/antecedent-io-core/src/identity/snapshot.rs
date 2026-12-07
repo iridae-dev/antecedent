@@ -318,3 +318,119 @@ pub fn longitudinal_history_digest(
     let bytes = serde_json::to_vec(&body).map_err(|e| IoError::Convert(e.to_string()))?;
     Ok(antecedent_core::blake3_hex(&bytes))
 }
+
+/// Digest the observation process of subject-major longitudinal histories: the
+/// declared probability of remaining observed at each decision, whether each
+/// subject's terminal outcome was observed and, when given, whether the subject
+/// was still observed at each decision.
+/// # Errors
+/// Invalid dimensions, nonfinite probabilities or serialization failure.
+pub fn longitudinal_observation_digest(
+    periods: usize,
+    subject_ids: &[String],
+    censoring_probabilities: &[f64],
+    outcome_observed: &[bool],
+    observation_history: Option<&[bool]>,
+) -> Result<String, IoError> {
+    let cells = subject_ids.len().checked_mul(periods);
+    if periods == 0
+        || subject_ids.is_empty()
+        || cells != Some(censoring_probabilities.len())
+        || outcome_observed.len() != subject_ids.len()
+        || observation_history.is_some_and(|history| Some(history.len()) != cells)
+        || censoring_probabilities.iter().any(|p| !p.is_finite())
+    {
+        return Err(IoError::Convert("invalid longitudinal observation dimensions".into()));
+    }
+    let body = serde_json::json!({"version":1,"kind":"observation","periods":periods,"subject_ids":subject_ids,"censoring_probabilities":censoring_probabilities,"outcome_observed":outcome_observed,"observation_history":observation_history});
+    let bytes = serde_json::to_vec(&body).map_err(|e| IoError::Convert(e.to_string()))?;
+    Ok(antecedent_core::blake3_hex(&bytes))
+}
+
+/// Whether the declared observation process of a longitudinal query equals the one
+/// bound by a temporal-panel preparation. An empty `observation_history` is absent.
+#[doc(hidden)]
+#[must_use]
+pub fn temporal_observation_binding_matches(
+    binding: &serde_json::Value,
+    periods: usize,
+    subject_ids: &[String],
+    censoring_probabilities: &[f64],
+    outcome_observed: &[bool],
+    observation_history: &[bool],
+) -> bool {
+    let Some(bound) = binding["observation_digest"].as_str() else {
+        return outcome_observed.iter().all(|value| *value)
+            && censoring_probabilities.iter().all(|value| *value == 1.0)
+            && observation_history.iter().all(|value| *value);
+    };
+    let Ok(digest) = longitudinal_observation_digest(
+        periods,
+        subject_ids,
+        censoring_probabilities,
+        outcome_observed,
+        None,
+    ) else {
+        return false;
+    };
+    let history_ok = observation_history.is_empty()
+        || longitudinal_observation_digest(
+            periods,
+            subject_ids,
+            censoring_probabilities,
+            outcome_observed,
+            Some(observation_history),
+        )
+        .is_ok_and(|digest| {
+            binding["observation_history_digest"].as_str() == Some(digest.as_str())
+        });
+    digest == bound && history_ok
+}
+
+/// Whether a survival query reads exactly the columns of a prepared survival
+/// projection, with follow-up inside the declared cutoff and no delayed entry.
+#[doc(hidden)]
+#[must_use]
+pub fn temporal_survival_binding_matches(
+    declaration: &serde_json::Value,
+    duration: &str,
+    event: &str,
+    treatment: &str,
+    tau: f64,
+    delayed_entry: bool,
+) -> bool {
+    let binding = &declaration["survival"];
+    !delayed_entry
+        && binding["duration_column"].as_str() == Some(duration)
+        && binding["event_column"].as_str() == Some(event)
+        && binding["treatment_column"].as_str() == Some(treatment)
+        && binding["max_follow_up"].as_f64().is_some_and(|limit| tau <= limit)
+}
+
+/// Whether a sequential contrast reads exactly the columns of a prepared
+/// two-decision projection: baseline covariates observed before the first
+/// decision and intermediate covariates observed between the decisions.
+#[doc(hidden)]
+#[must_use]
+pub fn temporal_sequential_binding_matches(
+    declaration: &serde_json::Value,
+    outcome: &str,
+    first_treatment: &str,
+    second_treatment: &str,
+    baseline: &[&str],
+    intermediate: &[&str],
+) -> bool {
+    let binding = &declaration["sequential"];
+    let names = |key: &str| -> Vec<&str> {
+        binding[key]
+            .as_array()
+            .map(|values| values.iter().filter_map(serde_json::Value::as_str).collect())
+            .unwrap_or_default()
+    };
+    let (declared_baseline, declared_intermediate) = (names("baseline"), names("intermediate"));
+    declaration["outcome"].as_str() == Some(outcome)
+        && binding["first_column"].as_str() == Some(first_treatment)
+        && binding["second_column"].as_str() == Some(second_treatment)
+        && baseline.iter().all(|name| declared_baseline.contains(name))
+        && intermediate.iter().all(|name| declared_intermediate.contains(name))
+}

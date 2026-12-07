@@ -2270,3 +2270,7 @@ path = "tests/joint_participant_inference_measurement.rs"
 [[test]]
 name = "finite_joint_observation_measurement"
 path = "tests/finite_joint_observation_measurement.rs"
+
+[[test]]
+name = "temporal_history_binding_exact"
+path = "tests/temporal_history_binding_exact.rs"

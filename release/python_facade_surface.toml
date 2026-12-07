@@ -6784,3 +6784,21 @@ rust = "antecedent::analysis::recalc_update::UpdateSession"
 kind = "type"
 status = "bound"
 python = "antecedent.recalc_update.UpdateSession"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::longitudinal_histories"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_panel.PreparedPanel.longitudinal_inputs"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::projection_columns"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_panel.PreparedPanel.longitudinal_table"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_panel::bind_projection"
+kind = "fn"
+status = "bound"
+python = "native:python/src/data_snapshot.rs"
