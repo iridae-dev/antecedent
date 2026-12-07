@@ -2332,6 +2332,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         "DependentPolicyEvaluation",
         F::DesignBased,
     ),
+    (
+        C::FiniteJointObservationDecision,
+        R::FiniteJointObservationDecision,
+        "FiniteJointObservationDecision",
+        F::Structural,
+    ),
+    (
+        C::JointParticipantInferenceDecision,
+        R::JointParticipantInferenceDecision,
+        "JointParticipantInferenceDecision",
+        F::Structural,
+    ),
 ];
 
 #[test]

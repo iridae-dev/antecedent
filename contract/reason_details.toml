@@ -19221,3 +19221,129 @@ id = "dependent_policy.invalid_declaration"
 family = "dependent_policy"
 codes = ["route_not_supported"]
 meaning = "The declared rows, policies, quantities, bounds or assumption are invalid or exceed the evaluation bounds."
+
+[[detail]]
+id = "joint_participant.invalid_declaration"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "The joint participant declaration, a field, the support, a source, a projection or a prior is malformed or incomplete."
+
+[[detail]]
+id = "joint_participant.independent_pooling"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Sources declared independent share participants and would count them more than once; compose them as joint participants."
+
+[[detail]]
+id = "joint_participant.namespace_undecidable"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Sources use different identity namespaces without a declared disjoint assumption, so overlap cannot be decided."
+
+[[detail]]
+id = "joint_participant.inconsistent_participant"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant's group or a shared field differs across the sources that observe it."
+
+[[detail]]
+id = "joint_participant.group_undeclared"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant group is missing, not declared by the hierarchy, or given without a hierarchy."
+
+[[detail]]
+id = "joint_participant.exchangeability_missing"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "Hierarchical groups were declared without an exchangeability assumption."
+
+[[detail]]
+id = "joint_participant.unsupported_field_kind"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A field is neither categorical nor gaussian."
+
+[[detail]]
+id = "joint_participant.duplicate_participant"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A participant key repeats within a source or its observation shape is invalid."
+
+[[detail]]
+id = "joint_participant.impossible_data"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "The observed data have zero likelihood under every support point."
+
+[[detail]]
+id = "joint_participant.projection_mismatch"
+family = "joint_participant"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A projected quantity does not bind the declared event, parameter and target population."
+
+[[detail]]
+id = "joint_participant.bounds_exceeded"
+family = "joint_participant"
+codes = ["route_not_supported"]
+meaning = "The declaration, work or memory exceeds the route's bounds."
+
+[[detail]]
+id = "joint_participant.cancelled"
+family = "joint_participant"
+codes = ["cancelled_no_claim"]
+meaning = "The evaluation was cancelled before a result was formed."
+
+[[detail]]
+id = "joint_participant.receipt_mismatch"
+family = "joint_participant"
+codes = ["invalid_argument"]
+meaning = "A retained receipt's identity, request or replayed decision differs from the original."
+
+[[detail]]
+id = "finite_joint_observation.invalid_declaration"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "The finite joint declaration, variables, levels, tables or a projection are malformed or incomplete."
+
+[[detail]]
+id = "finite_joint_observation.duplicate_participant"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A participant key repeats or its observation shape is invalid."
+
+[[detail]]
+id = "finite_joint_observation.measurement_mismatch"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A retained survey or validation row differs from the joint source."
+
+[[detail]]
+id = "finite_joint_observation.transport_invariance"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A joint hypothesis violates the retained measurement transport invariance."
+
+[[detail]]
+id = "finite_joint_observation.projection_mismatch"
+family = "finite_joint_observation"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A projected quantity does not bind the declared event and target population."
+
+[[detail]]
+id = "finite_joint_observation.bounds_exceeded"
+family = "finite_joint_observation"
+codes = ["route_not_supported"]
+meaning = "The declaration, table or memory exceeds the route's bounds."
+
+[[detail]]
+id = "finite_joint_observation.cancelled"
+family = "finite_joint_observation"
+codes = ["cancelled_no_claim"]
+meaning = "The evaluation was cancelled before a result was formed."
+
+[[detail]]
+id = "finite_joint_observation.receipt_mismatch"
+family = "finite_joint_observation"
+codes = ["invalid_argument"]
+meaning = "A retained receipt's identity, measurement binding or replayed decision differs from the original."

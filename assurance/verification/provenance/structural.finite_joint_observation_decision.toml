@@ -12,7 +12,7 @@ implementation_deviations = [
   "Each posterior row projects the named marginal event probabilities of the same hypothesis. The ordinary compiled decision uses these aligned rows and their exact posterior weights for nonlinear expected utility. The result is model-conditional, without an identification or measured calibration claim.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_joint_measurement_bridge.py"]
+test_sources = ["crates/antecedent/tests/finite_joint_observation_exact.rs", "python/tests/test_joint_measurement_bridge.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -34,3 +34,9 @@ role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn _posterior", "fn test_joint_measurement_bridge_replays_shared_participant_dependence"]
 sha256 = "1b6e4bc51d74e20a2a807ee826aa815334fc4ffc844ca8de6f148f4864f21735"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/finite_joint_observation_exact.rs"
+items = ["fn partially_observed_participants_match_the_hand_enumeration"]
+sha256 = "0"

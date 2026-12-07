@@ -933,6 +933,18 @@ class decision_structural:  # noqa: N801
     PROBABILITIES_REQUIRED: Final = "decision_structural.probabilities_required"
 
 
+class dependent_policy:  # noqa: N801
+    EDGE_CROSSES_CLUSTERS: Final = "dependent_policy.edge_crosses_clusters"
+    EXPOSURE_OUTSIDE_SUPPORT: Final = "dependent_policy.exposure_outside_support"
+    INVALID_DECLARATION: Final = "dependent_policy.invalid_declaration"
+    NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE: Final = (
+        "dependent_policy.no_interference_model_for_network_response"
+    )
+    UNDECLARED_CLUSTER_STRUCTURE: Final = "dependent_policy.undeclared_cluster_structure"
+    UNDECLARED_NETWORK_STRUCTURE: Final = "dependent_policy.undeclared_network_structure"
+    UNIT_RESAMPLING_UNDER_CLUSTERING: Final = "dependent_policy.unit_resampling_under_clustering"
+
+
 class descriptive_comparison:  # noqa: N801
     ADMISSION_REFUSED: Final = "descriptive_comparison.admission_refused"
     ARM_NOT_POPULATED: Final = "descriptive_comparison.arm_not_populated"
@@ -1322,6 +1334,17 @@ class finite_action_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "finite_action_posterior.non_positive_scale"
 
 
+class finite_joint_observation:  # noqa: N801
+    BOUNDS_EXCEEDED: Final = "finite_joint_observation.bounds_exceeded"
+    CANCELLED: Final = "finite_joint_observation.cancelled"
+    DUPLICATE_PARTICIPANT: Final = "finite_joint_observation.duplicate_participant"
+    INVALID_DECLARATION: Final = "finite_joint_observation.invalid_declaration"
+    MEASUREMENT_MISMATCH: Final = "finite_joint_observation.measurement_mismatch"
+    PROJECTION_MISMATCH: Final = "finite_joint_observation.projection_mismatch"
+    RECEIPT_MISMATCH: Final = "finite_joint_observation.receipt_mismatch"
+    TRANSPORT_INVARIANCE: Final = "finite_joint_observation.transport_invariance"
+
+
 class frozen_scores:  # noqa: N801
     IDENTITY_MISMATCH: Final = "frozen_scores.identity_mismatch"
 
@@ -1630,6 +1653,22 @@ class joint_law_propagation:  # noqa: N801
     STRUCTURE_NOT_VERIFIED: Final = "joint_law_propagation.structure_not_verified"
     TRANSPORT_PIECES_INCOMPLETE: Final = "joint_law_propagation.transport_pieces_incomplete"
     TRANSPORTED_DEPENDENCE_REQUIRED: Final = "joint_law_propagation.transported_dependence_required"
+
+
+class joint_participant:  # noqa: N801
+    BOUNDS_EXCEEDED: Final = "joint_participant.bounds_exceeded"
+    CANCELLED: Final = "joint_participant.cancelled"
+    DUPLICATE_PARTICIPANT: Final = "joint_participant.duplicate_participant"
+    EXCHANGEABILITY_MISSING: Final = "joint_participant.exchangeability_missing"
+    GROUP_UNDECLARED: Final = "joint_participant.group_undeclared"
+    IMPOSSIBLE_DATA: Final = "joint_participant.impossible_data"
+    INCONSISTENT_PARTICIPANT: Final = "joint_participant.inconsistent_participant"
+    INDEPENDENT_POOLING: Final = "joint_participant.independent_pooling"
+    INVALID_DECLARATION: Final = "joint_participant.invalid_declaration"
+    NAMESPACE_UNDECIDABLE: Final = "joint_participant.namespace_undecidable"
+    PROJECTION_MISMATCH: Final = "joint_participant.projection_mismatch"
+    RECEIPT_MISMATCH: Final = "joint_participant.receipt_mismatch"
+    UNSUPPORTED_FIELD_KIND: Final = "joint_participant.unsupported_field_kind"
 
 
 class joint_response:  # noqa: N801
@@ -4827,6 +4866,13 @@ ALL: Final[tuple[str, ...]] = (
     "decision_structural.invalid_atoms",
     "decision_structural.invalid_probabilities",
     "decision_structural.probabilities_required",
+    "dependent_policy.edge_crosses_clusters",
+    "dependent_policy.exposure_outside_support",
+    "dependent_policy.invalid_declaration",
+    "dependent_policy.no_interference_model_for_network_response",
+    "dependent_policy.undeclared_cluster_structure",
+    "dependent_policy.undeclared_network_structure",
+    "dependent_policy.unit_resampling_under_clustering",
     "descriptive_comparison.admission_refused",
     "descriptive_comparison.arm_not_populated",
     "descriptive_comparison.arm_too_small",
@@ -5131,6 +5177,14 @@ ALL: Final[tuple[str, ...]] = (
     "finite_action_posterior.external_power_prior",
     "finite_action_posterior.mapped_prior",
     "finite_action_posterior.non_positive_scale",
+    "finite_joint_observation.bounds_exceeded",
+    "finite_joint_observation.cancelled",
+    "finite_joint_observation.duplicate_participant",
+    "finite_joint_observation.invalid_declaration",
+    "finite_joint_observation.measurement_mismatch",
+    "finite_joint_observation.projection_mismatch",
+    "finite_joint_observation.receipt_mismatch",
+    "finite_joint_observation.transport_invariance",
     "frozen_scores.identity_mismatch",
     "functional_inverse_posterior.band_not_constructed",
     "functional_inverse_posterior.empty_law",
@@ -5359,6 +5413,19 @@ ALL: Final[tuple[str, ...]] = (
     "joint_law_propagation.structure_not_verified",
     "joint_law_propagation.transport_pieces_incomplete",
     "joint_law_propagation.transported_dependence_required",
+    "joint_participant.bounds_exceeded",
+    "joint_participant.cancelled",
+    "joint_participant.duplicate_participant",
+    "joint_participant.exchangeability_missing",
+    "joint_participant.group_undeclared",
+    "joint_participant.impossible_data",
+    "joint_participant.inconsistent_participant",
+    "joint_participant.independent_pooling",
+    "joint_participant.invalid_declaration",
+    "joint_participant.namespace_undecidable",
+    "joint_participant.projection_mismatch",
+    "joint_participant.receipt_mismatch",
+    "joint_participant.unsupported_field_kind",
     "joint_response.reading_law_unavailable",
     "joint_response.reading_level_invalid",
     "joint_sensitivity.bounds_exceeded",
@@ -8034,6 +8101,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "decision_structural.invalid_atoms": ("invalid_argument",),
     "decision_structural.invalid_probabilities": ("decision_contract_unsatisfied",),
     "decision_structural.probabilities_required": ("decision_contract_unsatisfied",),
+    "dependent_policy.edge_crosses_clusters": ("route_not_supported",),
+    "dependent_policy.exposure_outside_support": ("route_not_supported",),
+    "dependent_policy.invalid_declaration": ("route_not_supported",),
+    "dependent_policy.no_interference_model_for_network_response": ("route_not_supported",),
+    "dependent_policy.undeclared_cluster_structure": ("route_not_supported",),
+    "dependent_policy.undeclared_network_structure": ("route_not_supported",),
+    "dependent_policy.unit_resampling_under_clustering": ("route_not_supported",),
     "descriptive_comparison.admission_refused": (),
     "descriptive_comparison.arm_not_populated": ("arm_not_populated",),
     "descriptive_comparison.arm_too_small": ("invalid_argument",),
@@ -8338,6 +8412,14 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "finite_action_posterior.external_power_prior": ("route_not_supported",),
     "finite_action_posterior.mapped_prior": ("route_not_supported",),
     "finite_action_posterior.non_positive_scale": ("invalid_argument",),
+    "finite_joint_observation.bounds_exceeded": ("route_not_supported",),
+    "finite_joint_observation.cancelled": ("cancelled_no_claim",),
+    "finite_joint_observation.duplicate_participant": ("invalid_argument",),
+    "finite_joint_observation.invalid_declaration": ("invalid_argument",),
+    "finite_joint_observation.measurement_mismatch": ("invalid_argument",),
+    "finite_joint_observation.projection_mismatch": ("quantity_semantics_mismatch",),
+    "finite_joint_observation.receipt_mismatch": ("invalid_argument",),
+    "finite_joint_observation.transport_invariance": ("invalid_argument",),
     "frozen_scores.identity_mismatch": ("route_not_supported",),
     "functional_inverse_posterior.band_not_constructed": ("route_not_supported",),
     "functional_inverse_posterior.empty_law": ("invalid_argument",),
@@ -8574,6 +8656,19 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "joint_law_propagation.structure_not_verified": ("route_not_supported",),
     "joint_law_propagation.transport_pieces_incomplete": ("joint_law_required",),
     "joint_law_propagation.transported_dependence_required": ("joint_law_required",),
+    "joint_participant.bounds_exceeded": ("route_not_supported",),
+    "joint_participant.cancelled": ("cancelled_no_claim",),
+    "joint_participant.duplicate_participant": ("invalid_argument",),
+    "joint_participant.exchangeability_missing": ("invalid_argument",),
+    "joint_participant.group_undeclared": ("invalid_argument",),
+    "joint_participant.impossible_data": ("invalid_argument",),
+    "joint_participant.inconsistent_participant": ("invalid_argument",),
+    "joint_participant.independent_pooling": ("invalid_argument",),
+    "joint_participant.invalid_declaration": ("invalid_argument",),
+    "joint_participant.namespace_undecidable": ("invalid_argument",),
+    "joint_participant.projection_mismatch": ("quantity_semantics_mismatch",),
+    "joint_participant.receipt_mismatch": ("invalid_argument",),
+    "joint_participant.unsupported_field_kind": ("invalid_argument",),
     "joint_response.reading_law_unavailable": ("uncertainty_representation_insufficient",),
     "joint_response.reading_level_invalid": ("invalid_argument",),
     "joint_sensitivity.bounds_exceeded": ("route_not_supported",),

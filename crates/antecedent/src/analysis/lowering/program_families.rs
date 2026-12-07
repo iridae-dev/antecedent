@@ -1070,6 +1070,10 @@ macro_rules! program_families {
             CyclicEvidenceJointLaw => PropagationChain;
             /// The value of a policy over clustered units whose responses depend on others' treatment.
             DependentPolicyEvaluation => DesignBased;
+            /// Exact joint posterior and decision over finite categorical hypotheses from row-identified partially observed participants.
+            FiniteJointObservationDecision => Structural;
+            /// Exact joint posterior and decision over continuous, hierarchical and mixed-outcome supports from participants composed across sources.
+            JointParticipantInferenceDecision => Structural;
         }
     };
 }

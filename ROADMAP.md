@@ -170,6 +170,10 @@ results have a current-use ledger check. [Arrived-study execution](docs/conforma
   the original decision. Within the declared hypotheses, a participant observed
   across sources contributes one joint likelihood term. Replay preserves aligned
   measurement and behavioral uncertainty through the compiled utility.
+  The joint participant model extends this to continuous parameters on retained draws or
+  exact grids, exchangeable group-level parameters, and mixed Gaussian and categorical
+  fields. It composes measurement, behavior, trial and choice sources by stable participant
+  identity through one joint likelihood and refuses independent pooling of shared participants.
 - **Externally produced decision inputs.** Exercise one retained joint predictive law
   from a specialized simulator through a decision contract with action-specific outcomes.
   Extend prospective valuation beyond the scalar-affine route only when a concrete

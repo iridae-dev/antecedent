@@ -6754,3 +6754,21 @@ rust = "antecedent::analysis::dependent_policy::DecisionReceipt::consume_expecti
 kind = "method"
 status = "bound"
 python = "antecedent.interference.consume_dependent_policy_evaluation"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::evaluate"
+kind = "fn"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::produce"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.joint_participant_decision"
+
+[[entry]]
+rust = "antecedent::analysis::joint_participant_inference::DecisionReceipt::consume_expecting"
+kind = "method"
+status = "bound"
+python = "antecedent.scientific_bridge.consume_joint_participant_decision"

@@ -2246,3 +2246,19 @@ path = "tests/dependent_policy_exact.rs"
 [[test]]
 name = "dependent_policy_measurement"
 path = "tests/dependent_policy_measurement.rs"
+
+[[test]]
+name = "joint_participant_inference_exact"
+path = "tests/joint_participant_inference_exact.rs"
+
+[[test]]
+name = "finite_joint_observation_exact"
+path = "tests/finite_joint_observation_exact.rs"
+
+[[test]]
+name = "joint_participant_inference_measurement"
+path = "tests/joint_participant_inference_measurement.rs"
+
+[[test]]
+name = "finite_joint_observation_measurement"
+path = "tests/finite_joint_observation_measurement.rs"

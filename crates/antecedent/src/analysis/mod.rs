@@ -269,6 +269,7 @@ pub use joint_interval_artifact::{
 pub mod events;
 pub mod dependent_policy;
 pub mod finite_joint_observation;
+pub mod joint_participant_inference;
 pub mod fitted_dependent_measurement;
 pub mod latent_class_effects;
 pub mod latent_soft_intervention;
