@@ -156,6 +156,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | --- | --- | --- |
 | `accepted_graph` | Versioned accepted-graph session handle for artifact-first interactive UX | [selective-discovery.md](selective-discovery.md) |
 | `adaptive_inference` | Inference from adaptive experiments | [adaptive-inference.md](adaptive-inference.md) |
+| `arrival_ledger` | Verified arrival replay and current decision standing against the evidence ledger | [design-ranking.md](design-ranking.md) |
 | `adaptive_policy` | Optimise bounded history-dependent intervention policies | [adaptive-policies.md](adaptive-policies.md) |
 | `aio` | Awaitable analysis, specialized operations and event streaming | [Async analysis and streaming](#async-analysis-and-streaming) |
 | `artifacts` | Durable format-0.5 artifacts for causal queries and results | [artifacts.md](artifacts.md) |
@@ -195,6 +196,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `estimators` | Typed front-end over the `estimator_config=` dict kwarg | [python-options.md](python-options.md) |
 | `events` | Compile event forecasts and compose them with stochastic worlds and decisions | [guides/event-processes.md](guides/event-processes.md) |
 | `evidence_ledger` | The evidence ledger: which evidence contributed to a result, how it overlaps, and what changed | [evidence-ledger.md](evidence-ledger.md) |
+| `evidence_generation` | Bind a producer's declared evidence generation to native ledger standing | [design-ranking.md](design-ranking.md) |
 | `execution_attempt` | Diagnostic work observations around one original synchronous native execution | [recalculation-capabilities.md](recalculation-capabilities.md) |
 | `execution` | Reusable execution policies with shared native admission accounting | [python-options.md](python-options.md) |
 | `experiment` | First-class randomized experiment designs and intention-to-treat queries | [guides/designs/randomized-experiments.md](guides/designs/randomized-experiments.md) |
@@ -288,13 +290,14 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `scientific_bridge` | Typed bridges between scientific quantities | [scientific-bridges.md](scientific-bridges.md) |
 | `selective_discovery` | Selective discovery: reuse conditional-independence statistics across discovery requests | [selective-discovery.md](selective-discovery.md) |
 | `sensitivity_decision` | Consume an assumption-sensitivity result in a durable decision | [sensitivity-and-robustness.md](sensitivity-and-robustness.md) |
-| `sequential_evaluation` | Sequential evaluation of a caller-supplied contingent policy | [sequential-evaluation.md](sequential-evaluation.md) |
+| `sequential_evaluation` | Evaluate a declared contingent policy, read checked decisions, or resume a compiled rollout | [sequential-evaluation.md](sequential-evaluation.md) |
 | `source_evidence` | Original scoped diagnostics and independently consumed source lineage | [composition.md](composition.md) |
 | `source_projection` | Portable original-source projections; numerical replay supplies no native authority | [composition.md](composition.md) |
 | `state` | Incremental causal state helpers | [guides/retained-refresh.md](guides/retained-refresh.md) |
 | `survival` | Survival and competing-risk outcomes for randomized two-arm studies | [guides/designs/survival-outcomes.md](guides/designs/survival-outcomes.md) |
 | `temporal_counterfactual` | Fixed-population temporal counterfactual and the closed transported route | [population-time-uncertainty.md](population-time-uncertainty.md) |
 | `temporal_designs` | Sequentially randomized unit-period designs and regime survival | [guides/temporal-designs.md](guides/temporal-designs.md) |
+| `temporal_panel` | Prepare timestamped observations and bind their lineage to a compiled study | [guides/temporal-designs.md](guides/temporal-designs.md) |
 | `temporal_model` | Standalone queries on the fitted dynamics of a `TemporalDag` | [guides/temporal-designs.md](guides/temporal-designs.md) |
 | `temporal` | Effect constancy across a declared time or region partition | [population-time-uncertainty.md](population-time-uncertainty.md) |
 | `tier_diagnostics` | Tier-aware overlap and E-value diagnostics of an executed tiered result | [guides/tier-diagnostics.md](guides/tier-diagnostics.md) |
