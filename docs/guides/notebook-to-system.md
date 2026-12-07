@@ -36,7 +36,7 @@ The composition example supplies a mixture mean. Its adapter explicitly declares
 
 ## 6. Export and consume in a fresh process
 
-`checked.export()` yields a typed artifact: bytes plus an expectation the producer can retain separately. The fresh subprocess reads the bytes and the separately retained identity. It checks that the answer is preserved. Loading never invokes a callback or recreates a live study. See [the producer/consumer recipe](build/artifacts-and-handoff.md) for persistent files and invalid-consumption examples.
+`checked.export()` yields a typed artifact: bytes plus an expectation the producer can retain separately. The fresh subprocess reads the bytes and the separately retained identity. It checks that the answer is preserved. Loading never invokes a callback or recreates a live study. See [the producer/consumer recipe](saved-studies.md#across-a-process-boundary) for persistent files and invalid-consumption examples.
 
 ## Complete runnable source
 

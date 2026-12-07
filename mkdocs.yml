@@ -156,12 +156,11 @@ nav:
     - Detect stale results: guides/staleness.md
     - Retained refresh: guides/retained-refresh.md
     - Recalculate without refitting: recalculation-capabilities.md
-    - Saved studies, identity and invalidation: guides/saved-studies.md
+    - Save, replay and compose scientific work: guides/saved-studies.md
     - From a notebook to a system: guides/notebook-to-system.md
     - Recover from refusals: guides/refusal-recipes.md
   - Build with Antecedent:
     - Embed Antecedent in an application: guides/build/embedding.md
-    - Produce and consume artifacts: guides/build/artifacts-and-handoff.md
     - Scientific interfaces: guides/build/scientific-interfaces.md
     - Interface contracts: interface-contracts.md
     - Provider callbacks: provider-callbacks.md

@@ -109,7 +109,7 @@ Choose a question to follow from the first declaration to a result, its limits, 
 | Put an analysis inside an application | [Use an analysis inside an application](docs/tutorials/application-component.md): handle plans, results and refusals as part of a service. |
 | Reproduce an old decision and check its standing | [Replay and current decisions](docs/tutorials/replay-and-current-decisions.md): withdraw evidence without losing the historical calculation. |
 
-Looking for a particular method or integration? The [guides](docs/index.md#guides) cover [data ingestion and scale](docs/guides/data-ingestion.md), designs, estimation, discovery, transport, decisions and software integration. See also [saved studies, identity and invalidation](docs/guides/saved-studies.md). For an application or scientific agent, start with [embedding Antecedent](docs/guides/build/embedding.md) and the minimal reference host ([Rust](examples/rust/reference_host.rs), [Python](examples/python/reference_host.py)).
+Looking for a particular method or integration? The [guides](docs/index.md#guides) cover [data ingestion and scale](docs/guides/data-ingestion.md), designs, estimation, discovery, transport, decisions and software integration. See also [saving, replaying and composing scientific work](docs/guides/saved-studies.md). For an application or scientific agent, start with [embedding Antecedent](docs/guides/build/embedding.md) and the minimal reference host ([Rust](examples/rust/reference_host.rs), [Python](examples/python/reference_host.py)).
 
 ## What backs a supported capability?
 

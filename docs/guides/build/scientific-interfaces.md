@@ -251,4 +251,4 @@ A `MechanismWrapper` whose noise cannot be recovered from an observation declare
 | An interval or posterior for a composed quantity | Not supported without a whole-method coverage record at the composed coordinate; a component interval does not cover a composition. |
 | A native-supported label on an outside result | Refused. |
 
-To carry a bound or composed result between services, export it and accept it with the rules in [save, hand off and accept results](artifacts-and-handoff.md). To use a library's estimator beside Antecedent's identification, see [work with other causal libraries](interoperability.md).
+To carry a bound or composed result between services, export it and accept it with the rules in [save, hand off and accept results](../saved-studies.md#save-and-hand-off-a-result). To use a library's estimator beside Antecedent's identification, see [work with other causal libraries](interoperability.md).

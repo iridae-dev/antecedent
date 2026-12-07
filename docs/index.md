@@ -60,7 +60,7 @@ Guides are grouped in the navigation by the question you have. Each row names th
 | Does this effect hold in another population? | Transport | [Carry an effect to another population](guides/transport/carry-an-effect.md), [when transport fails](guides/transport-failure.md) |
 | Which action should I take, and which study should I run next? | Decisions and study planning | [Evaluate actions with a decision contract](decisions.md), [rank further studies](design-ranking.md) |
 | How do I combine external evidence, measurement models and several sources? | Evidence and composition | [External evidence and study synthesis](evidence-ledger.md), [compose sources into a decision](composition.md) |
-| How do I inspect a plan, reuse a study, or recover from a refusal? | Prepare, branch and reuse | [Saved studies, identity and invalidation](guides/saved-studies.md), [inspect a plan](guides/plan-view.md), [recover from refusals](guides/refusal-recipes.md) |
+| How do I inspect a plan, reuse a study, or recover from a refusal? | Prepare, branch and reuse | [save, replay and compose scientific work](guides/saved-studies.md), [inspect a plan](guides/plan-view.md), [recover from refusals](guides/refusal-recipes.md) |
 | How do I embed Antecedent in software or exchange results with other tools? | Build with Antecedent | [Embed Antecedent in an application](guides/build/embedding.md), [from a notebook to a system](guides/notebook-to-system.md), [coming from DoWhy](interop_dowhy.md) |
 
 ## Concepts

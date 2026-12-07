@@ -159,7 +159,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `citations` | Cite the methods behind a result: sources, caveats and the provenance records they come from | [guides/citing-a-study.md](guides/citing-a-study.md) |
 | `cohort_decision` | A retained fitted effect model decides for a declared cohort | [decision-reliability.md](decision-reliability.md) |
 | `cohort_pushdown` | Cohort-checked column projection and filter pushdown over a table or a table file | [guides/large-tables.md](guides/large-tables.md) |
-| `compact_export` | Compact runtime export of a fitted linear-in-coefficients effect model  | [guides/build/artifacts-and-handoff.md](guides/build/artifacts-and-handoff.md) |
+| `compact_export` | Compact runtime export of a fitted linear-in-coefficients effect model  | [saved studies and artifacts](guides/saved-studies.md#ship-a-fitted-effect-model-as-a-small-runtime-object) |
 | `composition_bundle` | Portable composed result: build, export and independently consume a bundle | [composition.md](composition.md) |
 | `composition_verification` | End-to-end composition verification: which downstream claims survive a change upstream | [composition-verification.md](composition-verification.md) |
 | `composition` | The composition boundary: what a decision input carries and what may be combined | [composition.md](composition.md) |

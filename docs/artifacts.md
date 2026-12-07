@@ -6,7 +6,7 @@ is the reference for how to persist and load artifacts from Python, the containe
 artifact kinds and their sections, and migration between format versions. In the kind tables,
 each row is one artifact kind and the named sections its container holds.
 
-For a task-led introduction, read [artifacts and handoff](guides/build/artifacts-and-handoff.md);
+For a task-led introduction, read [saving and handoff](guides/saved-studies.md);
 *loaded*, *replayed* and *identity-bound* are defined in the [glossary](concepts/glossary.md).
 
 ## Format version
@@ -16,6 +16,7 @@ The durable format is **`FormatVersion { major: 0, minor: 5 }`**
 (`antecedent_io::STABLE_FORMAT`). Format 0.5 includes the identified-set interval
 on structural-mixture analysis results (below); format 0.4 added temporal
 response-query fields and dose × horizon response surfaces.
+Compiled studies use format 0.6; see [what a compiled-study file contains](guides/saved-studies.md#what-the-compiled-study-file-contains).
 
 A wire change advances the format and provides migration from prior stable
 versions; a package-version change alone does not change artifact bytes.

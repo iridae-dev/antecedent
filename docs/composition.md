@@ -104,59 +104,9 @@ not a certificate that a cache exists.
 
 ## Composition bundle and verifiers
 
-- **Question.** Can a composed decision be exported as one portable bundle that
-  an independent consumer checks node by node?
-- **Scope.** A typed directed acyclic graph of nodes, with each edge carrying the
-  Merkle digest of its upstream node, so a changed upstream identity changes
-  every dependent digest and the bundle identity. Declaration order does not
-  change the identity. Each embedded node is replayed by its artifact's own
-  consumer, with binding facts read from the decoded fields and never from text
-  a producer wrote beside it. A reference node is only matched against a
-  supplied source and is never replayed. A kind with no verifier (causal
-  contract, attestation, quantity coordinates, transformation) fails and must
-  travel as a reference. A consumer that retains the bundle identity
-  independently refuses any other; without one it checks only internal
-  consistency.
-- **Claim labels.** A decision over an aligned joint law is labelled `joint_draw`.
-  A decision resting on an external mean is labelled `point_only_attested`, its
-  declared mean is shown but is not recomputed, and a decision that needs
-  a joint law over a mean-only claim fails `unsupported_law`.
-- **Claim.** Point-only: the bundle checks decoding, identities and bindings.
-- **Python.** `antecedent.composition_bundle`: `BundleBuilder`, `Bundle`,
-  `consume_bundle`, `describe_artifact`.
-- **Refusals.** `composition_bundle.*` (shared by the bundle and the verifiers).
+A composition bundle lets a consumer check how claims, providers and a decision fit together. Its Merkle-linked graph preserves those connections, while each node remains subject to its own verifier. A bundle does not recreate an executable study.
 
-Build, export and consume a bundle:
-
-```python
-from antecedent import composition_bundle as cb
-from antecedent.outcomes import require_success
-
-result_bytes = cb.mean_decision(contract, claim)     # point-only attested result
-builder = cb.Bundle.builder()
-builder.add_artifact("external_claim", claim, node_id="claim")
-builder.add_artifact("decision_contract", contract.export(artifact_id="contract"), node_id="contract")
-builder.add_artifact("decision_result", result_bytes, node_id="result")
-bundle = builder.connect("claim", "result").connect("contract", "result").build()
-
-data, identity = bytes(bundle.export(artifact_id="my-bundle")), bundle.identity
-
-# In another process, under the identity retained independently of the bytes:
-consumed = require_success(cb.consume_bundle(data, expected_identity=identity))
-consumed.require_verified()
-consumed.claim_label                      # "point_only_attested"
-consumed.value("result", "treat.expected_utility")   # 9.0
-```
-
-`contract` and `claim` are the decision contract and bound external claim of
-[evaluating actions with a decision contract](decisions.md). `consume_bundle` returns an
-`Outcome`; `require_success` raises its refusal, and `require_verified()` raises unless every
-node verified. `add_artifact(artifact)`
-infers the node kind from the container when you do not name it, and an artifact
-object whose `export(artifact_id=...)` returns container bytes may be passed instead
-of bytes. A bundle never claims that a serialized result recreates an executable study.
-The runnable version is
-[`composition_bundle.py`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/python/composition_bundle.py).
+For the identity checks, verification limits and a Python example, see [save, replay and compose scientific work](guides/saved-studies.md#composition-bundle-and-verifiers).
 
 ## Read where an imported source came from
 
