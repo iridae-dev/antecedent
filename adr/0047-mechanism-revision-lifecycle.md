@@ -279,30 +279,49 @@ band is asserted and a miss is a finding about the route.
 
 In `crates/antecedent/tests/mechanism_revision_verification.rs`:
 
-- `symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast`: two alternatives
-  differing in the sign of one slope, scored on validation rows (x=1, y=1) and (x=1, y=-1);
-  weights one half each and a zero mixture contrast.
-- `asymmetric_validation_rows_stack_to_the_closed_form_weight`: validation rows y = (1, -1, 1)
-  at x = 1 give the weight `(2u - v) / (3 (u - v))` with `u` the standard normal density at 0
-  and `v` at 2, and a mixture contrast of twice the weight minus one.
-- `stacking_refuses_validation_that_overlaps_the_fit`: an overlap with the fit evidence refuses
-  before any weight is formed, with `MEMBERSHIP_VALIDATION_OVERLAPS_FIT`.
-- Value of information: the closed-form expected value of sample information of a two-point
-  prior over the stacked structures (binomial and Gaussian signal), and perfect information over
-  the stack equal to the closed form of the fitted weights, run through
+- `symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast`: validation rows
+  y = (1, -1) at x = 1 give weights one half each and a zero mixture contrast.
+- `asymmetric_validation_rows_stack_to_the_closed_form_weight`: rows y = (1, -1, 1) give the
+  weight `(2u - v) / (3 (u - v))`, `u` and `v` the standard normal density at 0 and 2.
+- `three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions`: the
+  stacking optimality conditions `mean_i p_ik / sum_j w_j p_ij = 1` on the support and at most
+  1 off it, with the mixture contrast, components, structural atoms and decision values.
+- `a_bootstrap_of_rows_that_all_favour_one_candidate_has_no_weight_variance`: every replicate
+  is the vertex, the weight variance is zero and the within-candidate variance is 0.04 under
+  both candidate dependences.
+- `bootstrap_weights_follow_the_dirichlet_reweighting_of_two_rows`: with two rows the
+  Bayesian-bootstrap weight is a clipped linear function of a uniform draw; its mean, variance
+  and boundary masses have closed forms; replicates are seed-deterministic.
+- `the_contrast_uncertainty_is_the_law_of_total_variance_over_the_weight_replicates`:
+  `mean_contrast_uncertainty` equals the within term (`sum w^2 V` under `DeclaredIndependent`,
+  `(sum w sd)^2` under `AssumptionFreeBound`) plus the variance of the weighted contrast over
+  the replicates.
+- `without_replicates_the_contrast_variance_is_the_point_weight_combination`: the variance at
+  the point weights, and refusal without a parameter law.
+- `the_outcome_and_contrast_intervals_are_the_quantiles_of_the_stacked_mixtures`:
+  `outcome_interval`, `outcome_mixture` and `contrast_interval` against bisection on the
+  hand-written mixture-of-normals distribution function; a level outside (0, 1) refuses.
+- `sampling_the_stack_draws_from_the_mixture_and_degenerate_weights_reproduce_a_candidate`:
+  degenerate weights reproduce the candidate's own draws; a balanced stack has mean 0 and
+  variance 2.
+- `a_finite_stack_has_the_exact_mixture_distribution_and_event_probability`: weight 7/9 and
+  `P(Y = 1 | do(X = 1)) = 2/3`; queries of the wrong family refuse.
+- `the_stack_decides_over_its_structures_with_the_weights_as_probabilities`: `decide` weighted
+  values and verdict, and `structural_atoms` ids and probabilities.
+- `a_gaussian_stack_seals_into_an_artifact_that_replays_bit_for_bit` and
+  `a_finite_stack_seals_into_an_artifact_that_replays_bit_for_bit`: export and
+  `consume_mechanism_revision_artifact` replay every query to the same bits.
+- `a_tampered_or_mismatched_stacked_artifact_is_refused_by_name`: premises, weights, result,
+  kind and ledger mismatches each refuse with their reason.
+- `stacking_refuses_validation_that_overlaps_the_fit`,
+  `stacking_refuses_unindependent_missing_or_undecidable_validation_evidence` and
+  `stacking_refuses_invalid_candidates_and_invalid_validation_rows`: every membership and
+  input refusal.
+- `value_of_information::one_binomial_trial_over_a_finite_stack_has_the_closed_form_value`,
+  `value_of_information::perfect_information_over_the_stack_is_the_closed_form_of_the_fitted_weights`
+  and `value_of_information::the_decision_prior_takes_its_weights_and_draws_from_the_requested_basis`:
+  expected values of sample and perfect information and the decision prior, run through
   `StackedMechanismComposition::value_of_information` and `decision_prior`.
-- The remaining assertions of the unit, each a hand value or a refusal asserted from the public
-  entry: `mean_contrast_uncertainty` by the law of total variance under both candidate
-  dependences (`AssumptionFreeBound` and `DeclaredIndependent`), from the stacked-model hand
-  computation (the weighted candidate points, the within-candidate first-order variance and the
-  variance over weight replicates); the Bayesian-bootstrap weight draws and their variance on a
-  hand-checkable case; `outcome_interval` and `contrast_interval` as the quantiles of the
-  mixture of normals; `outcome_mixture` and `sample` (degenerate weights reproduce the
-  candidate); the finite stack's `outcome_distribution` and `event_probability`; `decide` and
-  `structural_atoms` at hand-valued weights; more than two candidates; replay of a stacked
-  export by `consume_mechanism_revision_artifact` and the refusals of a tampered export; and the
-  refusals for missing validation, selection or proposal overlap, an undecidable overlap and
-  invalid candidates or validation.
 
 ### Verification: `structural.mechanism_partial_pooling`
 
