@@ -33928,7 +33928,7 @@ identity_inputs = ["complete request: rows, clusters, neighbourhood, exposure ma
 wire_changes = ["Additive version-1 CBOR DecisionReceipt carrying the request, contract bytes and identities; replay re-evaluates every exposure law, fit, resample and decision."]
 compatibility = "Additive route; no existing artifact is reinterpreted. Interference is confined to declared clusters."
 search = false
-bounds = { cancellation = true, max_units = 50000, max_degree = 256, max_policies = 16, min_resamples = 20, max_resamples = 4000, max_receipt_bytes = 16777216 }
+bounds = { cancellation = true, min_resamples = 20, memory_limit = "ExecutionContext.admission" }
 surface_rust = ["crates/antecedent/src/analysis/dependent_policy.rs"]
 surface_values = ["Request", "Policy", "Evaluation", "DecisionReceipt", "Refusal"]
 refusals = [
@@ -33977,7 +33977,7 @@ identity_inputs = ["complete declared model, support and prior", "participant ro
 wire_changes = ["Additive bounded CBOR decision receipt that retains the complete request and original decision contract; replay recomputes the posterior and the compiled decision and compares their identities."]
 compatibility = "Additive route. The posterior is conditional on the declared model and carries no identification or calibration claim. Resource bounds and cancellation are checked before and during evaluation."
 search = false
-bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
 surface_rust = ["crates/antecedent/src/analysis/finite_joint_observation.rs"]
 surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
 refusals = [
@@ -34030,7 +34030,7 @@ identity_inputs = ["complete declared model, support and prior", "participant ro
 wire_changes = ["Additive bounded CBOR decision receipt that retains the complete request and original decision contract; replay recomputes the posterior and the compiled decision and compares their identities."]
 compatibility = "Additive route. The posterior is conditional on the declared model and carries no identification or calibration claim. Resource bounds and cancellation are checked before and during evaluation."
 search = false
-bounds = { cancellation = true, max_receipt_bytes = 16777216, max_participant_rows = 4096 }
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
 surface_rust = ["crates/antecedent/src/analysis/joint_participant_inference.rs"]
 surface_values = ["Request", "ResultLaw", "DecisionReceipt"]
 refusals = [
@@ -34052,7 +34052,7 @@ routes = [{ name = "antecedent.scientific_bridge.joint_participant_decision", st
 fixtures = [{ id = "structural.joint_participant_inference_decision.hand_enumeration.truth", role = "truth", intent = "A participant seen by two sources contributes one term, giving weights 0.4 and 0.6; a two-group hierarchy gives 2/9, 1/3, 0 and 4/9 for the east group." }, { id = "structural.joint_participant_inference_decision.python_oracle.positive", role = "positive", intent = "Independent enumeration in the Python conformance test matches the weights, the aligned rows and the decision value." }, { id = "structural.joint_participant_inference_decision.refusals.negative", role = "negative", intent = "Independent pooling of shared participants, undeclared namespaces, inconsistent rows, undeclared groups and missing exchangeability are refused." }, { id = "structural.joint_participant_inference_decision.receipt_replay.artifact", role = "artifact", intent = "A retained receipt replays in a fresh process, and a changed byte or retained identity is refused." }]
 surface_pyo3 = ["python/src/scientific_bridge_api.rs"]
 surface_exports = ["python/antecedent/scientific_bridge.py"]
-owned_exports = ["joint_participant_decision", "consume_joint_participant_decision"]
+owned_exports = ["joint_participant_decision", "consume_joint_participant_decision", "joint_participant_composition", "register_joint_participant_decision", "current_joint_participant_decision", "JointParticipantEvidenceBinding", "ParticipantComposition"]
 
 [[record.inference_outputs]]
 fields = ["posterior weights over the declared support", "aligned projected event probabilities, means and parameters"]

@@ -348,9 +348,8 @@ def finite_joint_decision(
     ``hypotheses`` contains one complete joint table per hypothesis and population,
     in the variables' lexicographic level order; ``prior`` weights those hypotheses.
     Each projection gives ``variable``, ``level`` and the matching probability
-    ``quantity`` wire, with functional ``probability=<level>``. At most five variables,
-    4096 rows, 128 hypotheses and 4096 observation patterns are accepted; further
-    shape and memory bounds apply.
+    ``quantity`` wire, with functional ``probability=<level>``. The declaration's size is
+    bounded only by the execution's memory limit, admission and composition work limit.
 
     Missing values are marginalized under the stated assumptions. When a measurement
     bridge receipt is supplied, its transport is replayed and its survey and calibration
