@@ -58495,6 +58495,70 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "cf4461c7e736f70d43d1f77037adad2c141be691b472681689f72ef85cbe986e"
+measurement_receipt = "3659999196fab28934851f9e189248100c9b3ccf0210fb2d2fe445969d6f1d3f"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "a83d90fe895275f0a80dfc27bf60294140b61a6c88f51627599a91a378aaf943", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "efbd771d454957c4f82c8794fb4d5c0de60420a4ad960873b5bbee57f98d56d6"
+measurement_receipt = "0293a63c12b34ca14a8d95b8b044488be39f9ae65f911420d6fc670b36870964"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "dc83124bfab065635b39334967ea2919942ab569a6f0e00c644d1435b2083bc3", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "f3f9e8f8a8e24142bb3b549ffece55bd76a15415b7985fa6648289ad0d7b5c80"
+measurement_receipt = "52236051f5865f8e4412bc99f2fde6a326faebee2d38388eaa2febffbdedea0f"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "d39af608c6a400a9b046798747ea059bfb7e1750be6e251af199b51873561d24", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full"
+measurement_digest = "b3c926864e8674184ce893fad44b0c4224e96847d934b5ae6175bf75f79f3e32"
+measurement_receipt = "c0a802ddb2b3dc67c25a89460f2aab8a797cb0eba6e6818f409c127446a66d34"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "d8b3c5a09badfcc31758c169d9ede6d7c0f1bb34339ecb615136a9e9495464a6", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "bbff581d2c9591739ae3d32f9ffdc51c9d30b0bf4462635a2cca481e28e91581"
+measurement_receipt = "7f4e9de01572727c3351283c961fdecb532769871e590967fc8a3ed0edaad637"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "106c0cb4c449c1e79de098d1ba5b7ef74bba93ac53c70848dfc8696bd1f7e370", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "0de60fb1a3957dd88c9541f596bd60b35c8675b394a88f2a9c6c6a3843082874"
+measurement_receipt = "cdb11a0df63bb7832f39086a40c05b4807353bed8f07bba7b3d9fb75690e356e"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "bb665988dc43ffbd0dc71e2b65cc998d98715ff8d3f066eebc934c21a95d87b9", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "c421b7e256b16b92228d8d7e41d790ac54968a7cc82b724ad86feb6550f49644"
+measurement_receipt = "21a6da138a333ddf93fcb24ed1c2078590da6d8d4dea28e40f2af7f4ca9ae284"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "7497bab1a514826019ea596775e4ce0cd610f7bb35ed6a649e37fdac2a38c87a", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.none.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "c001527e5717c4cefcc6eb1e606fe3c99d40eb0436e4cf589f235034b7472383"
+measurement_receipt = "e99caa3119d8aab8b01e52a0cf3428ef7ee7856b7ade317b403a14890e9a0859"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "7a7130ce3baf0c9b2ded23c58c7b2611aca154057ca54a3aec06df8291e88df2", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none"
 measurement_digest = "717faa7817d40e2bfe2e2f1bb027194848fd6f011a853f0b1abafff72af725a5"
 measurement_receipt = "1047ad3a0db7cbac555f7e1756debcd7fb0cc85547a3d7c98451f89a1ef040bf"
@@ -58518,6 +58582,70 @@ chain = [
   { from_fingerprint = "164bed5bfb927578bee10da21d39a176b3193a26baa71c663ed6389f2f34afb3", to_fingerprint = "dc33423337295c42bf202377c381a0780b9b317f566b3df56d5646d6eb4fc1cd", reason = "Equivalent dense bindings reuse their exact operand layout while every draw still supplies current cell values, result bits, errors and operation counts. Weighted mechanism refits keep their original QR and residual sum, without retaining unused residual vectors. The static change bootstrap selects families once on the same original populations and refits and allocates every seeded draw, matching all fresh change results bit for bit. Evidence retains the original scientific claim and result.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "dc33423337295c42bf202377c381a0780b9b317f566b3df56d5646d6eb4fc1cd", to_fingerprint = "bd9543de764c259ff263f775101bed3f9c80638777ed8aedd7e75ac83362ed6d", reason = "Seeded distribution draws preserve row-order floating-point accumulation and match each returned posterior mean and atom bit for bit against the keyed provider. The hierarchical choice quadrature reuses identical terms and passed the independent reference tests. Live choice reports match independently replayed artifact bytes. The existing scientific claim, seeded observations and numerical result are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "bd9543de764c259ff263f775101bed3f9c80638777ed8aedd7e75ac83362ed6d", to_fingerprint = "8a630c107cb3dafb2f787f748cf72f7af757faf5b76f608afb21f42a59d6f7cd", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap"
+measurement_digest = "1a6314ccc04c4f3de1ddab1b92146b141cc174f0757f20e9d6c1da566ce4c6b2"
+measurement_receipt = "7e73e7812ef838d8dfecd5fca726f6ce74557ab4e30d6a901aa67848d1dc2ae0"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "aa6d7b8adede24e5f7ee228dc6fdd2e53c58bdfd6e71c1bba13b1ef97749b68b", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "a97af5ccdca2ce1e8a38ee9335122ec4b48967b68b4462197f94bd124c564cf4"
+measurement_receipt = "b0ccae97965058d4ea6dc91e6fa773e64fa0781cf7b1b5efe40c2ed81c393591"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "e214a5557701c5030217bbf72d12d2e2157b3602b9c710de15968c9e57982dc2", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "ba6eda6047b3a83c0785a44eb61a775f889ba5a66be9182e45b750ffbcd0a657"
+measurement_receipt = "1986a04307daefafa49f2e63b9f7c69b4610b2b478d20bdc7998633ac8714d50"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "763c79930ea8cc4676a8b5e8329127a7d91edcdbe8426d200b6298de71ad52f1", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full"
+measurement_digest = "027039ba1b59cb34f2723dc16a66cda75ab76b051663daed9fff271e19fcda83"
+measurement_receipt = "b00c301dd87c248a8af18575aee092f930df0970f38c7444bb4b06874577f758"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "587ce89498ed45ed8738c5815908b598ed2bdf1c690bf7188af8e5a61a3a227e", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"
+measurement_digest = "0f9250302e721df16b53b26d1e6f9e74e3ee6036f21324113f2df299becf9a20"
+measurement_receipt = "15e62a399eb65abf4254b817afdaf55310d0e2df78e638c8a3df17a6d9f29a81"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "1bbecbd11c85d4e1fab356e4a48a7b06f31bbb393713a011c046c70ae24866fc", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "8a72eb7caf636a742f50475ddeb83c7708abafe6dd77fa7ca7722c77c295a023"
+measurement_receipt = "80968bd294298cfd9562515c36eb8eb541fac20a081290305435570eb2dcdd05"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "1f84baacd2fc794b0d505cd534821eb5521dc65ac046f371cc141bed655c4d8a", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"
+measurement_digest = "74869d2d1a288939974714e0ab7afc90e8be732d7a4af42ca18d89e836d5be0e"
+measurement_receipt = "13649a956abd39cea37f4bf0bfcc919568dd5b01ed70a0a88133ab72d9fd317e"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "bd9b8fe86bf06fdd93faf5d75ea03258caa888aa6c3abe9b156f4f1b6c5d8a11", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "3447266c344d11d4c429f9dc73d1cd7f45fb5c76f96522baa4d8add373fc24af"
+measurement_receipt = "5daa47a976b91a6be85018159b7b43311c149732e57926d630c59421d207a736"
+chain = [
+  { from_fingerprint = "1b88eabdb917e6edd35d18c1408a1140a8d6066954248470c1c8d7c6ca688de7", to_fingerprint = "e18c3f520675597190b5de4135c245fafccb1f1ab1dde6fc33f41256d6a630fb", reason = "The study, its data law, scoring and reported construction are unchanged. The intervening seeded evaluation and fitting changes retain the same scientific claim; three identical seeds at each of the three grid points produced byte-identical tally files on the old and optimized compiled binaries. The later release changes do not alter this assay or the reviewed implementation paths.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
