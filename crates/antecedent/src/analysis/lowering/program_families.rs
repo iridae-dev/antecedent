@@ -1068,6 +1068,10 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// The exact posterior of an adaptive choice experiment's authenticated task and response log.
+            AdaptiveChoiceArrival => DesignBased;
+            /// The aligned posterior of an adaptively allocated participant trial's arm rates.
+            AlignedArrivalPosterior => DesignBased;
         }
     };
 }

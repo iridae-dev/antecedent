@@ -100,16 +100,24 @@ pub(crate) struct ReplayedAdaptiveArrival {
 }
 
 /// Decision-facing row support and the resources retained with it.
-pub(crate) struct AdaptiveArrivalPosterior {
+pub struct AdaptiveArrivalPosterior {
+    /// Row-major draws, one value per declared coordinate in each row.
     pub draws: Vec<f64>,
+    /// Posterior mass of each row, or equal weights when absent.
     pub weights: Option<Vec<f64>>,
+    /// Name of the finite integration that produced the rows.
     pub integration: &'static str,
+    /// Admission held while the rows are retained.
     pub lease: Option<std::sync::Arc<antecedent_core::execution::AdmissionLease>>,
 }
 
-pub(crate) enum AdaptiveReplayError {
+/// Refusal while replaying an adaptive participant source.
+pub enum AdaptiveReplayError {
+    /// A source, protocol or numerical refusal.
     Artifact(String),
+    /// The memory limit was exceeded.
     Resource,
+    /// Cancellation was requested.
     Cancelled,
 }
 
@@ -123,6 +131,145 @@ impl From<&str> for AdaptiveReplayError {
     fn from(error: &str) -> Self {
         Self::Artifact(error.into())
     }
+}
+
+/// The arms and coordinates an aligned posterior is read for.
+pub struct AlignedArms {
+    /// Active arm index.
+    pub active: usize,
+    /// Control arm index.
+    pub control: usize,
+    /// Declared coordinates in each row.
+    pub coordinates: usize,
+    /// Whether each row starts with the active and control rates.
+    pub with_arm_rates: bool,
+    /// Whether each row ends with the active-minus-control contrast.
+    pub with_contrast: bool,
+}
+
+/// The finite aligned posterior of the active and control arm rates under the retained
+/// procedure's response-correlation model, entered as one compiled program.
+///
+/// # Errors
+/// A numerical refusal, a participant row outside the procedure's count table, the memory limit
+/// or cancellation.
+pub fn aligned_arrival_posterior(
+    spec: &antecedent_stats::adaptive_inference::participant_procedure::ParticipantSpec,
+    outcomes: &[(usize, u32)],
+    arms: AlignedArms,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
+    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    let publication = enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::AlignedArrivalPosterior,
+        "antecedent.analysis.adaptive_arrival_adapter.aligned_arrival_posterior",
+        rendered_question(
+            "antecedent.design.aligned_arrival_posterior.v1",
+            &[
+                &spec.identity(),
+                &outcomes.len(),
+                &(arms.active, arms.control, arms.coordinates),
+                &(arms.with_arm_rates, arms.with_contrast),
+            ],
+        ),
+    )
+    .map(|(_, publication)| publication)
+    .map_err(|refusal| AdaptiveReplayError::Artifact(refusal.message().to_string()))?;
+    publication.finish((|| -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
+        let append_row = |rows: &mut Vec<f64>, a: f64, c: f64| {
+            if arms.with_arm_rates {
+                rows.extend([a, c]);
+            }
+            if arms.with_contrast {
+                rows.push(a - c);
+            }
+        };
+        let posterior = if spec.correlation() == Some(0.0) {
+            // Keep the original equal-weight construction and receipt identity for zero correlation.
+            let shapes = |arm: usize| -> Result<(f64, f64), String> {
+                let prior = &spec.priors()[arm].prior;
+                let mut successes = 0u64;
+                let mut failures = 0u64;
+                for &(_, n) in outcomes.iter().filter(|(row_arm, _)| *row_arm == arm) {
+                    successes += u64::from(n);
+                    failures += u64::from(spec.responses() - n);
+                }
+                Ok((prior.alpha + successes as f64, prior.beta + failures as f64))
+            };
+            let (aa, ab) = shapes(arms.active)?;
+            let (ca, cb) = shapes(arms.control)?;
+            // A fixed two-dimensional midpoint product quadrature. Each row is a
+            // paired support point of the independent joint posterior; finite rows
+            // approximate the continuous law and are replayed deterministically.
+            const N: usize = 32;
+            let quantiles = |a, b| {
+                (0..N)
+                    .map(|i| {
+                        antecedent_stats::special::beta_quantile((i as f64 + 0.5) / N as f64, a, b)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let active = quantiles(aa, ab);
+            let control = quantiles(ca, cb);
+            let mut rows = Vec::with_capacity(N * N * arms.coordinates);
+            for a in &active {
+                for c in &control {
+                    append_row(&mut rows, *a, *c);
+                }
+            }
+            Some(AdaptiveArrivalPosterior {
+                draws: rows,
+                weights: None,
+                integration: "none:adaptive_beta_product_midpoint_32_v1",
+                lease: None,
+            })
+        } else {
+            use antecedent_stats::adaptive_inference::AdaptiveInferenceError;
+            use antecedent_stats::adaptive_inference::participant_posterior::MAX_JOINT_RATE_POINTS;
+
+            // Reserve both the native support and the retained projected rows and weights.
+            let bytes = (MAX_JOINT_RATE_POINTS as u64) * (4 + arms.coordinates as u64) * 8;
+            let lease = ctx.acquire_admission(0, bytes).map_err(|_| {
+                if ctx.cancellation.is_cancelled() {
+                    AdaptiveReplayError::Cancelled
+                } else {
+                    AdaptiveReplayError::Resource
+                }
+            })?;
+            let mut counts = vec![vec![0u64; spec.responses() as usize + 1]; spec.arms()];
+            for (i, &(arm, successes)) in outcomes.iter().enumerate() {
+                if i % 1024 == 0 && ctx.cancellation.is_cancelled() {
+                    return Err(AdaptiveReplayError::Cancelled);
+                }
+                let count = counts
+                    .get_mut(arm)
+                    .and_then(|arm| arm.get_mut(successes as usize))
+                    .ok_or("replayed participant row is outside the procedure's count table")?;
+                *count += 1;
+            }
+            let support = spec
+                .joint_rate_support_within(&counts, arms.active, arms.control, ctx)
+                .map_err(|error| match error {
+                AdaptiveInferenceError::Cancelled => AdaptiveReplayError::Cancelled,
+                AdaptiveInferenceError::Limit(_) => AdaptiveReplayError::Resource,
+                error => AdaptiveReplayError::Artifact(error.to_string()),
+            })?;
+            let mut draws = Vec::with_capacity(support.points.len() * arms.coordinates);
+            let mut weights = Vec::with_capacity(support.points.len());
+            for point in support.points {
+                append_row(&mut draws, point.first, point.second);
+                weights.push(point.weight);
+            }
+            Some(AdaptiveArrivalPosterior {
+                draws,
+                weights: Some(weights),
+                integration: "none:adaptive_beta_binomial_conditional_bins_v1",
+                lease: Some(std::sync::Arc::new(lease)),
+            })
+        };
+        Ok(posterior)
+    })())
 }
 
 /// Bind all retained identities and replay the monitoring procedure. The
@@ -212,100 +359,27 @@ pub(crate) fn replay_adaptive_arrival(
             .ok_or("an arm has no completed finite mean")
     };
     let mean = arm_mean(plan.active_arm)? - arm_mean(plan.control_arm)?;
-    let append_row = |rows: &mut Vec<f64>, a: f64, c: f64| {
-        if plan.active_quantity.is_some() {
-            rows.extend([a, c]);
-        }
-        if plan.include_contrast {
-            rows.push(a - c);
-        }
-    };
-    let posterior = if requirement.representation != ArrivalRepresentation::JointDraws {
-        None
-    } else if spec.correlation() == Some(0.0) {
-        // Keep the original equal-weight construction and receipt identity for zero correlation.
-        let shapes = |arm: usize| -> Result<(f64, f64), String> {
-            let prior = &spec.priors()[arm].prior;
-            let mut successes = 0u64;
-            let mut failures = 0u64;
-            for row in source.rows.iter().filter(|row| row.arm as usize == arm) {
-                let n = row.successes.ok_or("pending outcome")?;
-                successes += u64::from(n);
-                failures += u64::from(spec.responses() - n);
-            }
-            Ok((prior.alpha + successes as f64, prior.beta + failures as f64))
-        };
-        let (aa, ab) = shapes(plan.active_arm)?;
-        let (ca, cb) = shapes(plan.control_arm)?;
-        // A fixed two-dimensional midpoint product quadrature. Each row is a
-        // paired support point of the independent joint posterior; finite rows
-        // approximate the continuous law and are replayed deterministically.
-        const N: usize = 32;
-        let quantiles = |a, b| {
-            (0..N)
-                .map(|i| {
-                    antecedent_stats::special::beta_quantile((i as f64 + 0.5) / N as f64, a, b)
-                })
-                .collect::<Vec<_>>()
-        };
-        let active = quantiles(aa, ab);
-        let control = quantiles(ca, cb);
-        let mut rows = Vec::with_capacity(N * N * declared.len());
-        for a in &active {
-            for c in &control {
-                append_row(&mut rows, *a, *c);
-            }
-        }
-        Some(AdaptiveArrivalPosterior {
-            draws: rows,
-            weights: None,
-            integration: "none:adaptive_beta_product_midpoint_32_v1",
-            lease: None,
-        })
+    let outcomes = source
+        .rows
+        .iter()
+        .map(|row| row.successes.map(|successes| (row.arm as usize, successes)))
+        .collect::<Option<Vec<_>>>()
+        .ok_or("pending outcome")?;
+    let posterior = if requirement.representation == ArrivalRepresentation::JointDraws {
+        Some(aligned_arrival_posterior(
+            spec,
+            &outcomes,
+            AlignedArms {
+                active: plan.active_arm,
+                control: plan.control_arm,
+                coordinates: declared.len(),
+                with_arm_rates: plan.active_quantity.is_some(),
+                with_contrast: plan.include_contrast,
+            },
+            ctx,
+        )?)
     } else {
-        use antecedent_stats::adaptive_inference::AdaptiveInferenceError;
-        use antecedent_stats::adaptive_inference::participant_posterior::MAX_JOINT_RATE_POINTS;
-
-        // Reserve both the native support and the retained projected rows and weights.
-        let bytes = (MAX_JOINT_RATE_POINTS as u64) * (4 + declared.len() as u64) * 8;
-        let lease = ctx.acquire_admission(0, bytes).map_err(|_| {
-            if ctx.cancellation.is_cancelled() {
-                AdaptiveReplayError::Cancelled
-            } else {
-                AdaptiveReplayError::Resource
-            }
-        })?;
-        let mut counts = vec![vec![0u64; spec.responses() as usize + 1]; spec.arms()];
-        for (i, row) in source.rows.iter().enumerate() {
-            if i % 1024 == 0 && ctx.cancellation.is_cancelled() {
-                return Err(AdaptiveReplayError::Cancelled);
-            }
-            let successes = row.successes.ok_or("pending outcome")? as usize;
-            let count = counts
-                .get_mut(row.arm as usize)
-                .and_then(|arm| arm.get_mut(successes))
-                .ok_or("replayed participant row is outside the procedure's count table")?;
-            *count += 1;
-        }
-        let support = spec
-            .joint_rate_support_within(&counts, plan.active_arm, plan.control_arm, ctx)
-            .map_err(|error| match error {
-                AdaptiveInferenceError::Cancelled => AdaptiveReplayError::Cancelled,
-                AdaptiveInferenceError::Limit(_) => AdaptiveReplayError::Resource,
-                error => AdaptiveReplayError::Artifact(error.to_string()),
-            })?;
-        let mut draws = Vec::with_capacity(support.points.len() * declared.len());
-        let mut weights = Vec::with_capacity(support.points.len());
-        for point in support.points {
-            append_row(&mut draws, point.first, point.second);
-            weights.push(point.weight);
-        }
-        Some(AdaptiveArrivalPosterior {
-            draws,
-            weights: Some(weights),
-            integration: "none:adaptive_beta_binomial_conditional_bins_v1",
-            lease: Some(std::sync::Arc::new(lease)),
-        })
+        None
     };
     Ok(ReplayedAdaptiveArrival {
         mean,

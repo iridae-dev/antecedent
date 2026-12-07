@@ -6742,3 +6742,15 @@ rust = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_ob
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
+kind = "fn"
+status = "internal"
+reason = "the posterior is reached through checked_adaptive_choice_proposal_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterior"
+kind = "fn"
+status = "internal"
+reason = "the posterior is reached through the adaptive proposal arrival decision"

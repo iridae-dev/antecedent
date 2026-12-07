@@ -30,6 +30,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+
 /// Largest delivered log.
 pub const MAX_CHOICE_LOG_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PROFILES: usize = 8;
@@ -676,6 +679,106 @@ fn grid_posterior(
     Ok(GridPosterior { points, weights, means })
 }
 
+/// A replayed posterior and the memory reservation that backs it.
+struct PosteriorRun {
+    posterior: GridPosterior,
+    participants: u32,
+    lease: AdmissionLease,
+}
+
+fn enter(
+    ctx: &ExecutionContext,
+    plan: &AdaptiveChoicePlan,
+    retained: &RetainedArtifactIdentity,
+) -> Result<FamilyPublication, String> {
+    enter_family(
+        ctx,
+        ProgramCell::AdaptiveChoiceArrival,
+        "antecedent.analysis.adaptive_choice_arrival.adaptive_choice_posterior",
+        rendered_question(
+            "antecedent.design.adaptive_choice_arrival.v1",
+            &[plan as &dyn std::fmt::Debug, &retained.to_hex()],
+        ),
+    )
+    .map(|(_, publication)| publication)
+    .map_err(|refusal| refuse("route_not_supported", &refusal.message().to_string()))
+}
+
+/// Bind the retained bytes, authenticate the log and enumerate the grid posterior.
+fn run_posterior(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    plan: &AdaptiveChoicePlan,
+    ctx: &ExecutionContext,
+    sample_check: &dyn Fn(u32) -> Result<(), String>,
+) -> Result<PosteriorRun, AdaptiveChoiceReplayError> {
+    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
+    let log = parse_log(bytes)?;
+    let authenticated = authenticate(plan, &log)?;
+    let participants = u32::try_from(authenticated.participants.len()).unwrap_or(u32::MAX);
+    sample_check(participants)?;
+    let points = composition_count(plan.prior.resolution, plan.profiles.len()).unwrap_or(0);
+    let bytes_needed = u64::try_from(points)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(4 * (plan.profiles.len() as u64 + 2) * 8);
+    let lease = ctx.acquire_admission(0, bytes_needed).map_err(|_| {
+        if ctx.cancellation.is_cancelled() {
+            AdaptiveChoiceReplayError::Cancelled
+        } else {
+            AdaptiveChoiceReplayError::Resource
+        }
+    })?;
+    let posterior = grid_posterior(plan, &authenticated.counts, ctx)?;
+    Ok(PosteriorRun { posterior, participants, lease })
+}
+
+/// The exact posterior mean weight of each profile and the aligned grid rows it averages.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AdaptiveChoicePosterior {
+    /// Posterior mean weight of each profile, in profile order.
+    pub means: Vec<f64>,
+    /// Grid weight vectors, one row of one weight per profile for each hypothesis.
+    pub points: Vec<f64>,
+    /// Normalized posterior mass of each grid row.
+    pub weights: Vec<f64>,
+    /// Participants in the authenticated log.
+    pub participants: u32,
+}
+
+/// Authenticate a retained task and response log against its declared plan and return the
+/// exact posterior over the declared weight grid, entered as one compiled program.
+///
+/// # Errors
+/// A changed byte identity, a log that does not follow the declared design, selection rule or
+/// stopping rule, a resource bound or cancellation.
+pub fn adaptive_choice_posterior(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    plan: &AdaptiveChoicePlan,
+    ctx: &ExecutionContext,
+) -> Result<AdaptiveChoicePosterior, String> {
+    plan.coordinates()?;
+    let publication = enter(ctx, plan, retained)?;
+    publication.finish(
+        run_posterior(bytes, retained, plan, ctx, &|_| Ok(()))
+            .map(|run| AdaptiveChoicePosterior {
+                means: run.posterior.means,
+                points: run.posterior.points,
+                weights: run.posterior.weights,
+                participants: run.participants,
+            })
+            .map_err(|error| match error {
+                AdaptiveChoiceReplayError::Artifact(error) => error,
+                AdaptiveChoiceReplayError::Resource => {
+                    refuse("resource", "the posterior exceeds the memory limit")
+                }
+                AdaptiveChoiceReplayError::Cancelled => {
+                    refuse("cancelled", "the replay was cancelled")
+                }
+            }),
+    )
+}
+
 /// The authenticated, replayed choice posterior and the carriers built from it.
 pub(crate) struct ReplayedChoiceArrival {
     pub means: Vec<f64>,
@@ -715,25 +818,13 @@ pub(crate) fn replay_adaptive_choice_arrival(
     {
         return Err("adaptive choice plan differs from the proposal protocol".into());
     }
-    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
-    let log = parse_log(bytes)?;
-    let authenticated = authenticate(plan, &log)?;
-    let participants = u32::try_from(authenticated.participants.len()).unwrap_or(u32::MAX);
-    requirement
-        .check_sample_count(planned_sample_count, u64::from(participants))
-        .map_err(str::to_owned)?;
-    let points = composition_count(plan.prior.resolution, plan.profiles.len()).unwrap_or(0);
-    let bytes_needed = u64::try_from(points)
-        .unwrap_or(u64::MAX)
-        .saturating_mul(4 * (plan.profiles.len() as u64 + 2) * 8);
-    let lease = ctx.acquire_admission(0, bytes_needed).map_err(|_| {
-        if ctx.cancellation.is_cancelled() {
-            AdaptiveChoiceReplayError::Cancelled
-        } else {
-            AdaptiveChoiceReplayError::Resource
-        }
-    })?;
-    let posterior = grid_posterior(plan, &authenticated.counts, ctx)?;
+    let publication = enter(ctx, plan, retained)?;
+    let run = publication.finish(run_posterior(bytes, retained, plan, ctx, &|participants| {
+        requirement
+            .check_sample_count(planned_sample_count, u64::from(participants))
+            .map_err(str::to_owned)
+    }))?;
+    let (posterior, participants, lease) = (run.posterior, run.participants, run.lease);
     let snapshot = CanonicalWriter::new("antecedent.adaptive_choice_arrival.snapshot.v1")
         .text(&plan_identity)
         .text(&retained.to_hex())
@@ -925,6 +1016,54 @@ mod tests {
         assert!(authenticate(&stopping, &follow_rule(&stopping, 1)).is_ok());
         let long = follow_rule(&stopping, 3);
         assert!(authenticate(&stopping, &long).unwrap_err().contains("late_stop"));
+    }
+
+    #[test]
+    fn mean_representation_carries_posterior_means_without_a_law() {
+        use antecedent_design::proposal_receipt::ArrivalSampleCount;
+        let plan = plan(0.0, None);
+        let log = follow_rule(&plan, 2);
+        let bytes = serde_json::to_vec(&log).unwrap();
+        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let ctx = ExecutionContext::production_default(0);
+        let requirement = |representation| ArrivalRequirement {
+            protocol_identity: plan.identity().unwrap(),
+            quantities: plan.quantities.clone(),
+            representation,
+            sample_count: ArrivalSampleCount::UpToPlanned,
+        };
+        let cap = u64::from(plan.participant_cap());
+        let mean = replay_adaptive_choice_arrival(
+            &bytes,
+            &retained,
+            &plan,
+            &requirement(ArrivalRepresentation::Mean),
+            cap,
+            "contract",
+            &ctx,
+        )
+        .ok()
+        .unwrap();
+        assert!(mean.law.is_none() && mean.lease.is_none());
+        assert_eq!(mean.participants, 2);
+        let total: f64 = mean.means.iter().sum();
+        assert!((total - 1.0).abs() < 1e-9, "{:?}", mean.means);
+        // The joint-draw carrier reduces to the same means under its own weights.
+        let joint = replay_adaptive_choice_arrival(
+            &bytes,
+            &retained,
+            &plan,
+            &requirement(ArrivalRepresentation::JointDraws),
+            cap,
+            "contract",
+            &ctx,
+        )
+        .ok()
+        .unwrap();
+        assert!(joint.law.is_some());
+        for (a, b) in mean.means.iter().zip(&joint.means) {
+            assert!((a - b).abs() < 1e-12);
+        }
     }
 
     #[test]
