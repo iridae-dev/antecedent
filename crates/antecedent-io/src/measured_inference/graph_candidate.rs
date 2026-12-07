@@ -3496,7 +3496,8 @@ mod tests {
                     .collect(),
                 always_observed: vec![3],
             },
-            selection_targets: vec![2],
+            // Both selected covariates are needed to keep every retained graph S-admissible.
+            selection_targets: vec![2, 3],
             source_population: "source".into(),
             target_population: "target".into(),
             source_sample: "source-sample".into(),
