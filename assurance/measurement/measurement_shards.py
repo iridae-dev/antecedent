@@ -148,9 +148,14 @@ def merge(prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, 
         acc[key] = {**state, "length_sum": state["length_sum"], "event_digests": state.get("event_digests", ""),
                     "prefix_digests": {}}
     cursor = first
+    expected_keys = set(prior) if prior is not None else set(shards[0][2])
+    if not expected_keys:
+        raise ShardError("shards have no tally states")
     for start, end, states in shards:
         if start != cursor or end <= start:
             raise ShardError(f"shard {start}..{end} does not join the previous range ending at {cursor}")
+        if set(states) != expected_keys:
+            raise ShardError(f"shard {start}..{end} has a different set of tally keys")
         for key, state in states.items():
             if state.get("map_end") != end:
                 raise ShardError(f"{key}: the shard {start}..{end} reports map_end {state.get('map_end')}")

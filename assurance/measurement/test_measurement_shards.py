@@ -222,6 +222,15 @@ class ShardMergeTest(unittest.TestCase):
         with self.assertRaises(shards.ShardError):
             shards.merge({KEY: single_run(0, 50)}, [(50, 100, extra)])
 
+    def test_missing_and_empty_shard_tallies_are_refused(self):
+        a, b = shard_run(0, 50), shard_run(50, 100)
+        with self.assertRaisesRegex(shards.ShardError, "different set of tally keys"):
+            shards.merge(None, [(0, 50, a), (50, 100, {})])
+        with self.assertRaisesRegex(shards.ShardError, "no tally states"):
+            shards.merge(None, [(0, 50, {}), (50, 100, b)])
+        with self.assertRaisesRegex(shards.ShardError, "no tally states"):
+            shards.merge(None, [(0, 50, {}), (50, 100, {})])
+
     def test_merged_file_round_trips_as_a_prior(self):
         ranges, _ = shards.plan_ranges(0, 400, 5)
         merged = shards.merge(None, [(a, b, shard_run(a, b)) for a, b in ranges])
