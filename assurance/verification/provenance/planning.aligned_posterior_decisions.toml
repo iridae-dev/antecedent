@@ -9,11 +9,9 @@ implementation_deviations = [
   "Each original weighted row keeps its aligned outcomes, terminal utilities and per-action constraint predicates. A finite likelihood signal updates the same row masses for each attainable observation.",
   "Chance feasibility is checked under each posterior; a sure constraint requires every positive-mass row to satisfy the predicate. The gain can be signed when information changes feasibility. Absence of a feasible action in a required state or posterior refuses the valuation.",
   "Consumption reconstructs the original terminal contract and aligned prior and checks the numerical ranking using the same feasibility semantics.",
-  "A continuous signal over the joint prior is valued by Monte Carlo: each replicate draws a prior row by its mass, simulates the statistic from that row's state, reweights every prior row by the signal likelihood in log space, and re-optimizes the feasible action under that posterior. The mean over replicates estimates the constrained value and reports a standard error; it is not an exact value. A replicate whose posterior has no feasible action refuses the valuation.",
-  "Consumption re-simulates the retained constrained table with the retained signal parameters, seed and replicate count, so the Monte Carlo value is recomputed rather than only bounded. Tables above the consumer's replicate bound are bound and bounds-checked without re-simulation.",
 ]
 upstream_implementations_observed = []
-test_sources = ["python/tests/test_aligned_design_ranking.py", "python/tests/test_constrained_design_composition.py", "python/tests/test_joint_measurement_bridge.py"]
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_aligned_design_ranking.py", "python/tests/test_joint_measurement_bridge.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -21,35 +19,29 @@ kind = "derivation"
 rationale = "Finite Bayesian reweighting and posterior expected utility with the unchanged terminal decision predicates. Independent enumeration checks both positive and negative gains plus the no-action refusal."
 no_independent_algorithm = "Finite summation of provided signal probabilities and compiled terminal utilities."
 covered_by = ["planning.design_ranking", "structural.observation_posterior_update"]
-derivation = "For a continuous signal the same posterior is evaluated at simulated statistics: draw row i from the prior masses, draw y from p(y|state_i), set the posterior mass of row j proportional to w_j p(y|state_j), and take the best feasible utility under it; the mean over replicates is an unbiased estimator of the preposterior sum, which the oracle test compares with dense trapezoid quadrature of the predictive density. For row i and signal y, the joint mass is w_i p(y|i). Sum over i to obtain p(y) and normalize the row masses for each p(y)>0. Compute each action's constraint probabilities from the same posterior rows. The preposterior score is the sum of p(y) times the best feasible utility at y, minus the best feasible utility under the prior. Perfect information uses a point mass at each supported prior row."
-record_sha256 = "b9b24ce01ade03726a8b70372c55452e8ee15de738fb2c53de408cab3fdd9f98"
+derivation = "For row i and signal y, the joint mass is w_i p(y|i). Sum over i to obtain p(y) and normalize the row masses for each p(y)>0. Compute each action's constraint probabilities from the same posterior rows. The preposterior score is the sum of p(y) times the best feasible utility at y, minus the best feasible utility under the prior. Perfect information uses a point mass at each supported prior row."
+record_sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/preposterior.rs"
-items = ["fn constrained_monte_carlo_value", "fn constrained_replicate", "fn draw_evsi_replicate", "fn evaluation", "fn exact_evsi", "fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions", "struct ConstrainedBelief"]
-sha256 = "5473eb6707f14a3f22877c23ab5fdb48e9789362341e5598dea4ccf76dd60b1e"
+items = ["fn from_constrained", "fn posterior_constrained_value", "fn posterior_feasible_actions"]
+sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
-items = ["fn recompute", "fn resimulate_constrained", "fn value_after"]
-sha256 = "2fa95406e3f006156f1a4db9936882f8a6aefd113e3f5aba49ae7ad423a1e9b7"
+items = ["fn value_after"]
+sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
-path = "python/tests/test_constrained_design_composition.py"
-items = ["fn _best_value", "fn _constrained_decision", "fn _enumerated_value", "fn _fork_decision", "fn _joint", "fn _quadrature_evsi", "fn _ranked", "fn test_a_continuous_posterior_with_no_feasible_action_refuses", "fn test_a_possible_outcome_with_no_feasible_action_refuses", "fn test_continuous_signal_constrained_value_matches_quadrature_and_replays", "fn test_original_constraint_is_rechecked_after_each_study_signal"]
-sha256 = "55908e81fe1398e1ffbb6beb3b3ce0b76cb64eba9d1dbb5d58647319c383b81f"
+path = "crates/antecedent/tests/design_composition_truth.rs"
+items = ["fn a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"]
+sha256 = "0"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "python/tests/test_joint_measurement_bridge.py"
 items = ["fn test_weighted_finite_joint_decision_can_rank_follow_up"]
-sha256 = "761885d8400b1bffb417f9ad76d2252e91158fda38e66abd70324c83643375cf"
-
-[[non_algorithm_review.artifacts]]
-role = "assertion"
-path = "crates/antecedent-design/tests/evsi_engineering.rs"
-items = ["fn a_simulated_posterior_with_no_feasible_action_refuses_with_a_typed_error", "fn continuous_signal_constrained_value_matches_quadrature_and_enforces_feasibility", "fn oracle_value", "fn quadrature_evsi"]
 sha256 = "0"

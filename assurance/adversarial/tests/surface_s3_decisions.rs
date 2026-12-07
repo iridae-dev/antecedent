@@ -847,6 +847,92 @@ fn s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_sc
     }
 }
 
+/// A design engine's posterior rows for the equally weighted two-state guess, with the given
+/// prior masses, observations, branch masses and posteriors.
+fn engine_rows_request(
+    weights: [f64; 2],
+    branch_masses: Option<Vec<f64>>,
+    posterior: Vec<Vec<f64>>,
+) -> antecedent::analysis::design_ranking::DesignRankingRequestWire {
+    let quantity = |id: &str| {
+        serde_json::to_value(antecedent_io::quantity_wire::ScientificQuantityWire::from(
+            &ScientificQuantity { units: "points".into(), ..q("active", id) },
+        ))
+        .unwrap()
+    };
+    let statistics: Vec<f64> = (0..posterior.len()).map(|i| i as f64).collect();
+    serde_json::from_value(serde_json::json!({
+        "decision": {
+            "contract_identity": "contract-1",
+            "utility_unit": "utility",
+            "action_ids": ["a", "b"],
+            "intercepts": [1.0, 0.0],
+            "slopes": [-1.0, 1.0],
+            "prior": {"kind": "draws", "states": [0.0, 1.0]},
+        },
+        "candidates": [{
+            "semantic_id": "engine",
+            "sample_size": 1,
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": "prior-1",
+                "state_quantity": quantity("state"),
+                "observation_quantity": quantity("signal"),
+                "rng_seed": 7,
+                "evidence_lineage": ["snapshot:a"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": {
+                "kind": "external",
+                "provider_id": "engine",
+                "object_id": "rows",
+                "version_id": "v1",
+                "snapshot_id": "snap",
+                "attestor": "lab",
+                "law": {
+                    "mode": "posterior_rows",
+                    "states": [0.0, 1.0],
+                    "weights": weights,
+                    "statistics": statistics,
+                    "branch_masses": branch_masses,
+                    "posterior": posterior,
+                },
+            },
+        }],
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": 5,
+    }))
+    .unwrap()
+}
+
+#[test]
+fn s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent_masses() {
+    use antecedent::analysis::design_ranking::evaluate;
+    let context = ctx();
+    let valid = vec![vec![0.75, 0.25], vec![0.25, 0.75]];
+    let control =
+        evaluate(engine_rows_request([0.5, 0.5], Some(vec![0.5, 0.5]), valid.clone()), &context)
+            .expect("the valid control is ranked");
+    assert!((control.report().candidates[0].evsi - 0.25).abs() < 1e-12);
+
+    // A posterior that does not sum to one, branch masses that do not average the posteriors
+    // back to the prior, prior masses that do not sum to one, and a table whose row count
+    // differs from its observations each refuse.
+    for (weights, masses, posterior) in [
+        ([0.5, 0.5], Some(vec![0.5, 0.5]), vec![vec![0.75, 0.5], vec![0.25, 0.75]]),
+        ([0.5, 0.5], Some(vec![0.9, 0.1]), valid.clone()),
+        ([0.9, 0.5], Some(vec![0.5, 0.5]), valid.clone()),
+        ([0.5, 0.5], Some(vec![0.5, 0.5]), vec![vec![0.75, 0.25, 0.0], vec![0.25, 0.75, 0.0]]),
+        ([0.5, 0.5], Some(vec![0.5]), valid.clone()),
+    ] {
+        assert!(
+            evaluate(engine_rows_request(weights, masses, posterior), &context).is_err(),
+            "an inconsistent engine table is refused"
+        );
+    }
+}
+
 // ---- compiled decision and value-of-information programs --------------------------------------
 
 fn belief_study(bayesian: bool) -> Study {

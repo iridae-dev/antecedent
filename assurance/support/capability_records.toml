@@ -33914,3 +33914,159 @@ nominal_level = "0.95"
 boundary = "Pointwise coverage of psi_h at dose 2 with h = 0.5 under the declared rows, both nuisance families correctly specified and the dose density known. Smoothing bias is outside the claim."
 acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal or a withheld interval counts as a miss."
 truth_grid_allocation = "One size: 2100 nested-cohort rows, 1200 expected in the trial; 199 bootstrap replicates; n_sim datasets."
+
+[[record]]
+id = "planning.aligned_posterior_decisions"
+capability = "planning.aligned_posterior_decisions"
+evidence_family = "Rows (response, benefit) = (1/4, -8), (1/4, 0), (3/4, 4), (3/4, 0) equally weighted, act = response times benefit, hold = 0, and one binomial draw with success probability equal to the response."
+provider = "Native implementation or separately scoped exact-request external provider; provider trust is never upgraded by representation alone."
+inference_claim = "point_only"
+owners = ["antecedent-core", "antecedent-io", "antecedent", "python/antecedent"]
+prerequisite_records = ["planning.design_ranking_evaluation", "propagation_chain.finite_action_decision", "composition.provenance"]
+prerequisite_reason = "Requires the listed feature contracts and a separately supported scientific producer; registration is not execution."
+identity_inputs = ["scientific quantity coordinates", "population, regime and horizon", "snapshot and causal contract", "provider and exact request", "retained prior and terminal contract identities"]
+wire_changes = ["Carried by design_ranking_v1 as additive metadata: the retained prior artifact identity, the terminal contract, the state coordinate and the per-row utilities and constraint predicates. Unknown major versions refuse; existing wires are never reinterpreted."]
+compatibility = "Existing routes keep their exact scope. Point-only: the value is conditional on the retained joint prior and the declared signal; no causal or interval claim. A signal that does not name the retained prior, a differing terminal contract or a coordinate the prior lacks refuses."
+search = false
+bounds = { cancellation = true }
+refusals = [
+  { detail = "design_ranking.design_error" },
+  { detail = "design_ranking.invalid_request" },
+  { detail = "design_ranking.signal_mismatch" },
+  { detail = "design_ranking.replay_mismatch" },
+  { detail = "signal_provider.invalid_table" },
+  { detail = "signal_provider.law_incoherent" },
+  { detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { name = "antecedent.design.aligned_posterior_decisions", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "design.aligned_posterior.joint_utility.truth", role = "truth", intent = "A signal on the response coordinate keeps the row index: the prior value is 1/4, EVSI is 3/16 and EVPI is 1/2 by enumeration over rows and outcomes." },
+  { id = "design.aligned_posterior.foreign_prior.negative", role = "negative", intent = "A candidate whose signal does not name the retained aligned prior refuses." },
+]
+
+[[record.inference_outputs]]
+fields = ["evsi", "evpi", "integration.stderr"]
+method = "posterior expected utility on the retained joint rows, enumerated over the signal outcomes"
+boundary = "Exact values conditional on the retained prior, terminal contract and signal; nothing about the prior or the signal is validated."
+truth_design = "Four-row enumeration written beside the fixture, with the unseen benefit coordinate carried by the row index."
+method_source = "crates/antecedent-design/src/preposterior.rs;crates/antecedent-design/src/design_ranking_artifact/aligned_prior.rs"
+nominal_level = "not_applicable"
+id = "aligned_posterior_decisions.1"
+owner = "antecedent-core"
+operation_or_object = "aligned_posterior_decisions"
+public_producers = ["antecedent.design.aligned_posterior_decisions"]
+closed_producers = []
+independent_consumers = []
+truth_fixtures = ["crates/antecedent/tests/design_composition_truth.rs::a_signal_on_one_coordinate_replays_the_joint_utility_on_every_posterior_row"]
+acceptance_threshold = "Exact deterministic output scored against the hand value to 1e-12; no nominal error-rate threshold applies."
+role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route."
+truth_grid_allocation = "One fixture; the output is an exact-law point value with no sampling interval."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record]]
+id = "planning.design_constrained_continuous_signal"
+capability = "planning.design_constrained_continuous_signal"
+evidence_family = "Rows -1, 1/2, 2 with masses 3/10, 1/2, 1/5; act pays state squared minus 1 and must keep 65% of the belief on rows with state at most 1; hold pays 0; the signal is the mean of four Gaussian observations with unit noise variance."
+provider = "Native implementation or separately scoped exact-request external provider; provider trust is never upgraded by representation alone."
+inference_claim = "point_only"
+owners = ["antecedent-core", "antecedent-io", "antecedent", "python/antecedent"]
+prerequisite_records = ["planning.design_ranking_evaluation", "propagation_chain.finite_action_decision", "composition.provenance"]
+prerequisite_reason = "Requires the listed feature contracts and a separately supported scientific producer; registration is not execution."
+identity_inputs = ["scientific quantity coordinates", "population, regime and horizon", "snapshot and causal contract", "provider and exact request", "retained prior and terminal contract identities"]
+wire_changes = ["Carried by design_ranking_v1 as additive metadata: the signal parameters, RNG seed and replicate count from which the consumer re-simulates the constrained value. Unknown major versions refuse; existing wires are never reinterpreted."]
+compatibility = "Existing routes keep their exact scope. Point-only: a Monte Carlo estimate with its standard error, conditional on the retained prior and decision; it can be negative and is not bounded by perfect information; no coverage is claimed. A posterior with no feasible action refuses."
+search = false
+bounds = { cancellation = true }
+refusals = [
+  { detail = "design_ranking.design_error" },
+  { detail = "design_ranking.invalid_request" },
+  { detail = "design_ranking.signal_mismatch" },
+  { detail = "design_ranking.replay_mismatch" },
+  { detail = "signal_provider.invalid_table" },
+  { detail = "signal_provider.law_incoherent" },
+  { detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { name = "antecedent.design.constrained_continuous_signal", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "design.constrained_continuous.quadrature.truth", role = "truth", intent = "The constrained EVSI of the Gaussian-mean signal agrees with the trapezoid quadrature of the predictive density times the best feasible posterior value within 4.5 reported standard errors, and differs from the unconstrained value by more than 0.01." },
+  { id = "design.constrained_continuous.no_feasible.negative", role = "negative", intent = "A continuous signal that can leave no feasible action refuses." },
+  { id = "design.constrained_continuous.replay.artifact", role = "artifact", intent = "A fresh consumer re-simulates the retained constrained table from the retained seed and replicate count and keeps the value and its standard error." },
+]
+
+[[record.inference_outputs]]
+fields = ["evsi", "evpi", "integration.stderr"]
+method = "importance-weighted reweighting of the retained prior rows at simulated statistics with the feasible posterior value"
+boundary = "A Monte Carlo estimate with its standard error conditional on the retained prior, decision and signal; the standard error does not validate the prior or the signal."
+truth_design = "Dense trapezoid quadrature of the predictive density times the best feasible posterior value on a three-row prior."
+method_source = "crates/antecedent-design/src/preposterior.rs;crates/antecedent-design/src/design_ranking_artifact/replay.rs"
+nominal_level = "not_applicable"
+id = "design_constrained_continuous_signal.1"
+owner = "antecedent-core"
+operation_or_object = "design_constrained_continuous_signal"
+public_producers = ["antecedent.design.constrained_continuous_signal"]
+closed_producers = []
+independent_consumers = []
+truth_fixtures = ["crates/antecedent/tests/design_composition_truth.rs::a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"]
+acceptance_threshold = "The estimate lies within 4.5 of its own reported standard errors of the quadrature value; no nominal coverage threshold applies."
+role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route."
+truth_grid_allocation = "One fixture of 8000 replicates under a fixed seed; no grid of sample sizes."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record]]
+id = "planning.design_external_posterior_rows"
+capability = "planning.design_external_posterior_rows"
+evidence_family = "Equally weighted two-state guessing decision whose engine enumerates two outcomes with posteriors 3/4 and 1/4, and a three-row constrained decision whose engine branch masses 4/5 and 1/5 leave posteriors (3/8, 5/8, 0) and (0, 0, 1)."
+provider = "Native implementation or separately scoped exact-request external provider; provider trust is never upgraded by representation alone."
+inference_claim = "point_only"
+owners = ["antecedent-core", "antecedent-io", "antecedent", "python/antecedent"]
+prerequisite_records = ["planning.design_ranking_evaluation", "propagation_chain.finite_action_decision", "composition.provenance"]
+prerequisite_reason = "Requires the listed feature contracts and a separately supported scientific producer; registration is not execution."
+identity_inputs = ["scientific quantity coordinates", "population, regime and horizon", "snapshot and causal contract", "provider and exact request", "retained prior and terminal contract identities"]
+wire_changes = ["Carried by design_ranking_v1 as additive metadata: the supplied posterior rows, the prior masses and the branch masses or simulated draws, with the provider identity, attestor and trust label. Unknown major versions refuse; existing wires are never reinterpreted."]
+compatibility = "Existing routes keep their exact scope. Point-only: the engine's posteriors are checked for internal coherence and alignment with the prior rows but never verified against the world; the trust label is externally_attested and is never native, and the consumer recomputes the value from the retained posteriors without running the engine."
+search = false
+bounds = { cancellation = true }
+refusals = [
+  { detail = "design_ranking.design_error" },
+  { detail = "design_ranking.invalid_request" },
+  { detail = "design_ranking.signal_mismatch" },
+  { detail = "design_ranking.replay_mismatch" },
+  { detail = "signal_provider.invalid_table" },
+  { detail = "signal_provider.law_incoherent" },
+  { detail = "signal_provider.posterior_incoherent" },
+]
+routes = [
+  { name = "antecedent.design.external_posterior_rows", stage = "evaluate", claim = "point_only" },
+]
+fixtures = [
+  { id = "design.external_posterior_rows.enumerated.truth", role = "truth", intent = "An enumerated two-outcome engine on the guessing decision is worth EVSI 1/4 and EVPI 1/2, and on the retained constrained decision is worth -9/40, with trust externally_attested and update mode external_posterior." },
+  { id = "design.external_posterior_rows.simulated.truth", role = "truth", intent = "Simulated engine posteriors are valued by the mean of the best feasible posterior value minus the prior value, with the sample standard error, and agree with the quadrature of the same constrained value." },
+  { id = "design.external_posterior_rows.incoherent.negative", role = "negative", intent = "Posteriors that do not normalize, rows that differ from the prior, branch masses that do not average back to the prior or an infeasible posterior refuse." },
+  { id = "design.external_posterior_rows.replay.artifact", role = "artifact", intent = "A fresh consumer recomputes the value from the retained posteriors, keeps provider identity and trust, and refuses a relabel to native." },
+]
+
+[[record.inference_outputs]]
+fields = ["evsi", "evpi", "integration.stderr"]
+method = "best feasible posterior value of each supplied posterior row, summed over enumerated branch masses or averaged over simulated draws"
+boundary = "Exact for an enumeration and a sample mean with a standard error for simulated draws, conditional on the engine's posteriors; the engine's model and update are not validated."
+truth_design = "Direct enumeration of the two-state guess and of the three-row constrained decision written beside the fixtures, and a simulated engine averaged directly."
+method_source = "crates/antecedent-design/src/preposterior.rs;crates/antecedent-design/src/evsi.rs;crates/antecedent-design/src/signal.rs"
+nominal_level = "not_applicable"
+id = "design_external_posterior_rows.1"
+owner = "antecedent-core"
+operation_or_object = "design_external_posterior_rows"
+public_producers = ["antecedent.design.external_posterior_rows"]
+closed_producers = []
+independent_consumers = []
+truth_fixtures = ["crates/antecedent/tests/design_composition_truth.rs::engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly"]
+acceptance_threshold = "Exact deterministic output scored against the hand value to 1e-12; no nominal error-rate threshold applies."
+role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route."
+truth_grid_allocation = "One enumerated fixture per decision; the output is an exact-law point value with no sampling interval."
+allocated_coverage_records = []
+inherited_coverage_records = []

@@ -12,7 +12,7 @@ implementation_deviations = [
   "The provider identity, attestor and externally attested trust are retained on the receipt and the sealed artifact and are never upgraded. The artifact retains the posteriors and the consumer recomputes the value from them under the retained decision; the engine is not run again.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent-design/tests/evsi_engineering.rs", "python/tests/test_constrained_design_composition.py"]
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
@@ -57,4 +57,10 @@ sha256 = "0"
 role = "assertion"
 path = "python/tests/test_constrained_design_composition.py"
 items = ["fn _engine", "fn _engine_posteriors", "fn test_engine_enumeration_is_exact", "fn test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact", "fn test_engine_posteriors_that_do_not_match_the_decision_refuse"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_composition_truth.rs"
+items = ["fn engine_posteriors_enumerated_over_the_prior_rows_are_valued_exactly", "fn simulated_engine_posteriors_are_averaged_over_their_best_feasible_values"]
 sha256 = "0"

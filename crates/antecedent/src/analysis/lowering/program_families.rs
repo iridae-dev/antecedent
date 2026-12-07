@@ -1068,6 +1068,12 @@ macro_rules! program_families {
             JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
             CyclicEvidenceJointLaw => PropagationChain;
+            /// Posterior decisions over a retained joint prior whose rows a study signal updates.
+            AlignedPosteriorDecisions => Planning;
+            /// Constrained value of a continuous study signal over a retained joint prior.
+            DesignConstrainedContinuousSignal => Planning;
+            /// Posterior rows supplied by a design engine, valued under the decision's utilities and constraints.
+            DesignExternalPosteriorRows => Planning;
         }
     };
 }

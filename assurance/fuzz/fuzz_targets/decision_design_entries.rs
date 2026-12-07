@@ -1297,6 +1297,79 @@ fn transported_source_decision(r: &mut Reader) {
         antecedent::analysis::evaluate_transported_decision(&contract, &response, demand, &policy);
 }
 
+/// A design engine's posterior rows over a two-row prior, valued by the facade ranking: any
+/// rows, masses and branch masses end as a ranking or a typed refusal, never a panic.
+fn design_ranking_composition(r: &mut Reader) {
+    let ctx = context();
+    let quantity = |id: &str| {
+        serde_json::to_value(antecedent_io::quantity_wire::ScientificQuantityWire::from(
+            &ScientificQuantity {
+                variable_id: id.into(),
+                variable_name: id.into(),
+                role: QuantityRole::Outcome,
+                units: "points".into(),
+                population_id: "target".into(),
+                regime_id: "active".into(),
+                horizon: 0,
+                functional_id: "mean".into(),
+                conditioning: vec![],
+                transform_id: "identity".into(),
+            },
+        ))
+        .unwrap_or_default()
+    };
+    let mass = r.unit();
+    let rows = 1 + r.count(3);
+    let posterior: Vec<Vec<f64>> = (0..rows).map(|_| vec![r.unit(), r.unit()]).collect();
+    let statistics: Vec<f64> = (0..rows).map(|i| i as f64).collect();
+    let branch_masses = if r.flag() { Some(vec![r.unit(); rows]) } else { None };
+    let wire = serde_json::json!({
+        "decision": {
+            "contract_identity": "contract-1",
+            "utility_unit": "utility",
+            "action_ids": ["a", "b"],
+            "intercepts": [1.0, 0.0],
+            "slopes": [-1.0, 1.0],
+            "prior": {"kind": "draws", "states": [0.0, 1.0]},
+        },
+        "candidates": [{
+            "semantic_id": "engine",
+            "sample_size": 1 + r.count(3),
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": "prior-1",
+                "state_quantity": quantity("state"),
+                "observation_quantity": quantity("signal"),
+                "rng_seed": r.seed(),
+                "evidence_lineage": ["snapshot:a"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": {
+                "kind": "external",
+                "provider_id": "engine",
+                "object_id": "rows",
+                "version_id": "v1",
+                "snapshot_id": "snap",
+                "attestor": "lab",
+                "law": {
+                    "mode": "posterior_rows",
+                    "states": [0.0, 1.0],
+                    "weights": [mass, 1.0 - mass],
+                    "statistics": statistics,
+                    "branch_masses": branch_masses,
+                    "posterior": posterior,
+                },
+            },
+        }],
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": r.seed(),
+    });
+    if let Ok(wire) = serde_json::from_value(wire) {
+        let _ = antecedent::analysis::design_ranking::evaluate(wire, &ctx);
+    }
+}
+
 fn decision_reliability_format(r: &mut Reader) {
     let ctx = context();
     let bytes = r.rest();
@@ -1315,7 +1388,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 26 {
+    match selector % 27 {
         0 => adaptive_policy_search(&mut r),
         1 => supported_input_decision(&mut r),
         2 => contract_attached_decision(&mut r),
@@ -1340,6 +1413,7 @@ fuzz_target!(|data: &[u8]| {
         21 => supported_input_kernel(&mut r),
         22 | 23 => tradeoff_law_decisions(&mut r),
         24 => transported_source_decision(&mut r),
+        25 => design_ranking_composition(&mut r),
         _ => decision_reliability_format(&mut r),
     }
 });

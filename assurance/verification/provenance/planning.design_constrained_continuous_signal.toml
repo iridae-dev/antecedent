@@ -1,0 +1,47 @@
+feature_id = "planning.design_constrained_continuous_signal"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "A continuous signal over the joint prior is valued by Monte Carlo: each replicate draws a prior row by its mass, simulates the statistic from that row's state, reweights every prior row by the signal likelihood in log space, and re-optimizes the feasible action under that posterior. The mean over replicates estimates the constrained value and reports a standard error; it is not an exact value. A replicate whose posterior has no feasible action refuses the valuation.",
+  "The value can be negative and is not bounded by perfect information, because a signal can move the belief to where the action that pays is infeasible.",
+  "Consumption re-simulates the retained constrained table with the retained signal parameters, seed and replicate count, so the Monte Carlo value is recomputed rather than only bounded. Tables above the consumer's replicate bound are bound and bounds-checked without re-simulation.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/design_composition_truth.rs", "crates/antecedent/tests/design_composition_measurement.rs", "python/tests/test_constrained_design_composition.py"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Importance-weighted reweighting of the retained prior rows at each simulated statistic and the existing feasible posterior value. A dense trapezoid quadrature of the predictive density, written in the tests, checks the number."
+no_independent_algorithm = "Sampling of a prior row and a Gaussian statistic, a log-space reweighting, and the existing constrained posterior value."
+covered_by = ["planning.aligned_posterior_decisions", "planning.design_ranking"]
+derivation = "For a continuous signal the posterior is evaluated at simulated statistics: draw row i from the prior masses, draw y from p(y|state_i), set the posterior mass of row j proportional to w_j p(y|state_j), and take the best feasible utility under it. The joint mass of row i and signal y is w_i p(y|i); summing over i gives p(y) and the normalized row masses at each p(y)>0. The preposterior score is the integral of p(y) times the best feasible utility at y, minus the best feasible utility under the prior; the mean over replicates is an unbiased estimator of it and the quadrature of the integral is the independent oracle."
+record_sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/preposterior.rs"
+items = ["fn constrained_monte_carlo_value", "fn constrained_replicate", "fn draw_evsi_replicate", "fn evaluation", "fn exact_evsi", "struct ConstrainedBelief"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
+items = ["fn recompute", "fn resimulate_constrained"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/design_composition_truth.rs"
+items = ["fn a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/common/design_composition.rs"
+items = ["fn best_value", "fn quadrature_evsi"]
+sha256 = "0"

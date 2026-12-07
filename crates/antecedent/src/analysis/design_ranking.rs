@@ -595,6 +595,16 @@ fn external_provider(
         None,
         crate::planner::lowered::ProgramCell::DesignExternalSignal,
     )?;
+    // Posterior rows are valued under the decision's own utilities and constraints, which is
+    // the valuation of its own unit.
+    let rows_valuation = if matches!(law, ExternalLawDeclWire::PosteriorRows { .. }) {
+        Some(crate::analysis::supplied_terminal::nested_family(
+            None,
+            crate::planner::lowered::ProgramCell::DesignExternalPosteriorRows,
+        )?)
+    } else {
+        None
+    };
     let capabilities = law.capabilities();
     // The attested payload is bound to the exact request it is evaluated for: the request
     // fingerprint is computed here, never supplied by the provider.
@@ -621,6 +631,9 @@ fn external_provider(
     };
     let signal = ExternalSignal::new(object, trust, body)?;
     publication.returned();
+    if let Some(valuation) = rows_valuation {
+        valuation.returned();
+    }
     Ok(Arc::new(signal))
 }
 
@@ -820,6 +833,8 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             state_quantity,
             aligned_prior,
         } = Decision::try_from(decision)?;
+        let continuous_signal =
+            candidates.iter().any(|c| matches!(c.provider, ProviderDeclWire::GaussianMean { .. }));
         let candidates =
             candidates.into_iter().map(EvsiCandidate::try_from).collect::<Result<Vec<_>, _>>()?;
         if let Some(state) = &state_quantity {
@@ -865,6 +880,22 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             tie_tolerance,
             max_candidates,
         };
+        // A signal over a retained joint prior is the aligned posterior decision; a continuous
+        // signal under the retained decision's constraints is valued by its own route.
+        if aligned_prior.is_some() {
+            crate::analysis::supplied_terminal::nested_family(
+                None,
+                ProgramCell::AlignedPosteriorDecisions,
+            )?
+            .returned();
+            if continuous_signal && !problem.statewise_constraints.is_empty() {
+                crate::analysis::supplied_terminal::nested_family(
+                    None,
+                    ProgramCell::DesignConstrainedContinuousSignal,
+                )?
+                .returned();
+            }
+        }
         Ok(Self { problem, prior, request, source_digests, state_quantity, aligned_prior })
     }
 }

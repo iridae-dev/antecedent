@@ -274,6 +274,64 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::AlignedPosteriorDecisions,
+    states: "What is a study signal worth when the terminal decision is evaluated on the rows of \
+        a retained joint prior? Estimand: expected value of sample information and of perfect \
+        information of a declared study signal over a retained joint prior whose rows carry every \
+        coordinate the terminal utilities and constraints read. Graph: Only an independently \
+        identified fixed-graph or declared structural-scenario contract; this composition cell \
+        does not identify a graph. Scope: Population, regime, horizon, conditioning and the \
+        retained prior's identity remain separately bound; the signal sees only its declared \
+        coordinate and keeps the row index, so the utilities of the unseen coordinates are \
+        replayed on every posterior row. Frozen acceptance boundary: rows (response, benefit) = \
+        (1/4, -8), (1/4, 0), (3/4, 4), (3/4, 0), equally weighted, with act = response times \
+        benefit and hold = 0, and one binomial draw whose success probability is the response: \
+        the prior value is 1/4, EVSI is 7/16 - 1/4 = 3/16 and EVPI is 1/2. A signal that does not \
+        name the retained prior, a contract that differs from the retained one or a coordinate \
+        the prior lacks refuses. This record alone grants no causal or interval support. \
+        Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DesignConstrainedContinuousSignal,
+    states: "What is a continuous study signal worth when the terminal decision keeps its \
+        chance constraint on every posterior? Estimand: expected value of sample information of a \
+        Gaussian-mean study signal over a retained joint prior, each simulated signal reweighting \
+        the prior rows and the best action that still satisfies the original constraint taken on \
+        the reweighted belief. Graph: Only an independently identified fixed-graph or declared \
+        structural-scenario contract; this composition cell does not identify a graph. Scope: \
+        Population, regime, horizon and the retained prior identity remain separately bound. The \
+        value is a Monte Carlo estimate under keyed replicate streams with its standard error, \
+        it can be negative and it is not bounded by perfect information, because a signal can \
+        make every action that pays infeasible. Frozen acceptance boundary: rows -1, 1/2, 2 with \
+        masses 3/10, 1/2, 1/5, act paying state squared minus 1, hold paying 0 and act required \
+        to keep 65% of the belief on rows with state at most 1: the estimate agrees with the \
+        trapezoid quadrature of the predictive density times the best feasible posterior value \
+        within 4.5 reported standard errors. A posterior with no feasible action refuses. This \
+        record alone grants no causal or interval support. Publishes a point only; nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DesignExternalPosteriorRows,
+    states: "Can posterior rows supplied by a design engine be valued under the decision's own \
+        utilities and constraints? Estimand: expected value of sample information of an external \
+        design engine's posteriors over the retained prior rows, enumerated with their branch \
+        masses or simulated as equally weighted draws of its predictive law. Graph: Only an \
+        independently identified fixed-graph or declared structural-scenario contract; this \
+        composition cell does not identify a graph. Scope: Population, regime, horizon and \
+        source snapshot identities remain separately bound; the engine's identity, trust label \
+        and update mode are retained and never upgraded to native. Frozen acceptance boundary: an \
+        equally weighted two-state guess with posteriors 3/4 and 1/4 is worth EVSI 1/4 and EVPI \
+        1/2; over rows -1, 1/2, 2 with masses 3/10, 1/2, 1/5 and the chance constraint of the \
+        retained decision, branch masses 4/5 and 1/5 with posteriors (3/8, 5/8, 0) and (0, 0, 1) \
+        are worth -9/40. Posteriors that do not normalize, rows that differ from the prior, or \
+        branch masses that do not sum to one refuse. This record alone grants no causal or \
+        interval support. Publishes a point only; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::FallbackEvidenceNeeds,
     states: "What evidence would resolve the identification refusal retained by an opt-in \
         fallback? Estimand: Evidence obligations, next actions, candidate templates and optional \

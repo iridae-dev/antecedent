@@ -9789,3 +9789,30 @@ route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
 record = "design_based.fixed_graph_conditional_mechanism_sensitivity"
+
+[[routes]]
+route = "antecedent.design.aligned_posterior_decisions"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "four_row_response_and_benefit_joint_prior_with_a_binomial_signal_on_the_response"
+functional = "preposterior_evsi_and_evpi_with_the_terminal_utilities_replayed_on_every_posterior_row"
+guarantee = "exact_enumeration_over_retained_rows_under_the_retained_terminal_decision_point_only"
+limits = "Point-only: prior value 1/4, EVSI 3/16 and EVPI 1/2; a signal naming another retained prior, a differing terminal contract or a missing coordinate refuses; no causal or interval claim."
+notes = "A study signal updates the retained joint prior rows while the terminal utilities and constraints stay on the original rows."
+
+[[routes]]
+route = "antecedent.design.constrained_continuous_signal"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "three_row_joint_prior_with_a_chance_constraint_and_a_gaussian_mean_signal"
+functional = "preposterior_constrained_evsi_by_importance_weighted_reweighting_with_a_standard_error"
+guarantee = "monte_carlo_estimate_with_standard_error_within_quadrature_point_only"
+limits = "Point-only: the estimate agrees with trapezoid quadrature within 4.5 reported standard errors, can be negative and is not bounded by perfect information; a posterior with no feasible action refuses; no causal or interval claim."
+notes = "A continuous signal valued under the original constraint on each simulated posterior and replayed by re-simulation from the retained seed."
+
+[[routes]]
+route = "antecedent.design.external_posterior_rows"
+graph = "independently_identified_fixed_graph_contract_this_cell_identifies_no_graph"
+evidence = "two_state_guess_and_three_row_constrained_decision_with_a_design_engine_supplying_posterior_rows"
+functional = "expected_value_of_sample_information_of_supplied_posterior_rows_under_the_decisions_own_utilities_and_constraints"
+guarantee = "exact_enumeration_or_sample_mean_with_standard_error_externally_attested_never_native_point_only"
+limits = "Point-only: EVSI 1/4 and EVPI 1/2 on the guess, -9/40 on the constrained decision; an engine table that does not normalize, differs from the prior rows or leaves no feasible action refuses; the engine's model is never verified and its trust is never native; no causal or interval claim."
+notes = "Posterior rows supplied by a design engine are re-optimized under the original decision; the engine's identity, attestor and trust label travel with the receipt."
