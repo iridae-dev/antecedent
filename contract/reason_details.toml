@@ -19871,6 +19871,24 @@ codes = ["invalid_argument"]
 meaning = "A sequential contrast on a prepared temporal panel table names other assignment or outcome columns than the panel's two-decision projection, or a covariate in a role the preparation did not observe it in (baseline before the first decision, intermediate between the decisions)."
 
 [[detail]]
+id = "temporal_panel.longitudinal_histories_mismatch"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A longitudinal regime query on a prepared temporal panel table supplies an outcome, period count, treatment history, assignment or retention probabilities, or outcome observations that differ from the panel's event projection; build the query from the prepared histories."
+
+[[detail]]
+id = "temporal_panel.longitudinal_baseline_not_prior"
+family = "temporal_panel"
+codes = ["invalid_argument"]
+meaning = "A fitted longitudinal regime query on a prepared temporal panel table names a baseline covariate the preparation did not observe before the first decision; name a covariate observed before the first decision."
+
+[[detail]]
+id = "temporal_panel.independent_histories_unsupported"
+family = "temporal_panel"
+codes = ["route_not_supported"]
+meaning = "A history-match, temporal-effect, temporal-design, panel difference-in-differences or synthetic-control query supplies its own histories against a prepared temporal panel table, which binds only its own longitudinal, survival and sequential projections."
+
+[[detail]]
 id = "mechanism_revision.cancelled"
 family = "mechanism_revision"
 codes = ["cancelled_no_claim"]

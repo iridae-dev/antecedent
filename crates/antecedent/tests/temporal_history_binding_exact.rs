@@ -198,11 +198,12 @@ fn exact_cell_study(per_cell: u32, seed: u64) -> (LongitudinalRegimeQuery, Vec<f
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn exact_cell_retention_recovers_the_known_truth_where_complete_cases_are_biased() {
     antecedent::evidence_unit!("graphless", UNIT);
-    // 100 units per cell keep exactly 90 and 30: (90 * 6 / 0.45 + 30 * 3 / 0.15) / 400 = 4.5.
-    let (q, outcomes, result) = exact_cell_study(100, 12);
+    // 140 units per cell (560 subjects, above the route's row floor) keep exactly 126 and 42:
+    // (126 * 6 / 0.45 + 42 * 3 / 0.15) / 560 = 4.5.
+    let (q, outcomes, result) = exact_cell_study(140, 12);
     let weighted = result.longitudinal_regime().unwrap().value;
     assert!((weighted - 4.5).abs() < 1e-9, "{weighted}");
-    // Complete-case mean of the observed treated outcomes: (90 * 6 + 30 * 3) / 120.
+    // Complete-case mean of the observed treated outcomes: (126 * 6 + 42 * 3) / 168.
     let n = q.subject_ids.len();
     let treated: Vec<f64> = (0..n)
         .filter(|&i| q.treatment_history[i] && q.outcome_observed[i])

@@ -112,9 +112,7 @@ def test_survival_follow_up_is_censored_at_the_cutoff_and_never_beyond_it():
     # A horizon past the longest recorded follow-up (here the cutoff minus the decision time,
     # reached by the event-free treated units) refuses.
     with pytest.raises(CausalError, match="longest follow-up") as raised:
-        require_success(
-            ant.analyze(panel.survival_table(0, "death"), query=survival_query(tau=5))
-        )
+        require_success(ant.analyze(panel.survival_table(0, "death"), query=survival_query(tau=5)))
     assert raised.value.detail == reason_details.temporal_panel.SURVIVAL_HORIZON_PAST_FOLLOW_UP
     assert raised.value.reason_code == "invalid_argument"
 
@@ -234,9 +232,7 @@ def test_sequential_table_matches_the_unbound_contrast_and_the_pinned_reference(
         }
     )
     unbound = require_success(
-        ant.analyze(
-            plain, query=contrast_query(), refute="none", execution=ant.Execution(seed=3)
-        )
+        ant.analyze(plain, query=contrast_query(), refute="none", execution=ant.Execution(seed=3))
     )
     assert bound.sequential_contrast.contrast == pytest.approx(
         unbound.sequential_contrast.contrast, abs=1e-12
@@ -338,13 +334,14 @@ def test_observation_process_is_bound_to_the_preparation():
         replace(query, censoring_probabilities=((0.5,), (0.5,), (0.5,), (0.9,))),
         replace(query, censoring_probabilities=((1.0,),) * 4),
     ):
-        with pytest.raises(CausalError, match="longitudinal histories do not match"):
+        with pytest.raises(CausalError, match="longitudinal histories do not match") as raised:
             require_success(ant.analyze(table, query=altered))
+        assert raised.value.detail == reason_details.temporal_panel.LONGITUDINAL_HISTORIES_MISMATCH
     # A table bound before any censoring was declared cannot carry a censoring claim.
     complete = one_period_panel({k: v for k, v in SMALL.items() if k != "u3"}, retention=False)
     complete_inputs = complete.longitudinal_inputs("y")
     assert complete_inputs.outcome_observed == (True, True, True)
-    with pytest.raises(CausalError, match="longitudinal histories do not match"):
+    with pytest.raises(CausalError, match="longitudinal histories do not match") as raised:
         require_success(
             ant.analyze(
                 complete.study_table(0, "y"),
@@ -354,6 +351,57 @@ def test_observation_process_is_bound_to_the_preparation():
                 ),
             )
         )
+    assert raised.value.detail == reason_details.temporal_panel.LONGITUDINAL_HISTORIES_MISMATCH
+
+
+def exact_cell_panel(per_cell):
+    """``y = 1 + 2A + 3L`` with balanced noise of plus or minus one half, declared retention 0.9
+    for ``L = 1`` and 0.3 for ``L = 0``, and exactly nine tenths and three tenths of each cell
+    retained. The truth ``E[Y(1)]`` is 4.5."""
+    opportunities, events = [], []
+    for level in (1, 0):
+        probability = 0.9 if level else 0.3
+        kept = per_cell * 9 // 10 if level else per_cell * 3 // 10
+        for action in (0, 1):
+            for index in range(per_cell):
+                unit = f"L{level}A{action}-{index:03d}"
+                opportunities.append(Opportunity(unit, 0, 10, 20, True, (0, 1)))
+                events += [
+                    Event(f"{unit}-a", unit, 0, 10, "assignment", action, probability_one=0.5),
+                    Event(f"{unit}-r", unit, 0, 10, "retention", probability),
+                ]
+                if index < kept:
+                    noise = 0.5 if index % 2 else -0.5
+                    y = 1.0 + 2.0 * action + 3.0 * level + noise
+                    events.append(Event(f"{unit}-y", unit, 0, 20, "outcome", y, "y"))
+                else:
+                    events.append(Event(f"{unit}-c", unit, 0, 15, "censor", True))
+    return prepare_panel(opportunities, events, source_snapshot="cohort", time_origin=0, cutoff=20)
+
+
+def test_retention_weighted_value_and_interval_flow_from_a_prepared_panel_to_the_hand_scores():
+    per_cell = 140
+    panel = exact_cell_panel(per_cell)
+    inputs = panel.longitudinal_inputs("y")
+    n = 4 * per_cell
+    assert len(inputs.subject_ids) == n
+    result = require_success(
+        ant.analyze(panel.longitudinal_table("y"), query=regime_query(inputs, [True]))
+    )
+    fit = result.longitudinal_regime
+    # Observed regime-following subjects score y / (0.5 * retention); everyone else scores zero.
+    # 126 / 2 subjects at L = 1 sit at 5.5 and 6.5, 42 / 2 at L = 0 sit at 2.5 and 3.5.
+    sum_squares = 63 * (5.5**2 + 6.5**2) / 0.45**2 + 21 * (2.5**2 + 3.5**2) / 0.15**2
+    value = (63 * (5.5 + 6.5) / 0.45 + 21 * (2.5 + 3.5) / 0.15) / n
+    assert fit.value == pytest.approx(4.5, abs=1e-9) and value == pytest.approx(4.5, abs=1e-9)
+    hand_se = ((sum_squares - n * 4.5**2) / (n * (n - 1))) ** 0.5
+    assert fit.value_standard_error == pytest.approx(hand_se, abs=1e-12)
+    low, high = fit.value_interval_95
+    assert low == pytest.approx(4.5 - 1.959963984540054 * hand_se, abs=1e-9)
+    assert high == pytest.approx(4.5 + 1.959963984540054 * hand_se, abs=1e-9)
+    assert fit.support_status == "supported"
+    # The share of subjects that follow the regime and are observed.
+    assert fit.matched_observed_fraction == pytest.approx((126 + 42) / n)
 
 
 def test_no_action_failed_delivery_and_unobserved_outcome_stay_distinct():
@@ -371,9 +419,7 @@ def test_no_action_failed_delivery_and_unobserved_outcome_stay_distinct():
         Event("b-y", "b", 0, 20, "outcome", 2.0, "y"),
         Event("c-y", "c", 0, 20, "outcome", 3.0, "y"),
     ]
-    panel = prepare_panel(
-        opportunities, events, source_snapshot="cohort", time_origin=0, cutoff=20
-    )
+    panel = prepare_panel(opportunities, events, source_snapshot="cohort", time_origin=0, cutoff=20)
     inputs = panel.longitudinal_inputs("y")
     assert inputs.action_status == (
         ("no_action",),

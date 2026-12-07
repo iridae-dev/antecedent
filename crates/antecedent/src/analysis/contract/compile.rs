@@ -385,7 +385,11 @@ pub(crate) fn verify_temporal_panel_binding(
                 let outcome_name =
                     data.schema().get(query.outcome).ok().map(|variable| variable.name.as_ref());
                 if !baseline_safe {
-                    return Err(CausalError::Compile { message: "fitted longitudinal baseline must be observed before the first decision".into() });
+                    return Err(temporal_panel_refusal(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        antecedent_core::reason_details::temporal_panel::LONGITUDINAL_BASELINE_NOT_PRIOR,
+                        "fitted longitudinal baseline must be observed before the first decision",
+                    ));
                 }
                 let observation_history = query.observation_history.as_deref().unwrap_or(&[]);
                 if outcome_name != declaration["outcome"].as_str()
@@ -400,10 +404,11 @@ pub(crate) fn verify_temporal_panel_binding(
                         observation_history,
                     )
                 {
-                    return Err(CausalError::Compile {
-                        message: "longitudinal histories do not match temporal panel preparation"
-                            .into(),
-                    });
+                    return Err(temporal_panel_refusal(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        antecedent_core::reason_details::temporal_panel::LONGITUDINAL_HISTORIES_MISMATCH,
+                        "longitudinal histories do not match temporal panel preparation",
+                    ));
                 }
             }
             antecedent_core::CausalQuery::Survival(query) => {
@@ -504,7 +509,11 @@ pub(crate) fn verify_temporal_panel_binding(
             | antecedent_core::CausalQuery::TemporalDesign(_)
             | antecedent_core::CausalQuery::PanelDid(_)
             | antecedent_core::CausalQuery::SyntheticControl(_) => {
-                return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
+                return Err(temporal_panel_refusal(
+                    antecedent_core::reason_code!("route_not_supported"),
+                    antecedent_core::reason_details::temporal_panel::INDEPENDENT_HISTORIES_UNSUPPORTED,
+                    "temporal panel preparation cannot bind independently supplied longitudinal histories",
+                ));
             }
             _ => {}
         }
