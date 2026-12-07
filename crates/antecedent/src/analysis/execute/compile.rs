@@ -881,6 +881,9 @@ impl super::Study {
         previous: Option<&PhysicalExecutionPlan>,
         swapped: Option<&crate::planner::lowered::RetainedIdentification>,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
+        if let DataInput::Tabular(data) = &self.data {
+            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
+        }
         crate::analysis::lowering::refuse_reentry(ctx)?;
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "compile" });

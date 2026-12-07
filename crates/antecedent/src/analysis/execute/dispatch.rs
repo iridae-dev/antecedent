@@ -770,6 +770,9 @@ impl super::Study {
     }
 
     fn run_unnamed(&self, ctx: &ExecutionContext) -> Result<StudyResult, CausalError> {
+        if let DataInput::Tabular(data) = &self.data {
+            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
+        }
         crate::analysis::lowering::refuse_reentry(ctx)?;
         if crate::analysis::functional_validation::requested(self) {
             return crate::analysis::functional_validation::run_validated(self, ctx);

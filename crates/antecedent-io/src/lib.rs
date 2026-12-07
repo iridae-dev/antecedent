@@ -222,6 +222,7 @@ pub use antecedent_io_core::compiled_study;
 pub use antecedent_io_core::composition_verification_artifact;
 pub use antecedent_io_core::cross_world_execution_artifact;
 pub use antecedent_io_core::joint_law_propagation_artifact;
+pub use antecedent_io_core::longitudinal_history_digest;
 pub use antecedent_io_core::method_provenance;
 pub use antecedent_io_core::observation_query_artifact;
 pub use antecedent_io_core::pag_identification;

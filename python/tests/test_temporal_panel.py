@@ -243,7 +243,7 @@ def test_bound_table_snapshot_and_replay_bind_source_and_preparation_identity():
         require_success(ant.load(artifact, expected={"data_snapshot_id": other.data_snapshot_id}))
 
 
-def test_bound_table_refuses_independent_longitudinal_histories():
+def test_bound_longitudinal_inputs_replay_and_refuse_changed_histories():
     import antecedent as ant
     from antecedent.errors import CausalError
     from antecedent.outcomes import require_success
@@ -259,7 +259,169 @@ def test_bound_table_refuses_independent_longitudinal_histories():
         treatment_probabilities=inputs.treatment_probabilities,
         subject_ids=inputs.subject_ids,
     )
-    with pytest.raises(
-        CausalError, match="cannot bind independently supplied longitudinal histories"
+    table = panel.study_table(0, "y")
+    result = require_success(ant.analyze(table, query=query))
+    assert result.longitudinal_regime.value == pytest.approx(4.0)
+    assert result.data_snapshot_id == result.study.inspect().data_snapshot_id
+    encoded = bytes(result.export())
+    loaded = require_success(
+        ant.load(encoded, expected={"data_snapshot_id": result.data_snapshot_id})
+    )
+    assert loaded.inspect().data_snapshot_id == result.data_snapshot_id
+
+    for altered in (
+        replace(query, treatment_history=((0,), (0,))),
+        replace(query, treatment_probabilities=((0.6,), (0.5,))),
+        replace(query, subject_ids=("b", "a")),
+        replace(query, outcome="assignment"),
+        replace(query, outcome_observed=(False, True)),
+        replace(query, censoring_probabilities=((0.5,), (1.0,))),
     ):
-        require_success(ant.analyze(panel.study_table(0, "y"), query=query))
+        with pytest.raises(CausalError, match="longitudinal histories do not match"):
+            require_success(ant.analyze(table, query=altered))
+
+
+def test_bound_longitudinal_query_rejects_histories_from_other_preparation():
+    import antecedent as ant
+    from antecedent.errors import CausalError
+    from antecedent.outcomes import require_success
+    from antecedent.regimes import LongitudinalRegime
+
+    opportunities, events = fixture()
+    original = prepare(opportunities, events)
+    changed_events = [replace(e, probability_one=0.6) if e.event_id == "a-a" else e for e in events]
+    different = prepare_panel(
+        opportunities, changed_events, source_snapshot="other", time_origin=0, cutoff=20
+    )
+    a, b = original.longitudinal_inputs("y"), different.longitudinal_inputs("y")
+    assert a.outcomes == b.outcomes and a.treatment_history == b.treatment_history
+    wrong = LongitudinalRegime(
+        outcome="y",
+        treatment_history=a.treatment_history,
+        actions=[True],
+        treatment_probabilities=a.treatment_probabilities,
+        subject_ids=a.subject_ids,
+    )
+    with pytest.raises(CausalError, match="longitudinal histories do not match"):
+        require_success(ant.analyze(different.study_table(0, "y"), query=wrong))
+
+
+def test_two_period_bound_longitudinal_history_uses_each_actual_event():
+    import antecedent as ant
+    from antecedent.errors import CausalError
+    from antecedent.outcomes import require_success
+    from antecedent.regimes import LongitudinalRegime
+
+    opportunities, events = [], []
+    for i, history in enumerate(((0, 0), (0, 1), (1, 0), (1, 1))):
+        unit = f"subject-{i}"
+        for period, assignment in enumerate(history):
+            decision = 10 + 10 * period
+            opportunities.append(Opportunity(unit, period, decision, decision + 9, True, (0, 1)))
+            events.append(
+                Event(
+                    f"{unit}-a{period}",
+                    unit,
+                    period,
+                    decision,
+                    "assignment",
+                    assignment,
+                    probability_one=0.5,
+                )
+            )
+        events.append(
+            Event(f"{unit}-y", unit, 1, 29, "outcome", 4.0 if history == (1, 1) else 0.0, "y")
+        )
+    panel = prepare_panel(
+        opportunities, events, source_snapshot="two-period", time_origin=0, cutoff=30
+    )
+    inputs = panel.longitudinal_inputs("y")
+    query = LongitudinalRegime(
+        outcome="y",
+        treatment_history=inputs.treatment_history,
+        actions=[True, True],
+        treatment_probabilities=inputs.treatment_probabilities,
+        subject_ids=inputs.subject_ids,
+    )
+    result = require_success(ant.analyze(panel.study_table(1, "y"), query=query))
+    assert result.longitudinal_regime.value == pytest.approx(4.0)
+    altered = [list(row) for row in inputs.treatment_probabilities]
+    altered[0][0] = 0.6
+    with pytest.raises(CausalError, match="longitudinal histories do not match"):
+        require_success(
+            ant.analyze(
+                panel.study_table(1, "y"), query=replace(query, treatment_probabilities=altered)
+            )
+        )
+
+
+def test_fitted_longitudinal_baseline_must_predate_first_decision():
+    import antecedent as ant
+    from antecedent.errors import CausalError
+    from antecedent.outcomes import require_success
+    from antecedent.regimes import FittedRegimeQ, LongitudinalRegime
+
+    opportunities, events, folds = [], [], []
+    for i in range(256):
+        unit = f"subject-{i:03}"
+        index = i // 16 * 16 + (i % 2) * 8 + i // 2 % 8
+        history = (index & 1, (index >> 1) & 1)
+        baseline = (index >> 2) & 1
+        folds.append(i % 2)
+        for period, assignment in enumerate(history):
+            decision = 10 + 10 * period
+            opportunities.append(Opportunity(unit, period, decision, decision + 9, True, (0, 1)))
+            events.append(
+                Event(
+                    f"{unit}-a{period}",
+                    unit,
+                    period,
+                    decision,
+                    "assignment",
+                    assignment,
+                    probability_one=0.5,
+                )
+            )
+        events.append(Event(f"{unit}-x", unit, 1, 9, "covariate", float(baseline), "baseline"))
+        events.append(
+            Event(
+                f"{unit}-y",
+                unit,
+                1,
+                29,
+                "outcome",
+                1.0 + history[0] + 2.0 * history[1] + 3.0 * baseline,
+                "y",
+            )
+        )
+
+    def panel(records):
+        return prepare_panel(
+            opportunities, records, source_snapshot="baseline-fixture", time_origin=0, cutoff=30
+        )
+
+    early = panel(events)
+    inputs = early.longitudinal_inputs("y")
+    query = LongitudinalRegime(
+        outcome="y",
+        method="fitted_g_formula",
+        fitted_q=FittedRegimeQ("baseline", bootstrap_replicates=99),
+        treatment_history=inputs.treatment_history,
+        actions=[True, True],
+        treatment_probabilities=inputs.treatment_probabilities,
+        subject_ids=inputs.subject_ids,
+        fold_ids=folds,
+    )
+    result = require_success(
+        ant.analyze(early.study_table(1, "y", covariates=("baseline",)), query=query)
+    )
+    assert result.longitudinal_regime.value == pytest.approx(5.5)
+    loaded = require_success(
+        ant.load(bytes(result.export()), expected={"data_snapshot_id": result.data_snapshot_id})
+    )
+    assert loaded.inspect().data_snapshot_id == result.data_snapshot_id
+    late = panel([replace(e, time=19) if e.kind == "covariate" else e for e in events])
+    with pytest.raises(CausalError, match="baseline must be observed before the first decision"):
+        require_success(
+            ant.analyze(late.study_table(1, "y", covariates=("baseline",)), query=query)
+        )

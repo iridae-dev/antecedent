@@ -262,71 +262,19 @@ impl TableSnapshot {
         outcome: &str,
         covariates: Vec<String>,
     ) -> PyResult<Self> {
+        if request.len() > 64 * 1024 * 1024 {
+            return Err(crate::value_err("panel input bounds exceeded"));
+        }
         let raw: serde_json::Value =
             serde_json::from_str(request).map_err(|e| crate::value_err(e.to_string()))?;
-        let prepared =
-            antecedent::analysis::temporal_panel::prepare(&raw).map_err(crate::value_err)?;
-        let rows =
-            prepared["rows"].as_array().ok_or_else(|| crate::value_err("invalid prepared rows"))?;
-        let selected: Vec<_> = rows
-            .iter()
-            .filter(|r| {
-                r["opportunity"]["eligible"] == true
-                    && r["opportunity"]["period"].as_i64() == Some(period)
-            })
-            .collect();
-        if selected.is_empty() || selected.len() != self.data.row_count() {
-            return Err(crate::value_err("prepared projection row mismatch"));
-        }
-        let mut names = vec!["assignment".to_owned(), outcome.to_owned()];
-        names.extend(covariates.iter().cloned());
-        if self
-            .data
-            .schema()
-            .variables()
-            .iter()
-            .map(|v| v.name.as_ref())
-            .ne(names.iter().map(String::as_str))
-        {
-            return Err(crate::value_err("prepared projection schema mismatch"));
-        }
-        for (index, name) in names.iter().enumerate() {
-            let id = VariableId::from_raw(
-                u32::try_from(index).map_err(|_| crate::value_err("projection too wide"))?,
-            );
-            let actual = self.data.float64_values(id).map_err(crate::py_err)?;
-            for (row, value) in selected.iter().zip(actual) {
-                let expected = if index == 0 {
-                    if row["assignment"].as_i64().is_some_and(|x| x.unsigned_abs() > (1_u64 << 53))
-                    {
-                        return Err(crate::value_err(
-                            "numeric assignment cannot be represented exactly",
-                        ));
-                    }
-                    row["assignment"].as_f64()
-                } else {
-                    let section = if index == 1 { "outcomes" } else { "covariates" };
-                    row[section]
-                        .as_array()
-                        .and_then(|values| values.iter().find(|v| v[0].as_str() == Some(name)))
-                        .and_then(|v| v[1].as_f64())
-                };
-                if expected != Some(value) {
-                    return Err(crate::value_err("prepared projection values mismatch"));
-                }
-            }
-        }
-        let lineage = antecedent::data::PreparationLineage {
-            source_snapshot: raw["source_snapshot"]
-                .as_str()
-                .ok_or_else(|| crate::value_err("source snapshot missing"))?
-                .into(),
-            declaration: Some(serde_json::json!({"kind":"temporal_panel.v1", "time_origin":raw["time_origin"], "cutoff":raw["cutoff"], "period":period, "outcome":outcome, "covariates":covariates}).to_string().into()),
-            preparation_identity: prepared["identity"]
-                .as_str()
-                .ok_or_else(|| crate::value_err("preparation identity missing"))?
-                .into(),
-        };
+        let lineage = antecedent::analysis::temporal_panel::bind_numeric_projection(
+            &raw,
+            period,
+            outcome,
+            &covariates,
+            &self.data,
+        )
+        .map_err(crate::value_err)?;
         Ok(Self {
             data: Arc::new((*self.data).clone().with_preparation_lineage(lineage)),
             copied_bytes: self.copied_bytes,

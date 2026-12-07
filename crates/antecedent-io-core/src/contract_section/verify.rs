@@ -2050,6 +2050,9 @@ pub(in crate::contract_section) fn verify_stored_payloads(
 ) -> Vec<ContractReason> {
     let mut unresolved = Vec::new();
     note_stored_payload_identities(contract, &mut unresolved);
+    if !temporal_preparation_matches(contract) {
+        unresolved.push(ContractReason::IdentitiesDataSnapshot);
+    }
     note_functional_program_payload(contract, &mut unresolved);
     let frontdoor =
         contract.program.as_ref().and_then(|item| item.checked_frontdoor_lowering.as_ref());
@@ -2085,6 +2088,66 @@ pub(in crate::contract_section) fn verify_stored_payloads(
         _ => unresolved.push(ContractReason::ContractSeal),
     }
     unresolved
+}
+
+// A retained event-panel declaration must agree with the stored longitudinal
+// query, even if a caller re-seals a mutated artifact.
+fn temporal_preparation_matches(contract: &AnalysisResultContractWire) -> bool {
+    let Some(preparation) =
+        contract.data_snapshot.as_ref().and_then(|snapshot| snapshot.preparation.as_ref())
+    else {
+        return true;
+    };
+    let Some(declaration) = preparation
+        .declaration
+        .as_deref()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok())
+    else {
+        return true;
+    };
+    if declaration["kind"] != "temporal_panel.v1" {
+        return true;
+    }
+    match &contract.target.query {
+        CausalQueryWire::LongitudinalRegime(query) => {
+            let binding = &declaration["longitudinal"];
+            let Some(name) = usize::try_from(query.outcome)
+                .ok()
+                .and_then(|i| contract.target.schema.variables.get(i))
+                .map(|v| v.name.as_str())
+            else {
+                return false;
+            };
+            let Ok(digest) = crate::identity::longitudinal_history_digest(
+                query.periods,
+                &query.subject_ids,
+                &query.treatment_history,
+                &query.treatment_probabilities,
+            ) else {
+                return false;
+            };
+            let baseline_safe = query.fitted_q.as_ref().is_none_or(|fit| {
+                usize::try_from(fit.baseline).ok()
+                    .and_then(|i| contract.target.schema.variables.get(i))
+                    .is_some_and(|variable| declaration["baseline_before_first_decision"].as_array()
+                        .is_some_and(|values| values.iter().any(|value| value.as_str() == Some(variable.name.as_str()))))
+            });
+            baseline_safe && Some(name) == declaration["outcome"].as_str()
+                && binding["periods"].as_u64() == u64::try_from(query.periods).ok()
+                && binding["history_digest"].as_str() == Some(digest.as_str())
+                && query.outcome_observed.iter().all(|value| *value)
+                && query.censoring_probabilities.iter().all(|value| *value == 1.0)
+                && query.observation_history.iter().all(|value| *value)
+        }
+        CausalQueryWire::SequentialContrast(_)
+        | CausalQueryWire::HistoryMatch(_)
+        | CausalQueryWire::TemporalEffect { .. }
+        | CausalQueryWire::TemporalDesign(_)
+        | CausalQueryWire::PanelDid(_)
+        | CausalQueryWire::Survival(_)
+        | CausalQueryWire::SyntheticControl(_) => false,
+        _ => true,
+    }
 }
 
 /// Verify the reasoning slots and top-level payload identities.

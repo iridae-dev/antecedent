@@ -296,3 +296,25 @@ pub fn data_snapshot_digest(wire: &DataSnapshotIdentityWire) -> Result<SemanticD
     }
     digest_wire(IdentityDomain::DataSnapshot, wire)
 }
+
+/// Digest subject-major longitudinal observations for a preparation binding.
+/// # Errors
+/// Invalid dimensions, nonfinite probabilities or serialization failure.
+pub fn longitudinal_history_digest(
+    periods: usize,
+    subject_ids: &[String],
+    actions: &[bool],
+    probabilities: &[f64],
+) -> Result<String, IoError> {
+    if periods == 0
+        || subject_ids.is_empty()
+        || actions.len() != probabilities.len()
+        || subject_ids.len().checked_mul(periods) != Some(actions.len())
+        || probabilities.iter().any(|p| !p.is_finite())
+    {
+        return Err(IoError::Convert("invalid longitudinal history dimensions".into()));
+    }
+    let body = serde_json::json!({"version":1,"periods":periods,"subject_ids":subject_ids,"actions":actions,"probabilities":probabilities});
+    let bytes = serde_json::to_vec(&body).map_err(|e| IoError::Convert(e.to_string()))?;
+    Ok(antecedent_core::blake3_hex(&bytes))
+}

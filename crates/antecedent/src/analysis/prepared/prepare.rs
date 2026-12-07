@@ -177,6 +177,9 @@ impl Study {
         previous: Option<&PhysicalExecutionPlan>,
         swapped: Option<&crate::planner::lowered::RetainedIdentification>,
     ) -> Result<PreparedStudy, CausalError> {
+        if let DataInput::Tabular(data) = &self.data {
+            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
+        }
         // A functional query under cheap or full validation is prepared as the same query at
         // validation none: its program is the one every refit re-executes, and the handle keeps
         // the requested suite so each estimate validates (see `functional_validation`).

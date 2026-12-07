@@ -306,12 +306,19 @@ query = LongitudinalRegime(
 
 `study_table` can be passed to an ordinary study with its own graph, query and
 assumptions. Its native-checked cells and preparation declaration are bound to the
-compiled tabular data snapshot and retained in the result. The generic lineage is
+compiled data snapshot and retained in the result. The generic lineage is
 caller-attested; this does not authenticate the named source. `columns` and `inputs`
-are conventional, unbound projections. The bound table refuses longitudinal and
-other temporal queries with independently supplied histories until their equality
-with the prepared events can be checked; use the unbound projection when making
-such a query and retain its separate provenance. The tabular adapter selects units eligible in the
+are conventional, unbound projections. The bound table can also be supplied to a
+`LongitudinalRegime` query: native compilation checks the subject IDs, binary
+assignments and assignment probabilities against the event-derived complete
+histories, and checks the named terminal outcome. This bounded route requires
+complete uncensored follow-up and censoring probabilities of one. A mismatch
+refuses; other temporal query families remain refused until their supplied histories
+can be checked. A fitted g-formula baseline must have been observed before each
+subject's first decision, even if it is projected with a later period. These checks
+do not validate separately supplied policy inputs, dynamic-rule implementation,
+Q predictions or reward predictions, and do not establish that declared
+probabilities were used in a randomized design. The tabular adapter selects units eligible in the
 requested period and refuses missing selected values; the longitudinal adapter
 requires complete balanced eligible histories. Neither fills missing values. The
 recorded probability is the caller's conditional probability of action 1; it is

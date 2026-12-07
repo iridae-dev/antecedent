@@ -323,32 +323,91 @@ pub(super) fn cross_product_moments_wire(
     Ok(None)
 }
 
+/// Recheck a temporal panel's input-history binding before a plan or click runs.
+pub(crate) fn verify_temporal_panel_binding(
+    study: &Study,
+    data: &antecedent_data::TabularData,
+) -> Result<(), CausalError> {
+    // A temporal-panel table can bind a longitudinal query only when the
+    // independently supplied query histories equal the native event projection.
+    if let Some(declaration) =
+        data.preparation_lineage().and_then(|lineage| lineage.declaration.as_deref())
+        && let Ok(declaration) = serde_json::from_str::<serde_json::Value>(declaration)
+        && declaration["kind"] == "temporal_panel.v1"
+    {
+        match &study.query {
+            antecedent_core::CausalQuery::LongitudinalRegime(query) => {
+                let binding = &declaration["longitudinal"];
+                let subjects: Vec<String> =
+                    query.subject_ids.iter().map(ToString::to_string).collect();
+                let digest = antecedent_io::longitudinal_history_digest(
+                    query.periods,
+                    &subjects,
+                    &query.treatment_history,
+                    &query.treatment_probabilities,
+                )
+                .map_err(|_| CausalError::Compile {
+                    message: "invalid longitudinal histories for temporal panel preparation".into(),
+                })?;
+                let baseline_safe = match &query.method {
+                    antecedent_core::LongitudinalRegimeMethod::FittedGFormula(fit) => {
+                        let name = data
+                            .schema()
+                            .get(fit.baseline)
+                            .ok()
+                            .map(|variable| variable.name.as_ref());
+                        name.is_some_and(|name| {
+                            declaration["baseline_before_first_decision"].as_array().is_some_and(
+                                |values| values.iter().any(|value| value.as_str() == Some(name)),
+                            )
+                        })
+                    }
+                    _ => true,
+                };
+                let outcome_name =
+                    data.schema().get(query.outcome).ok().map(|variable| variable.name.as_ref());
+                if !baseline_safe {
+                    return Err(CausalError::Compile { message: "fitted longitudinal baseline must be observed before the first decision".into() });
+                }
+                if outcome_name != declaration["outcome"].as_str()
+                    || binding["periods"].as_u64() != u64::try_from(query.periods).ok()
+                    || binding["history_digest"].as_str() != Some(digest.as_str())
+                    || query.outcome_observed.iter().any(|observed| !observed)
+                    || query.censoring_probabilities.iter().any(|probability| *probability != 1.0)
+                    || query
+                        .observation_history
+                        .as_ref()
+                        .is_some_and(|history| history.iter().any(|observed| !observed))
+                {
+                    return Err(CausalError::Compile {
+                        message: "longitudinal histories do not match temporal panel preparation"
+                            .into(),
+                    });
+                }
+            }
+            antecedent_core::CausalQuery::SequentialContrast(_)
+            | antecedent_core::CausalQuery::HistoryMatch(_)
+            | antecedent_core::CausalQuery::TemporalEffect(_)
+            | antecedent_core::CausalQuery::TemporalDesign(_)
+            | antecedent_core::CausalQuery::PanelDid(_)
+            | antecedent_core::CausalQuery::Survival(_)
+            | antecedent_core::CausalQuery::SyntheticControl(_) => {
+                return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Add `study`'s data snapshot to program payloads already compiled for it.
 pub(super) fn contract_payloads(
     program: Arc<ProgramPayloads>,
     study: &Study,
     prepared: Option<&PreparedStudy>,
 ) -> Result<ContractPayloads, CausalError> {
-    // Inline histories are independently supplied query inputs. Until their row-wise
-    // equality with event preparation is checked, do not imply they came from it.
-    if matches!(
-        study.query,
-        antecedent_core::CausalQuery::LongitudinalRegime(_)
-            | antecedent_core::CausalQuery::SequentialContrast(_)
-            | antecedent_core::CausalQuery::HistoryMatch(_)
-            | antecedent_core::CausalQuery::TemporalEffect(_)
-            | antecedent_core::CausalQuery::TemporalDesign(_)
-            | antecedent_core::CausalQuery::PanelDid(_)
-            | antecedent_core::CausalQuery::Survival(_)
-            | antecedent_core::CausalQuery::SyntheticControl(_)
-    ) && let DataInput::Tabular(data) = &study.data
-        && data
-            .preparation_lineage()
-            .and_then(|lineage| lineage.declaration.as_deref())
-            .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
-            .is_some_and(|v| v["kind"] == "temporal_panel.v1")
-    {
-        return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
+    if let DataInput::Tabular(data) = &study.data {
+        verify_temporal_panel_binding(study, data)?;
     }
     let mut data_snapshot = data_snapshot_wire(
         &study.data,

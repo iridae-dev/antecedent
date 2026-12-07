@@ -174,6 +174,7 @@ impl PreparedStudy {
         shared: Option<Arc<crate::analysis::batch::SharedBatchDesign>>,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
+        crate::analysis::contract::verify_temporal_panel_binding(&self.analysis, data)?;
         if !self.materialized {
             return self.materialize(ctx)?.estimate_with_shared(data, shared, ctx);
         }

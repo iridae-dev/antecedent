@@ -84,7 +84,7 @@ _FAMILIES = (
         'Compiles the routed study, and returns its physical plan before running it', 'prepared',
         (
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -108,7 +108,7 @@ _FAMILIES = (
             ('execute/compile_preference/structures.rs', None, 'compile_structure', '99cf6f8ee843e29992d471f94e204f748a01d8c4db344a8387b4fe55cbe92501'),
             ('execute/compile_preference/atoms.rs', None, 'compile_posterior', '5598ddf75bf6ea05a126e0ee9f8b58b37aacaa793317b1cd131f4ecbfc249629'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -128,7 +128,7 @@ _FAMILIES = (
         (
             ('execute/compile_robust.rs', None, 'compile', '7026a6906309a442d883448362c7885615fd4f8ef692a044cf64958f981f0f5e'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -143,7 +143,7 @@ _FAMILIES = (
             ('execute/compile_decision.rs', 'Study', 'decision_plan', '35ea77a3b90f511affa36e5a774649be661bdadb101029a7a27f5b22849aaefb'),
             ('execute/compile_decision.rs', 'Study', 'evsi_plan', '0fe996be22329d8a41ab12310d669f8f46965b631b64074934adf4772842ef05'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -159,7 +159,7 @@ _FAMILIES = (
             ('execute/compile_planning.rs', None, 'planning_program', '8040bcc2448887558f4e3c4103cd01484c2b80674e1c5d1164dbac422b0ff8ed'),
             ('execute/compile_planning.rs', None, 'lower_planning', '7c0b8c623f4e324812cdf2c7738c331d3266a6c8149d9d13ff6768a284cc1280'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -186,7 +186,7 @@ _FAMILIES = (
         (
             ('compiled_discovered_transport.rs', None, 'lower', 'dfb572658d49f3f6e59e7aa6691ffc39135bdf9b5e8792f3f0908b4fedb496e8'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -450,7 +450,7 @@ _FAMILIES = (
             ('execute/compile.rs', 'super::Study', 'compile', 'c8d90a0b5c774f62f9bde60d3d117085c345b0a2e0b34d8e791a5be58708df68'),
             ('crates/antecedent/src/planner/plan_view.rs', 'PlanView', 'of_plan', '9dafe3984d79816a879f51adba79d45f584839cd34490af2c982a7475917c060'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
@@ -559,7 +559,7 @@ _FAMILIES = (
             ('crates/antecedent-design/src/failure_routes.rs', None, 'failure_routes', '270c6c8e045fcca67507353389d3b8410c3a7995c5ea25636eb5580a4260c2f0'),
             ('crates/antecedent-design/src/candidate_generation.rs', None, 'generate_candidates', '840ef2634b11413d341abfaa9aa049f0f20bc4125fe02b3591b36320bc61dca4'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
+            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', '68dbb8433485f11327ed884b3ddadfbfba8bda7b2f0d5cd9428992ca808bb0a9'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
         ),
         {
