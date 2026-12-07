@@ -286,6 +286,14 @@ fn input_digest(input: &MeasurementInput) -> [u8; 32] {
                 .reals(covariates)
                 .word(*covariate_count as u64);
         }
+        MeasurementInput::BinaryPrevalenceRows { source } => {
+            variant(&mut writer, "binary_prevalence_rows")
+                .text(&source.namespace)
+                .word(source.rows.len() as u64);
+            for (key, value) in &source.rows {
+                writer.text(key).word(u64::from(*value));
+            }
+        }
         MeasurementInput::BinaryPrevalence { events, total } => {
             variant(&mut writer, "binary_prevalence").word(*events).word(*total);
         }

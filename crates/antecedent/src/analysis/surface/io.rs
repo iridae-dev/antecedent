@@ -597,7 +597,7 @@ pub mod measured_inference {
 }
 /// Items of `antecedent-io::measurement_model_wire`.
 pub mod measurement_model_wire {
-    pub use antecedent_io::measurement_model_wire::model_from_wire;
+    pub use antecedent_io::measurement_model_wire::{BinaryObservationRows, model_from_wire};
 }
 /// The unit an exported analysis result ran under, read back as its measurement (ADR 0045).
 pub mod measurement_unit_section {

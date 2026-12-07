@@ -19,10 +19,10 @@ HELD_OUT = ((1, 1), (0, 1), (1, 0), (0, 0), (1, 1), (0, 0), (1, 1), (0, 0))
 # Each pair is (true stated preference, recorded survey response).
 MEASUREMENT_VALIDATION = ((0, 0), (0, 1), (0, 0), (0, 0), (1, 1), (1, 0), (1, 1), (1, 1))
 SURVEY = (0, 0, 0, 0, 1, 1, 1, 1)
-TRAIN_IDS = pa.keys("people", range(8))
-HELD_IDS = pa.keys("people", range(8, 16))
-MEASUREMENT_IDS = pa.keys("people", range(16, 24))
-SURVEY_IDS = pa.keys("people", range(24, 32))
+TRAIN_IDS = pa.keys("people", map(str, range(8)))
+HELD_IDS = pa.keys("people", map(str, range(8, 16)))
+MEASUREMENT_IDS = pa.keys("people", map(str, range(16, 24)))
+SURVEY_IDS = pa.keys("people", map(str, range(24, 32)))
 
 
 def assess_held_out(*, fit_ids=TRAIN_IDS, target=None):
@@ -97,7 +97,9 @@ def measurement_transport(*, include_invariance=True, include_inputs=False):
         mm.transport_measurement_model(
             [model],
             analysis,
-            mm.BinaryPrevalenceData(sum(SURVEY), len(SURVEY)),
+            mm.BinaryPrevalenceRows(
+                "people", [(str(24 + i), bool(value)) for i, value in enumerate(SURVEY)]
+            ),
             structure=structure,
         )
     )

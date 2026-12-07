@@ -241,6 +241,10 @@ enum ReplayWire {
         total: u64,
         arm_id: Option<String>,
     },
+    BinaryPrevalenceRows {
+        source: BinaryObservationRows,
+        arm_id: Option<String>,
+    },
     BinaryRiskDifference {
         exposed_arm_id: String,
         unexposed_arm_id: String,
@@ -307,6 +311,47 @@ pub enum CategoricalReplayFunctional {
     },
 }
 
+/// Actual binary observations and stable participant keys retained by the producer.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BinaryObservationRows {
+    /// Namespace shared with other observation-bearing sources.
+    pub namespace: String,
+    /// Ordered participant keys and their actual recorded binary responses.
+    pub rows: Vec<(String, bool)>,
+}
+
+impl BinaryObservationRows {
+    /// Validate the complete source and derive its canonical row identity.
+    ///
+    /// # Errors
+    /// Empty, oversized or duplicate participant identities.
+    pub fn identity(&self) -> Result<SemanticDigest, IoError> {
+        if self.namespace.trim().is_empty()
+            || self.namespace.len() > 256
+            || self.rows.is_empty()
+            || self.rows.len() > 100_000
+        {
+            return Err(convert("invalid binary observation source"));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let mut writer =
+            antecedent_core::CanonicalWriter::new("antecedent.measurement.binary_rows.v1");
+        writer.text(&self.namespace).word(self.rows.len() as u64);
+        for (key, value) in &self.rows {
+            if key.trim().is_empty() || key.len() > 256 || !seen.insert(key) {
+                return Err(convert("invalid or duplicate binary observation key"));
+            }
+            let id = antecedent_contract::evidence_ledger::ObservationId::from_key(
+                &self.namespace,
+                key.as_bytes(),
+            );
+            writer.text(&id.to_hex()).word(u64::from(*value));
+        }
+        Ok(SemanticDigest::from_bytes(writer.finish()))
+    }
+}
+
 /// The sufficient inputs of a corrected functional.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -325,6 +370,13 @@ pub enum MeasurementReplay {
         /// Units observed.
         total: u64,
         /// Arm whose rates apply, for a differential model.
+        arm_id: Option<String>,
+    },
+    /// Corrected prevalence from the original, row-identified observations.
+    BinaryPrevalenceRows {
+        /// Participant identities and recorded values.
+        source: BinaryObservationRows,
+        /// Arm whose rates apply, when the model is differential.
         arm_id: Option<String>,
     },
     /// Corrected risk difference from the observed two-by-two counts.
@@ -765,6 +817,9 @@ fn replay_to_wire(replay: &MeasurementReplay) -> ReplayWire {
         MeasurementReplay::BinaryPrevalence { events, total, arm_id } => {
             ReplayWire::BinaryPrevalence { events: *events, total: *total, arm_id: arm_id.clone() }
         }
+        MeasurementReplay::BinaryPrevalenceRows { source, arm_id } => {
+            ReplayWire::BinaryPrevalenceRows { source: source.clone(), arm_id: arm_id.clone() }
+        }
         MeasurementReplay::BinaryRiskDifference { exposed_arm_id, unexposed_arm_id, table } => {
             ReplayWire::BinaryRiskDifference {
                 exposed_arm_id: exposed_arm_id.clone(),
@@ -821,6 +876,12 @@ fn replay_from_wire(wire: &ReplayWire) -> Result<MeasurementReplay, IoError> {
             MeasurementReplay::BinaryPrevalence {
                 events: *events,
                 total: *total,
+                arm_id: arm_id.clone(),
+            }
+        }
+        ReplayWire::BinaryPrevalenceRows { source, arm_id } => {
+            MeasurementReplay::BinaryPrevalenceRows {
+                source: source.clone(),
                 arm_id: arm_id.clone(),
             }
         }
@@ -1001,6 +1062,20 @@ pub fn replay_values(
                 rows: 0,
                 functional_id: "linear_coefficient",
             })
+        }
+        (
+            MeasurementReplay::BinaryPrevalenceRows { source, arm_id },
+            parameters @ MeasurementParameters::Binary { .. },
+        ) => {
+            source.identity()?;
+            let events = source.rows.iter().filter(|(_, value)| *value).count() as u64;
+            let ordinary = MeasurementReplay::BinaryPrevalence {
+                events,
+                total: source.rows.len() as u64,
+                arm_id: arm_id.clone(),
+            };
+            let _ = parameters;
+            replay_values(model, &ordinary)
         }
         (
             MeasurementReplay::BinaryPrevalence { events, total, arm_id },
@@ -1196,6 +1271,11 @@ fn validate_metadata(meta: &MeasurementModelMetadata) -> Result<(), IoError> {
     }
     let replay = replay_from_wire(&result.replay)?;
     let values = replay_values(&model, &replay)?;
+    if let MeasurementReplay::BinaryPrevalenceRows { source, .. } = &replay {
+        if source.identity()? != record.data_identity {
+            return Err(refused("binary observation rows differ from their data identity"));
+        }
+    }
     let rows_ok = values.rows == 0 || values.rows == record.rows;
     // A posterior-mean substitution has no uncorrected counterpart: the fit on
     // the posterior means *is* the correction, so its record carries none. The

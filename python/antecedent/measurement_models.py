@@ -123,6 +123,7 @@ __all__ = [
     "TransportedMeasurementEstimate",
     "BinaryParameters",
     "BinaryPrevalenceData",
+    "BinaryPrevalenceRows",
     "BinaryRates",
     "CategoricalData",
     "CategoricalParameters",
@@ -793,6 +794,17 @@ class BinaryPrevalenceData:
 
 
 @dataclass(frozen=True, slots=True)
+class BinaryPrevalenceRows:
+    """Original binary observations and stable participant keys in one namespace."""
+
+    namespace: str
+    rows: Sequence[tuple[str, bool]]
+
+    def to_wire(self) -> dict[str, Any]:
+        return {"kind": "binary_prevalence_rows", "namespace": self.namespace, "rows": list(self.rows)}
+
+
+@dataclass(frozen=True, slots=True)
 class RiskDifferenceData:
     """Observed events and totals of two arms, for a corrected risk difference."""
 
@@ -1020,6 +1032,7 @@ MeasurementData = (
     ClassicalLinearData
     | RepeatedLinearData
     | BinaryPrevalenceData
+    | BinaryPrevalenceRows
     | RiskDifferenceData
     | CategoricalData
     | LatentPosteriorData
@@ -1615,6 +1628,12 @@ class ConsumedMeasurement(ScientificResult):
                 )
             }
         )
+
+    @property
+    def observation_ids(self) -> tuple[str, ...] | None:
+        """Native producer-bound participant identities, or None for aggregate-only artifacts."""
+        ids = self._handle.observation_ids()
+        return None if ids is None else tuple(ids)
 
     def covers_data_identity(self, identity: str) -> bool:
         """Whether the stored result was computed from data with this identity."""

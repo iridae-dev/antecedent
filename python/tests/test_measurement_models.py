@@ -122,6 +122,50 @@ def assert_refusal(error, code, detail):
 # --------------------------------------------------------------------------- binary algebra
 
 
+def test_binary_prevalence_rows_replay_exact_producer_observations():
+    from antecedent.artifacts import artifact_identity
+    from antecedent.errors import CausalError
+    from antecedent.evidence_ledger import EvidenceLedger, SourceDeclaration, observation_id
+
+    data = mm.BinaryPrevalenceRows("participants", [("a", False), ("b", True), ("c", True), ("d", False)])
+    prepared = mm.prepare_measurement_model(binary_model([rates(0.9, 0.8)]), analysis(), data)
+    estimate = require_success(prepared.estimate())
+    artifact = bytes(estimate.export())
+    replay = require_success(
+        mm.consume_measurement_model_artifact(
+            artifact, prepared.model_identity, retained_identity=artifact_identity(artifact)
+        )
+    )
+    assert replay.point == pytest.approx((0.5 + 0.8 - 1) / 0.7)
+    assert replay.observation_ids == tuple(observation_id("participants", key) for key in ("a", "b", "c", "d"))
+    ledger = EvidenceLedger()
+    survey = ledger.add_source(
+        SourceDeclaration("survey", "observation_set", observation_ids=replay.observation_ids)
+    )
+    other = ledger.add_source(
+        SourceDeclaration("other", "observation_set", observations=[("participants", "a")])
+    )
+    assert ledger.account_observations([survey, other]).pairs[0].overlap == "shared_observations"
+    renamed = mm.BinaryPrevalenceRows(
+        "participants", [("z", False), ("b", True), ("c", True), ("d", False)]
+    )
+    other = require_success(
+        mm.prepare_measurement_model(binary_model([rates(0.9, 0.8)]), analysis(), renamed).estimate()
+    )
+    assert other.point == pytest.approx(estimate.point)
+    assert other.data_identity != estimate.data_identity
+    with pytest.raises(CausalError):
+        require_success(
+            mm.consume_measurement_model_artifact(
+                bytes(other.export()), prepared.model_identity,
+                retained_identity=artifact_identity(artifact),
+            )
+        )
+    duplicate = mm.BinaryPrevalenceRows("participants", [("a", False), ("a", True)])
+    with pytest.raises(CausalValueError):
+        mm.prepare_measurement_model(binary_model([rates(0.9, 0.8)]), analysis(), duplicate)
+
+
 def test_binary_prevalence_inverts_the_misclassification_algebra():
     se, sp, vse, vsp = 0.9, 0.8, 1e-4, 4e-4
     n, events = 1000, 410

@@ -35,6 +35,14 @@ estimate.standard_error                # delta method, including the rates' vari
 estimate.interval(0.95)                # Wald interval, calibration "not_measured"
 ```
 
+When participant-level binary observations are available, use
+`BinaryPrevalenceRows(namespace, [(participant_key, observed_binary), ...])` instead.
+The producer binds the ordered keys and values into the measurement data identity;
+a consumed artifact exposes `observation_ids` in the same canonical namespace used
+by the evidence ledger. Aggregate-only artifacts expose `None`. These identities
+support overlap accounting; disjoint IDs do not by themselves establish statistical
+independence or validate a separately fitted measurement model.
+
 `prepare_measurement_model` raises `MeasurementModelRefusal` for the first
 failed check; `estimate` returns an `Outcome` whose refusal (for example a
 Youden index at or below `min_youden`, `measurement_not_identified`) carries the
@@ -341,7 +349,7 @@ variable other than the query's treatment, and a query that reports no scalar ef
 `MeasurementVariable`, the five parameter classes, `ParameterEvidence`,
 `RepresentationVersion`, `RepresentationMapping`), the analysis
 (`AnalysisBinding`) and the data (`ClassicalLinearData`, `RepeatedLinearData`,
-`BinaryPrevalenceData`, `RiskDifferenceData`, `CategoricalData`,
+`BinaryPrevalenceData`, `BinaryPrevalenceRows`, `RiskDifferenceData`, `CategoricalData`,
 `LatentPosteriorData`), and `prepare_measurement_model` runs every prepare
 check. `PreparedMeasurementModel` offers `estimate`, `estimate_continuous`
 (with `ContinuousErrorData`, returning `ContinuousMeasurementEstimate`), `refresh`,

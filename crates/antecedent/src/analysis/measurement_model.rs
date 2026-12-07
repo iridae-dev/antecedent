@@ -92,8 +92,8 @@ use antecedent_estimate::measurement::{
 };
 use antecedent_io::IoError;
 use antecedent_io::measurement_model_wire::{
-    CategoricalReplayFunctional, MeasurementModelArtifact, MeasurementReplay, MeasurementResult,
-    ReplayedValues, replay_values,
+    BinaryObservationRows, CategoricalReplayFunctional, MeasurementModelArtifact,
+    MeasurementReplay, MeasurementResult, ReplayedValues, replay_values,
 };
 use antecedent_stats::measurement_error::{ObservedClassSummary, TwoByTwoCounts};
 
@@ -372,6 +372,11 @@ pub enum MeasurementInput {
         /// Units observed.
         total: u64,
     },
+    /// Corrected prevalence from producer-bound participant rows.
+    BinaryPrevalenceRows {
+        /// Participant identities and recorded values.
+        source: BinaryObservationRows,
+    },
     /// Binary misclassification: corrected risk difference across two arms.
     BinaryRiskDifference {
         /// Arm identity of the exposed group.
@@ -412,7 +417,9 @@ impl MeasurementInput {
             Self::ClassicalLinear { .. }
             | Self::RepeatedLinear { .. }
             | Self::LatentPosterior { .. } => MeasurementOperation::LinearAdjustedEffect,
-            Self::BinaryPrevalence { .. } => MeasurementOperation::LatentPrevalence,
+            Self::BinaryPrevalence { .. } | Self::BinaryPrevalenceRows { .. } => {
+                MeasurementOperation::LatentPrevalence
+            }
             Self::BinaryRiskDifference { .. } => MeasurementOperation::RiskDifference,
             Self::Categorical { target, .. } => match target {
                 CategoricalTarget::Proportion(_) => MeasurementOperation::LatentPrevalence,
@@ -430,7 +437,10 @@ impl MeasurementInput {
         match (self, other) {
             (Self::ClassicalLinear { .. }, Self::ClassicalLinear { .. })
             | (Self::RepeatedLinear { .. }, Self::RepeatedLinear { .. })
-            | (Self::BinaryPrevalence { .. }, Self::BinaryPrevalence { .. })
+            | (
+                Self::BinaryPrevalence { .. } | Self::BinaryPrevalenceRows { .. },
+                Self::BinaryPrevalence { .. } | Self::BinaryPrevalenceRows { .. },
+            )
             | (Self::LatentPosterior { .. }, Self::LatentPosterior { .. }) => true,
             (
                 Self::BinaryRiskDifference { exposed_arm_id: a, unexposed_arm_id: b, .. },
@@ -713,6 +723,7 @@ impl PreparedMeasurementModel {
                 crate::planner::lowered::ProgramCell::RepeatedMeasurementError
             }
             MeasurementInput::BinaryPrevalence { .. }
+            | MeasurementInput::BinaryPrevalenceRows { .. }
             | MeasurementInput::BinaryRiskDifference { .. } => {
                 crate::planner::lowered::ProgramCell::BinaryMisclassification
             }
@@ -795,6 +806,26 @@ impl PreparedMeasurementModel {
                 )
                 .map_err(from_estimate)?;
                 linear_measurement_parts(effect)
+            }
+            MeasurementInput::BinaryPrevalenceRows { source } => {
+                let identity =
+                    source.identity().map_err(|error| MeasurementModelRefusal::from_io(&error))?;
+                let events = source.rows.iter().filter(|(_, value)| *value).count() as u64;
+                let corrected = correct_binary_prevalence(
+                    &self.model,
+                    &data_binding,
+                    events,
+                    source.rows.len() as u64,
+                    ctx,
+                )
+                .map_err(from_estimate)?;
+                let mut record = corrected.record.clone();
+                record.data_identity = identity;
+                let replay = MeasurementReplay::BinaryPrevalenceRows {
+                    source: source.clone(),
+                    arm_id: self.binding.arm_id.clone(),
+                };
+                (record, replay, MeasurementDetail::BinaryPrevalence(corrected))
             }
             MeasurementInput::BinaryPrevalence { events, total } => {
                 let corrected =
@@ -1170,6 +1201,15 @@ impl ConsumedMeasurement {
     #[must_use]
     pub fn provider_trust(&self) -> Option<&str> {
         self.result.as_ref().and_then(|r| r.provider_trust.as_deref())
+    }
+
+    /// Original participant rows, when the producer used row-bearing input.
+    #[must_use]
+    pub fn binary_observation_rows(&self) -> Option<&BinaryObservationRows> {
+        match self.result.as_ref().map(|result| &result.replay) {
+            Some(MeasurementReplay::BinaryPrevalenceRows { source, .. }) => Some(source),
+            _ => None,
+        }
     }
 
     /// Whether the stored result was computed from data with this identity.

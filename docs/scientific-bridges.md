@@ -466,9 +466,12 @@ example retains the measurement artifact and its independent byte identity. The
 measurement bridge replays its correction and the original transport declaration,
 checks the transport and target model identities, and binds the resulting point and
 standard error to the bridge source. A separate retained receipt preserves those
-producer inputs for replay; the ordinary bridge export alone does not. The measurement
-artifact binds the prevalence counts, not participant identities, so it cannot independently
-verify row-level disjointness or currentness.
+producer inputs for replay; the ordinary bridge export alone does not. The survey is supplied
+as `BinaryPrevalenceRows`, so the measurement producer binds each participant key and response
+into its artifact and exposes canonical observation IDs on replay. The example compares those
+IDs with the behavior-fit declaration. Aggregate-only measurement artifacts retain unknown
+row provenance, and the behavior-fit identities are still a declaration: this comparison does
+not authenticate the fitted mapping or establish currentness.
 The scientific bridge maps the corrected preference mean to a behavior mean
 under a separate, unresolved cross-population behavioral premise. It carries the
 measurement estimate's delta-method standard error and fitted conditional-rate
@@ -486,3 +489,12 @@ source is a replayed point and standard error, not a law. This example does not 
 the assumptions. An overlapping fit, incompatible target scope, absent measurement
 invariance, missing dependence declaration or mismatched transport premise receives its
 existing typed refusal.
+
+The existing shared-trial bootstrap is a different supported dependence route. It retains
+caller-supplied pairs of trial-level surrogate and terminal effects in the bridge contract,
+resamples the same trial pairs for the source mean and fitted line, and checks their replicate
+alignment on replay. Those input pairs are declared trial summaries; they do not carry the
+individual survey and validation-row provenance in this example. Applying that route here
+would require a producer that actually fits and binds a joint measurement-and-behavior law
+from the relevant rows, plus a checked mapping from that law into the decision's quantities.
+A standard error or a list of disjoint row IDs alone does not supply such a joint law.

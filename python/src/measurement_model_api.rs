@@ -532,6 +532,20 @@ fn parse_input(value: &Json) -> PyResult<MeasurementInput> {
             covariates: reals(map, "covariates")?,
             covariate_count: index(map, "covariate_count")?,
         }),
+        "binary_prevalence_rows" => {
+            let rows_value = member(map, "rows")?;
+            if rows_value.as_array().is_none_or(|rows| rows.len() > 100_000) {
+                return Err(crate::value_err("binary rows exceed bound or are not a list"));
+            }
+            let rows: Vec<(String, bool)> = serde_json::from_value(rows_value.clone())
+                .map_err(|error| crate::value_err(format!("invalid binary rows: {error}")))?;
+            let source = antecedent::io::measurement_model_wire::BinaryObservationRows {
+                namespace: text(map, "namespace")?,
+                rows,
+            };
+            source.identity().map_err(|error| crate::value_err(error.to_string()))?;
+            Ok(MeasurementInput::BinaryPrevalenceRows { source })
+        }
         "binary_prevalence" => Ok(MeasurementInput::BinaryPrevalence {
             events: unsigned(map, "events")?,
             total: unsigned(map, "total")?,
@@ -1139,6 +1153,23 @@ impl ConsumedMeasurementHandle {
             "provider_trust": consumed.provider_trust(),
         })
         .to_string()
+    }
+
+    /// Canonical participant identities retained by the measurement producer, if present.
+    fn observation_ids(&self) -> Option<Vec<String>> {
+        self.inner.binary_observation_rows().map(|source| {
+            source
+                .rows
+                .iter()
+                .map(|(key, _)| {
+                    antecedent::analysis::evidence_ledger::ObservationId::from_key(
+                        &source.namespace,
+                        key.as_bytes(),
+                    )
+                    .to_hex()
+                })
+                .collect()
+        })
     }
 
     /// Whether the stored result was computed from data with this identity.
