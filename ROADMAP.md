@@ -212,9 +212,9 @@ Verify both matched use and refusal. Use formal checks where the contract admits
 them, including action feasibility, evidence identity and publication boundaries.
 The host retains authority over source access, scheduling and intervention delivery.
 
-### Exercise evidence-driven mechanism specialization and revision
+### Evidence-driven mechanism specialization and revision
 
-Add a bounded Python conformance case using existing compiled operations. Start
+Start with a bounded Python conformance case using existing compiled operations. Begin
 with a shared mechanism and compare a prespecified contextual specialization on
 independently retained evidence. Bind both candidates to their interventions,
 contexts, populations, outcomes, and assumptions. Record the observation
@@ -232,6 +232,31 @@ identification, confounding, unsupported specialization, evidence overlap,
 and incompatible joint laws visible in the outcome.
 [Mechanism selection](docs/guides/mechanism-selection.md) ·
 [Composition verification](docs/composition-verification.md)
+
+Extend the scientific state and transformation contracts to represent alternative
+mechanism structures and to specialize, merge, supersede, and retire them. Use
+scientific quantities and layered compiler identities to track the effects of
+changing a mechanism, a statistical realization, or the intervention itself.
+Retain the parent, alternatives, declared context, selection procedure, and fit
+and validation evidence in replayable artifacts. Admit external conditional laws
+and structural proposals through the existing provider and proposal contracts,
+carrying through their declared provenance and trust.
+
+Carry uncertainty over plausible structures and shared evidence through
+mechanism composition. Use prior transfer and evidence synthesis for explicit
+partial pooling between related mechanisms. Verify dependent outcomes, shared
+evidence, and uncertainty from selecting a structure on observed evidence. Use
+the existing decision and ranking contracts to value evidence that could
+distinguish structures or change the preferred action.
+
+Verify the identification obligations created by each revision. Preserve a
+derivation only when the target and its premises still hold. Bind independently
+checkable links from the original mechanism and its alternatives through
+identification, retained evidence, joint uncertainty, and downstream decisions.
+Verify recomputation, supersession, and withdrawal against dependent claims
+before permitting current reuse. Give each new method and composed route its own
+scoped assurance and provenance, and expose the workflow in Python. Observation
+acquisition, candidate proposals, and deployment remain with the host.
 
 ### Run a scientific workflow across worker boundaries
 
@@ -299,25 +324,6 @@ Done when:
 5. A deliberately introduced fault in identity checking, dependency tracking or authority transitions is caught by trace replay.
 6. Assurance records keep properties proved on the model apart from the finite set of traces run against the implementation.
 
-### Represent competing and evolving mechanism structures
-
-Extend the scientific state and transformation contracts to represent alternative
-mechanism structures and to specialize, merge, supersede, and retire them. Use
-scientific quantities and layered compiler identities to track the effects of
-changing a mechanism, a statistical realization, or the intervention itself.
-Retain the parent, alternatives, declared context, selection procedure, and
-fit and validation evidence in replayable artifacts. External conditional laws
-and structural proposals can enter through the existing provider and proposal
-contracts, with their provenance and trust carried through.
-
-Carry uncertainty over plausible structures and shared evidence through
-mechanism composition. Use prior transfer and evidence synthesis for explicit
-partial pooling between related mechanisms. Use the existing decision and
-ranking contracts to value evidence that could distinguish structures or change
-the preferred action. Keep observation acquisition, candidate declaration, and
-deployment with the host. Verify revision and withdrawal against dependent
-claims before permitting current reuse.
-
 ### External models
 
 A relational learner, a conditional law and a discovery proposal are one 3.2 deliverable. Each reuses the learner, mechanism, fold, provenance and execution contracts that already exist. Antecedent does not implement the model, and no foundation-model package becomes a dependency. Tests use deterministic stand-ins. Nori and Kumo are examples of the call shape in the tutorials.
@@ -348,9 +354,6 @@ What it delivers:
 - Derivation steps written out as artifacts that a separate checker can verify, tied to the existing identification product and contract identities.
 - Generated test cases built from the formal rules: inputs that satisfy every premise of a step, and inputs that violate exactly one, run through the identification compiler. The expected outcome comes from the formal rule, an independent reference or a reviewed proposition, never from the code under test.
 - Metamorphic tests. Equivalent representations must give the same causal quantity. A change of population, intervention, conditioning set or horizon must never be treated as equivalent. Unsupported transport must not become identification through composition, and a model-conditional prediction must not acquire identified standing.
-- Verify the identification obligations created by mechanism specialization and
-  revision. Distinguish revisions that preserve the identified target and its
-  premises from revisions that require a fresh derivation.
 
 Done when:
 
@@ -373,10 +376,6 @@ What it delivers:
 - Metamorphic tests: order invariance where a method specifies it, unit conversions, equivalent input representations, and valid decompositions under declared dependence. Numerical and stochastic tolerances are stated explicitly.
 - Generated invalid compositions: positivity violations, incompatible sampling assumptions, unsupported dependence or covariance structures, wrong variance propagation, numerically unstable inputs. Each outcome is recorded as a refusal, an unresolved obligation, a numerical failure or a wrong answer.
 - Comparison with separately implemented numerical references, and targeted mutations of estimators and certificate checks.
-- Verify partial pooling and joint uncertainty for related mechanisms, including
-  dependent outcomes and uncertainty introduced by selecting a structure on
-  observed evidence. Give each new method and composed route its own scoped
-  verification and provenance.
 
 Approximation error, sampling uncertainty, numerical error and statistical coverage remain separate quantities throughout.
 
@@ -398,10 +397,6 @@ What it delivers:
 - A small independent checker for derivations and numerical certificates that does not trust the code that produced them.
 - Assurance evidence bound to exact dependencies and visible through the existing artifact and result inspection, next to the existing support status.
 - Two complete workflows: causal identification through estimation, and either a feedback-system intervention analysis or a program optimization.
-- Exercise the mechanism revision lifecycle with independently checkable links
-  from the original mechanism and its alternatives through identification,
-  retained evidence, joint uncertainty, and downstream decisions. Check that
-  revision and withdrawal preserve the recorded obligations and current standing.
 - A record of which links are proved mathematically, which are verified against production code, and which solver, library or execution boundaries remain unverified.
 - An adversarial release gate combining specification checks, model checking and trace replay, stateful property tests, scientific mutation testing, numerical and certificate checks, and assurance-record dependency checks. It runs on successful and refused workflows and has positive and negative controls. A bounded version runs in ordinary CI and the full campaign runs before release.
 - A reviewed set of required mutations: dropping a premise, changing a target identity, accepting mismatched evidence, weakening artifact acceptance, restoring withdrawn authority, raising standing silently, and dropping a dependence obligation.
